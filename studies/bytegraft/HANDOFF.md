@@ -33,9 +33,10 @@ intervals are paired within task, 10,000 draws, seed 20261105 (`results/arms_1m/
 | S's body against O's | equal by hash on 176 tensors | `results/smoke_ids_1/` |
 | `letters_1` (phase 2, G1): middle letters of 594 held-out words of 6+ letters, ridge, layer by validation | own byte S 0.948, F 0.976; encoder at the word's last byte 0.13, 0.15; body's last row S 0.15, F 0.17, O 0.17; most frequent letter 0.12; first letter at the encoder's last byte S 0.17, F 0.68; exit 1 at the own-byte control's 0.95 line, every result saved | `probe/letters_1/out/metrics.json` `best`, `positive_control`; `JOURNAL.md` |
 
-**(b) What is running** (checked 17:28Z, 2026-11-11: no instance; `aws ec2 describe-instances`, running or pending, returned none;
-`diff_2`'s `i-03436e139adfb57d4` and `i-0c7448074039020c5` terminated; no `diff_3` prefix under `results/bytegraft/join/`. Earlier
-lines: 16:42Z both `diff_2` instances running (heartbeats 16:42:30Z and 16:42:29Z), 15:34Z none (`diff_1`'s `i-02a8204af420885d7`
+**(b) What is running** (checked 18:36Z, 2026-11-11: `aws ec2 describe-instances`, running or pending, returned one instance,
+`i-04ecee212db1df94c`, g6e.2xlarge, launched 18:34:32Z, prefix `join/diff_3h` (`diff_3` Run H), first heartbeat 18:35:22Z, no STATUS;
+Run M's `i-0dda763a078e9bc38` terminated. Earlier lines: 17:28Z none, 16:42Z both `diff_2` instances running (heartbeats 16:42:30Z
+and 16:42:29Z), 15:34Z none (`diff_1`'s `i-02a8204af420885d7`
 terminated), 14:03Z none, 13:17Z none (`map_1`'s
 `i-00bca503a2da62dec` terminated),
 11:00Z none (`srows_1`'s `i-007e26cb5a2ba55b7` and `dist_1`'s `i-097b4901c623e88b0` terminated; the seeding job's
@@ -44,6 +45,8 @@ terminated), 14:03Z none, 13:17Z none (`map_1`'s
 
 | prefix under `results/bytegraft/` | instance | state |
 |---|---|---|
+| `join/diff_3h`: `diff_3` Run H, rotations at stage 1's end against their direct-write controls (`GRAFT.md` first steps, 24) | `i-04ecee212db1df94c`, g6e.2xlarge | running since 18:34:32Z (EC2 launch); heartbeat 18:35:55Z; no STATUS; not read |
+| `join/diff_3m`: `diff_3` Run M, the direct-write controls of the join on `main` (`GRAFT.md` first steps, 23) | ended | STATUS `exit=0` written 18:27:56Z; read, `JOURNAL.md` |
 | `join/diff_2a`: `diff_2`'s run A, the fresh read and the direct-path controls at stage 1's end (`GRAFT.md` first steps, 22) | ended | STATUS `exit=0` written 17:15:21Z; read, `JOURNAL.md` |
 | `join/diff_2b`: `diff_2`'s run B, the 50% and 10% hosts and the rotation maps (`GRAFT.md` first steps, 22) | ended | STATUS `exit=0` written 17:12:06Z; read, `JOURNAL.md` |
 | `join/diff_1`: only F's difference from S, mapped, added to stage 1's end at the deciding rows through five closed-form maps, with the weight-difference arm (`GRAFT.md` first steps, 21) | ended | STATUS `exit=0` written 15:19:17Z; read, `JOURNAL.md` |
@@ -91,7 +94,22 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 ```
 
 **(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
-0. State at about 17:35Z, 2026-11-11: `diff_2` ran and is read (`JOURNAL.md`, last entry). Both runs from `bytegraft_join` at
+0. State at about 18:40Z, 2026-11-11: `diff_3` Run M ran and is read (`JOURNAL.md`, last entry). `bytegraft_join` at `659f07276` on
+   `research/bytegraft-tails`; `i-0dda763a078e9bc38`, g6e.2xlarge, 17:52:22Z to 18:27:56Z; 16 known answers passed; reviewed before
+   launch (`review_2026-11-11_diff3m.md`, 0 W, 0 C, 5 N). On `main`, on the 160 edit items
+   (`results/bytegraft/join/diff_3m/out/metrics.json`
+   `steps.summary`; `results/diff_3/recompute.json`): the replace-form join at the deciding rows reads 0.594 against `main` alone's
+   0.100; a direct write of the same landed changes to the final norm's input reads 0.263; join − control +0.331 (0.250 to 0.4125),
+   printed "the body takes part; share 0.329 (0.171 to 0.481)". The writes at layers 0 to 11 have no direct effect (−0.006) and still
+   carry +0.156. Proxy tuning on body outputs reads 0.256; the join is +0.3375 above it, printed "the join on main is above proxy
+   tuning on body outputs". So on shared coordinates about two thirds of the join's gain come through the host's layers, the one result
+   of phase 2 that the published output-level method does not give. `GRAFT.md` "State of the evidence" is re-ordered: what holds and
+   is not published, what is published (the output-level part), what is open. Research pass 9 (`research_pass_2026-11-11c.md`) is folded
+   into "What is already published". Running (checked 18:36Z, (b)): `diff_3` Run H (`GRAFT.md` first steps, 24, written before its
+   launch; review `review_2026-11-11_diff3h.md`, 0 W, 1 C, 4 N), `i-04ecee212db1df94c`, g6e.2xlarge, since 18:34:32Z, no STATUS; not
+   read. Compute: 86.47 instance-hours over the 123 runs under `results/bytegraft/` (Run H's 0.01 so far), 14.79 over the 28 runs of
+   phase 2, plus the seeding job 0.06 (`infra/aws_pg/operations/2026-11-10_bytegraft_compute.md`).
+   Earlier line, 17:35Z: `diff_2` ran and is read (`JOURNAL.md`, the entry before `diff_3` Run M's). Both runs from `bytegraft_join` at
    `988d97f76` on `research/bytegraft-tails`: run A `i-03436e139adfb57d4`, g6e.2xlarge, 16:16:39Z to 17:15:21Z; run B
    `i-0c7448074039020c5`, g6e.4xlarge, 16:18:30Z to 17:12:06Z; 14 and 16 known answers passed
    (`results/bytegraft/join/diff_2a/out/metrics.json`, `diff_2b/out/metrics.json` `steps.summary`; `results/diff_2/recompute.json`).

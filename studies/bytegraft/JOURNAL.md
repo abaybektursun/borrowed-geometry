@@ -3327,3 +3327,72 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   for layer 15 alone or for `dF_proc`; the three hosts are public checkpoints named as one stage-1 run, and their relation to each
   other was not measured; the fresh items share each word task's few-shot template with `diff_1`'s items, so they are fresh in items,
   not in format.
+
+## 2026-11-11, `diff_3` Run M: on `main` the replace-form join at the deciding rows (0.594 on the edit tasks) is +0.331 above a direct write of the same landed changes to the final norm's input (0.263): about two thirds of the gain come through `main`'s own layers; the writes at layers 0 to 11 have no direct effect and still carry +0.156; the join is +0.3375 above proxy tuning on body outputs (0.256) on the same items and donors
+
+- **Run:** `results/bytegraft/join/diff_3m` (STATUS `exit=0`, S3 time 18:27:56Z; `out/metrics.json` `status` "ok"), `bytegraft_join`
+  at `659f07276` (branch `research/bytegraft-tails`; `out/args.json` `PG_GIT_SHA` `659f0727655b`), instance `i-0dda763a078e9bc38`,
+  g6e.2xlarge, launched 17:52:22Z (EC2, read-only), first heartbeat 17:53:01Z; decodes 1,324.8 s (`progress.seconds`), GPU peak
+  23.05 GB. Plan and rule: `GRAFT.md` first steps, 23 (rule (m), the `P2` addition, the fourth line, the two reading points settled
+  before launch); Run H was not run then. Reviewed before launch (`review_2026-11-11_diff3m.md`: 0 W, 0 C, 5 N). The three joins
+  (`deciding`, `deciding_early`, `deciding_late`) are `join_4`'s stored rows; known answer 40 re-decodes 20 items of each and
+  reproduces all 20 texts. Recomputation: `results/diff_3/recompute.json` (diff_3m's rows and `join_4`'s).
+- **Known answers passed** (`steps.summary.gates`, 16): `main`'s 1 to 6; 13, `deciding_late` and `deciding_early` together equal
+  `deciding`; 14, the empty row set gives `main`'s tokens; 24, `main` alone reproduces `join_3`'s stored texts; 40, each join
+  reproduces `join_4`'s stored texts; 41, PD, PD early and PD late with `main`'s own writes as the donor's give `main` alone's tokens;
+  44, P2 with S as both donors gives `main` alone's tokens. 41 and 44 add exact zeros and check plumbing only (review N3).
+- **Conditions** (host `main`, the 200 word-task items): `main` alone; the replace-form join at the deciding rows (F's attention
+  writes at the last prompt row and every generated row; `join_4`'s `deciding`) and its parts at layers 0 to 11 and 12 to 15; their
+  direct-write controls PD, PD early, PD late: the same landed changes, Σ over the layer set of n(F's write) − n(`main`'s own write) at
+  the deciding rows, `main`'s own write taken from its unmodified forward, added once to the final norm's input with nothing written
+  inside the body; P2, `main`'s logits plus `main`'s final norm and unembedding applied to F's last body state minus S's at the
+  deciding rows. "The body" in (m) covers every change `main`'s layers make because of the writes, including later rows reading the
+  earlier deciding rows' writes through attention (review N4).
+- **Whole items right** (`steps.results.diff3.accuracy`, `counts`; right counts from `recompute.json` `conditions`; edit tasks del,
+  ins, sub, swap, 40 each; strict equals lenient for every condition):
+
+| condition | edit tasks, right per task | edit mean | − `main` alone (interval), fixed and broken on the edit tasks | stopped at end of text (of 200) |
+|---|---|---|---|---|
+| `main` alone | 1, 5, 10, 0 | 0.100 | | 0 |
+| join at the deciding rows | 23, 28, 29, 15 | 0.594 | +0.494 (0.406 to 0.575), 81 and 2 | 0 |
+| its direct-write control PD | 13, 9, 14, 6 | 0.263 | +0.1625 (0.081 to 0.244), 36 and 10 | 38 |
+| join at layers 0 to 11 | 8, 15, 15, 2 | 0.250 | +0.150 (0.0875 to 0.2125), 29 and 5 | 0 |
+| its control PD early | 1, 7, 7, 0 | 0.094 | −0.006 (−0.044 to +0.031), 3 and 4 | 0 |
+| join at layers 12 to 15 | 17, 22, 24, 12 | 0.469 | +0.369 (0.2875 to 0.456), 61 and 2 | 0 |
+| its control PD late | 15, 7, 19, 4 | 0.281 | +0.181 (0.100 to 0.2625), 38 and 9 | 32 |
+| P2 (proxy tuning on body outputs) | 9, 13, 14, 5 | 0.256 | +0.156 (0.0875 to 0.225), 32 and 7 | 62 |
+
+  Join − control (`steps.results.diff3.differences`): all layers +0.331 (0.250 to 0.4125), 57 items right only with the join and 4
+  only with PD; layers 0 to 11 +0.156 (0.0875 to 0.225), 31 and 6; layers 12 to 15 +0.1875 (0.106 to 0.275), 40 and 10. Join − P2
+  +0.3375 (0.2625 to 0.4125), 58 and 4. Texts equal between the join and PD on 54 of 200 items, between `deciding_early` and PD early
+  on 80 (`steps.results.diff3.sentences.<join>.texts_equal_join_control`).
+- **End of text.** PD, PD late and P2 end the text before any closing quote on 38, 32 and 62 of 200 items, all of them edit items;
+  the joins on none. Every one of those texts is wrong by the strict rule and also by the lenient rule (`recompute.json`
+  `of_those_right_lenient` 0 for each), so the strict and lenient means are equal, and the end-of-text stops do not account for any
+  of the gap to the join: a text that stops early here is not a right answer missing its quote.
+- **Printed readings (frozen;** `steps.summary.sentences`**):** join at the deciding rows "the body takes part; share 0.329 (0.171 to
+  0.481)"; layers 0 to 11 "the body takes part; share −0.042 (−0.353 to 0.211)"; layers 12 to 15 "the body takes part; share 0.492
+  (0.292 to 0.689)"; P2 "the join on main is above proxy tuning on body outputs". The share is (control − alone) / (join − alone), an
+  interval of per-draw ratios (review N1).
+- **Samples** (`recompute.json` `samples`; no probabilities stored). `published:del_word:009539` (delete " they " in " And they lived
+  happily ever after. "; gold ` And lived happily ever after.`): `main` alone ` And they lived happily ever after` (wrong); the join `
+  And lived happily ever after. "` (right); PD ` And lived. lived. lived. lived.` (wrong); P2 ` And lived. "` and end of text (wrong).
+  `published:del_word:009948` (delete " to " in " The brave little girl smiled to herself. "): `main` alone and PD early ` The brave
+  little girl smiled to herself` (wrong); the join at layers 0 to 11 ` The brave little girl smiled herself. "` (right).
+- **Readings (the coordinator's; one run, 160 edit items):**
+  1. On shared coordinates the join is more than an output-level effect. A direct write of the same landed changes gives about a third
+     of the gain (share 0.329, 0.171 to 0.481); the rest, +0.331, comes from `main`'s own layers acting on the writes. The writes at
+     layers 0 to 11 have no direct effect (PD early −0.006 against `main` alone) and still carry +0.156 through the later layers.
+  2. The join is above the published output-level method on the same items and donors: 0.594 against 0.256 for proxy tuning on body
+     outputs. This is the one result of phase 2 that the published method does not give. Set beside it: proxy tuning's own tables
+     use token-model experts and report no activation join (2401.08565, 2506.14123 Table 8); CMAP (2402.14811 §6) reaches the
+     fine-tune's level by patching heads on a one-token answer and, as far as it was read (pass 6, §6 only), reports no comparison
+     with a logit-level combination and no direct-path split. Not found in the passes; never "first".
+  3. The output-level part has about the same size wherever it was measured: PD 0.263 and P2 0.256 on `main`; at stage 1's end
+     `dF_U` 0.281, P1H 0.294, P2 0.269 (`diff_2`). What does not cross into a separately trained network is the part that needs the
+     host's layers.
+  4. What follows: `GRAFT.md` first steps, 24 (`diff_3` Run H, run now as the first job of a new line).
+- **Limits:** one run; the joins' rows come from `join_4` (re-decoded on 20 items each); the direct path is defined with `main`'s own
+  writes from its unmodified forward; PD, PD late and P2 often end the text early (38, 32, 62 of 200), which both rules score wrong
+  and which, here, is not a hidden right answer; 160 items; the share's interval is a percentile of ratios and is wide where the
+  denominator is small (layers 0 to 11).
