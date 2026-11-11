@@ -3515,3 +3515,26 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   rule it does not count as skill. One arm of five; exploratory. Step 23 froze the next step for this branch: one read on fresh items
   (step 26).
 - **Limits:** one run; five arms read at once; the other-item control on 80 items only; `dF_proc`'s rows from `diff_2b`.
+
+## 2026-11-11, `diff_4`: the layer-11 residual rotation does not hold on 80 fresh edit items (H alone 6, the arm 10; +0.050, 0.000 to +0.1125), and on the fresh items alone it is not shown to follow the item (+0.0625, 0.000 to +0.125); on the 160 items where it was picked it follows the item (31 against 15); the join line closes
+
+- **Run:** `results/bytegraft/join/diff_4` (STATUS `exit=0`, S3 time 20:39:56Z), `bytegraft_join` at `ca2e32504` (`out/args.json`
+  `PG_GIT_SHA` `ca2e32504055`), launched with `infra/aws_pg/launch/bytegraft/diff_4.sh`, `i-05ca0b9ba1324c0b9`, g6e.4xlarge, launched
+  20:16:12Z (EC2), first heartbeat 20:16:55Z; 24 minutes from launch to STATUS against the plan's about 20; the decodes took 13.3
+  (`progress.seconds`). Plan and rule: `GRAFT.md` step 26 with its reading line (`a01e7793b`, 20:15:52Z, before the launch). Review
+  `review_2026-11-11_diff4.md`. 13 known answers passed, among them the layer-11 rotation's held-out error equal to Run H's (0.534)
+  and H alone, `dR_11` and `PR_11` reproducing Run H's texts. On the 160 original items H alone, `dR_11` and `PR_11` are Run H's rows.
+  Recomputation: `results/diff_4/recompute.json`.
+- **Numbers** (right of the edit items, strict equals lenient; `steps.results.diff4.accuracy`, `differences`): 80 fresh items: H alone
+  6, `dR_11` 10, `PR_11` 4, `dR_11_other` 5. `dR_11` − H alone +0.050 (0.000 to +0.1125; 6 fixed, 2 broken); `dR_11` − `PR_11` +0.075
+  (+0.0125 to +0.1375), with `PR_11` − H alone −0.025 (−0.0625 to 0.000); `dR_11` − `dR_11_other`, which the job does not print,
+  +0.0625 (0.000 to +0.125, the recomputation's draws; 6 fixed, 1 broken). 160 original items: `dR_11` 31, `dR_11_other` 15, +0.100
+  (+0.044 to +0.156). Pooled 240: +0.0875 (+0.046 to +0.129). The rotation's `transport_cosine` at layer 11 is 0.308 against the
+  identity's −0.003 (`steps.results.diff4.rotation`); Run H's stored 0.0 was a reporting defect, fixed in `ca2e32504`.
+- **Printed (frozen;** `steps.summary.sentences`**):** "does not hold; the body takes part on fresh items; follows the item".
+- **Reading:** the one positive arm of Run H does not hold on fresh items: 10 against 6 of 80, an interval that reaches 0. By step
+  26's reading line the item sentence is decided on the fresh items alone, and there the interval reaches 0, so following the item is
+  not shown; the printed "follows the item" is the pooled 240, carried by the 160 items where the arm was picked (31 against 15). The
+  body sentence on fresh items rests partly on a control below the host alone (−0.025). An effect of this size cannot be told from
+  nothing on 80 items and is too small to build on. By step 26's rule the join line is closed and nothing more is run on it.
+- **Limits:** one run; 80 fresh items; one layer.

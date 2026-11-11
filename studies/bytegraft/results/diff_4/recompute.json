@@ -1,0 +1,163 @@
+{
+ "right_edit": {
+  "200 O": 12,
+  "200 dR_11": 31,
+  "200 PR_11": 17,
+  "200 dR_11_other": 15,
+  "fresh O": 6,
+  "fresh dR_11": 10,
+  "fresh PR_11": 4,
+  "fresh dR_11_other": 5
+ },
+ "reproduced_of_20": {
+  "O": 20,
+  "dR_11": 20,
+  "PR_11": 20
+ },
+ "differences_edit_strict": {
+  "fresh dR_11-O": {
+   "mean": 0.05,
+   "lo": -0.0125,
+   "hi": 0.125,
+   "items": 80,
+   "fixed": 6,
+   "broken": 2,
+   "job_interval": [
+    0.0,
+    0.11249999999999999
+   ]
+  },
+  "fresh dR_11-PR_11": {
+   "mean": 0.07500000000000001,
+   "lo": 0.0125,
+   "hi": 0.15,
+   "items": 80,
+   "fixed": 7,
+   "broken": 1,
+   "job_interval": [
+    0.0125,
+    0.1375
+   ]
+  },
+  "fresh PR_11-O": {
+   "mean": -0.025,
+   "lo": -0.0625,
+   "hi": 0.0,
+   "items": 80,
+   "fixed": 0,
+   "broken": 2,
+   "job_interval": [
+    -0.0625,
+    0.0
+   ]
+  },
+  "fresh dR_11_other-O": {
+   "mean": -0.0125,
+   "lo": -0.0375,
+   "hi": 0.0,
+   "items": 80,
+   "fixed": 0,
+   "broken": 1,
+   "job_interval": [
+    -0.0375,
+    0.0
+   ]
+  },
+  "fresh dR_11-dR_11_other": {
+   "mean": 0.0625,
+   "lo": 0.0,
+   "hi": 0.125,
+   "items": 80,
+   "fixed": 6,
+   "broken": 1
+  },
+  "200 dR_11-O": {
+   "mean": 0.11875,
+   "lo": 0.06874999999999999,
+   "hi": 0.175,
+   "items": 160,
+   "fixed": 21,
+   "broken": 2,
+   "job_interval": [
+    0.06875,
+    0.16875
+   ]
+  },
+  "200 dR_11-PR_11": {
+   "mean": 0.08750000000000001,
+   "lo": 0.0375,
+   "hi": 0.14375,
+   "items": 160,
+   "fixed": 17,
+   "broken": 3,
+   "job_interval": [
+    0.037500000000000006,
+    0.13749999999999998
+   ]
+  },
+  "200 dR_11-dR_11_other": {
+   "mean": 0.1,
+   "lo": 0.049999999999999996,
+   "hi": 0.15625,
+   "items": 160,
+   "fixed": 19,
+   "broken": 3,
+   "job_interval": [
+    0.04375,
+    0.15625000000000003
+   ]
+  },
+  "both dR_11-dR_11_other": {
+   "mean": 0.0875,
+   "lo": 0.049999999999999996,
+   "hi": 0.12916666666666668,
+   "items": 240,
+   "fixed": 25,
+   "broken": 4,
+   "job_interval": [
+    0.04583333333333334,
+    0.12916666666666668
+   ]
+  }
+ },
+ "rotation": {
+  "heldout_error": 0.5341840077354556,
+  "run_H_heldout_error": 0.5341840077354556,
+  "scale": 1.0320618605837577,
+  "transport_cosine": 0.3082485536707787,
+  "transport_identity": -0.0029641617864331424,
+  "pairs": 195,
+  "per_layer": {
+   "identity": [
+    {
+     "layer": 11,
+     "pairs": 195,
+     "cosine": -0.0029641617864331424,
+     "norm_ratio": 0.7632474085928244
+    }
+   ],
+   "rot11": [
+    {
+     "layer": 11,
+     "pairs": 195,
+     "cosine": 0.3082485536707787,
+     "norm_ratio": 0.787718540598052
+    }
+   ]
+  }
+ },
+ "sentences": {
+  "strict": {
+   "fresh": "does not hold",
+   "body": "the body takes part on fresh items",
+   "item": "follows the item",
+   "joined": "does not hold; the body takes part on fresh items; follows the item"
+  },
+  "lenient": {
+   "fresh": "does not hold",
+   "body": "the body takes part on fresh items",
+   "item": "follows the item",
+   "joined": "does not hold; the body takes part on fresh items; follows the item"
+  }
+ }
+}

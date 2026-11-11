@@ -7,19 +7,19 @@ Read `MISSION.md` first. Its words table governs this file.
 Before anything else: `MISSION.md`, section 'Read this first: an instruction to the model doing this work', then to its end. The
 owner's words in §2 govern where any text differs.
 
-Running (checked 20:17Z, 2026-11-11, `aws ec2 describe-instances`): `diff_4` (`GRAFT.md` first steps, 26, the fresh read of the
-layer-11 residual rotation at stage 1's end), `i-05ca0b9ba1324c0b9`, g6e.4xlarge, launched 20:16:12Z, prefix
-`results/bytegraft/join/diff_4`, first heartbeat 20:16:57Z, no STATUS; about 20 GPU-minutes. Not read.
-Next: read `diff_4` by its frozen rule and journal it. If it fails either test, the join line closes and nothing more is run on it
-(step 26).
+Running: nothing (checked 20:47Z, 2026-11-11, `aws ec2 describe-instances`; `diff_4`'s `i-05ca0b9ba1324c0b9` terminated). Last read:
+`diff_4` (`JOURNAL.md`, last entry); the join line is closed.
+Next: the direction review in `meta/META.md` (2026-11-11, late) and the step it names: one small test of the agent claim, agents
+choosing which of the 256 attention heads to carry on `main` against black-box search at the same number of evaluations and against
+the gradient ranking; about two instance-hours.
 Built and not run unless the owner asks: phase 1's `fresh_1` and `o_transfer_6` (the coordinator's decision of 2026-11-10).
 
 Where things are:
 - The plan of record: `GRAFT.md` (state of the evidence, hypotheses, first steps, what is published).
-- Results and their reading: `JOURNAL.md` (last entry: `diff_3` Run H); audits `AUDIT_2026-11-11.md` and `AUDIT_2026-11-11b.md` to
+- Results and their reading: `JOURNAL.md` (last entry: `diff_4`); audits `AUDIT_2026-11-11.md` and `AUDIT_2026-11-11b.md` to
   `AUDIT_2026-11-11e.md`; recomputation scripts beside the results in `results/<run>/`.
-- Compute: `infra/aws_pg/operations/2026-11-10_bytegraft_compute.md` (thirteenth read: 87.89 instance-hours over 125 runs, 16.20 over
-  30 in phase 2, plus the seeding job 0.06).
+- Compute: `infra/aws_pg/operations/2026-11-10_bytegraft_compute.md` (fourteenth read: 88.28 instance-hours over 126 runs, 16.59 over
+  31 in phase 2, plus the seeding job 0.06).
 - Launch rules learned the hard way: §8. Standing rules: §3. The owner's words: §2.
 - Phase 1: `JOURNAL.md` up to "Phase 1 closes; the direction changes"; the editor's goal texts in `infra/pg/bytegraft_loop.py`;
   `PREREG_1.md`; openings O20 to O33 in `openings_2026-11-10.md`.

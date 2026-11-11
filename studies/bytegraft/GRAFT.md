@@ -45,7 +45,7 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
 - Bolmo's rows line up with tokens: Stage 1 trained the byte encoder so that O's first four layers give the same states on its pooled
   bytes as on O's embeddings, and boundaries reach over 99% of O's token ends (Bolmo §3.2.1). The two are aligned row by row.
 
-## State of the evidence, 2026-11-11 (through `chain_2` and `diff_3` Run H)
+## State of the evidence, 2026-11-11 (through `chain_2`, `diff_3` Run H and `diff_4`)
 
 (1) Holds: on shared coordinates the internal join brings the token model to the donor's level, about two thirds of its gain through
 the host's own MLP blocks.
@@ -78,8 +78,10 @@ reaches the 50% and 10% checkpoints (+0.225, 0.169 to 0.281; +0.175, 0.119 to 0.
 (3) Open: the internal part across coordinates, connections found by agents, the character edits; and what does not hold.
 (l) An internal join into a separately trained network: not shown. `diff_3` Run H at H, exploratory: `dF_proc` 0.225 against its
 direct write's 0.325; a residual rotation at layer 11 raises H from 0.075 to 0.194 (+0.119, 0.069 to 0.169), +0.0875 (0.0375 to
-0.1375) beyond its direct write, not shown to follow the item (+0.050, −0.025 to +0.1375, 80 items); one arm of five, re-read as step
-26 (`results/bytegraft/join/diff_3h/out/metrics.json` `steps.results.diff3.differences`).
+0.1375) beyond its direct write, not shown to follow the item (+0.050, −0.025 to +0.1375, 80 items); one arm of five
+(`results/bytegraft/join/diff_3h/out/metrics.json` `steps.results.diff3.differences`). On 80 fresh edit items it does not hold (H
+alone 6, the arm 10; +0.050, 0.000 to +0.1125; `results/bytegraft/join/diff_4/out/metrics.json` `steps.results.diff4.differences`),
+and the join line is closed.
 (g) Character edits: every strict read, for every model and join, is at or below 0.25. They do not compose at 1B: spelling, editing
 the letters and rebuilding the word read 0.050 (F) and 0.006 (O), below the direct route in F (−0.094, −0.1625 to −0.0375;
 `results/bytegraft/chain/chain_2/out/metrics.json` `steps.results.chain`).
@@ -322,6 +324,9 @@ Short on purpose. A rule that code can enforce is in the code, not here; a rule'
    include the 160 on which this arm was picked as Run H's one positive, so the pooled sentence leans toward "follows". The difference
    `dR_11` − `dR_11_other` on the 80 fresh edit items alone is computed from the stored rows and is the one that counts for "follows
    the item".
+   Run 2026-11-11 (`JOURNAL.md`, "`diff_4`"; `results/bytegraft/join/diff_4/out/metrics.json`): printed "does not hold; the body takes
+   part on fresh items; follows the item"; on the 80 fresh items H alone 6, `dR_11` 10 (+0.050, 0.000 to +0.1125), `dR_11` −
+   `dR_11_other` +0.0625 (0.000 to +0.125). The join line closes.
 
 ## What is already published, and what is not (research passes 5 to 9)
 
