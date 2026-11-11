@@ -6,7 +6,8 @@ diff_1, map_1, then dist_1 and srows_1 (2026-11-11) are first, then pair_1, join
 
 Same job file, `--joins dF_act,dF_E,dF_U,dF_U_late,dF_Upts,dF_act_rand,dF_E_rand,dF_U_rand,dF_Upts_rand --alone-from <map_1 decodes>
 --srows-from <srows_1 decodes> --questions <bank>` (GRAFT step 21, the coordinator's brief of 2026-11-11 with its two additions: the
-`Upts` map and the `wdiff` arm). Built, not launched. Weight-free tests in `bytegraft_dryrun_join.py`: 111 checks, all pass (diff_1 6).
+`Upts` map and the `wdiff` arm). Built, not launched. Reviewed at a80a0c783 (`review_2026-11-11_diff1.md`: no W; C1, C2, N1, N2 and N5
+fixed as the coordinator ordered). Weight-free tests in `bytegraft_dryrun_join.py`: 113 checks, all pass (diff_1 8).
 Why: map_1 (all 12 gates true) gave H alone 0.170, F_map 0.000, S_map 0.120, main_map 0.105 with text equal to H alone on 6 of 200,
 F_mapT 0.045, S_mapT 0.110: the replace form fails on fidelity, so this form keeps the host's own writes and adds only the skill part.
 
@@ -16,14 +17,13 @@ At the deciding rows only (`Join.row_set`, `bytegraft_join.py:685`: O's last pro
 parses match) and for each layer of the condition's set, the host's landed attention write gets an added term after its own
 post_attention_layernorm: + T_l d_l[row], d_l = n_S,l(F_out_l[row_F]) − n_S,l(S_out_l[row_S]), F_out and S_out the donors' o_proj outputs
 (z W_oᵀ over every head) at their body rows matched to the host's, n_S,l S's post_attention_layernorm (asserted equal to main's at every
-layer at the start). No bias; the host's own attention output and norm are untouched (`Join.diff_step`, `bytegraft_join.py:755`;
+layer at the start, gain and epsilon, review N2). No bias; the host's own attention output and norm are untouched (`Join.diff_step`, `bytegraft_join.py:755`;
 `DiffHybrid`, `:368`).
 
 The hook is a forward hook on each host layer's `post_attention_layernorm`. Its output has no consumer but the residual add: OLMo-2's
-decoder layer, `transformers/models/olmo2/modeling_olmo2.py:307-308` (transformers 5.22.2, the laptop's copy):
-`hidden_states = self.post_attention_layernorm(hidden_states)` then `hidden_states = residual + hidden_states`; the norm's output is not
-read again (lines 297-315 hold the whole layer). The instance's AMI holds transformers 5.9 (`bytegraft_venv.py:3`), not read here; the
-reviewer may want that file's lines.
+decoder layer in the version that runs, the baked venv's transformers 4.57.3 (`bytegraft_bake.py:23`; the job re-execs in that venv,
+`bytegraft_venv.ensure()`), `transformers/models/olmo2/modeling_olmo2.py:250-251`: `hidden_states = self.post_attention_layernorm(hidden_states)`
+then `hidden_states = residual + hidden_states`; each layer builds its own norm (review N1, read at the pinned source).
 
 ## Maps T (row form: mapped row = d R; the applied column map is Rᵀ), float64 on the GPU
 
@@ -38,7 +38,8 @@ reviewer may want that file's lines.
   of the final norm's input at the last prompt row in H over the same in main, on the 50 held-out prompts. The final norm is asserted
   an RMS or layer norm with a per-coordinate gain (`unembed`; OLMo-2's `Olmo2RMSNorm`, `modeling_olmo2.py:50-66`).
 - `Upts` (EMB2EMB, arXiv 2503.21073): U_main A ≈ U_H on raw lm_head rows, the same 90% and ridge, R = A (applied Aᵀ). For x_H = M x_main,
-  E and U recover M and Upts recovers M⁻ᵀ, which is M only when M is orthogonal (the dry run checks all three).
+  E and U recover M and Upts recovers M⁻ᵀ, which is M only when M is orthogonal. The three are assembled in `vocab_maps`; for x_H =
+  M x_main it gives, in row form, R_E = Mᵀ, R_U = ρ Mᵀ, R_Upts = M⁻¹, which the dry run checks on stub models (review C2).
 - `U_late`: `U` at layers 12 to 15 only; the other maps act at all 16 layers.
 - Printed: whether each model's embedding and unembedding are tied, and their shapes; the agreement table on the 200 first-step deciding
   rows per layer (the mean cosine between each pair of the four mapped skill parts; the mean ‖d R‖ / ‖H's own landed write‖ per map,
@@ -47,7 +48,8 @@ reviewer may want that file's lines.
 ## Conditions, on map_1's 200 word-task items in its order (the subset is map_1's F_shuffled items, asserted)
 
 At H: H alone; `dF_act`, `dF_E`, `dF_U`, `dF_U_late`, `dF_Upts` on the 200; `dF_act_rand`, `dF_E_rand`, `dF_U_rand`, `dF_Upts_rand` on the
-100-item subset (a Gaussian rescaled to ‖T d‖ at every (item, step, layer, row), seeded from them); `wdiff` on the 200 (every body tensor
+100-item subset (a Gaussian rescaled to ‖T d‖ at every (item, step, layer, row), seeded from (map, item, layer, row): one independent
+draw per map, and at a row the same direction at every step, as T d is; review C1 and N3); `wdiff` on the 200 (every body tensor
 W_H + (W_F − W_S) in float64, no donors, no hooks; H restored and its state root checked after, the arm run in place). At main (host =
 main, T = the identity) on the subset: main alone, `dF_id`, and `wdiff` (asserted equal to F's body grafted into main, `graft_body`, since
 S's body is main's; main restored and checked). R = dF_id − main alone; Rw = wdiff at main − main alone.
@@ -75,6 +77,7 @@ interval holding 0 or below 0, otherwise "the random direction also moves the ho
 below 0.10 or its interval holds 0; else "the weight difference carries the skill into H" when (wdiff at H − H alone) has its interval
 above 0 and is at least Rw/2, "it does not" when below Rw/4 or its interval holds 0, else "partly". Printed per condition: texts that
 differ from the host alone, fixed and broken against it, decodes stopped at end of text, and on contains_word the answers Yes and No.
+Every difference and accuracy line on stdout prints the lenient read beside the strict one (review N5); both are in the metrics.
 
 ## What the code shows to be different from the brief
 
@@ -103,7 +106,10 @@ are transient), about 40 GB of host memory (main's, S's and F's states, the wdif
 `test_diff` and `test_job_diff`. The hook, captured before and after it on the same norm: each chosen layer's output gains exactly its
 addition at the chosen rows, other rows and earlier layers are bit-equal, every layer counts a call; a zero addition leaves the logits
 bit-equal; the whole landed change added after the norm equals the pre-norm replace path (`PreNormReplace`); the random vector has ‖T d‖'s
-norm and is fixed by its seed. Token fits on synthetic anchors: for x_H = M x_main, E and U give M and Upts gives M⁻ᵀ (M for an orthogonal
+norm and is fixed by its seed; through decodes, a control's vector at one (item, layer, row) is the same at two steps and two maps'
+controls draw different directions (review C1, N3). `vocab_maps` on stub models (only `embed_tokens`, `lm_head`, an RMS final norm) with a
+non-orthogonal Mn gives R_E = Mnᵀ, R_U = ρ Mnᵀ, R_Upts = Mn⁻¹; a swapped (X, Y) tuple or a dropped transpose would give a matrix far
+from each (review C2; the comment beside the check names which assertion catches which). Token fits on synthetic anchors: for x_H = M x_main, E and U give M and Upts gives M⁻ᵀ (M for an orthogonal
 M, not for a stretched one), held-out error below the mean predictor's and a shuffled fit's. The sentence rule on synthetic numbers:
 carries, partly, does not, not readable (R below 0.2225), the control moving the host, and the weight difference's four branches. The job
 run on `DiffToken` (the late fake with an RMS final norm) and `NearHost` (main with one MLP weight scaled by 1.01): known answers 1 to 6,
@@ -404,8 +410,8 @@ deciding text that differs stops the job at that item (known answer 21, register
 
 Same job file, `infra/aws_pg/jobs/bytegraft_join.py`, flags `--items-only` (phase 1) and `--sample pair --items-b --exclude-from
 --per-task 20 --strict --joins all,S --n-questions 400 --max-minutes 60` (phase 2); the question set's builder is a new module,
-`infra/aws_pg/jobs/bytegraft_jeopardy.py`. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_join.py`: 111 checks, all pass
-(join_1 28, join_2 20, join_3 16, join_4 9, pair_1 14, dist_1 6, srows_1 5, map_1 7, diff_1 6). Plan: the
+`infra/aws_pg/jobs/bytegraft_jeopardy.py`. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_join.py`: 113 checks, all pass
+(join_1 28, join_2 20, join_3 16, join_4 9, pair_1 14, dist_1 6, srows_1 5, map_1 7, diff_1 8). Plan: the
 coordinator's message of 2026-11-11 after `FEASIBILITY_pair2_2026-11-11.md` sections 1, 5 and 6. Nothing launched.
 
 ## The step's three lines

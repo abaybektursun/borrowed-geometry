@@ -1963,10 +1963,29 @@ def test_diff(tmp: pathlib.Path):
         pre = H.read_with(lambda: O(x).logits, PreNormReplace(O, rows, f_out))
     J.diff_item, J.rand_dev = "jeopardy:x", 0.0
     td = torch.randn(HD.H_SIZE, dtype=torch.float64)
-    g1, g2 = J.random_row(2, 5, 7, td), J.random_row(2, 5, 7, td)
+    g1, g2 = J.random_row("act", 5, 7, td), J.random_row("act", 5, 7, td)
     check("diff: the whole landed change added after the norm (the output replaced by the norm of F's output) equals the pre-norm replace "
-          "path; the random vector has ‖T d‖'s norm and is fixed by (item, step, layer, row)",
+          "path; the random vector has ‖T d‖'s norm and is fixed by (map, item, layer, row)",
           torch.allclose(post, pre, atol=1e-5) and abs(float(g1.norm() / td.norm()) - 1) < 1e-12 and torch.equal(g1, g2) and J.rand_dev < 1e-12)
+    xq = BJ.strictify([y for y in q_items() if y["task"] in BJ.WORD_TASKS][0], Z)
+    J.diff_maps = {m: {L: torch.eye(HD.H_SIZE, dtype=torch.float64) for L in range(16)} for m in ("act", "E")}
+    spied, real = [], BJ.DiffHybrid
+
+    class Spy(real):
+        def __init__(self, m, rows, adds, f_out):
+            super().__init__(m, rows, adds, f_out)
+            spied.append((list(rows), {L: v.clone() for L, v in adds.items()}))
+    BJ.DiffHybrid = Spy
+    n_act = (J.decode(xq, "dF_act_rand")["n_steps"], J.memo.clear())[0]
+    J.decode(xq, "dF_E_rand")
+    J.memo.clear()
+    BJ.DiffHybrid = real
+    (rows0, a0), (rows1, a1), (_, e0) = spied[0], spied[1], spied[n_act]
+    r, unit = rows0[0], lambda v: v / v.norm()      # noqa: E731
+    check("diff controls (review C1, N3): the control's vector at one (item, layer, row) is the same at two decoding steps, and two maps' "
+          "controls draw different directions there (the map's name is in the seed, the step is not)",
+          n_act >= 2 and r in rows1 and torch.allclose(a0[3][0], a1[3][rows1.index(r)], rtol=1e-5, atol=1e-7)
+          and not torch.allclose(unit(a0[3][0]), unit(e0[3][0]), atol=1e-3), (rows0, rows1, n_act))
     gen = torch.Generator().manual_seed(3)
     n_tok, d = 400, 8
     E_main, U_main = torch.randn(n_tok, d, generator=gen), torch.randn(n_tok, d, generator=gen)
@@ -1984,6 +2003,36 @@ def test_diff(tmp: pathlib.Path):
     ok &= not torch.allclose(torch.linalg.inv(Mn).T, Mn, atol=1e-2)
     check("diff token fits: for x_H = M x_main, E (E_H = E_main Mᵀ) applies M, U (U_H = U_main M⁻¹, readout kept) gives T = M, Upts gives "
           "M⁻ᵀ, which is M only for an orthogonal M; the held-out error is below the mean predictor's and a shuffled fit's", ok)
+
+    class Stub(nn.Module):
+        """A model holding only embed_tokens, lm_head and an RMS final norm with one gain on every coordinate."""
+
+        def __init__(self, E, U, gain):
+            super().__init__()
+            self.model = nn.Module()
+            self.model.embed_tokens = nn.Embedding(*E.shape)
+            self.model.embed_tokens.weight.data.copy_(E)
+            self.model.norm = TailRMS(E.shape[1])
+            self.model.norm.weight.data.fill_(gain)
+            self.lm_head = nn.Linear(U.shape[1], U.shape[0], bias=False)
+            self.lm_head.weight.data.copy_(U)
+    # one gain on both models, so U′_H = U_H · g = g · U_main Mn⁻¹ = U′_main Mn⁻¹ holds beside U_H = U_main Mn⁻¹
+    stub_m, stub_h = Stub(E_main, U_main, 1.7), Stub(E_main @ Mn.T, U_main @ torch.linalg.inv(Mn), 1.7)
+    V, _, _, _ = BJ.vocab_maps(stub_m, stub_h, 0.8)
+    Mi = torch.linalg.inv(Mn).double()
+    far = lambda a, b: not torch.allclose(a, b, atol=1e-2)      # noqa: E731
+    # Which assertion catches which mutant in vocab_maps' (name, X, Y) tuples or its R assembly:
+    # E with X and Y swapped gives R = Mn⁻ᵀ: the R["E"] = Mnᵀ assertion fails (far(Mi.T, Mn.T) below says it would).
+    # U with X and Y swapped gives T = Mn⁻¹, R = ρ Mn⁻ᵀ: the R["U"] = ρ Mnᵀ assertion fails (far(0.8 Mi.T, 0.8 Mn.T)).
+    # U with the transpose dropped gives R = ρ Mn: the R["U"] assertion fails (far(0.8 Mn, 0.8 Mn.T): Mn is not symmetric).
+    # Upts with X and Y swapped gives R = Mn: the R["Upts"] = Mn⁻¹ assertion fails (far(Mn, Mi)).
+    check("diff vocabulary maps (review C2): `vocab_maps` on stub models with a non-orthogonal Mn (E_H = E_main Mnᵀ, U′_H = U′_main Mn⁻¹ with "
+          "the gain, U_H = U_main Mn⁻¹) gives, in the job's row form, R_E = Mnᵀ, R_U = ρ Mnᵀ and R_Upts = Mn⁻¹; a swapped tuple or a dropped "
+          "transpose would give a matrix far from each",
+          torch.allclose(V["E"], Mn.T.double(), atol=1e-5) and torch.allclose(V["U"], 0.8 * Mn.T.double(), atol=1e-5)
+          and torch.allclose(V["Upts"], Mi, atol=1e-5) and far(Mi.T, Mn.T.double()) and far(0.8 * Mi.T, 0.8 * Mn.T.double())
+          and far(0.8 * Mn.double(), 0.8 * Mn.T.double()) and far(Mn.double(), Mi), {k: float((V[k] - t).abs().max()) for k, t in
+                                                                                  (("E", Mn.T.double()), ("U", 0.8 * Mn.T.double()), ("Upts", Mi))})
     sc = lambda m, lo, hi: {"strict": {"minus_O": {"mean": {"mean": m, "lo": lo, "hi": hi}}}}      # noqa: E731
     host = lambda d, r: {**{c: sc(*d) for c in BJ.DIFF_FULL}, **{c: sc(*r) for c in set(BJ.DIFF_RAND.values())}, "wdiff": sc(*d)}  # noqa: E731
     main = lambda R, Rw: {"dF_id": sc(*R), "wdiff": sc(*Rw)}      # noqa: E731

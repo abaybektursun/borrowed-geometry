@@ -367,8 +367,9 @@ class MappedHybrid(LandedHybrid):
 
 class DiffHybrid(T.Hooks):
     """diff_1's hook on each body layer's post_attention_layernorm output, which feeds only the residual add (OLMo-2's decoder layer,
-    `transformers/models/olmo2/modeling_olmo2.py:307-308` in 5.22.2: `hidden_states = self.post_attention_layernorm(hidden_states)`,
-    `hidden_states = residual + hidden_states`): at `rows`, + adds[L] (one row each); or with f_out[L] (known answer 1) the output there
+    `transformers/models/olmo2/modeling_olmo2.py:250-251` in 4.57.3, the baked venv's pin (`bytegraft_bake.py:23`):
+    `hidden_states = self.post_attention_layernorm(hidden_states)`, `hidden_states = residual + hidden_states`): at `rows`, + adds[L]
+    (one row each); or with f_out[L] (known answer 25) the output there
     becomes the same norm of F's attention output (`forward`, so this hook does not see it). Other layers pass unchanged; every layer
     counts a call."""
 
@@ -756,7 +757,7 @@ class Join:
         """diff_1's step: the host's forward with, after each chosen layer's post_attention_layernorm and at the carried deciding rows
         (`row_set`: O's last prompt row and every generated row, among the rows both parses match), the skill part
         d = n_S(F_out) − n_S(S_out) mapped by T (row form: d R), F_out and S_out the donors' o_proj outputs at their rows matched to the
-        host's, n_S S's post_attention_layernorm (main's, asserted at load). Modes: "rand", a Gaussian of the same norm per (item, step,
+        host's, n_S S's post_attention_layernorm (main's, asserted at load). Modes: "rand", a Gaussian of the same norm per (map, item,
         layer, row) in place of T d; "zero", S as both donors (d = 0); "whole" (known answer 1), the host's landed output there replaced
         by its own norm of F's attention output, the whole landed change n(F_out) − n(main_out)."""
         O = self.models["O"]
@@ -764,7 +765,7 @@ class Join:
         spans = H.token_spans(ids, self.to_bytes)
         maps = {n: H.row_map(spans, H.patch_spans(states[n]["mask"])) for n in ("F", "S")}
         shared = sorted(set(maps["F"]) & set(maps["S"]))
-        rows, step = sorted(self.row_set("deciding", shared, n_prompt)), len(ids) - n_prompt
+        rows = sorted(self.row_set("deciding", shared, n_prompt))
         adds, f_out = {}, {}
         for L in (LATE_LAYERS if which == "late" else range(self.geo[0])):
             f = states["F"]["z"][L][[maps["F"][r] for r in rows]] @ self.w["F"][L].T
@@ -776,7 +777,7 @@ class Join:
             d = (nS.forward(g if mode == "zero" else f) - nS.forward(g)).double()
             td = d if name == "id" else d @ self.diff_maps[name][L]
             if mode == "rand":
-                td = torch.stack([self.random_row(step, L, r, td[k]) for k, r in enumerate(rows)]) if rows else td
+                td = torch.stack([self.random_row(name, L, r, td[k]) for k, r in enumerate(rows)]) if rows else td
             adds[L] = td
         hyb = DiffHybrid(O, rows, adds, f_out)
         with torch.no_grad():
@@ -785,10 +786,11 @@ class Join:
         self.last_record = {"added": [float(adds[L].norm()) if L in adds else 0.0 for L in range(self.geo[0])], "rows": rows}
         return logits, len(shared) / len(ids), len(ids) - 1 in shared
 
-    def random_row(self, step: int, L: int, r: int, td):
-        """diff_1's control: a Gaussian vector, seeded from (item, step, layer, row), rescaled to ‖td‖; its realized norm's relative
-        deviation from ‖td‖ is kept (known answer 5)."""
-        seed = int.from_bytes(hashlib.sha256(f"{self.diff_item}:{step}:{L}:{r}".encode()).digest()[:8], "little")
+    def random_row(self, name: str, L: int, r: int, td):
+        """diff_1's control: a Gaussian vector, seeded from (map, item, layer, row), rescaled to ‖td‖ (review C1 and N3: one independent
+        draw per map, and at a row the same direction at every step, as T d is); its realized norm's relative deviation from ‖td‖ is kept
+        (known answer 30)."""
+        seed = int.from_bytes(hashlib.sha256(f"{name}:{self.diff_item}:{L}:{r}".encode()).digest()[:8], "little")
         g = torch.randn(td.shape[0], generator=torch.Generator().manual_seed(seed), dtype=torch.float64).to(td.device)
         out = g * (td.norm() / g.norm())
         if float(td.norm()) > 0:
@@ -1684,28 +1686,36 @@ def fit_diff_maps(main, host, prompts: list, tok, n_fit: int, D: dict) -> tuple:
                     "pass": (float((D[L] @ A[:-1]).pow(2).sum()) / dd) ** 0.5 if dd > 0 else 0.0,
                     "self_heldout_error": map_error(A_self, self_held, L), "self_max_abs_deviation": float((A_self[:-1] - torch.eye(d, **kw)).abs().max())})
     del train, held, shuffled, self_train, self_held
-    n_tok = main.model.embed_tokens.weight.shape[0]
-    order = np.random.default_rng(MAP_SEED).permutation(n_tok)
-    fit, hold = [torch.as_tensor(np.sort(v), device=main.device) for v in (order[:int(TOKEN_FIT_SHARE * n_tok)], order[int(TOKEN_FIT_SHARE * n_tok):])]
+    rho = final_rms(host, prompts[n_fit:], tok) / final_rms(main, prompts[n_fit:], tok)
+    V, tok_rec, n_fit_tok, n_hold_tok = vocab_maps(main, host, rho)
+    R.update({m: {L: V[m] for L in R["act"]} for m in V})
+    selfchk.update({m: v["self_heldout_error"] for m, v in tok_rec.items()}, act=max(r["self_heldout_error"] for r in rec))
+    tied = {k: {"tied": bool(torch.equal(m.model.embed_tokens.weight, m.lm_head.weight)), "embed": list(m.model.embed_tokens.weight.shape),
+                "lm_head": list(m.lm_head.weight.shape)} for k, m in (("main", main), ("host", host))}
+    return R, {"act": rec, "tokens": tok_rec, "rho": rho, "tied_and_shapes": tied, "token_fit_rows": n_fit_tok, "token_heldout_rows": n_hold_tok,
+               "self_heldout_error": selfchk}
+
+
+def vocab_maps(main, host, rho: float) -> tuple:
+    """diff_1's three vocabulary maps in row form (mapped row = d R): `E` from E_main A ≈ E_H (R = A, applied Aᵀ), `U` from U′_H T ≈ U′_main
+    (U′ = lm_head × the final norm's gain; R = ρ Tᵀ, applied ρ T), `Upts` from U_main A ≈ U_H on raw lm_head rows (R = A, applied Aᵀ),
+    over a seeded 90% of token ids; each also fitted main -> main. (R, records, fit rows, held-out rows). For x_H = M x_main: R_E = Mᵀ,
+    R_U = ρ Mᵀ, R_Upts = M⁻¹ (the dry run's `test_diff` checks this on stub models with a non-orthogonal M; a swap of X and Y in any tuple
+    below or a dropped transpose fails it)."""
     Em, Eh = main.model.embed_tokens.weight.detach(), host.model.embed_tokens.weight.detach()
     Um, Uh = main.lm_head.weight.detach(), host.lm_head.weight.detach()
     Upm, Uph = unembed(main).detach(), unembed(host).detach()
-    tok_rec = {}
-    for name, X, Y in (("E", Em, Eh), ("U", Uph, Upm), ("Upts", Um, Uh)):
+    n_tok = Em.shape[0]
+    order = np.random.default_rng(MAP_SEED).permutation(n_tok)
+    fit, hold = [torch.as_tensor(np.sort(v), device=Em.device) for v in (order[:int(TOKEN_FIT_SHARE * n_tok)], order[int(TOKEN_FIT_SHARE * n_tok):])]
+    R, rec = {}, {}
+    for name, X, Y, own in (("E", Em, Eh, Em), ("U", Uph, Upm, Upm), ("Upts", Um, Uh, Um)):
         A, err, mean_err, shuf_err = token_fit(X, Y, fit, hold)
-        A_self, self_err, _, _ = token_fit(X if name != "U" else Upm, X if name != "U" else Upm, fit, hold)
-        tok_rec[name] = {"heldout_error": err, "mean_predictor": mean_err, "shuffled": shuf_err, "self_heldout_error": self_err,
-                         "self_max_abs_deviation": float((A_self - torch.eye(len(A_self), dtype=A_self.dtype, device=A_self.device)).abs().max())}
-        selfchk[name] = self_err
-        R[name] = A
-    rho = final_rms(host, prompts[n_fit:], tok) / final_rms(main, prompts[n_fit:], tok)
-    R["U"] = {L: rho * R["U"].T for L in R["act"]}
-    R["E"], R["Upts"] = ({L: R[m] for L in R["act"]} for m in ("E", "Upts"))
-    tied = {k: {"tied": bool(torch.equal(m.model.embed_tokens.weight, m.lm_head.weight)), "embed": list(m.model.embed_tokens.weight.shape),
-                "lm_head": list(m.lm_head.weight.shape)} for k, m in (("main", main), ("host", host))}
-    selfchk["act"] = max(r["self_heldout_error"] for r in rec)
-    return R, {"act": rec, "tokens": tok_rec, "rho": rho, "tied_and_shapes": tied, "token_fit_rows": len(fit), "token_heldout_rows": len(hold),
-               "self_heldout_error": selfchk}
+        A_self, self_err, _, _ = token_fit(own, own, fit, hold)
+        rec[name] = {"heldout_error": err, "mean_predictor": mean_err, "shuffled": shuf_err, "self_heldout_error": self_err,
+                     "self_max_abs_deviation": float((A_self - torch.eye(len(A_self), dtype=A_self.dtype, device=A_self.device)).abs().max())}
+        R[name] = rho * A.T if name == "U" else A
+    return R, rec, len(fit), len(hold)
 
 
 def agreement(D: dict, HL: dict, ML: dict, R: dict) -> list:
@@ -1793,7 +1803,8 @@ def run_diff(a, J, M, o, lib, joins: list, items: list, dec: list, stored2: dict
     30: their norms); the weight-difference arm at H (31: H restored exactly). Scores, counts and the frozen sentences."""
     from infra.pg import bytegraft_items as I
     for L, (ls, lm) in enumerate(zip(T.body(J.models["S"]), T.body(o))):
-        assert torch.equal(ls.post_attention_layernorm.weight, lm.post_attention_layernorm.weight), f"S's post_attention_layernorm at layer {L} is not main's"
+        ns, nm = ls.post_attention_layernorm, lm.post_attention_layernorm
+        assert torch.equal(ns.weight, nm.weight) and ns.variance_epsilon == nm.variance_epsilon, f"S's post_attention_layernorm at layer {L} is not main's"
     by_t = collections.defaultdict(list)
     for x in items:
         by_t[x["task"]].append(x["id"])
@@ -2503,10 +2514,18 @@ def main() -> None:
     if diffmode:                               # diff_1: its own run, then done
         dr = run_diff(a, J, M, o, lib, joins, items, dec, stored2, dev, work, out, stop, gates, o_state, s_state)
         se = dr["sentences"]
-        print(f"[diff R] dF_id − main alone on the subset (strict): {json.dumps(se['R'])}; wdiff at main − main alone: {json.dumps(se['Rw'])}", flush=True)
+        both = lambda v, key="minus_O": f"strict {json.dumps(v['strict'][key]['mean'])}, lenient {json.dumps(v['lenient'][key]['mean'])}"  # noqa: E731
+        print(f"[diff R] dF_id − main alone on the subset: {both(dr['main']['dF_id'])}; wdiff at main − main alone: {both(dr['main']['wdiff'])} "
+              "(the sentences read the strict numbers)", flush=True)
         for m, line in se["maps"].items():
-            print(f"[diff reading] {line} ({m} − H alone {json.dumps(dr['host'][m]['strict']['minus_O']['mean'])})", flush=True)
-        print(f"[diff reading, weight difference] {se['wdiff']} (wdiff at H − H alone {json.dumps(dr['host']['wdiff']['strict']['minus_O']['mean'])})", flush=True)
+            print(f"[diff reading] {line} ({m} − H alone: {both(dr['host'][m])}; − its random control on the subset: "
+                  f"{both(dr['host'][m], 'minus_control')})", flush=True)
+        for c in [c for c in joins if DIFFS[c][2] == "rand"]:
+            print(f"[diff control] {c} − H alone on the subset: {both(dr['host'][c])}", flush=True)
+        print(f"[diff reading, weight difference] {se['wdiff']} (wdiff at H − H alone: {both(dr['host']['wdiff'])})", flush=True)
+        for key, sc in (("H", dr["host"]), ("main", dr["main"])):
+            print(f"[diff accuracy at {key}] " + "; ".join(f"{c} strict {v['strict']['accuracy']['mean']['mean']:.3f}, lenient "
+                                                           f"{v['lenient']['accuracy']['mean']['mean']:.3f}" for c, v in sc.items()), flush=True)
         print(f"[diff, {dr['subset']['items']} items, {SUBSET_PER_TASK} per task, seeded] {', '.join(dr['subset']['conditions'])}", flush=True)
         print(f"[diff fits] token fits {json.dumps(dr['fits']['tokens'])}; rho {dr['fits']['rho']:.4f}; tied and shapes "
               f"{json.dumps(dr['fits']['tied_and_shapes'])}", flush=True)
