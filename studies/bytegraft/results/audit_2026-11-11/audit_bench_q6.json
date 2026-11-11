@@ -1,0 +1,343 @@
+{
+ "rescore_mismatch": 0,
+ "n_fit": 50,
+ "n_test": 50,
+ "words_shared_fit_test": 0,
+ "test_yes_share": 0.54,
+ "generated_values": {
+  "No\"\n": 1001,
+  "No": 1212,
+  "Yes": 92,
+  "No\"": 95
+ },
+ "test": {
+  "O_alone": [
+   0.48,
+   [
+    0.34,
+    0.62
+   ]
+  ],
+  "F_alone": [
+   0.46,
+   [
+    0.32,
+    0.6
+   ]
+  ],
+  "S_alone": [
+   0.5,
+   [
+    0.36,
+    0.64
+   ]
+  ],
+  "F@input": [
+   0.48,
+   [
+    0.34,
+    0.62
+   ]
+  ],
+  "F@1": [
+   0.46,
+   [
+    0.32,
+    0.6
+   ]
+  ],
+  "F@3": [
+   0.46,
+   [
+    0.32,
+    0.6
+   ]
+  ],
+  "F@5": [
+   0.5,
+   [
+    0.36,
+    0.64
+   ]
+  ],
+  "F@7": [
+   0.46,
+   [
+    0.32,
+    0.6
+   ]
+  ],
+  "F@9": [
+   0.46,
+   [
+    0.32,
+    0.6
+   ]
+  ],
+  "F@11": [
+   0.46,
+   [
+    0.32,
+    0.6
+   ]
+  ],
+  "F@13": [
+   0.54,
+   [
+    0.4,
+    0.68
+   ]
+  ],
+  "F@15": [
+   0.46,
+   [
+    0.32,
+    0.6
+   ]
+  ],
+  "S@input": [
+   0.48,
+   [
+    0.34,
+    0.62
+   ]
+  ],
+  "S@1": [
+   0.48,
+   [
+    0.34,
+    0.62
+   ]
+  ],
+  "S@3": [
+   0.48,
+   [
+    0.34,
+    0.62
+   ]
+  ],
+  "S@5": [
+   0.48,
+   [
+    0.34,
+    0.62
+   ]
+  ],
+  "S@7": [
+   0.48,
+   [
+    0.34,
+    0.62
+   ]
+  ],
+  "S@9": [
+   0.48,
+   [
+    0.34,
+    0.62
+   ]
+  ],
+  "S@11": [
+   0.48,
+   [
+    0.34,
+    0.62
+   ]
+  ],
+  "S@13": [
+   0.52,
+   [
+    0.38,
+    0.66
+   ]
+  ],
+  "S@15": [
+   0.5,
+   [
+    0.36,
+    0.64
+   ]
+  ],
+  "wide@5": [
+   0.58,
+   [
+    0.44,
+    0.72
+   ]
+  ],
+  "wide@9": [
+   0.46,
+   [
+    0.32,
+    0.6
+   ]
+  ],
+  "wide@13": [
+   0.76,
+   [
+    0.64,
+    0.88
+   ]
+  ]
+ },
+ "fit": {
+  "O_alone": 0.58,
+  "F_alone": 0.56,
+  "S_alone": 0.58,
+  "F@input": 0.6,
+  "F@1": 0.56,
+  "F@3": 0.56,
+  "F@5": 0.56,
+  "F@7": 0.56,
+  "F@9": 0.56,
+  "F@11": 0.56,
+  "F@13": 0.6,
+  "F@15": 0.56,
+  "S@input": 0.58,
+  "S@1": 0.58,
+  "S@3": 0.6,
+  "S@5": 0.56,
+  "S@7": 0.58,
+  "S@9": 0.58,
+  "S@11": 0.58,
+  "S@13": 0.6,
+  "S@15": 0.6,
+  "wide@5": 0.6,
+  "wide@9": 0.56,
+  "wide@13": 0.68
+ },
+ "wide13_minus_O_test": [
+  0.28,
+  [
+   0.14,
+   0.42
+  ]
+ ],
+ "stored_test_means": {
+  "O_alone": 0.48,
+  "F_alone": 0.46,
+  "F@input": 0.48,
+  "F@1": 0.46,
+  "F@3": 0.46,
+  "F@5": 0.5,
+  "F@7": 0.46,
+  "F@9": 0.46,
+  "F@11": 0.46,
+  "F@13": 0.54,
+  "F@15": 0.46,
+  "S@input": 0.48,
+  "S@1": 0.48,
+  "S@3": 0.48,
+  "S@5": 0.48,
+  "S@7": 0.48,
+  "S@9": 0.48,
+  "S@11": 0.48,
+  "S@13": 0.52,
+  "S@15": 0.5,
+  "wide@5": 0.58,
+  "wide@9": 0.46,
+  "wide@13": 0.76
+ },
+ "equal_to_stored": true,
+ "wide_answers_test": {
+  "wide@5": {
+   "No": 21,
+   "No\"\n": 19,
+   "Yes": 10
+  },
+  "wide@9": {
+   "No": 23,
+   "No\"\n": 27
+  },
+  "wide@13": {
+   "No": 21,
+   "Yes": 19,
+   "No\"\n": 10
+  },
+  "O_alone": {
+   "No": 23,
+   "No\"\n": 26,
+   "Yes": 1
+  },
+  "F_alone": {
+   "No": 23,
+   "No\"": 27
+  }
+ },
+ "examples_wide13_test": {
+  "right": [
+   {
+    "tail": " there a \" f \" in \" someone \"? Answer: \"",
+    "gold": "No",
+    "O_alone": "No",
+    "F_alone": "No",
+    "wide@13": "No"
+   },
+   {
+    "tail": "\"\nIs there a \" f \" in \" jul \"? Answer: \"",
+    "gold": "No",
+    "O_alone": "No",
+    "F_alone": "No",
+    "wide@13": "No"
+   },
+   {
+    "tail": "s there a \" l \" in \" period \"? Answer: \"",
+    "gold": "No",
+    "O_alone": "No",
+    "F_alone": "No",
+    "wide@13": "No"
+   },
+   {
+    "tail": "here a \" o \" in \" customers \"? Answer: \"",
+    "gold": "Yes",
+    "O_alone": "No\"\n",
+    "F_alone": "No\"",
+    "wide@13": "Yes"
+   },
+   {
+    "tail": "s there a \" x \" in \" screen \"? Answer: \"",
+    "gold": "No",
+    "O_alone": "No",
+    "F_alone": "No",
+    "wide@13": "No"
+   }
+  ],
+  "wrong": [
+   {
+    "tail": "there a \" u \" in \" personal \"? Answer: \"",
+    "gold": "No",
+    "O_alone": "No",
+    "F_alone": "No",
+    "wide@13": "Yes"
+   },
+   {
+    "tail": "\nIs there a \" o \" in \" good \"? Answer: \"",
+    "gold": "Yes",
+    "O_alone": "No\"\n",
+    "F_alone": "No\"",
+    "wide@13": "No\"\n"
+   },
+   {
+    "tail": "there a \" s \" in \" interest \"? Answer: \"",
+    "gold": "Yes",
+    "O_alone": "No\"\n",
+    "F_alone": "No\"",
+    "wide@13": "No\"\n"
+   },
+   {
+    "tail": "Is there a \" u \" in \" point \"? Answer: \"",
+    "gold": "No",
+    "O_alone": "No",
+    "F_alone": "No",
+    "wide@13": "Yes"
+   },
+   {
+    "tail": "there a \" t \" in \" comments \"? Answer: \"",
+    "gold": "Yes",
+    "O_alone": "No\"\n",
+    "F_alone": "No\"",
+    "wide@13": "No\"\n"
+   }
+  ]
+ }
+}

@@ -1,0 +1,318 @@
+{
+ "stem_overlap_join_items": [
+  "dev:contains_char:0005",
+  "dev:contains_char:0048",
+  "dev:contains_char:0091",
+  "dev:del_char:0005",
+  "dev:ins_char:0091",
+  "dev:spell:0091",
+  "dev:spell_inverse:0010",
+  "dev:spell_inverse:0036",
+  "dev:sub_char:0004",
+  "dev:sub_char:0091",
+  "dev:swap_char:0036"
+ ],
+ "n_stem_overlap_join_items": 11,
+ "overlap_rules": {
+  "stem": 13
+ },
+ "n_overlap_rows": 13,
+ "overlap_dev_words": [
+  "bogging",
+  "doted",
+  "loggings",
+  "mopper",
+  "parch",
+  "plunders",
+  "visioner",
+  "yarding"
+ ],
+ "lr3e-4": {
+  "n": 1200,
+  "rescore_differ": [],
+  "join_items_12": {
+   "lora": {
+    "mean": 0.44374999999999987,
+    "lo": 0.4020833333333333,
+    "hi": 0.4875
+   },
+   "all": {
+    "mean": 0.38958333333333334,
+    "lo": 0.3499999999999999,
+    "hi": 0.4291666666666667
+   },
+   "O": {
+    "mean": 0.19166666666666665,
+    "lo": 0.15624999999999997,
+    "hi": 0.22916666666666666
+   },
+   "lora_minus_all": {
+    "mean": 0.05416666666666667,
+    "lo": -0.0020833333333333307,
+    "hi": 0.11041666666666666
+   }
+  },
+  "join_items_word": {
+   "lora": {
+    "mean": 0.5449999999999999,
+    "lo": 0.485,
+    "hi": 0.6050000000000001
+   },
+   "all": {
+    "mean": 0.595,
+    "lo": 0.53,
+    "hi": 0.6599999999999999
+   },
+   "lora_minus_all": {
+    "mean": -0.05000000000000001,
+    "lo": -0.135,
+    "hi": 0.034999999999999996
+   }
+  },
+  "join_items_12_without_stem_items": {
+   "lora": {
+    "mean": 0.44775756793945637,
+    "lo": 0.4025194035947712,
+    "hi": 0.4935787180369224
+   },
+   "all": {
+    "mean": 0.38669088980621485,
+    "lo": 0.34473299005274616,
+    "hi": 0.4290856839811948
+   },
+   "lora_minus_all": {
+    "mean": 0.06106667813324159,
+    "lo": 0.0014174478270840524,
+    "hi": 0.12005984118793715
+   }
+  },
+  "per_task": {
+   "lora": {
+    "contains_char": 0.8,
+    "contains_word": 0.975,
+    "del_char": 0.1,
+    "del_word": 0.6,
+    "ins_char": 0.2,
+    "ins_word": 0.3,
+    "spell": 0.8,
+    "spell_inverse": 0.55,
+    "sub_char": 0.1,
+    "sub_word": 0.425,
+    "swap_char": 0.05,
+    "swap_word": 0.425
+   },
+   "all": {
+    "contains_char": 0.8,
+    "contains_word": 0.625,
+    "del_char": 0.2,
+    "del_word": 0.625,
+    "ins_char": 0.05,
+    "ins_word": 0.625,
+    "spell": 0.55,
+    "spell_inverse": 0.05,
+    "sub_char": 0.05,
+    "sub_word": 0.8,
+    "swap_char": 0.0,
+    "swap_word": 0.3
+   }
+  },
+  "fixed_broken_vs_join": {
+   "fixed": 67,
+   "broken": 59
+  },
+  "dev_1200": {
+   "mean": 0.43999999999999995,
+   "lo": 0.41750000000000004,
+   "hi": 0.46249999999999997
+  },
+  "samples": {
+   "right": [
+    {
+     "id": "dev:contains_word:0038",
+     "prompt": "Is there a \" and \" in \" She ran to it, and started to touch it. \"? Answer: \"",
+     "gold": "Yes",
+     "lora": "Yes",
+     "join": "Yes"
+    },
+    {
+     "id": "dev:contains_word:0057",
+     "prompt": "Is there a \" They \" in \" They like different colors. \"? Answer: \"",
+     "gold": "Yes",
+     "lora": "Yes",
+     "join": "Yes"
+    },
+    {
+     "id": "dev:sub_word:0092",
+     "prompt": "Substitute \" bench \" with \" very \" in \" They sit on a bench under a tree. \". Answer: \"",
+     "gold": " They sit on a very under a tree.",
+     "lora": " They sit on a very under a tree.",
+     "join": " They sit on a very under a tree."
+    },
+    {
+     "id": "dev:contains_word:0088",
+     "prompt": "Is there a \" not \" in \" They did not like Mom. \"? Answer: \"",
+     "gold": "Yes",
+     "lora": "Yes",
+     "join": "Yes"
+    },
+    {
+     "id": "dev:del_word:0089",
+     "prompt": "Delete every instance of \" the \" in \" I love the umbrella. \". Answer: \"",
+     "gold": " I love umbrella.",
+     "lora": " I love umbrella.",
+     "join": " I love it. \"\nDelete"
+    }
+   ],
+   "wrong": [
+    {
+     "id": "dev:ins_char:0023",
+     "prompt": "Add an \" i \" after every \" s \" in \" traves \". Answer: \"",
+     "gold": " travesi",
+     "lora": " travees",
+     "join": " siesi \"\n"
+    },
+    {
+     "id": "dev:del_char:0015",
+     "prompt": "Delete every instance of \" l \" in \" forktail \". Answer: \"",
+     "gold": " forktai",
+     "lora": " forktil",
+     "join": " fktail \"\n"
+    },
+    {
+     "id": "dev:swap_char:0013",
+     "prompt": "Swap \" s \" and \" p \" in \" lipomas \". Answer: \"",
+     "gold": " lisomap",
+     "lora": " lipomas",
+     "join": " liposums"
+    },
+    {
+     "id": "dev:ins_char:0091",
+     "prompt": "Add an \" m \" after every \" g \" in \" yarding \". Answer: \"",
+     "gold": " yardingm",
+     "lora": " ydarming",
+     "join": " yardmg \"\n"
+    },
+    {
+     "id": "dev:ins_word:0068",
+     "prompt": "Add \" word \" after every \" big \" in \" Suddenly, a big storm started to come. \". Answer: \"",
+     "gold": " Suddenly, a big word storm started to come.",
+     "lora": " Suddenly, a big storm started to come. \".",
+     "join": " Suddenly, a big word storm started to come."
+    }
+   ]
+  },
+  "yes_no": {
+   "contains_char": {
+    "Yes": 10,
+    "No": 10
+   },
+   "contains_word": {
+    "No": 21,
+    "Yes": 19
+   }
+  },
+  "gold_yes": {
+   "contains_char": 12,
+   "contains_word": 18
+  }
+ },
+ "lr1e-4": {
+  "n": 1200,
+  "rescore_differ": [],
+  "join_items_12": {
+   "lora": {
+    "mean": 0.4333333333333333,
+    "lo": 0.39166666666666666,
+    "hi": 0.4749999999999999
+   },
+   "all": {
+    "mean": 0.38958333333333334,
+    "lo": 0.34791666666666665,
+    "hi": 0.4312499999999999
+   },
+   "O": {
+    "mean": 0.19166666666666665,
+    "lo": 0.15625,
+    "hi": 0.22916666666666666
+   },
+   "lora_minus_all": {
+    "mean": 0.043750000000000004,
+    "lo": -0.01458333333333333,
+    "hi": 0.10005208333333261
+   }
+  },
+  "join_items_word": {
+   "lora": {
+    "mean": 0.56,
+    "lo": 0.5,
+    "hi": 0.6199999999999999
+   },
+   "all": {
+    "mean": 0.595,
+    "lo": 0.53,
+    "hi": 0.6599999999999999
+   },
+   "lora_minus_all": {
+    "mean": -0.034999999999999996,
+    "lo": -0.11000000000000001,
+    "hi": 0.04
+   }
+  },
+  "join_items_12_without_stem_items": {
+   "lora": {
+    "mean": 0.4449919733975461,
+    "lo": 0.4027436826338722,
+    "hi": 0.4869683450865726
+   },
+   "all": {
+    "mean": 0.38669088980621485,
+    "lo": 0.3434549686102511,
+    "hi": 0.42945526602453843
+   },
+   "lora_minus_all": {
+    "mean": 0.05830108359133127,
+    "lo": -0.0009754830294691049,
+    "hi": 0.1186379679795895
+   }
+  },
+  "per_task": {
+   "lora": {
+    "contains_char": 0.75,
+    "contains_word": 0.9,
+    "del_char": 0.05,
+    "del_word": 0.3,
+    "ins_char": 0.15,
+    "ins_word": 0.65,
+    "spell": 0.9,
+    "spell_inverse": 0.4,
+    "sub_char": 0.15,
+    "sub_word": 0.725,
+    "swap_char": 0.0,
+    "swap_word": 0.225
+   },
+   "all": {
+    "contains_char": 0.8,
+    "contains_word": 0.625,
+    "del_char": 0.2,
+    "del_word": 0.625,
+    "ins_char": 0.05,
+    "ins_word": 0.625,
+    "spell": 0.55,
+    "spell_inverse": 0.05,
+    "sub_char": 0.05,
+    "sub_word": 0.8,
+    "swap_char": 0.0,
+    "swap_word": 0.3
+   }
+  },
+  "fixed_broken_vs_join": {
+   "fixed": 58,
+   "broken": 51
+  },
+  "dev_1200": {
+   "mean": 0.4375,
+   "lo": 0.4158333333333333,
+   "hi": 0.45999999999999996
+  }
+ }
+}

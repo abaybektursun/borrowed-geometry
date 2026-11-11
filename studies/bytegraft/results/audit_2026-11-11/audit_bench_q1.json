@@ -1,0 +1,113 @@
+{
+ "cells": {
+  "O|stored|real": {
+   "n": 25,
+   "right": 11,
+   "gold_verbatim_in_prompt": 0,
+   "output_equals_quoted_string": 0
+  },
+  "O|stored|rand": {
+   "n": 25,
+   "right": 14,
+   "gold_verbatim_in_prompt": 0,
+   "output_equals_quoted_string": 0
+  },
+  "O|last_spaced|real": {
+   "n": 25,
+   "right": 25,
+   "gold_verbatim_in_prompt": 25,
+   "output_equals_quoted_string": 25
+  },
+  "O|last_spaced|rand": {
+   "n": 25,
+   "right": 25,
+   "gold_verbatim_in_prompt": 25,
+   "output_equals_quoted_string": 25
+  },
+  "O|all_spaced|real": {
+   "n": 25,
+   "right": 25,
+   "gold_verbatim_in_prompt": 25,
+   "output_equals_quoted_string": 25
+  },
+  "O|all_spaced|rand": {
+   "n": 25,
+   "right": 25,
+   "gold_verbatim_in_prompt": 25,
+   "output_equals_quoted_string": 25
+  },
+  "O+P0|stored|real": {
+   "n": 25,
+   "right": 6,
+   "gold_verbatim_in_prompt": 0,
+   "output_equals_quoted_string": 0
+  },
+  "O+P0|stored|rand": {
+   "n": 25,
+   "right": 2,
+   "gold_verbatim_in_prompt": 0,
+   "output_equals_quoted_string": 0
+  },
+  "O+P0|last_spaced|real": {
+   "n": 25,
+   "right": 17,
+   "gold_verbatim_in_prompt": 25,
+   "output_equals_quoted_string": 17
+  },
+  "O+P0|last_spaced|rand": {
+   "n": 25,
+   "right": 22,
+   "gold_verbatim_in_prompt": 25,
+   "output_equals_quoted_string": 22
+  },
+  "O+P0|all_spaced|real": {
+   "n": 25,
+   "right": 21,
+   "gold_verbatim_in_prompt": 25,
+   "output_equals_quoted_string": 21
+  },
+  "O+P0|all_spaced|rand": {
+   "n": 25,
+   "right": 24,
+   "gold_verbatim_in_prompt": 25,
+   "output_equals_quoted_string": 24
+  }
+ },
+ "mismatch_with_stored_correct": 0,
+ "examples": {
+  "O|real": [
+   {
+    "tail": "\"\nSpell out the word \" a b o v e \". Answer: \"",
+    "gold": " a b o v e",
+    "wrote": " a b o v e"
+   },
+   {
+    "tail": "Spell out the word \" o f f i c e \". Answer: \"",
+    "gold": " o f f i c e",
+    "wrote": " o f f i c e"
+   },
+   {
+    "tail": "l out the word \" r e s e r v e d \". Answer: \"",
+    "gold": " r e s e r v e d",
+    "wrote": " r e s e r v e d"
+   }
+  ],
+  "O|rand": [
+   {
+    "tail": "ell out the word \" j w b c l d p \". Answer: \"",
+    "gold": " j w b c l d p",
+    "wrote": " j w b c l d p"
+   },
+   {
+    "tail": "e \"\nSpell out the word \" m s b k \". Answer: \"",
+    "gold": " m s b k",
+    "wrote": " m s b k"
+   },
+   {
+    "tail": "Spell out the word \" z x c m t q \". Answer: \"",
+    "gold": " z x c m t q",
+    "wrote": " z x c m t q"
+   }
+  ]
+ }
+}

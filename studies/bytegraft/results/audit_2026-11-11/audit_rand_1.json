@@ -1,0 +1,451 @@
+{
+ "fields": [
+  "condition",
+  "correct",
+  "first_error",
+  "generated",
+  "gold",
+  "gold_prob",
+  "id",
+  "model",
+  "pair",
+  "source_ends",
+  "stop",
+  "task",
+  "unit"
+ ],
+ "rescore_mismatch": 0,
+ "spell": {
+  "F": {
+   "n": 100,
+   "word": 83.0,
+   "rand": 89.0,
+   "diff_word_minus_rand": -6.0,
+   "diff_ci_paired_10000_seed0": [
+    -15.0,
+    3.0
+   ],
+   "same_length_all": true
+  },
+  "S+P0": {
+   "n": 100,
+   "word": 33.0,
+   "rand": 43.0,
+   "diff_word_minus_rand": -10.0,
+   "diff_ci_paired_10000_seed0": [
+    -23.0,
+    3.0
+   ],
+   "same_length_all": true
+  },
+  "S": {
+   "n": 100,
+   "word": 28.999999999999996,
+   "rand": 22.0,
+   "diff_word_minus_rand": 7.000000000000001,
+   "diff_ci_paired_10000_seed0": [
+    -6.0,
+    19.0
+   ],
+   "same_length_all": true
+  },
+  "O": {
+   "n": 100,
+   "word": 69.0,
+   "rand": 56.99999999999999,
+   "diff_word_minus_rand": 12.0,
+   "diff_ci_paired_10000_seed0": [
+    -1.0,
+    25.0
+   ],
+   "same_length_all": true
+  }
+ },
+ "del_char": {
+  "F|word": {
+   "not_last|shared_patch": {
+    "n": 74,
+    "right": 14,
+    "copy": 37,
+    "right_and_copy": 0
+   },
+   "not_last": {
+    "n": 75,
+    "right": 14,
+    "copy": 37,
+    "right_and_copy": 0
+   },
+   "last": {
+    "n": 16,
+    "right": 14,
+    "copy": 14,
+    "right_and_copy": 14
+   },
+   "occurs_more_than_once": {
+    "n": 9,
+    "right": 0,
+    "copy": 6,
+    "right_and_copy": 0
+   },
+   "not_last|single_patch": {
+    "n": 1,
+    "right": 0,
+    "copy": 0,
+    "right_and_copy": 0
+   }
+  },
+  "F|rand": {
+   "not_last|single_patch": {
+    "n": 20,
+    "right": 7,
+    "copy": 6,
+    "right_and_copy": 0
+   },
+   "not_last": {
+    "n": 86,
+    "right": 34,
+    "copy": 34,
+    "right_and_copy": 0
+   },
+   "not_last|shared_patch": {
+    "n": 66,
+    "right": 27,
+    "copy": 28,
+    "right_and_copy": 0
+   },
+   "last": {
+    "n": 14,
+    "right": 12,
+    "copy": 12,
+    "right_and_copy": 12
+   }
+  },
+  "S+P0|word": {
+   "not_last|shared_patch": {
+    "n": 74,
+    "right": 6,
+    "copy": 23,
+    "right_and_copy": 0
+   },
+   "not_last": {
+    "n": 75,
+    "right": 6,
+    "copy": 23,
+    "right_and_copy": 0
+   },
+   "last": {
+    "n": 16,
+    "right": 6,
+    "copy": 6,
+    "right_and_copy": 6
+   },
+   "occurs_more_than_once": {
+    "n": 9,
+    "right": 0,
+    "copy": 3,
+    "right_and_copy": 0
+   },
+   "not_last|single_patch": {
+    "n": 1,
+    "right": 0,
+    "copy": 0,
+    "right_and_copy": 0
+   }
+  },
+  "S+P0|rand": {
+   "not_last|single_patch": {
+    "n": 17,
+    "right": 2,
+    "copy": 8,
+    "right_and_copy": 0
+   },
+   "not_last": {
+    "n": 86,
+    "right": 15,
+    "copy": 25,
+    "right_and_copy": 0
+   },
+   "not_last|shared_patch": {
+    "n": 69,
+    "right": 13,
+    "copy": 17,
+    "right_and_copy": 0
+   },
+   "last": {
+    "n": 14,
+    "right": 9,
+    "copy": 9,
+    "right_and_copy": 9
+   }
+  },
+  "S|word": {
+   "not_last|shared_patch": {
+    "n": 74,
+    "right": 4,
+    "copy": 28,
+    "right_and_copy": 0
+   },
+   "not_last": {
+    "n": 75,
+    "right": 4,
+    "copy": 28,
+    "right_and_copy": 0
+   },
+   "last": {
+    "n": 16,
+    "right": 6,
+    "copy": 6,
+    "right_and_copy": 6
+   },
+   "occurs_more_than_once": {
+    "n": 9,
+    "right": 0,
+    "copy": 2,
+    "right_and_copy": 0
+   },
+   "not_last|single_patch": {
+    "n": 1,
+    "right": 0,
+    "copy": 0,
+    "right_and_copy": 0
+   }
+  },
+  "S|rand": {
+   "not_last|single_patch": {
+    "n": 17,
+    "right": 0,
+    "copy": 6,
+    "right_and_copy": 0
+   },
+   "not_last": {
+    "n": 86,
+    "right": 6,
+    "copy": 20,
+    "right_and_copy": 0
+   },
+   "not_last|shared_patch": {
+    "n": 69,
+    "right": 6,
+    "copy": 14,
+    "right_and_copy": 0
+   },
+   "last": {
+    "n": 14,
+    "right": 5,
+    "copy": 5,
+    "right_and_copy": 5
+   }
+  },
+  "O|word": {
+   "not_last|shared_patch": {
+    "n": 75,
+    "right": 1,
+    "copy": 51,
+    "right_and_copy": 0
+   },
+   "not_last": {
+    "n": 75,
+    "right": 1,
+    "copy": 51,
+    "right_and_copy": 0
+   },
+   "last": {
+    "n": 16,
+    "right": 14,
+    "copy": 14,
+    "right_and_copy": 14
+   },
+   "occurs_more_than_once": {
+    "n": 9,
+    "right": 0,
+    "copy": 6,
+    "right_and_copy": 0
+   }
+  },
+  "O|rand": {
+   "not_last|shared_patch": {
+    "n": 86,
+    "right": 2,
+    "copy": 61,
+    "right_and_copy": 0
+   },
+   "not_last": {
+    "n": 86,
+    "right": 2,
+    "copy": 61,
+    "right_and_copy": 0
+   },
+   "last": {
+    "n": 14,
+    "right": 8,
+    "copy": 8,
+    "right_and_copy": 8
+   }
+  }
+ },
+ "examples": {
+  "F_spell": {
+   "word": {
+    "right": [
+     [
+      "sallies",
+      " s a l l i e s"
+     ],
+     [
+      "rype",
+      " r y p e"
+     ],
+     [
+      "metier",
+      " m e t i e r"
+     ],
+     [
+      "mopper",
+      " m o p p e r"
+     ],
+     [
+      "plunders",
+      " p l u n d e r s"
+     ]
+    ],
+    "wrong": [
+     [
+      "lyes",
+      " l y e s",
+      " l e y s"
+     ],
+     [
+      "tuart",
+      " t u a r t",
+      " t u a r \""
+     ],
+     [
+      "drek",
+      " d r e k",
+      " d e r k"
+     ],
+     [
+      "aurelian",
+      " a u r e l i a n",
+      " a u r e a l i e"
+     ],
+     [
+      "traves",
+      " t r a v e s",
+      " t r e v a s"
+     ]
+    ]
+   },
+   "rand": {
+    "right": [
+     [
+      "tjdr",
+      " t j d r"
+     ],
+     [
+      "msbk",
+      " m s b k"
+     ],
+     [
+      "zxcmtq",
+      " z x c m t q"
+     ],
+     [
+      "tdhxbv",
+      " t d h x b v"
+     ],
+     [
+      "fvqmjkhr",
+      " f v q m j k h r"
+     ]
+    ],
+    "wrong": [
+     [
+      "jwbcldp",
+      " j w b c l d p",
+      " j b c l d p \""
+     ],
+     [
+      "btdcwpghnxf",
+      " b t d c w p g h n x f",
+      " b t d c h n x w p g \""
+     ],
+     [
+      "qzdbr",
+      " q z d b r",
+      " q u e s t"
+     ],
+     [
+      "cwxsb",
+      " c w x s b",
+      " c x s b \""
+     ],
+     [
+      "bklcgmsrqt",
+      " b k l c g m s r q t",
+      " b k l c m s r q t \""
+     ]
+    ]
+   }
+  },
+  "F_del_char_word_last": [
+   [
+    "friz",
+    " fri",
+    " fri"
+   ],
+   [
+    "manorial",
+    " manoria",
+    " manoria"
+   ],
+   [
+    "forktail",
+    " forktai",
+    " forktai"
+   ],
+   [
+    "impetuosity",
+    " impetuosit",
+    " impetusos "
+   ],
+   [
+    "honks",
+    " honk",
+    " honk"
+   ]
+  ],
+  "F_del_char_rand_last": [
+   [
+    "msbk",
+    " msb",
+    " msb"
+   ],
+   [
+    "tdhxbv",
+    " tdhxb",
+    " tdhxb"
+   ],
+   [
+    "fvqmjkhr",
+    " fvqmjkh",
+    " fvqmjhr"
+   ],
+   [
+    "ljzhpk",
+    " ljzhp",
+    " ljzph"
+   ],
+   [
+    "rgnlw",
+    " rgnl",
+    " rgnl"
+   ]
+  ]
+ },
+ "dev_units_in_fewshot": [],
+ "stops": {
+  "L": 3187,
+  "eos": 13
+ }
+}

@@ -1,0 +1,310 @@
+{
+ "rescore_mismatch": 0,
+ "gap": {
+  "spell": 10,
+  "spell_inverse": 11,
+  "contains_word": 11
+ },
+ "tasks": {
+  "spell": {
+   "fit": 5,
+   "test": 5,
+   "test_O_already_right": 3,
+   "best_on_fit": "F@input",
+   "fit_fixes_by_point": {
+    "F@input": 0,
+    "F@1": 0,
+    "F@3": 0,
+    "F@5": 0
+   },
+   "test_fixes": {
+    "O_alone": 0,
+    "F@input": 1,
+    "F@1": 1,
+    "F@3": 1,
+    "F@5": 0,
+    "S@input": 0,
+    "S@1": 0,
+    "S@3": 0,
+    "S@5": 0,
+    "F_wide@input": 1,
+    "S_wide@input": 0
+   },
+   "test_breaks": {
+    "O_alone": 0,
+    "F@input": 1,
+    "F@1": 1,
+    "F@3": 1,
+    "F@5": 1,
+    "S@input": 0,
+    "S@1": 0,
+    "S@3": 0,
+    "S@5": 0,
+    "F_wide@input": 1,
+    "S_wide@input": 0
+   },
+   "harm_broken_max": 1,
+   "harm_broken": {
+    "F@input": 0,
+    "F@1": 0,
+    "F@3": 0,
+    "F@5": 0,
+    "S@input": 0,
+    "S@1": 0,
+    "S@3": 0,
+    "S@5": 0,
+    "F_wide@input": 1,
+    "S_wide@input": 0
+   },
+   "test_examples": [
+    {
+     "id": "published:spell:000188",
+     "last_line": "Spell out the word \" before \". Answer: \"",
+     "gold": " b e f o r e",
+     "O_alone": " b e f o r e",
+     "F@input": " b e f o r e",
+     "S@input": " b e f o r e"
+    },
+    {
+     "id": "published:spell:000219",
+     "last_line": "Spell out the word \" forum \". Answer: \"",
+     "gold": " f o r u m",
+     "O_alone": " f o r u m",
+     "F@input": " f o r m u",
+     "S@input": " f o r u m"
+    },
+    {
+     "id": "published:spell:000330",
+     "last_line": "Spell out the word \" description \". Answer: \"",
+     "gold": " d e s c r i p t i o n",
+     "O_alone": " d r e s c i p t i o n",
+     "F@input": " d e s c r i p t i o n",
+     "S@input": " d r e s c p t i o n \"\n"
+    },
+    {
+     "id": "published:spell:000714",
+     "last_line": "Spell out the word \" pro \". Answer: \"",
+     "gold": " p r o",
+     "O_alone": " p o r",
+     "F@input": " p o r",
+     "S@input": " p o r"
+    },
+    {
+     "id": "published:spell:000726",
+     "last_line": "Spell out the word \" style \". Answer: \"",
+     "gold": " s t y l e",
+     "O_alone": " s t y l e",
+     "F@input": " s t y l e",
+     "S@input": " s t y l e"
+    }
+   ]
+  },
+  "spell_inverse": {
+   "fit": 5,
+   "test": 6,
+   "test_O_already_right": 1,
+   "best_on_fit": "F@input",
+   "fit_fixes_by_point": {
+    "F@input": 1,
+    "F@1": 0,
+    "F@3": 0,
+    "F@5": 0
+   },
+   "test_fixes": {
+    "O_alone": 0,
+    "F@input": 1,
+    "F@1": 1,
+    "F@3": 0,
+    "F@5": 1,
+    "S@input": 0,
+    "S@1": 0,
+    "S@3": 0,
+    "S@5": 0,
+    "F_wide@input": 1,
+    "S_wide@input": 0
+   },
+   "test_breaks": {
+    "O_alone": 0,
+    "F@input": 0,
+    "F@1": 0,
+    "F@3": 0,
+    "F@5": 0,
+    "S@input": 0,
+    "S@1": 0,
+    "S@3": 0,
+    "S@5": 0,
+    "F_wide@input": 0,
+    "S_wide@input": 0
+   },
+   "harm_broken_max": 2,
+   "harm_broken": {
+    "F@input": 2,
+    "F@1": 0,
+    "F@3": 0,
+    "F@5": 0,
+    "S@input": 0,
+    "S@1": 0,
+    "S@3": 0,
+    "S@5": 0,
+    "F_wide@input": 0,
+    "S_wide@input": 0
+   },
+   "test_examples": [
+    {
+     "id": "published:spell_inverse:001371",
+     "last_line": "Write the word \" s a l e \". Answer: \"",
+     "gold": " sale",
+     "O_alone": " sail",
+     "F@input": " sail",
+     "S@input": " sail"
+    },
+    {
+     "id": "published:spell_inverse:001397",
+     "last_line": "Write the word \" b o x \". Answer: \"",
+     "gold": " box",
+     "O_alone": " box",
+     "F@input": " box",
+     "S@input": " box"
+    },
+    {
+     "id": "published:spell_inverse:001416",
+     "last_line": "Write the word \" m a r k e t \". Answer: \"",
+     "gold": " market",
+     "O_alone": " map \"\n",
+     "F@input": " map \"\n",
+     "S@input": " map \"\n"
+    },
+    {
+     "id": "published:spell_inverse:001679",
+     "last_line": "Write the word \" s e p \". Answer: \"",
+     "gold": " sep",
+     "O_alone": " season",
+     "F@input": " seps",
+     "S@input": " season"
+    },
+    {
+     "id": "published:spell_inverse:001742",
+     "last_line": "Write the word \" a g o \". Answer: \"",
+     "gold": " ago",
+     "O_alone": " age",
+     "F@input": " age",
+     "S@input": " age"
+    },
+    {
+     "id": "published:spell_inverse:001872",
+     "last_line": "Write the word \" f r i d a y \". Answer: \"",
+     "gold": " friday",
+     "O_alone": " Friday",
+     "F@input": " Friday",
+     "S@input": " Friday"
+    }
+   ]
+  },
+  "contains_word": {
+   "fit": 5,
+   "test": 6,
+   "test_O_already_right": 2,
+   "best_on_fit": "F@3",
+   "fit_fixes_by_point": {
+    "F@input": 0,
+    "F@1": 0,
+    "F@3": 1,
+    "F@5": 0
+   },
+   "test_fixes": {
+    "O_alone": 0,
+    "F@input": 0,
+    "F@1": 0,
+    "F@3": 2,
+    "F@5": 0,
+    "S@input": 0,
+    "S@1": 0,
+    "S@3": 0,
+    "S@5": 1,
+    "F_wide@input": 0,
+    "S_wide@input": 0
+   },
+   "test_breaks": {
+    "O_alone": 0,
+    "F@input": 0,
+    "F@1": 1,
+    "F@3": 0,
+    "F@5": 1,
+    "S@input": 0,
+    "S@1": 0,
+    "S@3": 0,
+    "S@5": 0,
+    "F_wide@input": 2,
+    "S_wide@input": 0
+   },
+   "harm_broken_max": 3,
+   "harm_broken": {
+    "F@input": 0,
+    "F@1": 0,
+    "F@3": 0,
+    "F@5": 0,
+    "S@input": 0,
+    "S@1": 0,
+    "S@3": 0,
+    "S@5": 1,
+    "F_wide@input": 3,
+    "S_wide@input": 1
+   },
+   "test_examples": [
+    {
+     "id": "published:contains_word:003112",
+     "last_line": "d \" in \" The balloon starts to rise in the air. \"? Answer: \"",
+     "gold": "No",
+     "O_alone": "Yes",
+     "F@3": "No",
+     "S@3": "Yes"
+    },
+    {
+     "id": "published:contains_word:003191",
+     "last_line": "e came out of his doghouse and licked her hand. \"? Answer: \"",
+     "gold": "No",
+     "O_alone": "No",
+     "F@3": "No",
+     "S@3": "No"
+    },
+    {
+     "id": "published:contains_word:003526",
+     "last_line": " dad beamed at her and said, \u00e2\u20ac\u0153Good job, Lola. \"? Answer: \"",
+     "gold": "No",
+     "O_alone": "Yes",
+     "F@3": "Yes",
+     "S@3": "Yes"
+    },
+    {
+     "id": "published:contains_word:003582",
+     "last_line": "Tim and the bird were very happy on their trip. \"? Answer: \"",
+     "gold": "No",
+     "O_alone": "Yes",
+     "F@3": "Yes",
+     "S@3": "Yes"
+    },
+    {
+     "id": "published:contains_word:003764",
+     "last_line": "n \" in \" She removed them and gave them to Ben. \"? Answer: \"",
+     "gold": "No",
+     "O_alone": "No",
+     "F@3": "No",
+     "S@3": "No"
+    },
+    {
+     "id": "published:contains_word:003794",
+     "last_line": "mmy was in the car with her little girl, Emily. \"? Answer: \"",
+     "gold": "No",
+     "O_alone": "Yes",
+     "F@3": "No",
+     "S@3": "Yes"
+    }
+   ]
+  }
+ },
+ "equal_to_stored_test_fixes": {
+  "spell": true,
+  "spell_inverse": true,
+  "contains_word": true
+ }
+}

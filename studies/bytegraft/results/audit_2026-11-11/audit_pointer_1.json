@@ -1,0 +1,1216 @@
+{
+ "stored_outcome_mismatch": 0,
+ "part1": {
+  "F": {
+   "operand": {
+    "input": {
+     "n": 24,
+     "follow": 1.0,
+     "stay": 0.0
+    },
+    "1": {
+     "n": 24,
+     "follow": 0.875,
+     "stay": 0.0
+    },
+    "3": {
+     "n": 24,
+     "follow": 0.625,
+     "stay": 0.041666666666666664
+    },
+    "5": {
+     "n": 24,
+     "follow": 0.375,
+     "stay": 0.08333333333333333
+    },
+    "7": {
+     "n": 24,
+     "follow": 0.041666666666666664,
+     "stay": 0.5833333333333334
+    },
+    "9": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.625
+    },
+    "11": {
+     "n": 24,
+     "follow": 0.041666666666666664,
+     "stay": 0.625
+    },
+    "13": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.9583333333333334
+    },
+    "15": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    }
+   },
+   "w1": {
+    "input": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "1": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.875
+    },
+    "3": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.9583333333333334
+    },
+    "5": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.7083333333333334
+    },
+    "7": {
+     "n": 24,
+     "follow": 0.041666666666666664,
+     "stay": 0.5833333333333334
+    },
+    "9": {
+     "n": 24,
+     "follow": 0.041666666666666664,
+     "stay": 0.4166666666666667
+    },
+    "11": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.8333333333333334
+    },
+    "13": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "15": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    }
+   },
+   "w2": {
+    "input": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "1": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.9166666666666666
+    },
+    "3": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.9166666666666666
+    },
+    "5": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.875
+    },
+    "7": {
+     "n": 24,
+     "follow": 0.041666666666666664,
+     "stay": 0.7083333333333334
+    },
+    "9": {
+     "n": 24,
+     "follow": 0.041666666666666664,
+     "stay": 0.5416666666666666
+    },
+    "11": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.5416666666666666
+    },
+    "13": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.9583333333333334
+    },
+    "15": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    }
+   },
+   "last": {
+    "input": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "1": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "3": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "5": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "7": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "9": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "11": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.9583333333333334
+    },
+    "13": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.8333333333333334
+    },
+    "15": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.8333333333333334
+    }
+   },
+   "control": {
+    "input": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "1": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "3": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "5": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "7": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "9": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "11": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "13": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "15": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    }
+   }
+  },
+  "S+P0": {
+   "operand": {
+    "input": {
+     "n": 24,
+     "follow": 0.9583333333333334,
+     "stay": 0.0
+    },
+    "1": {
+     "n": 24,
+     "follow": 0.7083333333333334,
+     "stay": 0.041666666666666664
+    },
+    "3": {
+     "n": 24,
+     "follow": 0.5,
+     "stay": 0.08333333333333333
+    },
+    "5": {
+     "n": 24,
+     "follow": 0.2916666666666667,
+     "stay": 0.20833333333333334
+    },
+    "7": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.75
+    },
+    "9": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.75
+    },
+    "11": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.75
+    },
+    "13": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.75
+    },
+    "15": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    }
+   },
+   "w1": {
+    "input": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "1": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.625
+    },
+    "3": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.5416666666666666
+    },
+    "5": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.4583333333333333
+    },
+    "7": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.25
+    },
+    "9": {
+     "n": 24,
+     "follow": 0.041666666666666664,
+     "stay": 0.08333333333333333
+    },
+    "11": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.5833333333333334
+    },
+    "13": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "15": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    }
+   },
+   "w2": {
+    "input": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "1": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.9583333333333334
+    },
+    "3": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.9583333333333334
+    },
+    "5": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.8333333333333334
+    },
+    "7": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.8333333333333334
+    },
+    "9": {
+     "n": 24,
+     "follow": 0.08333333333333333,
+     "stay": 0.5833333333333334
+    },
+    "11": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.625
+    },
+    "13": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "15": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    }
+   },
+   "last": {
+    "input": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "1": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "3": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "5": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "7": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "9": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "11": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.9583333333333334
+    },
+    "13": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.875
+    },
+    "15": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.9166666666666666
+    }
+   },
+   "control": {
+    "input": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "1": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "3": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "5": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "7": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.9583333333333334
+    },
+    "9": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.9583333333333334
+    },
+    "11": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.875
+    },
+    "13": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "15": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    }
+   }
+  },
+  "O+P0": {
+   "operand": {
+    "input": {
+     "n": 24,
+     "follow": 1.0,
+     "stay": 0.0
+    },
+    "1": {
+     "n": 24,
+     "follow": 0.4583333333333333,
+     "stay": 0.08333333333333333
+    },
+    "3": {
+     "n": 24,
+     "follow": 0.4583333333333333,
+     "stay": 0.16666666666666666
+    },
+    "5": {
+     "n": 24,
+     "follow": 0.25,
+     "stay": 0.2916666666666667
+    },
+    "7": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.7083333333333334
+    },
+    "9": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.7083333333333334
+    },
+    "11": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.7083333333333334
+    },
+    "13": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.8333333333333334
+    },
+    "15": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    }
+   },
+   "w1": {
+    "input": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "1": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.5
+    },
+    "3": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.5
+    },
+    "5": {
+     "n": 24,
+     "follow": 0.041666666666666664,
+     "stay": 0.375
+    },
+    "7": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.3333333333333333
+    },
+    "9": {
+     "n": 24,
+     "follow": 0.041666666666666664,
+     "stay": 0.20833333333333334
+    },
+    "11": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.5
+    },
+    "13": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.9166666666666666
+    },
+    "15": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    }
+   },
+   "w2": {
+    "input": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "1": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.875
+    },
+    "3": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.875
+    },
+    "5": {
+     "n": 24,
+     "follow": 0.041666666666666664,
+     "stay": 0.7083333333333334
+    },
+    "7": {
+     "n": 24,
+     "follow": 0.041666666666666664,
+     "stay": 0.75
+    },
+    "9": {
+     "n": 24,
+     "follow": 0.041666666666666664,
+     "stay": 0.5416666666666666
+    },
+    "11": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.625
+    },
+    "13": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "15": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    }
+   },
+   "last": {
+    "input": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "1": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "3": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "5": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "7": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "9": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "11": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "13": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "15": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    }
+   },
+   "control": {
+    "input": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "1": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    },
+    "3": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.9583333333333334
+    },
+    "5": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.9583333333333334
+    },
+    "7": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.9583333333333334
+    },
+    "9": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.9583333333333334
+    },
+    "11": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.875
+    },
+    "13": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 0.9583333333333334
+    },
+    "15": {
+     "n": 24,
+     "follow": 0.0,
+     "stay": 1.0
+    }
+   }
+  }
+ },
+ "del_word_point9": {},
+ "by_point": {
+  "F|w1": {
+   "input": {
+    "stay": 8,
+    "n": 8
+   },
+   "1": {
+    "stay": 8,
+    "n": 8
+   },
+   "3": {
+    "stay": 8,
+    "n": 8
+   },
+   "5": {
+    "stay": 7,
+    "no_edit": 1,
+    "n": 8
+   },
+   "7": {
+    "stay": 6,
+    "no_edit": 2,
+    "n": 8
+   },
+   "9": {
+    "other": 1,
+    "no_edit": 4,
+    "stay": 3,
+    "n": 8
+   },
+   "11": {
+    "stay": 7,
+    "no_edit": 1,
+    "n": 8
+   },
+   "13": {
+    "stay": 8,
+    "n": 8
+   },
+   "15": {
+    "stay": 8,
+    "n": 8
+   }
+  },
+  "F|w2": {
+   "input": {
+    "stay": 8,
+    "n": 8
+   },
+   "1": {
+    "stay": 8,
+    "n": 8
+   },
+   "3": {
+    "stay": 8,
+    "n": 8
+   },
+   "5": {
+    "stay": 7,
+    "both": 1,
+    "n": 8
+   },
+   "7": {
+    "stay": 5,
+    "both": 3,
+    "n": 8
+   },
+   "9": {
+    "both": 6,
+    "stay": 1,
+    "other": 1,
+    "n": 8
+   },
+   "11": {
+    "both": 6,
+    "stay": 1,
+    "other": 1,
+    "n": 8
+   },
+   "13": {
+    "stay": 8,
+    "n": 8
+   },
+   "15": {
+    "stay": 8,
+    "n": 8
+   }
+  },
+  "S+P0|w1": {
+   "input": {
+    "stay": 8,
+    "n": 8
+   },
+   "1": {
+    "stay": 7,
+    "no_edit": 1,
+    "n": 8
+   },
+   "3": {
+    "stay": 6,
+    "no_edit": 2,
+    "n": 8
+   },
+   "5": {
+    "stay": 5,
+    "no_edit": 3,
+    "n": 8
+   },
+   "7": {
+    "no_edit": 6,
+    "stay": 2,
+    "n": 8
+   },
+   "9": {
+    "no_edit": 8,
+    "n": 8
+   },
+   "11": {
+    "no_edit": 7,
+    "stay": 1,
+    "n": 8
+   },
+   "13": {
+    "stay": 8,
+    "n": 8
+   },
+   "15": {
+    "stay": 8,
+    "n": 8
+   }
+  },
+  "S+P0|w2": {
+   "input": {
+    "stay": 8,
+    "n": 8
+   },
+   "1": {
+    "stay": 8,
+    "n": 8
+   },
+   "3": {
+    "stay": 8,
+    "n": 8
+   },
+   "5": {
+    "stay": 7,
+    "other": 1,
+    "n": 8
+   },
+   "7": {
+    "stay": 7,
+    "both": 1,
+    "n": 8
+   },
+   "9": {
+    "both": 3,
+    "stay": 5,
+    "n": 8
+   },
+   "11": {
+    "both": 4,
+    "stay": 4,
+    "n": 8
+   },
+   "13": {
+    "stay": 8,
+    "n": 8
+   },
+   "15": {
+    "stay": 8,
+    "n": 8
+   }
+  },
+  "O+P0|w1": {
+   "input": {
+    "stay": 8,
+    "n": 8
+   },
+   "1": {
+    "stay": 4,
+    "no_edit": 4,
+    "n": 8
+   },
+   "3": {
+    "stay": 4,
+    "no_edit": 4,
+    "n": 8
+   },
+   "5": {
+    "no_edit": 5,
+    "stay": 3,
+    "n": 8
+   },
+   "7": {
+    "no_edit": 7,
+    "stay": 1,
+    "n": 8
+   },
+   "9": {
+    "no_edit": 8,
+    "n": 8
+   },
+   "11": {
+    "no_edit": 7,
+    "stay": 1,
+    "n": 8
+   },
+   "13": {
+    "stay": 7,
+    "no_edit": 1,
+    "n": 8
+   },
+   "15": {
+    "stay": 8,
+    "n": 8
+   }
+  },
+  "O+P0|w2": {
+   "input": {
+    "stay": 8,
+    "n": 8
+   },
+   "1": {
+    "stay": 7,
+    "no_edit": 1,
+    "n": 8
+   },
+   "3": {
+    "stay": 7,
+    "no_edit": 1,
+    "n": 8
+   },
+   "5": {
+    "stay": 6,
+    "follow": 1,
+    "both": 1,
+    "n": 8
+   },
+   "7": {
+    "stay": 7,
+    "no_edit": 1,
+    "n": 8
+   },
+   "9": {
+    "both": 3,
+    "stay": 4,
+    "no_edit": 1,
+    "n": 8
+   },
+   "11": {
+    "both": 5,
+    "stay": 3,
+    "n": 8
+   },
+   "13": {
+    "stay": 8,
+    "n": 8
+   },
+   "15": {
+    "stay": 8,
+    "n": 8
+   }
+  }
+ },
+ "items": {
+  "F": {
+   "del_word": [
+    "dev:del_word:0016",
+    "dev:del_word:0055",
+    "dev:del_word:0077",
+    "dev:del_word:0091"
+   ],
+   "sub_word": [
+    "dev:sub_word:0077",
+    "dev:sub_word:0087",
+    "dev:sub_word:0088",
+    "dev:sub_word:0094"
+   ],
+   "ins_word": [
+    "dev:ins_word:0007",
+    "dev:ins_word:0022",
+    "dev:ins_word:0025",
+    "dev:ins_word:0080"
+   ]
+  },
+  "S+P0": {
+   "del_word": [
+    "dev:del_word:0014",
+    "dev:del_word:0018",
+    "dev:del_word:0021",
+    "dev:del_word:0055"
+   ],
+   "sub_word": [
+    "dev:sub_word:0057",
+    "dev:sub_word:0076",
+    "dev:sub_word:0077",
+    "dev:sub_word:0088"
+   ],
+   "ins_word": [
+    "dev:ins_word:0025",
+    "dev:ins_word:0060",
+    "dev:ins_word:0073",
+    "dev:ins_word:0077"
+   ]
+  },
+  "O+P0": {
+   "del_word": [
+    "dev:del_word:0014",
+    "dev:del_word:0021",
+    "dev:del_word:0055",
+    "dev:del_word:0097"
+   ],
+   "sub_word": [
+    "dev:sub_word:0008",
+    "dev:sub_word:0015",
+    "dev:sub_word:0057",
+    "dev:sub_word:0076"
+   ],
+   "ins_word": [
+    "dev:ins_word:0005",
+    "dev:ins_word:0025",
+    "dev:ins_word:0060",
+    "dev:ins_word:0073"
+   ]
+  }
+ },
+ "samples": [
+  {
+   "host": "O+P0",
+   "pair": "dev:del_word:0055|to>an",
+   "site": "w1",
+   "point": "9",
+   "own": "other",
+   "cls": "no_edit",
+   "generated": " He wanted to give her an exercise"
+  },
+  {
+   "host": "O+P0",
+   "pair": "dev:del_word:0055|an>to",
+   "site": "w1",
+   "point": "9",
+   "own": "other",
+   "cls": "no_edit",
+   "generated": " He wanted to give her an exercise"
+  },
+  {
+   "host": "O+P0",
+   "pair": "dev:del_word:0055|to>an",
+   "site": "w2",
+   "point": "9",
+   "own": "other",
+   "cls": "both",
+   "generated": " He wanted give her exercise! \""
+  },
+  {
+   "host": "O+P0",
+   "pair": "dev:del_word:0055|an>to",
+   "site": "w2",
+   "point": "9",
+   "own": "stay",
+   "cls": "stay",
+   "generated": " He wanted to give her exercise!"
+  },
+  {
+   "host": "O+P0",
+   "pair": "dev:del_word:0055|to>an",
+   "site": "control",
+   "point": "9",
+   "own": "stay",
+   "cls": "stay",
+   "generated": " He wanted give her an exercise!"
+  },
+  {
+   "host": "O+P0",
+   "pair": "dev:del_word:0055|an>to",
+   "site": "control",
+   "point": "9",
+   "own": "stay",
+   "cls": "stay",
+   "generated": " He wanted to give her exercise!"
+  },
+  {
+   "host": "F",
+   "pair": "dev:del_word:0055|to>an",
+   "site": "w1",
+   "point": "9",
+   "own": "stay",
+   "cls": "stay",
+   "generated": " He wanted give her an exercise!"
+  },
+  {
+   "host": "F",
+   "pair": "dev:del_word:0055|an>to",
+   "site": "w1",
+   "point": "9",
+   "own": "stay",
+   "cls": "stay",
+   "generated": " He wanted to give her exercise!"
+  },
+  {
+   "host": "F",
+   "pair": "dev:del_word:0055|to>an",
+   "site": "w2",
+   "point": "9",
+   "own": "other",
+   "cls": "both",
+   "generated": " He wanted give her exercise! \"\n"
+  },
+  {
+   "host": "F",
+   "pair": "dev:del_word:0055|an>to",
+   "site": "w2",
+   "point": "9",
+   "own": "other",
+   "cls": "both",
+   "generated": " He wanted give her exercise! \"\n"
+  },
+  {
+   "host": "F",
+   "pair": "dev:del_word:0055|to>an",
+   "site": "control",
+   "point": "9",
+   "own": "stay",
+   "cls": "stay",
+   "generated": " He wanted give her an exercise!"
+  },
+  {
+   "host": "F",
+   "pair": "dev:del_word:0055|an>to",
+   "site": "control",
+   "point": "9",
+   "own": "stay",
+   "cls": "stay",
+   "generated": " He wanted to give her exercise!"
+  },
+  {
+   "host": "S+P0",
+   "pair": "dev:del_word:0055|to>an",
+   "site": "w1",
+   "point": "9",
+   "own": "other",
+   "cls": "no_edit",
+   "generated": " He wanted to give her an exerci"
+  },
+  {
+   "host": "S+P0",
+   "pair": "dev:del_word:0055|an>to",
+   "site": "w1",
+   "point": "9",
+   "own": "other",
+   "cls": "no_edit",
+   "generated": " He wanted to give her an exerci"
+  },
+  {
+   "host": "S+P0",
+   "pair": "dev:del_word:0055|to>an",
+   "site": "w2",
+   "point": "9",
+   "own": "other",
+   "cls": "both",
+   "generated": " He wanted give her exercise! \"\n"
+  },
+  {
+   "host": "S+P0",
+   "pair": "dev:del_word:0055|an>to",
+   "site": "w2",
+   "point": "9",
+   "own": "stay",
+   "cls": "stay",
+   "generated": " He wanted to give her exercise!"
+  },
+  {
+   "host": "S+P0",
+   "pair": "dev:del_word:0055|to>an",
+   "site": "control",
+   "point": "9",
+   "own": "stay",
+   "cls": "stay",
+   "generated": " He wanted give her an exercise!"
+  },
+  {
+   "host": "S+P0",
+   "pair": "dev:del_word:0055|an>to",
+   "site": "control",
+   "point": "9",
+   "own": "stay",
+   "cls": "stay",
+   "generated": " He wanted to give her exercise!"
+  }
+ ],
+ "S+P0_w1_9_other": {
+  "other": 21,
+  "n": 24,
+  "sentences": 12,
+  "interval_10000_seed0": [
+   0.6666666666666666,
+   1.0
+  ]
+ }
+}

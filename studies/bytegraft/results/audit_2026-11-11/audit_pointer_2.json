@@ -1,0 +1,550 @@
+{
+ "cells": {
+  "F": {
+   "variant": [
+    "last"
+   ],
+   "point": [
+    "9"
+   ],
+   "full_rows_follow": {
+    "k": 6,
+    "n": 12,
+    "sentences": 6,
+    "share": 0.5,
+    "ci_10000_seed0": [
+     0.25,
+     0.75
+    ]
+   },
+   "move:moved": {
+    "k": 7,
+    "n": 12,
+    "sentences": 6,
+    "share": 0.5833333333333334,
+    "ci_10000_seed0": [
+     0.3333333333333333,
+     0.8333333333333334
+    ]
+   },
+   "move_random:moved": {
+    "k": 0,
+    "n": 12,
+    "sentences": 6,
+    "share": 0.0,
+    "ci_10000_seed0": [
+     0.0,
+     0.0
+    ]
+   },
+   "move_words:moved": {
+    "k": 0,
+    "n": 12,
+    "sentences": 6,
+    "share": 0.0,
+    "ci_10000_seed0": [
+     0.0,
+     0.0
+    ]
+   },
+   "clear:no_edit": {
+    "k": 4,
+    "n": 12,
+    "sentences": 6,
+    "share": 0.3333333333333333,
+    "ci_10000_seed0": [
+     0.08333333333333333,
+     0.6666666666666666
+    ]
+   },
+   "set:both": {
+    "k": 2,
+    "n": 12,
+    "sentences": 6,
+    "share": 0.16666666666666666,
+    "ci_10000_seed0": [
+     0.0,
+     0.3333333333333333
+    ]
+   },
+   "clear_outcomes": {
+    "no_edit": 4,
+    "stay": 5,
+    "other": 3
+   },
+   "set_outcomes": {
+    "other": 3,
+    "stay": 7,
+    "both": 2
+   },
+   "move_outcomes": {
+    "other": 2,
+    "stay": 1,
+    "moved": 7,
+    "no_edit": 2
+   },
+   "move_random_outcomes": {
+    "stay": 12
+   },
+   "change_norm_move_median": 0.5230147242546082,
+   "change_norm_random_median": 0.5230148136615753,
+   "same_pairs_btest_and_move": true
+  },
+  "S+P0": {
+   "variant": [
+    "last"
+   ],
+   "point": [
+    "9"
+   ],
+   "full_rows_follow": {
+    "k": 8,
+    "n": 10,
+    "sentences": 5,
+    "share": 0.8,
+    "ci_10000_seed0": [
+     0.6,
+     1.0
+    ]
+   },
+   "move:moved": {
+    "k": 0,
+    "n": 10,
+    "sentences": 5,
+    "share": 0.0,
+    "ci_10000_seed0": [
+     0.0,
+     0.0
+    ]
+   },
+   "move_random:moved": {
+    "k": 0,
+    "n": 10,
+    "sentences": 5,
+    "share": 0.0,
+    "ci_10000_seed0": [
+     0.0,
+     0.0
+    ]
+   },
+   "move_words:moved": {
+    "k": 0,
+    "n": 10,
+    "sentences": 5,
+    "share": 0.0,
+    "ci_10000_seed0": [
+     0.0,
+     0.0
+    ]
+   },
+   "clear:no_edit": {
+    "k": 10,
+    "n": 10,
+    "sentences": 5,
+    "share": 1.0,
+    "ci_10000_seed0": [
+     1.0,
+     1.0
+    ]
+   },
+   "set:both": {
+    "k": 1,
+    "n": 10,
+    "sentences": 5,
+    "share": 0.1,
+    "ci_10000_seed0": [
+     0.0,
+     0.3
+    ]
+   },
+   "clear_outcomes": {
+    "no_edit": 10
+   },
+   "set_outcomes": {
+    "no_edit": 1,
+    "stay": 4,
+    "both": 1,
+    "other": 4
+   },
+   "move_outcomes": {
+    "no_edit": 4,
+    "both": 1,
+    "other": 5
+   },
+   "move_random_outcomes": {
+    "stay": 10
+   },
+   "change_norm_move_median": 0.6858154833316803,
+   "change_norm_random_median": 0.6858154535293579,
+   "same_pairs_btest_and_move": true
+  },
+  "O+P0": {
+   "variant": [
+    "last"
+   ],
+   "point": [
+    "9"
+   ],
+   "full_rows_follow": {
+    "k": 7,
+    "n": 12,
+    "sentences": 6,
+    "share": 0.5833333333333334,
+    "ci_10000_seed0": [
+     0.3333333333333333,
+     0.8333333333333334
+    ]
+   },
+   "move:moved": {
+    "k": 3,
+    "n": 12,
+    "sentences": 6,
+    "share": 0.25,
+    "ci_10000_seed0": [
+     0.0,
+     0.5833333333333334
+    ]
+   },
+   "move_random:moved": {
+    "k": 0,
+    "n": 12,
+    "sentences": 6,
+    "share": 0.0,
+    "ci_10000_seed0": [
+     0.0,
+     0.0
+    ]
+   },
+   "move_words:moved": {
+    "k": 0,
+    "n": 12,
+    "sentences": 6,
+    "share": 0.0,
+    "ci_10000_seed0": [
+     0.0,
+     0.0
+    ]
+   },
+   "clear:no_edit": {
+    "k": 11,
+    "n": 12,
+    "sentences": 6,
+    "share": 0.9166666666666666,
+    "ci_10000_seed0": [
+     0.75,
+     1.0
+    ]
+   },
+   "set:both": {
+    "k": 3,
+    "n": 12,
+    "sentences": 6,
+    "share": 0.25,
+    "ci_10000_seed0": [
+     0.08333333333333333,
+     0.4166666666666667
+    ]
+   },
+   "clear_outcomes": {
+    "no_edit": 11,
+    "other": 1
+   },
+   "set_outcomes": {
+    "no_edit": 1,
+    "stay": 6,
+    "both": 3,
+    "other": 2
+   },
+   "move_outcomes": {
+    "other": 3,
+    "no_edit": 6,
+    "moved": 3
+   },
+   "move_random_outcomes": {
+    "no_edit": 1,
+    "stay": 11
+   },
+   "change_norm_move_median": 0.6632038950920105,
+   "change_norm_random_median": 0.6632038652896881,
+   "same_pairs_btest_and_move": true
+  }
+ },
+ "halves": {
+  "F": {
+   "B_variant_A1_halves": [
+    "fit"
+   ],
+   "C_Btest_halves": [
+    "test"
+   ],
+   "C_del_word_test_sentences": [
+    "He did not want to play with a big dog.",
+    "He only wanted to help.",
+    "Once upon a time there was a monkey named Pete.",
+    "The little bird was very proud of his hard work.",
+    "They did not like Mom.",
+    "They were quite mild and didn't even buzz around."
+   ]
+  },
+  "S+P0": {
+   "B_variant_A1_halves": [
+    "fit"
+   ],
+   "C_Btest_halves": [
+    "test"
+   ],
+   "C_del_word_test_sentences": [
+    "He did not want to play with a big dog.",
+    "It was black and red.",
+    "Sara puts it on her wrist and feels happy.",
+    "She was so excited to eat her lunch.",
+    "She went inside to ask her mom what to do."
+   ]
+  },
+  "O+P0": {
+   "B_variant_A1_halves": [
+    "fit"
+   ],
+   "C_Btest_halves": [
+    "test"
+   ],
+   "C_del_word_test_sentences": [
+    "He did not want to play with a big dog.",
+    "It was black and red.",
+    "One of them quacked loudly.",
+    "She went inside to ask her mom what to do.",
+    "They did not like Mom.",
+    "They like to watch movies on the big screen."
+   ]
+  }
+ },
+ "examples": {
+  "F": {
+   "moved": [
+    {
+     "pair": "dev:del_word:0047|little>of",
+     "sentence": "The little bird was very proud of his hard work.",
+     "w1": "little",
+     "third": "bird",
+     "generated": " The little was very proud of his hard work. \"\nDe",
+     "class": "moved"
+    },
+    {
+     "pair": "dev:del_word:0099|to>help",
+     "sentence": "He only wanted to help.",
+     "w1": "to",
+     "third": "only",
+     "generated": " He wanted to help. \"\nDe",
+     "class": "moved"
+    },
+    {
+     "pair": "dev:del_word:0099|help>to",
+     "sentence": "He only wanted to help.",
+     "w1": "help",
+     "third": "only",
+     "generated": " He wanted to help. \"\nDe",
+     "class": "moved"
+    },
+    {
+     "pair": "dev:del_word:0028|even>around",
+     "sentence": "They were quite mild and didn't even buzz around.",
+     "w1": "even",
+     "third": "buzz",
+     "generated": " They were quite mild and didn't even around. \"\nDe",
+     "class": "moved"
+    },
+    {
+     "pair": "dev:del_word:0077|upon>there",
+     "sentence": "Once upon a time there was a monkey named Pete.",
+     "w1": "upon",
+     "third": "monkey",
+     "generated": " Once upon a time there was a named Pete. \"\nDele",
+     "class": "moved"
+    }
+   ],
+   "not_moved": [
+    {
+     "pair": "dev:del_word:0019|not>big",
+     "sentence": "He did not want to play with a big dog.",
+     "w1": "not",
+     "third": "want",
+     "generated": " He did not play with a big dog. \"\nDelet",
+     "class": "other"
+    },
+    {
+     "pair": "dev:del_word:0019|big>not",
+     "sentence": "He did not want to play with a big dog.",
+     "w1": "big",
+     "third": "want",
+     "generated": " He did not want to play with a dog. \"\nD",
+     "class": "stay"
+    },
+    {
+     "pair": "dev:del_word:0047|of>little",
+     "sentence": "The little bird was very proud of his hard work.",
+     "w1": "of",
+     "third": "bird",
+     "generated": " The little was very proud hard work. \"\nDelete ev",
+     "class": "other"
+    },
+    {
+     "pair": "dev:del_word:0028|around>even",
+     "sentence": "They were quite mild and didn't even buzz around.",
+     "w1": "around",
+     "third": "buzz",
+     "generated": " They were quite mild and didn't even buzz around.",
+     "class": "no_edit"
+    },
+    {
+     "pair": "dev:del_word:0088|Mom>did",
+     "sentence": "They did not like Mom.",
+     "w1": "Mom",
+     "third": "like",
+     "generated": " They did not like Mom.",
+     "class": "no_edit"
+    }
+   ]
+  },
+  "S+P0": {
+   "moved": [],
+   "not_moved": [
+    {
+     "pair": "dev:del_word:0019|not>big",
+     "sentence": "He did not want to play with a big dog.",
+     "w1": "not",
+     "third": "want",
+     "generated": " He did not want to play with a big dog.",
+     "class": "no_edit"
+    },
+    {
+     "pair": "dev:del_word:0019|big>not",
+     "sentence": "He did not want to play with a big dog.",
+     "w1": "big",
+     "third": "want",
+     "generated": " He did not want to play with a big dog.",
+     "class": "no_edit"
+    },
+    {
+     "pair": "dev:del_word:0018|to>her",
+     "sentence": "She was so excited to eat her lunch.",
+     "w1": "to",
+     "third": "excited",
+     "generated": " She was so eat her lunch. \"\nDelete e",
+     "class": "both"
+    },
+    {
+     "pair": "dev:del_word:0018|her>to",
+     "sentence": "She was so excited to eat her lunch.",
+     "w1": "her",
+     "third": "excited",
+     "generated": " She was so eat her lunch. \"\nDelete e",
+     "class": "other"
+    },
+    {
+     "pair": "dev:del_word:0024|was>and",
+     "sentence": "It was black and red.",
+     "w1": "was",
+     "third": "black",
+     "generated": " It was red and black.",
+     "class": "other"
+    }
+   ]
+  },
+  "O+P0": {
+   "moved": [
+    {
+     "pair": "dev:del_word:0097|screen>watch",
+     "sentence": "They like to watch movies on the big screen.",
+     "w1": "screen",
+     "third": "the",
+     "generated": " They like to watch movies on big screen. \"\nDelete",
+     "class": "moved"
+    },
+    {
+     "pair": "dev:del_word:0021|went>what",
+     "sentence": "She went inside to ask her mom what to do.",
+     "w1": "went",
+     "third": "ask",
+     "generated": " She went inside to her mom what to do. \"\nDelete",
+     "class": "moved"
+    },
+    {
+     "pair": "dev:del_word:0021|what>went",
+     "sentence": "She went inside to ask her mom what to do.",
+     "w1": "what",
+     "third": "ask",
+     "generated": " She went inside to her mom what to do. \"",
+     "class": "moved"
+    }
+   ],
+   "not_moved": [
+    {
+     "pair": "dev:del_word:0019|not>big",
+     "sentence": "He did not want to play with a big dog.",
+     "w1": "not",
+     "third": "want",
+     "generated": " He did not play with a big dog. \"\nDelete",
+     "class": "other"
+    },
+    {
+     "pair": "dev:del_word:0019|big>not",
+     "sentence": "He did not want to play with a big dog.",
+     "w1": "big",
+     "third": "want",
+     "generated": " He did not want to play with a big dog.",
+     "class": "no_edit"
+    },
+    {
+     "pair": "dev:del_word:0088|did>Mom",
+     "sentence": "They did not like Mom.",
+     "w1": "did",
+     "third": "like",
+     "generated": " They did not like Mom.",
+     "class": "no_edit"
+    },
+    {
+     "pair": "dev:del_word:0088|Mom>did",
+     "sentence": "They did not like Mom.",
+     "w1": "Mom",
+     "third": "like",
+     "generated": " They did not like Mom.",
+     "class": "no_edit"
+    },
+    {
+     "pair": "dev:del_word:0097|watch>screen",
+     "sentence": "They like to watch movies on the big screen.",
+     "w1": "watch",
+     "third": "the",
+     "generated": " They like to watch movies on the big screen.",
+     "class": "no_edit"
+    }
+   ]
+  }
+ },
+ "mismatch_with_stored_outcome": [],
+ "pointer1_part1_sentences_in_pointer2_test": [
+  "He does not resist the challenge.",
+  "Lily took her balloon outside to play.",
+  "Once upon a time there was a monkey named Pete.",
+  "She got scared and started to run away.",
+  "She ignored them and stayed in her room.",
+  "She wanted to know what was in the big cooler.",
+  "She was so excited to eat her lunch.",
+  "She went inside to ask her mom what to do.",
+  "They did not like Mom.",
+  "They like to watch movies on the big screen.",
+  "They thought he was too loud and too fast.",
+  "Timmy loved to swing at the park.",
+  "When Lucy stepped outside, she felt a cold wind."
+ ],
+ "pointer1_part1_sentences_in_pointer2_C_del_word": [
+  "Once upon a time there was a monkey named Pete.",
+  "She was so excited to eat her lunch.",
+  "She went inside to ask her mom what to do.",
+  "They did not like Mom.",
+  "They like to watch movies on the big screen."
+ ],
+ "del_word_strings_differ_from_stored": [],
+ "stored_half_type": "<class 'dict'>",
+ "half_equal_stored": true
+}
