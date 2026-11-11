@@ -2,7 +2,7 @@
 
 GRAFT step 27 (its rule frozen there; the coordinator's brief). Built, not launched. Its own module, `infra/aws_pg/jobs/bytegraft_select.py`,
 with two modes: `serve`, the scoring service, and `final`, the free-running read. Laptop side: `infra/pg/bytegraft_select_client.py`, with
-`ask`, `used`, `baselines` and `stop`. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_select.py`: 9 checks, all pass.
+`ask`, `used`, `baselines` and `stop`. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_select.py`: 15 checks, all pass (select_1 9, select_2 6).
 
 ## The carry
 
@@ -156,3 +156,107 @@ prompts with gold "QQ". The service runs as a process with three local folders.
 - The two parts plus combine equal the single job.
 - The registered inputs: an extra requester (3), 61 scored sets (4), an agent's final set not among its scored sets (5), random's fit
   score unlike its logged one (5), a stored deciding row that differs (1).
+
+# select_2 (GRAFT step 28; 2026-11-11): two scripted arms with the same evidence table, no language model
+
+The same module, service, scorer, fit items and evidence table. Built on a50067c6d, not launched.
+
+## The service, from select_1's files
+
+Two more registered requesters, `script_direct` and `script_columns`; the four earlier names stay registered, and nothing else is
+accepted. `--from-run <select_1's out/>` adds three known answers:
+- 6: the recomputed `fit_items.json` equals select_1's byte for byte;
+- 7: the recomputed `evidence.csv` equals select_1's byte for byte;
+- 8: the 258 reference sets are not scored again. Ten of them (all 256, none, and eight single heads) are scored and must equal
+  select_1's stored values exactly, and the stored 258 are used.
+
+Each stops the service on a mismatch. The dry run's registered input changes one character of `evidence.csv` and the service stops at 7.
+
+## The scripted arms (`client scripts <store> --run <run prefix> --evidence <evidence.csv> --out <json>`; seeded, deterministic)
+
+Sorts are by value descending, ties by (layer, head) ascending. Ridge has λ 1, centered, over membership of the candidates.
+
+**Next round** (`next_round`, rounds 2 and 3 of both arms):
+- fit the ridge on every scored set so far;
+- take the top 16 candidates by coefficient;
+- then its single swaps in this fixed order: first (k, k) for k = 1, 2, …, which replaces the k-th lowest-coefficient member by the k-th
+  best non-member; then every other pair (i, j) in (i, j) order;
+- skip a set already scored or already in the round, and take the next swap;
+- if the swaps run out, add seeded random sets of 16 from the candidates.
+
+**`script_direct`.** Candidates are the 32 heads with the largest `direct_effect`. Round 1 is 20 seeded random sets of 16 of them, no
+repeat. Rounds 2 and 3 are `next_round`. Final = the best scored set by fit score.
+
+**`script_columns`.** Round 1 is the 20 fixed sets:
+- the top 16 by `direct_effect`, `diff_norm`, `F_out_norm` and `main_out_norm`;
+- the top 16 by |F − main| of each of the five attention columns, and by the sum of those five;
+- layers 6 to 15, 16 heads each.
+
+A set equal to an earlier one is dropped, and round 3 grows by one for each, so the arm uses exactly 60. Candidates are the union of its
+five best round-1 sets. Rounds 2 and 3 are `next_round`. Final = the best scored set.
+
+The subcommand writes one JSON with each arm's 60 sets and scores, its final set and fit score, and its candidates.
+
+## The read (`--mode final2`, one job)
+
+**Checks first:**
+- 9: agent_a, agent_b and gradient_top16 are select_1's final sets unchanged;
+- 3 to 5 on select_2's scored log: only registered requesters and reference; none above 60; each scripted final set is one of its own
+  scored sets with the logged fit score.
+
+**On the 160 test items:**
+- script_direct and script_columns are decoded;
+- agent_a, agent_b and gradient_top16 are select_1's stored rows (its parts a and b). Known answers 10 and 11 re-decode 5 items per task
+  of agent_a and of gradient_top16 (near-tie rule);
+- none is join_3's row and all_256 join_4's.
+
+**On pair_1's 80 fresh edit items** (diff_2a's and diff_4's set, here on main):
+- agent_a, agent_b, gradient_top16 and the two arms are decoded;
+- none is pair_1's stored main-alone rows, which exist on all 80 under the strict rule. Known answer 12 re-decodes 5 per task.
+
+**Sentences** (frozen; strict, lenient beside; paired intervals). S is the better scripted arm by fit score; A is the per-item mean of the
+two agents.
+- On the test items and again on the fresh items: "the agents are above a scripted search with the same table" (the interval of A − S
+  above 0) / "a scripted search with the same table matches the agents" (it holds 0) / "a scripted search with the same table is above the
+  agents" (below 0).
+- Joined: "agents add something beyond the table" only when the first sentence prints on both item sets.
+- Beside, on the fresh items: A against the gradient top 16 in select_1's words.
+- Printed: every arm's fit score, its test and fresh accuracy, right counts per task, and each scripted final set's heads in common with
+  each agent's set and with the gradient set.
+
+## Sizing (from select_1's measured times)
+
+select_1 measured fit selection at 261 s (80 fit items; 75 to 82 of 100 qualified per task), the evidence at 16 s, 3.02 s per scored set
+(the 258 references took 779 s), and about 2.0 s per joined decode in its final parts.
+
+| piece | about |
+|---|---|
+| service start, without the 258 references | 7 minutes of job time, 11 GPU-minutes with boot |
+| both arms, 120 sets × 3.0 s | 6 minutes |
+| the service in all, until stop.json | 17 GPU-minutes |
+| the read: 2 × 160 + 5 × 80 + 60 known-answer decodes = 780 decodes × 2.0 s | 26 minutes; 31 GPU-minutes with start-up |
+
+The read is one job: two halves would save about 13 minutes of wall clock at about 5 more GPU-minutes and a combine step.
+
+## Launch (each checked with `BG_DRY=1`; nothing launched)
+
+- **Service:** `BG_LOG=<log> infra/aws_pg/launch/bytegraft/select_2_serve.sh` (`--budget-min 120`). It prints the client lines.
+- **Arms:** `python -m infra.pg.bytegraft_select_client scripts s3://pg-lineage-769063704696/results/bytegraft/bench/select_2_requests
+  --run s3://pg-lineage-769063704696/results/bytegraft/bench/select_2
+  --evidence s3://pg-lineage-769063704696/results/bytegraft/bench/select_2_evidence/evidence.csv --out <scripts.json>`.
+- **Read:** `BG_LOG=<log> infra/aws_pg/launch/bytegraft/select_2_final.sh`, after `select_2_final_sets.json` is put. It holds the two
+  arms' set and fit_score from the scripts JSON, and agent_a, agent_b and gradient_top16 copied from select_1's final-sets file.
+
+## Tests (added to `bytegraft_dryrun_select.py`: 6 checks)
+
+- `test_scripted`, on no service:
+  - the ten rankings on a synthetic table give their expected sets, including a tie broken by (layer, head);
+  - both arms on a fake scorer: exactly 60 sets each, none twice, script_columns' one repeated round-1 set made up in round 3, each final
+    its best, deterministic.
+- `test_select2`:
+  - the service from the first service's files: known answers 1 to 3 and 6 to 8 true; both arms through it; the log holds the ten
+    reference checks and the two arms only; no set twice;
+  - a changed `evidence.csv` stops it at 7;
+  - the read: exit 0, known answers 3 to 5 and 9 to 12 true, the sentences in their words, the joined line's rule, rows with set labels,
+    the overlaps;
+  - an agent's set unlike select_1's stops it at 9.

@@ -51,7 +51,12 @@ from infra.pg import bytegraft_items as BI
 
 EDIT = BJ.EDIT_TASKS
 FIT_PER_TASK, BUDGET, MAX_SET = 20, 60, 16
-REGISTERED = ("agent_a", "agent_b", "random", "surrogate")      # the only requesters the store accepts; "reference" is scored in process
+REGISTERED = ("agent_a", "agent_b", "random", "surrogate", "script_direct", "script_columns")   # the only requesters the store accepts
+S2_ARMS, S2_FROM1 = ("script_direct", "script_columns"), ("agent_a", "agent_b", "gradient_top16")   # select_2's scripted arms; from select_1
+REF_CHECK = (0, 1, 2, 39, 76, 113, 150, 187, 224, 257)          # select_2: the reference sets re-scored against select_1's stored values
+T_ABOVE = "the agents are above a scripted search with the same table"
+T_MATCH, T_BELOW = "a scripted search with the same table matches the agents", "a scripted search with the same table is above the agents"
+T_JOINED = "agents add something beyond the table"
 IDLE_S, POLL_S = 1200.0, 2.0
 SEED = 20261111
 REQ = re.compile(r"^([A-Za-z0-9_]+)--[A-Za-z0-9_.-]+$")
@@ -431,6 +436,10 @@ def serve(a) -> None:
     (out.path / "fit_items.json").write_text(json.dumps([{k: it[k] for k in ("id", "task", "target", "n_prompt")} for it in fit], indent=1))
     out.save("fit", {"counts": counts, "fit_items": len(fit), "rule": f"up to {FIT_PER_TASK} per task in a seeded order"}, t0)
     assert fit, "no fit item qualifies"
+    if a.from_run:                                   # select_2: the same fit items as select_1's, byte for byte
+        gates["6 fit_items.json equals select_1's"] = (out.path / "fit_items.json").read_bytes() == read_bytes(f"{a.from_run}/fit_items.json")
+        if not gates["6 fit_items.json equals select_1's"]:
+            stop("known answer 6")
     t0 = time.time()
     sc = Scorer(J, fit, out.path / "scored.jsonl")
     allh = J.heads
@@ -451,6 +460,10 @@ def serve(a) -> None:
     wr.writerows(table)
     (out.path / "evidence.csv").write_text(buf.getvalue())
     (out.path / "evidence_README.md").write_text(README)
+    if a.from_run:                                   # select_2: the same evidence table as select_1's, byte for byte
+        gates["7 evidence.csv equals select_1's"] = (out.path / "evidence.csv").read_bytes() == read_bytes(f"{a.from_run}/evidence.csv")
+        if not gates["7 evidence.csv equals select_1's"]:
+            stop("known answer 7")
     grad = gradient_scores(J, fit)
     de = torch.tensor([[r["direct_effect"] for r in table if r["layer"] == L] for L in range(16)], dtype=torch.float64)
     ranks = {"gradient": {"scores": grad.tolist(), "top16": [list(p) for p in top16(grad)]},
@@ -458,13 +471,24 @@ def serve(a) -> None:
     (out.path / "rankings.json").write_text(json.dumps(ranks, indent=1))
     out.save("evidence", {"rows": len(table), "gradient_top16": ranks["gradient"]["top16"], "direct_top16": ranks["direct_effect"]["top16"]}, t0)
     t0 = time.time()
-    ref = sc.request("reference", "reference--start", [[list(p) for p in allh], []] + [[[L, h]] for L in range(16) for h in range(16)], internal=True)
+    ref_sets = [[list(p) for p in allh], []] + [[[L, h]] for L in range(16) for h in range(16)]
+    if a.from_run:                                   # select_2: select_1's 258 reference scores, ten of them scored again and required equal
+        st = json.loads(read_bytes(f"{a.from_run}/references.json"))
+        stored = [st["all_256"], st["none"]] + st["singles"]
+        again = sc.request("reference", "reference--check", [ref_sets[k] for k in REF_CHECK], internal=True)["results"]
+        gates["8 ten reference sets scored again equal select_1's stored scores"] = all(
+            g["set"] == stored[k]["set"] and (g["score"], g["share"]) == (stored[k]["score"], stored[k]["share"]) for k, g in zip(REF_CHECK, again))
+        if not gates["8 ten reference sets scored again equal select_1's stored scores"]:
+            stop("known answer 8")
+        ref = {"results": stored}
+    else:
+        ref = sc.request("reference", "reference--start", ref_sets, internal=True)
     singles = torch.tensor([r["score"] for r in ref["results"][2:]], dtype=torch.float64).view(16, 16)
     ranks["single_head"] = {"top16": [list(p) for p in top16(singles)]}
     (out.path / "rankings.json").write_text(json.dumps(ranks, indent=1))
     (out.path / "references.json").write_text(json.dumps({"all_256": ref["results"][0], "none": ref["results"][1], "singles": ref["results"][2:]}, indent=1))
     out.save("references", {"all_256": ref["results"][0]["score"], "none": ref["results"][1]["score"], "single_top16": ranks["single_head"]["top16"],
-                            "seconds_per_set": (time.time() - t0) / len(ref["results"])}, t0)
+                            "seconds_per_set": (time.time() - t0) / (len(REF_CHECK) if a.from_run else len(ref["results"])), "gates": dict(gates)}, t0)
     store, control = BC.open_store(a.store, None), BC.open_store(a.control, None)
     ev_store = BC.open_store(a.evidence_to, None)
     for name in ("evidence.csv", "evidence_README.md"):
@@ -511,13 +535,13 @@ def scored_gates(sets: dict, log: list) -> tuple:
     four above BUDGET; each method's final set among its own scored sets, with random's and surrogate's stated fit_score the logged one.
     Returns (gates, each method's logged fit score)."""
     who = collections.Counter(r["requester"] for r in log)
-    own = {n: [r for r in log if r["requester"] == n] for n in REGISTERED}
-    hit = {n: next((r for r in own[n] if r["set"] == sorted([list(p) for p in sets[n]["set"]])), None) for n in REGISTERED}
+    own = {n: [r for r in log if r["requester"] == n] for n in FIRST_PART}         # select_1's four searched methods
+    hit = {n: next((r for r in own[n] if r["set"] == sorted([list(p) for p in sets[n]["set"]])), None) for n in FIRST_PART}
     gates = {"3 the scored log holds only agent_a, agent_b, random, surrogate and reference": set(who) <= set(REGISTERED) | {"reference"},
              f"4 none of the four has more than {BUDGET} scored sets": all(who[n] <= BUDGET for n in REGISTERED),
              "5 each method's final set is one of its own scored sets, random's and surrogate's fit_score the logged score":
-                 all(hit[n] is not None for n in REGISTERED) and all(hit[n] is not None and sets[n]["fit_score"] == hit[n]["score"] for n in ("random", "surrogate"))}
-    return gates, {n: hit[n]["score"] if hit[n] else None for n in REGISTERED}
+                 all(hit[n] is not None for n in FIRST_PART) and all(hit[n] is not None and sets[n]["fit_score"] == hit[n]["score"] for n in ("random", "surrogate"))}
+    return gates, {n: hit[n]["score"] if hit[n] else None for n in FIRST_PART}
 
 
 def sentences(test: list, recs: dict, sets: dict, fit: dict) -> dict:
@@ -629,9 +653,116 @@ def combine(a) -> None:
     print("BYTEGRAFT_SELECT_COMBINE_OK", flush=True)
 
 
+def t_word(d: dict) -> str:
+    return T_ABOVE if d["lo"] > 0 else T_BELOW if d["hi"] < 0 else T_MATCH
+
+
+def overlap(x: list, y: list) -> int:
+    return len({tuple(p) for p in x} & {tuple(p) for p in y})
+
+
+def final2(a) -> None:
+    """select_2's read (GRAFT step 28). On the 160 test items: script_direct and script_columns decoded; agent_a, agent_b, gradient_top16
+    from select_1's stored rows (10, 11: re-decoded on 5 items per task they reproduce them, near-tie rule), none and all_256 from join_3's
+    and join_4's. On pair_1's 80 fresh edit items: agent_a, agent_b, gradient_top16 and the two scripted arms decoded; none from pair_1's
+    stored main-alone rows (12: re-decoded on 5 items per task). Checks first: 9, the agents' and the gradient set are select_1's final
+    sets; 3 to 5 on select_2's scored log for the scripted arms. S, the better scripted arm by fit score; A, the per-item mean of the agents."""
+    out, work, lib, I, J, read_bytes, published, test, stored3 = boot(a)
+    sets, s1 = json.loads(read_bytes(a.final_sets)), json.loads(read_bytes(a.select1_sets))
+    assert set(S2_ARMS + S2_FROM1) <= set(sets), sorted(sets)
+    log = [json.loads(x) for x in read_bytes(a.scored_from).decode().splitlines() if x.strip()]
+    who = collections.Counter(r["requester"] for r in log)
+    hit = {n: next((r for r in log if r["requester"] == n and r["set"] == sorted([list(p) for p in sets[n]["set"]])), None) for n in S2_ARMS}
+    gates = {"9 agent_a, agent_b and gradient_top16 are select_1's final sets": all(sets[n]["set"] == s1[n]["set"] for n in S2_FROM1),
+             "3 the scored log holds only registered requesters and reference": set(who) <= set(REGISTERED) | {"reference"},
+             f"4 none has more than {BUDGET} scored sets": all(who[n] <= BUDGET for n in REGISTERED),
+             "5 each scripted final set is one of its own scored sets, with the logged fit score":
+                 all(hit[n] is not None and hit[n]["score"] == sets[n]["fit_score"] for n in S2_ARMS)}
+    t0 = time.time()
+
+    def stop(why):
+        out.m["status"] = "stopped: " + why
+        out.save("summary", {"stopped": out.m["status"], "gates": gates}, time.time())
+        raise RuntimeError(out.m["status"])
+    out.save("checks", {"gates": dict(gates)}, t0)
+    if not all(gates.values()):
+        stop("known answer " + next(k for k, v in gates.items() if not v).split()[0])
+    s1rows = collections.defaultdict(dict)
+    for path in a.select1_decodes.split(","):
+        for r in (json.loads(x) for x in read_bytes(path).decode().splitlines() if x.strip()):
+            s1rows[r["condition"]][r["id"]] = r
+    j4 = {r["id"]: r for r in (json.loads(x) for x in read_bytes(a.join4_from).decode().splitlines() if x.strip()) if r["condition"] == "deciding"}
+    recs_t = {**{n: {x["id"]: s1rows[n][x["id"]] for x in test} for n in S2_FROM1}, "all_256": {x["id"]: j4[x["id"]] for x in test},
+              "none": {x["id"]: stored3[(x["id"], "O")] for x in test}}
+    fresh_ids = [i for i in json.loads(read_bytes(a.fresh_from))["steps"]["items"]["ids"] if published.get(i, {}).get("task") in EDIT]
+    fresh = [published[i] for i in fresh_ids]
+    p1 = {r["id"]: r for r in (json.loads(x) for x in read_bytes(a.pair1_decodes).decode().splitlines() if x.strip()) if r["condition"] == "O"}
+    assert not {x["id"] for x in fresh} & {x["id"] for x in test} and {x["id"] for x in fresh} <= set(p1), "the fresh items are not apart from the test items with pair_1's rows"
+    recs_f = {"none": {x["id"]: p1[x["id"]] for x in fresh}}
+    for name in S2_ARMS + S2_FROM1 + ("none",):
+        heads, why = valid_set(sets[name]["set"] if name != "none" else [], False)
+        assert why is None, (name, why)
+        BJ.ROWS[f"sel_{name}"], J.sets[f"sel_{name}"] = "deciding", heads
+    dec_t, dec_f = [BJ.strictify(x, lib.core.score) for x in test], [BJ.strictify(x, lib.core.score) for x in fresh]
+
+    def five(xs):
+        by = collections.defaultdict(list)
+        for x in xs:
+            by[x["task"]].append(x)
+        return [x for t in sorted(by) for x in by[t][:5]]
+    BJ.decode_against(J, five(dec_t), recs_t["agent_a"], "sel_agent_a", "10 agent_a reproduces select_1's stored texts", out, stop, gates, near=True)
+    BJ.decode_against(J, five(dec_t), recs_t["gradient_top16"], "sel_gradient_top16", "11 gradient_top16 reproduces select_1's stored texts", out, stop, gates, near=True)
+    BJ.decode_against(J, five(dec_f), recs_f["none"], "sel_none", "12 main alone reproduces pair_1's stored texts on the fresh items", out, stop, gates)
+    out.save("known_answers", {"gates": dict(gates)}, t0)
+    keep = lambda r: {k: v for k, v in r.items() if k not in ("states", "logits")}      # noqa: E731
+    t0 = time.time()
+    plan = [(x, S2_ARMS, recs_t, "test") for x in dec_t] + [(x, S2_ARMS + S2_FROM1, recs_f, "fresh") for x in dec_f]
+    for n_, (x, names, dst, which) in enumerate(plan):
+        for name in names:
+            dst.setdefault(name, {})[x["id"]] = keep(J.decode(x, f"sel_{name}"))
+            J.memo.clear()
+        BJ.write_decodes(out, {nm: {x["id"]: dst[nm][x["id"]]} for nm in names}, names, "main", {"set": which})
+        out.save("progress", {"items_done": n_ + 1, "of": len(plan)}, t0)
+    fit = {**{n: sets[n]["fit_score"] for n in S2_ARMS}, **{n: s1[n].get("fit_score") for n in S2_FROM1}}
+    best = max(S2_ARMS, key=lambda n: fit[n])
+    res = {}
+    for rule in ("strict", "lenient"):
+        res[rule] = {}
+        for which, xs, rr in (("test", test, recs_t), ("fresh", fresh, recs_f)):
+            dr = BJ.task_draws(xs)
+            fl = lambda nm: BJ.flags_by(xs, rr, nm, rule)      # noqa: E731,B023
+            A = (fl("agent_a") + fl("agent_b")) / 2
+            d = BJ.summarize(dr, A - fl(best), list(dr))["mean"]
+            res[rule][which] = {"S": best, "A_vs_S": t_word(d), "difference": d, "A": BJ.summarize(dr, A, list(dr))["mean"],
+                                "accuracy": {n: BJ.summarize(dr, fl(n), list(dr))["mean"] for n in rr},
+                                "right": {n: {t: int(sum(rr[n][x["id"]]["correct"] for x in xs if x["task"] == t)) for t in EDIT} for n in rr}}
+            if which == "fresh":
+                g = BJ.summarize(dr, A - fl("gradient_top16"), list(dr))["mean"]
+                res[rule][which].update(A_vs_gradient=three(g, GRAD_ABOVE, GRAD_BELOW), gradient_difference=g)
+        both = (res[rule]["test"]["A_vs_S"], res[rule]["fresh"]["A_vs_S"])
+        res[rule]["joined"] = T_JOINED if both == (T_ABOVE, T_ABOVE) else f"test: {both[0]}; fresh: {both[1]}"
+    ov = {n: {m: overlap(sets[n]["set"], sets[m]["set"]) for m in S2_FROM1} for n in S2_ARMS}
+    for n in S2_ARMS + S2_FROM1 + ("none", "all_256"):
+        acc = lambda w: res["strict"][w]["accuracy"].get(n, {}).get("mean")      # noqa: E731,B023
+        print(f"[select2] {n}: fit score {fit.get(n)}; test {acc('test')}; fresh {acc('fresh')}; right per task, test "
+              f"{json.dumps(res['strict']['test']['right'].get(n))}, fresh {json.dumps(res['strict']['fresh']['right'].get(n))}", flush=True)
+    for n in S2_ARMS:
+        print(f"[select2] {n} final set {json.dumps(sets[n]['set'])}; heads in common with agent_a {ov[n]['agent_a']}, agent_b {ov[n]['agent_b']}, "
+              f"gradient_top16 {ov[n]['gradient_top16']}", flush=True)
+    r = res["strict"]
+    print(f"[select2] {r['joined']} (S = {best}; test: {r['test']['A_vs_S']}, A − S {json.dumps(r['test']['difference'])}; fresh: {r['fresh']['A_vs_S']}, "
+          f"A − S {json.dumps(r['fresh']['difference'])}; fresh, A against the gradient top 16: {r['fresh']['A_vs_gradient']} "
+          f"{json.dumps(r['fresh']['gradient_difference'])}; lenient: {res['lenient']['joined']})", flush=True)
+    out.save("results", {"select2": res, "sets": sets, "fit_scores": fit, "overlap": ov}, time.time())
+    out.m["status"] = "ok"
+    out.save("summary", {"sentences": {"joined": r["joined"], "test": r["test"]["A_vs_S"], "fresh": r["fresh"]["A_vs_S"],
+                                       "fresh_vs_gradient": r["fresh"]["A_vs_gradient"]}, "gates": gates}, time.time())
+    print("BYTEGRAFT_SELECT_FINAL2_OK", flush=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--mode", choices=("serve", "final", "combine"), required=True)
+    ap.add_argument("--mode", choices=("serve", "final", "combine", "final2"), required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--work", default="/work/select")
     ap.add_argument("--core", default="real")
@@ -649,11 +780,17 @@ def main() -> None:
     ap.add_argument("--join4-from", help="final, combine: join_4's decodes.jsonl (all 256 heads)")
     ap.add_argument("--names", help="final: the sets this job decodes (default all seven; two jobs split them)")
     ap.add_argument("--parts", help="combine: the two part jobs' decodes.jsonl, comma-separated")
+    ap.add_argument("--from-run", help="serve (select_2): select_1's out/ prefix (fit_items.json, evidence.csv, references.json, known answers 6 to 8)")
+    ap.add_argument("--select1-sets", help="final2: select_1's final-sets JSON (agent_a, agent_b, gradient_top16, known answer 9)")
+    ap.add_argument("--select1-decodes", help="final2: select_1's final read decodes.jsonl, one or two comma-separated (its stored rows)")
+    ap.add_argument("--fresh-from", help="final2: pair_1's metrics.json (its fresh items)")
+    ap.add_argument("--pair1-decodes", help="final2: pair_1's decodes.jsonl (main alone on the fresh items, known answer 12)")
     a = ap.parse_args()
     need = {"serve": ("store", "control", "evidence_to", "dev"), "final": ("final_sets", "scored_from", "join4_from"),
-            "combine": ("final_sets", "scored_from", "join4_from", "parts")}[a.mode]
+            "combine": ("final_sets", "scored_from", "join4_from", "parts"),
+            "final2": ("final_sets", "scored_from", "join4_from", "select1_sets", "select1_decodes", "fresh_from", "pair1_decodes")}[a.mode]
     assert all(getattr(a, k) for k in need), f"--mode {a.mode} takes {need}"
-    {"serve": serve, "final": final, "combine": combine}[a.mode](a)
+    {"serve": serve, "final": final, "combine": combine, "final2": final2}[a.mode](a)
 
 
 if __name__ == "__main__":          # on the instance through bytegraft_entry, which enters the baked venv (bg_launch.sh)

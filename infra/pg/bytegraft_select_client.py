@@ -5,6 +5,7 @@ through `bytegraft_bench_client`'s transport (aws CLI, profile and region explic
     python -m infra.pg.bytegraft_select_client ask <store> <requester> <sets.json> --run <run prefix> [--out <response.json>]
     python -m infra.pg.bytegraft_select_client used <store> <requester>
     python -m infra.pg.bytegraft_select_client baselines <store> --run <run prefix> --out <baselines.json>
+    python -m infra.pg.bytegraft_select_client scripts <store> --run <run prefix> --evidence <evidence.csv> --out <scripts.json>
     python -m infra.pg.bytegraft_select_client stop <run prefix>
 
 <store> is the service's public prefix (requests/ and responses/ only); <run prefix> is the run's own (private) prefix, read only for
@@ -116,6 +117,108 @@ def baselines(store, run, seed: int = SEED) -> dict:
                           "coefficients": coefs[-1]}}
 
 
+# ------------------------------------------------------------------------------------------------ select_2's scripted arms
+COLS = ("operand", "verb_quotes", "sentence", "previous", "first")
+
+
+def read_table(text: str) -> list:
+    rows = [dict(zip(text.splitlines()[0].split(","), line.split(","))) for line in text.splitlines()[1:] if line]
+    return [{k: (int(v) if k in ("layer", "head", "F_items") else float(v)) for k, v in r.items()} for r in rows]
+
+
+def top_by(rows: list, key, n: int = 16) -> list:
+    """The n heads with the largest value of `key` (a column name or a function of a row), ties by (layer, head) ascending."""
+    f = key if callable(key) else (lambda r: r[key])
+    return sorted([[r["layer"], r["head"]] for r in sorted(rows, key=lambda r: (-f(r), r["layer"], r["head"]))[:n]])
+
+
+def rankings(rows: list) -> list:
+    """script_columns' 20 fixed sets: the top 16 by direct_effect, diff_norm, F_out_norm, main_out_norm, |F − main| of each attention
+    column, the sum of those five; then the whole layers 6 to 15."""
+    absd = {c: (lambda r, c=c: abs(r[f"F_{c}"] - r[f"main_{c}"])) for c in COLS}
+    keys = ["direct_effect", "diff_norm", "F_out_norm", "main_out_norm"] + [absd[c] for c in COLS] + [lambda r: sum(absd[c](r) for c in COLS)]
+    return [top_by(rows, k) for k in keys] + [[[L, h] for h in range(16)] for L in range(6, 16)]
+
+
+def swap_order(n_non: int) -> list:
+    """(i, j): replace the i-th lowest-coefficient member by the j-th best non-member; first (k, k) for k = 0, 1, ..., then every other
+    pair in (i, j) order."""
+    return [(k, k) for k in range(min(16, n_non))] + [(i, j) for i in range(16) for j in range(n_non) if i != j]
+
+
+def next_round(cands: list, log: list, n: int, rng) -> list:
+    """n sets for the next round: ridge over the candidates' membership on every scored set so far; the top 16 by coefficient, then its
+    single swaps in `swap_order`, skipping any set already scored or already in the round; seeded random sets of 16 from the candidates if
+    the swaps run out."""
+    idx = {tuple(c): k for k, c in enumerate(cands)}
+    X = [[1.0 if tuple(c) in {tuple(p) for p in r["set"]} else 0.0 for c in cands] for r in log]
+    w = ridge(X, [r["score"] for r in log])
+    order = sorted(range(len(cands)), key=lambda k: (-w[k], k))
+    top = [cands[k] for k in order[:16]]
+    members = sorted(top, key=lambda c: (w[idx[tuple(c)]], idx[tuple(c)]))
+    non = [cands[k] for k in order[16:]]
+    seen = {tuple(map(tuple, r["set"])) for r in log}
+    out = []
+    for s_ in [top] + [[c for c in top if c != members[i]] + [non[j]] for i, j in swap_order(len(non))]:
+        key = tuple(map(tuple, sorted(s_)))
+        if key not in seen and len(out) < n:
+            seen.add(key)
+            out.append(sorted(s_))
+    while len(out) < n:
+        s_ = sorted([cands[k] for k in rng.choice(len(cands), 16, replace=False)])
+        if tuple(map(tuple, s_)) not in seen:
+            seen.add(tuple(map(tuple, s_)))
+            out.append(s_)
+    return out
+
+
+def best_of(log: list) -> dict:
+    return max(enumerate(log), key=lambda t: (t[1]["score"], -t[0]))[1]
+
+
+def script_direct(rows: list, ask_fn, seed: int = SEED) -> dict:
+    """Candidates the 32 heads with the largest direct_effect; round 1, 20 seeded random sets of 16 of them (no repeat); rounds 2 and 3,
+    `next_round`; final = the best scored set by fit score."""
+    rng = np.random.default_rng([seed, 3])
+    cands = top_by(rows, "direct_effect", 32)
+    first, seen = [], set()
+    while len(first) < ROUND:
+        s_ = sorted([cands[k] for k in rng.choice(len(cands), 16, replace=False)])
+        if tuple(map(tuple, s_)) not in seen:
+            seen.add(tuple(map(tuple, s_)))
+            first.append(s_)
+    log = ask_fn("script_direct", first)
+    for _ in range(2):
+        log = log + ask_fn("script_direct", next_round(cands, log, ROUND, rng))
+    return {"sets": log, "final": best_of(log), "candidates": cands}
+
+
+def script_columns(rows: list, ask_fn, seed: int = SEED) -> dict:
+    """Round 1, the 20 fixed sets of `rankings` (a set equal to an earlier one is dropped and the last round grows by one, so the arm
+    uses 60); candidates the union of its five best round-1 sets; rounds 2 and 3, `next_round`; final = the best scored set."""
+    rng = np.random.default_rng([seed, 4])
+    first, seen = [], set()
+    for s_ in rankings(rows):
+        if tuple(map(tuple, s_)) not in seen:
+            seen.add(tuple(map(tuple, s_)))
+            first.append(s_)
+    log = ask_fn("script_columns", first)
+    five = sorted(range(len(log)), key=lambda k: (-log[k]["score"], k))[:5]
+    cands = sorted({tuple(p) for k in five for p in log[k]["set"]})
+    cands = [list(c) for c in cands]
+    log = log + ask_fn("script_columns", next_round(cands, log, ROUND, rng))
+    log = log + ask_fn("script_columns", next_round(cands, log, 3 * ROUND - len(log), rng))
+    return {"sets": log, "final": best_of(log), "candidates": cands, "round1_duplicates": ROUND - len(first)}
+
+
+def scripts(rows: list, ask_fn, seed: int = SEED) -> dict:
+    out = {}
+    for name, fn in (("script_direct", script_direct), ("script_columns", script_columns)):
+        r = fn(rows, ask_fn, seed)
+        out[name] = {**r, "set": r["final"]["set"], "fit_score": r["final"]["score"], "scored": len(r["sets"])}
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -131,6 +234,11 @@ def main() -> None:
     a2.add_argument("--out", required=True)
     a3 = sub.add_parser("stop")
     a3.add_argument("run")
+    a5 = sub.add_parser("scripts")
+    a5.add_argument("store")
+    a5.add_argument("--run", required=True)
+    a5.add_argument("--evidence", required=True)
+    a5.add_argument("--out", required=True)
     a4 = sub.add_parser("used")
     a4.add_argument("store")
     a4.add_argument("requester")
@@ -141,6 +249,10 @@ def main() -> None:
         open(a.out, "w").write(text) if a.out else sys.stdout.write(text + "\n")
     elif a.cmd == "baselines":
         open(a.out, "w").write(json.dumps(baselines(store_of(a.store), store_of(a.run)), indent=1))
+    elif a.cmd == "scripts":
+        st, rn = store_of(a.store), store_of(a.run)
+        rows = read_table(BC.read_uri(a.evidence, BC.PROFILE).decode())
+        open(a.out, "w").write(json.dumps(scripts(rows, lambda req, sets: scored(ask(st, req, sets, rn))), indent=1))
     elif a.cmd == "used":
         print(f"{a.requester}: {used(store_of(a.store), a.requester)} of 60 scored sets used")
     else:

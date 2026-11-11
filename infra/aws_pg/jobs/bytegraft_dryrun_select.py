@@ -9,6 +9,7 @@ BYTEGRAFT_DRYRUN_SELECT_OK.
 from __future__ import annotations
 
 import argparse
+import collections
 import json
 import os
 import pathlib
@@ -30,6 +31,7 @@ REPO = pathlib.Path(__file__).resolve().parents[3]
 CORE = "infra.aws_pg.jobs.bytegraft_dryrun_join:diff_core"
 DEV = ("The dog ran home.", "A cat sat on the mat.", "We like warm bread.")
 TEST = ("She sang a long song.", "He read the old map.")
+FRESH = ("Birds fly south now.", "Our team won today.")
 
 
 def edit_items(name: str, sentences) -> list:
@@ -41,9 +43,9 @@ def files(tmp: pathlib.Path) -> dict:
     """dev and published sets, join_3-like rows (main alone) and metrics, join_4-like rows (the deciding join), all from the fakes."""
     root = tmp / "files"
     root.mkdir(parents=True)
-    dev, test = edit_items("dev", DEV), edit_items("published", TEST)
+    dev, test, fresh = edit_items("dev", DEV), edit_items("published", TEST), edit_items("fresh", FRESH)
     I.write_set(root / "dev.jsonl", dev)
-    I.write_set(root / "published.jsonl", test)
+    I.write_set(root / "published.jsonl", test + fresh)
     lib = D.boot(tmp, "diff_core", D.dev_items())
     J = D.joiner(lib)
     r3, r4 = [], []
@@ -57,7 +59,14 @@ def files(tmp: pathlib.Path) -> dict:
     (root / "j3.jsonl").write_text("".join(json.dumps(r) + "\n" for r in r3))
     (root / "j4.jsonl").write_text("".join(json.dumps(r) + "\n" for r in r4))
     (root / "j3_metrics.json").write_text(json.dumps({"steps": {"items": {"ids": [x["id"] for x in test]}}}))
-    return {"root": root, "dev": dev, "test": test}
+    p1 = []
+    for x in fresh:                                                  # pair_1's main-alone rows on its fresh items, strict
+        r = J.decode(BJ.strictify(x, Z), "O")
+        p1.append({"id": x["id"], "task": x["task"], "condition": "O", "generated": r["generated"], "correct": r["correct"], "tokens": r["tokens"], "stop": r["stop"]})
+        J.memo.clear()
+    (root / "pair1.jsonl").write_text("".join(json.dumps(r) + "\n" for r in p1))
+    (root / "pair1_metrics.json").write_text(json.dumps({"steps": {"items": {"ids": [x["id"] for x in fresh]}}}))
+    return {"root": root, "dev": dev, "test": test, "fresh": fresh}
 
 
 def job(fx: dict, mode: str, out: pathlib.Path, extra: list, wait: bool = True):
@@ -125,7 +134,7 @@ def test_service(tmp: pathlib.Path) -> dict:
           and C.draw(C.np.random.default_rng([C.SEED, 1])) == log[[z["requester"] for z in log].index("random")]["set"], base["surrogate"]["final_rule"])
     ri = job(fx, "serve", tmp / "run_idle" / "out", serve_args(tmp / "public_idle", tmp / "run_idle", tmp / "evidence_idle", "1"))
     check("select service: with no request it ends at its idle limit, exit 0", ri.returncode == 0 and "idle: no request" in ri.stdout, ri.stderr[-2000:])
-    return {"fx": fx, "ranks": ranks, "base": base, "scored": out / "scored.jsonl", "log": log}
+    return {"fx": fx, "ranks": ranks, "base": base, "scored": out / "scored.jsonl", "log": log, "out": out}
 
 
 def final_args(fx: dict, sets_path: pathlib.Path, scored: pathlib.Path, j4: str = "j4.jsonl", extra: list = ()) -> list:
@@ -158,6 +167,7 @@ def test_final(tmp: pathlib.Path, svc: dict) -> None:
            "--per-task", "2", "--parts", f"{pa / 'decodes.jsonl'},{pb / 'decodes.jsonl'}"] + final_args(fx, sp, scored)
     rc = subprocess.run(cmd, cwd=REPO, env={**os.environ, "PYTHONPATH": str(REPO)}, capture_output=True, text=True)
     rcm = json.loads((tmp / "combine" / "out" / "metrics.json").read_text())["steps"]["results"]["select"] if rc.returncode == 0 else {}
+    svc["sets_path"], svc["decodes"] = sp, out / "decodes.jsonl"
     check("select final as two jobs: each part exits 0 with its decodes; combine (no model) gives the same sentences and accuracies as the "
           "single job", ra.returncode == 0 and rb.returncode == 0 and rc.returncode == 0 and "BYTEGRAFT_SELECT_COMBINE_OK" in rc.stdout
           and rcm.get("strict") == st["results"]["select"]["strict"] and rcm.get("lenient") == st["results"]["select"]["lenient"], (rc.stderr[-2000:], ra.stderr[-500:]))
@@ -184,6 +194,117 @@ def test_final(tmp: pathlib.Path, svc: dict) -> None:
                                                       "5b": "stopped: known answer 5", "1": "stopped: known answer 1"}, bad)
 
 
+# ------------------------------------------------------------------------------------------------ select_2
+def synthetic_table() -> list:
+    rows = []
+    for L in range(16):
+        for h in range(16):
+            i = 16 * L + h
+            r = {"layer": L, "head": h, "direct_effect": float(i), "diff_norm": float(255 - i), "F_out_norm": float(h == 3), "main_out_norm": float(h == 7)}
+            for c, hh in zip(C.COLS, (0, 1, 2, 4, 5)):
+                r[f"F_{c}"], r[f"main_{c}"] = float(h == hh), 0.0
+            rows.append(r)
+    return rows
+
+
+def test_scripted() -> None:
+    """The ten rankings on a synthetic table; both arms on a fake scorer: no set scored twice, exactly 60 each, deterministic."""
+    rows = synthetic_table()
+    got = C.rankings(rows)
+    col = lambda hh: [[L, hh] for L in range(16)]      # noqa: E731
+    want = [[[15, h] for h in range(16)], [[0, h] for h in range(16)], col(3), col(7), col(0), col(1), col(2), col(4), col(5),
+            [[L, h] for L in range(3) for h in (0, 1, 2, 4, 5)] + [[3, 0]]] + [[[L, h] for h in range(16)] for L in range(6, 16)]
+    check("select_2 rankings: on a synthetic table each of the ten rankings gives its expected top 16 (direct effect layer 15, diff norm "
+          "layer 0, each norm and |F − main| column its planted head index, the sum its ties broken by (layer, head)), then layers 6 to 15",
+          got == [sorted(w) for w in want], [g[:3] for g in got])
+    good = {(15, h) for h in range(8)} | {(14, h) for h in range(8)}
+    asked = {}
+
+    def ask_fn(req, sets):
+        asked.setdefault(req, []).extend(sets)
+        return [{"set": s_, "score": len({tuple(p) for p in s_} & good) + 0.001 * sum(p[0] for p in s_), "share": 0.0} for s_ in sets]
+    one = C.scripts(rows, ask_fn)
+    two = C.scripts(rows, lambda req, sets: [{"set": s_, "score": len({tuple(p) for p in s_} & good) + 0.001 * sum(p[0] for p in s_), "share": 0.0} for s_ in sets])
+    uniq = {k: len({tuple(map(tuple, s_)) for s_ in v}) for k, v in asked.items()}
+    check("select_2 scripted arms on a fake scorer: each scores exactly 60 sets, none twice; script_columns drops its one repeated round-1 "
+          "set (layer 15 is also the direct-effect top 16) and makes it up in round 3; each final set is its best scored set; deterministic",
+          {k: len(v) for k, v in asked.items()} == {"script_direct": 60, "script_columns": 60} and uniq == {"script_direct": 60, "script_columns": 60}
+          and one["script_columns"]["round1_duplicates"] == 1 and one == two
+          and all(one[k]["fit_score"] == max(r["score"] for r in one[k]["sets"]) for k in one), (uniq, one["script_columns"]["round1_duplicates"]))
+
+
+def test_select2(tmp: pathlib.Path, svc: dict) -> None:
+    """select_2's service from select_1's files (known answers 6 to 8), both scripted arms through it, its registered input; the read."""
+    fx, out1 = svc["fx"], svc["out"]
+    public, run, evid = tmp / "public2", tmp / "run2", tmp / "evidence2"
+    out = run / "out"
+    args = lambda pub, ctl, ev, frm: ["--dev", str(fx["root"] / "dev.jsonl"), "--store", str(pub), "--control", str(ctl), "--evidence-to", str(ev),      # noqa: E731
+                                      "--idle-s", "120", "--from-run", str(frm)]
+    proc = job(fx, "serve", out, args(public, run, evid, out1), wait=False)
+    t0 = time.time()
+    while not (out / "references.json").exists():
+        assert proc.poll() is None, proc.communicate()[1][-3000:]
+        assert time.time() - t0 < 900, "the select_2 service did not finish its start-up"
+        time.sleep(1)
+    store, rs = BC.Folder(public), BC.Folder(run)
+    rows = C.read_table((out / "evidence.csv").read_text())
+    arms = C.scripts(rows, lambda req, sets: C.scored(C.ask(store, req, sets, rs)))
+    rs.put("stop.json", b"{}")
+    so, se = proc.communicate(timeout=300)
+    m = json.loads((out / "metrics.json").read_text())
+    log = [json.loads(z) for z in (out / "scored.jsonl").read_text().splitlines()]
+    per = collections.Counter(z["requester"] for z in log)
+    dup = {k: len([z for z in log if z["requester"] == k]) - len({tuple(map(tuple, z["set"])) for z in log if z["requester"] == k}) for k in C_ARMS}
+    check("select_2 service: from select_1's files, known answers 1 to 3 and 6 to 8 true (fit_items.json and evidence.csv equal byte for "
+          "byte, ten reference sets scored again equal); both scripted arms through it, 60 scored sets each, none twice, each final among "
+          "its own; the log holds the ten reference checks and the two arms only; exit 0 on stop.json",
+          proc.returncode == 0 and len(m["steps"]["summary"]["gates"]) == 6 and all(m["steps"]["summary"]["gates"].values())
+          and dict(per) == {"reference": 10, "script_direct": 60, "script_columns": 60} and dup == {"script_direct": 0, "script_columns": 0}
+          and all(arms[k]["set"] in [z["set"] for z in log if z["requester"] == k] for k in C_ARMS), (dict(per), dup, se[-2000:]))
+    bad_dir = tmp / "from_bad"
+    bad_dir.mkdir()
+    for name in ("fit_items.json", "references.json"):
+        (bad_dir / name).write_bytes((out1 / name).read_bytes())
+    ev = (out1 / "evidence.csv").read_text()
+    (bad_dir / "evidence.csv").write_text(ev[:-2] + ("1" if ev[-2] != "1" else "2") + ev[-1])
+    rb = job(fx, "serve", tmp / "run_bad" / "out", args(tmp / "public_bad", tmp / "run_bad", tmp / "evidence_bad", bad_dir))
+    mb = json.loads((tmp / "run_bad" / "out" / "metrics.json").read_text())
+    check("select_2 service registered input: an evidence.csv that differs from the recomputed one stops the service at known answer 7",
+          rb.returncode != 0 and mb["status"] == "stopped: known answer 7", mb["status"])
+    s1 = json.loads(svc["sets_path"].read_text())
+    sets2 = {k: {"set": arms[k]["set"], "fit_score": arms[k]["fit_score"]} for k in C_ARMS} | {k: s1[k] for k in SEL.S2_FROM1}
+    sp2 = fx["root"] / "final_sets2.json"
+    sp2.write_text(json.dumps(sets2))
+    f2 = lambda sp, o: job(fx, "final2", o, ["--final-sets", str(sp), "--scored-from", str(out / "scored.jsonl"), "--join4-from", str(fx["root"] / "j4.jsonl"),     # noqa: E731
+                                             "--select1-sets", str(svc["sets_path"]), "--select1-decodes", str(svc["decodes"]),
+                                             "--fresh-from", str(fx["root"] / "pair1_metrics.json"), "--pair1-decodes", str(fx["root"] / "pair1.jsonl")])
+    o2 = tmp / "final2" / "out"
+    r2 = f2(sp2, o2)
+    st = json.loads((o2 / "metrics.json").read_text())["steps"]
+    res = st.get("results", {}).get("select2", {}).get("strict", {})
+    rows2 = [json.loads(z) for z in (o2 / "decodes.jsonl").read_text().splitlines()] if (o2 / "decodes.jsonl").exists() else []
+    words = (SEL.T_ABOVE, SEL.T_MATCH, SEL.T_BELOW)
+    check("select_2 read: exits 0 with its marker; known answers 3 to 5 and 9 to 12 true; the sentence on the test and on the fresh items in "
+          "their frozen words, the joined line only when both are the first, A against the gradient top 16 on the fresh items; rows: the "
+          "two arms on the test items, five sets on the fresh items, with set labels; the overlaps printed",
+          r2.returncode == 0 and "BYTEGRAFT_SELECT_FINAL2_OK" in r2.stdout and len(st["summary"]["gates"]) == 7 and all(st["summary"]["gates"].values())
+          and res["test"]["A_vs_S"] in words and res["fresh"]["A_vs_S"] in words and res["fresh"]["A_vs_gradient"] in (SEL.GRAD_ABOVE, SEL.GRAD_BELOW, SEL.LEVEL)
+          and (res["joined"] == SEL.T_JOINED) == (res["test"]["A_vs_S"] == res["fresh"]["A_vs_S"] == SEL.T_ABOVE)
+          and collections.Counter((z["set"], z["condition"]) for z in rows2) == collections.Counter(
+              {**{("test", k): len(fx["test"]) for k in C_ARMS}, **{("fresh", k): len(fx["fresh"]) for k in C_ARMS + SEL.S2_FROM1}})
+          and "heads in common with agent_a" in r2.stdout, (res, r2.stderr[-3000:]))
+    bad = {**sets2, "agent_a": {**sets2["agent_a"], "set": [[1, 2]]}}
+    spb = fx["root"] / "final_sets2_bad.json"
+    spb.write_text(json.dumps(bad))
+    rb2 = f2(spb, tmp / "final2_bad" / "out")
+    mb2 = json.loads((tmp / "final2_bad" / "out" / "metrics.json").read_text())
+    check("select_2 read registered input: an agent's set unlike select_1's final set stops the read at known answer 9",
+          rb2.returncode != 0 and mb2["status"] == "stopped: known answer 9", mb2["status"])
+
+
+C_ARMS = SEL.S2_ARMS
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", help="the folder under which the run's one temporary folder is made (default: the system's)")
@@ -191,6 +312,8 @@ def main():
     tmp = DRY.start("bytegraft_dryrun_select", a.out)
     svc = test_service(tmp)
     test_final(tmp, svc)
+    test_scripted()
+    test_select2(tmp, svc)
     print(f"checks: {COUNT['checks']}")
     DRY.done(tmp)
     print("BYTEGRAFT_DRYRUN_SELECT_OK")
