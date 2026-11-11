@@ -67,10 +67,15 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
 
 What holds. (a) F's attention outputs written into O at matched rows at every decoding step, with no training, raise O on the 12
 editing tasks from 0.227 to 0.456 under strict scoring and on the word tasks from 0.175 to 0.630 (`join_3`). Controls (`join_3`): a
-no-skill donor matched on the size of its landed change 0.190; F's writes from another item 0.031, the text following that other item
-on 397 of 480 (`results/join_3/other_follows.json`). (b) The writes at the deciding rows, about 3% of the rows, carry 0.93 to 0.99 of
+no-skill donor matched per layer on the size of its landed change, summed over all carried rows, reads 0.190 by the strict rule and
+0.227, equal to O, when the text before the quote is compared; the size at the deciding rows, which carry the gain ((b)), was not matched
+[corrected 2026-11-11, AUDIT b §8.1]; F's writes from another item 0.031, the text following that other item on 397 of 480 by difflib
+ratio (O alone 42 by the same measure, 41 of them on the two Yes/No tasks) [corrected 2026-11-11, AUDIT b §8.2]
+(`results/join_3/other_follows.json`). (b) The writes at the deciding rows, about 3% of the rows, carry 0.93 to 0.99 of
 that gain, their last four layers about two thirds (0.66, 0.71; `join_4`). (c) On factual questions the joined answer is mostly the
-host's: where the parents differ it equals O's on 82 items and F's on 33 (`pair_1`; `results/pair_1/readouts.json`). So the editing
+host's: where the parents differ it equals O's on 82 items and F's on 33 (`pair_1`; `results/pair_1/readouts.json`). On the 132 items
+both parents miss with different answers it takes O's on 33 and F's on 15; the no-skill join, which never saw F, equals F's on 18 of
+the 218 (`AUDIT_2026-11-11b.md` §3) [corrected 2026-11-11, AUDIT b §8.6]. So the editing
 procedure travels with the donor's attention writes and the factual answer stays with the host's shell (`pair_1`, reading 4). (d) A
 rank-1 LoRA trained on O with 97,536 rows lands where the untrained join lands: 0.444 against 0.390 over the 12 tasks, 0.545 against
 0.595 on the word tasks (`olora_2`); its decodes stop at len(gold) bytes, so it is not fully re-scored strictly (its lead about
@@ -78,10 +83,14 @@ rank-1 LoRA trained on O with 97,536 rows lands where the untrained join lands: 
 
 What does not hold. (e) Above both parents: no arrangement tried is above F alone on CUTE plus questions; two-set means: O's shell
 with F's writes 0.389 against F's 0.460 (`pair_1`), F with O's early rows 0.362 against F's 0.469 (`q_token_rows`); the better parent
-per set 0.4975 (`pair_1`). (f) "Contains this letter" as something only the joined system does: shown clearly only on very short words
-(18 of 19 against O's 9) and on rare words (16 of 20 against 8, loose rule); on published words of 4 or more letters 26 of 41 against
-22 (`JOURNAL.md`, note under `pair_1`). A LoRA on O reads 0.76 on it, and 0.80 on the join's 20 rare words, as the join does
-(`olora_2`, `lr3e-4.results.{dev_1200,join_items}.all_items.accuracy.all.lora`; loose rule). (g) Character edits: every strict read of
+per set 0.4975 (`pair_1`). (f) "Contains this letter" as something only the joined system does: on words of 1 to 3 letters the join
+is right on 18 of 19 against O's 9 (`join_3`). On words of 4 or more letters it is uncertain: 16 against 8 on 20 rare dev words under
+the loose rule, 16 against 11 on `join_3`'s 21, 10 against 11 on `pair_1`'s 20 fresh words; pooled 42 against 30 of 61 (a pool that
+mixes the loose and strict rules); `join_3`'s and `pair_1`'s rates do not differ beyond chance (Fisher p = 0.11) (`JOURNAL.md`, note
+under `pair_1`; `AUDIT_2026-11-11b.md` §4) [corrected 2026-11-11, AUDIT b §8.5]. A LoRA on O reads 0.76 on it (100 dev words of 4 to
+9 letters, scored on the first len(gold) bytes, the loose rule); on `join_1`'s 20 of these items the LoRA and the join both read 16
+of 20 (`olora_2`, `lr3e-4.results.{dev_1200,join_items}.all_items.accuracy.all.lora`) [corrected 2026-11-11, AUDIT b §8.11].
+(g) Character edits: every strict read of
 the four, for every model and join of this study, is at or below 0.25 (F alone on ins_char, `join_3`); the LoRAs read at most 0.20
 even by the loose rule (`olora_2`; phase 1: "The principle"). (h) The match connection is a probe's answer written by the host
 (`AUDIT_2026-11-11.md` §8.12).
@@ -89,7 +98,9 @@ even by the loose rule (`olora_2`; phase 1: "The principle"). (h) The match conn
 Against the plan's premise at this size. Information a host lacks can be handed over as text where the input can be changed: the word
 written letter by letter gives O 25 of 25 on spelling, which is copying the gold (bench question 1; AUDIT §8.20). A procedure can be
 had by using the donor itself: F alone 0.510 against the join's 0.456 (`join_3`). A join earns its place only where a procedure must
-run on the host's own knowledge in one pass; on this pair F's knowledge trails O's by 7.5 points only (`pair_1`).
+run on the host's own knowledge in one pass; on this pair F's knowledge trails O's by 7.5 points only (`pair_1`; 400 Jeopardy questions
+in five categories, O's lead from two of them: literature 44 against 23 of 83, word origins 27 against 16 of 70)
+[corrected 2026-11-11, AUDIT b §8.7].
 
 Untested. Connections found by agents (research pass 7 found no published instance; its comparison is black-box search at an equal
 number of evaluations; `research_pass_2026-11-11a.md` §5, §8). A no-map join beyond a pair built to share a body (G4; step 19).
@@ -215,6 +226,10 @@ that a group matters, where no member does alone, reports it as a group.
   len(gold) bytes) scored a copy of a word as deleting its last letter (AUDIT_2026-11-11).
 - A task read from a sample is quoted with the sample's make-up beside it; contains_char read 0.85 on a sample half made of 1 to 3
   letter words and 0.50 on fresh words of 4 or more letters (`pair_1`).
+- A size-matched control is matched where the effect is carried: `join_3`'s was matched on the norm summed over all carried rows, of
+  which the deciding rows hold under 1% (AUDIT b §1).
+- A correction is held to the same standard as a claim: the contains_char correction after `pair_1` said more than three samples of
+  about 20 allow (AUDIT b §4).
 - The loop is measured and its slowest part is fixed (owner's words 12, `HANDOFF.md` §2). Measured on 2026-11-10, 20:20 to 21:45Z:
   a new question cost one new job file each time, about 35 minutes to build, 11 to 21 to review, 10 to 16 to fix, sometimes twice;
   `connector_1` waited 73 minutes between "built" and its first GPU second; two builds waited 16 and 37 minutes for one of the two
@@ -348,7 +363,9 @@ that a group matters, where no member does alone, reports it as a group.
    Surprise: the size-matched no-skill donor also raises the host; then the gain is not the donor's skill.
    Done 2026-11-11 (`JOURNAL.md`; `results/bytegraft/join/join_3/out/metrics.json`): strict scoring on 480 of `join_2`'s items, O
    alone 0.227, joined 0.456 over the 12 tasks (word tasks 0.175, 0.630; `steps.summary.means`). The no-skill donor matched to F's
-   landed size on every layer-step (`steps.results.scoring.landed.S_scaled`) reads 0.190, 16 items fixed and 34 broken against O
+   landed size on every layer-step, the size being summed over all carried rows, so that the deciding rows, which hold under 1%
+   of it and carry the gain, were not matched [corrected 2026-11-11, AUDIT b §8.1]
+   (`steps.results.scoring.landed.S_scaled`) reads 0.190, 16 items fixed and 34 broken against O
    alone: the surprise did not happen. F's writes from another item read 0.031, and the text follows that other item on 397 of 480
    (`results/join_3/other_follows.json` `follow_total`): the joined text is the donor's content.
 16. **`join_4`** (added 2026-11-11 after `join_3`). Conventional version: activation patching by position and by layer, to localize
@@ -405,8 +422,11 @@ that a group matters, where no member does alone, reports it as a group.
    system above both parents on the two-set mean, which nobody has shown for a byte model reading through a token model's rows.
    Surprise: the questions rise to O's level and CUTE stays (the coordinator puts this near one in three: stage 2 moved F's body,
    and rows where the two parses differ cannot be matched). If both hold: composite items (a question whose answer must be spelled
-   or edited), where choosing one model per item cannot win. If the questions do not rise: F's deficit is not in its reading of
-   the prompt, and the next arm swaps MLP outputs. If CUTE falls: which rows must stay F's is the search problem for many agents.
+   or edited), where choosing one model per item cannot win. If the questions do not rise: the next arm swaps MLP outputs. The
+   questions did not rise. F reads O's states at body layer 3 on the prompt rows (the derangement makes it answer the donor
+   question), yet with them in place of its own it keeps its own answer on 205 of 300 and takes O's on 19 of the 166 items where
+   the two differ. So O's lead is not in those states; the bound allows a gain up to +0.023, and F's later layers are untested
+   [corrected 2026-11-11, AUDIT b §8.10]. If CUTE falls: which rows must stay F's is the search problem for many agents.
    Done 2026-11-11 (`JOURNAL.md`, last entry; `results/bench_q3/q_token_rows.json` `readings`; session `bench_3`): point 3 chosen on
    100 fit questions; on 300 test questions F with O's rows 0.390 against F alone 0.400 (−0.010, −0.043 to 0.023), O's rows from
    another question 0.040, S's rows 0.360; CUTE 0.5375 to 0.333 (−0.204), the word tasks most (ins_word 15 to 3 of 20). Printed:

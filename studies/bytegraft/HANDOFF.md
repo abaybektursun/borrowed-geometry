@@ -80,7 +80,19 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 ```
 
 **(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
-0. State at 08:45Z, 2026-11-11: `q_token_rows` ran and is read (`JOURNAL.md`, last entry). Bench session `bench_3` (script
+0. State at about 09:20Z, 2026-11-11: the second independent audit is done and applied (`AUDIT_2026-11-11b.md`, commit
+   `7205026e2`, merged `dfabacc3f`; no model run, no instance). Every headline number recomputes equal; of 6 claims, 1 holds as
+   written (`join_4`), 5 hold with a correction, 0 do not hold; one count was wrong (the bench_q3 README's 74 of 100 is 73). Its 11
+   sentences are corrected in place in `JOURNAL.md`, `GRAFT.md` and the bench_q3 README (tag `[corrected 2026-11-11, AUDIT b §8.<n>]`);
+   the last `JOURNAL.md` entry lists the findings, and `GRAFT.md` "How we size work" has two new rules. The main corrections:
+   `join_3`'s size-matched no-skill donor was matched on the norm summed over all carried rows, of which the deciding rows hold
+   under 1%, and it equals O (0.227) when the text before the quote is compared; contains_char on words of 4 or more letters is
+   uncertain; `q_token_rows` shows only that O's lead is not in its states at body layer 3 on the prompt rows. Nothing is on a GPU
+   (the coordinator's word; the last instance check is 08:44Z, (b)). `dist_1` (`GRAFT.md` first steps, 19) is being prepared: the
+   public checkpoints of the token model are being verified on the hub. The audit asks of it a no-skill control matched in size at
+   the deciding rows (the last prompt row and every generated row), on the `main` host. Separately, the question set's limits
+   (five categories; O's lead from two of them) now stand beside every use of the 7.5 points.
+   Earlier line, 08:45Z: `q_token_rows` ran and is read (`JOURNAL.md`, last entry). Bench session `bench_3` (script
    `237da289f`, results `6ff0a4706`; server `c55069b3b57f`; `i-08036415cf07cb6e9`, g6e.2xlarge, launched 07:52:56Z, STATUS `exit=0`
    08:26:13Z, terminated). F as host with O's residual rows written at its matched prompt rows after 4 of 16 layers (point 3, chosen
    on 100 fit questions), read on 300 test questions (`results/bench_q3/q_token_rows.json` `readings`): F alone 0.400, F with O's
