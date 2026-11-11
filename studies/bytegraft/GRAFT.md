@@ -363,7 +363,9 @@ that a group matters, where no member does alone, reports it as a group.
    Surprise: the size-matched no-skill donor also raises the host; then the gain is not the donor's skill.
    Done 2026-11-11 (`JOURNAL.md`; `results/bytegraft/join/join_3/out/metrics.json`): strict scoring on 480 of `join_2`'s items, O
    alone 0.227, joined 0.456 over the 12 tasks (word tasks 0.175, 0.630; `steps.summary.means`). The no-skill donor matched to F's
-   landed size on every layer-step (`steps.results.scoring.landed.S_scaled`) reads 0.190, 16 items fixed and 34 broken against O
+   landed size on every layer-step, the size being summed over all carried rows, so that the deciding rows, which hold under 1%
+   of it and carry the gain, were not matched [corrected 2026-11-11, AUDIT b §8.1]
+   (`steps.results.scoring.landed.S_scaled`) reads 0.190, 16 items fixed and 34 broken against O
    alone: the surprise did not happen. F's writes from another item read 0.031, and the text follows that other item on 397 of 480
    (`results/join_3/other_follows.json` `follow_total`): the joined text is the donor's content.
 16. **`join_4`** (added 2026-11-11 after `join_3`). Conventional version: activation patching by position and by layer, to localize
