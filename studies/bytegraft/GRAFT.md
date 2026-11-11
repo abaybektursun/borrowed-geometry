@@ -348,6 +348,13 @@ that a group matters, where no member does alone, reports it as a group.
 - A literature pass searches the conventional method's own name joined with each property of our setting (here "proxy tuning" with
   "byte-level" and with "different tokenizers"). Eight passes searched hidden-state variants and missed the direct one, published as
   byte-level proxy tuning (2506.14123 §4.4).
+- No replications (the owner's order, 2026-11-11: "When we do a literature search, we need to make sure we also pull the details
+  of their experiments so we don't replicate them. We really are short on resources and time to be doing replications."). A
+  literature pass returns each close paper's experiments, not only its claims: models, data, metric, the numbers in its tables,
+  its controls. Every step's three lines then carry a fourth: the closest published experiment and what this run adds to it
+  ("differs in X"). A run whose answer is in a published table is not run. The strongest conventional method goes into the first
+  run of a new line of work, not the last: proxy tuning was listed as owed since pass 7 and was run after `map_1` and `diff_1` had
+  built on the new form (3.97 instance-hours over the three runs; `meta/META.md`, first entry).
 - A host is described by a measured relation to the donor's base (weight cosines, a fit error), not by its branch name or step
   count: `dist_1` and `map_1` were framed as distance along one run from the branch names alone, and `diff_1`'s weights show the
   stage-1 checkpoint uncorrelated with `main` (cosines within ±0.002; AUDIT d §4).
