@@ -100,9 +100,9 @@ def test_service(tmp: pathlib.Path) -> dict:
           and 0.0 <= res[0]["share"] <= 1.0, res)
     r2 = C.ask(store, "agent_b", [[[L, h]] for L in range(4) for h in range(15)], rs)
     r3 = C.ask(store, "agent_b", [planted], rs)
-    check("select service: a registered requester's 61st set is refused (the budget of 60), the first 60 scored; `used` reads 60 for agent_b "
-          "and 3 for agent_a", r2["used"] == 60 and len([r for r in r2["results"] if "score" in r]) == 60 and "refused" in r3["results"][0]
-          and r3["used"] == 60 and C.used(store, "agent_b") == 60 and C.used(store, "agent_a") == 3, (r2["used"], r3))
+    check("select service: a registered requester's 61st set is refused (the budget of 60), the first 60 scored; `used` reads 60 of 60 for agent_b "
+          "and 3 of 60 for agent_a, the limit taken from the service's responses, and no limit before any response", r2["used"] == 60 and len([r for r in r2["results"] if "score" in r]) == 60 and "refused" in r3["results"][0]
+          and r3["used"] == 60 and C.used(store, "agent_b") == (60, 60) and C.used(store, "agent_a") == (3, 60) and C.used(store, "random") == (0, None), (r2["used"], r3))
     r4, r5 = C.ask(store, "agent_c", [planted], rs), C.ask(store, "reference", [[list(p) for p in [(L, h) for L in range(16) for h in range(16)]]], rs)
     check("select service: a request from a name outside agent_a, agent_b, random, surrogate is refused and logged, and so is one named "
           "reference (its sets are scored only in process); neither gets a score", "refused" in r4 and "refused" in r5 and "results" not in r4
