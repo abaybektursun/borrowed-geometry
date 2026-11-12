@@ -498,8 +498,11 @@ def fit_states(J, fit: list, checks: list = None) -> list:
             if checks is not None and not done:          # known answer 6 on the first item with deciding rows, while its parses are held
                 done = [crossed_check(J, it, st, *c) for c in checks]
         del st
-        g = J.otok.encode(it["item"]["gold"], add_special_tokens=False)      # the seq view: the prompt and the whole gold but its last token
-        assert it["ids"][it["n_prompt"]:] == g[:len(it["ids"]) - it["n_prompt"]], it["id"]
+        target = it["item"]["gold"] + J.Z.closing(it["item"])                    # the seq view: the prompt and gold + closing but its last token
+        g = J.otok.encode(target, add_special_tokens=False)
+        assert b"".join(J.to_bytes[t] for t in g) == target.encode("utf-8"), f"{it['id']}: gold + closing does not rebuild from its tokens"
+        assert it["ids"][it["n_prompt"]:] == g[:len(it["ids"]) - it["n_prompt"]], \
+            f"{it['id']}: the departure prefix is not a prefix of the tokens of gold + closing (the closing merged across the boundary)"
         it["gold_ids"], it["ids_seq"] = g, it["ids"][:it["n_prompt"]] + g[:-1]
         st = {n_: SEL.parse(J, n_, it["item"], b"".join(J.to_bytes[t] for t in g[:-1])) for n_ in ("F", "S")}
         it["vseq"] = {k: v_ for k, v_ in J.vectors(it["ids_seq"], st, it["n_prompt"], None, range(J.geo[0])).items()
@@ -509,6 +512,8 @@ def fit_states(J, fit: list, checks: list = None) -> list:
 
 
 CACHE_KINDS = ("td", "rot", "placed", "fw", "hw", "sw")
+SCORE_GOLD = "gold+closing"     # what seq and exact read: the strictified gold, the decode lists' target (before: the gold alone)
+EXACT_ITEMS = 10                # known answer 16: fit items whose exact flag is set against a strict decode
 
 
 def cache_layout(nL: int, nh: int, hd: int, hidden: int, rows: int, T_len: int, n_maps: int, rot: bool, P: int, rows_seq: int, T_seq: int,
@@ -1188,6 +1193,24 @@ def neox_outputs(J, items: list, pairs: list, allow: dict, swap: bool = False) -
     return worst
 
 
+def exact_against_decode(J, entries: list, spec: list) -> dict:
+    """Known answer 16: per entry (`decode_item` strictified as the decode lists are, `ids_seq`, `gold_ids`, `vseq`), the seq view's exact
+    flag (every gold token the argmax, teacher-forced through the full forward) against the strict flag of a decode of the same item under
+    the same spec by the decode code the lists use (`Join.decode`, kind "wire"). An item decoded to the gold's bytes in other tokens is
+    counted apart. ({"rows", "disagree", "apart"})."""
+    rows = []
+    for e in entries:
+        g = e["gold_ids"]
+        exact = measure("seq", J.run(e["ids_seq"], e["vseq"], spec, None, len(g)), g)[1]
+        J.spec = spec
+        rec = J.decode(e["decode_item"], "wire")
+        J.memo.clear()
+        strict = bool(rec["correct"])
+        kind = "agree" if exact == strict else "bytes_equal_tokens_differ" if strict and rec["tokens"][:len(g)] != g else "disagree"
+        rows.append({"id": e["decode_item"]["id"], "exact": exact, "strict": strict, "kind": kind, "generated": rec["generated"]})
+    return {"rows": rows, "disagree": sum(r_["kind"] == "disagree" for r_ in rows), "apart": sum(r_["kind"] == "bytes_equal_tokens_differ" for r_ in rows)}
+
+
 def s_identity(J, fit: list, base) -> tuple:
     """Known answer 11: S's weights on every head's identity pair, scored (first and seq). On main S's body is the host's, so it leaves
     both at 0 within KV_TOL. (passed, the two scores)."""
@@ -1322,7 +1345,7 @@ def main() -> None:
                   ("--store", {"required": True}), ("--control", {"required": True}),
                   ("--idle-s", {"type": float, "default": 1200.0}), ("--cap", {"type": int, "default": 2000000}),
                   ("--fit-per-task", {"type": int, "default": SEL.FIT_PER_TASK}),
-                  ("--cache-root", {"default": "s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache"}), ("--readout-specs", {}), ("--fresh-from", {}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4}),
+                  ("--cache-root", {"default": "s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache"}), ("--readout-specs", {}), ("--fresh-from", {}), ("--exact-spec", {}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4}),
                   ("--select-per-task", {"type": int, "default": SELECT_ITEMS // 4})):
         ap.add_argument(k, **kw)
     a = ap.parse_args()
@@ -1429,7 +1452,7 @@ def main() -> None:
         stop("known answer 12")
     gates["7 the decode items (check and select) are outside this host's fit items"] = not inside
     bare = {vw: sum(not it[vw]["rows"] for it in fit) for vw in ("vec", "vseq")}       # items that score 0 for every spec (review N4)
-    out.save("fit", {"counts": counts, "fit_ids": sorted(fit_ids), "no_deciding_row": {"first": bare["vec"], "seq": bare["vseq"]}, "decode_ids": {k: [x["id"] for x in v] for k, v in lists.items()}, "decode_inside_fit": inside,
+    out.save("fit", {"counts": counts, "fit_ids": sorted(fit_ids), "no_deciding_row": {"first": bare["vec"], "seq": bare["vseq"]}, "score_gold": SCORE_GOLD, "decode_ids": {k: [x["id"] for x in v] for k, v in lists.items()}, "decode_inside_fit": inside,
                      "cache_bytes": cb, "memory": dict(memory), "items_rows_tokens": [[len(it["vec"]["rows"]), len(it["ids"]), it["kv"].get_seq_length() if "kv" in it else 0,
                                                                                    len(it["vseq"]["rows"]), len(it["ids_seq"])] for it in fit],
                      "layout": {"n_maps": sum(M_ in J.diff_maps for M_ in MAPS), "rot": any(k.startswith("rot") for k in J.diff_maps),
@@ -1508,6 +1531,23 @@ def main() -> None:
         J.spec = [{"part": "weights", "pairs": ROUTE_PAIRS}]
         BJ.decode_against(J, items15, stored15, "wire", "15b a crossed weights spec decodes the same texts through WeightsSwap as through route_1's path",
                           out, stop, gates, near=True)
+    specs16 = {"the host alone": []}                 # known answer 16: exact (gold + closing) against a strict decode, on the first fit items
+    if a.exact_spec:
+        specs16["the exact-spec file"] = json.loads(read_bytes(str(repo_path(a.exact_spec))))
+        assert spec_reason(specs16["the exact-spec file"], a.host, "score", J.hgeo[0]) is None, spec_reason(specs16["the exact-spec file"], a.host, "score", J.hgeo[0])
+    entries16 = [{"decode_item": BJ.strictify(it["item"], Z), "ids_seq": it["ids_seq"], "gold_ids": it["gold_ids"], "vseq": it["vseq"]} for it in fit[:EXACT_ITEMS]]
+    r16 = {k_: exact_against_decode(J, entries16, sp) for k_, sp in specs16.items()}
+    gates["16 the exact flag (gold + closing) equals a strict decode's flag on the first fit items, for the host alone and the exact-spec file"] = \
+        all(r_["disagree"] == 0 for r_ in r16.values())
+    out.save("known_answer_16", {"score_gold": SCORE_GOLD, "items": len(entries16), "specs": r16}, t0)
+    for k_, r_ in r16.items():
+        print(f"[wire] known answer 16, {k_}: {sum(x['kind'] == 'agree' for x in r_['rows'])} agree, {r_['apart']} decoded to the gold's bytes in other "
+              f"tokens, {r_['disagree']} disagree; exact {sum(x['exact'] for x in r_['rows'])}, strict {sum(x['strict'] for x in r_['rows'])} of {len(r_['rows'])}", flush=True)
+        for x in r_["rows"]:
+            if x["kind"] != "agree":
+                print(f"[wire]   {x['kind']}: {x['id']} exact {x['exact']} strict {x['strict']} generated {x['generated']!r}", flush=True)
+    if not gates["16 the exact flag (gold + closing) equals a strict decode's flag on the first fit items, for the host alone and the exact-spec file"]:
+        stop("known answer 16")
     alone = {}                                       # the host alone on the decode lists, and its teacher-forced exact on the fit items
     for k in ("check", "select"):
         recs = [J.decode(x, "O") for x in lists[k]]
@@ -1681,7 +1721,7 @@ def main() -> None:
                 n_scored += 1
                 if kind == "score":
                     sc = got[i] if i in got else score(J, fit, spec, base)
-                    r = {"first": sc["score"], "share": sc["share"], "seq": sc["seq"], "exact": sc["exact"], "path": sc["path"]}
+                    r = {"first": sc["score"], "share": sc["share"], "seq": sc["seq"], "exact": sc["exact"], "path": sc["path"], "score_gold": SCORE_GOLD}
                 else:
                     J.spec, rows = spec, []
                     rows_path = out.path / "decodes" / f"{name}.jsonl"
@@ -1715,7 +1755,7 @@ def main() -> None:
                 if final:
                     print(f"[wire] final read on {which} by {m_.group(1)}: {json.dumps(spec)} -> strict {r['decode']['strict']:.3f}", flush=True)
                 with board.open("a") as fh:
-                    fh.write(json.dumps({"requester": m_.group(1), "request": name, "kind": kind, "spec": spec, **r, "n": n_scored}
+                    fh.write(json.dumps({"requester": m_.group(1), "request": name, "kind": kind, "spec": spec, **r, "n": n_scored, "score_gold": SCORE_GOLD}
                                         | ({"final_read": which} if final else {})) + "\n")
             resp = {"requester": m_.group(1), "kind": kind, "results": results, "scored": n_scored, "cap": a.cap}
         store.put(f"responses/{name}.json", json.dumps(resp).encode())

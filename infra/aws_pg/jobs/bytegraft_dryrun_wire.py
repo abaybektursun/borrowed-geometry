@@ -228,7 +228,8 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           "refuses one never submitted; a first start fits the maps and the screen and stores "
           "them, this start loads both under the same key and its known answers 2a to 2c pass on the loaded maps",
           proc.returncode == 0 and "BYTEGRAFT_WIRE_OK stopped: stop.json" in so
-          and set(k.split()[0] for k in g) == {"1", "1b", "2a", "2b", "2c", "6", "7", "10", "12", "13", "14", "15a", "15b", "17", "18"} and all(g.values())
+          and set(k.split()[0] for k in g) == {"1", "1b", "2a", "2b", "2c", "6", "7", "10", "12", "13", "14", "15a", "15b", "16", "17", "18"} and all(g.values())
+          and m["steps"]["fit"]["score_gold"] == "gold+closing" and all(b_.get("score_gold") == "gold+closing" for b_ in board)
           and (sw[0]["first"], sw[0]["seq"]) == (0.0, 0.0) and sw[0]["exact"] == m["steps"]["known_answer_1"]["host_exact_teacher_forced"]
           and all({"first", "seq", "exact", "share"} <= set(r) for r in sw[:n_ok]) and sw[4]["first"] != 0.0 and sw[4]["seq"] != 0.0
           and all("error" in r for r in sw[n_ok:])
@@ -273,7 +274,7 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           "weights pairs for every head reproduce route_1's w_only texts); both decode lists (check 4, select 8, disjoint) are the same as on H "
           "though the fit items differ; "
           "out, direct and rot are refused there", ra.returncode == 0 and all(mm["steps"]["summary"]["gates"].values())
-          and {k.split()[0] for k in mm["steps"]["summary"]["gates"]} == {"1", "1b", "3", "4", "6", "7", "10", "12", "13", "14", "15a", "15b"} and dm == dh and two
+          and {k.split()[0] for k in mm["steps"]["summary"]["gates"]} == {"1", "1b", "3", "4", "6", "7", "10", "12", "13", "14", "15a", "15b", "16"} and dm == dh and two
           and len(mm["steps"]["seq_readout"]["specs"]) == 1 and isinstance(mm["steps"]["seq_readout"]["specs"][0]["exact"], float)
           and all(W.spec_reason([p_], True) is not None for p_ in ({"part": "out", "map": "U", "layers": [1]}, {"part": "direct", "map": "U"}, {"part": "rot", "layer": 3})),
           ra.stderr[-2000:])
@@ -731,10 +732,53 @@ def test_spaces(tmp: pathlib.Path, fx: dict) -> None:
           and rec["tokens"][0] == 303 and rec["generated"][:3] == "   " and old["tokens"] == [303] and old["generated"] == "", (rec["generated"], rec["stop"], old["stop"]))
 
 
+class ForcedText(torch.nn.Module):
+    """A host that writes `script` (token ids) from the row after a prompt of `n` rows on, teacher-forced or decoding, else as `m` does."""
+
+    def __init__(self, m, n: int, script: list):
+        super().__init__()
+        self.m, self.n, self.script = m, n, script
+
+    @property
+    def device(self):
+        return self.m.device
+
+    def forward(self, input_ids, **kw):
+        out = self.m(input_ids, **kw)
+        for p_ in range(self.n - 1, input_ids.shape[1]):
+            if p_ - (self.n - 1) < len(self.script):
+                out.logits[:, p_, self.script[p_ - (self.n - 1)]] += 1e4
+        return out
+
+
+def test_exact_closing(tmp: pathlib.Path, fx: dict) -> None:
+    """Known answer 16's rule and its registered input on a toy case: a host that writes the gold answer and then a newline, not the
+    closing quote. Its strict decode is wrong; its exact flag over gold + closing is false too (agree), and over the gold alone it is true
+    (disagree), which is what the seq view read before this change."""
+    lib = D.boot(tmp / "ex", "wire_core", D.dev_items())
+    s = lib.model("S")
+    lib.tokenizer(s)
+    o = lib.model("O")
+    J = W.WireJoin(lib, {"S": s, "F": lib.model("F"), "O": o}, o.tok, D.order())
+    x = next(y for y in I.load_set(fx["root"] / "dev.jsonl") if y["task"] in SEL.EDIT)
+    prompt = [J.otok.bos_token_id] + J.otok.encode(x["context"], add_special_tokens=False)
+    gold, closed = J.otok.encode(x["gold"]), J.otok.encode(x["gold"] + Z.closing(x))
+    J.models["O"] = ForcedText(o, len(prompt), gold + [ord("\n")] * 8)
+    entry = lambda g: {"decode_item": BJ.strictify(x, Z), "ids_seq": prompt + g[:-1], "gold_ids": g, "vseq": {"rows": []}}      # noqa: E731
+    with_closing, without = W.exact_against_decode(J, [entry(closed)], []), W.exact_against_decode(J, [entry(gold)], [])
+    check("wire exact against decode on a toy host that writes the gold answer and then a newline in place of the closing quote: the strict "
+          "decode is wrong and the exact flag over gold + closing is false, so they agree; over the gold alone (the seq view before this "
+          "change) the exact flag is true and they disagree (known answer 16's registered input)",
+          with_closing["rows"][0]["kind"] == "agree" and not with_closing["rows"][0]["strict"] and without["disagree"] == 1
+          and without["rows"][0]["exact"] and with_closing["rows"][0]["generated"].startswith(x["gold"]), (with_closing, without))
+
+
 def test_pythia_service(tmp: pathlib.Path, fx: dict) -> None:
     """The service with the host of another family (`--host pythia`) on the fakes, the host a tiny random GPT-NeoX of 18 layers
     (`wire_neox_core`): its known answers, a score, the refusals, a decode with stored rows."""
-    proc = serve(fx, tmp, "pythia", ["--host", "pythia", "--idle-s", "120", "--fresh-from", str(fx["root"] / "pair1_metrics.json")], wait=False,
+    (fx["root"] / "exact_spec.json").write_text(json.dumps([{"part": "weights", "pairs": [[17, 3, 12, 6], [10, 3, 13, 11]]}]))
+    proc = serve(fx, tmp, "pythia", ["--host", "pythia", "--idle-s", "120", "--fresh-from", str(fx["root"] / "pair1_metrics.json"),
+                                     "--exact-spec", str(fx["root"] / "exact_spec.json")], wait=False,
                  core="infra.aws_pg.jobs.bytegraft_dryrun_join:wire_neox_core")
     out, t0 = tmp / "pythia" / "out", time.time()
     while not (out / "alive").exists():
@@ -768,7 +812,8 @@ def test_pythia_service(tmp: pathlib.Path, fx: dict) -> None:
           "refused; the host alone's decoded counts and the fit counts are saved, with the fit items that have no deciding row; the cache "
           "holds what cache_layout says for the host's geometry; the client's pairs, from the run's geometry, list all 18 x 16 host heads "
           "against F's 256 (review C1)",
-          proc.returncode == 0 and set(k.split()[0] for k in g) == {"1", "1b", "6", "7", "12", "13", "14", "15a", "15b"} and all(g.values())
+          proc.returncode == 0 and set(k.split()[0] for k in g) == {"1", "1b", "6", "7", "12", "13", "14", "15a", "15b", "16"} and all(g.values())
+          and set(m["steps"]["known_answer_16"]["specs"]) == {"the host alone", "the exact-spec file"}
           and len(m["steps"]["known_answer_6"]["checks"]) == 3 and m["steps"]["known_answer_6"]["checks"][2]["donor"] == "S"
           and sw[3]["first"] != sw[1]["first"] and dec_o[0]["decode"]["items"] == 4
           and all(r_["other"] not in (None, r_["id"]) for r_ in (json.loads(z) for z in (tmp / "pythia" / dec_o[0]["rows"]).read_text().splitlines()))
@@ -798,6 +843,7 @@ def main():
     test_batch_olmo2()
     test_service(tmp, fx)
     test_spaces(tmp, fx)
+    test_exact_closing(tmp, fx)
     test_pythia_service(tmp, fx)
     test_registered(tmp, fx)
     print(f"checks: {COUNT['checks']}; {round(time.time() - t0, 1)} s")

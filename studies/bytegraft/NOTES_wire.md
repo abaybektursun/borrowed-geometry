@@ -63,6 +63,14 @@ Requests:
     every deciding row. The number is the mean log-probability of the gold tokens (averaged over tokens, then over items) minus the
     host alone's.
   - `exact`: the share of items on which every gold token is the argmax.
+  - Since the build after 36cde99db, the seq view reads gold + closing, the strictified gold that the decode lists' strict rule
+    needs. Before, it read the gold alone. On Pythia, greedy by seq then traded the closing quote away: 35 pairs scored seq 0.925 and
+    exact 0.5625, but decoded 3 of 120 select items strict, while 61 of the 120 began with the gold and wrote a newline in place of
+    the closing. `first`, the fit items, the decode rule and the lists are unchanged.
+  - Every board row, every score result and the step `fit` carry `score_gold: "gold+closing"`, so boards from before and after
+    cannot be mixed.
+  - Two loud asserts guard the boundary. The tokens of gold + closing must rebuild its bytes, and the departure prefix must be a prefix
+    of those tokens; a closing that merged across the boundary stops the start with the item id.
 
   The donors F and S parse the prompt and the whole gold once for the seq view. The decode join re-parses them at every step, so a donor
   row whose patch boundary depends on later bytes can differ between the two. The start-up readout measures how faithful seq and exact
@@ -118,6 +126,11 @@ n largest pairs overall (`--top`). `greedy` stops with a message when the run's 
    attention input, placed on the host's rows by a loop over the key map, times host layer 13 head 2's values. Identity pairs cannot
    catch a pair read in the wrong order; this can.
 7. The decode items (both lists) are outside this host's fit items.
+16. On the first 10 fit items, for the host alone and for the spec in `--exact-spec`: each item's exact flag over gold + closing,
+    teacher-forced through the full forward, equals the strict flag of a decode of the same item under the same spec, by the decode
+    code the lists use. Pythia's spec file is `wire_exact_pythia.json`, the 35-pair greedy path of wire_3c_pythia. An item decoded to
+    the gold's bytes in other tokens is counted apart and printed. The dry run's failing input is a toy host that writes the gold answer
+    and then a newline: over gold + closing the flags agree (both false), over the gold alone they disagree.
 15. On H and main (audit i §7: twelve of thirteen start-up checks on H would pass a consistent but wrong `weights`, and known answer 6
     shares helpers with the code it checks). A crossed weights spec, `[[10, 7, 12, 6], [12, 0, 12, 8], [13, 2, 13, 12]]`, runs two ways
     on 5 check items:
