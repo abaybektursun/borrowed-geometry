@@ -7,34 +7,27 @@ Read `MISSION.md` first. Its words table governs this file.
 Before anything else: `MISSION.md`, section 'Read this first: an instruction to the model doing this work', then to its end. The
 owner's words in §2 govern where any text differs.
 
-Running (checked 18:02Z, 2026-11-12): two sessions of the `wire` service. `wire_3f_pythia` (`i-0e5b52f77923e7173`, g6e.4xlarge,
-from `28ea438aa`): the held-out read of the 15 pairs with `out` U at scale 0.25 beside three others (session scratch folder
-`wire_3f_pythia/run_f2.sh`; it stops itself). `wire_2m_h` (launching, from `7831a1a49`; `wire_2m_h/run_m1.sh`): the count set
-against H's stored decoded counts, then step 33's search on H. Agents at work: the builder on step 35's second commit (start-up
-from stored states, the greedy in the service; branch `research/bytegraft-tails`). Idle stop is 300 s from `7831a1a49` on: a queue
-script must submit at once.
-State: the engineering stage, stage 2 (a positive signal on two hosts; exploration around it). `MISSION.md`, last section;
-`GRAFT.md`, "How we work"; the owner's words 14 to 22 in §2.
-- H, the separately trained OLMo-2 checkpoint (recounted, `AUDIT_2026-11-12i.md`; `GRAFT.md` "State of the evidence" (0)): 15
-  `weights` pairs alone 76 of 160 test and 44 of 80 fresh items; S's weights 10 and 8; another item's weights 0 and 0; with
-  `out` U 98 and 50; H alone 12 and 6; F alone 101 and 59. Wiring `results/wire/chosen_pairs_15.json`.
-- Pythia 1.4B, another model family (`GRAFT.md` step 32; recounted, `AUDIT_2026-11-12j.md`): the first 15 pairs of the greedy,
-  fixed by rule, 70 of 160 test and 35 of 80 fresh; Pythia alone 10 and 3; S's weights 8 and 4; another item's 0 and 0. With 12
-  more pairs from the search once its score covered the closing (step 33; not yet read by an independent reader): 76 and 36.
-  `results/wire_pythia/`.
-- The output-level part on Pythia (step 34; `28ea438aa`; the map over 41,565 shared tokens, held-out error 0.617 against the
-  mean predictor's 0.715): at scale 1 it lowers the 15 pairs (select 24 of 120 with `out` U, 44 with `direct` U, against 50); at
-  scale 0.25 `out` U gives 63 of 120. Its held-out read is running.
-- The search score (steps 33, 35): by tokens it was right on Pythia and 0 on H for every wiring (H writes the closing and the
-  newline together); from `7831a1a49` it is read by bytes, and a `count` request gives right counts on a list from one
-  teacher-forced pass per item (reviews `review_2026-11-12_wire_out_neox.md`, `review_2026-11-12_wire_count.md`: no blocking
-  defects).
-Next, in order: (1) `wire_2m_h`: if the count agrees with the stored decoded counts, list reads go through it; H's search;
-(2) step 35's second commit, then `wire_3g_pythia` for the 27 pairs with the low-scale output part by count; (3) step 36, a
-second skill (contains_word, spell) and the host's question answering under the wiring; (4) a second family: SmolLM2-1.7B is
-in the weight cache (`HuggingFaceTB/SmolLM2-1.7B@effd688a`, LlamaForCausalLM, 24 layers of 32 heads, width 2048; no adapter
-yet). Still owed before either host's number is called a result: the published output-level method in its byte-level form
-(2506.14123) beside it; F alone is above the joined system on every list read so far.
+Running (checked 19:25Z, 2026-11-12): no GPU instance. Agents at work: the builder on `GRAFT.md` step 40 (parts of the donor
+switched off; branch `research/bytegraft-tails`, from `af94c9a4a`); the reviewer on `263113073` and `af94c9a4a`
+(`review_2026-11-12_wire_llama.md`). Waiting on that review: one session on each new host (`wire_4_smollm2`, `wire_5_dscoder`),
+queue script in the session scratch folder (`run_new_host.sh`), rule in `GRAFT.md` step 38.
+State, said plainly (the goal of 19:19Z, §2 item 35; `GRAFT.md` "State of the evidence" opens with it): no graft yet. In every
+join the whole donor F runs beside the host at every decoding step and does the working-out; the host writes the token from
+its own content; with the donor off the host is unchanged; F alone is above every joined system.
+- What is shown: the attention weights of about 8 of F's heads, given at run time to 15 to 27 heads of a host, take a
+  separately trained OLMo-2 checkpoint from 12 to 76 of 160 test items (98 with the output part) and Pythia 1.4B from 10 to 70
+  (76 with 27 pairs; 77 with the output part at a quarter of its size); S's weights and another item's weights give nothing
+  (`AUDIT_2026-11-12i.md`, `AUDIT_2026-11-12j.md`; the last three Pythia numbers are not yet read by an independent reader).
+- What the donor writes does not carry into another family through a map over shared tokens (`GRAFT.md` step 34).
+- Tools: the `wire` service (a candidate join is data; 0.25 s per scored spec; a list read by `count` in minutes, equal to the
+  decoded counts in all 15 cells on H); adapters for OLMo, GPT-NeoX and Llama-type hosts; the stage-0 swarm runner
+  (`9d1d67684`, not run).
+- The swarm: `SWARM.md` (version 0.2 draft) and research pass 11 (`research_pass_2026-11-12b.md`): many agents do not beat one
+  agent or random candidates at equal budget on one shared result; they help on independent pieces with their own tests. The
+  library ranks by win rate (the owner). The design is to be reshaped by this before more is built.
+Next, in the goal's order: (1) step 40, how small a part of F is enough, and step 37, what its heads point at; (2) step 38,
+SmolLM2-1.7B and DeepSeek-Coder 1.3B as users of the same compute; (3) step 36, a second skill; (4) the swarm reshaped. Owed
+before any number is called a result: the published output-level method in its byte-level form (2506.14123) beside it.
 For the owner when convenient (nothing waits on these): rotating the Hugging Face token (`meta/FAILURES.md`), a choice for
 matching the local test environment to the instance's library versions, and the staged context files.
 Leads left open, each with its one run: `WRITEUP_2026-11-12.md` §6.
@@ -137,6 +130,7 @@ These are binding on the spec, the editor prompt, notes and reports.
   32. (2026-11-12, 19:13Z, on the swarm's library) "This is what comes to my mind. As agents work and acquire knowledge, theory, and skills, they need to store them. We cannot, but they're going to aggregate a bunch of them. Therefore we need some kind of filtering and ranking system. When an agent likes a certain skill or piece of knowledge, it can upvote it using a simple upvote system whenever it leads to a win. What do you think? When we launch the swarm of agents, they can use this library as they want." Taken as the library's ranking rule (`SWARM.md`), with three refinements from research pass 11: the measured win casts the vote, rank by win rate with misses, a gate of evidence at entry and a cap on each agent's view.
   33. (2026-11-12, 19:14Z) "I guess they can also rank each agent on more than just a single score. As they work, they can use the skill and knowledge and then give feedback on novelty, truthfulness, and usefulness. What do you think?" Taken into `SWARM.md`: usefulness measured (win rate), truthfulness measured (a different agent's rerun), novelty judged at entry; an agent's standing is the sum over its entries.
   34. (2026-11-12, 19:15Z) "actually win based would be better right?" Yes: the win rate is the one ranking number; a rerun by a different agent gates trust and near-duplicates are merged at entry; no opinion ratings (`SWARM.md`).
+  35. (2026-11-12, 19:18Z) "Sohuld we update our goal since the changes to our missions and strategy?" Answered yes, with a draft. (19:19Z) The owner sent the draft back unchanged as a plain message, not through `/goal`; it is taken as the goal. Its parts that are new, verbatim: "THE AIM, the owner's words: \"I'm trying to identify generalizable compute by doing things like grafting.\" A computation is generalizable when a network it was never trained with can use it; a transplant is the test." "WHERE WE ARE, stated plainly: no graft yet. In every join so far the whole donor runs beside the host and does the working-out; the host is unchanged when the donor is off; the donor alone is better than every joined system." "WHAT COUNTS AS A GRAFT from here on: a small part of the donor attached to the host so that the part alone cannot do the task, the host alone cannot, and together they can; or the host doing it with the donor switched off." "BUILD NEXT, in order: (1) how small a part of the donor is enough, and what its heads point at (GRAFT steps 40, 37); (2) more networks as users of the same compute: a third family and a code model (step 38); (3) a second skill (step 36); (4) the swarm, reshaped by research pass 11: many agents on independent pieces of the two networks, each piece with its own test, never many agents editing one shared result; every swarm run carries two baselines at the same budget (one agent; random candidates) and a twin with the library off (studies/bytegraft/SWARM.md)." "HOW TO WORK. Every report says in its first lines what runs at inference and which model does the computing; a count going up is not a result until that is said." "swarm agents run through the API on instances, not on the laptop".
 
 ## 3. Standing rules, from CLAUDE.md and the user
 
