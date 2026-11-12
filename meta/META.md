@@ -4,6 +4,42 @@ Not what was found (each study's journal) and not incidents (`infra/**/operation
 the research is done, then how the infrastructure is used. One short dated entry per review, newest first: what was observed, the
 cause, the one change, how the next entry checks it. Written by the `meta-review` skill.
 
+## 2026-11-12 (16:35Z) · infrastructure and research · the owner's review of the whole flow: where the time goes
+
+Asked by the owner: "let's do a quick review of our entire flow of work. What can be optimized, made more efficient, made more
+effective, and sped up?" Measured on the 17 sessions since the seventeenth read (16.56 instance-hours;
+`infra/aws_pg/operations/2026-11-10_bytegraft_compute.md`) and on `wire_3c_pythia`, `wire_3d_pythia`, `wire_2e_h` start metrics.
+
+- **Observed, largest first.**
+  (1) A held-out read with its controls took 55 minutes: 4 wirings by 360 items at 2.3 s per item (`wire_3d_pythia`, 15:27Z to
+  16:22Z); the start-up estimate said 1.05 s per item, measured without a wiring.
+  (2) A session takes 21 to 23 minutes from launch to ready and every code change needs a new one: about 7.5 minutes before the
+  job runs, 5.6 for the fit items' states, about 7 for the two cache-equality checks and the float64 pass. At about 20 minutes
+  each, 17 sessions spent about 5.7 instance-hours starting, a third of the total. Four sessions stopped at a start-up check
+  (0.93) and one idled out unused (0.72).
+  (3) The greedy rescored all 300 candidates at every step: 74 s per step, 43 minutes for 35 steps. The pair sweep offered 12
+  of 256 donor heads because all 98,304 pairs would take 6.7 hours.
+  (4) One builder on one 1,700-line file: builds run one after another (three were waiting at 16:35Z), and a small change
+  took 17 minutes, 10 of them the local test run.
+  (5) The coordinator: about an hour of this morning on documents; `GRAFT.md` is too large to read in one pass, which every
+  context restart pays again.
+  (6) The scripted search cannot read its own outputs: the closing-quote defect was found by a reader of eight decoded rows,
+  2.5 hours after the search began. API spend is $4.36 of $600; no agent has searched since `select_3`.
+  (7) The donor alone is above every joined system, so reaching its level has little practical value alone.
+- **Changes, in code or infrastructure.**
+  (1) Right counts on a list from one teacher-forced pass per item (`exact` over gold + closing is the strict rule; known
+  answer 16 ties the two), decodes only for a final wiring's stored texts. (2) Fit states and passed checks stored under a
+  hash of the code they depend on. (3) The greedy inside the service, rescoring only the leading candidates. These three are
+  the builder's next build, ahead of the second family. (4) The service file split so two builders can work at once; local
+  tests per part. (5) One committed launch command; idle stop at 5 minutes; no relaunch while the study's own sessions are
+  shutting down (4 minutes lost per launch at 16:25Z). (6) A reader of decoded rows after every new best wiring; agents that
+  each own a task, a host or a group of failing items, run against the service through the API from an instance. (7) A host
+  much larger than the donor (Pythia 6.9B through the present adapter), on edits that need knowledge the donor lacks; whether
+  it fits on one GPU beside the donor is to be checked. `GRAFT.md` keeps the state and the open builds; closed steps go to an
+  archive file.
+- **Next entry checks:** minutes from launch to ready; minutes for a held-out read; seconds per greedy step; the share of
+  instance-hours spent starting.
+
 ## 2026-11-12 (morning) · direction · a positive signal on the separately trained host; what the build loop did
 
 - **Start** (`studies/bytegraft/MISSION.md`): join two networks so the joined system does what the host could not get by
