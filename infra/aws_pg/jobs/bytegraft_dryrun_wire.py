@@ -28,6 +28,7 @@ import numpy as np
 import torch
 
 from infra.aws_pg.jobs import bytegraft_dryfolder as DRY
+from infra.aws_pg.jobs import bytegraft_dryrun_host_llama as HL
 from infra.aws_pg.jobs import bytegraft_dryrun_join as D
 from infra.aws_pg.jobs import bytegraft_dryrun_select as SD
 from infra.aws_pg.jobs import bytegraft_jeopardy as JQ
@@ -877,14 +878,76 @@ def test_greedy() -> None:
     vals = {frozenset(): 0.0, frozenset({0}): 3.0, frozenset({1}): 2.0, frozenset({2}): 1.0, frozenset({0, 1}): 2.5, frozenset({0, 2}): 4.0,
             frozenset({0, 1, 2}): 3.5}
     stop_rule = W.greedy_path(lambda specs: [[vals[frozenset(p["pairs"][0][0] for p in sp)]] for sp in specs], abc, [], 1, 10)
+    asked = [0]
+
+    def halt_after_one():                            # stop.json seen once the first step has been taken
+        asked[0] += 1
+        return asked[0] > 1
+    halted = W.greedy_path(value_of, cand, [], None, halted=halt_after_one)
     check("wire greedy inside the service, on made-up values: with every candidate rescored at every step its path is the client's greedy "
           "path exactly; with the two leading candidates rescored (all every third step) it scores fewer specs and every step raises the "
           "value; when the leading candidate raises nothing it rescores every candidate before stopping (A, then C, which a leading-only "
-          "rule would miss)",
+          "rule would miss); a stop read after the first step ends the search with that one step",
           [(x["added"], [x["value"][0]]) for x in full] == [(x["added"], [x["value"][0]]) for x in client] and len(full) > 2
           and n_lead < n_full and all(lead[k]["value"] > lead[k - 1]["value"] for k in range(1, len(lead)))
-          and [x["added"]["pairs"][0][0] for x in stop_rule[1:]] == [0, 2] and stop_rule[2]["rescored"] == 2,
-          (full, client, lead, n_full, n_lead, stop_rule))
+          and [x["added"]["pairs"][0][0] for x in stop_rule[1:]] == [0, 2] and stop_rule[2]["rescored"] == 2
+          and len(halted) == 2 and halted[1]["added"] == full[1]["added"],
+          (full, client, lead, n_full, n_lead, stop_rule, halted))
+
+
+def test_llama_adapter() -> None:
+    """`bytegraft_dryrun_host_llama`'s checks of `LlamaHost` on three tiny random LlamaForCausalLM configs (the second builder's test)."""
+    res = [r_ for name, kw in HL.CONFIGS.items() for r_ in HL.run(name, kw)]
+    check(f"wire Llama adapter (bytegraft_dryrun_host_llama, {len(res)} checks on SmolLM2's and DeepSeek-Coder's configs in miniature): known "
+          "answer 13, the rotary terms, the attention output, each head's slice, every head's own weights through WeightsSwap with and "
+          "without a prefix cache, and the moved weights' sums, each with its failing input", all(ok for _, ok in res), [k for k, ok in res if not ok])
+
+
+def test_llama_service(tmp: pathlib.Path, fx: dict) -> None:
+    """The service on a Llama-type host (`--host smollm2`, `wire_llama_core`: a tiny random LlamaForCausalLM of 20 layers and 32 heads of
+    2, its output rows a linear image of main's on the shared tokens, the quote rule `QQQuote`), with no --exact-spec (an unseen host):
+    its known answers, the loud line that counts are not yet tied to decodes, the host heads past F's 16, and a stop read between the
+    specs of a decode request."""
+    proc = serve(fx, tmp, "llama", ["--host", "smollm2", "--idle-s", "120", "--fresh-from", str(fx["root"] / "pair1_metrics.json"),
+                                    "--questions", str(fx["root"] / "questions.jsonl"), "--stop-every-s", "0"], wait=False,
+                 core="infra.aws_pg.jobs.bytegraft_dryrun_join:wire_llama_core")
+    out, t0 = tmp / "llama" / "out", time.time()
+    while not (out / "alive").exists():
+        assert proc.poll() is None, proc.communicate()[1][-3000:]
+        assert time.time() - t0 < 900, "the llama service did not finish its start-up"
+        time.sleep(1)
+    store, run = BC.Folder(tmp / "llama_public"), BC.Folder(tmp / "llama")
+    specs = [[], [{"part": "weights", "pairs": [[19, 31, 12, 6]]}], [{"part": "out", "map": "U", "layers": [[3, 4], [15, 19]]}],
+             [{"part": "direct", "map": "U", "scale": 0.5}], [{"part": "weights", "pairs": [[19, 32, 12, 6]]}], [{"part": "out", "map": "U", "layers": [[3, 20]]}],
+             [{"part": "rot", "layer": 3}]]
+    sw = WC.request(store, run, "laptop", "score", specs)
+    dspecs = [[{"part": "weights", "pairs": [[13, 2 + k, 12, 6]]}] for k in range(6)]
+    name = SC.submit(store, "laptop", {"kind": "decode", "specs": dspecs, "items": "select"})
+    rows_f = out / "decodes" / f"{name}.jsonl"
+    while not (rows_f.exists() and rows_f.read_text().strip()):          # the first spec is under way: stop.json now
+        assert proc.poll() is None and time.time() - t0 < 1500, "the decode request did not start"
+        time.sleep(0.05)
+    run.put("stop.json", b"{}")
+    dres = SC.wait_for(store, name, run)["results"]
+    so, se = proc.communicate(timeout=300)
+    m = json.loads((out / "metrics.json").read_text())
+    g = m["steps"]["summary"]["gates"]
+    check("wire on a Llama-type host (a tiny LlamaForCausalLM of 20 layers and 32 heads through LlamaHost, F's fakes of 16 as donors, no "
+          "exact-spec file): known answers 1, 1b, 6, 7, 12, 13, 14, 15a, 15b, 16 and 22 (on the host alone), 19 (the U map between the "
+          "tokenizers), 20 and 21 (the writes at o_proj's output against the sequential layer's definition in float64) true; the step "
+          "counts_tied says counts are not yet tied to decodes; 23 and the map readout are not run on an unseen host; host head 31 scores "
+          "and head 32 is refused, out onto host layer 19 scores and onto 20 is refused, rot is refused; the host step records the adapter, "
+          "the geometry and row 0's token; a stop.json written while a decode request runs ends it after the spec under way, whose rows are "
+          "whole, the rest answered as stopped, and the service then ends",
+          proc.returncode == 0 and set(k.split()[0] for k in g) == {"1", "1b", "6", "7", "12", "13", "14", "15a", "15b", "16", "19", "20", "21", "22"}
+          and all(g.values()) and m["steps"]["counts_tied"]["tied_to_decodes"] is False and "NOT YET TIED" in m["steps"]["counts_tied"]["why"]
+          and "known_answer_23" not in m["steps"] and "map_readout" not in m["steps"] and set(m["steps"]["known_answer_16"]["specs"]) == {"the host alone"}
+          and m["steps"]["host"]["adapter"] == "llama" and m["steps"]["host"]["geometry"] == [20, 32, 2] and m["steps"]["host"]["row0_token"] == "<|endoftext|>"
+          and m["steps"]["known_answer_21"]["largest_relative_gap"] <= W.EXACT64 and m["steps"]["known_answer_21"]["one_layer_earlier"] >= W.RULE_ROOM * W.EXACT64
+          and all({"first", "seq", "exact"} <= set(r_) for r_ in sw[:4]) and all("error" in r_ for r_ in sw[4:])
+          and dres[0]["decode"]["items"] == 8 and all(r_.get("stopped") for r_ in dres[1:]) and len(rows_f.read_text().splitlines()) == 8
+          and m["steps"]["summary"]["why"] == "stopped: stop.json, read during a request",
+          (sw, dres, g, m["steps"].get("summary"), se[-2000:]))
 
 
 def test_exact_closing(tmp: pathlib.Path, fx: dict) -> None:
@@ -1025,6 +1088,7 @@ def main():
     test_cache_budget(tmp, fx)
     test_retry(tmp)
     test_greedy()
+    test_llama_adapter()
     test_neox()
     test_screen_olmo2()
     test_kv_olmo2()
@@ -1034,6 +1098,7 @@ def main():
     test_exact_closing(tmp, fx)
     test_other_map(tmp, fx)
     test_pythia_service(tmp, fx)
+    test_llama_service(tmp, fx)
     test_registered(tmp, fx)
     print(f"checks: {COUNT['checks']}; {round(time.time() - t0, 1)} s")
     DRY.done(tmp)

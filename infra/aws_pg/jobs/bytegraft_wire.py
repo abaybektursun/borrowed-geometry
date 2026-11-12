@@ -100,15 +100,16 @@ KA2 = {"dF_U": [{"part": "out", "map": "U", "layers": list(range(16)), "scale": 
        "dR_11": [{"part": "rot", "layer": 11, "scale": 1.0}]}
 
 
-def pair_reason(q, host_layers: int = 16):
+def pair_reason(q, host_layers: int = 16, host_heads: int = 16):
     """None for a valid weights pair, else the reason. Forms: [hl, hh, fl, fh], [hl, hh, fl, fh, s], [hl, hh, [[fl, fh, c], ...]],
-    [hl, hh, [[fl, fh, c], ...], s]; host layers in 0..host_layers − 1, every other head or layer index in 0..15; mixture weights c
-    non-negative, summing to 1, each F head once."""
+    [hl, hh, [[fl, fh, c], ...], s]; host layers in 0..host_layers − 1, host heads in 0..host_heads − 1, F's layers and heads in 0..15;
+    mixture weights c non-negative, summing to 1, each F head once."""
     head = lambda v: isinstance(v, int) and not isinstance(v, bool) and 0 <= v < 16      # noqa: E731
     num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)      # noqa: E731
     forms = (f"a pair is [hl, hh, fl, fh], [hl, hh, fl, fh, s], [hl, hh, [[fl, fh, c], ...]] or [hl, hh, [[fl, fh, c], ...], s], host layers "
-             f"in 0..{host_layers - 1}, heads and F's layers in 0..15")
-    if not (isinstance(q, list) and len(q) >= 3 and isinstance(q[0], int) and not isinstance(q[0], bool) and 0 <= q[0] < host_layers and head(q[1])):
+             f"in 0..{host_layers - 1}, host heads in 0..{host_heads - 1}, F's layers and heads in 0..15")
+    if not (isinstance(q, list) and len(q) >= 3 and isinstance(q[0], int) and not isinstance(q[0], bool) and 0 <= q[0] < host_layers
+            and isinstance(q[1], int) and not isinstance(q[1], bool) and 0 <= q[1] < host_heads):
         return forms
     if isinstance(q[2], list):
         t = q[2]
@@ -136,12 +137,14 @@ def pair_weights(vec: dict, terms: list, donor: str = "F"):
     return sum(c * vec[key][fl][fh] for fl, fh, c in terms)
 
 
-OTHER_FAMILY = ("pythia",)          # hosts of another family (`NeoXHost`); weights single pairs only, for now
+OTHER_FAMILY = {"pythia": ("pythia_1b4", "neox"), "smollm2": ("smollm2", "llama"), "dscoder": ("dscoder", "llama")}   # host: (model key, adapter)
+UNSEEN = ("smollm2", "dscoder")      # hosts kept unseen for the swarm, with no known wiring: --exact-spec optional (known answers 16 and 22)
+STOP_EVERY_S = 20.0                  # during a request, stop.json is read at most this often (--stop-every-s)
 
 
-def spec_reason(spec, host, kind: str = "score", host_layers: int = 16):
+def spec_reason(spec, host, kind: str = "score", host_layers: int = 16, host_heads: int = 16):
     """None for a valid spec for a request of `kind` on `host` ("H", "main", or a host of another family in OTHER_FAMILY, whose layer
-    count is `host_layers`; True is main, False H), else the reason."""
+    and head counts are `host_layers` and `host_heads`; True is main, False H), else the reason."""
     host = {True: "main", False: "H"}.get(host, host)
     host_is_main = host == "main"
     if not isinstance(spec, list):
@@ -172,7 +175,7 @@ def spec_reason(spec, host, kind: str = "score", host_layers: int = 16):
                 return "donor is F or S; other is true or false"
             if not (isinstance(p.get("pairs"), list) and p["pairs"]):
                 return "pairs is a non-empty list of pairs"
-            why = next((w_ for w_ in (pair_reason(q, host_layers) for q in p["pairs"]) if w_ is not None), None)
+            why = next((w_ for w_ in (pair_reason(q, host_layers, host_heads) for q in p["pairs"]) if w_ is not None), None)
             if why is not None:
                 return why
             if any(isinstance(q[2], list) for q in p["pairs"]):
@@ -342,6 +345,16 @@ class NeoXWrites:
     def __exit__(self, *exc):
         for h_ in self.handles:
             h_.remove()
+
+
+def host_adapter(kind: str):
+    """The adapter of a host of another family: `NeoXHost`, or `LlamaHost` (`bytegraft_host_llama.py`, imported here because it imports
+    this module)."""
+    if kind == "neox":
+        return NeoXHost()
+    assert kind == "llama", kind
+    from infra.aws_pg.jobs.bytegraft_host_llama import LlamaHost
+    return LlamaHost()
 
 
 def host_dim(J) -> int:
@@ -596,11 +609,11 @@ def crossed_first(J, fit: list, checks: list) -> list:
     return [crossed_check(J, it, st, *c) for c in checks]
 
 
-def fit_key(rev: str, dev: bytes, units: set, per_task: int, maps_key: str) -> str:
+def fit_key(rev: str, dev: bytes, units: set, per_task: int, maps_key: str, adapter) -> str:
     """The cache store's key of the fit items and their vectors: the host's revision, and the code and inputs that make them (the
     modules that choose and parse the items, the wire functions that build the vectors, the dev set, the test units, the items per task,
     the maps' key, as td reads the maps)."""
-    return f"fit/{rev}/" + code_key(BJ, H, T, R, SEL, ZS, MS, WireJoin, OlmoHost, NeoXHost, fit_states, moved_weights, host_inputs, dev, sorted(units),
+    return f"fit/{rev}/" + code_key(BJ, H, T, R, SEL, ZS, MS, WireJoin, OlmoHost, NeoXHost, adapter, fit_states, moved_weights, host_inputs, dev, sorted(units),
                                     per_task, maps_key, SCORE_GOLD)
 
 
@@ -955,29 +968,34 @@ def zero_check(J, fit: list, allowance: float) -> tuple:
 
 
 def write_reference(J, ids: list, vec: dict, spec: list, shift: int = 0):
-    """Known answer 21's reference, from the definition of GPT-NeoX's parallel-residual layer (layer L's output is its input plus its
-    attention output plus its MLP output; the final norm reads the last layer's output): s · td[(U, fl)] for each [fl, hl] of an out part
-    added to layer hl's output, and the direct total added to the last layer's output, at the deciding rows, by forward hooks on the
-    layers; nothing of `run`, `writes` or `NeoXWrites` is read. `shift` −1 writes each one layer earlier (the registered input). The
-    logits at every row."""
+    """Known answer 21's reference, from the layer's definition; nothing of `run`, `writes` or `NeoXWrites` is read. The direct total is
+    added to the last layer's output (the final norm reads it). An out part's s · td[(U, fl)] for each [fl, hl] goes where the layer adds
+    its attention into the residual: on GPT-NeoX's parallel-residual layer (its output is its input plus its attention output plus its
+    MLP output) to layer hl's output; on a Llama layer (sequential, pre-norm: x + self_attn(ln x), then that plus mlp(ln of it)) to the
+    attention module's output, which the layer's own MLP then reads. At the deciding rows, by forward hooks; `shift` −1 writes each one
+    layer earlier (the registered input). The logits at every row."""
     O, A_ = J.models["O"], J.hostA
-    assert O.config.use_parallel_residual, "the reference is GPT-NeoX's parallel-residual layer"
+    parallel = bool(getattr(O.config, "use_parallel_residual", False))
+    assert parallel or A_.name == "llama", "the reference knows GPT-NeoX's parallel residual and Llama's sequential one"
     lay = A_.layers(O)
-    at = collections.defaultdict(float)
+    at = {}
+
+    def add(mod, v):
+        at[id(mod)] = (mod, at[id(mod)][1] + v if id(mod) in at else v)
     for p in spec:
         s_ = float(p.get("scale", 1.0))
         if p["part"] == "out":
             for fl, hl in p["layers"]:
-                at[hl + shift] = at[hl + shift] + s_ * vec["td"][(p["map"], fl)]
+                add(lay[hl + shift] if parallel else A_.attn(lay[hl + shift]), s_ * vec["td"][(p["map"], fl)])
         else:
             assert p["part"] == "direct", p
-            at[len(lay) - 1 + shift] = at[len(lay) - 1 + shift] + s_ * sum(vec["td"][(p["map"], L)] for L in range(J.geo[0]))
+            add(lay[len(lay) - 1 + shift], s_ * sum(vec["td"][(p["map"], L)] for L in range(J.geo[0])))
 
     def put(out, v):
         h_ = (out[0] if isinstance(out, tuple) else out).clone()
         h_[0, vec["rows"]] += v.to(h_.dtype)
         return (h_,) + tuple(out[1:]) if isinstance(out, tuple) else h_
-    hs = [lay[L].register_forward_hook(lambda m, a, o, v=v: put(o, v)) for L, v in at.items()]
+    hs = [mod.register_forward_hook(lambda m, a, o, v=v: put(o, v)) for mod, v in at.values()]
     with torch.no_grad():
         logits = O(torch.tensor([ids], device=O.device), use_cache=False).logits[0]
     for h_ in hs:
@@ -1489,13 +1507,19 @@ def exact_against_decode(J, entries: list, spec: list) -> dict:
     return flags_against_decode(J, [e["decode_item"] for e in entries], flags, spec)
 
 
-def score_results(J, fit: list, base, specs: list) -> list:
+STOPPED = "stop.json was read during this request"
+
+
+def score_results(J, fit: list, base, specs: list, halted=None) -> list:
     """Score results for `specs`, as a score request answers them: the weights-only specs on the cached path scored together, in order
-    (`score_batch`), the rest one at a time (`score`)."""
+    (`score_batch`), the rest one at a time (`score`). `halted()` true before a spec scored alone: it and the rest are {"stopped"}."""
     batched = [i for i, sp in enumerate(specs) if J.use_kv and weights_only(sp)]
     got = dict(zip(batched, score_batch(J, fit, [specs[i] for i in batched], base))) if batched else {}
     out = []
     for i, sp in enumerate(specs):
+        if i not in got and halted is not None and halted():
+            out.append({"stopped": STOPPED})
+            continue
         sc = got[i] if i in got else score(J, fit, sp, base)
         out.append({"first": sc["score"], "share": sc["share"], "seq": sc["seq"], "exact": sc["exact"], "other_tokens": sc["other_tokens"],
                     "path": sc["path"], "score_gold": SCORE_GOLD})
@@ -1517,13 +1541,13 @@ GREEDY_LEAD, GREEDY_EVERY = 40, 5   # the greedy request's defaults: candidates 
 GREEDY_KA = 3                       # known answer 23: candidates from the exact-spec file
 
 
-def greedy_path(value_of, candidates: list, start: list, lead=None, every: int = GREEDY_EVERY, step_done=None) -> list:
+def greedy_path(value_of, candidates: list, start: list, lead=None, every: int = GREEDY_EVERY, step_done=None, halted=None) -> list:
     """The greedy inside the service: forward selection from `start` over `candidates` (parts). `value_of(specs)` gives the value to climb
     for each spec, a list compared in order (the client's `KEYS`; [-inf] for a spec answered with an error). A step rescores the `lead`
     remaining candidates of largest value at their last scoring; at the first step, every `every`-th step after it, and whenever the leading
     ones raise nothing, it rescores every remaining candidate, so the search stops only after a full rescoring. `lead` None rescores every
-    candidate at every step: the client's `greedy` exactly. Ties go to the earlier candidate. `step_done(path, spec)` after each step. The
-    path [{added, value, rescored, step}]."""
+    candidate at every step: the client's `greedy` exactly. Ties go to the earlier candidate. `step_done(path, spec)` after each step;
+    `halted()` true before a step ends the search there. The path [{added, value, rescored, step}]."""
     cur, left, last = list(start), list(range(len(candidates))), {}
     path = [{"added": None, "value": value_of([cur])[0], "rescored": 1, "step": 0}]
     step = 0
@@ -1531,7 +1555,7 @@ def greedy_path(value_of, candidates: list, start: list, lead=None, every: int =
     def rescore(cs):
         for c, v in zip(cs, value_of([cur + [candidates[c]] for c in cs])):
             last[c] = v
-    while left:
+    while left and not (halted is not None and halted()):
         step += 1
         full = lead is None or (step - 1) % every == 0 or len(left) <= lead
         pick = list(left) if full else sorted(left, key=lambda c: ([-v for v in last[c]], c))[:lead]
@@ -1588,17 +1612,20 @@ def spec_layers(specs: list, donor: str) -> list:
 
 
 @torch.no_grad()
-def count_items(J, items: list, specs: list, others: dict = None, index: list = None, write=None) -> list:
+def count_items(J, items: list, specs: list, others: dict = None, index: list = None, write=None, halted=None) -> list:
     """`count`: per item of a decode list (strictified, so its gold runs through the closing), one teacher-forced pass per spec over the
     prompt and the target's tokens but its last. The donors parse the item's prompt (a spec with "other": its other item's, rows matched
     as the decode matches them) plus the target's bytes before its last token; the vectors are built once per item for every spec's
-    layers; each spec's argmax tokens are read by the by-bytes rule (`by_bytes`). `write` gets each item's rows as it finishes. Per spec
+    layers; each spec's argmax tokens are read by the by-bytes rule (`by_bytes`). `write` gets each item's rows as it finishes; `halted()`
+    true before an item ends the pass there (the caller reads `halted()` again to know). Per spec
     (`index` its index in the request), the rows {spec_index, id, task, right, other_tokens, fail (the first failing position),
     argmax_bytes (that argmax token's bytes), other (the other item's id)}."""
     index = list(range(len(specs))) if index is None else index
     uses = [any(p.get("other", False) for p in sp) for sp in specs]
     fl, sl, out = spec_layers(specs, "F"), spec_layers(specs, "S"), [[] for _ in specs]
     for x in items:
+        if halted is not None and halted():
+            break
         prompt = [J.otok.bos_token_id] + J.otok.encode(x["context"], add_special_tokens=False)
         g = J.otok.encode(x["gold"], add_special_tokens=False)
         assert b"".join(J.to_bytes[t] for t in g) == x["gold"].encode("utf-8"), f"{x['id']}: the target does not rebuild from its tokens"
@@ -1753,19 +1780,21 @@ def main() -> None:
                   ("--store", {"required": True}), ("--control", {"required": True}),
                   ("--idle-s", {"type": float, "default": 300.0}), ("--cap", {"type": int, "default": 2000000}),
                   ("--fit-per-task", {"type": int, "default": SEL.FIT_PER_TASK}),
-                  ("--cache-root", {"default": "s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache"}), ("--readout-specs", {}), ("--fresh-from", {}), ("--exact-spec", {}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4}),
+                  ("--cache-root", {"default": "s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache"}), ("--readout-specs", {}), ("--fresh-from", {}), ("--exact-spec", {}), ("--stop-every-s", {"type": float, "default": STOP_EVERY_S}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4}),
                   ("--select-per-task", {"type": int, "default": SELECT_ITEMS // 4})):
         ap.add_argument(k, **kw)
     a = ap.parse_args()
     on_main, other = a.host == "main", a.host in OTHER_FAMILY
     SEL.FIT_PER_TASK = a.fit_per_task                # select's rule; 20 per task unless a dry run asks for fewer
-    assert on_main or a.exact_spec, "--exact-spec (a wiring for known answers 16 and 22) is required on H and on a host of another family"
+    assert on_main or a.exact_spec or a.host in UNSEEN, \
+        f"--exact-spec (a wiring for known answers 16 and 22) is required on H and Pythia; optional on {', '.join(UNSEEN)} (no known wiring)"
     assert (on_main and a.references_from and a.route1_from) or (a.host == "H" and a.questions and a.diff1_from and a.diff3h_from) \
         or (other and a.questions and not a.readout_specs), \
         "--host main takes --references-from and --route1-from; --host H takes --questions, --diff1-from and --diff3h-from; another family takes --questions (its U map's prompts) and no readout specs yet"
     a.mode = "wire"
     a.row0 = ("id 0, <|endoftext|>, prepended as row 0: Pythia has no beginning-of-text token, and id 0 is the separator before each "
-              "document in its training data") if a.host == "pythia" else "the host tokenizer's beginning-of-text token"
+              "document in its training data") if a.host == "pythia" else \
+        "the tokenizer's beginning-of-text token, which must be the config's bos_token_id, prepended as row 0" if other else "the host tokenizer's beginning-of-text token"
     from infra.aws_pg.jobs.bytegraft_args import write_args
     write_args(a)
     if a.core == "real":
@@ -1791,14 +1820,20 @@ def main() -> None:
     J.sets["wire"] = J.heads
     gates, t0 = {}, time.time()
     cache = BC.open_store(a.cache_root, None)
-    if a.host == "pythia":                           # a host of another family: GPT-NeoX through its adapter; F's family stays the donors'
-        ph = M.load("pythia_1b4", device=str(o.device))
+    if other:                                        # a host of another family through its adapter (OTHER_FAMILY); F's family stays the donors'
+        hkey, hkind = OTHER_FAMILY[a.host]
+        ph = M.load(hkey, device=str(o.device))
         ph.requires_grad_(False)
-        ptok = M.tokenizer_for("pythia_1b4", ph)
-        assert a.core != "real" or (ptok.bos_token_id == 0 and ptok.convert_ids_to_tokens(0) == "<|endoftext|>"), "row 0 is not id 0, <|endoftext|>"
+        ptok = M.tokenizer_for(hkey, ph)
+        if a.host == "pythia":
+            assert a.core != "real" or (ptok.bos_token_id == 0 and ptok.convert_ids_to_tokens(0) == "<|endoftext|>"), "row 0 is not id 0, <|endoftext|>"
+        assert ptok.bos_token_id is not None and ptok.bos_token_id == ph.config.bos_token_id, \
+            f"row 0: the tokenizer's beginning-of-text id {ptok.bos_token_id} is not the config's {ph.config.bos_token_id}"
         otok_main = J.otok                            # main's tokenizer, for the U map
-        as_other_host(J, ph, ptok, NeoXHost())
-        out.save("host", {"host": a.host, "pin": M.HOST_PINS["pythia_1b4"], "geometry": list(J.hgeo), "row0": a.row0, "row0_id": ptok.bos_token_id}, t0)
+        as_other_host(J, ph, ptok, host_adapter(hkind))
+        out.save("host", {"host": a.host, "pin": M.HOST_PINS[hkey], "adapter": J.hostA.name, "geometry": list(J.hgeo), "row0": a.row0,
+                          "row0_id": ptok.bos_token_id, "row0_token": ptok.convert_ids_to_tokens(ptok.bos_token_id),
+                          "byte_map_tokens": len(J.to_bytes), "vocab_rows": ph.get_output_embeddings().weight.shape[0]}, t0)
     memory = {"models": gpu_memory()}
     print(f"[wire] GPU memory after the models load: {memory['models']}", flush=True)
 
@@ -1828,7 +1863,7 @@ def main() -> None:
     if other:                                        # U between main and a host of another family, over the tokens both spell alike
         (work / "questions.jsonl").write_bytes(read_bytes(a.questions))
         held = BJ.I_load(work)[a.fit_prompts:a.fit_prompts + a.heldout_prompts]
-        mkey = "maps/" + M.HOST_PINS["pythia_1b4"]["revision"] + "/" + code_key(BJ, other_u_map, shared_tokens, final_scale, NeoXHost, read_bytes(a.questions),
+        mkey = "maps/" + M.HOST_PINS[hkey]["revision"] + "/" + code_key(BJ, other_u_map, shared_tokens, final_scale, type(J.hostA), read_bytes(a.questions),
                                                                                 a.fit_prompts, a.heldout_prompts)
         maps, u, how = from_cache(cache, mkey, lambda: other_u_map(o, otok_main, ph, ptok, J.hostA, held, Z, J.geo[0]), o.device)
         J.diff_maps = maps
@@ -1844,8 +1879,8 @@ def main() -> None:
             stop("known answer 19")
     test = [published[i] for i in ids if published[i]["task"] in BJ.EDIT_TASKS]
     t0 = time.time()
-    rev = BJ.HOST_REVISIONS[BJ.MAP_HOST][0] if a.host == "H" else M.HOST_PINS["pythia_1b4"]["revision"] if other else M.PINS["token_1b"]["revision"]
-    fkey = fit_key(rev, read_bytes(a.dev), {x["word_or_sentence"] for x in test}, a.fit_per_task, "" if on_main else mkey)
+    rev = BJ.HOST_REVISIONS[BJ.MAP_HOST][0] if a.host == "H" else M.HOST_PINS[hkey]["revision"] if other else M.PINS["token_1b"]["revision"]
+    fkey = fit_key(rev, read_bytes(a.dev), {x["word_or_sentence"] for x in test}, a.fit_per_task, "" if on_main else mkey, type(J.hostA))
 
     def make_fit():
         J.full, keep_ = False, J.keep_resid          # select's parses during the choice keep no attention inputs or residuals
@@ -1970,7 +2005,7 @@ def main() -> None:
     def greedy_values(by, which_, specs_, tally) -> list:
         """The values a greedy climbs for `specs_` (`WC.KEYS[by]`): score results, or count shares on the list `which_`; [-inf] for a spec
         with a reason against it. `tally[0]` counts the scored specs."""
-        whys = [spec_reason(sp, a.host, "count" if by == "count" else "score", J.hgeo[0]) for sp in specs_]
+        whys = [spec_reason(sp, a.host, "count" if by == "count" else "score", J.hgeo[0], J.hgeo[1]) for sp in specs_]
         ok_ = [sp for sp, w_ in zip(specs_, whys) if w_ is None]
         tally[0] += len(ok_)
         res = iter(([count_result(r_, which_) for r_ in count_items(J, lists[which_], ok_, others[which_])] if by == "count" else score_results(J, fit, base, ok_))
@@ -1984,7 +2019,7 @@ def main() -> None:
     specs16 = {"the host alone": []}                 # known answer 16: exact (gold + closing) against a strict decode, on the first fit items
     if a.exact_spec:
         specs16["the exact-spec file"] = json.loads(read_bytes(str(repo_path(a.exact_spec))))
-        assert spec_reason(specs16["the exact-spec file"], a.host, "score", J.hgeo[0]) is None, spec_reason(specs16["the exact-spec file"], a.host, "score", J.hgeo[0])
+        assert spec_reason(specs16["the exact-spec file"], a.host, "score", J.hgeo[0], J.hgeo[1]) is None, spec_reason(specs16["the exact-spec file"], a.host, "score", J.hgeo[0], J.hgeo[1])
     def show(n_, rr):
         for k_, r_ in rr.items():
             print(f"[wire] known answer {n_}, {k_}: {sum(x['kind'] == 'agree' for x in r_['rows'])} agree, {r_['apart']} spelled the target in other "
@@ -2011,21 +2046,31 @@ def main() -> None:
     show("16", r16)
     if not gates[k16]:
         stop("known answer 16")
+    if not a.exact_spec and not on_main:                 # a host with no known wiring (UNSEEN): the right-item rule could not be applied
+        tied = (f"COUNTS ARE NOT YET TIED TO DECODES ON {a.host}: known answers 16 and 22 ran on the host alone, which decodes "
+                f"{r22['the host alone']['right']} of {len(r22['the host alone']['rows'])} check items and {r16['the host alone']['right']} of "
+                f"{len(r16['the host alone']['rows'])} fit items right, so their right-item rule was not applied; a count or exact on this host "
+                f"is tied to decodes only once a wiring that decodes a right item has passed 16 and 22 as --exact-spec")
+        out.save("counts_tied", {"tied_to_decodes": False, "why": tied}, t0)
+        print(f"[wire] {tied}", flush=True)
     t1 = time.time()                                 # known answer 23: the service's greedy, every candidate rescored at every step, is the client's
-    cands23 = split_parts(spec22)[:GREEDY_KA] if spec22 else [{"part": "heads", "set": [list(h_) for h_ in J.heads]}] + [{"part": "weights", "pairs": [q]} for q in MIX_ONE[:2]]
-    path_s = greedy_path(lambda sp_: greedy_values("seq", None, sp_, [0]), cands23, [], None)
-    path_c = WC.greedy(None, None, cands23, [], "start", "seq", None, ask=client_ask(None))
-    first23 = path_s[1]["added"] if len(path_s) > 1 else None
-    path_w = WC.greedy(None, None, [c for c in cands23 if c != first23], [], "start", "seq", None, ask=client_ask(None))     # the registered input
-    same = lambda a_, b_: [(x["added"], x["value"]) for x in a_] == [(x["added"], x["value"]) for x in b_]      # noqa: E731
-    k23 = ("23 the service's greedy with every candidate rescored at every step gives the client's greedy path exactly on the exact-spec file's "
-           "first parts, adds at least one, and differs from the client's path without the first part it adds")
-    gates[k23] = same(path_s, path_c) and len(path_s) > 1 and not same(path_s, path_w)
-    out.save("known_answer_23", {"candidates": cands23, "service": path_s, "client": path_c, "client_without_first": path_w, "seconds": time.time() - t1}, t0)
-    print(f"[wire] known answer 23: the service's greedy adds {len(path_s) - 1} of {len(cands23)} candidates ({[x['value'] for x in path_s]}), the client's "
-          f"{len(path_c) - 1}, without the first {len(path_w) - 1} ({time.time() - t1:.0f} s)", flush=True)
-    if not gates[k23]:
-        stop("known answer 23")
+    if not spec22 and not on_main:
+        print(f"[wire] known answer 23 not run on {a.host}: no wiring is known that would raise seq (the greedy is checked on H and Pythia)", flush=True)
+    if spec22 or on_main:
+        cands23 = split_parts(spec22)[:GREEDY_KA] if spec22 else [{"part": "heads", "set": [list(h_) for h_ in J.heads]}] + [{"part": "weights", "pairs": [q]} for q in MIX_ONE[:2]]
+        path_s = greedy_path(lambda sp_: greedy_values("seq", None, sp_, [0]), cands23, [], None)
+        path_c = WC.greedy(None, None, cands23, [], "start", "seq", None, ask=client_ask(None))
+        first23 = path_s[1]["added"] if len(path_s) > 1 else None
+        path_w = WC.greedy(None, None, [c for c in cands23 if c != first23], [], "start", "seq", None, ask=client_ask(None))     # the registered input
+        same = lambda a_, b_: [(x["added"], x["value"]) for x in a_] == [(x["added"], x["value"]) for x in b_]      # noqa: E731
+        k23 = ("23 the service's greedy with every candidate rescored at every step gives the client's greedy path exactly on the exact-spec file's "
+               "first parts, adds at least one, and differs from the client's path without the first part it adds")
+        gates[k23] = same(path_s, path_c) and len(path_s) > 1 and not same(path_s, path_w)
+        out.save("known_answer_23", {"candidates": cands23, "service": path_s, "client": path_c, "client_without_first": path_w, "seconds": time.time() - t1}, t0)
+        print(f"[wire] known answer 23: the service's greedy adds {len(path_s) - 1} of {len(cands23)} candidates ({[x['value'] for x in path_s]}), the client's "
+              f"{len(path_c) - 1}, without the first {len(path_w) - 1} ({time.time() - t1:.0f} s)", flush=True)
+        if not gates[k23]:
+            stop("known answer 23")
     alone = {}                                       # the host alone on the decode lists, and its teacher-forced exact on the fit items
     for k in ("check", "select"):
         recs = [J.decode(x, "O") for x in lists[k]]
@@ -2045,7 +2090,7 @@ def main() -> None:
             [[{"part": "weights", "pairs": [CROSS_ADD], "add": True}], [{"part": "weights", "pairs": [[10, 7, 12, 8], [10, 4, 12, 6, 0.3]], "add": True}],
              [{"part": "weights", "pairs": [[10, 7, 12, 8], [13, 2, [[12, 6, 0.5], [11, 3, 0.5]]]], "donor": "S"}],
              [{"part": "weights", "pairs": [[10, 9, 12, 8], [12, 15, 12, 6, 0.5]], "donor": "S"}]]
-        many = [sp for sp in many if spec_reason(sp, a.host, "score", J.hgeo[0]) is None]
+        many = [sp for sp in many if spec_reason(sp, a.host, "score", J.hgeo[0], J.hgeo[1]) is None]
         many += [one_pair(k, (37 * k + 11) % len(J.heads), J.geo[1]) for k in range(BATCH + 8 - len(many))]     # past one batch
         ok8, ok9, r89 = cache_gates(J, fit[:KV_ITEMS], specs8, many)
         fl_ = r89["floor"]
@@ -2080,17 +2125,20 @@ def main() -> None:
             stop("known answer 20")
         if not ok21:
             stop("known answer 21")
-        t1, mr = time.time(), {"host_alone": alone["check"]["right"], "items": len(lists["check"])}     # the map's readout: decoded on the check list
-        for k_, sp in map_specs(J).items():
-            right = 0
-            for x in lists["check"]:
-                J.spec = sp
-                right += bool(J.decode(x, "wire")["correct"])
-                J.memo.clear()
-            mr[k_] = {"spec": sp, "right": right}
-        out.save("map_readout", mr | {"seconds": time.time() - t1}, t0)
-        print(f"[wire] map readout ({a.host}), strict on the check list: host alone {mr['host_alone']}/{mr['items']}, out U {mr['out U']['right']}/{mr['items']}, "
-              f"direct U {mr['direct U']['right']}/{mr['items']} ({time.time() - t1:.0f} s)", flush=True)
+        if a.host in UNSEEN:                         # the readout decodes out U and direct U: a result on the host, kept unseen for the swarm
+            print(f"[wire] map readout not run on {a.host}: the host is kept unseen (known answers 19 to 21 check the map's machinery)", flush=True)
+        else:
+            t1, mr = time.time(), {"host_alone": alone["check"]["right"], "items": len(lists["check"])}     # the map's readout: decoded on the check list
+            for k_, sp in map_specs(J).items():
+                right = 0
+                for x in lists["check"]:
+                    J.spec = sp
+                    right += bool(J.decode(x, "wire")["correct"])
+                    J.memo.clear()
+                mr[k_] = {"spec": sp, "right": right}
+            out.save("map_readout", mr | {"seconds": time.time() - t1}, t0)
+            print(f"[wire] map readout ({a.host}), strict on the check list: host alone {mr['host_alone']}/{mr['items']}, out U {mr['out U']['right']}/{mr['items']}, "
+                  f"direct U {mr['direct U']['right']}/{mr['items']} ({time.time() - t1:.0f} s)", flush=True)
     if J.use_kv and on_main:                         # the stand-in models' S is not main's body
         ok11, r11 = s_identity(J, fit, base)
         gates["11 on main, S's weights on every head's identity pair leave first and seq at 0"] = ok11
@@ -2180,6 +2228,14 @@ def main() -> None:
     out.save("known_answers", {"gates": dict(gates), "seconds_per_scored_spec": per_spec, "fit_items": len(fit), "memory": memory,
                                "seconds_per_decoded_spec": {k: per_item * len(v) for k, v in lists.items()}}, t0)
     store, control, board, n_scored = BC.open_store(a.store, None), BC.open_store(a.control, None), out.path / "board.jsonl", 0
+    seen_stop = [-float("inf"), False]
+
+    def halted() -> bool:
+        """stop.json under the run's own prefix, read during a request at most every --stop-every-s seconds, and kept once seen: a
+        score reads it before each spec it scores alone, a decode before each spec, a count before each item, a greedy before each step."""
+        if not seen_stop[1] and time.time() - seen_stop[0] >= a.stop_every_s:
+            seen_stop[0], seen_stop[1] = time.time(), any(n_ == "stop.json" for _, n_ in control.list(""))
+        return seen_stop[1]
     served, last, polls, t0 = set(), time.time(), 0, time.time()
     while True:
         polls += 1
@@ -2222,12 +2278,12 @@ def main() -> None:
                         fh.write(json.dumps({"requester": m_.group(1), "request": name, "kind": "greedy", "by": by, "step": path_[-1]["step"], "spec": cur_,
                                              "added": path_[-1]["added"], "value": path_[-1]["value"], "rescored": path_[-1]["rescored"],
                                              "n": n_scored + tally[0], "score_gold": SCORE_GOLD}) + "\n")
-            gpath = greedy_path(lambda sp_: greedy_values(by, gwhich, sp_, tally), body["candidates"], start, lead, every, step_done)
+            gpath = greedy_path(lambda sp_: greedy_values(by, gwhich, sp_, tally), body["candidates"], start, lead, every, step_done, halted)
             final_spec = list(start) + [x["added"] for x in gpath[1:]]
             step_done(gpath, final_spec, True)
             n_scored += tally[0]
             resp = {"requester": m_.group(1), "kind": kind, "path": gpath, "spec": final_spec, "progress": f"out/greedy/{name}.json",
-                    "seconds": time.time() - t1, "specs_scored": tally[0], "scored": n_scored, "cap": a.cap}
+                    "seconds": time.time() - t1, "specs_scored": tally[0], "scored": n_scored, "cap": a.cap} | ({"stopped": STOPPED} if halted() else {})
         elif kind in ("match", "screen") and other:
             resp = {"refused": f"{kind} is not served on {a.host} yet"}
         elif kind == "screen":
@@ -2239,7 +2295,7 @@ def main() -> None:
         else:
             results, todo = [], []
             for spec in specs:                       # reasons and the cap first, in order; then the batched weights-only specs together
-                why = spec_reason(spec, a.host, kind, J.hgeo[0])
+                why = spec_reason(spec, a.host, kind, J.hgeo[0], J.hgeo[1])
                 if why is not None:
                     results.append({"spec": spec, "error": why})
                 elif n_scored + len(todo) >= a.cap:
@@ -2247,7 +2303,7 @@ def main() -> None:
                 else:
                     results.append(None)
                     todo.append((len(results) - 1, spec))
-            got = dict(zip([i for i, _ in todo], score_results(J, fit, base, [sp for _, sp in todo]))) if kind == "score" and todo else {}
+            got = dict(zip([i for i, _ in todo], score_results(J, fit, base, [sp for _, sp in todo], halted))) if kind == "score" and todo else {}
             counted = {}
             if kind == "count" and todo:                 # one teacher-forced pass per item for every spec of the request
                 count_path = out.path / "counts" / f"{name}.jsonl"
@@ -2256,13 +2312,17 @@ def main() -> None:
                 def keep_rows(rows_):
                     with count_path.open("a") as fh:
                         fh.write("".join(json.dumps(r_ | {"list": which}) + "\n" for r_ in rows_))
-                counted = dict(zip([i for i, _ in todo], count_items(J, lists[which], [sp for _, sp in todo], others[which], [i for i, _ in todo], keep_rows)))
+                counted = dict(zip([i for i, _ in todo], count_items(J, lists[which], [sp for _, sp in todo], others[which], [i for i, _ in todo], keep_rows,
+                                                                    halted)))
+                if halted():                             # the pass ended early: its rows so far are on disk, its counts are not whole
+                    counted = {i: None for i, _ in todo}
             for i, spec in todo:
-                n_scored += 1
                 if kind == "score":
                     r = got[i]
                 elif kind == "count":
-                    r = count_result(counted[i], which, f"out/counts/{name}.jsonl")
+                    r = {"stopped": STOPPED, "rows": f"out/counts/{name}.jsonl"} if counted[i] is None else count_result(counted[i], which, f"out/counts/{name}.jsonl")
+                elif halted():                               # a decode reads the stop between its specs
+                    r = {"stopped": STOPPED}
                 else:
                     J.spec, rows = spec, []
                     rows_path = out.path / "decodes" / f"{name}.jsonl"
@@ -2291,6 +2351,10 @@ def main() -> None:
                         r["compare"] = {"found": False} if e is None else \
                             {"found": True, "earlier_list": e["list"], "earlier_right": round(e["strict"] * e["items"]), "right": right,
                              "equal": e["list"] == which and round(e["strict"] * e["items"]) == right}
+                if "stopped" in r:
+                    results[i] = {"spec": spec, **r}
+                    continue
+                n_scored += 1
                 results[i] = {"spec": spec, **r, "n": n_scored}
                 final = kind in ("decode", "count") and which in ("test", "fresh")
                 if final:
@@ -2303,6 +2367,9 @@ def main() -> None:
         store.put(f"responses/{name}.json", json.dumps(resp).encode())
         last = time.time()
         out.save("serving", {"requests": len(served), "scored": n_scored}, t0)
+        if halted():
+            why = "stopped: stop.json, read during a request"
+            break
     out.m["status"] = "ok"
     out.save("summary", {"why": why, "gates": gates, "scored": n_scored}, time.time())
     print("BYTEGRAFT_WIRE_OK", why, flush=True)

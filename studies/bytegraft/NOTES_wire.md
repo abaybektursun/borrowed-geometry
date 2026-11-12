@@ -448,6 +448,69 @@ The dry run checks the adapter on a tiny random GPT-NeoX from transformers' own 
 
 It also runs the whole service with an 18-layer tiny GPT-NeoX as the host (`wire_neox_core`).
 
+## Llama-type hosts: SmolLM2-1.7B and DeepSeek-Coder 1.3B (`--host smollm2`, `--host dscoder`; GRAFT step 38)
+
+The adapter is `LlamaHost` (`bytegraft_host_llama.py`), written by the second builder against transformers 4.57.3 and checked by
+`bytegraft_dryrun_host_llama.py`, which the full wire dry run now runs.
+- Layers at model.model.layers; q_proj, k_proj and v_proj apart, no q or k norm, rotary on the whole head.
+- The output projection is o_proj; the final norm is an RMS norm.
+- A sequential pre-norm residual: x + self_attn(ln x), then that plus mlp(ln of it).
+
+The service dispatches by host (`OTHER_FAMILY`: host to model key and adapter). Both hosts are kept unseen for the swarm (`UNSEEN`).
+
+**Pins** (`HOST_PINS`, with the verified config facts in `HOST_CONFIGS`, which `load` compares):
+- `smollm2`: HuggingFaceTB/SmolLM2-1.7B at effd688a12921b4cc83e3312b6feb579f70f9c71. 24 layers, 32 heads (32 key-value heads), width
+  2048, intermediate 8192, rms_norm_eps 1e-5, rope_theta 130000, no rope scaling, no attention bias, tied embeddings, bos = eos = 0,
+  vocab 49152.
+- `dscoder`: deepseek-ai/deepseek-coder-1.3b-base at 5c35001666790ef534566439e4976b0c275eeb48. That snapshot is the repository's
+  refs/pr/3, the conversion bot's model.safetensors; main (c919139c...) holds only a .bin, which the seeder skips. 24 layers, 16 heads
+  (16 key-value heads), width 2048, intermediate 5504, rms_norm_eps 1e-6, rope_theta 100000, linear rope scaling with factor 4 (in
+  4.57.3 the inverse frequencies are divided by 4), untied embeddings, bos 32013, eos 32014, vocab 32256, 16384 positions.
+- Both are stored in bfloat16 and loaded in float32. The configs were read from the weight cache's config.json by the coordinator.
+- `load` asserts that a host loads as transformers' own class (`LlamaForCausalLM`; `GPTNeoXForCausalLM` for Pythia), although it
+  loads with trust_remote_code. It also asserts that no unexpected checkpoint key is a bias: DeepSeek-Coder's attention_bias was not
+  verified, and a config that leaves biases out while the checkpoint holds them would load without them. It prints the unexpected
+  and missing keys.
+
+**What changed in the service:**
+- A weights pair's host head is bounded by the host's head count (`pair_reason`, `spec_reason`'s `host_heads`), since SmolLM2 has
+  32 heads.
+- `out` writes at o_proj's output (`NeoXWrites` through the adapter). The layer's own MLP reads the write, unlike on GPT-NeoX.
+- Known answer 21's reference (`write_reference`) adds an out vector to the attention module's output on a Llama layer, and to the
+  layer's output on GPT-NeoX's parallel residual.
+- Row 0 is the tokenizer's beginning-of-text id, asserted equal to the config's bos_token_id. The step `host` records its token, the
+  adapter, the byte map's size and the output rows.
+- The U map across tokenizers, `out` and `direct`, and known answers 19 to 21 serve any host of another family. The maps' and fit
+  states' keys carry the host's revision and adapter.
+- `--exact-spec` is optional on an unseen host. Known answers 16 and 22 then run on the host alone, where the right-item rule does not
+  apply. The step `counts_tied` (tied_to_decodes false) and a loud line say that counts on this host are not yet tied to decodes.
+- Known answer 23 needs a wiring that raises seq, so it does not run there.
+- The map readout decodes out U and direct U, which is a result on the host, so it does not run on an unseen host. Known answers 19
+  to 21 still check the map's machinery.
+- Launch scripts: `wire_4_smollm2.sh` and `wire_5_dscoder.sh`. Each is to be run once, to pass the start-up checks and print the host
+  alone's counts, and then stopped.
+
+**A stop inside a request.** stop.json is now read during a request, at most every `--stop-every-s` seconds (20), and kept once seen:
+- a score reads it before each spec it scores alone (the batched weights-only specs are one block);
+- a decode, before each spec;
+- a count, before each item;
+- a greedy, before each step.
+
+The specs not run come back as `stopped`, the response is written, and the service ends. A 465-spec request with an out part (about 25
+minutes) could not be stopped before.
+
+**Only the real models can show:**
+- the tokenizers' byte maps: both should be byte-level BPE in the GPT-2 table, and a character outside the table stops the start at
+  the map;
+- that every prompt's tokens rebuild its bytes (asserted per item at start);
+- each tokenizer's beginning-of-text id and token (asserted against the config);
+- which added tokens are not special (they map to their text);
+- the float32 allowances of known answers 8, 9 and 13;
+- the loading report.
+
+The dry run's fake Llama host is a tiny random LlamaForCausalLM of 20 layers and 32 heads of 2, on the fakes' byte vocabulary, with
+its output rows a linear image of main's on the shared tokens.
+
 ## Transport
 
 Every aws CLI call of the store (`bytegraft_bench_client.aws`: put, get, list, and `read_uri`) is tried up to 5 times, 3 s x the

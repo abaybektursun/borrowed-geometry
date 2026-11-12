@@ -556,12 +556,26 @@ def tiny_neox(vocab: int = 304, layers: int = 18):
 SHARED_FAKE_IDS = list(range(256)) + [300]       # the ids both fake vocabularies spell alike (FakeTokenTok, FakeNeoXTok): the bytes and " the"
 
 
+def tiny_llama(vocab: int = 304, layers: int = 20):
+    """A small random LlamaForCausalLM from transformers' own code (wire's Llama-type host in the dry run): 20 layers (F's fakes have 16),
+    32 heads of 2 (more heads than F's 16, as SmolLM2's 32), rotary on the whole head, sequential residual, RMS norms, sdpa."""
+    from transformers import LlamaConfig, LlamaForCausalLM
+    torch.manual_seed(9)
+    cfg = LlamaConfig(vocab_size=vocab, hidden_size=64, num_hidden_layers=layers, num_attention_heads=32, num_key_value_heads=32, intermediate_size=128,
+                      rope_theta=130000.0, max_position_embeddings=1024, bos_token_id=301, eos_token_id=301, initializer_range=0.2, tie_word_embeddings=False)
+    return LlamaForCausalLM._from_config(cfg, attn_implementation="sdpa")
+
+
 def related_neox(main):
-    """`tiny_neox` whose output rows for SHARED_FAKE_IDS are main's U′ rows times a fixed random matrix (the host's final norm gain is 1
-    at its initialization): a host whose vocabulary matrix is a linear image of main's on the shared tokens, the positive control of
-    wire's U map between tokenizers (`bytegraft_wire.other_u_map`)."""
+    """`related` on `tiny_neox`."""
+    return related(main, tiny_neox())
+
+
+def related(main, h):
+    """`h` with its output rows for SHARED_FAKE_IDS set to main's U′ rows times a fixed random matrix (the host's final norm gain is 1 at
+    its initialization): a host whose vocabulary matrix is a linear image of main's on the shared tokens, the positive control of wire's
+    U map between tokenizers (`bytegraft_wire.other_u_map`)."""
     up = BJ.unembed(main).detach().float()
-    h = tiny_neox()
     B = torch.randn(up.shape[1], h.config.hidden_size, generator=torch.Generator().manual_seed(11))
     with torch.no_grad():
         h.get_output_embeddings().weight[SHARED_FAKE_IDS] = up[SHARED_FAKE_IDS] @ B
@@ -583,6 +597,21 @@ def qq_quote(model):
     return model
 
 
+def wire_llama_core():
+    """wire_core with keys smollm2 and dscoder loading `related(main, tiny_llama())` with the quote rule `qq_quote`, and `FakeNeoXTok`
+    (row 0 its BOS, 301, the tiny config's bos_token_id)."""
+    c = wire_core()
+    base_load, base_tok = c.models.load, c.models.tokenizer_for
+
+    def load(key, device="cpu", dtype=torch.float32, revision=None):
+        if key in ("smollm2", "dscoder"):
+            return qq_quote(related(base_load("token_1b"), tiny_llama()).to(device=device, dtype=dtype).eval())
+        return base_load(key, device, dtype, revision)
+    c.models.load = load
+    c.models.tokenizer_for = lambda key, model: FakeNeoXTok() if key in ("smollm2", "dscoder") else base_tok(key, model)
+    return c
+
+
 def wire_neox_core():
     """wire_core with key pythia_1b4 loading `related_neox` (built from a fresh main, which seeds itself, so it equals the session's)
     with the quote rule `qq_quote`, and its tokenizer `FakeNeoXTok` (row 0 its BOS, 301)."""
@@ -598,13 +627,16 @@ def wire_neox_core():
 
 class FakeNeoXTok(FakeTokenTok):
     """The fakes' byte-level tokenizer with Pythia's kind of added token: id 303 is a run of three spaces, added but not special
-    (Pythia's 50254 to 50276); the specials stay 301 and 302."""
+    (Pythia's 50254 to 50276); the specials stay 301 and 302. Also the fake Llama hosts' tokenizer."""
 
     def __init__(self):
         super().__init__()
         del self.vocab["<|im_start|>"]
         self.vocab["   "] = 303
         self.added_tokens_decoder = {301: SimpleNamespace(content="<|endoftext|>"), 302: SimpleNamespace(content="<|pad|>"), 303: SimpleNamespace(content="   ")}
+
+    def convert_ids_to_tokens(self, i: int) -> str:
+        return next(t for t, j in self.vocab.items() if j == i)
 
 
 PERM = [0, 1, 2, HD.KEY, 4, 5, 6, 3]          # new coordinate j holds old coordinate PERM[j]: KEY (7) and 3 swap
