@@ -296,8 +296,10 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
     J.keep_resid = tuple(range(16))
     pub = {x["id"]: x for x in I.load_set(root / "published.jsonl")}
     fit = SEL.fit_items(J, I.load_set(root / "dev.jsonl"), {x["word_or_sentence"] for x in fx["test"]})[0][:4]
-    c_ok, c_bad, c_s, c_m, c_sbad = W.fit_states(J, fit, [(W.CROSS, W.CROSS), (W.CROSS[2:] + W.CROSS[:2], W.CROSS), (W.CROSS_ALL[1], W.CROSS_ALL[1]),
-                                                          (W.CROSS_ALL[2], W.CROSS_ALL[2]), (W.CROSS_ALL[1], W.CROSS)])
+    c_ok, c_bad, c_s, c_m, c_sbad, c_add, c_addbad = W.fit_states(J, fit, [(W.CROSS, W.CROSS), (W.CROSS[2:] + W.CROSS[:2], W.CROSS), (W.CROSS_ALL[1], W.CROSS_ALL[1]),
+                                                                       (W.CROSS_ALL[2], W.CROSS_ALL[2]), (W.CROSS_ALL[1], W.CROSS), (W.CROSS_ADD, W.CROSS_ADD, True),
+                                                                       (W.CROSS_ADD, W.CROSS_ADD, True, False)])
+    add_bad = W.spec_reason([{"part": "weights", "pairs": [W.CROSS], "add": "yes"}], False)
     base = W.baselines(J, fit)
     mix1, single, other = (W.score(J, fit, [{"part": "weights", "pairs": [q]}], base)["logodds"] for q in
                            ([10, 3, [[12, 6, 1.0]]], [10, 3, 12, 6], [10, 3, [[12, 7, 1.0]]]))
@@ -326,10 +328,12 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
     dec_all = W.decode_items(dev_all, units, Z, per)
     check("wire mixtures and scales: a crossed pair with scale 0.3, and a mixture of two F heads with scale 0.5, write into the host head "
           "(1 − s) times its own weights, recomputed from its attention input, plus s times the c-weighted F weights, times its values "
-          "(known answer 6); the scaled pair checked as if unscaled fails; a mixture with one weight of 1 gives exactly the single pair's "
+          "(known answer 6); in add mode (s 0.5) it writes its own weights plus s times F's, and checked as a replacement it fails; an add "
+          "flag that is not true or false is answered with a reason; the scaled pair checked as if unscaled fails; a mixture with one weight of 1 gives exactly the single pair's "
           "log-odds and one on another F head does not (known answer 10); invalid mixtures and forms are answered with a reason, valid ones not",
-          c_s["passed"] and c_m["passed"] and not c_sbad["passed"] and mix1 == single and mix1 != other
-          and all(r_ is not None for r_ in reasons) and all(r_ is None for r_ in fine), (c_s, c_m, c_sbad, reasons, fine))
+          c_s["passed"] and c_m["passed"] and not c_sbad["passed"] and c_add["passed"] and not c_addbad["passed"] and add_bad is not None
+          and mix1 == single and mix1 != other
+          and all(r_ is not None for r_ in reasons) and all(r_ is None for r_ in fine), (c_s, c_m, c_sbad, c_add, c_addbad, add_bad, mix1 == single, mix1 != other, reasons, fine))
     check("wire indices: a crossed weights pair (host 13 2 from F 12 6) writes F's moved weights times the host head's values into that "
           "head, recomputed independently, and read in the wrong order it does not (known answer 6); one off-diagonal cosine (host 13 2 "
           "against F 12 6) equals its direct computation and the transposed matrix's entry does not; the cosine of F's weights against the "
@@ -445,14 +449,14 @@ def test_batch_olmo2() -> None:
             f1, f2 = pick(), pick()
             f2 = f2 if f2 != f1 else [(f1[0] + 1) % 3, f1[1]]
             q = [q[0][:2] + [[f1 + [0.6], f2 + [0.4]], 0.7]]
-        specs.append([{"part": "weights", "pairs": q, "scale": [1.0, 0.5, -1.0, 2.0][k % 4]}])
+        specs.append([{"part": "weights", "pairs": q, "scale": [1.0, 0.5, -1.0, 2.0][k % 4]} | ({"add": True} if k % 3 == 2 else {})])
     assert all(W.spec_reason(sp, False) is None for sp in specs)
     ok9, rows9 = W.batch_check(J, fit, specs)
     got = W.score_batch(J, fit, specs, None)
     rev = [W.score(J, fit, sp, None, "kv")["logodds"] for sp in reversed(specs)]
     bad9 = all(max(abs(x - y) for x, y in zip(a_["logodds"], b_)) <= W.KV_TOL for a_, b_ in zip(got, rev))
     kept = all(it["kv"].get_seq_length() == 10 and it["kv"].layers[0].keys.shape[0] == 1 for it in fit if "kv" in it)
-    check("wire batch on a tiny OLMo-2: 40 weights-only specs (scales per part and per pair, scaled mixtures) scored 32 to a forward give each item's gold log-odds within 1e-4 of the "
+    check("wire batch on a tiny OLMo-2: 40 weights-only specs (scales per part and per pair, scaled mixtures, add mode) scored 32 to a forward give each item's gold log-odds within 1e-4 of the "
           "same specs scored alone on the prefix cache; the caches are back at batch 1 and their prefix; against the specs in reverse "
           "order the rule fails (known answer 9)", ok9 and not bad9 and kept, rows9[:3])
 

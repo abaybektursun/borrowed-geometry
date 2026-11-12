@@ -64,6 +64,7 @@ FD_ROOM = 10 * FD_ABS           # known answer 5 needs a largest |estimate| at l
 FD_PAIRS, READ_PAIRS = 3, 20
 CROSS, CROSS_TOL = [13, 2, 12, 6], 1e-4         # known answer 6: the crossed pair and the relative gap allowed
 CROSS_ALL = [CROSS, [13, 2, 12, 6, 0.3], [13, 2, [[12, 6, 0.7], [11, 3, 0.3]], 0.5]]     # also scaled, and a scaled mixture
+CROSS_ADD = [13, 2, 12, 6, 0.5]                                                             # and in add mode
 MIX_ONE = [[10, 7, 12, 8], [13, 2, 12, 6], [10, 3, 12, 6]]       # known answer 10: each beside its mixture with one weight of 1
 KA2 = {"dF_U": [{"part": "out", "map": "U", "layers": list(range(16)), "scale": 1.0}], "P1H_proc": [{"part": "direct", "map": "proc", "scale": 1.0}],
        "dR_11": [{"part": "rot", "layer": 11, "scale": 1.0}]}
@@ -112,6 +113,8 @@ def spec_reason(spec, host_is_main: bool):
         if p["part"] == "weights":
             if not (isinstance(p.get("pairs"), list) and p["pairs"]):
                 return "pairs is a non-empty list of pairs"
+            if not isinstance(p.get("add", False), bool):
+                return "add is true or false"
             why = next((w_ for w_ in map(pair_reason, p["pairs"]) if w_ is not None), None)
             if why is not None:
                 return why
@@ -138,9 +141,10 @@ def spec_reason(spec, host_is_main: bool):
 
 
 class WeightsSwap:
-    """For batch element b and each host layer in `per_b[b]` ({layer: [(head, weights [rows, keys], scale)]}): a forward pre-hook on
+    """For batch element b and each host layer in `per_b[b]` ({layer: [(head, weights [rows, keys], scale, add)]}): a forward pre-hook on
     its o_proj replaces each listed head's slice of o_proj's input at the deciding `rows` by the given weights over the host's own values,
-    or with a scale s other than 1 by its own slice plus s times the difference. Without a cache (batch 1) the values are v_proj of the
+    or with a scale s other than 1 by its own slice plus s times the difference; in add mode, by its own slice plus s times the given
+    weights over the values (the head keeps its own output and gets F's routing on top). Without a cache (batch 1) the values are v_proj of the
     self_attn input a forward pre-hook keeps. With a prefix `cache` (the forward runs only the rows from P on, `rows` counted from P;
     expanded to the batch for several specs) the values of every key are the cache's for this layer, which the attention has already
     extended by this forward's rows when o_proj runs."""
@@ -169,10 +173,13 @@ class WeightsSwap:
         else:
             v = self.cache.layers[L].values.transpose(1, 2).float()               # [batch, keys, heads, dim], this forward's rows included
         for b, by in enumerate(self.per_b):
-            for h_, A, s_ in by.get(L, ()):
+            for h_, A, s_, add in by.get(L, ()):
                 sl = slice(h_ * d, (h_ + 1) * d)
                 new = (A[:, :v.shape[1]] @ v[b, :, h_]).to(z.dtype)
-                z[b, self.rows, sl] = new if s_ == 1.0 else z[b, self.rows, sl] + s_ * (new - z[b, self.rows, sl])
+                if add:
+                    z[b, self.rows, sl] = z[b, self.rows, sl] + s_ * new
+                else:
+                    z[b, self.rows, sl] = new if s_ == 1.0 else z[b, self.rows, sl] + s_ * (new - z[b, self.rows, sl])
         return (z,) + tuple(args[1:])
 
 
@@ -273,7 +280,7 @@ class WireJoin(BJ.Join):
         for p in spec if rows else []:
             for q in (p["pairs"] if p["part"] == "weights" else []):
                 hl, hh, terms, s_ = pair_terms(q, float(p.get("scale", 1.0)))
-                by[hl].append((hh, pair_weights(vec, terms), s_))
+                by[hl].append((hh, pair_weights(vec, terms), s_, bool(p.get("add", False))))
         if by:
             hooks.append(WeightsSwap(O, rows, [dict(by)], cache))
         if adds:
@@ -309,7 +316,7 @@ def fit_states(J, fit: list, checks: list = None) -> list:
     attention weights and S's moved onto the host's rows at the deciding rows; then the parses and the host's capture are dropped, so an
     item keeps only `CACHE_KINDS` (`cache_layout`). The same once more for the seq view (`views`): the donors parse the prompt and the
     whole gold but its last token, and the item keeps that view's vectors (no hw, sw) under `vseq`. `checks`: (applied, expected) pairs
-    for `crossed_check`, run on the first item with deciding rows; their results are returned."""
+    (with an optional add flag) for `crossed_check`, run on the first item with deciding rows; their results are returned."""
     O, nh, done = J.models["O"], J.geo[1], []
     assert J.full and set(J.keep_resid) == set(range(J.geo[0])), "the fit items' vectors need the donors' attention inputs and residuals"
     for it in fit:
@@ -327,7 +334,7 @@ def fit_states(J, fit: list, checks: list = None) -> list:
             v["sw"] = {L: moved_weights(T.body(J.models["S"])[L].self_attn, st["S"]["attn"][L], nh, v["rows"], sr, s2h, T_len) for L in range(J.geo[0])}
             del held
             if checks is not None and not done:          # known answer 6 on the first item with deciding rows, while its parses are held
-                done = [crossed_check(J, it, st["F"], applied, expected) for applied, expected in checks]
+                done = [crossed_check(J, it, st["F"], *c) for c in checks]
         del st
         g = J.otok.encode(it["item"]["gold"], add_special_tokens=False)      # the seq view: the prompt and the whole gold but its last token
         assert it["ids"][it["n_prompt"]:] == g[:len(it["ids"]) - it["n_prompt"]], it["id"]
@@ -399,12 +406,14 @@ def gpu_memory():
             "total_gib": torch.cuda.get_device_properties(0).total_memory / 2 ** 30}
 
 
-def crossed_check(J, it: dict, st_f: dict, applied: list, expected: list) -> dict:
+def crossed_check(J, it: dict, st_f: dict, applied: list, expected: list, add: bool = False, expect_add: bool = None) -> dict:
     """Known answer 6: run the one-pair spec `applied` on fit item `it` (F's full parse `st_f`) and compare host head (hl, hh)'s slice
     of o_proj's input at the deciding rows, as o_proj received it, with an independent recomputation for `expected` (any pair form): for
     each of its F heads (fl, fh, c), F layer fl head fh's softmax at each matching F row from F's own attention input, placed on the
     host's rows by a loop over route_1's key map; their c-weighted sum mixed with the host head's own softmax, recomputed from its
-    attention input, as (1 − s) · A_host + s · A_F; times host layer hl head hh's values in the same forward."""
+    attention input, as (1 − s) · A_host + s · A_F (`expect_add`, which is `add` unless given: A_host + s · A_F); times host layer hl
+    head hh's values in the same forward. `applied` runs in add mode when `add`."""
+    expect_add = add if expect_add is None else expect_add
     hl, hh, terms, s_ = pair_terms(expected, 1.0)
     vec, O = it["vec"], J.models["O"]
     rows, attn = vec["rows"], T.body(O)[hl].self_attn
@@ -412,7 +421,7 @@ def crossed_check(J, it: dict, st_f: dict, applied: list, expected: list) -> dic
     hs = [attn.register_forward_pre_hook(lambda m, a, kw: got.update(h=kw["hidden_states"][0].detach(), pe=tuple(t[0].detach() for t in kw["position_embeddings"])),
                                          with_kwargs=True),
           attn.o_proj.register_forward_hook(lambda m, a, o: got.__setitem__("z", a[0][0].detach()))]
-    J.run(it["ids"], vec, [{"part": "weights", "pairs": [applied]}])
+    J.run(it["ids"], vec, [{"part": "weights", "pairs": [applied], "add": add}])
     for h_ in hs:
         h_.remove()
     fr = [vec["maps"]["F"][r] for r in rows]
@@ -422,7 +431,7 @@ def crossed_check(J, it: dict, st_f: dict, applied: list, expected: list) -> dic
         v = vo[hh]
         want = torch.zeros(len(rows), d, device=v.device)
         for i, (qh, qd) in enumerate(zip(rows, fr)):
-            w = (1.0 - s_) * torch.cat([R.weights(qo, ko, qh, d)[hh], torch.zeros(len(it["ids"]) - qh - 1, device=v.device)])
+            w = (1.0 if expect_add else 1.0 - s_) * torch.cat([R.weights(qo, ko, qh, d)[hh], torch.zeros(len(it["ids"]) - qh - 1, device=v.device)])
             for fl, fh, c in terms:
                 fa, (fh_in, fpe) = T.body(J.models["F"])[fl].self_attn, st_f["attn"][fl]
                 q, k, _ = R.qkv(fa, fh_in.float(), fpe, nh)
@@ -433,7 +442,7 @@ def crossed_check(J, it: dict, st_f: dict, applied: list, expected: list) -> dic
             want[i] = w @ v
     mine = got["z"][rows, hh * d:(hh + 1) * d].float()
     rel = float((mine - want).abs().max()) / max(float(want.abs().max()), 1e-12)
-    return {"applied": applied, "expected": expected, "item": it["id"], "relative_gap": rel, "passed": rel <= CROSS_TOL}
+    return {"applied": applied, "expected": expected, "add": add, "item": it["id"], "relative_gap": rel, "passed": rel <= CROSS_TOL}
 
 
 def no_bos(it: dict):
@@ -693,7 +702,7 @@ def score_batch(J, fit: list, specs: list, base, seq: bool = True) -> list:
                         for p in spec:
                             for q in p["pairs"]:
                                 hl, hh, terms, s_ = pair_terms(q, float(p.get("scale", 1.0)))
-                                by[hl].append((hh, pair_weights(vec, terms), s_))
+                                by[hl].append((hh, pair_weights(vec, terms), s_, bool(p.get("add", False))))
                         per_b.append(dict(by))
                     cache.batch_repeat_interleave(len(chunk))
                     with WeightsSwap(O, rows, per_b, cache):
@@ -811,7 +820,7 @@ def main() -> None:
     J.keep_resid = ()
     fit, counts = SEL.fit_items(J, dev, {x["word_or_sentence"] for x in test})
     J.full, J.keep_resid = True, keep
-    c6s = fit_states(J, fit, [(q, q) for q in CROSS_ALL])
+    c6s = fit_states(J, fit, [(q, q) for q in CROSS_ALL] + [(CROSS_ADD, CROSS_ADD, True)])
     c6 = {"checks": c6s, "passed": all(c["passed"] for c in c6s)}
     J.use_kv = a.core == "real"                     # the stand-in hosts take no key-value cache; the dry run checks it on a tiny OLMo-2
     for it in fit if J.use_kv else []:
@@ -821,7 +830,7 @@ def main() -> None:
     memory["cache"] = gpu_memory()
     print(f"[wire] fit items' cache: {cb['total'] / 2 ** 20:.1f} MiB; GPU memory after it: {memory['cache']}", flush=True)
     fit_ids = {it["id"] for it in fit}
-    gates["6 a crossed weights pair (alone, scaled, a scaled mixture) writes into that head exactly the weights recomputed independently, (1 − s) · own + s · Σ c · F's, times its values"] = c6["passed"]
+    gates["6 a crossed weights pair (alone, scaled, a scaled mixture, added) writes into that head exactly the weights recomputed independently, (1 − s) · own + s · Σ c · F's (added: own + s · F's), times its values"] = c6["passed"]
     out.save("known_answer_6", c6, t0)
     if not c6["passed"]:
         stop("known answer 6")
@@ -857,7 +866,8 @@ def main() -> None:
         out.save("known_answer_8", {"rows": rows8, "tolerance": KV_TOL}, t0)
         if not ok8:
             stop("known answer 8")
-        many = [sp for sp in kv_specs(J, on_main) if weights_only(sp)] + [[{"part": "weights", "pairs": [q]}] for q in CROSS_ALL[1:]]
+        many = [sp for sp in kv_specs(J, on_main) if weights_only(sp)] + [[{"part": "weights", "pairs": [q]}] for q in CROSS_ALL[1:]] + \
+            [[{"part": "weights", "pairs": [CROSS_ADD], "add": True}], [{"part": "weights", "pairs": [[10, 7, 12, 8], [10, 4, 12, 6, 0.3]], "add": True}]]
         many += [one_pair(k, (37 * k + 11) % len(J.heads), J.geo[1]) for k in range(BATCH + 8 - len(many))]     # past one batch
         ok9, rows9 = batch_check(J, fit, many)
         gates["9 weights-only specs scored several to a forward equal the same specs scored alone"] = ok9

@@ -20,6 +20,11 @@ an F row and an S row):
   A_host v, so this is ((1 − s) · A_host + s · A_F) · v: at s between 0 and 1 it mixes the head's weights with F's, and at s = 1 it
   replaces them. Known answer 6 checks this directly: the scaled pair and the scaled mixture against the host's own softmax
   recomputed from its attention input. Mixtures and per-pair scales take the batched path like single pairs.
+
+  Add mode, `"add": true` on the part, applies to every pair of that part. The head keeps its own output and gets F's routing on top:
+  own + s · (A_F · v), that is (A_host + s · A_F) · v, instead of replacing its weights. It gives an extra routed copy of the head's own
+  values. Known answer 6 checks the crossed pair added at s = 0.5 against the independent recomputation, and the same output checked as a
+  replacement fails. It takes the batched path; known answer 9 includes two added specs.
 - `heads` (main only): select's carry of F's head outputs.
 - `out`, `direct`, `rot` (H only): dF_U / dF_proc at chosen layers, P1H / P1H_proc, dR_l, with the maps fitted as diff_1 to diff_3h
   fitted them (U from held question prompts; proc and the 16 residual rotations from 300 question prompts plus 25 dev prompts per task).
