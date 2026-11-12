@@ -3900,3 +3900,34 @@ output, never the gold.
   The fit items' gold had no closing, so the score could not see it. Fixed in `540a58da8` (`seq` and `exact` cover gold +
   closing; known answer 16 sets `exact` against a strict decode); `wire_3e_pythia` and `wire_2l_h` run from it.
 
+## 2026-11-12, `wire` on Pythia, the search with its score through the closing quote: 27 pairs read 76 of 160 test and 36 of 80 fresh items (the 15 pairs 70 and 35); on H the new `exact` is 0 for every wiring and the session was stopped
+
+Engineering stage; counts; not yet read by an independent reader.
+
+- **The score** (`540a58da8`): `seq` and `exact` over gold + closing. On Pythia `exact` follows the decoded select counts along
+  the old path (15 pairs 0.49 and 50 of 120; 21 pairs 0.29 and 21; 35 pairs 0.03 and 3; `results/wire_pythia/step33_sc1.jsonl`).
+  Known answer 16 on the 35-pair path: exact 2, strict 2 of 10, no disagreement.
+- **The search** (`wire_3e_pythia`, `i-0fafb6166a46d267a`; `results/wire_pythia/step33_greedy2.json`): greedy by `seq` from the 15
+  pairs over the same 300 candidates; 12 pairs added, then no candidate raised `seq`. Added, host head ← F head: (13,6)←(12,11),
+  (11,11)←(12,4), (12,14)←(13,12), (8,11)←(10,10), (21,5)←(12,6), (13,15)←(12,11), (7,3)←(12,11), (4,9)←(12,6),
+  (9,15)←(11,2), (14,6)←(12,8), (16,3)←(12,8), (12,8)←(12,11).
+- **Read** (rule written in `GRAFT.md` step 33 before the session; rows under
+  `results/bytegraft/bench/wire_3e_pythia/out/decodes/`), strict right, per task in del, ins, sub, swap order:
+
+  | wiring | select 120 | test 160 | fresh 80 |
+  |---|---|---|---|
+  | 15 pairs (earlier read) | 50 | 70 | 35 |
+  | 15 + 6 pairs | 57 (13, 19, 17, 8) | not read | not read |
+  | 27 pairs | 60 (12, 19, 18, 11) | 76 (13, 27, 26, 10) | 36 (7, 12, 16, 1) |
+  | 27 pairs, S's weights | not read | 8 | 5 |
+  | 27 pairs, F's weights from another item | not read | 0 | 0 |
+
+- **Scales** (`results/wire_pythia/step33_scales.jsonl`, fit items): every pair of the 15 at 1.25 gives `exact` 0.39, at 0.75
+  0.38, against 0.49 at 1; one pair at 1.5 or 2 gives at most 0.51; leaving out one pair lowers it by at most 0.09.
+- **H** (`wire_2l_h`, `i-0c782646c6fdca0f5`, stopped at 17:02Z before its search): `exact` 0.0 for every wiring, including
+  the 15 pairs with `out` U, which decode 71 of 120 select items. H writes the closing and the newline after it; read by
+  tokens, the gold's last token is then never the argmax. Known answer 16 ran there on the host alone and saw only items
+  wrong under both rules. Being fixed (`GRAFT.md` step 35: `exact` by bytes; the check must see a right item).
+- **Reading:** the search no longer trades the closing away, and more pairs of this kind add little on Pythia (6 test items,
+  1 fresh item). The joined system is at 76 of 160 against the donor's 101.
+

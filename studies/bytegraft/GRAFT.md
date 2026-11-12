@@ -58,7 +58,9 @@ length 15. Given the search's 15 host heads, or its eight F heads, the published
 27 of 120 select items; applied to every host head it gives 0; the search's pairs 57 (pairs alone, counts only). Still owed: the
 published output-level method in its byte-level form. On a host of another model family, Pythia 1.4B (GPT-NeoX, its own
 tokenizer; step 32; AUDIT j): the first 15 pairs of the same kind of search, fixed by rule before the read, take Pythia from 10
-to 70 of 160 test items and from 3 to 35 of 80 fresh items; S's weights give 8 and 4, another item's weights 0 and 0. This is
+to 70 of 160 test items and from 3 to 35 of 80 fresh items; S's weights give 8 and 4, another item's weights 0 and 0. With 12
+more pairs found by the search once its score covered the closing quote (step 33; not yet read by an independent reader): 76 of
+160 and 36 of 80; S's weights 8 and 5; another item's weights 0 and 0. This is
 re-routing of the host's own content along the donor's attention weights; on both hosts F alone is above the joined system.
 
 (1) Holds: on shared coordinates the internal join brings the token model to the donor's level, about two thirds of its gain through
@@ -304,6 +306,13 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     false-and-false agreements, so it could not see this. The H session was stopped at 17:02Z before its search. The fix is
     part of step 35: `exact` and the closing's log-probability are read by bytes, and known answer 16 must see a
     strict-right item on every host.
+    Outcome, second part (2026-11-12, 17:53Z; `wire_3e_pythia`, from `540a58da8`; `results/wire_pythia/step33_*`; not yet read
+    by an independent reader). The greedy by the new `seq` from the 15 pairs added 12 pairs in 12 steps and stopped
+    (`exact` 0.4875 at the start, 0.525 at its best after 6, 0.475 at the end). Select, strict: 15 pairs 50; with 6 more 57;
+    with all 12 (27 pairs) 60. By the rule the 27 pairs were read on the held-out lists: test 76 of 160 (del, ins, sub, swap:
+    13, 27, 26, 10), fresh 36 of 80 (7, 12, 16, 1); the same pairs with S's weights 8 and 5; with F's weights from another
+    item 0 and 0. The 15 pairs read 70 and 35. So the fixed score lets the wiring grow without losing the closing, and the
+    growth is small: 6 test items and 1 fresh item. Weights pairs alone level off on Pythia near 76 of 160; F alone 101.
 34. **The output-level part on a host of another family** (added 2026-11-12, 16:35Z; a build). On H the `out` part (F minus
     S attention-output differences through the map U, a closed-form map between the two models' vocabulary matrices) took
     the 15 pairs from 76 to 98 of 160. On Pythia no map exists: the tokenizers differ, and the layer counts differ (16, 24).
