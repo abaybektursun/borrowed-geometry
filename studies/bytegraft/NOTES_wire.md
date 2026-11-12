@@ -8,10 +8,18 @@ Code: `infra/aws_pg/jobs/bytegraft_wire.py` (service), `infra/pg/bytegraft_wire_
 A spec is a list of parts composed in one host forward at the deciding rows (the host's last prompt row and every generated row that has
 an F row and an S row):
 
-- `weights` `[[hl, hh, fl, fh], ...]`, optional `scale` s: host head (hl, hh) uses F head (fl, fh)'s attention weights, moved onto
-  the host's rows by route_1's last-byte rule, over the host's own values and o_proj. The hook replaces that head's slice of o_proj's
-  input (route_1 replaced o_proj's output with every head recomputed); with s other than 1 the slice is its own plus s times the
-  difference. A host head may take one F head per spec.
+- `weights`, a list of pairs, optional part `scale` s: host head (hl, hh) uses F's attention weights, moved onto the host's rows by
+  route_1's last-byte rule, over the host's own values and o_proj. The hook replaces that head's slice of o_proj's input (route_1
+  replaced o_proj's output with every head recomputed). A host head may appear once per spec. A pair is one of:
+  - `[hl, hh, fl, fh]`: one F head;
+  - `[hl, hh, fl, fh, s]`: one F head with its own scale;
+  - `[hl, hh, [[fl, fh, c], ...]]`: a mixture, with A_F = Σ c · A_F(fl, fh) (c non-negative, summing to 1, each F head once);
+  - `[hl, hh, [[fl, fh, c], ...], s]`: a mixture with its own scale.
+
+  A pair's own scale wins over the part's. The head's output becomes its own plus s times (A_F v − its own). Its own output is
+  A_host v, so this is ((1 − s) · A_host + s · A_F) · v: at s between 0 and 1 it mixes the head's weights with F's, and at s = 1 it
+  replaces them. Known answer 6 checks this directly: the scaled pair and the scaled mixture against the host's own softmax
+  recomputed from its attention input. Mixtures and per-pair scales take the batched path like single pairs.
 - `heads` (main only): select's carry of F's head outputs.
 - `out`, `direct`, `rot` (H only): dF_U / dF_proc at chosen layers, P1H / P1H_proc, dR_l, with the maps fitted as diff_1 to diff_3h
   fitted them (U from held question prompts; proc and the 16 residual rotations from 300 question prompts plus 25 dev prompts per task).
@@ -19,9 +27,17 @@ an F row and an S row):
 Requests:
 - `score`: the mean gain in the gold token's log-odds over the host alone on the fit items (select's rule: dev word-edit items where
   the host departs from the gold and F writes the departing token; 20 per task), teacher-forced at the departure.
-- `decode`: strict and lenient accuracy over 40 dev edit items. They are the same on every host: per task, the last 10 of select's
-  seeded order, which known answer 7 checks are outside this host's fit items (the ids are in `metrics.json`, step `fit`). They may share
-  a word with fit items (review N2, not addressed).
+- `decode`: strict and lenient accuracy on a named list of dev edit items, the same on every host.
+  - `check` (the default) is the 40 every decode used so far: per task, the last 10 of select's seeded order.
+  - `select` is 120 more: per task, the 30 before those 10. It is for choosing among stacked wirings: on H the fit score ranked
+    pairs + rot 12 x 1.5 + rot 11 (fit 3.87, decoded 0.275) above out U + rot 11 (fit 2.78, decoded 0.475).
+  - Known answer 7 checks that both lists are outside this host's fit items. The ids are in `metrics.json`, step `fit`. They may share
+    a word with fit items (review N2, not addressed).
+  - `greedy --by decode --items select` chooses each step by strict accuracy on the select list.
+  - Decodes are not batched across items. Every decoding step re-parses the byte-level donors F and S for one item, and batching would
+    need their parses batched across items with different patch boundaries.
+  - Seconds per decoded item are measured at start from the known answers' decodes (`known_answers`). With route_1's 2.7 s per item,
+    a spec takes about 1.8 minutes on check and 5.4 minutes on select.
 - `match`: the mean cosine, over fit items and deciding rows, between each host head's weight row and each F head's (and each S head's)
   row moved onto the host's rows. 256 x 256 matrices, rows host heads, columns donor heads, index layer * 16 + head. There are six: F and
   S, over every key, without key row 0 (BOS, which dominates whole rows), and over the keys of the item's last line (the task line).
@@ -47,11 +63,24 @@ n largest pairs overall (`--top`). `greedy` stops with a message when the run's 
    a tiny random OLMo-2 from transformers' own code, where the estimate and the difference agree to 4 to 5 digits (0.99029 against
    0.99011). Beside it, both hosts print the estimate and the true score of 20 single pairs (the 10 largest estimates, then 10 at evenly
    spaced ranks) with their rank correlation; that is a readout, with no threshold.
-6. The crossed pair [13, 2, 12, 6] on the first fit item with deciding rows: host head (13, 2)'s slice of o_proj's input as o_proj
+6. The crossed pair [13, 2, 12, 6], the same with scale 0.3, and the mixture [13, 2, [[12, 6, 0.7], [11, 3, 0.3]], 0.5], on the first
+   fit item with deciding rows: host head (13, 2)'s slice of o_proj's input as o_proj
    receives it equals an independent recomputation within 1e-4 relative. The recomputation is F layer 12 head 6's softmax from F's own
    attention input, placed on the host's rows by a loop over the key map, times host layer 13 head 2's values. Identity pairs cannot
    catch a pair read in the wrong order; this can.
-7. The decode items are outside this host's fit items.
+7. The decode items (both lists) are outside this host's fit items.
+10. A mixture with one weight of 1 gives exactly the single pair's log-odds, for host 10 7 from F 12 8, host 13 2 from F 12 6 and host
+    10 3 from F 12 6.
+8. On the real models only: on 20 specs (the empty spec, 9 weights specs, then 10 more weights specs on main, or out, direct and rot
+   alone and stacked on H), each item's gold log-odds with the host's prefix cache equals the full forward's within 1e-4. The fakes take
+   no key-value cache. The dry run runs it on the tiny random OLMo-2 with transformers' own cache, on four made-up items deciding at
+   rows 10, 12 and 13 of 14, so the rows counted from the prefix have a gap. It uses ten specs of every part except heads and passes; given
+   each item another item's cache, it fails. Both tiny-OLMo-2 tests also pass under transformers 4.57.3, the instance's pin, in a
+   side environment.
+9. On the real models only: weights-only specs scored 32 to a forward give each item's gold log-odds within 1e-4 of the same specs
+   scored alone on the prefix cache. It is checked on 40 specs, past one batch: known answer 8's weights specs, then single pairs. The
+   dry run runs it on the tiny OLMo-2 under both transformers versions, with 40 specs and one item without deciding rows. Compared
+   with the specs in reverse order, it fails.
 
 Registered failing inputs (dry run):
 - an altered stored row for 2 and for 4, an altered reference for 3, a non-empty spec for 1's rule;
@@ -62,6 +91,24 @@ Registered failing inputs (dry run):
 
 The fakes (`wire_core` in `bytegraft_dryrun_join.py`) add a head to main and the fake H whose output reaches the answer through its
 attention weights; without it every weights spec scored exactly 0 on the fakes and known answer 4 would have compared nothing.
+
+## Stored maps and screen
+
+On H, the maps (U, proc and the 16 residual rotations, about 1.1 GB in float64; the U map is one tensor shared by the 16 layers) are
+stored under `s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache/maps/<host revision>/<key>/`. The key is 16 hex digits
+of a sha256 over:
+- the join, heads and tails modules and `fit_maps`' source;
+- the question bank's and the dev set's bytes;
+- the prompt counts and the word items' ids.
+
+A start loads them when present and still runs known answers 2a to 2c on them. The dry run flips the stored U map's sign, and the start
+loads it and stops at 2a.
+
+The screen matrix is stored the same way under `screen/<host revision>/<key>/`. Its key adds the route and select modules, the
+screen's own source and the fit item ids. Known answer 5 still runs on it.
+
+`metrics.json` records for each, in steps `maps` and `screen`, whether it was loaded or made, with its key. Known answer 5's six specs
+and the readout's 20 now go through the batched path.
 
 ## Memory (wire_1_main stopped out of memory at start, 44.38 of 44.39 GiB)
 
@@ -79,17 +126,36 @@ then keeps only:
 - `placed`: 16 of [rows, 2048], float32 (F's head outputs at the deciding rows only; `run` rebuilds the full length for `heads`);
 - `fw`, `hw`, `sw`: 16 each of [16, rows, T], float32.
 
+- `kv` (real models): the host's keys and values over the rows before the first deciding row, 2 x 16 tensors of [P, 2048], float32.
+
 Sizes, from the shapes:
-- At the largest real shapes (26 deciding rows, 256 tokens, H's two maps and 16 rotations), an item takes 42.3 MiB, and 80 items take
-  3.30 GiB. The dry run holds this to a 4 GiB budget.
-- At typical shapes (3 rows, 150 tokens), an item takes about 4 MiB on H and 1.8 MiB on main, so about 330 MiB and 140 MiB in total.
+- At the largest real shapes (26 deciding rows, 256 tokens, a 256-row prefix, H's two maps and 16 rotations), an item takes 42.3 MiB
+  of vectors and 64 MiB of prefix cache, and 80 items take 8.30 GiB. The dry run holds this to a 10 GiB budget.
+- At typical shapes (3 rows, 150 tokens), an item takes about 4 MiB of vectors on H (1.8 MiB on main) and 37.5 MiB of prefix cache.
+  That is about 3.3 GiB in total on H and 3.1 GiB on main.
 
 The service writes GPU memory into `metrics.json`: after the models load, after the host loads (H), after the cache (step `fit`, with
 the cache's bytes by kind) and after the known answers.
 
 ## Speed
 
-Each scored spec is one host forward per fit item, one item at a time (80 forwards). The donors' side is computed once at start. The
-service writes its measured seconds per scored spec to `out/metrics.json`, step `known_answers` (one weights pair, every head's
-identity pair, and on H out U on all layers). The spec's changes start at the host's last prompt row, so caching the host's keys and
-values over the prompt would cut each forward to the 1 to 6 deciding rows. That cache is not built: the fake hosts take no cache.
+Each scored spec is one host forward per fit item, one item at a time (80 forwards). The donors' side is computed once at start. A
+spec changes nothing before the item's first deciding row, so on the real models the host's keys and values over those rows are
+computed once per item (`kv_prefix`). Each scored forward then runs only from that row on, usually 1 to 6 rows, with every hook's rows
+counted from it. Afterwards the cache is cut back to the prefix. A spec with a heads part runs the full forward.
+
+The service writes its measured seconds per scored spec, with and without the cache, to `out/metrics.json`, step `known_answers`, for
+one weights pair, every head's identity pair and, on H, out U on all layers. The estimate with the cache is 0.5 to 0.7 s per spec:
+6 to 8 ms per item, bounded by kernel launches and Python over 16 layers on a few rows, against about 2.5 s for 80 full forwards.
+Weights-only specs in a score request (a sweep, a greedy step over weights parts) are scored 32 to a forward per item (`score_batch`).
+For each batch, the item's cache is expanded to the batch in place (`batch_repeat_interleave`). Each element's pairs are written by one
+`WeightsSwap`. The cache is then cut back to its prefix and returned to batch 1 (`batch_select_indices`). Other specs are scored one by
+one.
+
+The estimate for single pairs is 25 to 40 specs per second (25 to 40 ms per spec):
+- compute: about 3 rows x 2.4 GFLOP x 80 items per spec, about 14 ms at 40 TFLOPS in float32;
+- overhead: launch and Python cost per forward, shared by 32 specs, and copying the cache 32 times;
+- result: a full single-pair map of 65,536 specs takes about 30 to 45 minutes.
+
+The service measures it at start (`known_answers`: 128 single pairs in batches of 32, per spec). `sweep` sends 2,048 specs per request
+and appends each result to a local JSONL as it arrives; rerunning the same line resumes. `pairs` writes all 65,536 single-pair specs.

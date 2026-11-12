@@ -33,6 +33,9 @@ from __future__ import annotations
 import argparse
 import collections
 import contextlib
+import hashlib
+import inspect
+import io
 import json
 import pathlib
 import random
@@ -49,16 +52,54 @@ from infra.aws_pg.jobs import bytegraft_tails as T
 from infra.pg import bytegraft_bench_client as BC
 
 MAPS = ("U", "proc")
-DEC_ITEMS = 40
+DEC_ITEMS = 40                  # the decode list "check": the last 10 per task of select's order
+SELECT_ITEMS = 120              # the decode list "select": the 30 per task before them
 KA_ITEMS = 10
 KA3_TOL = 1e-4                  # on select_1's reference scores (3.904 and 0.562), four orders below them
-CACHE_BUDGET = 4 * 2 ** 30      # bytes the fit items' cache may take at the real shapes, rows and keys at their largest (dry run)
+CACHE_BUDGET = 10 * 2 ** 30     # bytes the fit items' cache (vectors and the host's prefix keys and values) may take at the real shapes
+KV_TOL = 1e-4                   # known answers 8 and 9: the largest gap in an item's gold log-odds between two ways of computing it
+BATCH = 32                      # weights-only specs scored in one forward per item (`score_batch`)
 FD_EPS, FD_REL, FD_ABS = 1e-2, 0.05, 2e-4      # known answer 5: the scale step, and |difference − estimate| ≤ FD_REL |estimate| + FD_ABS
 FD_ROOM = 10 * FD_ABS           # known answer 5 needs a largest |estimate| at least this, or the rule could not fail
 FD_PAIRS, READ_PAIRS = 3, 20
 CROSS, CROSS_TOL = [13, 2, 12, 6], 1e-4         # known answer 6: the crossed pair and the relative gap allowed
+CROSS_ALL = [CROSS, [13, 2, 12, 6, 0.3], [13, 2, [[12, 6, 0.7], [11, 3, 0.3]], 0.5]]     # also scaled, and a scaled mixture
+MIX_ONE = [[10, 7, 12, 8], [13, 2, 12, 6], [10, 3, 12, 6]]       # known answer 10: each beside its mixture with one weight of 1
 KA2 = {"dF_U": [{"part": "out", "map": "U", "layers": list(range(16)), "scale": 1.0}], "P1H_proc": [{"part": "direct", "map": "proc", "scale": 1.0}],
        "dR_11": [{"part": "rot", "layer": 11, "scale": 1.0}]}
+
+
+def pair_reason(q):
+    """None for a valid weights pair, else the reason. Forms: [hl, hh, fl, fh], [hl, hh, fl, fh, s], [hl, hh, [[fl, fh, c], ...]],
+    [hl, hh, [[fl, fh, c], ...], s]; heads and layers in 0..15; mixture weights c non-negative, summing to 1, each F head once."""
+    head = lambda v: isinstance(v, int) and not isinstance(v, bool) and 0 <= v < 16      # noqa: E731
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)      # noqa: E731
+    forms = "a pair is [hl, hh, fl, fh], [hl, hh, fl, fh, s], [hl, hh, [[fl, fh, c], ...]] or [hl, hh, [[fl, fh, c], ...], s], heads in 0..15"
+    if not (isinstance(q, list) and len(q) >= 3 and head(q[0]) and head(q[1])):
+        return forms
+    if isinstance(q[2], list):
+        t = q[2]
+        if len(q) not in (3, 4) or (len(q) == 4 and not num(q[3])) or not t or \
+                not all(isinstance(x, list) and len(x) == 3 and head(x[0]) and head(x[1]) and num(x[2]) and x[2] >= 0 for x in t):
+            return forms
+        if abs(sum(x[2] for x in t) - 1.0) > 1e-6:
+            return "a mixture's weights sum to 1"
+        if len({(x[0], x[1]) for x in t}) != len(t):
+            return "an F head appears once in a mixture"
+        return None
+    return None if len(q) in (4, 5) and head(q[2]) and head(q[3]) and (len(q) == 4 or num(q[4])) else forms
+
+
+def pair_terms(q, scale: float) -> tuple:
+    """(hl, hh, [(fl, fh, c), ...], s) of a valid weights pair; s is the pair's own scale, else the part's `scale`."""
+    if isinstance(q[2], list):
+        return q[0], q[1], [tuple(x) for x in q[2]], float(q[3]) if len(q) == 4 else scale
+    return q[0], q[1], [(q[2], q[3], 1.0)], float(q[4]) if len(q) == 5 else scale
+
+
+def pair_weights(vec: dict, terms: list):
+    """Σ c · F's moved weights over the pair's F heads (one term with c = 1: those weights exactly)."""
+    return sum(c * vec["fw"][fl][fh] for fl, fh, c in terms)
 
 
 def spec_reason(spec, host_is_main: bool):
@@ -68,9 +109,12 @@ def spec_reason(spec, host_is_main: bool):
     for p in spec:
         if not isinstance(p, dict) or p.get("part") not in ("out", "direct", "rot", "heads", "weights"):
             return "each part is a dict with part out, direct, rot, heads or weights"
-        if p["part"] == "weights" and not (isinstance(p.get("pairs"), list) and p["pairs"] and all(
-                isinstance(q, list) and len(q) == 4 and all(isinstance(v, int) and not isinstance(v, bool) and 0 <= v < 16 for v in q) for q in p["pairs"])):
-            return "pairs is a non-empty list of [host layer, host head, F layer, F head], each in 0..15"
+        if p["part"] == "weights":
+            if not (isinstance(p.get("pairs"), list) and p["pairs"]):
+                return "pairs is a non-empty list of pairs"
+            why = next((w_ for w_ in map(pair_reason, p["pairs"]) if w_ is not None), None)
+            if why is not None:
+                return why
         if p["part"] == "heads" and not host_is_main:
             return "heads carries F's head outputs unmapped; on main only"
         if p["part"] in ("out", "direct", "rot") and host_is_main:
@@ -94,17 +138,22 @@ def spec_reason(spec, host_is_main: bool):
 
 
 class WeightsSwap:
-    """For each host layer in `by_layer` ({layer: [(head, weights [rows, keys], scale)]}): a forward pre-hook on its self_attn keeps the
-    input; a forward pre-hook on its o_proj replaces each listed head's slice of o_proj's input at the deciding `rows` by the given weights
-    over the host's own values (v_proj of that input), or with a scale s other than 1 by its own slice plus s times the difference."""
+    """For batch element b and each host layer in `per_b[b]` ({layer: [(head, weights [rows, keys], scale)]}): a forward pre-hook on
+    its o_proj replaces each listed head's slice of o_proj's input at the deciding `rows` by the given weights over the host's own values,
+    or with a scale s other than 1 by its own slice plus s times the difference. Without a cache (batch 1) the values are v_proj of the
+    self_attn input a forward pre-hook keeps. With a prefix `cache` (the forward runs only the rows from P on, `rows` counted from P;
+    expanded to the batch for several specs) the values of every key are the cache's for this layer, which the attention has already
+    extended by this forward's rows when o_proj runs."""
 
-    def __init__(self, O, rows: list, by_layer: dict):
-        self.O, self.rows, self.by_layer, self.held, self.handles = O, rows, by_layer, {}, []
+    def __init__(self, O, rows: list, per_b: list, cache=None):
+        self.O, self.rows, self.per_b, self.held, self.handles, self.cache = O, rows, per_b, {}, [], cache
+        assert cache is not None or len(per_b) == 1, "several specs in one forward need the prefix cache"
 
     def __enter__(self):
         body = T.body(self.O)
-        for L in self.by_layer:
-            self.handles.append(body[L].self_attn.register_forward_pre_hook(lambda m, a, kw, L=L: self.held.__setitem__(L, kw["hidden_states"][0]), with_kwargs=True))
+        for L in sorted(set().union(*self.per_b)):
+            if self.cache is None:
+                self.handles.append(body[L].self_attn.register_forward_pre_hook(lambda m, a, kw, L=L: self.held.__setitem__(L, kw["hidden_states"][0]), with_kwargs=True))
             self.handles.append(body[L].self_attn.o_proj.register_forward_pre_hook(lambda m, a, L=L: self.put(L, a)))
         return self
 
@@ -115,11 +164,15 @@ class WeightsSwap:
     def put(self, L: int, args):
         attn, z = T.body(self.O)[L].self_attn, args[0].clone()
         d = attn.head_dim
-        v = attn.v_proj(self.held[L].float()).view(z.shape[1], -1, d)
-        for h_, A, s_ in self.by_layer[L]:
-            sl = slice(h_ * d, (h_ + 1) * d)
-            new = (A[:, :z.shape[1]] @ v[:, h_]).to(z.dtype)
-            z[0, self.rows, sl] = new if s_ == 1.0 else z[0, self.rows, sl] + s_ * (new - z[0, self.rows, sl])
+        if self.cache is None:
+            v = attn.v_proj(self.held[L].float()).view(1, z.shape[1], -1, d)
+        else:
+            v = self.cache.layers[L].values.transpose(1, 2).float()               # [batch, keys, heads, dim], this forward's rows included
+        for b, by in enumerate(self.per_b):
+            for h_, A, s_ in by.get(L, ()):
+                sl = slice(h_ * d, (h_ + 1) * d)
+                new = (A[:, :v.shape[1]] @ v[b, :, h_]).to(z.dtype)
+                z[b, self.rows, sl] = new if s_ == 1.0 else z[b, self.rows, sl] + s_ * (new - z[b, self.rows, sl])
         return (z,) + tuple(args[1:])
 
 
@@ -192,9 +245,15 @@ class WireJoin(BJ.Join):
         out["maps"], out["spans"] = maps, spans
         return out
 
-    def run(self, ids: list, vec: dict, spec: list):
-        """The host's logits at the last row with the spec's parts added (no part: the host alone)."""
-        O, rows = self.models["O"], vec["rows"]
+    use_kv = False
+
+    def run(self, ids: list, vec: dict, spec: list, cache=None):
+        """The host's logits at the last row with the spec's parts added (no part: the host alone). With `cache`, the host's keys and
+        values over the rows before P (`kv_prefix`), the forward runs only rows P onward and every hook's rows are counted from P; the
+        cache is cut back to P after it (`heads` runs without one)."""
+        O, P = self.models["O"], 0 if cache is None else cache.get_seq_length()
+        rows = [r - P for r in vec["rows"]]
+        assert all(r >= 0 for r in rows) and not (cache is not None and any(p["part"] == "heads" for p in spec)), (P, vec["rows"])
         adds, total, hooks = collections.defaultdict(float), 0.0, []
         for p in spec if rows else []:
             s_ = float(p.get("scale", 1.0))
@@ -210,10 +269,11 @@ class WireJoin(BJ.Join):
                 hooks.append(BJ.LandedHybrid(O, placed, self.w["F"], H.events([tuple(h_) for h_ in p["set"]], self.geo, carried, placed[0].device)))
         by = collections.defaultdict(list)
         for p in spec if rows else []:
-            for hl, hh, fl, fh in (p["pairs"] if p["part"] == "weights" else []):
-                by[hl].append((hh, vec["fw"][fl][fh], float(p.get("scale", 1.0))))
+            for q in (p["pairs"] if p["part"] == "weights" else []):
+                hl, hh, terms, s_ = pair_terms(q, float(p.get("scale", 1.0)))
+                by[hl].append((hh, pair_weights(vec, terms), s_))
         if by:
-            hooks.append(WeightsSwap(O, rows, dict(by)))
+            hooks.append(WeightsSwap(O, rows, [dict(by)], cache))
         if adds:
             hooks.append(BJ.DiffHybrid(O, rows, dict(adds), {}))
         if not isinstance(total, float):
@@ -221,14 +281,19 @@ class WireJoin(BJ.Join):
         with contextlib.ExitStack() as st, torch.no_grad():
             for h_ in hooks:
                 st.enter_context(h_)
-            logits = O(torch.tensor([ids], device=O.device), use_cache=False).logits[0, -1]
+            if cache is None:
+                logits = O(torch.tensor([ids], device=O.device), use_cache=False).logits[0, -1]
+            else:
+                logits = O(torch.tensor([ids[P:]], device=O.device), past_key_values=cache, use_cache=True).logits[0, -1]
+                cache.crop(-(len(ids) - P))                   # remove this forward's rows (a negative count works in transformers 4.57 and 5)
+                assert cache.get_seq_length() == P, (cache.get_seq_length(), P)
         self.forwards["O"] += 1
         return logits
 
     def host(self, ids: list, states: dict, kind: str, write, template=None, n_prompt=None) -> tuple:
         if kind != "wire":
             return super().host(ids, states, kind, write, template, n_prompt)
-        fl = sorted({q[2] for p in self.spec if p["part"] == "weights" for q in p["pairs"]})
+        fl = sorted({t[0] for p in self.spec if p["part"] == "weights" for q in p["pairs"] for t in pair_terms(q, 1.0)[2]})
         vec = self.vectors(ids, states, n_prompt, fl)
         self.last_record = {"rows": vec["rows"]}
         n_shared = len(vec["rows"])
@@ -267,13 +332,25 @@ def fit_states(J, fit: list, checks: list = None) -> list:
 CACHE_KINDS = ("td", "rot", "placed", "fw", "hw", "sw")
 
 
-def cache_layout(nL: int, nh: int, hd: int, hidden: int, rows: int, T_len: int, n_maps: int, rot: bool) -> dict:
-    """The tensors one fit item with `rows` deciding rows and `T_len` tokens keeps, by kind: (count, shape, bytes per element), as
-    `vectors` and `fit_states` build them (an item without deciding rows keeps none)."""
+def cache_layout(nL: int, nh: int, hd: int, hidden: int, rows: int, T_len: int, n_maps: int, rot: bool, P: int) -> dict:
+    """The tensors one fit item with `rows` deciding rows, `T_len` tokens and a prefix cache over P rows (0 without one) keeps, by kind:
+    (count, shape, bytes per element), as `vectors`, `fit_states` and `kv_prefix` build them (an item without deciding rows keeps none)."""
     if not rows:
         return {}
     return {"td": (n_maps * nL, (rows, hidden), 8), "rot": (nL if rot else 0, (rows, hidden), 8), "placed": (nL, (rows, nh * hd), 4),
-            "fw": (nL, (nh, rows, T_len), 4), "hw": (nL, (nh, rows, T_len), 4), "sw": (nL, (nh, rows, T_len), 4)}
+            "fw": (nL, (nh, rows, T_len), 4), "hw": (nL, (nh, rows, T_len), 4), "sw": (nL, (nh, rows, T_len), 4),
+            "kv": (2 * nL, (P, nh * hd), 4)}
+
+
+@torch.no_grad()
+def kv_prefix(J, it: dict):
+    """The host's keys and values over item `it`'s rows before its first deciding row (no spec changes them)."""
+    O = J.models["O"]
+    return O(torch.tensor([it["ids"][:it["vec"]["rows"][0]]], device=O.device), use_cache=True).past_key_values
+
+
+def kv_bytes(cache) -> int:
+    return sum(t.numel() * t.element_size() for layer in cache.layers for t in (layer.keys, layer.values))
 
 
 def layout_bytes(layout: dict) -> int:
@@ -292,6 +369,8 @@ def cache_bytes(fit: list) -> dict:
     for it in fit:
         for k, x in it["vec"].items():
             walk(k, x)
+        if "kv" in it:
+            out[f"kv {it['kv'].layers[0].keys.device.type}"] += kv_bytes(it["kv"])
     return dict(out) | {"total": sum(out.values())}
 
 
@@ -304,31 +383,36 @@ def gpu_memory():
 
 
 def crossed_check(J, it: dict, st_f: dict, applied: list, expected: list) -> dict:
-    """Known answer 6: run the one-pair spec `applied` on fit item `it` (F's full parse `st_f`) and compare host head
-    (hl, hh)'s slice of o_proj's input at the deciding rows, as o_proj received it, with an independent recomputation for `expected`
-    [hl, hh, fl, fh]: F layer fl head fh's softmax at each matching F row from F's own attention input, placed on the host's rows by a
-    loop over route_1's key map, times host layer hl head hh's values in the same forward."""
-    hl, hh, fl, fh = expected
+    """Known answer 6: run the one-pair spec `applied` on fit item `it` (F's full parse `st_f`) and compare host head (hl, hh)'s slice
+    of o_proj's input at the deciding rows, as o_proj received it, with an independent recomputation for `expected` (any pair form): for
+    each of its F heads (fl, fh, c), F layer fl head fh's softmax at each matching F row from F's own attention input, placed on the
+    host's rows by a loop over route_1's key map; their c-weighted sum mixed with the host head's own softmax, recomputed from its
+    attention input, as (1 − s) · A_host + s · A_F; times host layer hl head hh's values in the same forward."""
+    hl, hh, terms, s_ = pair_terms(expected, 1.0)
     vec, O = it["vec"], J.models["O"]
     rows, attn = vec["rows"], T.body(O)[hl].self_attn
     d, nh, got = attn.head_dim, J.geo[1], {}
-    hs = [attn.register_forward_pre_hook(lambda m, a, kw: got.__setitem__("h", kw["hidden_states"][0].detach()), with_kwargs=True),
+    hs = [attn.register_forward_pre_hook(lambda m, a, kw: got.update(h=kw["hidden_states"][0].detach(), pe=tuple(t[0].detach() for t in kw["position_embeddings"])),
+                                         with_kwargs=True),
           attn.o_proj.register_forward_hook(lambda m, a, o: got.__setitem__("z", a[0][0].detach()))]
     J.run(it["ids"], vec, [{"part": "weights", "pairs": [applied]}])
     for h_ in hs:
         h_.remove()
     fr = [vec["maps"]["F"][r] for r in rows]
     f2h, _ = R.key_map(H.patch_spans(st_f["mask"]), vec["spans"], max(fr) + 1)
-    fa, (fh_in, fpe) = T.body(J.models["F"])[fl].self_attn, st_f["attn"][fl]
     with torch.no_grad():
-        q, k, _ = R.qkv(fa, fh_in.float(), fpe, nh)
-        v = attn.v_proj(got["h"].float()).view(-1, nh, d)[:, hh]
+        qo, ko, vo = R.qkv(attn, got["h"].float(), got["pe"], nh)
+        v = vo[hh]
         want = torch.zeros(len(rows), d, device=v.device)
         for i, (qh, qd) in enumerate(zip(rows, fr)):
-            A, w = R.weights(q, k, qd, fa.head_dim)[fh], torch.zeros(len(it["ids"]), device=v.device)
-            for j in range(qd + 1):
-                if f2h[j] is not None and f2h[j] <= qh:
-                    w[f2h[j]] += A[j]
+            w = (1.0 - s_) * torch.cat([R.weights(qo, ko, qh, d)[hh], torch.zeros(len(it["ids"]) - qh - 1, device=v.device)])
+            for fl, fh, c in terms:
+                fa, (fh_in, fpe) = T.body(J.models["F"])[fl].self_attn, st_f["attn"][fl]
+                q, k, _ = R.qkv(fa, fh_in.float(), fpe, nh)
+                A = R.weights(q, k, qd, fa.head_dim)[fh]
+                for j in range(qd + 1):
+                    if f2h[j] is not None and f2h[j] <= qh:
+                        w[f2h[j]] += s_ * c * A[j]
             want[i] = w @ v
     mine = got["z"][rows, hh * d:(hh + 1) * d].float()
     rel = float((mine - want).abs().max()) / max(float(want.abs().max()), 1e-12)
@@ -376,13 +460,15 @@ def match(J, fit: list) -> dict:
     return out
 
 
-def decode_items(dev: list, test_units: set, Z, per_task: int) -> list:
-    """`per_task` per edit task: the last of select's seeded order for the task (the order `fit_items` reads, whose first qualifying items
-    are the fit items), strictified. The same on every host."""
+def decode_items(dev: list, test_units: set, Z, per_task: int, skip: int = 0) -> list:
+    """`per_task` per edit task from the end of select's seeded order for the task (the order `fit_items` reads, whose first qualifying
+    items are the fit items), after leaving out its last `skip`; strictified. The same on every host."""
     out = []
     for t in SEL.EDIT:
         xs = [x for x in dev if x["task"] == t and x["word_or_sentence"] not in test_units]
-        out += [BJ.strictify(x, Z) for x in random.Random(f"{SEL.SEED}:select:{t}").sample(xs, len(xs))[-per_task:]]
+        order = random.Random(f"{SEL.SEED}:select:{t}").sample(xs, len(xs))
+        assert len(order) >= skip + per_task, (t, len(order), skip, per_task)
+        out += [BJ.strictify(x, Z) for x in order[len(order) - skip - per_task:len(order) - skip]]
     return out
 
 
@@ -431,41 +517,169 @@ def one_pair(i: int, j: int, nh: int, scale: float = 1.0) -> list:
     return [{"part": "weights", "pairs": [[i // nh, i % nh, j // nh, j % nh]], "scale": scale}]
 
 
-def fd_check(J, fit: list, base: list, est) -> tuple:
+def fd_check(J, est, many) -> tuple:
     """Known answer 5: at the FD_PAIRS pairs of largest |estimate|, the central difference of the score in the scale (± FD_EPS) against
-    the estimate. (passed, the rows)."""
+    the estimate; `many` scores a list of specs. (passed, the rows)."""
     nh, flat = J.geo[1], est.flatten()
+    picks = [divmod(k, est.shape[1]) for k in flat.abs().argsort(descending=True)[:FD_PAIRS].tolist()]
+    got = many([one_pair(i, j, nh, s_) for i, j in picks for s_ in (FD_EPS, -FD_EPS)])
     out = []
-    for k in flat.abs().argsort(descending=True)[:FD_PAIRS].tolist():
-        i, j = divmod(k, est.shape[1])
-        up, dn = (score(J, fit, one_pair(i, j, nh, s_), base)["score"] for s_ in (FD_EPS, -FD_EPS))
+    for n_, (i, j) in enumerate(picks):
+        up, dn = got[2 * n_], got[2 * n_ + 1]
         fd = (up - dn) / (2 * FD_EPS)
         out.append({"pair": one_pair(i, j, nh)[0]["pairs"][0], "estimate": float(est[i, j]), "difference": fd,
                     "passed": abs(fd - float(est[i, j])) <= FD_REL * abs(float(est[i, j])) + FD_ABS})
     return all(r["passed"] for r in out) and float(flat.abs().max()) >= FD_ROOM, out
 
 
-def screen_readout(J, fit: list, base: list, est) -> dict:
+def screen_readout(J, est, many) -> dict:
     """READ_PAIRS single pairs, the 10 of largest estimate and 10 at evenly spaced ranks below them: the estimate beside the true score
-    (scale 1), with the Spearman rank correlation."""
+    (scale 1; `many` scores a list of specs), with the Spearman rank correlation."""
     nh, order = J.geo[1], est.flatten().argsort(descending=True).tolist()
-    picks = order[:10] + [order[10 + k * (len(order) - 11) // 9] for k in range(10)]
-    rows = []
-    for k in picks:
-        i, j = divmod(k, est.shape[1])
-        rows.append({"pair": one_pair(i, j, nh)[0]["pairs"][0], "estimate": float(est[i, j]), "score": score(J, fit, one_pair(i, j, nh), base)["score"]})
+    picks = [divmod(k, est.shape[1]) for k in order[:10] + [order[10 + k * (len(order) - 11) // 9] for k in range(10)]]
+    got = many([one_pair(i, j, nh) for i, j in picks])
+    rows = [{"pair": one_pair(i, j, nh)[0]["pairs"][0], "estimate": float(est[i, j]), "score": g} for (i, j), g in zip(picks, got)]
     rank = lambda xs: np.argsort(np.argsort(xs))      # noqa: E731
     a, b = rank([r["estimate"] for r in rows]), rank([r["score"] for r in rows])
     return {"pairs": rows, "spearman": float(np.corrcoef(a, b)[0, 1])}
 
 
-def score(J, fit: list, spec: list, base: list) -> dict:
+def fit_maps(J, o, host, qs: list, dev: list, word: list, a) -> tuple:
+    """The maps diff_1 to diff_4 fitted for `host`: U from the held question prompts, proc and the residual rotation at every layer from
+    the fit question prompts and dev prompts. (maps, the U record)."""
+    held = qs[a.fit_prompts:a.fit_prompts + a.heldout_prompts]
+    fit_prompts = qs[:a.fit_prompts] + BJ.dev_prompts({x["id"]: x for x in dev}, word, a.dev_per_task)
+    u = BJ.u_map(J, o, host, held, BJ.final_rms(o, held, J.otok))
+    maps = dict(J.diff_maps)
+    maps["proc"] = BJ.proc_maps(BJ.map_moments(o, host, fit_prompts + held, J.otok, len(fit_prompts), BJ.landed_outputs, "main")[0])
+    rtrain = BJ.map_moments(o, host, fit_prompts + held, J.otok, len(fit_prompts), lambda m, i: BJ.residual_outputs(m, i, tuple(range(J.geo[0]))), "main")[0]
+    for L in range(J.geo[0]):
+        maps[f"rot{L}"] = {L: BJ.resid_rotation(rtrain, L)[0]}
+    return maps, u
+
+
+def code_key(*parts) -> str:
+    """16 hex digits of the sha256 of the parts: module files' bytes, function sources, the arguments that decide a result."""
+    h = hashlib.sha256()
+    for x in parts:
+        h.update(pathlib.Path(x.__file__).read_bytes() if inspect.ismodule(x) else x if isinstance(x, bytes) else
+                 inspect.getsource(x).encode() if callable(x) else str(x).encode())
+        h.update(b"\0")
+    return h.hexdigest()[:16]
+
+
+def from_cache(cache, key: str, make, device) -> tuple:
+    """`make()`'s (tensors, record) kept under `key` in the cache store (`key`/tensors.pt, `key`/record.json): loaded when present, else
+    made and put there. (tensors, record, "loaded" or "made")."""
+    if any(n_ == "tensors.pt" for _, n_ in cache.list(key)):
+        return torch.load(io.BytesIO(cache.get(f"{key}/tensors.pt")), map_location=device), json.loads(cache.get(f"{key}/record.json")), "loaded"
+    tensors, record = make()
+    buf = io.BytesIO()
+    torch.save(tensors, buf)
+    cache.put(f"{key}/tensors.pt", buf.getvalue())
+    cache.put(f"{key}/record.json", json.dumps(record).encode())
+    return tensors, record, "made"
+
+
+def path_of(J, spec: list) -> str:
+    """"kv" (the prefix cache) when the service built one and the spec has no heads part, else "full"."""
+    return "kv" if J.use_kv and not any(p["part"] == "heads" for p in spec) else "full"
+
+
+def score(J, fit: list, spec: list, base, path: str = None) -> dict:
+    """The mean over fit items of the gold log-odds with the spec minus the host alone's on the same path (`base`, `baselines`)."""
+    path = path or path_of(J, spec)
     lo, top = [], []
     for it in fit:
-        row = J.run(it["ids"], it["vec"], spec)
+        row = J.run(it["ids"], it["vec"], spec, it.get("kv") if path == "kv" else None)
         lo.append(SEL.logodds(row, it["target"]))
         top.append(int(row.argmax()) == it["target"])
-    return {"score": float(np.mean(np.asarray(lo) - np.asarray(base))) if base is not None else None, "share": float(np.mean(top)), "logodds": lo}
+    return {"score": float(np.mean(np.asarray(lo) - np.asarray(base[path]))) if base is not None else None, "share": float(np.mean(top)),
+            "path": path, "logodds": lo}
+
+
+def baselines(J, fit: list) -> dict:
+    full = score(J, fit, [], None, "full")["logodds"]
+    return {"full": full, "kv": score(J, fit, [], None, "kv")["logodds"] if J.use_kv else full}
+
+
+def kv_check(J, fit: list, specs: list) -> tuple:
+    """Known answer 8: per spec, the largest |gold log-odds with the prefix cache − without| over the fit items. (passed, rows)."""
+    out = []
+    for spec in specs:
+        a_, b_ = score(J, fit, spec, None, "kv")["logodds"], score(J, fit, spec, None, "full")["logodds"]
+        out.append({"spec": spec, "largest_gap": max(abs(x - y) for x, y in zip(a_, b_)), "spread": float(np.ptp(np.asarray(b_)))})
+    return all(r["largest_gap"] <= KV_TOL for r in out), out
+
+
+def weights_only(spec: list) -> bool:
+    return bool(spec) and all(p["part"] == "weights" for p in spec)
+
+
+@torch.no_grad()
+def score_batch(J, fit: list, specs: list, base) -> list:
+    """`score` of each weights-only spec in `specs` on the prefix-cache path, BATCH specs per forward per item: the item's cache expanded
+    to the batch in place, every element's pairs written by one `WeightsSwap`, then the cache cut back to its prefix and returned to batch
+    1. An item without deciding rows is the host alone for every spec."""
+    assert J.use_kv and all(weights_only(sp) for sp in specs)
+    O, lo, top = J.models["O"], [[] for _ in specs], [[] for _ in specs]
+    for it in fit:
+        vec, ids = it["vec"], it["ids"]
+        if "kv" not in it:
+            row = J.run(ids, vec, [], None)
+            for k in range(len(specs)):
+                lo[k].append(SEL.logodds(row, it["target"]))
+                top[k].append(int(row.argmax()) == it["target"])
+            continue
+        cache = it["kv"]
+        P = cache.get_seq_length()
+        rows, n = [r - P for r in vec["rows"]], len(ids) - P
+        for c0 in range(0, len(specs), BATCH):
+            chunk, per_b = specs[c0:c0 + BATCH], []
+            for spec in chunk:
+                by = collections.defaultdict(list)
+                for p in spec:
+                    for q in p["pairs"]:
+                        hl, hh, terms, s_ = pair_terms(q, float(p.get("scale", 1.0)))
+                        by[hl].append((hh, pair_weights(vec, terms), s_))
+                per_b.append(dict(by))
+            cache.batch_repeat_interleave(len(chunk))
+            with WeightsSwap(O, rows, per_b, cache):
+                logits = O(torch.tensor([ids[P:]] * len(chunk), device=O.device), past_key_values=cache, use_cache=True).logits[:, -1]
+            cache.crop(-n)
+            cache.batch_select_indices(torch.tensor([0], device=O.device))
+            assert cache.get_seq_length() == P and cache.layers[0].keys.shape[0] == 1, (cache.get_seq_length(), P)
+            J.forwards["O"] += 1
+            for b in range(len(chunk)):
+                lo[c0 + b].append(SEL.logodds(logits[b], it["target"]))
+                top[c0 + b].append(int(logits[b].argmax()) == it["target"])
+    return [{"score": float(np.mean(np.asarray(l_) - np.asarray(base["kv"]))) if base is not None else None, "share": float(np.mean(t_)),
+             "path": "kv_batch", "logodds": l_} for l_, t_ in zip(lo, top)]
+
+
+def batch_check(J, fit: list, specs: list) -> tuple:
+    """Known answer 9: per weights-only spec, the largest |gold log-odds scored in a batch − scored alone on the prefix cache| over the
+    fit items. (passed, rows)."""
+    got = score_batch(J, fit, specs, None)
+    out = [{"spec": spec, "largest_gap": max(abs(x - y) for x, y in zip(g["logodds"], score(J, fit, spec, None, "kv")["logodds"]))}
+           for spec, g in zip(specs, got)]
+    return all(r["largest_gap"] <= KV_TOL for r in out), out
+
+
+def kv_specs(J, on_main: bool) -> list:
+    """Known answer 8's 20 specs: the empty spec and 9 weights specs (single, crossed, scaled, two pairs, every head's identity pair), then
+    10 more weights specs on main, or on H 10 specs of out, direct and rot alone and stacked with weights."""
+    nL, nh, _ = J.geo
+    w = lambda *q, s=1.0: {"part": "weights", "pairs": [list(x) for x in q], "scale": s}      # noqa: E731
+    ident = [[L, h_, L, h_] for L, h_ in J.heads]
+    specs = [[], [w([12, 6, 12, 6])], [w([13, 2, 12, 6])], [w([0, 0, 15, 15])], [w([5, 3, 5, 3], s=0.5)], [w([9, 9, 9, 9], [9, 10, 3, 1])],
+             [{"part": "weights", "pairs": ident}], [{"part": "weights", "pairs": ident, "scale": 2.0}], [w([15, 15, 0, 0])], [w([7, 1, 7, 1], s=-1.0)]]
+    if on_main:
+        return specs + [[w([L, (3 * L) % nh, (L + 5) % nL, (7 * L + 1) % nh])] for L in range(10)]
+    o_, d_, r_ = (lambda M, Ls, s=1.0: {"part": "out", "map": M, "layers": Ls, "scale": s}), (lambda M, s=1.0: {"part": "direct", "map": M, "scale": s}), \
+        (lambda L, s=1.0: {"part": "rot", "layer": L, "scale": s})
+    return specs + [KA2["dF_U"], [o_("proc", [3, 4], 0.5)], KA2["P1H_proc"], [d_("U", 2.0)], KA2["dR_11"], [r_(5, 0.5)], [w([12, 6, 12, 6]), o_("U", [15])],
+                    [r_(8), d_("proc")], [o_("proc", list(range(nL))), r_(11)], [w([13, 2, 12, 6]), r_(11), d_("proc", 0.5)]]
 
 
 def main() -> None:
@@ -476,8 +690,10 @@ def main() -> None:
                   ("--heldout-prompts", {"type": int, "default": 50}), ("--dev-per-task", {"type": int, "default": 25}),
                   ("--diff1-from", {}), ("--diff3h-from", {}), ("--references-from", {}), ("--route1-from", {}),
                   ("--store", {"required": True}), ("--control", {"required": True}),
-                  ("--idle-s", {"type": float, "default": 1200.0}), ("--cap", {"type": int, "default": 100000}),
-                  ("--fit-per-task", {"type": int, "default": SEL.FIT_PER_TASK}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4})):
+                  ("--idle-s", {"type": float, "default": 1200.0}), ("--cap", {"type": int, "default": 2000000}),
+                  ("--fit-per-task", {"type": int, "default": SEL.FIT_PER_TASK}),
+                  ("--cache-root", {"default": "s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache"}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4}),
+                  ("--select-per-task", {"type": int, "default": SELECT_ITEMS // 4})):
         ap.add_argument(k, **kw)
     a = ap.parse_args()
     on_main = a.host == "main"
@@ -509,6 +725,7 @@ def main() -> None:
     J.keep_resid = tuple(range(J.geo[0]))
     J.sets["wire"] = J.heads
     gates, t0 = {}, time.time()
+    cache = BC.open_store(a.cache_root, None)
     memory = {"models": gpu_memory()}
     print(f"[wire] GPU memory after the models load: {memory['models']}", flush=True)
 
@@ -529,51 +746,70 @@ def main() -> None:
         memory["host"] = gpu_memory()
         (work / "questions.jsonl").write_bytes(read_bytes(a.questions))
         qs = BJ.I_load(work)
-        held = qs[a.fit_prompts:a.fit_prompts + a.heldout_prompts]
-        fit_prompts = qs[:a.fit_prompts] + BJ.dev_prompts({x["id"]: x for x in dev}, word, a.dev_per_task)
         BJ.check_s_norm(J, o)
-        u = BJ.u_map(J, o, host, held, BJ.final_rms(o, held, J.otok))
-        maps = dict(J.diff_maps)
-        maps["proc"] = BJ.proc_maps(BJ.map_moments(o, host, fit_prompts + held, J.otok, len(fit_prompts), BJ.landed_outputs, "main")[0])
-        rtrain = BJ.map_moments(o, host, fit_prompts + held, J.otok, len(fit_prompts), lambda m, i: BJ.residual_outputs(m, i, tuple(range(J.geo[0]))), "main")[0]
-        for L in range(J.geo[0]):
-            maps[f"rot{L}"] = {L: BJ.resid_rotation(rtrain, L)[0]}
-        del rtrain
-        J.diff_maps = maps
-        out.save("maps", {"u_map": u, "maps": sorted(maps)}, t0)
+        mkey = "maps/" + BJ.HOST_REVISIONS[BJ.MAP_HOST][0] + "/" + code_key(BJ, H, T, fit_maps, read_bytes(a.questions), read_bytes(a.dev),
+                                                                          a.fit_prompts, a.heldout_prompts, a.dev_per_task, sorted(x["id"] for x in word))
+        maps, u, how = from_cache(cache, mkey, lambda: fit_maps(J, o, host, qs, dev, word, a), o.device)
+        J.diff_maps = maps                           # known answers 2a to 2c check them, made or loaded
+        out.save("maps", {"u_map": u, "maps": sorted(maps), "how": how, "key": mkey}, t0)
     test = [published[i] for i in ids if published[i]["task"] in BJ.EDIT_TASKS]
     t0 = time.time()
     J.full, keep = False, J.keep_resid                # select's parses during the choice keep no attention inputs or residuals
     J.keep_resid = ()
     fit, counts = SEL.fit_items(J, dev, {x["word_or_sentence"] for x in test})
     J.full, J.keep_resid = True, keep
-    c6 = fit_states(J, fit, [(CROSS, CROSS)])[0]
+    c6s = fit_states(J, fit, [(q, q) for q in CROSS_ALL])
+    c6 = {"checks": c6s, "passed": all(c["passed"] for c in c6s)}
+    J.use_kv = a.core == "real"                     # the stand-in hosts take no key-value cache; the dry run checks it on a tiny OLMo-2
+    for it in fit if J.use_kv else []:
+        if it["vec"]["rows"]:
+            it["kv"] = kv_prefix(J, it)
     cb = cache_bytes(fit)
     memory["cache"] = gpu_memory()
     print(f"[wire] fit items' cache: {cb['total'] / 2 ** 20:.1f} MiB; GPU memory after it: {memory['cache']}", flush=True)
     fit_ids = {it["id"] for it in fit}
-    gates["6 a crossed weights pair writes F's moved weights times the host head's values into that head, recomputed independently"] = c6["passed"]
+    gates["6 a crossed weights pair (alone, scaled, a scaled mixture) writes into that head exactly the weights recomputed independently, (1 − s) · own + s · Σ c · F's, times its values"] = c6["passed"]
     out.save("known_answer_6", c6, t0)
     if not c6["passed"]:
         stop("known answer 6")
-    dec_items = decode_items(dev, {x["word_or_sentence"] for x in test}, Z, a.decode_per_task)
+    units = {x["word_or_sentence"] for x in test}
+    lists = {"check": decode_items(dev, units, Z, a.decode_per_task), "select": decode_items(dev, units, Z, a.select_per_task, a.decode_per_task)}
     gold = {x["id"]: x["gold"] for x in dev}
-    inside = sorted({x["id"] for x in dec_items} & fit_ids)
+    inside = sorted({x["id"] for xs in lists.values() for x in xs} & fit_ids)
     gates["7 the decode items are outside this host's fit items"] = not inside
-    out.save("fit", {"counts": counts, "fit_ids": sorted(fit_ids), "decode_ids": [x["id"] for x in dec_items], "decode_inside_fit": inside,
-                     "cache_bytes": cb, "memory": dict(memory), "items_rows_tokens": [[len(it["vec"]["rows"]), len(it["ids"])] for it in fit],
+    out.save("fit", {"counts": counts, "fit_ids": sorted(fit_ids), "decode_ids": {k: [x["id"] for x in v] for k, v in lists.items()}, "decode_inside_fit": inside,
+                     "cache_bytes": cb, "memory": dict(memory), "items_rows_tokens": [[len(it["vec"]["rows"]), len(it["ids"]), it["kv"].get_seq_length() if "kv" in it else 0] for it in fit],
                      "layout": {"n_maps": sum(M_ in J.diff_maps for M_ in MAPS), "rot": any(k.startswith("rot") for k in J.diff_maps),
                                 "hidden": T.body(J.models["O"])[0].self_attn.o_proj.out_features, "geo": list(J.geo)}}, t0)
     if inside:
         stop("known answer 7")
-    base = score(J, fit, [], None)["logodds"]
+    base = baselines(J, fit)
     plain = []
     for it in fit:
         with torch.no_grad():
             plain.append(SEL.logodds(J.models["O"](torch.tensor([it["ids"]], device=J.models["O"].device), use_cache=False).logits[0, -1], it["target"]))
-    gates["1 the empty spec is the host alone: score 0 and the forward's own logits"] = score(J, fit, [], base)["score"] == 0.0 and plain == base
+    gates["1 the empty spec is the host alone: score 0 and the forward's own logits"] = score(J, fit, [], base)["score"] == 0.0 and plain == base["full"]
     if not gates["1 the empty spec is the host alone: score 0 and the forward's own logits"]:
         stop("known answer 1")
+    if J.use_kv:
+        ok8, rows8 = kv_check(J, fit, kv_specs(J, on_main))
+        gates["8 scores with the host's prefix cache equal scores without it on 20 specs"] = ok8
+        out.save("known_answer_8", {"rows": rows8, "tolerance": KV_TOL}, t0)
+        if not ok8:
+            stop("known answer 8")
+        many = [sp for sp in kv_specs(J, on_main) if weights_only(sp)] + [[{"part": "weights", "pairs": [q]}] for q in CROSS_ALL[1:]]
+        many += [one_pair(k, (37 * k + 11) % len(J.heads), J.geo[1]) for k in range(BATCH + 8 - len(many))]     # past one batch
+        ok9, rows9 = batch_check(J, fit, many)
+        gates["9 weights-only specs scored several to a forward equal the same specs scored alone"] = ok9
+        out.save("known_answer_9", {"rows": rows9, "tolerance": KV_TOL, "batch": BATCH}, t0)
+        if not ok9:
+            stop("known answer 9")
+    mixed = [(score(J, fit, [{"part": "weights", "pairs": [q]}], base)["logodds"], score(J, fit, [{"part": "weights", "pairs": [[q[0], q[1], [[q[2], q[3], 1.0]]]]}], base)["logodds"])
+             for q in MIX_ONE]
+    gates["10 a mixture with one weight of 1 equals the single pair"] = all(a_ == b_ for a_, b_ in mixed)
+    out.save("known_answer_10", {"pairs": MIX_ONE, "largest_gap": max(max(abs(x - y) for x, y in zip(a_, b_)) for a_, b_ in mixed)}, t0)
+    if not gates["10 a mixture with one weight of 1 equals the single pair"]:
+        stop("known answer 10")
     if not on_main:                                  # known answer 2: each part reproduces its stored run on 10 items (2 per word task)
         rows1 = [json.loads(x) for x in read_bytes(a.diff1_from).decode().splitlines() if x.strip()]
         rows3 = [json.loads(x) for x in read_bytes(a.diff3h_from).decode().splitlines() if x.strip()]
@@ -584,9 +820,11 @@ def main() -> None:
         for x in wd:
             bt[x["task"]].append(x)
         ten = [x for t in sorted(bt) for x in bt[t][:2]]
+        t1 = time.time()
         for k, (name, spec) in zip("abc", KA2.items()):
             J.spec = spec
             BJ.decode_against(J, ten, stored[name], "wire", f"2{k} the {spec[0]['part']} part reproduces {name}'s stored texts", out, stop, gates, near=True)
+        per_item = (time.time() - t1) / (3 * len(ten))
     else:                                            # known answer 3: the heads part reproduces select_1's reference scores
         refs = json.loads(read_bytes(a.references_from))
         s_all = score(J, fit, [{"part": "heads", "set": [list(h_) for h_ in J.heads]}], base)["score"]
@@ -604,17 +842,26 @@ def main() -> None:
                 bt[published[i]["task"]].append(BJ.strictify(published[i], Z))
         ten = [x for k in range(KA_ITEMS) for t in sorted(bt) for x in bt[t][k:k + 1]][:KA_ITEMS]
         J.spec = [{"part": "weights", "pairs": [[L, h_, L, h_] for L, h_ in J.heads]}]
+        t1 = time.time()
         BJ.decode_against(J, ten, stored4, "wire", "4 weights with identity pairs for all 256 heads on main reproduce route_1's w_only texts", out, stop, gates, near=True)
+        per_item = (time.time() - t1) / len(ten)
     t1 = time.time()
-    est = screen(J, fit)
+    rev = BJ.HOST_REVISIONS[BJ.MAP_HOST][0] if not on_main else M.PINS["token_1b"]["revision"]
+    skey = f"screen/{rev}/" + code_key(BJ, H, T, R, SEL, screen, moved_weights, WireJoin, sorted(fit_ids))
+    est, _, s_how = from_cache(cache, skey, lambda: (screen(J, fit), {}), "cpu")
     t_screen = time.time() - t1
+    out.save("screen", {"how": s_how, "key": skey, "seconds": t_screen}, t0)
+    if J.use_kv:
+        many = lambda specs: [r["score"] for r in score_batch(J, fit, specs, base)]      # noqa: E731
+    else:
+        many = lambda specs: [score(J, fit, sp, base)["score"] for sp in specs]      # noqa: E731
     if a.core == "real":                             # the stand-in models' scores sit at float32 resolution for this rule (NOTES_wire.md)
-        ok5, fd_rows = fd_check(J, fit, base, est)
+        ok5, fd_rows = fd_check(J, est, many)
         gates["5 the screen equals the central difference of the score in the weights scale at its pairs of largest estimate"] = ok5
         out.save("known_answer_5", {"rows": fd_rows, "eps": FD_EPS, "tolerance": [FD_REL, FD_ABS], "room": FD_ROOM, "seconds_for_the_screen": t_screen}, t0)
         if not ok5:
             stop("known answer 5")
-    readout = screen_readout(J, fit, base, est)
+    readout = screen_readout(J, est, many)
     out.save("screen_readout", readout, t0)
     for r in readout["pairs"]:
         print(f"[wire screen] pair {r['pair']}: estimate {r['estimate']:+.4f}, score {r['score']:+.4f}", flush=True)
@@ -627,12 +874,21 @@ def main() -> None:
         timed["out U on every layer"] = KA2["dF_U"]
     per_spec = {}
     for k, spec in timed.items():
+        for path in ("kv", "full") if J.use_kv else ("full",):
+            t1 = time.time()
+            score(J, fit, spec, base, path)
+            per_spec[f"{k} ({path})"] = time.time() - t1
+    if J.use_kv:
+        pairs = [one_pair(k, (101 * k + 7) % len(J.heads), J.geo[1]) for k in range(4 * BATCH)]
         t1 = time.time()
-        score(J, fit, spec, base)
-        per_spec[k] = time.time() - t1
+        score_batch(J, fit, pairs, base)
+        per_spec[f"{len(pairs)} single pairs in batches of {BATCH} (kv_batch), per spec"] = (time.time() - t1) / len(pairs)
+    print(f"[wire] seconds per scored spec: {json.dumps({k: round(v, 4) for k, v in per_spec.items()})}", flush=True)
     memory["known_answers"] = gpu_memory()
     print(f"[wire] GPU memory after the known answers: {memory['known_answers']}", flush=True)
-    out.save("known_answers", {"gates": dict(gates), "seconds_per_scored_spec": per_spec, "fit_items": len(fit), "memory": memory}, t0)
+    per_spec["decoded item (the known answers' decodes), per item"] = per_item
+    out.save("known_answers", {"gates": dict(gates), "seconds_per_scored_spec": per_spec, "fit_items": len(fit), "memory": memory,
+                               "seconds_per_decoded_spec": {k: per_item * len(v) for k, v in lists.items()}}, t0)
     store, control, board, n_scored = BC.open_store(a.store, None), BC.open_store(a.control, None), out.path / "board.jsonl", 0
     served, last, polls, t0 = set(), time.time(), 0, time.time()
     while True:
@@ -652,8 +908,11 @@ def main() -> None:
         served.add(name)
         body, m_ = json.loads(store.get(f"requests/{name}.json")), SEL.REQ.match(name)
         kind, specs = (body.get("kind"), body.get("specs")) if isinstance(body, dict) else (None, None)
-        if not m_ or kind not in ("score", "decode", "match", "screen") or (kind in ("score", "decode") and not isinstance(specs, list)):
-            resp = {"refused": "requests/<requester>--<id>.json holding {kind: score|decode, specs: [spec, ...]} or {kind: match|screen}"}
+        which = body.get("items", "check") if isinstance(body, dict) else None
+        if not m_ or kind not in ("score", "decode", "match", "screen") or (kind in ("score", "decode") and not isinstance(specs, list)) \
+                or (kind == "decode" and which not in lists):
+            resp = {"refused": "requests/<requester>--<id>.json holding {kind: score|decode, specs: [spec, ...]} (decode: items check|select) "
+                               "or {kind: match|screen}"}
         elif kind == "screen":
             resp = {"requester": m_.group(1), "kind": kind, "results": [scr]}
         elif kind == "match":
@@ -661,27 +920,31 @@ def main() -> None:
             (out.path / "match.json").write_text(json.dumps(mt))
             resp = {"requester": m_.group(1), "kind": kind, "results": [mt]}
         else:
-            results = []
-            for spec in specs:
+            results, todo = [], []
+            for spec in specs:                       # reasons and the cap first, in order; then the batched weights-only specs together
                 why = spec_reason(spec, on_main)
                 if why is not None:
                     results.append({"spec": spec, "error": why})
-                    continue
-                if n_scored >= a.cap:
+                elif n_scored + len(todo) >= a.cap:
                     results.append({"spec": spec, "refused": f"the run's cap of {a.cap} scored specs is used"})
-                    continue
+                else:
+                    results.append(None)
+                    todo.append((len(results) - 1, spec))
+            batched = [(i, sp) for i, sp in todo if kind == "score" and J.use_kv and weights_only(sp)]
+            got = dict(zip([i for i, _ in batched], score_batch(J, fit, [sp for _, sp in batched], base))) if batched else {}
+            for i, spec in todo:
                 n_scored += 1
                 if kind == "score":
-                    r = {k: v for k, v in score(J, fit, spec, base).items() if k != "logodds"}
+                    r = {k: v for k, v in (got[i] if i in got else score(J, fit, spec, base)).items() if k != "logodds"}
                 else:
                     J.spec = spec
                     recs = {}
-                    for x in dec_items:
+                    for x in lists[which]:
                         recs[x["id"]] = {k: v for k, v in J.decode(x, "wire").items() if k not in ("states", "logits")}
                         J.memo.clear()
-                    r = {"decode": {"items": len(dec_items), "strict": float(np.mean([v["correct"] for v in recs.values()])),
-                                    "lenient": float(np.mean([BJ.Q.answer_of(recs[x["id"]]["generated"]).strip() == gold[x["id"]].strip() for x in dec_items]))}}
-                results.append({"spec": spec, **r, "n": n_scored})
+                    r = {"decode": {"list": which, "items": len(lists[which]), "strict": float(np.mean([v["correct"] for v in recs.values()])),
+                                    "lenient": float(np.mean([BJ.Q.answer_of(recs[x["id"]]["generated"]).strip() == gold[x["id"]].strip() for x in lists[which]]))}}
+                results[i] = {"spec": spec, **r, "n": n_scored}
                 with board.open("a") as fh:
                     fh.write(json.dumps({"requester": m_.group(1), "request": name, "kind": kind, "spec": spec, **r, "n": n_scored}) + "\n")
             resp = {"requester": m_.group(1), "kind": kind, "results": results, "scored": n_scored, "cap": a.cap}
