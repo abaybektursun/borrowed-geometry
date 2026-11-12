@@ -14,6 +14,8 @@ it, and only then run studies.
    (2026-11-10), and its last section, the order of 2026-11-12 (engineering first).
 2. `GRAFT.md`: the plan of record for phase 2. "How we work" is the working text of that order; "State of the evidence" (0) is
    the current result; the first steps from 31 on are the builds.
+   The closed steps 1 to 30 and the lettered evidence items are in `GRAFT_closed.md`, verbatim; open it when a build touches
+   the same measurement.
 3. `HANDOFF.md` §0: what is running and what is next; §2: the owner's words verbatim.
 4. `JOURNAL.md`, the `wire` entries of 2026-11-12, then back as far as needed.
 5. `../../meta/META.md` and `../../meta/FAILURES.md`: what went wrong in the process and which causes are still in place.
