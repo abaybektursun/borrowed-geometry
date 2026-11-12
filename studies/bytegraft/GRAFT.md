@@ -438,7 +438,15 @@ Short on purpose. A rule that code can enforce is in the code, not here; a rule'
     answers as `select_2`'s; greedy's fit score never decreases from step to step. Cost: about 1.3 instance-hours.
     Amended 2026-11-12 before launch (the builder's finding): "never decreases" is not a valid known answer, since every set at
     step k has k heads and all additions can lower the score with no defect; it is printed, not required. Greedy's final set is
-    the prefix of its path with the highest fit score (at most 16 heads), in place of the 16-head set it ends with.
+    the prefix of its path with the highest fit score (at most 16 heads; the shortest on a tie), in place of the 16-head set it
+    ends with.
+    Amended again 2026-11-12 before launch (pre-launch review `review_2026-11-12_select3.md`, W1 and C1). Greedy's pool is the
+    64 best single heads plus the nine heads of the compared sets that lie outside them (73 candidates, 1,048 scored sets): a
+    reference for room must be able to reach the sets it is compared with; two of agent_a's heads and four of agent_b's are
+    outside the 64, some with negative scores alone. The room sentences, on both item sets with (greedy − A): "there was room
+    above the agents" (both intervals above 0); "greedy found no room above the agents" (both hold 0); "greedy is below the
+    agents: not a reference for the ceiling" (both below 0); else "mixed". The earlier wording would have printed "at the
+    ceiling" when greedy merely fell short.
 ## What is already published, and what is not (research passes 5 to 9)
 
 How this section is used (owner's words 13, `HANDOFF.md` §2, 2026-11-10): a published method is a part to use, not a reason to drop
