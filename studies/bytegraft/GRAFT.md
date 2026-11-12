@@ -51,7 +51,8 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
 the host's own MLP blocks.
 (m) `diff_3` Run M, on `main`, the four edit tasks (160 items): the replace-form join at the deciding rows reads 0.594 (`main` alone
 0.100), a direct write of the same landed changes to the final norm's input 0.263; join − control +0.331 (0.250 to 0.4125), share
-0.329 (0.171 to 0.481). At carried rows every head's output is F's, so the part through the body is `main`'s MLP blocks; the writes at
+0.329 (0.182 to 0.468; printed 0.171 to 0.481 from the bootstrap whose two tasks share draws, AUDIT h2). At carried rows every head's
+output is F's, so the part through the body is `main`'s MLP blocks; the writes at
 layers 0 to 11 have no direct effect (−0.006) and carry +0.156 (0.0875 to 0.225) (`results/bytegraft/join/diff_3m/out/metrics.json`
 `steps.results.diff3.differences`). The join is not above the donor: F alone 0.631 (`join_3`
 `steps.results.scoring.strict.accuracy.word.F`), join − F −0.0375 (−0.106 to +0.031). `P2`, a token-readout form of proxy tuning,
@@ -73,11 +74,18 @@ from the language model (the agents up to 0.066 above on the test items and 0.05
 §3). The script was designed with hindsight of the agents' work (its best first-round set is agent_b's), which favours it on both item
 sets. The tie was not a ceiling for 16 heads: greedy forward selection with 1,048 scored sets reads 75 of 160 and 38 of 80, above the
 agents' mean by +0.091 (0.034 to 0.147) and +0.131 (0.050 to 0.2125) (`select_3`;
-`results/bytegraft/select/select_3_final/out/metrics.json` `steps.results.select3.strict`). No accuracy advantage of the language
-model is shown: at 60 scored sets the agents, the table-holding script and the gradient ranking are together, and the search with more
-scored sets is above all three. What the agents did show: with the table they reached in 60 scored sets a fit score greedy passes only
-after 810 scored sets, and both chose (13, 9), a head useless alone (193rd of 256) that greedy took at step 9; a script with the same
-table also reaches 1.80 in 60 sets, so the first point is about the table. Two agents, one task, one run each.
+`results/bytegraft/select/select_3_final/out/metrics.json` `steps.results.select3.strict`). The agents and the table-holding script
+(60 scored sets each) and the gradient ranking (no scored sets) are together. Greedy, with 1,048 scored sets and a pool that holds the
+agents' and scripts' heads, is above all three on the 160 test items. On the 80 fresh items it is above the agents' mean, while its
+intervals against the table script and the gradient set reach 0. The agents are narrowly above a script without the attention-change
+rankings, and a script with them matches the agents. No accuracy of the language model beyond the table is shown. What the agents did
+show: in 60 scored sets they reached fit scores (agent_b 1.798, agent_a 1.960) that greedy passes after 685 and 810 scored sets.
+Greedy's pool holds nine heads from the agents' and scripts' sets, and its prefixes at those steps contain one of them, (13, 9); at
+step 9 the next candidate, (12, 1), scored 0.0007 less. Both agents chose (13, 9), which is useless alone by fit score (193rd of 256)
+but 7th of 256 in the table's operand attention-change column; `script_columns` had it among its 54 candidates and did not keep it. A
+script with the same table reaches agent_b's 1.80 in 60 sets, not agent_a's 1.96 (best 1.804). On unseen items agent_a's lead over
+that script is 3 of 160 and 1 of 80, inside the intervals. The fit-score point is about the table and is not shown to be about the
+language model. Overfitting to the fit items is not excluded on the fresh items (AUDIT h §3). Two agents, one task, one run each.
 
 (2) Published: the output-level part, proxy tuning (2401.08565; across tokenizers through a byte interface, 2506.14123 §4.4), all that
 crosses into separately trained networks so far.
@@ -85,7 +93,8 @@ crosses into separately trained networks so far.
 F's difference from S added after H's norm at the deciding rows through `U`, the map built from the two unembedding matrices, raises
 the edit tasks from 0.075 to 0.281 (+0.206, 0.150 to 0.263; one of five maps); `Upts` (Emb2Emb) and `wdiff` (2503.20110) give 0.000
 (`results/bytegraft/join/diff_1/out/metrics.json` `steps.results.diff.differences`).
-(k) `diff_2`: on 80 fresh edit items 0.075 to 0.263 (+0.1875, 0.100 to 0.275), − other item +0.175 (0.0875 to 0.2625). The same
+(k) `diff_2`: on 80 fresh edit items 0.075 to 0.263 (+0.1875, 0.100 to 0.275), − other item +0.175 (0.100 to 0.2625 with independent
+task draws; printed 0.0875; AUDIT h2). The same
 vectors written once to the final norm's input (P1H) read 0.294 (`dF_U` − P1H −0.0125, −0.075 to +0.050; share 1.06, 0.76 to 1.46):
 the body adds no accuracy that is shown; `P2` 0.269 (`results/bytegraft/join/diff_2a/out/metrics.json` `steps.results.diff2`). It
 reaches the 50% and 10% checkpoints (+0.225, 0.169 to 0.281; +0.175, 0.119 to 0.231; `diff_2b` `steps.results.diff2.hosts`).
@@ -93,12 +102,15 @@ reaches the 50% and 10% checkpoints (+0.225, 0.169 to 0.281; +0.175, 0.119 to 0.
 (3) Open: the internal part across coordinates, the character edits; and what does not hold.
 (l) An internal join into a separately trained network: not shown. `diff_3` Run H at H, exploratory: `dF_proc` 0.225 against its
 direct write's 0.325; a residual rotation at layer 11 raises H from 0.075 to 0.194 (+0.119, 0.069 to 0.169), +0.0875 (0.0375 to
-0.1375) beyond its direct write, not shown to follow the item (+0.050, −0.025 to +0.1375, 80 items); one arm of five
+0.1375) beyond its direct write, not shown to follow the item (+0.050, −0.025 to +0.125 with independent task draws, printed +0.1375;
+80 items; AUDIT h2); one arm of five
 (`results/bytegraft/join/diff_3h/out/metrics.json` `steps.results.diff3.differences`). On 80 fresh edit items it does not hold (H
-alone 6, the arm 10; +0.050, 0.000 to +0.1125; `results/bytegraft/join/diff_4/out/metrics.json` `steps.results.diff4.differences`),
+alone 6, the arm 10; +0.050, −0.0125 to +0.1125 (the job printed 0.000 to +0.1125 from a bootstrap that resamples two tasks at the
+same positions; AUDIT h2); `results/bytegraft/join/diff_4/out/metrics.json` `steps.results.diff4.differences`),
 and the join line is closed.
 (g) Character edits: every strict read, for every model and join, is at or below 0.25. They do not compose at 1B: spelling, editing
-the letters and rebuilding the word read 0.050 (F) and 0.006 (O), below the direct route in F (−0.094, −0.1625 to −0.0375;
+the letters and rebuilding the word read 0.050 (F) and 0.006 (O), below the direct route in F (−0.094, −0.150 to −0.0375 (printed
+−0.1625 from the bootstrap whose ins_char and sub_char draws coincide; AUDIT h2);
 `results/bytegraft/chain/chain_2/out/metrics.json` `steps.results.chain`).
 (i) No-map joins with stage 1's end, 50% and 10% as host read 0.000 on the word tasks, the hosts alone 0.170, 0.140, 0.115
 (`results/bytegraft/join/dist_1/out/metrics.json` `steps.summary.dist`). By its weights H is a separately trained network: 112
@@ -309,13 +321,15 @@ Short on purpose. A rule that code can enforce is in the code, not here; a rule'
     "holds" (+0.1875 on 80 fresh items); "a direct write to the final norm accounts for it" (P1H 0.294 against 0.281); "reaches" the
     50% and 10% hosts. `JOURNAL.md` 2026-11-11, "`diff_2`".
 23. **`diff_3` Run M**, 2026-11-11. Asked: on `main`, the join against a direct write of the same landed changes, and against `P2`.
-    Outcome: 0.594 against 0.263, +0.331 (0.250 to 0.4125), printed "the body takes part; share 0.329 (0.171 to 0.481)"; `P2` 0.256.
+    Outcome: 0.594 against 0.263, +0.331 (0.250 to 0.4125), printed "the body takes part; share 0.329 (0.171 to 0.481)" (0.182 to
+    0.468 with independent task draws, AUDIT h2); `P2` 0.256.
     `JOURNAL.md` 2026-11-11, "`diff_3` Run M".
 24. **`diff_3` Run H**, 2026-11-11. Asked: do closed-form rotations at H carry the internal part, each against its direct write.
     Outcome: `dF_proc` 0.225 against 0.325; layers 5 and 8 "does not"; layer 11 0.194, +0.0875 over its control, "carries; the body
     takes part; does not follow the item". `JOURNAL.md` 2026-11-11, "`diff_3` Run H".
 25. **`chain_1`**, 2026-11-11, run as `chain_2`. Asked: do F and O perform the four character edits when spelling, word editing and
-    rebuilding are chained through text. Outcome: 0.050 (F), 0.006 (O); F chain − direct −0.094 (−0.1625 to −0.0375): "the chain is
+    rebuilding are chained through text. Outcome: 0.050 (F), 0.006 (O); F chain − direct −0.094 (−0.1625 to −0.0375) (−0.150 to
+    −0.0375 with independent task draws, AUDIT h2): "the chain is
     not above the direct route". `JOURNAL.md` 2026-11-11, "`chain_1` and `chain_2`".
 26. **`diff_4`** (added 2026-11-11 after `diff_3` Run H; written before its launch). The fresh read that step 23 froze for a rotation
    printing "the body takes part" at H.
@@ -341,7 +355,8 @@ Short on purpose. A rule that code can enforce is in the code, not here; a rule'
    `dR_11` − `dR_11_other` on the 80 fresh edit items alone is computed from the stored rows and is the one that counts for "follows
    the item".
    Run 2026-11-11 (`JOURNAL.md`, "`diff_4`"; `results/bytegraft/join/diff_4/out/metrics.json`): printed "does not hold; the body takes
-   part on fresh items; follows the item"; on the 80 fresh items H alone 6, `dR_11` 10 (+0.050, 0.000 to +0.1125), `dR_11` −
+   part on fresh items; follows the item"; on the 80 fresh items H alone 6, `dR_11` 10 (+0.050, 0.000 to +0.1125; −0.0125 to +0.1125
+   with independent task draws, the sentence "does not hold" in 50 of 50 seeds, AUDIT h2), `dR_11` −
    `dR_11_other` +0.0625 (0.000 to +0.125). The join line closes.
 
 27. **`select_1`** (added 2026-11-11 after the three lines closed; written before its launch). Agents choosing where to connect,
@@ -456,7 +471,12 @@ Short on purpose. A rule that code can enforce is in the code, not here; a rule'
     Run 2026-11-12 (`JOURNAL.md`, "`select_3`"; `results/bytegraft/select/select_3_final/out/metrics.json`): greedy (1,048 scored
     sets, fit 2.218) reads 75 of 160 and 38 of 80; A 0.378 and 0.344; printed "there was room above the agents" (+0.091, 0.034 to
     0.147; +0.131, 0.050 to 0.2125). script_raw (fit 1.725) reads 51 and 21; printed "mixed" (A − raw +0.059 and +0.081), on lower
-    interval ends of 1.7e-18 and 0.0: with both read as 0 the rule prints "a script without them matches the agents".
+    interval ends of 1.7e-18 and 0.0, both 0 in exact arithmetic, from a bootstrap that resamples ins_word and sub_word at the same
+    positions; with independent task draws the lower ends are 0.006 at 10,000 draws and the rule prints "the agents are above a script
+    without the attention-change rankings" (44 of 50 seeds at 2,000 draws; AUDIT h §2, AUDIT h2). Greedy, whose pool held nine heads
+    from the agents' and scripts' sets, is above the agents, the table script and the gradient set on the test items; on the fresh
+    items it is above the agents' mean while its intervals against the table script and the gradient set reach 0, and overfitting is
+    not excluded there (AUDIT h).
 30. **`route_1`** (added 2026-11-12; written before its launch). Is the join's gain re-routing?
     Part of the mission's sentence tested: "does something the host could not get by re-routing what it already carries". The
     sentence names its own control and no run has taken it: every join carried F's attention outputs whole, F's attention weights
