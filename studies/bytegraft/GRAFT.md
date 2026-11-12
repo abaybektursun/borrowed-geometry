@@ -436,6 +436,9 @@ Short on purpose. A rule that code can enforce is in the code, not here; a rule'
     Raw script: "the agents are above a script without the attention-change rankings" when (A − raw) has its interval above 0
     on both item sets; "a script without them matches the agents" when the interval holds 0 on both; else "mixed". Known
     answers as `select_2`'s; greedy's fit score never decreases from step to step. Cost: about 1.3 instance-hours.
+    Amended 2026-11-12 before launch (the builder's finding): "never decreases" is not a valid known answer, since every set at
+    step k has k heads and all additions can lower the score with no defect; it is printed, not required. Greedy's final set is
+    the prefix of its path with the highest fit score (at most 16 heads), in place of the 16-head set it ends with.
 ## What is already published, and what is not (research passes 5 to 9)
 
 How this section is used (owner's words 13, `HANDOFF.md` §2, 2026-11-10): a published method is a part to use, not a reason to drop
