@@ -7,16 +7,19 @@ Read `MISSION.md` first. Its words table governs this file.
 Before anything else: `MISSION.md`, section 'Read this first: an instruction to the model doing this work', then to its end. The
 owner's words in §2 govern where any text differs.
 
-Running: nothing (checked 00:32Z, 2026-11-12, `aws ec2 describe-instances`; `select_2`'s two instances terminated). Last read:
-`select_2` (`JOURNAL.md`, last entry): a scripted search with the same table matches the agents on both item sets; no accuracy
-advantage of an agent over a script or over the gradient ranking is shown.
-Next: an independent audit of `select_2`, the direction review in `meta/META.md`, and the study's short write-up.
+Running: nothing (2026-11-12; no instance of this study is up).
+State: phase 2 has stopped. Every line has its answer by a rule written before its run, and seven audits (a to g) have read the
+results. The short write-up is `WRITEUP_2026-11-12.md`; the direction reviews are in `meta/META.md`.
+Next: nothing is planned. A new mission is the owner's to set. Waiting on the owner: rotating the Hugging Face token (five
+seeding logs hold it; `meta/FAILURES.md`), a choice for making the local test environment match the instance's library versions,
+and the staged context files (the `meta-review` skill and two proposed additions to the project rules).
+Leads left open, each with its one run: `WRITEUP_2026-11-12.md` §6.
 Built and not run unless the owner asks: phase 1's `fresh_1` and `o_transfer_6` (the coordinator's decision of 2026-11-10).
 
 Where things are:
 - The plan of record: `GRAFT.md` (state of the evidence, hypotheses, first steps, what is published).
-- Results and their reading: `JOURNAL.md` (last entry: `select_2`); audits `AUDIT_2026-11-11.md` and `AUDIT_2026-11-11b.md` to
-  `AUDIT_2026-11-11f.md`; recomputation scripts beside the results in `results/<run>/`.
+- Results and their reading: `JOURNAL.md` (last entry: `select_2`); audits `AUDIT_2026-11-11.md`, `AUDIT_2026-11-11b.md` to
+  `AUDIT_2026-11-11f.md` and `AUDIT_2026-11-12g.md`; recomputation scripts beside the results in `results/<run>/`.
 - Compute: `infra/aws_pg/operations/2026-11-10_bytegraft_compute.md` (sixteenth read: 90.63 instance-hours over 131 runs, 18.95 over
   36 in phase 2, plus the seeding job 0.06).
 - Launch rules learned the hard way: §8. Standing rules: §3. The owner's words: §2.
