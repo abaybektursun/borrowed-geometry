@@ -89,6 +89,57 @@ per wiring. It replaces most list decodes; a decode is still served.
 
 The idle stop's default is 300 s. Launch scripts from wire_2m_h and wire_3g_pythia on leave `--idle-s` at the default.
 
+### Start-up and the greedy (GRAFT step 35, second part)
+
+Start-up was 21 to 23 minutes from launch to ready. About 7.5 minutes went before the job ran, 5.6 to the fit items' states, and about
+7 to known answers 8 and 9 with the float64 pass.
+
+**The fit items' states are cached.** The fit items (select's choice) and their vectors (`fit_states`) go into the cache store under
+`fit_key`. The key covers:
+- the host's revision;
+- the modules that choose and parse the items: bytegraft_join, heads, tails, route, select, score and models;
+- the wire functions that build the vectors: `WireJoin`, both adapters, `fit_states`, `moved_weights`, `host_inputs`;
+- the dev set, the test units and the items per task;
+- the maps' key.
+
+The prefix caches are rebuilt from the host, one forward per item. Known answer 6 parses the first item with deciding rows again
+(`crossed_first`), so it holds on a loaded start too. The step `fit` records `states` (made or loaded) and the key. The store's copy is
+about 1.2 GB on H and 0.45 GB on Pythia (wire_2j_h, wire_3c_pythia).
+
+**Known answers 8 and 9 read the first 10 fit items** (`KV_ITEMS`). The float64 pass keeps its 8 probe items.
+
+**Known answer 22 runs before 16**, so each has a stop of its own in the dry run's registered inputs:
+- the stored U map with its sign flipped, under the out U exact spec, decodes no right check item: it stops at 22;
+- stored fit states with the seq view's mapped vectors negated: the teacher-forced flags disagree with the decodes, so it stops at 16;
+- one item's moved weights scaled by 0.9: it stops at 14;
+- the flipped map under a U-free exact spec (direct proc) still stops at 2a.
+
+**The greedy inside the service** is the request `{kind: greedy, candidates, start, by: seq|exact|first|count, items, lead, every}`
+(`greedy_path`; the client's `sgreedy`).
+- Each step rescores the `lead` remaining candidates of largest value at their last scoring (default 40). It rescores every candidate
+  at the first step, every `every`-th step after it (default 5), and whenever the leading ones raise nothing, so it stops only after
+  a full rescoring. `lead` null rescores every candidate at every step.
+- Each step goes to the board (kind greedy) and to out/greedy/<id>.json, which the client's `progress` prints.
+- The run's cap must hold the worst case, every candidate rescored at every step.
+- Known answer 23, at start, runs on the exact-spec file's first 3 parts (non-weights parts first, then single pairs). The service's
+  greedy with every candidate rescored at every step must give the client's `greedy` path exactly. The client's greedy runs in the
+  same process through its `ask` hook, with the same scorer as a score request (`score_results`). The path must add at least one
+  part. The registered input is the client's path without the first part added, which must differ.
+- In the dry run, on made-up values: the leading rule scores fewer specs, and when the leading candidate raises nothing it rescores
+  all before stopping. On the fake H, the service's full greedy equals the client's path over the request loop.
+
+**The client checks `score_gold`.** `sweep` (rows already in its file) and `top` (the board) stop on rows whose `score_gold` is not the
+run's. Two readers need no check:
+- `greedy --start` reads a spec, and the run scores it again;
+- `decode --compare` compares strict decode counts, whose rule did not change.
+
+**`bg_session.sh` changes:**
+- An `aws s3 ls` error is an error (exit 2), not an empty prefix.
+- At ready, the instance's commit (`PG_GIT_SHA` in the run's out/args.json) must be the one asked for (`-dirty` fails). Otherwise it
+  writes stop.json and exits 1.
+- It prints the gates that are not true and every step's name with its scalar fields, nested names joined by dots, so no step name
+  is assumed.
+
 `infra/aws_pg/bg_session.sh <session> <commit> <launch folder> <launch script> <work folder>` launches one session. It needs a clean
 launch folder, checks out the commit detached, verifies HEAD, checks that the script's PREFIX is the session's, and checks that both
 prefixes are empty. It then launches, waits for the step known_answers (or stops at STATUS), and prints the gates. A wrong session

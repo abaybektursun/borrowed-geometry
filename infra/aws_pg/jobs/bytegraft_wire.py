@@ -60,6 +60,9 @@ from infra.aws_pg.jobs import bytegraft_route as R
 from infra.aws_pg.jobs import bytegraft_select as SEL
 from infra.aws_pg.jobs import bytegraft_tails as T
 from infra.pg import bytegraft_bench_client as BC
+from infra.pg import bytegraft_models as MS
+from infra.pg import bytegraft_score as ZS
+from infra.pg import bytegraft_wire_client as WC
 
 MAPS = ("U", "proc")
 # Join.decode passes another item only for conditions whose DIFFS mode ends in "other"; WireJoin.host takes "wire_other" before any DIFFS
@@ -72,6 +75,7 @@ KA3_TOL = 1e-4                  # on select_1's reference scores (3.904 and 0.56
 CACHE_BUDGET = 12 * 2 ** 30     # bytes the fit items' cache (both views' vectors, the host's prefix keys and values) may take at the real shapes
 KV_TOL = 1e-4                   # known answers 8 and 9: the largest gap in an item's gold log-odds between two ways of computing it
 BATCH = 32                      # weights-only specs scored in one forward per item (`score_batch`)
+KV_ITEMS = 10                   # known answers 8 and 9: the first fit items they read (7 minutes on all 80 with the float64 pass)
 FD_EPS, FD_REL, FD_ABS = 1e-2, 0.05, 2e-4      # known answer 5: the scale step, and |difference − estimate| ≤ FD_REL |estimate| + FD_ABS
 FD_ROOM = 10 * FD_ABS           # known answer 5 needs a largest |estimate| at least this, or the rule could not fail
 FD_PAIRS, READ_PAIRS = 3, 20
@@ -548,14 +552,14 @@ class WireJoin(BJ.Join):
 
 
 @torch.no_grad()
-def fit_states(J, fit: list, checks: list = None) -> list:
+def fit_states(J, fit: list) -> None:
     """Per fit item, inside the loop: F's and S's parses of the prompt and the gold up to the departure, in full (attention inputs and
     residuals; the select parse is dropped first), the vectors every spec draws from (`vectors`) and, for `match`, the host's own
     attention weights and S's moved onto the host's rows at the deciding rows; then the parses and the host's capture are dropped, so an
     item keeps only `CACHE_KINDS` (`cache_layout`). The same once more for the seq view (`views`): the donors parse the prompt and the
-    whole gold but its last token, and the item keeps that view's vectors (no hw, sw) under `vseq`. `checks`: (applied, expected) pairs
-    (with an optional add flag) for `crossed_check`, run on the first item with deciding rows; their results are returned."""
-    O, nh, done = J.models["O"], J.geo[1], []
+    whole gold but its last token, and the item keeps that view's vectors (no hw, sw) under `vseq`. The items are what the cache store
+    keeps under `fit_key` (with `kv` built after, from the host)."""
+    O = J.models["O"]
     assert J.full and set(J.keep_resid) == set(range(J.geo[0])), "the fit items' vectors need the donors' attention inputs and residuals"
     for it in fit:
         it.pop("states")
@@ -567,8 +571,6 @@ def fit_states(J, fit: list, checks: list = None) -> list:
             v["hw"] = {L: moved_weights(J.hostA.attn(lay[L]), held[L], J.hgeo[1], v["rows"], v["rows"], list(range(T_len)), T_len, J.hostA)
                        for L in range(J.hgeo[0])}
             del held
-            if checks is not None and not done:          # known answer 6 on the first item with deciding rows, while its parses are held
-                done = [crossed_check(J, it, st, *c) for c in checks]
         del st
         target = it["item"]["gold"] + J.Z.closing(it["item"])                    # the seq view: the prompt and gold + closing but its last token
         g = J.otok.encode(target, add_special_tokens=False)
@@ -582,7 +584,24 @@ def fit_states(J, fit: list, checks: list = None) -> list:
         it["vseq"] = {k: v_ for k, v_ in J.vectors(it["ids_seq"], st, it["n_prompt"], None, range(J.geo[0])).items()
                       if k in ("rows", "td", "rot", "placed", "fw", "sw", "maps", "spans")}
         del st
-    return done
+
+
+@torch.no_grad()
+def crossed_first(J, fit: list, checks: list) -> list:
+    """Known answer 6 on the first fit item with deciding rows, its donors parsed again (the fit items may come from the cache store):
+    each (applied, expected[, add, expect_add, donor]) through `crossed_check`."""
+    it = next(x for x in fit if x["vec"]["rows"])
+    prefix = b"".join(J.to_bytes[t] for t in it["ids"][it["n_prompt"]:])
+    st = {n_: SEL.parse(J, n_, it["item"], prefix) for n_ in ("F", "S")}
+    return [crossed_check(J, it, st, *c) for c in checks]
+
+
+def fit_key(rev: str, dev: bytes, units: set, per_task: int, maps_key: str) -> str:
+    """The cache store's key of the fit items and their vectors: the host's revision, and the code and inputs that make them (the
+    modules that choose and parse the items, the wire functions that build the vectors, the dev set, the test units, the items per task,
+    the maps' key, as td reads the maps)."""
+    return f"fit/{rev}/" + code_key(BJ, H, T, R, SEL, ZS, MS, WireJoin, OlmoHost, NeoXHost, fit_states, moved_weights, host_inputs, dev, sorted(units),
+                                    per_task, maps_key, SCORE_GOLD)
 
 
 CACHE_KINDS = ("td", "rot", "placed", "fw", "hw", "sw")
@@ -1470,6 +1489,93 @@ def exact_against_decode(J, entries: list, spec: list) -> dict:
     return flags_against_decode(J, [e["decode_item"] for e in entries], flags, spec)
 
 
+def score_results(J, fit: list, base, specs: list) -> list:
+    """Score results for `specs`, as a score request answers them: the weights-only specs on the cached path scored together, in order
+    (`score_batch`), the rest one at a time (`score`)."""
+    batched = [i for i, sp in enumerate(specs) if J.use_kv and weights_only(sp)]
+    got = dict(zip(batched, score_batch(J, fit, [specs[i] for i in batched], base))) if batched else {}
+    out = []
+    for i, sp in enumerate(specs):
+        sc = got[i] if i in got else score(J, fit, sp, base)
+        out.append({"first": sc["score"], "share": sc["share"], "seq": sc["seq"], "exact": sc["exact"], "other_tokens": sc["other_tokens"],
+                    "path": sc["path"], "score_gold": SCORE_GOLD})
+    return out
+
+
+def count_result(rows: list, which: str, path=None) -> dict:
+    """A count request's result for one spec from its rows (`count_items`): right, share, other tokens, per task."""
+    per_task = collections.defaultdict(lambda: [0, 0])
+    for row in rows:
+        per_task[row["task"]][0] += int(row["right"])
+        per_task[row["task"]][1] += 1
+    right = sum(row["right"] for row in rows)
+    return {"count": {"list": which, "items": len(rows), "right": right, "share": right / len(rows), "other_tokens": sum(row["other_tokens"] for row in rows),
+                      "right_per_task": dict(sorted(per_task.items()))}, "rows": path, "score_gold": SCORE_GOLD}
+
+
+GREEDY_LEAD, GREEDY_EVERY = 40, 5   # the greedy request's defaults: candidates rescored per step, and every how many steps all of them
+GREEDY_KA = 3                       # known answer 23: candidates from the exact-spec file
+
+
+def greedy_path(value_of, candidates: list, start: list, lead=None, every: int = GREEDY_EVERY, step_done=None) -> list:
+    """The greedy inside the service: forward selection from `start` over `candidates` (parts). `value_of(specs)` gives the value to climb
+    for each spec, a list compared in order (the client's `KEYS`; [-inf] for a spec answered with an error). A step rescores the `lead`
+    remaining candidates of largest value at their last scoring; at the first step, every `every`-th step after it, and whenever the leading
+    ones raise nothing, it rescores every remaining candidate, so the search stops only after a full rescoring. `lead` None rescores every
+    candidate at every step: the client's `greedy` exactly. Ties go to the earlier candidate. `step_done(path, spec)` after each step. The
+    path [{added, value, rescored, step}]."""
+    cur, left, last = list(start), list(range(len(candidates))), {}
+    path = [{"added": None, "value": value_of([cur])[0], "rescored": 1, "step": 0}]
+    step = 0
+
+    def rescore(cs):
+        for c, v in zip(cs, value_of([cur + [candidates[c]] for c in cs])):
+            last[c] = v
+    while left:
+        step += 1
+        full = lead is None or (step - 1) % every == 0 or len(left) <= lead
+        pick = list(left) if full else sorted(left, key=lambda c: ([-v for v in last[c]], c))[:lead]
+        rescore(pick)
+        n_ = len(pick)
+        best = max(pick, key=lambda c: (last[c], -c))
+        if not full and last[best] <= path[-1]["value"]:
+            rest = [c for c in left if c not in set(pick)]
+            rescore(rest)
+            n_ += len(rest)
+            best = max(left, key=lambda c: (last[c], -c))
+        if last[best] <= path[-1]["value"]:
+            break
+        cur.append(candidates[best])
+        left.remove(best)
+        path.append({"added": candidates[best], "value": last[best], "rescored": n_, "step": step})
+        if step_done is not None:
+            step_done(path, cur)
+    return path
+
+
+def greedy_reason(body: dict, lists: dict, n_scored: int, cap: int):
+    """None for a valid greedy request ({kind: greedy, candidates: [part, ...], start: spec, by: seq|exact|first|count, items: a decode
+    list (count), lead: a count or null, every: a count}), else the reason. The run's cap must hold the worst case, every candidate
+    rescored at every step."""
+    by, lead, every, cands = body.get("by", "seq"), body.get("lead", GREEDY_LEAD), body.get("every", GREEDY_EVERY), body.get("candidates")
+    count_ = lambda v: isinstance(v, int) and not isinstance(v, bool) and v >= 1      # noqa: E731
+    if not (isinstance(cands, list) and cands and all(isinstance(c, dict) for c in cands)) or not isinstance(body.get("start", []), list):
+        return "candidates is a non-empty list of parts; start is a spec"
+    if by not in WC.KEYS or by == "decode":
+        return "by is seq, exact, first or count"
+    if by == "count" and body.get("items") not in lists:
+        return f"by count needs items, one of {'|'.join(lists)}"
+    if not (lead is None or count_(lead)) or not count_(every):
+        return "lead is a count or null (every candidate at every step); every is a count"
+    worst = 1 + len(cands) * (len(cands) + 1) // 2
+    return None if n_scored + worst <= cap else f"the run's cap of {cap} scored specs cannot hold this greedy's worst case ({worst} specs)"
+
+
+def split_parts(spec: list) -> list:
+    """A spec's parts as greedy candidates: the parts that are not weights first, then each weights pair as a part of its own."""
+    return [p for p in spec if p["part"] != "weights"] + [{**p, "pairs": [q]} for p in spec if p["part"] == "weights" for q in p["pairs"]]
+
+
 def seen_right(r16: dict) -> bool:
     """Known answers 16 and 22: no disagreement, and every spec but the host alone has a strict-right item among its items (a comparison
     of two flags that never sees a true one proves nothing)."""
@@ -1738,12 +1844,21 @@ def main() -> None:
             stop("known answer 19")
     test = [published[i] for i in ids if published[i]["task"] in BJ.EDIT_TASKS]
     t0 = time.time()
-    J.full, keep = False, J.keep_resid                # select's parses during the choice keep no attention inputs or residuals
-    J.keep_resid = ()
-    fit, counts = SEL.fit_items(J, dev, {x["word_or_sentence"] for x in test})
-    J.full, J.keep_resid = True, keep
-    c6s = fit_states(J, fit, [(q, q) for q in CROSS_ALL[:2]] + [(CROSS_ALL[1], CROSS_ALL[1], False, None, "S")] if other else
-                     [(q, q) for q in CROSS_ALL] + [(CROSS_ADD, CROSS_ADD, True), (CROSS_ALL[1], CROSS_ALL[1], False, None, "S")])
+    rev = BJ.HOST_REVISIONS[BJ.MAP_HOST][0] if a.host == "H" else M.HOST_PINS["pythia_1b4"]["revision"] if other else M.PINS["token_1b"]["revision"]
+    fkey = fit_key(rev, read_bytes(a.dev), {x["word_or_sentence"] for x in test}, a.fit_per_task, "" if on_main else mkey)
+
+    def make_fit():
+        J.full, keep_ = False, J.keep_resid          # select's parses during the choice keep no attention inputs or residuals
+        J.keep_resid = ()
+        fit_, counts_ = SEL.fit_items(J, dev, {x["word_or_sentence"] for x in test})
+        J.full, J.keep_resid = True, keep_
+        fit_states(J, fit_)
+        return fit_, {"counts": counts_}
+    fit, frec, fhow = from_cache(cache, fkey, make_fit, J.models["O"].device)      # the fit items and their vectors, made or loaded
+    counts = frec["counts"]
+    print(f"[wire] fit items' states {fhow} ({fkey}): {len(fit)} items, {time.time() - t0:.0f} s", flush=True)
+    c6s = crossed_first(J, fit, [(q, q) for q in CROSS_ALL[:2]] + [(CROSS_ALL[1], CROSS_ALL[1], False, None, "S")] if other else
+                        [(q, q) for q in CROSS_ALL] + [(CROSS_ADD, CROSS_ADD, True), (CROSS_ALL[1], CROSS_ALL[1], False, None, "S")])
     c6 = {"checks": c6s, "passed": all(c["passed"] for c in c6s)}
     J.use_kv = a.core == "real"                     # the stand-in hosts take no key-value cache; the dry run checks it on a tiny OLMo-2
     for it in fit if J.use_kv else []:
@@ -1773,7 +1888,7 @@ def main() -> None:
         stop("known answer 12")
     gates["7 the decode items (check and select) are outside this host's fit items"] = not inside
     bare = {vw: sum(not it[vw]["rows"] for it in fit) for vw in ("vec", "vseq")}       # items that score 0 for every spec (review N4)
-    out.save("fit", {"counts": counts, "fit_ids": sorted(fit_ids), "no_deciding_row": {"first": bare["vec"], "seq": bare["vseq"]}, "score_gold": SCORE_GOLD, "decode_ids": {k: [x["id"] for x in v] for k, v in lists.items()}, "decode_inside_fit": inside,
+    out.save("fit", {"counts": counts, "fit_ids": sorted(fit_ids), "states": fhow, "key": fkey, "no_deciding_row": {"first": bare["vec"], "seq": bare["vseq"]}, "score_gold": SCORE_GOLD, "decode_ids": {k: [x["id"] for x in v] for k, v in lists.items()}, "decode_inside_fit": inside,
                      "cache_bytes": cb, "memory": dict(memory), "items_rows_tokens": [[len(it["vec"]["rows"]), len(it["ids"]), it["kv"].get_seq_length() if "kv" in it else 0,
                                                                                    len(it["vseq"]["rows"]), len(it["ids_seq"])] for it in fit],
                      "layout": {"n_maps": sum(M_ in J.diff_maps for M_ in MAPS), "rot": any(k.startswith("rot") for k in J.diff_maps),
@@ -1852,23 +1967,25 @@ def main() -> None:
         J.spec = [{"part": "weights", "pairs": ROUTE_PAIRS}]
         BJ.decode_against(J, items15, stored15, "wire", "15b a crossed weights spec decodes the same texts through WeightsSwap as through route_1's path",
                           out, stop, gates, near=True)
+    def greedy_values(by, which_, specs_, tally) -> list:
+        """The values a greedy climbs for `specs_` (`WC.KEYS[by]`): score results, or count shares on the list `which_`; [-inf] for a spec
+        with a reason against it. `tally[0]` counts the scored specs."""
+        whys = [spec_reason(sp, a.host, "count" if by == "count" else "score", J.hgeo[0]) for sp in specs_]
+        ok_ = [sp for sp, w_ in zip(specs_, whys) if w_ is None]
+        tally[0] += len(ok_)
+        res = iter(([count_result(r_, which_) for r_ in count_items(J, lists[which_], ok_, others[which_])] if by == "count" else score_results(J, fit, base, ok_))
+                   if ok_ else [])
+        return [list(WC.KEYS[by](next(res))) if w_ is None else [float("-inf")] for w_ in whys]
+
+    def client_ask(which_):
+        """`WC.greedy`'s ask, answered in this process as a score or count request would answer it."""
+        return lambda kind_, specs_: ([count_result(r_, which_) for r_ in count_items(J, lists[which_], specs_, others[which_])] if kind_ == "count"
+                                      else score_results(J, fit, base, specs_))
     specs16 = {"the host alone": []}                 # known answer 16: exact (gold + closing) against a strict decode, on the first fit items
     if a.exact_spec:
         specs16["the exact-spec file"] = json.loads(read_bytes(str(repo_path(a.exact_spec))))
         assert spec_reason(specs16["the exact-spec file"], a.host, "score", J.hgeo[0]) is None, spec_reason(specs16["the exact-spec file"], a.host, "score", J.hgeo[0])
-    entries16 = [{"decode_item": BJ.strictify(it["item"], Z), "ids_seq": it["ids_seq"], "gold_ids": it["gold_ids"], "vseq": it["vseq"]} for it in fit[:EXACT_ITEMS]]
-    r16 = {k_: exact_against_decode(J, entries16, sp) for k_, sp in specs16.items()}
-    k16 = ("16 the exact flag by bytes (gold + closing) equals a strict decode's flag on the first fit items, for the host alone and the "
-           "exact-spec file, and the exact-spec file decodes a right item there")
-    gates[k16] = seen_right(r16)
-    out.save("known_answer_16", {"score_gold": SCORE_GOLD, "items": len(entries16), "specs": r16}, t0)
-    spec22 = specs16.get("the exact-spec file", [])      # known answer 22: the count's flags against a strict decode, on the first check items
-    r22 = {"the exact-spec file" if a.exact_spec else "the host alone": flags_against_decode(
-        J, lists["check"][:COUNT_ITEMS], [(r_["right"], r_) for r_ in count_items(J, lists["check"][:COUNT_ITEMS], [spec22])[0]], spec22)}
-    k22 = "22 the count's flags (by bytes, one teacher-forced pass) equal a strict decode's flags on the first check items under the exact-spec file, which decodes a right item there"
-    gates[k22] = seen_right(r22)
-    out.save("known_answer_22", {"score_gold": SCORE_GOLD, "items": COUNT_ITEMS, "specs": r22}, t0)
-    for n_, rr in (("16", r16), ("22", r22)):
+    def show(n_, rr):
         for k_, r_ in rr.items():
             print(f"[wire] known answer {n_}, {k_}: {sum(x['kind'] == 'agree' for x in r_['rows'])} agree, {r_['apart']} spelled the target in other "
                   f"tokens, {r_['disagree']} disagree; by bytes {sum(x['exact'] for x in r_['rows'])}, strict {r_['right']} of {len(r_['rows'])}", flush=True)
@@ -1876,10 +1993,39 @@ def main() -> None:
                 if x["kind"] != "agree":
                     print(f"[wire]   {x['kind']}: {x['id']} by bytes {x['exact']} strict {x['strict']} generated {x['generated']!r}, first failing position "
                           f"{x['fail']}, argmax there {x['argmax_bytes']!r}", flush=True)
-    if not gates[k16]:
-        stop("known answer 16")
+    spec22 = specs16.get("the exact-spec file", [])      # known answer 22 (first): the count's flags against a strict decode, on the first check items
+    r22 = {"the exact-spec file" if a.exact_spec else "the host alone": flags_against_decode(
+        J, lists["check"][:COUNT_ITEMS], [(r_["right"], r_) for r_ in count_items(J, lists["check"][:COUNT_ITEMS], [spec22])[0]], spec22)}
+    k22 = "22 the count's flags (by bytes, one teacher-forced pass) equal a strict decode's flags on the first check items under the exact-spec file, which decodes a right item there"
+    gates[k22] = seen_right(r22)
+    out.save("known_answer_22", {"score_gold": SCORE_GOLD, "items": COUNT_ITEMS, "specs": r22}, t0)
+    show("22", r22)
     if not gates[k22]:
         stop("known answer 22")
+    entries16 = [{"decode_item": BJ.strictify(it["item"], Z), "ids_seq": it["ids_seq"], "gold_ids": it["gold_ids"], "vseq": it["vseq"]} for it in fit[:EXACT_ITEMS]]
+    r16 = {k_: exact_against_decode(J, entries16, sp) for k_, sp in specs16.items()}     # 16: the fit items' stored seq view against strict decodes
+    k16 = ("16 the exact flag by bytes (gold + closing) equals a strict decode's flag on the first fit items, for the host alone and the "
+           "exact-spec file, and the exact-spec file decodes a right item there")
+    gates[k16] = seen_right(r16)
+    out.save("known_answer_16", {"score_gold": SCORE_GOLD, "items": len(entries16), "specs": r16}, t0)
+    show("16", r16)
+    if not gates[k16]:
+        stop("known answer 16")
+    t1 = time.time()                                 # known answer 23: the service's greedy, every candidate rescored at every step, is the client's
+    cands23 = split_parts(spec22)[:GREEDY_KA] if spec22 else [{"part": "heads", "set": [list(h_) for h_ in J.heads]}] + [{"part": "weights", "pairs": [q]} for q in MIX_ONE[:2]]
+    path_s = greedy_path(lambda sp_: greedy_values("seq", None, sp_, [0]), cands23, [], None)
+    path_c = WC.greedy(None, None, cands23, [], "start", "seq", None, ask=client_ask(None))
+    first23 = path_s[1]["added"] if len(path_s) > 1 else None
+    path_w = WC.greedy(None, None, [c for c in cands23 if c != first23], [], "start", "seq", None, ask=client_ask(None))     # the registered input
+    same = lambda a_, b_: [(x["added"], x["value"]) for x in a_] == [(x["added"], x["value"]) for x in b_]      # noqa: E731
+    k23 = ("23 the service's greedy with every candidate rescored at every step gives the client's greedy path exactly on the exact-spec file's "
+           "first parts, adds at least one, and differs from the client's path without the first part it adds")
+    gates[k23] = same(path_s, path_c) and len(path_s) > 1 and not same(path_s, path_w)
+    out.save("known_answer_23", {"candidates": cands23, "service": path_s, "client": path_c, "client_without_first": path_w, "seconds": time.time() - t1}, t0)
+    print(f"[wire] known answer 23: the service's greedy adds {len(path_s) - 1} of {len(cands23)} candidates ({[x['value'] for x in path_s]}), the client's "
+          f"{len(path_c) - 1}, without the first {len(path_w) - 1} ({time.time() - t1:.0f} s)", flush=True)
+    if not gates[k23]:
+        stop("known answer 23")
     alone = {}                                       # the host alone on the decode lists, and its teacher-forced exact on the fit items
     for k in ("check", "select"):
         recs = [J.decode(x, "O") for x in lists[k]]
@@ -1901,7 +2047,7 @@ def main() -> None:
              [{"part": "weights", "pairs": [[10, 9, 12, 8], [12, 15, 12, 6, 0.5]], "donor": "S"}]]
         many = [sp for sp in many if spec_reason(sp, a.host, "score", J.hgeo[0]) is None]
         many += [one_pair(k, (37 * k + 11) % len(J.heads), J.geo[1]) for k in range(BATCH + 8 - len(many))]     # past one batch
-        ok8, ok9, r89 = cache_gates(J, fit, specs8, many)
+        ok8, ok9, r89 = cache_gates(J, fit[:KV_ITEMS], specs8, many)
         fl_ = r89["floor"]
         out.save("noise_floor", {k: v for k, v in fl_.items() if k != "specs"} | {"allowance": r89["allowance"], "rule": r89["rule"]}, t0)
         out.save("known_answer_8", r89["kv"] | {"floor": fl_["item_floor"], "allowance": r89["allowance"], "exact_cached": fl_["exact_cached"]}, t0)
@@ -1910,10 +2056,10 @@ def main() -> None:
               f"full {fl_['exact_cached']:.1e}, batched against alone {fl_['exact_batched']:.1e} ({fl_['seconds']:.0f} s, {fl_['memory_float64']}); allowance "
               f"{r89['allowance']:.2e}; cached against full {r89['kv']['largest_gap']:.2e} (another item's cache {r89['kv']['another_items_cache']:.2e}); batched "
               f"against alone {r89['batch']['largest_gap']:.2e} (reverse order {r89['batch']['specs_in_reverse_order']:.2e})", flush=True)
-        gates["8 scores with the host's prefix cache equal scores without it on 20 specs (24 with out and direct on a host of another family), within the host's own float32 error (exact in float64)"] = ok8
+        gates["8 scores with the host's prefix cache equal scores without it on 20 specs (24 with out and direct on a host of another family) on 10 fit items, within the host's own float32 error (exact in float64)"] = ok8
         if not ok8:
             stop("known answer 8")
-        gates["9 weights-only specs scored several to a forward equal the same specs scored alone, within the host's own float32 error (exact in float64)"] = ok9
+        gates["9 weights-only specs scored several to a forward equal the same specs scored alone on 10 fit items, within the host's own float32 error (exact in float64)"] = ok9
         if not ok9:
             stop("known answer 9")
     if other:                                        # known answers 20 and 21: the map's writes on a host of another family
@@ -2057,10 +2203,31 @@ def main() -> None:
         earlier, cmp_why = (earlier_decodes(store, cmp) if kind == "decode" and cmp is not None else (None, None))
         if cmp_why is not None:
             resp = {"refused": cmp_why}
-        elif not m_ or kind not in ("score", "decode", "count", "match", "screen") or (kind in ("score", "decode", "count") and not isinstance(specs, list)) \
+        elif not m_ or kind not in ("score", "decode", "count", "match", "screen", "greedy") or (kind in ("score", "decode", "count") and not isinstance(specs, list)) \
                 or (kind in ("decode", "count") and which not in lists):
             resp = {"refused": f"requests/<requester>--<id>.json holding {{kind: score|decode|count, specs: [spec, ...]}} (decode and count: items "
-                               f"{'|'.join(lists)}) or {{kind: match|screen}}"}
+                               f"{'|'.join(lists)}), {{kind: greedy, candidates, start, by, items, lead, every}} or {{kind: match|screen}}"}
+        elif kind == "greedy" and greedy_reason(body, lists, n_scored, a.cap) is not None:
+            resp = {"refused": greedy_reason(body, lists, n_scored, a.cap)}
+        elif kind == "greedy":                       # the greedy inside the service: each step on the board and in out/greedy/<id>.json
+            by, gwhich, lead, every = body.get("by", "seq"), body.get("items"), body.get("lead", GREEDY_LEAD), body.get("every", GREEDY_EVERY)
+            start, prog, tally, t1 = body.get("start", []), out.path / "greedy" / f"{name}.json", [0], time.time()
+            prog.parent.mkdir(exist_ok=True)
+
+            def step_done(path_, cur_, done=False):
+                prog.write_text(json.dumps({"request": name, "by": by, "items": gwhich, "lead": lead, "every": every, "step": len(path_) - 1, "spec": cur_,
+                                            "path": path_, "scored": tally[0], "seconds": time.time() - t1, "done": done}))
+                if not done:
+                    with board.open("a") as fh:
+                        fh.write(json.dumps({"requester": m_.group(1), "request": name, "kind": "greedy", "by": by, "step": path_[-1]["step"], "spec": cur_,
+                                             "added": path_[-1]["added"], "value": path_[-1]["value"], "rescored": path_[-1]["rescored"],
+                                             "n": n_scored + tally[0], "score_gold": SCORE_GOLD}) + "\n")
+            gpath = greedy_path(lambda sp_: greedy_values(by, gwhich, sp_, tally), body["candidates"], start, lead, every, step_done)
+            final_spec = list(start) + [x["added"] for x in gpath[1:]]
+            step_done(gpath, final_spec, True)
+            n_scored += tally[0]
+            resp = {"requester": m_.group(1), "kind": kind, "path": gpath, "spec": final_spec, "progress": f"out/greedy/{name}.json",
+                    "seconds": time.time() - t1, "specs_scored": tally[0], "scored": n_scored, "cap": a.cap}
         elif kind in ("match", "screen") and other:
             resp = {"refused": f"{kind} is not served on {a.host} yet"}
         elif kind == "screen":
@@ -2080,8 +2247,7 @@ def main() -> None:
                 else:
                     results.append(None)
                     todo.append((len(results) - 1, spec))
-            batched = [(i, sp) for i, sp in todo if kind == "score" and J.use_kv and weights_only(sp)]
-            got = dict(zip([i for i, _ in batched], score_batch(J, fit, [sp for _, sp in batched], base))) if batched else {}
+            got = dict(zip([i for i, _ in todo], score_results(J, fit, base, [sp for _, sp in todo]))) if kind == "score" and todo else {}
             counted = {}
             if kind == "count" and todo:                 # one teacher-forced pass per item for every spec of the request
                 count_path = out.path / "counts" / f"{name}.jsonl"
@@ -2094,17 +2260,9 @@ def main() -> None:
             for i, spec in todo:
                 n_scored += 1
                 if kind == "score":
-                    sc = got[i] if i in got else score(J, fit, spec, base)
-                    r = {"first": sc["score"], "share": sc["share"], "seq": sc["seq"], "exact": sc["exact"], "other_tokens": sc["other_tokens"], "path": sc["path"],
-                         "score_gold": SCORE_GOLD}
+                    r = got[i]
                 elif kind == "count":
-                    rows, per_task = counted[i], collections.defaultdict(lambda: [0, 0])
-                    for row in rows:
-                        per_task[row["task"]][0] += int(row["right"])
-                        per_task[row["task"]][1] += 1
-                    right = sum(row["right"] for row in rows)
-                    r = {"count": {"list": which, "items": len(rows), "right": right, "share": right / len(rows), "other_tokens": sum(row["other_tokens"] for row in rows),
-                                   "right_per_task": dict(sorted(per_task.items()))}, "rows": f"out/counts/{name}.jsonl", "score_gold": SCORE_GOLD}
+                    r = count_result(counted[i], which, f"out/counts/{name}.jsonl")
                 else:
                     J.spec, rows = spec, []
                     rows_path = out.path / "decodes" / f"{name}.jsonl"

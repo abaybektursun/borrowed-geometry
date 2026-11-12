@@ -168,6 +168,17 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
     again = WC.sweep(store, run, specs[:5], str(sp_path), "laptop", 2)
     resumed = len(store.list("requests")) - n_req == 1 and sorted(r["i"] for r in again) == list(range(5)) \
         and [r["first"] for r in sorted(again, key=lambda r: r["i"])] == [r["first"] for r in sw[:5]]
+    mixed = []                                       # the registered inputs: rows that read seq and exact another way must stop the client
+    (tmp / "sweep_old.jsonl").write_text(json.dumps({"i": 0, "first": 0.0, "seq": 0.0, "exact": 0.0, "score_gold": "gold+closing"}) + "\n")
+    old_run = BC.Folder(tmp / "old_run")
+    old_run.put("out/metrics.json", json.dumps({"steps": {"fit": {"score_gold": W.SCORE_GOLD}}}).encode())
+    old_run.put("out/board.jsonl", (json.dumps({"seq": 0.1, "exact": 0.0, "first": 0.0, "spec": [], "score_gold": "gold+closing"}) + "\n").encode())
+    for call in (lambda: WC.sweep(store, run, specs[:2], str(tmp / "sweep_old.jsonl"), "laptop", 2), lambda: WC.top(old_run, 3)):
+        try:
+            call()
+        except AssertionError as e:
+            mixed.append(str(e))
+    tops = WC.top(run, 3)
     ap = WC.all_pairs()
     dec = WC.request(store, run, "laptop", "decode", [specs[1], [wp]])
     dec_s = WC.request(store, run, "laptop", "decode", [specs[1]], "select")
@@ -204,7 +215,13 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
     cands = WC.candidates(mt, "S", 2)
     top5 = WC.candidates(scr, "F", top=5)
     last3 = WC.candidates(mt, "F_last_line", top=3)
-    path = WC.greedy(store, run, [{"part": "out", "map": "U", "layers": [L], "scale": 1.0} for L in (12, 13, 14, 15)] + [{"part": "rot", "layer": 11, "scale": 1.0}] + cands[:6], [], "laptop")
+    gc = [{"part": "out", "map": "U", "layers": [L], "scale": 1.0} for L in (12, 13, 14, 15)] + [{"part": "rot", "layer": 11, "scale": 1.0}] + cands[:6]
+    path = WC.greedy(store, run, gc, [], "laptop")
+    gid, sg = WC.ask(store, run, "laptop", {"kind": "greedy", "candidates": gc, "start": [], "by": "seq", "lead": None})      # the same, in the service
+    gid2, sg2 = WC.ask(store, run, "laptop", {"kind": "greedy", "candidates": gc, "start": [], "by": "seq", "lead": 2, "every": 3})
+    g_bad = [WC.ask(store, run, "laptop", b_)[1] for b_ in ({"kind": "greedy", "candidates": gc, "by": "decode"}, {"kind": "greedy", "candidates": gc, "by": "count"},
+                                                          {"kind": "greedy", "candidates": []}, {"kind": "greedy", "candidates": gc, "lead": 0})]
+    prog2 = json.loads((out / "greedy" / f"{gid2}.json").read_text())
     run.put("stop.json", b"{}")
     so, se = proc.communicate(timeout=300)
     m = json.loads((out / "metrics.json").read_text())
@@ -231,9 +248,14 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           "(it was 0 against the strictified one) and never below strict; right_per_task sums to the right count on all four lists; a "
           "re-decode compared with the earlier response says equal, compared with an altered one says not, and a missing one is refused; fetch writes a submitted request's response and "
           "refuses one never submitted; a first start fits the maps and the screen and stores "
-          "them, this start loads both under the same key and its known answers 2a to 2c pass on the loaded maps",
+          "them, this start loads both under the same key and its known answers 2a to 2c pass on the loaded maps; the fit items' states "
+          "are made by the first start and loaded by this one under the same key, with the same readout scores; the greedy inside the "
+          "service with every candidate rescored at every step gives the client's greedy path exactly, and with the two leading candidates "
+          "rescored (all every third step) it writes each step to the board and its progress file; a greedy by decode, by count without a "
+          "list, with no candidates or a lead of 0 is refused; the client's sweep and top stop on rows whose score_gold is not the run's, "
+          "and top reads this run's board",
           proc.returncode == 0 and "BYTEGRAFT_WIRE_OK stopped: stop.json" in so
-          and set(k.split()[0] for k in g) == {"1", "1b", "2a", "2b", "2c", "6", "7", "10", "12", "13", "14", "15a", "15b", "16", "17", "18", "22"} and all(g.values())
+          and set(k.split()[0] for k in g) == {"1", "1b", "2a", "2b", "2c", "6", "7", "10", "12", "13", "14", "15a", "15b", "16", "17", "18", "22", "23"} and all(g.values())
           and m["steps"]["fit"]["score_gold"] == W.SCORE_GOLD and all(b_.get("score_gold") == W.SCORE_GOLD for b_ in board)
           and (sw[0]["first"], sw[0]["seq"]) == (0.0, 0.0) and sw[0]["exact"] == m["steps"]["known_answer_1"]["host_exact_teacher_forced"]
           and all({"first", "seq", "exact", "share"} <= set(r) for r in sw[:n_ok]) and sw[4]["first"] != 0.0 and sw[4]["seq"] != 0.0
@@ -259,7 +281,14 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           and len(scr["F"]) == n_h and len(top5) == 5 and scr["F"][top5[0]["pairs"][0][0] * 16 + top5[0]["pairs"][0][1]][top5[0]["pairs"][0][2] * 16 + top5[0]["pairs"][0][3]] == max(map(max, scr["F"]))
           and len(m["steps"]["screen_readout"]["pairs"]) == W.READ_PAIRS
           and all(path[k]["value"] > path[k - 1]["value"] for k in range(1, len(path))) and len(path[0]["value"]) == 2
-          and len(board) == m["steps"]["summary"]["scored"] and "seconds_per_scored_spec" in m["steps"]["known_answers"]
+          and len([b_ for b_ in board if b_["kind"] != "greedy"]) + sg["specs_scored"] + sg2["specs_scored"] == m["steps"]["summary"]["scored"]
+          and "seconds_per_scored_spec" in m["steps"]["known_answers"]
+          and [(x["added"], x["value"]) for x in sg["path"]] == [(x["added"], x["value"]) for x in path] and len(path) > 1
+          and sg2["path"][0]["value"] == path[0]["value"] and prog2["done"] and prog2["path"] == sg2["path"] and prog2["spec"] == sg2["spec"]
+          and len([b_ for b_ in board if b_.get("request") == gid2 and b_["kind"] == "greedy"]) == len(sg2["path"]) - 1 and all("refused" in r_ for r_ in g_bad)
+          and m0["steps"]["fit"]["states"] == "made" and m["steps"]["fit"]["states"] == "loaded" and m0["steps"]["fit"]["key"] == m["steps"]["fit"]["key"]
+          and len(mixed) == 2 and all("cannot be mixed" in e for e in mixed) and len(tops) == 3
+          and [r_["seq"] for r_ in m0["steps"]["seq_readout"]["specs"]] == [r_["seq"] for r_ in m["steps"]["seq_readout"]["specs"]]
           and kept_h and "memory" in m["steps"]["known_answers"]
           and r0.returncode == 0 and (m0["steps"]["maps"]["how"], m0["steps"]["screen"]["how"]) == ("made", "made")
           and (m["steps"]["maps"]["how"], m["steps"]["screen"]["how"]) == ("loaded", "loaded") and m["steps"]["maps"]["key"] == m0["steps"]["maps"]["key"]
@@ -279,7 +308,7 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           "weights pairs for every head reproduce route_1's w_only texts); both decode lists (check 4, select 8, disjoint) are the same as on H "
           "though the fit items differ; "
           "out, direct and rot are refused there", ra.returncode == 0 and all(mm["steps"]["summary"]["gates"].values())
-          and {k.split()[0] for k in mm["steps"]["summary"]["gates"]} == {"1", "1b", "3", "4", "6", "7", "10", "12", "13", "14", "15a", "15b", "16", "22"} and dm == dh and two
+          and {k.split()[0] for k in mm["steps"]["summary"]["gates"]} == {"1", "1b", "3", "4", "6", "7", "10", "12", "13", "14", "15a", "15b", "16", "22", "23"} and dm == dh and two
           and len(mm["steps"]["seq_readout"]["specs"]) == 1 and isinstance(mm["steps"]["seq_readout"]["specs"][0]["exact"], float)
           and all(W.spec_reason([p_], True) is not None for p_ in ({"part": "out", "map": "U", "layers": [1]}, {"part": "direct", "map": "U"}, {"part": "rot", "layer": 3})),
           ra.stderr[-2000:])
@@ -341,8 +370,23 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
     mp["U"] = {L: -v for L, v in mp["U"].items()}
     torch.save(mp, mk)
     rm = serve(fx, tmp, "bad_maps", h_args(fx, exact="exact_h_proc.json") + ["--idle-s", "1"], wait=True, cache="cache_bad")
-    r16 = serve(fx, tmp, "bad16", h_args(fx) + ["--idle-s", "1"], wait=True, cache="cache_bad")       # out U on the flipped map: no right item
-    st2, st3, st4, stm, st16 = (json.loads((tmp / n_ / "out" / "metrics.json").read_text())["status"] for n_ in ("bad2", "bad3", "bad4", "bad_maps", "bad16"))
+    r22 = serve(fx, tmp, "bad22", h_args(fx) + ["--idle-s", "1"], wait=True, cache="cache_bad")       # out U on the flipped map: no right item
+    shutil.copytree(tmp / "cache", tmp / "cache_fit_bad")                 # stored fit states with one item's moved weights scaled by 0.9
+    fk, = (tmp / "cache_fit_bad" / "fit" / BJ.HOST_REVISIONS[BJ.MAP_HOST][0]).rglob("tensors.pt")      # H's (main's sits beside it)
+    items_ = torch.load(fk)
+    k_ = max(i_ for i_, it_ in enumerate(items_) if it_["vec"]["rows"])
+    items_[k_]["vec"]["fw"][0] = items_[k_]["vec"]["fw"][0] * 0.9
+    torch.save(items_, fk)
+    rf = serve(fx, tmp, "bad_fit", h_args(fx) + ["--idle-s", "1"], wait=True, cache="cache_fit_bad")
+    shutil.copytree(tmp / "cache", tmp / "cache_td_bad")                  # stored fit states with the seq view's mapped vectors negated
+    fk, = (tmp / "cache_td_bad" / "fit" / BJ.HOST_REVISIONS[BJ.MAP_HOST][0]).rglob("tensors.pt")
+    items_ = torch.load(fk)
+    for it_ in items_:
+        it_["vseq"]["td"] = {k: -v for k, v in it_["vseq"]["td"].items()}
+    torch.save(items_, fk)
+    r16 = serve(fx, tmp, "bad16", h_args(fx) + ["--idle-s", "1"], wait=True, cache="cache_td_bad")
+    st2, st3, st4, stm, st22, stf, st16 = (json.loads((tmp / n_ / "out" / "metrics.json").read_text())["status"]
+                                           for n_ in ("bad2", "bad3", "bad4", "bad_maps", "bad22", "bad_fit", "bad16"))
     lib = D.boot(tmp / "k1", "wire_core", D.dev_items())
     s = lib.model("S")
     lib.tokenizer(s)
@@ -351,7 +395,8 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
     J.keep_resid = tuple(range(16))
     pub = {x["id"]: x for x in I.load_set(root / "published.jsonl")}
     fit = SEL.fit_items(J, I.load_set(root / "dev.jsonl"), {x["word_or_sentence"] for x in fx["test"]})[0][:4]
-    c_ok, c_bad, c_s, c_m, c_sbad, c_add, c_addbad, c_sd = W.fit_states(J, fit, [(W.CROSS, W.CROSS), (W.CROSS[2:] + W.CROSS[:2], W.CROSS), (W.CROSS_ALL[1], W.CROSS_ALL[1]),
+    W.fit_states(J, fit)
+    c_ok, c_bad, c_s, c_m, c_sbad, c_add, c_addbad, c_sd = W.crossed_first(J, fit, [(W.CROSS, W.CROSS), (W.CROSS[2:] + W.CROSS[:2], W.CROSS), (W.CROSS_ALL[1], W.CROSS_ALL[1]),
                                                                              (W.CROSS_ALL[2], W.CROSS_ALL[2]), (W.CROSS_ALL[1], W.CROSS), (W.CROSS_ADD, W.CROSS_ADD, True),
                                                                              (W.CROSS_ADD, W.CROSS_ADD, True, False), (W.CROSS_ALL[1], W.CROSS_ALL[1], False, None, "S")])
     add_bad = W.spec_reason([{"part": "weights", "pairs": [W.CROSS], "add": "yes"}], False)
@@ -417,16 +462,19 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
           (c_ok, c_bad, float(hf[ci, cj]), float(hf[cj, ci]), direct, s1, s1x, s0, g15, b15, w15))
     check("wire registered inputs: an altered stored dF_U row stops the service at known answer 2a, an altered reference score at 3, an "
           "altered route_1 w_only row at 4, stored maps with the U map's sign flipped (loaded, not refitted) at 2a (under a U-free exact "
-          "spec, direct proc) and at 16 under the out U exact spec, which then decodes no right item (the right-item rule's registered input); "
+          "spec, direct proc) and at 22 under the out U exact spec, which then decodes no right check item (known answer 22's and the "
+          "right-item rule's registered input; 22 runs before 16); stored fit states with one item's moved weights scaled by 0.9 (loaded, not "
+          "made) at 14, and with the seq view's mapped vectors negated at 16 (the teacher-forced flags then disagree with the decodes); "
           "known answer 1's rule (score 0 for the empty spec) reads a non-empty spec as failing, the heads of "
           "select and every head's identity weights pair on main alike (so known answer 4 compares a join that moves main's logits); the cosine "
           "of the host's weights with themselves is 1 on the diagonal, and with F's it is not",
           r2.returncode != 0 and st2 == "stopped: known answer 2a" and r3.returncode != 0 and st3 == "stopped: known answer 3"
           and r4.returncode != 0 and st4 == "stopped: known answer 4" and rm.returncode != 0 and stm == "stopped: known answer 2a"
+          and r22.returncode != 0 and st22 == "stopped: known answer 22" and rf.returncode != 0 and stf == "stopped: known answer 14"
           and r16.returncode != 0 and st16 == "stopped: known answer 16"
           and W.score(J, fit, [], base)["score"] == 0.0 and W.score(J, fit, [{"part": "heads", "set": [list(h_) for h_ in J.heads]}], base)["score"] != 0.0
           and W.score(J, fit, [{"part": "weights", "pairs": [[L, h_, L, h_] for L, h_ in J.heads]}], base)["score"] != 0.0
-          and n_ > 0 and float((hh.diagonal() - 1).abs().max()) <= 1e-6 and float((hf.diagonal() - 1).abs().max()) > 1e-3, (st2, st3, st4, stm, st16))
+          and n_ > 0 and float((hh.diagonal() - 1).abs().max()) <= 1e-6 and float((hf.diagonal() - 1).abs().max()) > 1e-3, (st2, st3, st4, stm, st22, stf, st16))
 
 
 def tiny_olmo2(use_kv: bool):
@@ -803,6 +851,42 @@ class ForcedText(torch.nn.Module):
         return out
 
 
+def test_greedy() -> None:
+    """The greedy inside the service (`greedy_path`) on made-up values (each candidate's gain, and a penalty for some pairs): with every
+    candidate rescored at every step it gives the client's `greedy` path exactly (through its `ask`); with the leading candidates only,
+    it scores fewer specs; and when the leading candidate raises nothing it rescores all of them before stopping (A, then B raises nothing
+    after A, C does: a leading-only rule would stop after A)."""
+    gain, pen = [5.0, 4.0, 3.0, 2.0, 1.0, 0.5, 0.2, -1.0], {frozenset({0, 1}): 4.5, frozenset({2, 3}): 2.5, frozenset({0, 4}): 0.8}
+    cand = [{"part": "weights", "pairs": [[i, 0, 0, 0]]} for i in range(len(gain))]
+    calls = [0]
+
+    def value(spec):
+        ids = {p["pairs"][0][0] for p in spec}
+        return [sum(gain[i] for i in ids) - sum(v for k, v in pen.items() if k <= ids)]
+
+    def value_of(specs):
+        calls[0] += len(specs)
+        return [value(sp) for sp in specs]
+    full = W.greedy_path(value_of, cand, [], None)
+    n_full = calls[0]
+    client = WC.greedy(None, None, cand, [], "t", "seq", None, ask=lambda kind, specs: [{"seq": value(sp)[0], "exact": 0.0} for sp in specs])
+    calls[0] = 0
+    lead = W.greedy_path(value_of, cand, [], 2, 3)
+    n_lead = calls[0]
+    abc = [{"part": "weights", "pairs": [[i, 0, 0, 0]]} for i in range(3)]
+    vals = {frozenset(): 0.0, frozenset({0}): 3.0, frozenset({1}): 2.0, frozenset({2}): 1.0, frozenset({0, 1}): 2.5, frozenset({0, 2}): 4.0,
+            frozenset({0, 1, 2}): 3.5}
+    stop_rule = W.greedy_path(lambda specs: [[vals[frozenset(p["pairs"][0][0] for p in sp)]] for sp in specs], abc, [], 1, 10)
+    check("wire greedy inside the service, on made-up values: with every candidate rescored at every step its path is the client's greedy "
+          "path exactly; with the two leading candidates rescored (all every third step) it scores fewer specs and every step raises the "
+          "value; when the leading candidate raises nothing it rescores every candidate before stopping (A, then C, which a leading-only "
+          "rule would miss)",
+          [(x["added"], [x["value"][0]]) for x in full] == [(x["added"], [x["value"][0]]) for x in client] and len(full) > 2
+          and n_lead < n_full and all(lead[k]["value"] > lead[k - 1]["value"] for k in range(1, len(lead)))
+          and [x["added"]["pairs"][0][0] for x in stop_rule[1:]] == [0, 2] and stop_rule[2]["rescored"] == 2,
+          (full, client, lead, n_full, n_lead, stop_rule))
+
+
 def test_exact_closing(tmp: pathlib.Path, fx: dict) -> None:
     """Known answer 16's rule and its registered inputs on toy hosts (`ForcedText`, the fakes' byte vocabulary with two tokens added: 298
     spells "Q", 299 the closing quote and a newline together, as dolma2's ` "\n`). (a) The gold answer and then a newline: strict wrong,
@@ -906,7 +990,7 @@ def test_pythia_service(tmp: pathlib.Path, fx: dict) -> None:
           "refused; the host alone's decoded counts and the fit counts are saved, with the fit items that have no deciding row; the cache "
           "holds what cache_layout says for the host's geometry; the client's pairs, from the run's geometry, list all 18 x 16 host heads "
           "against F's 256 (review C1)",
-          proc.returncode == 0 and set(k.split()[0] for k in g) == {"1", "1b", "6", "7", "12", "13", "14", "15a", "15b", "16", "19", "20", "21", "22"} and all(g.values())
+          proc.returncode == 0 and set(k.split()[0] for k in g) == {"1", "1b", "6", "7", "12", "13", "14", "15a", "15b", "16", "19", "20", "21", "22", "23"} and all(g.values())
           and m["steps"]["known_answer_16"]["specs"]["the exact-spec file"]["right"] > 0 and m["steps"]["known_answer_22"]["specs"]["the exact-spec file"]["right"] > 0
           and all(len(r_["tokens"]) > 0 for r_ in m["steps"]["known_answer_16"]["specs"]["the exact-spec file"]["rows"])
           and cnt_flags == dec_flags and [c_["count"]["items"] for c_ in cnt] == [4] * len(cnt) and sum(c_["count"]["right"] for c_ in cnt) > 0
@@ -940,6 +1024,7 @@ def main():
     fx = fixture(tmp / "fx")
     test_cache_budget(tmp, fx)
     test_retry(tmp)
+    test_greedy()
     test_neox()
     test_screen_olmo2()
     test_kv_olmo2()
