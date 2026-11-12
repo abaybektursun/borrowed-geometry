@@ -7,10 +7,9 @@ Read `MISSION.md` first. Its words table governs this file.
 Before anything else: `MISSION.md`, section 'Read this first: an instruction to the model doing this work', then to its end. The
 owner's words in §2 govern where any text differs.
 
-Running: the `wire` scoring service, session `wire_1_main` (host `main`), instance `i-0e914ca6598c3631c`, g6e.2xlarge, launched
-07:05Z on 2026-11-12 from `13b587118`, prefix `results/bytegraft/bench/wire_1_main` (requests under `wire_1_main_requests`); it stops
-after 20 idle minutes or on `python -m infra.pg.bytegraft_wire_client stop s3://pg-lineage-769063704696/results/bytegraft/bench/wire_1_main`.
-Client lines: `NOTES_wire.md`. In progress: the builder on `wire` (B) (the first-order screen, the key-value cache); a narrow review
+Running: nothing on a GPU. The `wire` service's first session (`wire_1_main`, `i-0e914ca6598c3631c`, from `13b587118`) ran out of GPU
+memory at start (07:15Z, 2026-11-12, STATUS `exit=1`, while caching the fit items' states); the builder is fixing the cache and the
+session relaunches under the fresh prefix `wire_1b_main`. Client lines: `NOTES_wire.md`. In progress: the builder on `wire` (B) (the first-order screen, the key-value cache); a narrow review
 of (A). State: the engineering stage (`GRAFT.md`, "How we work"; the owner's words 14 to 18 in §2). `route_1` says go: on `main` the
 donor's attention weights alone, over the host's own values, give 77 of 160 and 38 of 80 (join 95 and 42, host alone 16 and 7).
 Next: on `main`, which F heads' weights matter (single pairs, then greedy); then session `wire_2_h` on H
