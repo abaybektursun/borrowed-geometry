@@ -319,6 +319,15 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     Known answers: on H the stored texts of `dF_U` and `P1H_proc` still reproduce; on Pythia the map's held-out error on
     shared tokens is below the mean predictor's and the shuffled pairing's; an `out` spec with S as both donors leaves the
     host's logits unchanged, and with the map replaced by the shuffled one the check fails.
+    Built: `28ea438aa` (`other_u_map` over the tokens both vocabularies spell with the same bytes; `out` at `dense`'s output
+    of the host layers named as [F layer, host layer] pairs, `direct` at the final layer norm's input; known answers 19 to
+    21; `wire_3f_pythia.sh`). In review before its first run (`review_2026-11-12_wire_out_neox.md`).
+    Rule for the held-out read, written 17:10Z before the session starts. Scored on the fit items: the 15 pairs with `out` U
+    and with `direct` U at scales 0.25 to 3, `out` U on four ranges of F layers, and the same on the longer wiring of step
+    33 if that search has ended. Decoded on the select list: the 15 pairs with `out` U at scale 1, with `direct` U at scale
+    1, and the scored stack with the highest `exact`. The one with the highest select count is read once on the test and
+    fresh lists, and only if that count is above 50, beside three others: its weights from S with the output part kept, its
+    output part alone, its weights part alone.
 35. **`wire`: the loop itself** (added 2026-11-12, 16:40Z; a build; measured costs in `meta/META.md`, the 16:35Z entry). (a)
     Right counts on a list from one teacher-forced pass per item over gold + closing, in place of decoding (a held-out read
     with controls took 55 minutes). (b) Fit states stored under a hash of the code that makes them, and the cache-equality
