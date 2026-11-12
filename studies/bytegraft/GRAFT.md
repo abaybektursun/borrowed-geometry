@@ -465,6 +465,21 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     Known answers: the adapter against a small in-process Llama model in float64 (recomputed attention outputs equal the
     module's at every layer; an identity pair leaves the logits unchanged; rotary left out or two heads exchanged must
     fail), and the service's own start-up checks on the real models (1, 6, 13, 14, 15, 8, 9, 16, 22).
+    Built: the adapter `8a6cc717c` (against transformers 4.57.3; every check within 3e-15 in float64 on small random Llama
+    models) and its integration `af94c9a4a` (per-host configs and dispatch; the map across tokenizers for any host of
+    another family; a mode for a host with no known wiring; `wire_4_smollm2.sh`, `wire_5_dscoder.sh`). In review
+    (`review_2026-11-12_wire_llama.md`). The code model's pin is `deepseek-ai/deepseek-coder-1.3b-base` at snapshot
+    `5c35001666790ef534566439e4976b0c275eeb48`, the repository's `refs/pr/3` (the conversion bot's safetensors file; `main`
+    holds only a `.bin`, which the seeder skips).
+    Changed 19:25Z, by the owner's aim of 19:07Z (item 30): these two hosts are no longer kept unseen for a swarm. The
+    scripted search runs on them now, because "can a network it was never trained with use this compute" is the test the
+    owner asked for, and two more such networks are the cheapest answer to it. Other models stay for any later swarm test.
+    Rule, written before either session starts (the same as step 32's): 12 F heads (those offered on Pythia) against every
+    host head as single pairs; greedy by `seq` over the 300 best with `seq` above 0.01; the wiring read is its first 15
+    pairs, or all of them if it stops before 15. Read once by count on the select, test and fresh lists: the host alone, the
+    pairs, the pairs with S's weights, the pairs with F's weights from another item; and one decode of the pairs on the test
+    list, which also ties the count to a decode on this host. If no single pair raises `seq` above 0.02, there is no search
+    and no read, and that is the answer for that host.
 39. **The swarm on the `wire` service** (added 2026-11-12, 18:25Z; a build; the product, by the owner's words above).
     Many agents, each with a small territory, act on one shared wiring through the service; no agent and no coordinator
     plans the join.
