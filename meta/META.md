@@ -22,9 +22,10 @@ cause, the one change, how the next entry checks it. Written by the `meta-review
 - **Is another run the next best step?** No. Each open line has its answer by a rule written before the run. Further runs on
   these models and tasks would be questions about closed results.
 - **What is worth keeping:** the measurements (the split of a join into what the host's own blocks do and what goes straight
-  to the output; that only the output part crosses between separately trained networks; that the evidence table with 60 scored sets and a
-  fitted model matches the gradient ranking, while one line of the table alone does not (0.219 against 0.356; AUDIT g §8.4)); and the way of working (rules before runs, the conventional method in the same job,
-  an independent audit of every result, failures fixed in code).
+  to the output; that only the output part crosses between separately trained networks; that the evidence table with 60
+  scored sets and a fitted model matches the gradient ranking, while one line of the table alone does not, 0.219 against
+  0.356, AUDIT g §8.4); and the way of working (rules before runs, the conventional method in the same job, an independent
+  audit of every result, failures fixed in code).
 - **Next:** the independent audit of `select_2`, then a short write-up of the study. A new mission is the owner's to set; the
   one observation from this entry that bears on it: in two days nothing an agent chose beat what a short script or a gradient
   chose, and everything that worked was found by running the published method first.
