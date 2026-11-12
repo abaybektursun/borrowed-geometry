@@ -47,6 +47,14 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
 
 ## State of the evidence, 2026-11-12 (through `chain_2`, `diff_3` Run H, `diff_4`, `select_1`, `select_2` and `select_3`)
 
+(0, read this first; the owner, 2026-11-12, 18:53Z, `HANDOFF.md` §2 item 28: "We did not graft at all ... you pretty much ran two
+models in parallel. Of course the answer is given by the donor.") This is right. In every join below the donor runs beside the
+host at every decoding step, on the same text. No weight is moved; with the donor off the host is unchanged. The donor works
+out where to look and the host writes the token from its own content. On Pythia's test list the 15 pairs are right on 12 items
+the donor alone gets wrong and wrong on 43 it gets right (AUDIT j §1). What the numbers below show is a channel: a decision made
+in one network handed to an unrelated one through attention weights, with no map and no training. It is not a graft. A graft,
+from here on: after the work the host does the task with the donor switched off, or the pair does what neither does alone.
+
 (0) Engineering stage, 2026-11-12; recounted from stored rows by AUDIT i (`JOURNAL.md`, the `wire` entries): attention weights
 cross into the separately trained host with no map. Fifteen heads of H, each given one F head's attention weights over its own
 values, take H from 12 to 76 of 160 test items and from 6 to 44 of 80 fresh items; S's weights on the same pairs give 10 and 8,
