@@ -33,8 +33,8 @@ cause, the one change, how the next entry checks it. Written by the `meta-review
   sum of the task's name; both give 869). Four pre-launch reviews, seven audits and every recomputation script passed over it,
   because each reproduced the job's intervals with the job's method. The coordinator's own recount of `select_3` gave a lower end
   of 0.006 where the job gave 0.000, and the coordinator put the gap down to a different seed. AUDIT h used independent draws,
-  saw the same gap and traced it. AUDIT h2: of 93 quoted intervals, 1 printed sentence changes, 11 intervals move, 80 are
-  unchanged.
+  saw the same gap and traced it. AUDIT h2: of 57 quoted results (93 intervals), 1 printed sentence changes, 11 have an
+  interval end that moves by more than 0.01, 45 are unchanged (`results/audit_2026-11-12h2/h2_table.json` `counts`).
 - **Cause:** a reproduction with the same method confirms the code ran, not that the method is right; and a number that differs
   between two computations was treated as noise without measuring how large seed noise is.
 - **Change (code):** a seed distinct for every task, with a local check that fails under the old rule. The audit's driver
