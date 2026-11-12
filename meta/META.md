@@ -4,6 +4,30 @@ Not what was found (each study's journal) and not incidents (`infra/**/operation
 the research is done, then how the infrastructure is used. One short dated entry per review, newest first: what was observed, the
 cause, the one change, how the next entry checks it. Written by the `meta-review` skill.
 
+## 2026-11-12 · direction · the agent claim was tested twice; the study stops here
+
+- **Start** (`studies/bytegraft/MISSION.md`): join two networks so the joined system does what the host could not, with the
+  connections found, built and verified by LLM agents working locally, and no end-to-end training.
+- **Path since the last direction entry** (five runs, about 2.4 instance-hours, each on the mission's distinctive part):
+  `select_1`: two agents given a per-head evidence table and 60 scored sets chose 16 of 256 heads that read 0.394 and 0.363 on
+  unseen items; search without the table 0.14; the gradient ranking 0.356. `select_2`: a fixed script with the same table and
+  60 scored sets reads 0.375, and the same on fresh items (30 of 80 against the agents' 31 and 24). The previous entry's "Going"
+  line called the comparison "black-box search"; that comparison had no table, which the sixth audit showed is most of the gap.
+- **Where the mission's sentence stands:** (1) "does what the host could not": only where the two models share coordinates,
+  and there the joined model reaches the donor's level, not beyond; across separately trained networks only a weaker form of a
+  published method. (2) "found by LLM agents": agents match a script and the gradient ranking; no accuracy advantage of the
+  language model is shown. (3) "no end-to-end training": held throughout.
+- **Is another run the next best step?** No. Each open line has its answer by a rule written before the run. Further runs on
+  these models and tasks would be questions about closed results.
+- **What is worth keeping:** the measurements (the split of a join into what the host's own blocks do and what goes straight
+  to the output; that only the output part crosses between separately trained networks; that a table of attention changes
+  ranks heads as well as gradients do); and the way of working (rules before runs, the conventional method in the same job,
+  an independent audit of every result, failures fixed in code).
+- **Next:** the independent audit of `select_2`, then a short write-up of the study. A new mission is the owner's to set; the
+  one observation from this entry that bears on it: in two days nothing an agent chose beat what a short script or a gradient
+  chose, and everything that worked was found by running the published method first.
+- **Next entry checks:** that the write-up says only what the audits left standing.
+
 ## 2026-11-11 (late) · direction · three lines answered in one day; what is left of the mission is the agent claim
 
 - **Start** (`studies/bytegraft/MISSION.md`): join two networks so the joined system does what the host could not, with the
