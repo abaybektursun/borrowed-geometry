@@ -345,6 +345,24 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     1, and the scored stack with the highest `exact`. The one with the highest select count is read once on the test and
     fresh lists, and only if that count is above 50, beside three others: its weights from S with the output part kept, its
     output part alone, its weights part alone.
+    Outcome (2026-11-12, 18:34Z; `wire_3f_pythia`, `i-0e5b52f77923e7173`, from `28ea438aa`; `results/wire_pythia/step34_*`; not
+    yet read by an independent reader). The map: 41,565 shared tokens; held-out error 0.617 against the mean predictor's
+    0.715 and the shuffled fit's 0.741 (on H: 0.561 against 0.665). Alone on the check list `out` U reads 1 of 40 and
+    `direct` U 5 of 40 (Pythia alone 2). On the 15 pairs, fit items, `exact`: alone 0.49; with `out` U at scale 1 0.19, at
+    0.5 0.54, at 0.25 0.55; with `direct` U at 1 0.44, at 0.5 0.54; a range of F layers at 0.5 adds nothing. Select, strict:
+    with `out` U 24 of 120, with `direct` U 44, with `out` U at 0.25 63 (the 15 pairs alone 50). By the rule the last was read:
+
+    | wiring | test 160 | fresh 80 |
+    |---|---|---|
+    | 15 pairs with `out` U at 0.25 | 77 (17, 27, 26, 7) | 41 (11, 14, 15, 1) |
+    | its weights from S, the output part kept | 23 | 6 |
+    | its output part alone | 12 | 2 |
+    | its weights part alone | 70 | 35 |
+
+    So the surprise line does not hold: through a map fitted on shared tokens the output part at full size lowers the join
+    on Pythia, where it added 22 test items on H; at a quarter of its size it adds 7 test and 6 fresh items. By the plan's
+    other branch, what the donor writes is not carried into another family by this map. The per-pair map named there is
+    not built: by the owner's order of 18:17Z the next build is the swarm, and such a part would be for it to find.
 35. **`wire`: the loop itself** (added 2026-11-12, 16:40Z; a build; measured costs in `meta/META.md`, the 16:35Z entry). (a)
     Right counts on a list from one teacher-forced pass per item over gold + closing, in place of decoding (a held-out read
     with controls took 55 minutes). (b) Fit states stored under a hash of the code that makes them, and the cache-equality
@@ -368,7 +386,16 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     its `other_tokens` plus 2 stops the session. Then step 33's search on H: greedy by `seq` from the 15 pairs with `out` U.
     The prefix with the highest `exact` and the whole path are counted on the select list; the one with the higher count is
     read on the test and fresh lists, only if it is above the count of the 15 pairs with `out` U, by count beside its weights
-    from S, its output part alone and its weights parts alone, and by one decode whose texts are stored.
+    from S, its output part alone and its weights parts alone, and by one decode whose texts are stored.    Outcome of the first commit (2026-11-12, 18:36Z; `wire_2m_h`, `i-0a0d51843f3bc2e7d`, from `7831a1a49`; `results/wire/step35_val_*`).
+    All 20 gates true; known answer 16 under the 15 pairs with `out` U: by bytes 13, strict 13 of 20; known answer 22: 14
+    and 14. The count equals the stored decoded count in all 15 cells: host alone, 15 pairs, 15 pairs with `out` U, from
+    S, another item, on select (8, 57, 71, 8, 0), test (12, 76, 98, 10, 0) and fresh (6, 44, 50, 8, 0); `other_tokens` 0 to
+    3 per cell. The three lists for five wirings took 7.6 minutes (18:28:38Z to 18:36:14Z); the earlier held-out read of
+    four wirings took 55. List reads go through `count` from here on; a decode is kept for a final wiring's stored texts.
+    Second commit: `263113073` (fit states stored under a key of the code that makes them; known answers 8 and 9 on 10
+    items; the greedy inside the service with known answer 23; the launch command prints every step and checks the
+    instance's commit). Not yet reviewed or run.
+
 36. **A second skill, and the host's own abilities under the wiring** (added 2026-11-12, 18:00Z; a build). So far one
     skill: the four word edits. F is also above the token model on other tasks (`join_3`, `main`, 40 items each: contains_word
     0.97 against 0.47, spell 0.78 against 0.62, spell_inverse 0.78 against 0.57), and nothing has been read on what a wiring
