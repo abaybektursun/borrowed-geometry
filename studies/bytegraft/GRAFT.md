@@ -351,6 +351,16 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     Known answers: on stored decoded rows of a wiring (`wire_3d_pythia`, the test list, the 15 pairs: 70 of 160), the
     teacher-forced count equals the decoded count item by item apart from the counted same-bytes cases; the lazy greedy with
     every candidate rescored equals the client's greedy path.
+    Built, first commit: `7831a1a49` (`exact` and `seq` by bytes; the `count` request; known answer 16 on 20 fit items under a
+    wiring that must show a right item; known answer 22, counts against strict decodes on 20 check items; idle stop 300 s;
+    `infra/aws_pg/bg_session.sh`). In review (`review_2026-11-12_wire_count.md`).
+    Rule for `wire_2m_h`, written 18:00Z before its launch. First the count is set against the stored decoded counts on H:
+    host alone, the 15 pairs, the 15 pairs with `out` U, the 15 pairs from S and from another item, on the select, test and
+    fresh lists (decoded: 8, 57, 71, 8, 0; 12, 76, 98, 10, 0; 6, 44, 50, 8, 0). A count further from its decoded number than
+    its `other_tokens` plus 2 stops the session. Then step 33's search on H: greedy by `seq` from the 15 pairs with `out` U.
+    The prefix with the highest `exact` and the whole path are counted on the select list; the one with the higher count is
+    read on the test and fresh lists, only if it is above the count of the 15 pairs with `out` U, by count beside its weights
+    from S, its output part alone and its weights parts alone, and by one decode whose texts are stored.
 
 ## What is already published, and what is not (research passes 5 to 10)
 
