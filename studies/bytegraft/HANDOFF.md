@@ -7,9 +7,11 @@ Read `MISSION.md` first. Its words table governs this file.
 Before anything else: `MISSION.md`, section 'Read this first: an instruction to the model doing this work', then to its end. The
 owner's words in §2 govern where any text differs.
 
-Running: nothing on a GPU. The `wire` service's first session (`wire_1_main`, `i-0e914ca6598c3631c`, from `13b587118`) ran out of GPU
-memory at start (07:15Z, 2026-11-12, STATUS `exit=1`, while caching the fit items' states); the builder is fixing the cache and the
-session relaunches under the fresh prefix `wire_1b_main`. Client lines: `NOTES_wire.md`. In progress: the builder on `wire` (B) (the first-order screen, the key-value cache); a narrow review
+Running: two sessions of the `wire` scoring service (client lines in `NOTES_wire.md`; each stops after 20 idle minutes or on the
+client's `stop`). `wire_1b_main` (host `main`): `i-07948fde1fe76eaa5`, g6e.2xlarge, launched 07:25Z on 2026-11-12 from `6e961d3d3`,
+prefix `results/bytegraft/bench/wire_1b_main`. `wire_2_h` (host H, the scoreboard): `i-08c7a37721badb537`, g6e.4xlarge, launched
+07:31Z from `c6428257c`, prefix `results/bytegraft/bench/wire_2_h`. The first start (`wire_1_main`) ran out of GPU memory; fixed in
+`6e961d3d3`. The coordinator's candidate files and outputs: the session scratch folders `wire_1_main/` and `wire_2_h/`. In progress: the builder on `wire` (B) (the first-order screen, the key-value cache); a narrow review
 of (A). State: the engineering stage (`GRAFT.md`, "How we work"; the owner's words 14 to 18 in §2). `route_1` says go: on `main` the
 donor's attention weights alone, over the host's own values, give 77 of 160 and 38 of 80 (join 95 and 42, host alone 16 and 7).
 Next: on `main`, which F heads' weights matter (single pairs, then greedy); then session `wire_2_h` on H
