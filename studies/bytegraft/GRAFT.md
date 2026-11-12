@@ -56,7 +56,10 @@ items and below it on the fresh items (−0.1125, −0.2125 to −0.0125; AUDIT 
 (`route_1`). The pairs were found by a greedy search on a whole-answer score over 80 labelled dev items; nothing fixed the
 length 15. Given the search's 15 host heads, or its eight F heads, the published attention-map match picks partners worth 17 to
 27 of 120 select items; applied to every host head it gives 0; the search's pairs 57 (pairs alone, counts only). Still owed: the
-published output-level method in its byte-level form.
+published output-level method in its byte-level form. On a host of another model family, Pythia 1.4B (GPT-NeoX, its own
+tokenizer; step 32; AUDIT j): the first 15 pairs of the same kind of search, fixed by rule before the read, take Pythia from 10
+to 70 of 160 test items and from 3 to 35 of 80 fresh items; S's weights give 8 and 4, another item's weights 0 and 0. This is
+re-routing of the host's own content along the donor's attention weights; on both hosts F alone is above the joined system.
 
 (1) Holds: on shared coordinates the internal join brings the token model to the donor's level, about two thirds of its gain through
 the host's own MLP blocks.
@@ -580,20 +583,29 @@ close papers' experiments. No replications.
     Fourth line (pass 10, B): not found. IAM (2507.11953) gives attention matrices between sizes of one family, to save
     compute, and reports the receiver's loss.
     Written 15:05Z, 2026-11-12, before any held-out read on this host. So far (`wire_3c_pythia`, from `de77897d0`): Pythia alone
-    decodes 2 of 40 check and 8 of 120 select items; single pairs score up to +0.264 on `seq` ((10, 9)←(12, 8)); greedy by
+    decodes 2 of 40 check and 8 of 120 select items (from the search session's start-up, plain decodes; the only select number
+    seen before this rule; no wiring had been decoded on any list [AUDIT j]); single pairs score up to +0.264 on `seq` ((10, 9)←(12, 8)); greedy by
     `seq` over the 300 best of 4,608 single pairs (12 F heads × 384 Pythia heads) is at step 11, `seq` 0.784, `exact` 0.4375.
     The wiring that is read on the held-out items is fixed by rule, not by a look at any read: the first 15 pairs of that
     greedy, the same length as on H. One request each on the select, test and fresh lists holds that wiring, Pythia alone, the
     same pairs with S's weights, and the same pairs with F's weights from another item (`wire_3d_pythia`, from `36cde99db`,
     which also checks a crossed spec against a reference written from the definition).
+    Outcome (2026-11-12; `JOURNAL.md`, the Pythia entry; recounted by an independent reader, `AUDIT_2026-11-12j.md`): the 15
+    pairs read 50 of 120 select, 70 of 160 test and 35 of 80 fresh items; Pythia alone 8, 10 and 3; the same pairs with S's
+    weights 11, 8 and 4; with F's weights from another item 1, 0 and 0. F alone 101 of 160 and 59 of 80: the joined system is
+    below the donor on both held-out lists. The surprise line holds: the method is not about OLMo checkpoints. Not shown: an
+    output-level part on Pythia (no map is fitted for this host); the published byte-level output method; more than one
+    donor, skill or search run; the swap task (8 of 40, 1 of 20).
 33. **`wire`: the search score covers the closing quote** (added 2026-11-12, 16:10Z; a build). Seen on Pythia
     (`wire_3c_pythia`): the greedy by `seq` went on to 35 pairs (`seq` 0.925, `exact` 0.5625) and that wiring decodes 3 of 120
     select items strict, where its first 15 pairs decode 50. In 61 of the 120 decoded texts of the 35 pairs the text begins
-    with the gold answer; the quote is not closed (a newline and the next example follow), and the strict rule needs the
+    with the gold answer; in 58 of them the quote is not closed (a newline and the next instruction follow) and the other 3 are
+    the 3 right ones [AUDIT j]; the strict rule needs the
     closing (rows: `bench/wire_3c_pythia/out/decodes/laptop--r1794498013511001000_d6e2ba71.jsonl`, spec_index 3). Cause, read
     in the code: the fit items' gold is not strictified (`fit_states`), so `seq` and `exact` never see the closing token.
     Conventional version: choose by decoded accuracy (`greedy --by decode`), about 100 s per candidate against 0.25 s.
-    Doing it: no. With the gold taken through the closing, "every gold token is the argmax" is the strict rule itself.
+    Doing it: no. With the gold taken through the closing, "every gold token is the argmax" makes the greedy decode
+    strict-right; the converse fails only when a decode writes the same bytes in other tokens [AUDIT j].
     Intention: a wiring longer than 15 pairs that keeps the closing and decodes above 50 of 120 on Pythia and above 57 of 120
     on H. Surprise: the closing-aware search does not get past the 15-pair counts. Then the 61 was an effect of dropping the
     closing (the answer text and the closing compete), and the next lever is the output-level part on Pythia. If it does get

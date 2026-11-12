@@ -3855,3 +3855,47 @@ Engineering stage; counts only (this session stored no decoded texts; the repeat
   §4). Known answer 6 checked a scaled crossed pair from S against an
   independent recomputation, and known answer 12 that no item is given itself as its other item.
 
+## 2026-11-12, `wire` on Pythia 1.4B, a host of another model family: 15 `weights` pairs fixed by rule read 70 of 160 test and 35 of 80 fresh items; Pythia alone 10 and 3; S's weights 8 and 4; another item's weights 0 and 0; the donor alone 101 and 59
+
+Engineering stage; counts. Recounted from the stored rows by an independent reader (`AUDIT_2026-11-12j.md`): every count, per
+task; no shared id, prompt line or gold between the fit items and the three lists; the donors parse the prompt and the host's own
+output, never the gold.
+
+- **Host:** `EleutherAI/pythia-1.4b@fedc38a1` (GPT-NeoX, 24 layers of 16 heads, its own tokenizer and training data), through
+  `NeoXHost`. Donor F; no training; no map between the two coordinate systems. A `weights` pair gives one Pythia head one F
+  head's attention weights, moved onto Pythia's rows by byte span, over Pythia's own values.
+- **Search** (`wire_3c_pythia`, `i-02dc98307bcbe65da`, from `de77897d0`): 4,608 single pairs (12 F heads by 384 Pythia heads)
+  scored on 80 fit items; greedy by `seq` over the 300 best (`results/wire_pythia/greedy_seq.json`). The best single pair is
+  (10, 9)←(12, 8), `seq` +0.264. The F heads the search uses are the ones it used on H: (12, 8), (12, 6), (12, 3), (13, 12),
+  (10, 10), (11, 2), (12, 11).
+- **The wiring read** (`results/wire_pythia/chosen_pairs_15.json`): the first 15 pairs of that greedy, by the rule written in
+  `GRAFT.md` step 32 at 15:04Z, before any wiring had been decoded on this host.
+- **Read** (`wire_3d_pythia`, `i-02b2965a546fd18b2`, from `36cde99db`; `results/wire_pythia/final_select.json`, `final_test.json`,
+  `final_fresh.json`; rows `results/bytegraft/bench/wire_3d_pythia/out/decodes/`), strict right, per task in del, ins, sub, swap
+  order:
+
+  | wiring | select 120 | test 160 | fresh 80 |
+  |---|---|---|---|
+  | Pythia alone | 8 (1, 4, 3, 0) | 10 (0, 8, 2, 0) | 3 (1, 2, 0, 0) |
+  | 15 pairs, F's weights | 50 (9, 20, 14, 7) | 70 (13, 25, 24, 8) | 35 (9, 12, 13, 1) |
+  | 15 pairs, S's weights | 11 (3, 3, 5, 0) | 8 (0, 4, 4, 0) | 4 (2, 1, 1, 0) |
+  | 15 pairs, F's weights from another item | 1 | 0 | 0 |
+
+- **Samples** (test list). Right: `published:del_word:009539`, gold ` And lived happily ever after.`; Pythia alone
+  ` And they lived happily ever after`; wired ` And lived happily ever after. "`; S's weights ` And they lived happily ever. "`.
+  Wrong: `published:del_word:009948`, gold ` The brave little girl smiled herself.`; wired ` The brave little girl smiled. "`.
+- **Known answers at start** (`wire_3d_pythia/out/metrics.json`): all 11 gates true; a crossed spec against a reference
+  written from the definition agrees within the measured float32 allowance, and the reference with the pairs swapped gives
+  infinity (known answer 15).
+- **Reading:** the wiring that worked on a separately trained OLMo-2 checkpoint (12 to 76 of 160) works at about the same size
+  on a model of another family. It is re-routing: the host's own values, moved along the donor's attention weights. The gain
+  needs the fine-tuned donor's weights on the item's own text (both controls leave Pythia at or below its own level).
+- **Not shown:** the donor's level (F alone 101 of 160 and 59 of 80; the 15 pairs are below it on both held-out lists); an
+  output-level part on Pythia (no map is fitted for this host); the published byte-level output method (2506.14123, not
+  run); more than one donor, skill or search run; the swap task (8 of 40, 1 of 20). The select read shares 54 words or
+  sentences with the fit items, each under another task; the test and fresh reads share none (AUDIT j §2).
+- **A defect found in the search score** (`GRAFT.md` step 33): the greedy went on to 35 pairs (`seq` 0.925, `exact` 0.5625)
+  and that wiring decodes 3 of 120 select items; 61 of its texts begin with the gold and 58 of those do not close the quote.
+  The fit items' gold had no closing, so the score could not see it. Fixed in `540a58da8` (`seq` and `exact` cover gold +
+  closing; known answer 16 sets `exact` against a strict decode); `wire_3e_pythia` and `wire_2l_h` run from it.
+
