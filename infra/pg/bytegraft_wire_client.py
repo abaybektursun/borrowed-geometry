@@ -2,7 +2,8 @@
 parts, the board's best. The store is the service's public prefix; <run prefix> is the run's own (its liveness, out/board.jsonl, stop.json).
 Requests go through `bytegraft_select_client.ask`.
 
-    python -m infra.pg.bytegraft_wire_client sweep <store> <specs.json> --run <run prefix> [--requester <name>] [--out <json>]
+    python -m infra.pg.bytegraft_wire_client sweep <store> <specs.json> --run <run prefix> --out <results.jsonl> [--chunk 2048] [--requester <name>]
+    python -m infra.pg.bytegraft_wire_client pairs --out <specs.json>
     python -m infra.pg.bytegraft_wire_client decode <store> <specs.json> --run <run prefix> [--requester <name>] [--out <json>]
     python -m infra.pg.bytegraft_wire_client greedy <store> <candidates.json> --run <run prefix> [--start <spec.json>] [--requester <name>]
     python -m infra.pg.bytegraft_wire_client match <store> --run <run prefix> --out <match.json> [--requester <name>]
@@ -11,7 +12,10 @@ Requests go through `bytegraft_select_client.ask`.
     python -m infra.pg.bytegraft_wire_client top <run prefix> [N]
     python -m infra.pg.bytegraft_wire_client stop <run prefix>
 
-A spec is a JSON list of parts (`bytegraft_wire`'s docstring); specs.json is a list of specs; candidates.json is a list of parts of any
+A spec is a JSON list of parts (`bytegraft_wire`'s docstring); specs.json is a list of specs. `sweep` sends the list --chunk specs per
+request and appends each result, with its index i in the list, to results.jsonl as each response arrives; indices already in the file
+are not sent again, so the same command after a lost connection resumes. `pairs` writes every single-pair weights spec (256 x 256). The
+service scores weights-only specs several to a forward, so a sweep or a greedy step over weights parts takes that path; candidates.json is a list of parts of any
 kind (greedy adds one per step). `candidates` turns a match or screen matrix (rows host heads, columns donor heads) into one-pair weights
 parts [host layer, host head, F layer, F head]: with --k, for every donor head the k host heads of largest value; with --top, the n
 pairs of largest value overall. <matrix> is a key of the file: a match file has F, S, F_no_bos, S_no_bos, F_last_line, S_last_line
@@ -21,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 
 from infra.pg import bytegraft_select_client as SC
 
@@ -29,6 +34,28 @@ def request(store, run, requester: str, kind: str, specs: list) -> list:
     resp = SC.ask(store, requester, {"kind": kind, "specs": specs}, run)
     assert "results" in resp, resp
     return resp["results"]
+
+
+def sweep(store, run, specs: list, out_path: str, requester: str, chunk: int) -> list:
+    """Scores `specs` `chunk` per request, appending each result as {"i": index, ...} to `out_path` as its response arrives; indices
+    already there are skipped. Stops with a message when the run's cap refuses a spec (the refused ones are not written)."""
+    done = {json.loads(x)["i"] for x in open(out_path) if x.strip()} if os.path.exists(out_path) else set()
+    left = [i for i in range(len(specs)) if i not in done]
+    print(f"sweep: {len(done)} of {len(specs)} already in {out_path}; {len(left)} to score", flush=True)
+    for c0 in range(0, len(left), chunk):
+        idx = left[c0:c0 + chunk]
+        res = request(store, run, requester, "score", [specs[i] for i in idx])
+        assert len(res) == len(idx), (len(res), len(idx))
+        with open(out_path, "a") as fh:
+            fh.write("".join(json.dumps({"i": i, **r}) + "\n" for i, r in zip(idx, res) if "refused" not in r))
+        assert not any("refused" in r for r in res), f"sweep stops: the run's cap refused specs ({next(r['refused'] for r in res if 'refused' in r)})"
+        print(f"sweep: {len(done) + c0 + len(idx)} of {len(specs)}", flush=True)
+    return [json.loads(x) for x in open(out_path) if x.strip()]
+
+
+def all_pairs(nh: int = 16, nL: int = 16) -> list:
+    n = nh * nL
+    return [[{"part": "weights", "pairs": [[i // nh, i % nh, j // nh, j % nh]]}] for i in range(n) for j in range(n)]
 
 
 def greedy(store, run, candidates: list, start: list, requester: str) -> list:
@@ -70,9 +97,13 @@ def main() -> None:
         p.add_argument("file")
         p.add_argument("--run", required=True)
         p.add_argument("--requester", default="laptop")
-        p.add_argument("--out")
+        p.add_argument("--out", required=name == "sweep")
         if name == "greedy":
             p.add_argument("--start")
+        if name == "sweep":
+            p.add_argument("--chunk", type=int, default=2048)
+    pp = sub.add_parser("pairs")
+    pp.add_argument("--out", required=True)
     for name in ("match", "screen"):
         mp = sub.add_parser(name)
         mp.add_argument("store")
@@ -93,12 +124,20 @@ def main() -> None:
     a = ap.parse_args()
     if a.cmd in ("sweep", "decode", "greedy"):
         store, run, items = SC.store_of(a.store), SC.store_of(a.run), json.loads(open(a.file).read())
+        if a.cmd == "sweep":
+            res = sweep(store, run, items, a.out, a.requester, a.chunk)
+            print(f"sweep: {len(res)} results in {a.out}")
+            return
         if a.cmd == "greedy":
             res = greedy(store, run, items, json.loads(open(a.start).read()) if a.start else [], a.requester)
         else:
-            res = request(store, run, a.requester, "score" if a.cmd == "sweep" else "decode", items)
+            res = request(store, run, a.requester, "decode", items)
         text = json.dumps(res, indent=1)
         print(text) if not a.out else open(a.out, "w").write(text)
+    elif a.cmd == "pairs":
+        ps = all_pairs()
+        open(a.out, "w").write(json.dumps(ps))
+        print(f"{len(ps)} single-pair specs written to {a.out}")
     elif a.cmd in ("match", "screen"):
         resp = SC.ask(SC.store_of(a.store), a.requester, {"kind": a.cmd}, SC.store_of(a.run))
         assert "results" in resp, resp

@@ -136,6 +136,14 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
              [wp, {"part": "out", "map": "U", "layers": [15], "scale": 1.0}],
              [{"part": "nope"}], [wp, {"part": "weights", "pairs": [[12, 6, 0, 0]]}], [{"part": "heads", "set": [[12, 6]]}]]
     sw = WC.request(store, run, "laptop", "score", specs)
+    sp_path = tmp / "sweep.jsonl"
+    WC.sweep(store, run, specs[:5], str(sp_path), "laptop", 2)                     # three requests
+    sp_path.write_text("".join(x + "\n" for x in sp_path.read_text().splitlines()[:3]))   # a lost connection after the second
+    n_req = len(store.list("requests"))
+    again = WC.sweep(store, run, specs[:5], str(sp_path), "laptop", 2)
+    resumed = len(store.list("requests")) - n_req == 1 and sorted(r["i"] for r in again) == list(range(5)) \
+        and [r["score"] for r in sorted(again, key=lambda r: r["i"])] == [r["score"] for r in sw[:5]]
+    ap = WC.all_pairs()
     dec = WC.request(store, run, "laptop", "decode", [specs[1], [wp]])
     mt = SC.ask(store, "laptop", {"kind": "match"}, run)["results"][0]
     scr = SC.ask(store, "laptop", {"kind": "screen"}, run)["results"][0]
@@ -155,7 +163,9 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           "exactly 0), and answers with its reason an invalid part, a host head given two F heads across parts, and heads on H; decode gives a "
           "strict and a lenient accuracy; match gives six square matrices over every head (F and S; every key, without BOS, the last line) "
           "with cosines in [0, 1]; candidates gives k one-pair parts per donor head, or the top n of any matrix; greedy's path, candidates of "
-          "every kind, never falls; every scored or decoded spec is on the board; exit 0 on stop.json; known answers 6 and 7 true",
+          "every kind, never falls; every scored or decoded spec is on the board; exit 0 on stop.json; known answers 6 and 7 true; a sweep "
+          "in chunks writes each result as it arrives and, rerun after losing the last chunk, sends only that chunk and ends with every "
+          "index once and the same scores; pairs lists all 65,536 single pairs",
           proc.returncode == 0 and "BYTEGRAFT_WIRE_OK stopped: stop.json" in so
           and set(k.split()[0] for k in g) == {"1", "2a", "2b", "2c", "6", "7", "17", "18"} and all(g.values()) and sw[0]["score"] == 0.0
           and all("score" in r for r in sw[:6]) and sw[4]["score"] != 0.0 and all("error" in r for r in sw[6:])
@@ -168,7 +178,9 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           and len(m["steps"]["screen_readout"]["pairs"]) == W.READ_PAIRS
           and all(path[k]["score"] > path[k - 1]["score"] for k in range(1, len(path)))
           and len(board) == m["steps"]["summary"]["scored"] and "seconds_per_scored_spec" in m["steps"]["known_answers"]
-          and kept_h and "memory" in m["steps"]["known_answers"], (sw, kept_h, se[-2000:]))
+          and kept_h and "memory" in m["steps"]["known_answers"]
+          and resumed and len(ap) == 65536 and ap[1] == [{"part": "weights", "pairs": [[0, 0, 0, 1]]}] and ap[-1][0]["pairs"] == [[15, 15, 15, 15]],
+          (sw, kept_h, resumed, se[-2000:]))
     ra = serve(fx, tmp, "main", main_args(fx) + ["--idle-s", "1"], wait=True)
     mm = json.loads((tmp / "main" / "out" / "metrics.json").read_text())
     extra = json.loads(json.dumps(mm))
@@ -349,6 +361,32 @@ def test_kv_olmo2() -> None:
           ok8 and not bad8 and kept and min(moved) > 1e-3, (rows8, moved))
 
 
+def test_batch_olmo2() -> None:
+    """Known answer 9 on the tiny OLMo-2: 40 weights-only specs (past one batch of 32; single, crossed, scaled and two-pair) on three
+    made-up items with prefix caches and one item without deciding rows; the registered failing input compares the batch with the specs
+    scored alone in reverse order."""
+    J = tiny_olmo2(True)
+    fit = tiny_items(3, 14, [10, 12, 13], 3)
+    for it in fit:
+        it["kv"] = W.kv_prefix(J, it)
+    fit.append(dict(tiny_items(1, 14, [], 4)[0]))
+    g = torch.Generator().manual_seed(5)
+    pick = lambda: [int(v) for v in torch.randint(0, 3, (1,), generator=g)] + [int(torch.randint(0, 4, (1,), generator=g))]      # noqa: E731
+    specs = []
+    for k in range(40):
+        q = [pick() + pick() for _ in range(1 + k % 2)]
+        q = [x for n_, x in enumerate(q) if (x[0], x[1]) not in {(y[0], y[1]) for y in q[:n_]}]
+        specs.append([{"part": "weights", "pairs": q, "scale": [1.0, 0.5, -1.0, 2.0][k % 4]}])
+    ok9, rows9 = W.batch_check(J, fit, specs)
+    got = W.score_batch(J, fit, specs, None)
+    rev = [W.score(J, fit, sp, None, "kv")["logodds"] for sp in reversed(specs)]
+    bad9 = all(max(abs(x - y) for x, y in zip(a_["logodds"], b_)) <= W.KV_TOL for a_, b_ in zip(got, rev))
+    kept = all(it["kv"].get_seq_length() == 10 and it["kv"].layers[0].keys.shape[0] == 1 for it in fit if "kv" in it)
+    check("wire batch on a tiny OLMo-2: 40 weights-only specs scored 32 to a forward give each item's gold log-odds within 1e-4 of the "
+          "same specs scored alone on the prefix cache; the caches are back at batch 1 and their prefix; against the specs in reverse "
+          "order the rule fails (known answer 9)", ok9 and not bad9 and kept, rows9[:3])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", help="the folder under which the run's one temporary folder is made (default: the system's)")
@@ -359,6 +397,7 @@ def main():
     test_cache_budget(tmp, fx)
     test_screen_olmo2()
     test_kv_olmo2()
+    test_batch_olmo2()
     test_service(tmp, fx)
     test_registered(tmp, fx)
     print(f"checks: {COUNT['checks']}; {round(time.time() - t0, 1)} s")

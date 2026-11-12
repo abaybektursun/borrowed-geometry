@@ -58,6 +58,10 @@ n largest pairs overall (`--top`). `greedy` stops with a message when the run's 
    rows 10, 12 and 13 of 14, so the rows counted from the prefix have a gap. It uses ten specs of every part except heads and passes; given
    each item another item's cache, it fails. Both tiny-OLMo-2 tests also pass under transformers 4.57.3, the instance's pin, in a
    side environment.
+9. On the real models only: weights-only specs scored 32 to a forward give each item's gold log-odds within 1e-4 of the same specs
+   scored alone on the prefix cache. It is checked on 40 specs, past one batch: known answer 8's weights specs, then single pairs. The
+   dry run runs it on the tiny OLMo-2 under both transformers versions, with 40 specs and one item without deciding rows. Compared
+   with the specs in reverse order, it fails.
 
 Registered failing inputs (dry run):
 - an altered stored row for 2 and for 4, an altered reference for 3, a non-empty spec for 1's rule;
@@ -106,4 +110,15 @@ counted from it. Afterwards the cache is cut back to the prefix. A spec with a h
 The service writes its measured seconds per scored spec, with and without the cache, to `out/metrics.json`, step `known_answers`, for
 one weights pair, every head's identity pair and, on H, out U on all layers. The estimate with the cache is 0.5 to 0.7 s per spec:
 6 to 8 ms per item, bounded by kernel launches and Python over 16 layers on a few rows, against about 2.5 s for 80 full forwards.
-Scoring several specs of the same item in one forward would cut it further; that is not built.
+Weights-only specs in a score request (a sweep, a greedy step over weights parts) are scored 32 to a forward per item (`score_batch`).
+For each batch, the item's cache is expanded to the batch in place (`batch_repeat_interleave`). Each element's pairs are written by one
+`WeightsSwap`. The cache is then cut back to its prefix and returned to batch 1 (`batch_select_indices`). Other specs are scored one by
+one.
+
+The estimate for single pairs is 25 to 40 specs per second (25 to 40 ms per spec):
+- compute: about 3 rows x 2.4 GFLOP x 80 items per spec, about 14 ms at 40 TFLOPS in float32;
+- overhead: launch and Python cost per forward, shared by 32 specs, and copying the cache 32 times;
+- result: a full single-pair map of 65,536 specs takes about 30 to 45 minutes.
+
+The service measures it at start (`known_answers`: 128 single pairs in batches of 32, per spec). `sweep` sends 2,048 specs per request
+and appends each result to a local JSONL as it arrives; rerunning the same line resumes. `pairs` writes all 65,536 single-pair specs.
