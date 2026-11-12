@@ -153,7 +153,13 @@ n largest pairs overall (`--top`). `greedy` stops with a message when the run's 
      error near 1e-3 would already be worth flagging;
    - another item's cache (8) and the specs in reverse order (9) miss by 10 x the allowance.
 
-   The step `noise_floor` in metrics.json holds all of it, before any stop. Earlier form, kept for the record: on the real models only
+   The step `noise_floor` in metrics.json holds all of it, before any stop. wire_2j_h (H) stopped at 8 with float64 gaps of 3.7e-7
+   (cached) and 3.8e-7 (batched), against 1e-12 on Pythia. The cause: transformers' Olmo2RMSNorm casts its input to float32 inside and
+   returns the input's dtype, so OLMo's "float64" pass still rounded to float32 at every q_norm, k_norm and layer norm. GPT-NeoX's
+   nn.LayerNorm keeps the dtype. For the pass, every such RMS norm now runs the same arithmetic in float64 (`float64_norms`, restored
+   after; the count is recorded). The rotary cos and sin stay the model's own float32 values, identical in both paths for every position.
+   On a tiny OLMo-2 the gaps are 1.8e-15 with the 13 norms run in float64. Its small sizes give 0 without the fix as well, so the
+   dry run's failing input is the norm itself: left as it is inside a float64 host, it returns float32-rounded values. Earlier form, kept for the record: on the real models only
    (now in both views, first's log-odds and seq's mean log-probabilities): on 20 specs (the empty spec, 9 weights specs, then 10 more weights specs on main, or out, direct and rot
    alone and stacked on H), each item's gold log-odds with the host's prefix cache equals the full forward's within 1e-4. The fakes take
    no key-value cache. The dry run runs it on the tiny random OLMo-2 with transformers' own cache, on four made-up items deciding at

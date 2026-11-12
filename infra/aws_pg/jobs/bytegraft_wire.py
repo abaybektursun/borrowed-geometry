@@ -1098,26 +1098,45 @@ def view_gap(A, B) -> float:
     return max([0.0] + [abs(x - y) for a_, b_ in zip(A, B) for k in ("logodds", "seq_lp") for x, y in zip(a_[k], b_[k])])
 
 
-def noise_floor(J, fit: list, specs: list, wspecs: list) -> dict:
+def float64_norms(O) -> list:
+    """For the float64 pass: every RMS norm of the host that casts its input to float32 inside (transformers' Olmo2RMSNorm does:
+    `hidden_states.to(torch.float32)`, then the result back to the input's dtype) gets a forward with the same arithmetic in its input's
+    dtype; restored with `del m.forward`. GPT-NeoX's norms are nn.LayerNorm and keep the input's dtype. The patched modules."""
+    patched = []
+    for m in O.modules():
+        if type(m).__name__.endswith("RMSNorm") and hasattr(m, "variance_epsilon"):
+            m.forward = lambda x, m=m: m.weight * (x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + m.variance_epsilon))
+            patched.append(m)
+    return patched
+
+
+def noise_floor(J, fit: list, specs: list, wspecs: list, faithful_norms: bool = True) -> dict:
     """The host's own float32 error and the float64 exactness of the cache and the batch, on PROBE_ITEMS fit items with deciding rows:
     `specs` scored by the full forward in float32, then with the whole host in float64 (`.double()`, and back to float32 after, which is
     exact) by the full forward, the cached path (prefix caches rebuilt in float64) and, for the weights-only `wspecs`, batched against
     alone. item_floor: the largest float32-against-float64 gap of an item's log-odds or mean log-probability; score_floor: the same for a
-    score (the mean over the probe items); exact_cached, exact_batched: the float64 gaps that must vanish."""
+    score (the mean over the probe items); exact_cached, exact_batched: the float64 gaps that must vanish. The host's RMS norms that cast
+    to float32 inside run in float64 for the pass (`float64_norms`; `faithful_norms` False leaves them, the registered input: on OLMo the
+    float64 gaps then sit at float32 rounding, 3.7e-7 on H). The rotary cos and sin stay the model's own float32 values, the same in both
+    paths for every position."""
     O, t1 = J.models["O"], time.time()
     probe = [dict(it) for it in fit if it["vec"]["rows"]][:PROBE_ITEMS]
     f32 = [score(J, probe, sp, None, "full") for sp in specs]
     O.double()
+    patched = float64_norms(O) if faithful_norms else []
     for it in probe:
         it["kv"] = kv_prefix(J, it)
     f64, c64 = [score(J, probe, sp, None, "full") for sp in specs], [score(J, probe, sp, None, "kv") for sp in specs]
     b64, a64 = score_batch(J, probe, wspecs, None), [score(J, probe, sp, None, "kv") for sp in wspecs]
     mem64 = gpu_memory()
+    for m in patched:
+        del m.forward
     O.float()
     assert all(p_.dtype == torch.float32 for p_ in O.parameters()), "the host did not return to float32"
     mean_gap = max(max(abs(float(np.mean(a_[k])) - float(np.mean(b_[k]))) for k in ("logodds", "seq_lp")) for a_, b_ in zip(f32, f64))
     return {"item_floor": view_gap(f32, f64), "score_floor": mean_gap, "exact_cached": view_gap(c64, f64), "exact_batched": view_gap(b64, a64),
-            "items": len(probe), "specs": specs, "batched_specs": len(wspecs), "seconds": time.time() - t1, "memory_float64": mem64}
+            "items": len(probe), "specs": specs, "batched_specs": len(wspecs), "seconds": time.time() - t1, "memory_float64": mem64,
+            "rms_norms_run_in_float64": len(patched), "rotary": "the model's own float32 cos and sin, the same values in both paths"}
 
 
 def cache_gates(J, fit: list, specs: list, many: list) -> tuple:

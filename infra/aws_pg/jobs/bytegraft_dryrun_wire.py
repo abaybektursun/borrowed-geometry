@@ -507,10 +507,27 @@ def test_kv_olmo2() -> None:
     kept = all(it["kv"].get_seq_length() == 10 for it in fit)
     crossed = [dict(it, kv=fit[(k + 1) % len(fit)]["kv"]) for k, it in enumerate(fit)]
     bad8, _ = W.kv_check(J, crossed, specs[:3])
+    wonly = [sp for sp in specs if W.weights_only(sp)]
+    fl_ok = W.noise_floor(J, fit, specs[:5], wonly)
+    O = J.models["O"].double()                       # the registered input: an RMS norm left as it is rounds to float32 inside a float64 host
+    m = next(x for x in O.modules() if type(x).__name__.endswith("RMSNorm"))
+    xx = torch.randn(5, m.weight.shape[0], dtype=torch.float64, generator=torch.Generator().manual_seed(9)) * 3
+    raw = m(xx)
+    patched = W.float64_norms(O)
+    fixed = m(xx)
+    for m_ in patched:
+        del m_.forward
+    O.float()
+    want = m.weight.double() * (xx * torch.rsqrt(xx.pow(2).mean(-1, keepdim=True) + m.variance_epsilon))
+    float64_ok = fl_ok["exact_cached"] <= W.EXACT64 and fl_ok["exact_batched"] <= W.EXACT64 and fl_ok["rms_norms_run_in_float64"] == 13 \
+        and float((raw - fixed).abs().max()) > 1e-10 and float((fixed - want).abs().max()) < 1e-14 and all(p_.dtype == torch.float32 for p_ in O.parameters())
     check("wire prefix cache on a tiny OLMo-2: with transformers' own cache over the rows before the first deciding row, every part's "
           "gold log-odds equal the full forward's within 1e-4 on ten specs that move the score; the caches are back at their prefix after "
-          "every forward; with each item given another item's cache the rule fails (known answer 8)",
-          ok8 and not bad8 and kept and min(moved) > 1e-3, (rows8, moved))
+          "every forward; with each item given another item's cache the rule fails (known answer 8); with the whole host in float64 the "
+          "cached path equals the full forward within 1e-9 with OLMo-2's 13 RMS norms (which cast to float32 inside) run in float64; an "
+          "RMS norm left as it is returns float32-rounded values inside a float64 host, and the patched one the float64 formula exactly",
+          ok8 and not bad8 and kept and min(moved) > 1e-3 and float64_ok,
+          (rows8, moved, {k: v for k, v in fl_ok.items() if k != "specs"}, float((raw - fixed).abs().max())))
 
 
 def test_batch_olmo2() -> None:
