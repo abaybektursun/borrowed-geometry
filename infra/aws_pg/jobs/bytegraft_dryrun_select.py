@@ -421,6 +421,23 @@ def test_select3(tmp: pathlib.Path, svc: dict) -> None:
     rd = f3(spd, lgp, tmp / "final3_dec" / "out")
     st_b = json.loads((tmp / "final3_bad" / "out" / "metrics.json").read_text())["status"]
     st_d = json.loads((tmp / "final3_dec" / "out" / "metrics.json").read_text())
+    no1 = next(k for k, z in enumerate(log) if z["requester"] == "greedy" and len(z["set"]) == 1 and z["set"] != g["path"][0]["set"])
+    lp4 = fx["root"] / "scored3_no_step1_row.jsonl"
+    lp4.write_text("".join(json.dumps(z) + "\n" for k, z in enumerate(log) if k != no1))
+    r4 = f3(sp3, lp4, tmp / "final3_pool" / "out")
+    st4 = json.loads((tmp / "final3_pool" / "out" / "metrics.json").read_text())["status"]
+    win = {tuple(map(tuple, q["set"])) for q in g["path"][1:3]}
+    lt = [z if z["requester"] != "greedy" or len(z["set"]) == 1 else dict(z, score=10.0 if tuple(map(tuple, z["set"])) in win else z["score"] - 100.0) for z in log]
+    lpt = fx["root"] / "scored3_tie.jsonl"
+    lpt.write_text("".join(json.dumps(z) + "\n" for z in lt))
+    spt = fx["root"] / "final_sets3_tie.json"
+    spt.write_text(json.dumps({**sets3, "greedy": {"set": g["path"][1]["set"], "fit_score": 10.0}}))
+    rt = f3(spt, lpt, tmp / "final3_tie" / "out")
+    stt = json.loads((tmp / "final3_tie" / "out" / "metrics.json").read_text())
+    check("select_3 read, gate 4 and the tie rule: a log with one of greedy's step-1 rows removed stops at known answer 4; a log whose best "
+          "fit score is tied at steps 2 and 3 is read with the shorter prefix, 2 heads, as the final set", r4.returncode != 0
+          and st4 == "stopped: known answer 4" and rt.returncode == 0 and stt["status"] == "ok" and stt["steps"]["checks"]["greedy_prefix_steps"] == 2,
+          (st4, stt["status"], rt.stderr[-1500:]))
     check("select_3 read: a greedy final set unlike the best-scoring prefix of its path stops at known answer 15; a log whose step-2 sets all "
           "score below step 1's winner is not a stop: the read runs and prints that the kept score fell at step 2",
           rb.returncode != 0 and st_b == "stopped: known answer 15" and rd.returncode == 0 and st_d["status"] == "ok"

@@ -2,7 +2,7 @@
 
 GRAFT step 27 (its rule frozen there; the coordinator's brief). Built, not launched. Its own module, `infra/aws_pg/jobs/bytegraft_select.py`,
 with two modes: `serve`, the scoring service, and `final`, the free-running read. Laptop side: `infra/pg/bytegraft_select_client.py`, with
-`ask`, `used`, `baselines` and `stop`. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_select.py`: 22 checks, all pass (select_1 9, select_2 6, select_3 7).
+`ask`, `used`, `baselines` and `stop`. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_select.py`: 23 checks, all pass (select_1 9, select_2 6, select_3 8).
 
 ## The carry
 
@@ -305,8 +305,8 @@ polling between steps, far inside the 20-minute idle limit. Its liveness check r
 
 **Checks first**, each a stop:
 - 3: only greedy, script_raw and reference in select_3's log (review N2);
-- 4: greedy's logged sets equal the count its pool gives (1,048 for 73 heads; the pool rebuilt from the same three files), and
-  script_raw within its 60;
+- 4: greedy's logged sets equal the count its pool gives (1,048 for 73 heads; the pool rebuilt from the same three files), its logged
+  one-head sets (step 1) are exactly that pool (second look, C1), and script_raw within its 60;
 - 14: greedy's step 1 is select_1's best single head with its stored score;
 - 15: greedy's final set is the shortest best-scoring prefix of its path as rebuilt from the log, and its stated fit score is the logged
   score of that prefix's last step;
@@ -362,9 +362,9 @@ so the final-sets file can be assembled under the new rule from it.
   --evidence s3://pg-lineage-769063704696/results/bytegraft/bench/select_3_evidence/evidence.csv
   --references s3://pg-lineage-769063704696/results/bytegraft/bench/select_1/out/references.json --out <select3.json>`.
 - **Read:** `BG_LOG=<log> infra/aws_pg/launch/bytegraft/select_3_final.sh`, after `select_3_final_sets.json` is put. It holds greedy's
-  set, fit_score and path and script_raw's set and fit_score from the select3 JSON.
+  set and fit_score as the client gives them (the chosen prefix), its full path, and script_raw's set and fit_score from the select3 JSON.
 
-## Tests (added to `bytegraft_dryrun_select.py`: 7 checks)
+## Tests (added to `bytegraft_dryrun_select.py`: 8 checks)
 
 - `test_select3_pure`:
   - every branch of both sentences (room: all four outcomes);
@@ -379,6 +379,8 @@ so the final-sets file can be assembled under the new rule from it.
   - the read: known answers 3, 4, 10, 12 and 14 to 16 true, the sentences in their words, the path, its falls, its prefix and the
     overlaps printed, rows with set labels;
   - a greedy final set unlike the shortest best-scoring prefix stops at 15;
+  - a log with one of greedy's step-1 rows removed stops at 4 (second look, C1);
+  - a log whose best fit score is tied at steps 2 and 3 is read with the shorter prefix, 2 heads (second look, N2);
   - a log whose step-2 sets all score below step 1's winner is not a stop: the read runs and prints that the score fell at step 2.
 
 **N3 (review).** script_raw's first round keeps the direct_effect top 16, which is select_1's direct_top16 set. That is right for "a script

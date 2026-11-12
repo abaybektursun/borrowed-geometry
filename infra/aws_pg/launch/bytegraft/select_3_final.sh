@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # select_3's read (GRAFT step 29; studies/bytegraft/NOTES_select.md), one job. The run's exact launch. Before it: put at $SETS a JSON
-# {"greedy": {"set", "fit_score", "path"}, "script_raw": {"set", "fit_score"}} from the select3 subcommand's output.
+# {"greedy": {"set", "fit_score", "path"}, "script_raw": {"set", "fit_score"}} from the select3 subcommand's output: greedy's set and
+# fit_score as the client gives them (the chosen prefix, the shortest with the highest fit score), its path the full 16 steps.
 # Usage: BG_LOG=<launcher log path> infra/aws_pg/launch/bytegraft/select_3_final.sh      (BG_DRY=1 checks every argument, launches nothing)
 set -euo pipefail
 cd "$(dirname "$0")/../../../.."

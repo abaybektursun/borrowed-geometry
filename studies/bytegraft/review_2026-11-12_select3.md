@@ -126,7 +126,7 @@ determined before the read.
 ## Notes
 
 - **N1.** The client cannot resume. A restart after a crash requests step 1 again, the service refuses past 904, and `scored()` stops
-  the client. A resume from the store's responses would avoid that; otherwise note that a restart needs a fresh requester budget.
+  the client. A resume from the store's responses would prevent that; otherwise note that a restart needs a fresh requester budget.
 - **N2.** `final3`'s gate 3 accepts all eight registered names in select_3's log; only `greedy`, `script_raw` and reference should
   appear. This changes no number.
 - **N3.** `script_raw`'s first round still includes the `direct_effect` top 16, which is select_1's `direct_top16` set. That is right
@@ -136,3 +136,70 @@ determined before the read.
 
 Verdict: the service, `greedy` and `script_raw` may start as is, after the C1 count is read. If agents' heads lie outside the 64, widen
 the pool first. W1 and C2 belong to the final read's change.
+
+---
+
+## Second look (diff f487a3c0a..3e006e5c5, one commit; read with `git show 3e006e5c5:<path>`; worktree clean at 3e006e5c5)
+
+Counts: W 0, C 1, N 2. Service and client: keep the service running.
+
+### What was checked and holds
+
+1. Greedy's pool and count.
+   - `greedy_pool` (bytegraft_select_client.py:219) takes the 64 best singles by (−score, (layer, head)), then every head of the
+     `extra_sets` not among them, in (layer, head) order. `select3` (client:334) passes agent_a, agent_b, gradient_top16 from
+     `--select1-sets` and script_columns, script_direct from `--select2-sets`. The assertion (client:337) checks `added ==
+     EXPECTED_ADDED` and 73 heads, before any request, so a wrong pool stops the client with no budget spent.
+   - Local check of the nine against `results/select_1/select_1_final_sets.json` and `results/select_2/scripts.json` (main bytegraft
+     worktree): the compared sets hold 41 heads, 25 outside the single top 16; the nine are among those 25. Per set: agent_a (12, 2),
+     (13, 9); agent_b (11, 7), (13, 9), (13, 10), (14, 10); script_columns (11, 3), (11, 7), (15, 8); script_direct (10, 11), (14, 12),
+     (15, 8); gradient_top16 none. This matches the amendment's "two of agent_a's heads and four of agent_b's". That the other 16
+     lie inside the top 64 needs the singles in S3 `references.json`; the client's assertion covers it.
+   - `greedy_count(73)` = 16 × 73 − 120 = 1,048 (client:227). At step k the client asks 73 − (k − 1) sets; the pool has no repeated
+     head, so the 1,048 sets are distinct and each has k heads.
+   - Service: `BUDGETS["greedy"]` is 1,048 by default (bytegraft_select.py:55). `--greedy-budget` (bytegraft_select.py:929) is passed as
+     1048 (select_3_serve.sh:14) and assigned at bytegraft_select.py:499, before the store loop opens. `Scorer.request` reads
+     `BUDGETS` at request time (bytegraft_select.py:207). Service budget and client count agree.
+   - Read: gate 4 (bytegraft_select.py:827) rebuilds the pool from `--references-from`, `--select1-sets` and `--select2-sets`.
+     select_3_final.sh passes `$B/bench/select_1/out/references.json`, `$B/select/select_1_final_sets.json` and
+     `$B/select/select_2_final_sets.json`, the same three files the client reads (select_3_serve.sh's echo line).
+2. Best prefix. The client (client:246) and the read (bytegraft_select.py:821) use the same expression, `max(range(16), key=(score, −k))`:
+   highest score, the shortest on a tie. Gate 15 (bytegraft_select.py:829-830) requires the final-sets file's greedy set and fit score to
+   equal that prefix rebuilt from the log. The decode uses `all_sets["greedy"] = sets["greedy"]` (bytegraft_select.py:855-859), so the
+   read decodes exactly the gated set.
+3. Room sentences (bytegraft_select.py:62-63, 771-779) match the second amendment word for word, including the colon in "greedy is below
+   the agents: not a reference for the ceiling". The difference is (greedy − A), with A the per-item mean of agent_a's and agent_b's
+   flags (bytegraft_select.py:887), on the 160 test items and on pair_1's 80 fresh edit items, for both strict and lenient. Each
+   interval is above 0 (lo > 0), holds 0 (lo ≤ 0 ≤ hi), or lies below 0 (hi < 0), and these are disjoint. Each sentence needs the same
+   case on both item sets, so at most one can print; everything else is "mixed". The dry run tests all four outcomes plus two mixed
+   cases.
+4. Non-decrease is printed only: gate 13 was removed, `falls` is computed (bytegraft_select.py:820), printed (898-900) and saved in
+   `checks` and `results`. Gate 14 (bytegraft_select.py:828) is unchanged and is still in the dict that `stop` reads (840-841). The 9
+   added heads lie outside the top 64 by construction, so their stored single scores do not exceed the best single; (12, 6) stays
+   step 1's expected head.
+5. Scoring path and script_raw are unchanged. In the service the diff only touches the import of the client module, the greedy budget,
+   the room constants, `room_word`, `final3` and one argument. `Scorer.score`, `Scorer.request`, `valid_set` and the reference check are
+   unchanged. In the client, `script_raw` (client:251) and its call are unchanged; it still runs after greedy and reads only the
+   evidence table and its own seed. The client module imports only argparse, json, sys, time, numpy and `bytegraft_bench_client`, so
+   the service's new import adds no circular import and no side effect.
+
+### Findings
+
+**C1 (read). Gate 4 checks the count of greedy's rows, not the heads.** bytegraft_select.py:827 compares `who["greedy"]` with
+`greedy_count(len(pool))`. It does not check that the heads greedy asked about are the rebuilt pool. A log from a different pool of 73
+heads would pass. Gate 4 also has no registered failing input in `bytegraft_dryrun_select.py`, which the repo's gate rule requires.
+Smallest fix, before the read runs: add `and {tuple(r["set"][0]) for r in log if r["requester"] == "greedy" and len(r["set"]) == 1}
+== {tuple(p) for p in pool}` to gate 4. Add one dry-run input that stops at 4, for example the select_3 log with one step-1 greedy row
+removed. This does not affect the running service.
+
+**N1. The final read's launch header still describes the old set.** select_3_final.sh:2-3 (not in the diff) says to put greedy's
+{"set", "fit_score", "path"} from the select3 output. Under the new rule, that set must be the chosen prefix. The client's top-level
+`set` and `fit_score` already are the prefix, and gate 15 stops on anything else, so nothing can be misreported. Smallest fix: the
+header says "greedy's set and fit_score as the client gives them (the chosen prefix)".
+
+**N2. The read's tie rule is tested only through the client.** The shortest-on-tie case is tested only in the client (`test_select3_pure`,
+g2). The read's identical expression (bytegraft_select.py:821) never sees a tie in the dry run. Since the expression is the same text in
+both places, this is a note.
+
+Verdict, second look: keep the service running. Nothing in the diff changes how the service scores or what it admits beyond greedy's
+budget of 1,048, which matches the client's 73-head pool. C1 and N1 belong to the read and can be fixed before it is launched.

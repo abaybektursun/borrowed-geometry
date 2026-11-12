@@ -824,7 +824,9 @@ def final3(a) -> None:
     best1 = max(refs, key=lambda r: (r["score"], tuple(-v for v in r["set"][0])))
     raw_hit = next((r for r in log if r["requester"] == "script_raw" and r["set"] == sorted([list(p) for p in sets["script_raw"]["set"]])), None)
     gates = {"3 the scored log holds only greedy, script_raw and reference": set(who) <= {"greedy", "script_raw", "reference"},
-             "4 greedy's logged sets equal the count its pool gives, script_raw within its budget": who["greedy"] == want and who["script_raw"] <= BUDGETS["script_raw"],
+             "4 greedy's logged sets equal the count its pool gives, its step-1 heads are that pool, script_raw within its budget":
+                 who["greedy"] == want and {tuple(r["set"][0]) for r in log if r["requester"] == "greedy" and len(r["set"]) == 1} == {tuple(p) for p in pool}
+                 and who["script_raw"] <= BUDGETS["script_raw"],
              "14 greedy's step 1 is select_1's best single head, with its stored score": path[0]["set"] == best1["set"] and path[0]["score"] == best1["score"],
              "15 greedy's final set is the shortest best-scoring prefix of its path, with that step's logged score":
                  sorted([list(p) for p in sets["greedy"]["set"]]) == prefix["set"] and sets["greedy"]["fit_score"] == prefix["score"],
