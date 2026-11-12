@@ -253,9 +253,14 @@ Short on purpose. A rule that code can enforce is in the code, not here; the ear
 Three stages, in order. (1) Engineer aggressively until there is a positive signal. (2) More engineering and exploration around
 that signal. (3) Only then studies. A study is run earlier only when its answer gives large leverage on what to build.
 
-**What we are building.** The separately trained host H doing the donor's word edits with no training of the joined system.
-One scoreboard number: strict edit accuracy on H. H alone 0.075; best output-only wiring 0.325. A positive signal is a wiring
-clearly above the best output-only wiring on unseen items.
+**Where we are (2026-11-12, 16:15Z): stage 2.** Stage 1's target was the separately trained host H doing the donor's word
+edits with no training of the joined system, read as strict edit accuracy on H (H alone 0.075; best output-only wiring 0.325);
+a positive signal was a wiring clearly above the best output-only wiring on unseen items. That signal is in: 15 `weights`
+pairs take H from 12 to 76 of 160 test items (the best output-only wiring 52), and Pythia 1.4B, another model family, from 10
+to 70 (state (0); step 32).
+
+**What we are building now.** The joined system at the donor's own level on both hosts, then on a second model family and
+for a second skill. Scoreboard: strict right count on the 160 test items, per host; the bar on each host is F alone, 101.
 
 **The build loop (the default).**
 - A candidate join is data: a wiring spec sent to the `wire` service, scored in about a second. No plan entry, review, journal

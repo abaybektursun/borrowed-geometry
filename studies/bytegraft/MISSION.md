@@ -189,3 +189,31 @@ model before a result closes. Three rules added on 2026-11-10:
 3. An experiment is chosen for how much one cheap run can decide, in GPU-minutes and single dollars; a result is protected by a known
    answer, one matched control and one read on fresh items, not by scale; an effect too small to see without thousands of items is
    recorded as too small to matter here and left.
+
+## The order from 2026-11-12: engineering first; nothing above is changed
+
+The owner's words, verbatim (2026-11-12; `HANDOFF.md` §2, 14 to 18). Where they differ from any text above, they govern.
+- "Just to remind you of our mission, We are not trying to statistically study and carefully analyze all of the possible ways. We are engineering a novel solution. Does it make sense? We are less like researchers and more like engineers."
+- "We are not testing and validating. We are inventing And building"
+- "Again our strategy is to engineer aggressively until we have some positive signal. After that we can do more engineering and exploration around that area and only then can we do research like studies"
+- "We can break this rule when doing genuine studies, which gives us an insane amount of leverage in the form of mechanistic understanding. If it does not then we aggressively iterate our engineering. And all of our engineering has to be a well-oiled machine. As we iterate and build, everything about our process has to be optimized on a meta level."
+- "there is scientific rigor and there is effectiveness. We only care about effectiveness. Except in the cases where scientific rigor is more effective"
+
+What this changes in how the work is done (the working text is `GRAFT.md`, "How we work"):
+1. Three stages, in order: engineer until there is a positive signal; then more engineering and exploration around that signal;
+   only then studies. A study is run earlier only when its answer gives large leverage on what to build next.
+2. The default unit of work is a build, scored by counts on one scoreboard number. A candidate is data sent to a running
+   service and scored in about a second; it gets no plan entry, review, journal entry, interval or audit of its own.
+3. The three lines of "Read this first" are written once per build (a new part, a new service, a new host), not per candidate.
+4. What is kept from the rules above because it is the effective thing: each new piece of code has a known answer with an input
+   that makes it fail, and one narrow review before its first GPU use, because a bug gives a false number. Before a signal is
+   called a result: one read on unseen items, the strongest conventional method beside it, and a reader of the stored rows who
+   did not produce them. What is published is said to be published.
+5. What is left for stage 3: frozen rules written in advance, intervals, repeated audits, and literature passes beyond the one
+   that says whether the thing being built is already published.
+6. The process is part of the product. After each session the slowest step of the loop and every failure are removed in code
+   or infrastructure (`meta/META.md`, `meta/FAILURES.md`), not by adding a rule to a document.
+
+The failure this order answers (2026-11-12): after one result the coordinator spent two audits, a recomputation of 93 intervals
+and thirteen corrections while the GPU stood idle for 1 h 47 min (`meta/META.md`, "the owner's correction").
+

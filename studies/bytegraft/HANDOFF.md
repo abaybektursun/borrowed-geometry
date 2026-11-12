@@ -7,18 +7,29 @@ Read `MISSION.md` first. Its words table governs this file.
 Before anything else: `MISSION.md`, section 'Read this first: an instruction to the model doing this work', then to its end. The
 owner's words in §2 govern where any text differs.
 
-Running (checked 13:50Z, 2026-11-12): one session of the `wire` service, `wire_3b_pythia` (`i-050bdbafb1b205cc4`, launched
-13:35Z from `b38decffa`; host Pythia 1.4B, `EleutherAI/pythia-1.4b@fedc38a1`), with a queued pipeline in the session scratch
-folder `wire_3b_pythia/run_p1.sh` (start-up readout, 4,608 single pairs, greedy by `seq`, decodes on the select list). Ended:
-every session on H (`wire_2h_h` and `wire_2i_h` STATUS `exit=0`); `wire_3_pythia` stopped at start on known answer 13 (an
-identity gap of 7.5e-4 against a fixed 1e-4; the gate now measures its own float32 error per layer).
-State: the engineering stage (`GRAFT.md`, "How we work"; the owner's words 14 to 18 in §2). The result on H is recounted
-(`AUDIT_2026-11-12i.md`; `GRAFT.md` "State of the evidence" (0); `JOURNAL.md`, the `wire` entries): 15 `weights` pairs alone 76 of
-160 test and 44 of 80 fresh items; S's weights 10 and 8; another item's weights 0 and 0; with `out` U 98 and 50; H alone 12 and 6;
-F alone 101 and 59. The wiring: `results/wire/chosen_pairs_15.json`; the decoded rows:
-`results/bytegraft/bench/wire_2i_h/out/decodes/`.
-Next: Pythia alone against Pythia with F's weights (`GRAFT.md` step 32); a start-up check on H that decodes a `weights` spec
-against the independent `route_1` code path (AUDIT i §7); the published output-level method in its byte-level form is still owed.
+Running (checked 16:15Z, 2026-11-12): two sessions of the `wire` service on Pythia 1.4B (`EleutherAI/pythia-1.4b@fedc38a1`).
+`wire_3c_pythia` (`i-02dc98307bcbe65da`, g6e.2xlarge, from `de77897d0`) decodes five prefixes of its greedy path on the select
+list (session scratch folder `wire_3c_pythia/run_p2.sh`). `wire_3d_pythia` (`i-02b2965a546fd18b2`, g6e.4xlarge, from
+`36cde99db`) is on the last of its three reads, the fresh list (`wire_3d_pythia/run_d1.sh`). Each stops after 20 idle minutes.
+Agents at work: the builder on step 33 (branch `research/bytegraft-tails`); the independent reader on the Pythia rows
+(`AUDIT_2026-11-12j.md`, worktree `-audit`).
+State: the engineering stage, stage 2 (a positive signal on two hosts; exploration around it). `MISSION.md`, last section;
+`GRAFT.md`, "How we work"; the owner's words 14 to 18 in §2.
+- H, the separately trained OLMo-2 checkpoint (recounted, `AUDIT_2026-11-12i.md`; `GRAFT.md` "State of the evidence" (0)): 15
+  `weights` pairs alone 76 of 160 test and 44 of 80 fresh items; S's weights 10 and 8; another item's weights 0 and 0; with
+  `out` U 98 and 50; H alone 12 and 6; F alone 101 and 59. Wiring `results/wire/chosen_pairs_15.json`; rows
+  `results/bytegraft/bench/wire_2i_h/out/decodes/`.
+- Pythia 1.4B, another model family (not yet read by an independent reader; `GRAFT.md` step 32): the first 15 pairs of the
+  greedy, fixed by rule before the read, 50 of 120 select and 70 of 160 test items; Pythia alone 8 and 10; S's weights 11 and 8;
+  another item's weights 1 and 0; the fresh list is decoding. Wiring and reads `results/wire_pythia/`; rows
+  `results/bytegraft/bench/wire_3d_pythia/out/decodes/`.
+- A defect in the search score, found on Pythia (`GRAFT.md` step 33): `seq` and `exact` stop at the last answer token, so a
+  longer wiring lost the closing quote (35 pairs: 3 of 120 strict, 61 texts begin with the gold). The fix is being built.
+Next, in order: (1) step 33's score through the closing, then the search again on Pythia and on H, one read of the longer
+wiring on the held-out lists with both controls; (2) the output-level part on Pythia (a map fitted through the host adapter,
+as U on H); (3) a second model family (candidate `HuggingFaceTB/SmolLM2-1.7B`: 24 layers, 32 heads, width 2048; the name is
+verified at seeding) and a second skill. Still owed before either host's number is called a result: the published output-level
+method in its byte-level form (2506.14123) beside it; F alone is above the joined system on every list read so far.
 For the owner when convenient (nothing waits on these): rotating the Hugging Face token (`meta/FAILURES.md`), a choice for
 matching the local test environment to the instance's library versions, and the staged context files.
 Leads left open, each with its one run: `WRITEUP_2026-11-12.md` §6.
@@ -26,10 +37,12 @@ Built and not run unless the owner asks: phase 1's `fresh_1` and `o_transfer_6` 
 
 Where things are:
 - The plan of record: `GRAFT.md` (state of the evidence, hypotheses, first steps, what is published).
-- Results and their reading: `JOURNAL.md` (last entry: `select_3`); audits `AUDIT_2026-11-11.md`, `AUDIT_2026-11-11b.md` to
-  `AUDIT_2026-11-11f.md` and `AUDIT_2026-11-12g.md`; recomputation scripts beside the results in `results/<run>/`.
-- Compute: `infra/aws_pg/operations/2026-11-10_bytegraft_compute.md` (seventeenth read: 92.20 instance-hours over 133 runs, 20.51 over
-  38 in phase 2, plus the seeding job 0.06).
+- Results and their reading: `JOURNAL.md` (last entries: the three `wire` entries on H; the Pythia entry follows the fresh read); audits `AUDIT_2026-11-11.md`, `AUDIT_2026-11-11b.md` to
+  `AUDIT_2026-11-11f.md`, `AUDIT_2026-11-12g.md`, `h`, `h2` and `i`; recomputation scripts beside the results in `results/<run>/`.
+- Compute: `infra/aws_pg/operations/2026-11-10_bytegraft_compute.md` (eighteenth read, 16:06Z: 108.77 instance-hours over 150
+  prefixes, two of them running; 108.85 of 200 with the two seeding jobs). API: $4.36 of $600.
+- The process record: `meta/META.md` (what went wrong in direction, research and infrastructure) and `meta/FAILURES.md` (causes
+  still in place).
 - Launch rules learned the hard way: §8. Standing rules: §3. The owner's words: §2.
 - Phase 1: `JOURNAL.md` up to "Phase 1 closes; the direction changes"; the editor's goal texts in `infra/pg/bytegraft_loop.py`;
   `PREREG_1.md`; openings O20 to O33 in `openings_2026-11-10.md`.
