@@ -471,11 +471,12 @@ Facts per task, from the bank and from a probe on the fakes:
   - The published Yes share is 505 of 1000. A count on such a task stores beside it the Yes golds and the Yes answers written (count:
     the first argmax token; decode: the text), so a host that says Yes to everything is visible in the result.
   - The oracle is refused there (`task_reason`): nothing is copied.
-  - On the fakes, 0 of 6 dev items qualify (the fake F writes only Q). The fake dev set holds no such item at all, and the dry run's
-    start with `--tasks contains_word` stops at "no dev item qualifies".
+  - On the fakes, a probe built 6 items with the bank's generators on toy sentences; 0 of 6 qualify (the fake F writes only Q). The
+    service dry run's fake dev set (10 del_word, 8 sub_word, 5 spell, 4 contains_char) holds no contains_word item, and its start with
+    `--tasks contains_word` stops at "no dev item qualifies".
 - **spell** (`Spell out the word " cat ".` → ` c a t`) and **spell_inverse** (` c a t` → ` cat`).
   - The fit rule selects the items where the host departs at some letter and F writes that letter.
-  - On the fakes, 0 of 6 qualify for each.
+  - On the fakes, the same probe built 6 items per task on six toy words; 0 of 6 qualify for each.
   - The oracle runs, but its pointer has a source for about half the gold tokens: 44% on spell and 50% on spell_inverse (a word-level
     estimate on the published items). A spelled-out " h" has no source in "the".
 - **What assumes an edit task:**
