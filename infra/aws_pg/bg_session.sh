@@ -7,9 +7,11 @@
 #   <launch folder>  a worktree of this repository with no changes; the launch runs from there
 #   <launch script>  the launch script's path inside the launch folder (infra/aws_pg/launch/bytegraft/wire_2m_h.sh)
 #   <work folder>    the session's local files go to <work folder>/<session>/: launch.log, launch.out, metrics_start.json
-# Steps: the launch folder clean; detached checkout; HEAD verified; the script's PREFIX checked; both prefixes empty; launch; wait (20 s
-# polls, 80 minutes at most) for the step known_answers in metrics.json, stopping when STATUS appears first (the run ended: its last
-# steps are printed); then the gates, known answers 16 and 22, the host alone, the map readout and the seconds per spec.
+# Steps: the launch folder clean; detached checkout; HEAD verified; the script's PREFIX checked; both prefixes empty (an aws error is an
+# error, not an empty prefix); launch; wait (20 s polls, 80 minutes at most) for the step known_answers in metrics.json, stopping when
+# STATUS appears first (the run ended: its last steps are printed); the instance's commit (PG_GIT_SHA in the run's out/args.json) must be
+# the one asked for, else the session is stopped (stop.json) and this exits 1; then the gates that are not true, and every step's name
+# with its scalar fields, nested names joined by dots (no step name is assumed).
 set -euo pipefail
 SESSION=${1:?usage: bg_session.sh <session> <commit> <launch folder> <launch script> <work folder>}
 COMMIT=${2:?commit}; LAUNCH=${3:?launch folder}; SCRIPT=${4:?launch script}; WORK=${5:?work folder}
@@ -24,7 +26,9 @@ case "$(git rev-parse HEAD)" in "$COMMIT"*) ;; *) echo "HEAD IS NOT $COMMIT"; ex
 grep -q "^PREFIX=results/bytegraft/bench/$SESSION\$" "$SCRIPT" || { echo "$SCRIPT DOES NOT WRITE TO results/bytegraft/bench/$SESSION"; exit 1; }
 export AWS_PROFILE=fuelos AWS_DEFAULT_REGION=us-east-1 PYTHONPATH=.
 for p in "$SESSION" "${SESSION}_requests"; do
-  [ -z "$(aws s3 ls "$B/$p/" "${A[@]}" | head -1)" ] || { echo "PREFIX $p NOT EMPTY"; exit 1; }
+  rc=0; out=$(aws s3 ls "$B/$p/" "${A[@]}" 2>"$W/ls.err") || rc=$?
+  if [ "$rc" = 0 ] && [ -n "$out" ]; then echo "PREFIX $p NOT EMPTY"; exit 1; fi
+  if [ "$rc" != 0 ] && { [ "$rc" != 1 ] || [ -n "$out" ] || [ -s "$W/ls.err" ]; }; then echo "aws s3 ls $B/$p/ FAILED (exit $rc): $(head -c 300 "$W/ls.err")"; exit 2; fi
 done
 echo "launching $SESSION from $(git rev-parse --short=9 HEAD) at $(date -u +%H:%M:%SZ)"
 BG_LOG=$W/launch.log bash "$SCRIPT" > "$W/launch.out" 2>&1 || { echo "LAUNCH FAILED"; tail -8 "$W/launch.out"; exit 1; }
@@ -45,20 +49,30 @@ st = json.load(sys.stdin)['steps']; print('last steps:', list(st)[-4:]); print(j
 done
 [ "$ready" = 1 ] || { echo "NOT READY after 80 minutes"; exit 1; }
 aws s3 cp "$RUN/out/metrics.json" "$W/metrics_start.json" --only-show-errors "${A[@]}"
+aws s3 cp "$RUN/out/args.json" "$W/args.json" --only-show-errors "${A[@]}" || { echo "NO args.json at $RUN/out: the instance's commit is not confirmed"; exit 1; }
+sha=$(python3 -c "import json, sys; print(json.load(open(sys.argv[1])).get('PG_GIT_SHA'))" "$W/args.json")
+echo "instance commit: $sha (asked: $COMMIT)"
+case "$sha" in
+  *-dirty|None) ok=0 ;;
+  *) case "$COMMIT" in "$sha"*) ok=1 ;; *) case "$sha" in "$COMMIT"*) ok=1 ;; *) ok=0 ;; esac ;; esac ;;
+esac
+if [ "$ok" != 1 ]; then
+  echo "THE INSTANCE RUNS $sha, NOT $COMMIT: stopping the session"
+  echo '{}' | aws s3 cp - "$RUN/stop.json" --only-show-errors "${A[@]}"
+  exit 1
+fi
 python3 - "$W/metrics_start.json" <<'PY'
 import json, sys
 st = json.load(open(sys.argv[1]))["steps"]
-ka = st["known_answers"]
-print("gates false:", [k for k, v in ka["gates"].items() if v is not True] or "none", "| gates:", len(ka["gates"]), "| fit items:", ka.get("fit_items"),
-      "| score_gold:", st["fit"].get("score_gold"))
-for n in ("16", "22"):
-    for name, r in st.get(f"known_answer_{n}", {}).get("specs", {}).items():
-        rows = r["rows"]
-        print(f"known answer {n}, {name}: {len(rows)} items, by bytes {sum(x['exact'] for x in rows)}, strict {sum(x['strict'] for x in rows)}, "
-              f"disagree {r['disagree']}, other tokens {r['apart']}")
-print("host alone:", json.dumps(st["host_alone"])[:400])
-if "map_readout" in st:
-    print("map readout:", json.dumps({k: (v["right"] if isinstance(v, dict) else v) for k, v in st["map_readout"].items()}))
-sp = ka.get("seconds_per_scored_spec") or {}
-print("seconds per spec:", json.dumps({k: round(v, 3) for k, v in sp.items()})[:700])
+print("gates not true:", [k for k, v in st["known_answers"]["gates"].items() if v is not True] or "none", "| gates:", len(st["known_answers"]["gates"]))
+
+
+def flat(d, pre=""):
+    for k, v in d.items():
+        if isinstance(v, dict):
+            yield from flat(v, f"{pre}{k}.")
+        elif not isinstance(v, list):
+            yield f"{pre}{k}={round(v, 4) if isinstance(v, float) else v}"
+for name, step in st.items():
+    print(f"{name}: " + ", ".join(flat(step) if isinstance(step, dict) else [str(step)])[:600])
 PY

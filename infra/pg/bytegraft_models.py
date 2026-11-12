@@ -29,10 +29,33 @@ ROOM_PINS = {"stage1_7b": {"repo": "allenai/Bolmo-7B-Stage1", "revision": "36da4
 # wire's first host of another family. Verified on the Hub's metadata endpoints on 2026-11-12 (no weights read): main at this commit,
 # last modified 2023-07-09, public; model.safetensors 2,930,002,184 bytes (float16). Seeded to the S3 weight cache under tag pythia_1b4;
 # not in the shared infra/pg/matrix_repo_facts.json. `load` checks the snapshot's config against PYTHIA_CONFIG.
-HOST_PINS = {"pythia_1b4": {"repo": "EleutherAI/pythia-1.4b", "revision": "fedc38a16eea3bd36a96b906d78d11d2ce18ed79"}}
+# wire's Llama-type hosts (GRAFT step 38), kept unseen for the swarm. Their configs were read from the weight cache's config.json by the
+# coordinator. dscoder's pin is the repository's refs/pr/3 snapshot (the conversion bot's model.safetensors): main (c919139c...) holds
+# only a .bin, which the seeder skips.
+HOST_PINS = {"pythia_1b4": {"repo": "EleutherAI/pythia-1.4b", "revision": "fedc38a16eea3bd36a96b906d78d11d2ce18ed79"},
+             "smollm2": {"repo": "HuggingFaceTB/SmolLM2-1.7B", "revision": "effd688a12921b4cc83e3312b6feb579f70f9c71"},
+             "dscoder": {"repo": "deepseek-ai/deepseek-coder-1.3b-base", "revision": "5c35001666790ef534566439e4976b0c275eeb48"}}
 PYTHIA_CONFIG = {"architectures": ["GPTNeoXForCausalLM"], "model_type": "gpt_neox", "num_hidden_layers": 24, "num_attention_heads": 16,
                  "hidden_size": 2048, "intermediate_size": 8192, "rotary_pct": 0.25, "rotary_emb_base": 10000, "use_parallel_residual": True,
                  "vocab_size": 50304, "bos_token_id": 0, "eos_token_id": 0, "tie_word_embeddings": False, "layer_norm_eps": 1e-05}
+LLAMA_FACTS = ("architectures", "model_type", "num_hidden_layers", "num_attention_heads", "num_key_value_heads", "hidden_size", "intermediate_size",
+               "rms_norm_eps", "rope_theta", "rope_scaling", "tie_word_embeddings", "bos_token_id", "eos_token_id", "vocab_size")
+HOST_CONFIGS = {   # per host, the verified config facts `load` compares, and the class it must load as (transformers' own)
+    "pythia_1b4": (PYTHIA_CONFIG, "GPTNeoXForCausalLM"),
+    "smollm2": (dict(zip(LLAMA_FACTS, (["LlamaForCausalLM"], "llama", 24, 32, 32, 2048, 8192, 1e-05, 130000.0, None, True, 0, 0, 49152)))
+                | {"attention_bias": False}, "LlamaForCausalLM"),
+    "dscoder": (dict(zip(LLAMA_FACTS, (["LlamaForCausalLM"], "llama", 24, 16, 16, 2048, 5504, 1e-06, 100000.0, {"type": "linear", "factor": 4.0},
+                                        False, 32013, 32014, 32256))) | {"max_position_embeddings": 16384}, "LlamaForCausalLM"),
+}
+
+
+def config_facts(config, want: dict) -> dict:
+    """The config's values for the keys of `want`; rope_scaling as {"type", "factor"} (transformers 4.57 adds rope_type beside type)."""
+    got = {k: getattr(config, k) for k in want}
+    if isinstance(got.get("rope_scaling"), dict):
+        rs = got["rope_scaling"]
+        got["rope_scaling"] = {"type": rs.get("rope_type", rs.get("type")), "factor": rs["factor"]}
+    return got
 TOKENIZER_PIN = {"repo": "allenai/dolma2-tokenizer", "revision": "5292e5d6c0f40b67cc765fe41bec991cf4345b5c"}
 N_KEYS_BOLMO = 263
 N_KEYS_BODY = 176
@@ -70,12 +93,22 @@ def load(key: str, device: str = "cuda", dtype=torch.float32, revision: str | No
     path = snapshot_path(pin if revision is None else {**pin, "revision": revision})
     config = AutoConfig.from_pretrained(path, trust_remote_code=True)
     if key in HOST_PINS:
-        got = {k: getattr(config, k) for k in PYTHIA_CONFIG}
-        assert got == PYTHIA_CONFIG, f"{key}: the snapshot's config differs from the verified one: {got}"
+        want, cls = HOST_CONFIGS[key]
+        got = config_facts(config, want)
+        assert got == want, f"{key}: the snapshot's config differs from the verified one: {got}"
     elif key != "token_1b":
         config.tokenizer_config["original_identifier"] = str(snapshot_path(TOKENIZER_PIN))
-    model = AutoModelForCausalLM.from_pretrained(path, config=config, dtype=dtype, attn_implementation="sdpa",
-                                                 trust_remote_code=True)
+    if key not in HOST_PINS:
+        model = AutoModelForCausalLM.from_pretrained(path, config=config, dtype=dtype, attn_implementation="sdpa", trust_remote_code=True)
+    else:                                            # a host: transformers' own class, and no weights the config leaves out
+        import transformers
+        model, info = AutoModelForCausalLM.from_pretrained(path, config=config, dtype=dtype, attn_implementation="sdpa", trust_remote_code=True,
+                                                           output_loading_info=True)
+        assert type(model) is getattr(transformers, cls), f"{key}: loaded as {type(model).__module__}.{type(model).__name__}, not transformers' own {cls}"
+        assert not [k for k in info["unexpected_keys"] if k.endswith(".bias")], f"{key}: the checkpoint holds biases the config leaves out: {info['unexpected_keys']}"
+        tied = {"lm_head.weight"} if want.get("tie_word_embeddings") else set()      # a tied output matrix is the embedding's own
+        assert set(info["missing_keys"]) <= tied, f"{key}: weights missing from the checkpoint would load at random: {info['missing_keys']}"
+        print(f"[models] {key}: loaded as transformers' {cls}; unexpected keys {info['unexpected_keys']}, missing keys {info['missing_keys']}", flush=True)
     return model.to(device).eval()
 
 

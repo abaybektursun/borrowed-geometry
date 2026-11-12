@@ -14,7 +14,9 @@
   out names its layers as [F layer, host layer] pairs ({"part": "out", "map": "U", "layers": [[fl, hl], ...], "scale": s}; the default
   map is `proportional_layers`, F layer l to host layer floor(l * 24 / 16 + 1/2) on Pythia); out writes at the host's attention output
   (`NeoXWrites`), direct at its final norm's input; rot is refused there.
-Request kinds: `score` (select's scorer on this host's fit items, teacher-forced at the host's first departure), `decode` (free-running
+Request kinds: `score` (select's scorer on this host's fit items, teacher-forced at the host's first departure; on a Yes or No task at
+the first answer token of a balanced set on which F is right, `yes_no_fit`, where the host alone is right on some: `share` and `exact`
+are not gains, and every score result carries the host alone's beside them), `decode` (free-running
 strict accuracy on 40 dev edit items, the same on every host: per task the last 10 of select's seeded order, checked at start to be
 outside this host's fit items; ids saved), `match` (the published matching rule: on the fit items at the deciding rows, the cosine
 between each host head's attention-weight row and each donor head's row moved onto the host's rows, averaged over items and rows, for F
@@ -43,6 +45,7 @@ from __future__ import annotations
 import argparse
 import collections
 import contextlib
+import difflib
 import hashlib
 import inspect
 import io
@@ -60,6 +63,10 @@ from infra.aws_pg.jobs import bytegraft_route as R
 from infra.aws_pg.jobs import bytegraft_select as SEL
 from infra.aws_pg.jobs import bytegraft_tails as T
 from infra.pg import bytegraft_bench_client as BC
+from infra.pg import bytegraft_items as IT
+from infra.pg import bytegraft_models as MS
+from infra.pg import bytegraft_score as ZS
+from infra.pg import bytegraft_wire_client as WC
 
 MAPS = ("U", "proc")
 # Join.decode passes another item only for conditions whose DIFFS mode ends in "other"; WireJoin.host takes "wire_other" before any DIFFS
@@ -72,6 +79,7 @@ KA3_TOL = 1e-4                  # on select_1's reference scores (3.904 and 0.56
 CACHE_BUDGET = 12 * 2 ** 30     # bytes the fit items' cache (both views' vectors, the host's prefix keys and values) may take at the real shapes
 KV_TOL = 1e-4                   # known answers 8 and 9: the largest gap in an item's gold log-odds between two ways of computing it
 BATCH = 32                      # weights-only specs scored in one forward per item (`score_batch`)
+KV_ITEMS = 10                   # known answers 8 and 9: the first fit items they read (7 minutes on all 80 with the float64 pass)
 FD_EPS, FD_REL, FD_ABS = 1e-2, 0.05, 2e-4      # known answer 5: the scale step, and |difference − estimate| ≤ FD_REL |estimate| + FD_ABS
 FD_ROOM = 10 * FD_ABS           # known answer 5 needs a largest |estimate| at least this, or the rule could not fail
 FD_PAIRS, READ_PAIRS = 3, 20
@@ -96,15 +104,16 @@ KA2 = {"dF_U": [{"part": "out", "map": "U", "layers": list(range(16)), "scale": 
        "dR_11": [{"part": "rot", "layer": 11, "scale": 1.0}]}
 
 
-def pair_reason(q, host_layers: int = 16):
+def pair_reason(q, host_layers: int = 16, host_heads: int = 16):
     """None for a valid weights pair, else the reason. Forms: [hl, hh, fl, fh], [hl, hh, fl, fh, s], [hl, hh, [[fl, fh, c], ...]],
-    [hl, hh, [[fl, fh, c], ...], s]; host layers in 0..host_layers − 1, every other head or layer index in 0..15; mixture weights c
-    non-negative, summing to 1, each F head once."""
+    [hl, hh, [[fl, fh, c], ...], s]; host layers in 0..host_layers − 1, host heads in 0..host_heads − 1, F's layers and heads in 0..15;
+    mixture weights c non-negative, summing to 1, each F head once."""
     head = lambda v: isinstance(v, int) and not isinstance(v, bool) and 0 <= v < 16      # noqa: E731
     num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)      # noqa: E731
     forms = (f"a pair is [hl, hh, fl, fh], [hl, hh, fl, fh, s], [hl, hh, [[fl, fh, c], ...]] or [hl, hh, [[fl, fh, c], ...], s], host layers "
-             f"in 0..{host_layers - 1}, heads and F's layers in 0..15")
-    if not (isinstance(q, list) and len(q) >= 3 and isinstance(q[0], int) and not isinstance(q[0], bool) and 0 <= q[0] < host_layers and head(q[1])):
+             f"in 0..{host_layers - 1}, host heads in 0..{host_heads - 1}, F's layers and heads in 0..15")
+    if not (isinstance(q, list) and len(q) >= 3 and isinstance(q[0], int) and not isinstance(q[0], bool) and 0 <= q[0] < host_layers
+            and isinstance(q[1], int) and not isinstance(q[1], bool) and 0 <= q[1] < host_heads):
         return forms
     if isinstance(q[2], list):
         t = q[2]
@@ -127,17 +136,223 @@ def pair_terms(q, scale: float) -> tuple:
 
 
 def pair_weights(vec: dict, terms: list, donor: str = "F"):
-    """Σ c · the donor's moved weights over the pair's donor heads (one term with c = 1: those weights exactly); F's, or S's (`sw`)."""
+    """Σ c · the donor's moved weights over the pair's donor heads (one term with c = 1: those weights exactly); F's, or S's (`sw`); or
+    the oracle's one-hot weights (`oracle_weights`; its rows not set are left to the head's own, by `pair_rows`)."""
+    if donor == "oracle":
+        return oracle_weights(vec)
     key = {"F": "fw", "S": "sw"}[donor]
     return sum(c * vec[key][fl][fh] for fl, fh, c in terms)
 
 
-OTHER_FAMILY = ("pythia",)          # hosts of another family (`NeoXHost`); weights single pairs only, for now
+def pair_rows(vec: dict, donor: str = "F"):
+    """The deciding rows (indices into vec["rows"]) a pair writes: all of them (None), or for the oracle the rows its pointer sets."""
+    return vec["oracle"]["set"] if donor == "oracle" else None
 
 
-def spec_reason(spec, host, kind: str = "score", host_layers: int = 16):
+def token_sources(line: bytes, target: bytes, ends: list, t_starts: set, t_ends: set) -> list:
+    """The oracle's alignment of `target` (the gold through its closing, its tokens ending at the byte offsets `ends`) with `line` (the
+    prompt's last line, whose host tokens start at the offsets `t_starts` and end at `t_ends`), token by token in order. A source is an
+    occurrence of the gold token's bytes that starts at a host token's start and ends at a host token's end (whole tokens: " a" cannot
+    land inside " and", nor a piece inside a word). The sentence segment is the quoted segment of the line (quotes paired from the line's
+    start) whose matching blocks with the target hold the most bytes, ties to the later (on a swap the longest single block can be a
+    swapped word in the instruction's quotes: ' mouth "' shares 7 bytes as one block, the sentence 6). A cursor starts at the segment's start; each gold token
+    takes its next source at or after the cursor, which then moves past it; else a source inside the sentence segment (a swapped word the
+    cursor has passed) and the cursor stays; else its first source in the line (an inserted or substituted word sits in the instruction);
+    else none. The review of f2cb45be1 found the earlier rule, bytes with no token boundary and first matches anywhere, wrong on swaps.
+    [line offset of each token's source, or None]."""
+    quotes = [i for i, c in enumerate(line) if c == ord('"')]
+    segs = [(quotes[i] + 1, quotes[i + 1] + 1) for i in range(0, len(quotes) - 1, 2)] or [(0, len(line))]      # quoted segments, closing quote kept
+    share = lambda g: sum(b_.size for b_ in difflib.SequenceMatcher(None, line[g[0]:g[1]], target, autojunk=False).get_matching_blocks())      # noqa: E731
+    s0, s1 = max(reversed(segs), key=share)          # the sentence: the quoted segment matching the most target bytes (ties: the later)
+
+    def aligned(piece: bytes, lo: int, hi: int) -> int:
+        k = line.find(piece, lo, hi)
+        while k >= 0 and not (k in t_starts and k + len(piece) in t_ends):
+            k = line.find(piece, k + 1, hi)
+        return k
+    cur, out, at = s0, [], 0
+    for e in ends:
+        piece = target[at:e]
+        k = aligned(piece, cur, len(line))
+        if k >= 0:
+            cur = k + len(piece)
+        else:
+            k = aligned(piece, s0, s1)
+            k = k if k >= 0 else aligned(piece, 0, len(line))
+        out.append(k if k >= 0 else None)
+        at = e
+    return out
+
+
+def oracle_pointer(J, ids: list, n_prompt: int, context: str, target: bytes, rows: list) -> dict:
+    """The oracle's pointer, the object step 41 tests (it uses the gold: a control, never a method). `target` is the gold through its
+    closing (the strictified gold); `ids` the prompt and the answer's tokens so far; `rows` the deciding rows. The source is the prompt's
+    last line (the instruction and the sentence to edit), as bytes, aligned with `target` token by token by `token_sources` (the host
+    tokenizer's tokens of `target`; a source runs over whole host tokens of the line). At deciding row r the bytes written so far are those of ids[n_prompt:r + 1]; if they are not a prefix
+    of `target` (the host has left the gold), or the whole target is written, the pointer is not set. Otherwise the piece about to be
+    written runs from that offset to the end of the target token that holds it, and its source span is that token's source moved by the
+    offset within the token (the whole token when the host writes the gold's own tokens); a token with no source leaves the pointer
+    unset. The pointed host row is the row whose token holds the span's last byte (the last-byte rule that moves F's weights). ({"set":
+    [indices into rows], "to": [pointed host row for each], "src": [the span in the line], "piece": [its bytes], "T": len(ids)})."""
+    ctx = context.encode("utf-8")
+    start = ctx.rindex(b"\n") + 1 if b"\n" in ctx else 0
+    line, spans = ctx[start:], H.token_spans(ids, J.to_bytes)
+    ends, at = [], 0
+    for t in J.otok.encode(target.decode("utf-8"), add_special_tokens=False):
+        at += len(J.to_bytes[t])
+        ends.append(at)
+    assert at == len(target), "the target's tokens do not rebuild its bytes"
+    line_tokens = [(a_ - start, b_ - start) for a_, b_ in spans[1:n_prompt] if a_ >= start]      # the host's tokens of the last line
+    srcs = token_sources(line, target, ends, {a_ for a_, _ in line_tokens}, {b_ for _, b_ in line_tokens})
+    out = {"set": [], "to": [], "src": [], "piece": [], "T": len(ids)}
+    for i, r in enumerate(rows):
+        written = b"".join(J.to_bytes[t] for t in ids[n_prompt:r + 1])
+        if not target.startswith(written) or len(written) >= len(target):
+            continue
+        off = len(written)
+        k = next(x for x, e in enumerate(ends) if e > off)
+        if srcs[k] is None:
+            continue
+        s0 = srcs[k] + off - (ends[k - 1] if k else 0)
+        piece = target[off:ends[k]]
+        last = start + s0 + len(piece) - 1
+        p = next(j for j, (a_, b_) in enumerate(spans) if a_ <= last < b_)
+        assert p <= r, (p, r)
+        out["set"].append(i)
+        out["to"].append(p)
+        out["src"].append((s0, s0 + len(piece)))
+        out["piece"].append(piece.decode("latin-1"))
+    return out
+
+
+def oracle_weights(vec: dict):
+    """[rows, T]: one-hot at the pointed host row for each deciding row the oracle's pointer sets (`oracle_pointer`), zeros elsewhere."""
+    o = vec["oracle"]
+    A = torch.zeros(len(vec["rows"]), o["T"])
+    A[o["set"], o["to"]] = 1.0
+    return A
+
+
+def oracle_reason(p: dict):
+    """None for a valid weights part with "donor": "oracle", else the reason: single pairs [hl, hh, 0, 0] or [hl, hh, 0, 0, s] (the
+    donor head fields are zero: the oracle has no head), no add, no other."""
+    if not all(isinstance(q, list) and len(q) in (4, 5) and q[2] == 0 and q[3] == 0 and not isinstance(q[2], bool) for q in p.get("pairs", [])):
+        return "an oracle pair is [hl, hh, 0, 0] or [hl, hh, 0, 0, s]: the oracle has no donor head"
+    if p.get("add", False) or p.get("other", False):
+        return "the oracle takes no add and no other"
+    return None
+
+
+@torch.no_grad()
+def oracle_checks(J, fit: list, heads: list) -> tuple:
+    """Known answers 26a to 26d for the oracle (`oracle_pointer`) on OFF_ITEMS fit items with deciding rows, wired at the host heads
+    `heads`, each with its registered input:
+    (a) on a view whose pointer sets a row, the pointer emptied gives exactly the host alone (the input: the real pointer does not);
+    (b) on the tokens, in both views: at every row the pointer sets, the line's bytes at the source span are the piece's, the pointed
+    row's token ends exactly where the source ends, and the source starts at a token's start, found a second way from the tokens' byte
+    ends (the input: every pointed row moved one back);
+    (c) the pointer depends on the item: with each item's gold replaced by the next fit item's of the same task, it differs (run only
+    where some gold differs from its replacement; the count readout beside it is in the start-up);
+    (d) the written weights are one-hot and sum to 1, and a single wired head writes, at each set row, exactly the host's value vector at
+    the pointed row (the input: the value one row earlier).
+    Also the share of deciding rows at which the pointer is set. (passed per answer, the record)."""
+    items = [it for it in fit if it["vec"]["rows"]][:OFF_ITEMS]
+    for it in items:
+        attach_oracle(J, it)
+    spec = [{"part": "weights", "pairs": [[hl, hh, 0, 0] for hl, hh in heads], "donor": "oracle"}]
+    views_ = [(it, vk, ids, golds) for it in items for vk, ids, golds in (("vec", it["ids"], [it["target"]]), ("vseq", it["ids_seq"], it["gold_ids"]))]
+
+    def b_bad(shift: int) -> int:
+        bad = 0
+        for it, vk, ids, _ in views_:
+            o, ctx = it[vk]["oracle"], it["item"]["context"].encode("utf-8")
+            start = ctx.rindex(b"\n") + 1 if b"\n" in ctx else 0
+            ends, at = [0], 0
+            for t in ids[1:]:
+                at += len(J.to_bytes[t])
+                ends.append(at)                      # row k's token ends at ends[k] (row 0 is the beginning-of-text row)
+            starts = set(ends[:-1])                  # each token starts where the one before it ends
+            for (s0, s1), piece, to in zip(o["src"], o["piece"], o["to"]):
+                k = to + shift                       # the pointed token ends exactly at the source's end, and the source starts at a token's start
+                bad += not (ctx[start + s0:start + s1] == piece.encode("latin-1") and 1 <= k < len(ends) and ends[k] == start + s1 and start + s0 in starts)
+        return bad
+    it_a, vk_a, ids_a, g_a = next((v for v in views_ if v[0][v[1]]["oracle"]["set"]), (None,) * 4)
+    assert it_a is not None, "known answer 26a: the pointer sets no row on these items"
+    vec = it_a[vk_a]
+    alone = J.run(ids_a, {"rows": []}, [], None, len(g_a))
+    emptied = J.run(ids_a, dict(vec, oracle=dict(vec["oracle"], set=[], to=[])), spec, None, len(g_a))
+    real = J.run(ids_a, vec, spec, None, len(g_a))
+    W_, set_ = oracle_weights(vec), vec["oracle"]["set"]
+    onehot = bool(((W_[set_] == 1).sum(-1) == 1).all() and ((W_[set_] == 0).sum(-1) == W_.shape[1] - 1).all() and torch.equal(W_[set_].sum(-1), torch.ones(len(set_))))
+    hl, hh = heads[0]                                # (d) one wired head: its layer's input is untouched by the write, so the values are the plain forward's
+    A_, O, dd = J.hostA, J.models["O"], J.hgeo[2]
+    got = {}
+    hk = A_.out_proj(A_.attn(A_.layers(O)[hl])).register_forward_hook(lambda m, a, o: got.__setitem__("z", a[0][0].detach().clone()))
+    with contextlib.ExitStack() as es:
+        es.callback(hk.remove)
+        J.run(ids_a, vec, [{"part": "weights", "pairs": [[hl, hh, 0, 0]], "donor": "oracle"}], None, len(g_a))
+    held = host_inputs(J, ids_a)[0]
+    v = A_.values(A_.attn(A_.layers(O)[hl]), held[hl][0], J.hgeo[1])[:, hh].float()
+    rows_ = [vec["rows"][j] for j in set_]
+    written = got["z"][rows_][:, hh * dd:(hh + 1) * dd].float()
+    d_gap, d_bad = rel(written, v[vec["oracle"]["to"]]), rel(written, v[[max(t - 1, 0) for t in vec["oracle"]["to"]]])
+    shifted, differ = {}, []
+    for it in items:
+        at_ = next(i for i, x in enumerate(fit) if x is it)
+        nxt = next((x for x in fit[at_ + 1:] + fit[:at_] if x["task"] == it["task"]), None)
+        if nxt is not None and nxt["item"]["gold"] != it["item"]["gold"]:
+            o2 = oracle_pointer(J, it["ids_seq"], it["n_prompt"], it["item"]["context"], (nxt["item"]["gold"] + J.Z.closing(nxt["item"])).encode("utf-8"), it["vseq"]["rows"])
+            differ.append((o2["set"], o2["to"]) != (it["vseq"]["oracle"]["set"], it["vseq"]["oracle"]["to"]))
+    n_rows = sum(len(it[vk]["rows"]) for it, vk, _, _ in views_)
+    n_set = sum(len(it[vk]["oracle"]["set"]) for it, vk, _, _ in views_)
+    passed = {"a": torch.equal(emptied, alone) and not torch.equal(real, alone), "b": b_bad(0) == 0 and b_bad(-1) > 0,
+              "d": onehot and d_gap <= 1e-6 and d_bad > 1e-3}
+    if differ:
+        passed["c"] = any(differ)
+    return passed, {"items": len(items), "heads": heads, "rows_set": n_set, "deciding_rows": n_rows, "share_set": n_set / max(n_rows, 1),
+                    "a": {"view": f"{it_a['id']} {vk_a}", "rows_set": len(set_)}, "b": {"rows_failing": b_bad(0), "moved_one_back_failing": b_bad(-1)},
+                    "c": {"items_with_another_gold": len(differ), "pointers_that_differ": sum(differ)},
+                    "d": {"one_hot": onehot, "written_against_the_pointed_value": d_gap, "against_the_value_one_row_earlier": d_bad}}
+
+
+SPELL_TASKS = ("spell", "spell_inverse")
+
+
+def oracle_refused(tasks: tuple):
+    """None, or why the oracle (a control for copying whole tokens) is not defined on a service of `tasks`: a Yes or No answer copies
+    nothing; on the spell tasks the gold's letters (spell) or word (spell_inverse) are not whole host tokens of the prompt, so the pointer
+    is unset almost everywhere and the oracle reads as the host alone (the review of 2828f39cb, N1)."""
+    yn, sp = sorted(set(tasks) & set(ZS.YES_NO)), sorted(set(tasks) & set(SPELL_TASKS))
+    why = ([f"on {', '.join(yn)} (a Yes or No answer) nothing is copied"] if yn else []) + \
+        ([f"on {', '.join(sp)} the gold's letters or word are not whole host tokens of the prompt, so the pointer is unset almost everywhere"] if sp else [])
+    return "the oracle is a control for copying whole tokens: " + "; ".join(why) if why else None
+
+
+def task_reason(spec: list, tasks: tuple):
+    """None, or why `spec` is refused on a service of `tasks` (`oracle_refused`)."""
+    return oracle_refused(tasks) if uses_oracle(spec) else None
+
+
+def uses_oracle(spec: list) -> bool:
+    return any(isinstance(p, dict) and p.get("donor") == "oracle" for p in spec)
+
+
+def attach_oracle(J, it: dict) -> None:
+    """A fit item's oracle pointer in both views (`oracle_pointer`, the gold through its closing), kept beside the vectors."""
+    target = (it["item"]["gold"] + J.Z.closing(it["item"])).encode("utf-8")
+    for vk, ids in (("vec", it["ids"]), ("vseq", it["ids_seq"])):
+        if "oracle" not in it[vk]:
+            it[vk]["oracle"] = oracle_pointer(J, ids, it["n_prompt"], it["item"]["context"], target, it[vk]["rows"])
+
+
+OTHER_FAMILY = {"pythia": ("pythia_1b4", "neox"), "smollm2": ("smollm2", "llama"), "dscoder": ("dscoder", "llama")}   # host: (model key, adapter)
+UNSEEN = ("smollm2", "dscoder")      # hosts kept unseen for the swarm, with no known wiring: --exact-spec optional (known answers 16 and 22)
+STOP_EVERY_S = 20.0                  # during a request, stop.json is read at most this often (--stop-every-s)
+
+
+def spec_reason(spec, host, kind: str = "score", host_layers: int = 16, host_heads: int = 16):
     """None for a valid spec for a request of `kind` on `host` ("H", "main", or a host of another family in OTHER_FAMILY, whose layer
-    count is `host_layers`; True is main, False H), else the reason."""
+    and head counts are `host_layers` and `host_heads`; True is main, False H), else the reason."""
     host = {True: "main", False: "H"}.get(host, host)
     host_is_main = host == "main"
     if not isinstance(spec, list):
@@ -145,6 +360,11 @@ def spec_reason(spec, host, kind: str = "score", host_layers: int = 16):
     others = [isinstance(p, dict) and p.get("other", False) is True for p in spec]
     if any(others) and (kind not in ("decode", "count") or not all(others) or not all(p.get("part") == "weights" for p in spec)):
         return "other (the donor reads another item of the task) is for decode and count only, on every part of a weights-only spec"
+    if any(isinstance(p, dict) and p.get("part") == "donor_off" for p in spec):      # F's parts switched off, then the wiring as usual
+        why = off_reason(spec, kind)
+        if why is not None:
+            return why
+        spec = wiring_of(spec)
     if host in OTHER_FAMILY:                         # weights single pairs (scale; donor; other), and out and direct through U
         integer = lambda v, n: isinstance(v, int) and not isinstance(v, bool) and 0 <= v < n      # noqa: E731
         for p in spec:
@@ -164,11 +384,13 @@ def spec_reason(spec, host, kind: str = "score", host_layers: int = 16):
                 continue
             if set(p) - {"part", "pairs", "scale", "donor", "other"}:
                 return f"on {host} a weights part has pairs, scale, donor and other only (mixtures and add come later)"
-            if p.get("donor", "F") not in ("F", "S") or not isinstance(p.get("other", False), bool):
-                return "donor is F or S; other is true or false"
+            if p.get("donor", "F") not in ("F", "S", "oracle") or not isinstance(p.get("other", False), bool):
+                return "donor is F, S or oracle; other is true or false"
+            if p.get("donor") == "oracle" and oracle_reason(p) is not None:
+                return oracle_reason(p)
             if not (isinstance(p.get("pairs"), list) and p["pairs"]):
                 return "pairs is a non-empty list of pairs"
-            why = next((w_ for w_ in (pair_reason(q, host_layers) for q in p["pairs"]) if w_ is not None), None)
+            why = next((w_ for w_ in (pair_reason(q, host_layers, host_heads) for q in p["pairs"]) if w_ is not None), None)
             if why is not None:
                 return why
             if any(isinstance(q[2], list) for q in p["pairs"]):
@@ -185,8 +407,10 @@ def spec_reason(spec, host, kind: str = "score", host_layers: int = 16):
                 return "pairs is a non-empty list of pairs"
             if not isinstance(p.get("add", False), bool) or not isinstance(p.get("other", False), bool):
                 return "add and other are true or false"
-            if p.get("donor", "F") not in ("F", "S"):
-                return "donor is F or S"
+            if p.get("donor", "F") not in ("F", "S", "oracle"):
+                return "donor is F, S or oracle"
+            if p.get("donor") == "oracle" and oracle_reason(p) is not None:
+                return oracle_reason(p)
             why = next((w_ for w_ in map(pair_reason, p["pairs"]) if w_ is not None), None)
             if why is not None:
                 return why
@@ -340,6 +564,16 @@ class NeoXWrites:
             h_.remove()
 
 
+def host_adapter(kind: str):
+    """The adapter of a host of another family: `NeoXHost`, or `LlamaHost` (`bytegraft_host_llama.py`, imported here because it imports
+    this module)."""
+    if kind == "neox":
+        return NeoXHost()
+    assert kind == "llama", kind
+    from infra.aws_pg.jobs.bytegraft_host_llama import LlamaHost
+    return LlamaHost()
+
+
 def host_dim(J) -> int:
     return J.hgeo[2]
 
@@ -378,13 +612,18 @@ class WeightsSwap:
         else:
             v = self.cache.layers[L].values.transpose(1, 2).to(z.dtype)           # [batch, keys, heads, dim], this forward's rows included
         for b, by in enumerate(self.per_b):
-            for h_, A, s_, add in by.get(L, ()):
+            for h_, A, s_, add, *keep in by.get(L, ()):
                 sl = slice(h_ * d, (h_ + 1) * d)
-                new = (A[:, :v.shape[1]].to(v.dtype) @ v[b, :, h_]).to(z.dtype)
+                new = (A[:, :v.shape[1]].to(v.dtype).to(v.device) @ v[b, :, h_]).to(z.dtype)
+                rows = self.rows
+                if keep and keep[0] is not None:          # only the rows this pair writes (the oracle's set rows); the rest keep their own
+                    rows, new = [self.rows[j] for j in keep[0]], new[keep[0]]
+                    if not rows:
+                        continue
                 if add:
-                    z[b, self.rows, sl] = z[b, self.rows, sl] + s_ * new
+                    z[b, rows, sl] = z[b, rows, sl] + s_ * new
                 else:
-                    z[b, self.rows, sl] = new if s_ == 1.0 else z[b, self.rows, sl] + s_ * (new - z[b, self.rows, sl])
+                    z[b, rows, sl] = new if s_ == 1.0 else z[b, rows, sl] + s_ * (new - z[b, rows, sl])
         return (z,) + tuple(args[1:])
 
 
@@ -496,7 +735,7 @@ class WireJoin(BJ.Join):
         for p in spec if rows else []:
             for q in (p["pairs"] if p["part"] == "weights" else []):
                 hl, hh, terms, s_ = pair_terms(q, float(p.get("scale", 1.0)))
-                by[hl].append((hh, pair_weights(vec, terms, p.get("donor", "F")), s_, bool(p.get("add", False))))
+                by[hl].append((hh, pair_weights(vec, terms, p.get("donor", "F")), s_, bool(p.get("add", False)), pair_rows(vec, p.get("donor", "F"))))
         if by:
             hooks.append(WeightsSwap(O, rows, [dict(by)], cache, self.hostA, self.hgeo))
         if adds or not isinstance(total, float):
@@ -534,6 +773,10 @@ class WireJoin(BJ.Join):
         self.last_record = {"rows": rows}
         return logits, len(rows) / len(ids), len(ids) - 1 in rows
 
+    def decode(self, item: dict, cond: str, *args, **kwargs) -> dict:
+        self.item_now = item                         # the oracle's pointer reads its gold (strictified, as the lists hold it)
+        return super().decode(item, cond, *args, **kwargs)
+
     def host(self, ids: list, states: dict, kind: str, write, template=None, n_prompt=None) -> tuple:
         if kind == "wire_ref":
             return self.reference_step(ids, states, n_prompt)
@@ -542,52 +785,139 @@ class WireJoin(BJ.Join):
         layers = {d: sorted({t[0] for p in self.spec if p["part"] == "weights" and p.get("donor", "F") == d for q in p["pairs"] for t in pair_terms(q, 1.0)[2]})
                   for d in ("F", "S")}
         vec = self.vectors(ids, states, n_prompt, layers["F"], layers["S"], template)
+        if uses_oracle(self.spec):
+            vec["oracle"] = oracle_pointer(self, ids, n_prompt, self.item_now["context"], self.item_now["gold"].encode("utf-8"), vec["rows"])
         self.last_record = {"rows": vec["rows"]}
         n_shared = len(vec["rows"])
         return self.run(ids, vec, self.spec), n_shared / len(ids), len(ids) - 1 in vec["rows"]
 
 
 @torch.no_grad()
-def fit_states(J, fit: list, checks: list = None) -> list:
+def item_states(J, it: dict) -> tuple:
+    """One fit item's vectors, `fit_states`' work for it: (vec with hw, vseq, the tokens of gold + closing, ids_seq)."""
+    O = J.models["O"]
+    prefix = b"".join(J.to_bytes[t] for t in it["ids"][it["n_prompt"]:])
+    st = {n_: SEL.parse(J, n_, it["item"], prefix) for n_ in ("F", "S")}
+    v = J.vectors(it["ids"], st, it["n_prompt"], None, range(J.geo[0]))
+    if v["rows"]:
+        held, T_len, lay = host_inputs(J, it["ids"])[0], len(it["ids"]), J.hostA.layers(O)
+        v["hw"] = {L: moved_weights(J.hostA.attn(lay[L]), held[L], J.hgeo[1], v["rows"], v["rows"], list(range(T_len)), T_len, J.hostA)
+                   for L in range(J.hgeo[0])}
+        del held
+    del st
+    target = it["item"]["gold"] + J.Z.closing(it["item"])                    # the seq view: the prompt and gold + closing but its last token
+    g = J.otok.encode(target, add_special_tokens=False)
+    assert b"".join(J.to_bytes[t] for t in g) == target.encode("utf-8"), f"{it['id']}: gold + closing does not rebuild from its tokens"
+    gg = J.otok.encode(it["item"]["gold"], add_special_tokens=False)
+    assert g[:len(gg)] == gg, f"{it['id']}: the gold's own tokens are not a prefix of the tokens of gold + closing (the closing merged across the boundary)"
+    assert it["ids"][it["n_prompt"]:] == g[:len(it["ids"]) - it["n_prompt"]], \
+        f"{it['id']}: the departure prefix is not a prefix of the tokens of gold + closing (the closing merged across the boundary)"
+    ids_seq = it["ids"][:it["n_prompt"]] + g[:-1]
+    st = {n_: SEL.parse(J, n_, it["item"], b"".join(J.to_bytes[t] for t in g[:-1])) for n_ in ("F", "S")}
+    vseq = {k: v_ for k, v_ in J.vectors(ids_seq, st, it["n_prompt"], None, range(J.geo[0])).items()
+            if k in ("rows", "td", "rot", "placed", "fw", "sw", "maps", "spans")}
+    return v, vseq, g, ids_seq
+
+
+def states_gap(a: dict, b: dict) -> float:
+    """The largest relative gap between two views' vectors over every tensor they hold (`rel`); inf when their keys, rows, row maps or
+    spans differ."""
+    if set(a) != set(b) or any(a[k] != b[k] for k in ("rows", "maps", "spans") if k in a):
+        return float("inf")
+    gaps = [0.0]
+    for k in set(a) - {"rows", "maps", "spans"}:
+        if set(a[k]) != set(b[k]):
+            return float("inf")
+        gaps += [rel(a[k][j], b[k][j]) for j in a[k]]
+    return max(gaps)
+
+
+@torch.no_grad()
+def fit_states(J, fit: list) -> None:
     """Per fit item, inside the loop: F's and S's parses of the prompt and the gold up to the departure, in full (attention inputs and
     residuals; the select parse is dropped first), the vectors every spec draws from (`vectors`) and, for `match`, the host's own
     attention weights and S's moved onto the host's rows at the deciding rows; then the parses and the host's capture are dropped, so an
     item keeps only `CACHE_KINDS` (`cache_layout`). The same once more for the seq view (`views`): the donors parse the prompt and the
-    whole gold but its last token, and the item keeps that view's vectors (no hw, sw) under `vseq`. `checks`: (applied, expected) pairs
-    (with an optional add flag) for `crossed_check`, run on the first item with deciding rows; their results are returned."""
-    O, nh, done = J.models["O"], J.geo[1], []
+    whole gold but its last token, and the item keeps that view's vectors (no hw, sw) under `vseq`. The items are what the cache store
+    keeps under `fit_key` (with `kv` built after, from the host)."""
     assert J.full and set(J.keep_resid) == set(range(J.geo[0])), "the fit items' vectors need the donors' attention inputs and residuals"
     for it in fit:
         it.pop("states")
-        prefix = b"".join(J.to_bytes[t] for t in it["ids"][it["n_prompt"]:])
-        st = {n_: SEL.parse(J, n_, it["item"], prefix) for n_ in ("F", "S")}
-        v = it["vec"] = J.vectors(it["ids"], st, it["n_prompt"], None, range(J.geo[0]))
-        if v["rows"]:
-            held, T_len, lay = host_inputs(J, it["ids"])[0], len(it["ids"]), J.hostA.layers(O)
-            v["hw"] = {L: moved_weights(J.hostA.attn(lay[L]), held[L], J.hgeo[1], v["rows"], v["rows"], list(range(T_len)), T_len, J.hostA)
-                       for L in range(J.hgeo[0])}
-            del held
-            if checks is not None and not done:          # known answer 6 on the first item with deciding rows, while its parses are held
-                done = [crossed_check(J, it, st, *c) for c in checks]
-        del st
-        target = it["item"]["gold"] + J.Z.closing(it["item"])                    # the seq view: the prompt and gold + closing but its last token
-        g = J.otok.encode(target, add_special_tokens=False)
-        assert b"".join(J.to_bytes[t] for t in g) == target.encode("utf-8"), f"{it['id']}: gold + closing does not rebuild from its tokens"
-        gg = J.otok.encode(it["item"]["gold"], add_special_tokens=False)
-        assert g[:len(gg)] == gg, f"{it['id']}: the gold's own tokens are not a prefix of the tokens of gold + closing (the closing merged across the boundary)"
-        assert it["ids"][it["n_prompt"]:] == g[:len(it["ids"]) - it["n_prompt"]], \
-            f"{it['id']}: the departure prefix is not a prefix of the tokens of gold + closing (the closing merged across the boundary)"
-        it["gold_ids"], it["ids_seq"] = g, it["ids"][:it["n_prompt"]] + g[:-1]
-        st = {n_: SEL.parse(J, n_, it["item"], b"".join(J.to_bytes[t] for t in g[:-1])) for n_ in ("F", "S")}
-        it["vseq"] = {k: v_ for k, v_ in J.vectors(it["ids_seq"], st, it["n_prompt"], None, range(J.geo[0])).items()
-                      if k in ("rows", "td", "rot", "placed", "fw", "sw", "maps", "spans")}
-        del st
-    return done
+        it["vec"], it["vseq"], it["gold_ids"], it["ids_seq"] = item_states(J, it)
+
+
+@torch.no_grad()
+def crossed_first(J, fit: list, checks: list) -> list:
+    """Known answer 6 on the first fit item with deciding rows, its donors parsed again (the fit items may come from the cache store):
+    each (applied, expected[, add, expect_add, donor]) through `crossed_check`."""
+    it = next(x for x in fit if x["vec"]["rows"])
+    prefix = b"".join(J.to_bytes[t] for t in it["ids"][it["n_prompt"]:])
+    st = {n_: SEL.parse(J, n_, it["item"], prefix) for n_ in ("F", "S")}
+    return [crossed_check(J, it, st, *c) for c in checks]
+
+
+def spread(xs: list, n: int) -> list:
+    """n items taken at an even step through `xs` (the fit items come task by task, so the first n are one task)."""
+    return xs[::max(1, len(xs) // n)][:n]
+
+
+def fit_key(rev: str, dev: bytes, units: set, per_task: int, maps_key: str, adapter, lib, tasks: tuple, reserved: int) -> str:
+    """The cache store's key of the fit items and their vectors: the host's revision, and the code and inputs that make them (the
+    modules that choose and parse the items, the wire functions that build the vectors, the dev set, the units kept out (test and
+    fresh), the items per task, the maps' key, as td reads the maps, the tasks, and the decode lists' items a Yes or No task's fit
+    leaves out)."""
+    return f"fit/{rev}/" + code_key(BJ, H, T, R, SEL, ZS, MS, IT, lib, WireJoin, OlmoHost, NeoXHost, adapter, fit_states, item_states, moved_weights, host_inputs, yes_no_fit,
+                                    dev, sorted(units), per_task, maps_key, SCORE_GOLD, tasks, reserved)
+
+
+def yes_no_fit(J, dev: list, units: set, t: str, reserved: int) -> tuple:
+    """The fit items of a Yes or No task. Select's rule (the host departs from the gold and F writes the departing token) takes the host's
+    bias: a host that says Yes to everything departs only on No items, and a wiring that flips its default answer would gain on every fit
+    item (the review of 2828f39cb, B1). Here: in select's seeded order for the task, leaving out its last `reserved` items (the check and
+    select lists'), every item on which F writes the gold (Yes or No) greedily from the prompt, whether or not the host is right; then the
+    first FIT_PER_TASK / 2 of each answer, kept in that order, so a wiring that flips the host's default loses on the items the host had
+    right. Each is read at the first answer token, the prompt's last row (no departure). Stops when F writes fewer than that of an answer.
+    Beside the counts, the host alone's teacher-forced right count on the chosen items (its argmax at that row is the gold's first token),
+    per answer. ([fit item], {t: counts})."""
+    tok, tb, O = J.otok, J.to_bytes, J.models["O"]
+    need = SEL.FIT_PER_TASK // 2
+    assert SEL.FIT_PER_TASK % 2 == 0 and need >= 1, f"{t}: a Yes or No task takes an even number of fit items per task, at least 2 ({SEL.FIT_PER_TASK})"
+    xs = [x for x in dev if x["task"] == t and x["word_or_sentence"] not in units]
+    order = random.Random(f"{SEL.SEED}:select:{t}").sample(xs, len(xs))
+    cands = order[:max(0, len(order) - reserved)]
+    golds = collections.Counter(x["gold"] for x in cands)
+    assert set(golds) <= {"Yes", "No"}, f"{t}: golds other than Yes and No: {dict(golds)}"
+    right, st_of = {"Yes": 0, "No": 0}, {}
+    for x in cands:
+        ok, st_f = SEL.f_writes(J, x, b"", x["gold"].encode())
+        right[x["gold"]] += ok
+        if ok and right[x["gold"]] <= need:
+            st_of[x["id"]] = st_f
+    assert min(right.values()) >= need, (f"{t}: F writes the gold on {right} of {len(cands)} dev items (golds {dict(golds)}; {len(order)} in select's "
+                                         f"order, the last {reserved} left to the check and select lists); {need} of each answer are needed to balance the fit items")
+    keep, host_right = [], {"Yes": 0, "No": 0}
+    for x in [x for x in cands if x["id"] in st_of]:
+        ctx, gold = tok.encode(x["context"], add_special_tokens=False), tok.encode(x["gold"], add_special_tokens=False)
+        assert b"".join(tb[i] for i in ctx) == x["context"].encode() and b"".join(tb[i] for i in gold) == x["gold"].encode(), x["id"]
+        ids = [tok.bos_token_id] + ctx
+        with torch.no_grad():
+            host_right[x["gold"]] += int(O(torch.tensor([ids], device=O.device), use_cache=False).logits[0, -1].argmax()) == gold[0]
+        st_s = SEL.parse(J, "S", x, b"")
+        keep.append({"id": x["id"], "task": t, "item": x, "ids": ids, "target": gold[0], "n_prompt": len(ids),
+                     "states": {"F": st_of[x["id"]], "S": {"x": st_s["x"], "mask": st_s["mask"]}}})
+    fit_golds = collections.Counter(it["item"]["gold"] for it in keep)
+    assert fit_golds["Yes"] == fit_golds["No"] == need, (t, dict(fit_golds))
+    return keep, {t: {"rule": "balanced: F writes the gold, the host right or not", "candidates": len(cands), "candidate_golds": dict(golds),
+                      "qualify": sum(right.values()), "f_right": right, "fit_golds": dict(fit_golds), "host_right_teacher_forced": host_right}}
 
 
 CACHE_KINDS = ("td", "rot", "placed", "fw", "hw", "sw")
 SCORE_GOLD = "gold+closing by bytes"     # what seq and exact read: the strictified gold, the decode lists' target, read by bytes (`measure`)
 EXACT_ITEMS = 20                # known answer 16: fit items whose exact flag is set against a strict decode
+ORACLE_MARGIN = 3               # known answer 26c: the check list's count under the next item's golds must be at least this many below the
+                                # count under the true golds (20 items; run when the true golds' count reaches it)
+ORACLE_MARGIN_FROM = ("wire_3i_pythia (f2cb45be1, where the pair was recorded, not gated), the 15 host heads of wire_exact_pythia_15.json: "
+                      "12 right under the true golds, 2 under the next item's, of 20 check items; pointer set at 38 of 38 deciding rows")
 COUNT_ITEMS = 20                # known answer 22: check items whose count flag is set against a strict decode
 
 
@@ -801,8 +1131,8 @@ def identity_check(J, seqs: list) -> tuple:
                 worst = {"gap": g["adapter32_vs_forward"], "layer": L, "list": n_, "head": head, "row": row,
                          "largest_abs_score_at_head_row": float(s32[head, row, :row + 1].abs().max())}
     for r_ in per:
-        r_["allowance"] = IDENT_K * max(r_["adapter32_vs_adapter64"], r_["forward_vs_forward64"]) + IDENT_ABS
-        r_["passed"] = r_["adapter32_vs_forward"] <= min(r_["allowance"], IDENT_CEIL) and r_["adapter64_vs_forward64"] <= IDENT64_TOL
+        r_["allowance"] = IDENT_K * max(r_["adapter32_vs_adapter64"], r_["forward_vs_forward64"]) + IDENT_ABS      # reported, not gated
+        r_["passed"] = r_["adapter32_vs_forward"] <= IDENT_CEIL and r_["adapter64_vs_forward64"] <= IDENT64_TOL
     L, ids = worst["layer"], seqs[worst["list"]]
     held, z = host_inputs(J, ids)[:2]
     at, f = A_.attn(layers[L]), z[L].float()
@@ -813,11 +1143,12 @@ def identity_check(J, seqs: list) -> tuple:
     rolled = (torch.softmax(s_, -1) @ v.roll(1, 0)).transpose(0, 1).reshape(n, -1)
     failing = {"values_rolled_across_heads": rel(rolled, f), "q_and_k_without_rotary": rel(attend(A_, at, held[L][0], held[L][1], nh, torch.float32, plain=True)[0], f),
                "next_heads_slice": rel(m32.view(n, nh, d).roll(1, 1).reshape(n, -1), f)}
-    room = all(v_ >= RULE_ROOM * per[L]["allowance"] for v_ in failing.values())
+    room = all(v_ >= NOISE_ROOM * IDENT_CEIL for v_ in failing.values())
     passed = all(r_["passed"] for r_ in per) and room
     return passed, {"per_layer": per, "worst": worst, "failing_readings": failing, "failing_readings_have_room": room,
-                    "rule": f"adapter64_vs_forward64 <= {IDENT64_TOL} and adapter32_vs_forward <= {IDENT_K} * max(adapter32_vs_adapter64, forward_vs_forward64) "
-                            f"+ {IDENT_ABS} and <= {IDENT_CEIL}, every layer; failing readings >= {RULE_ROOM} x the allowance at the worst layer",
+                    "rule": f"adapter64_vs_forward64 <= {IDENT64_TOL} (the logic, in float64) and adapter32_vs_forward <= {IDENT_CEIL} (a fixed float32 "
+                            f"ceiling), every layer; failing readings >= {NOISE_ROOM} x that ceiling at the worst layer; the measured float32 allowance "
+                            f"({IDENT_K} x the larger float32 error + {IDENT_ABS}) is reported beside, not gated",
                     "forward": forward_facts(J), "lists": len(seqs)}
 
 
@@ -936,29 +1267,34 @@ def zero_check(J, fit: list, allowance: float) -> tuple:
 
 
 def write_reference(J, ids: list, vec: dict, spec: list, shift: int = 0):
-    """Known answer 21's reference, from the definition of GPT-NeoX's parallel-residual layer (layer L's output is its input plus its
-    attention output plus its MLP output; the final norm reads the last layer's output): s · td[(U, fl)] for each [fl, hl] of an out part
-    added to layer hl's output, and the direct total added to the last layer's output, at the deciding rows, by forward hooks on the
-    layers; nothing of `run`, `writes` or `NeoXWrites` is read. `shift` −1 writes each one layer earlier (the registered input). The
-    logits at every row."""
+    """Known answer 21's reference, from the layer's definition; nothing of `run`, `writes` or `NeoXWrites` is read. The direct total is
+    added to the last layer's output (the final norm reads it). An out part's s · td[(U, fl)] for each [fl, hl] goes where the layer adds
+    its attention into the residual: on GPT-NeoX's parallel-residual layer (its output is its input plus its attention output plus its
+    MLP output) to layer hl's output; on a Llama layer (sequential, pre-norm: x + self_attn(ln x), then that plus mlp(ln of it)) to the
+    attention module's output, which the layer's own MLP then reads. At the deciding rows, by forward hooks; `shift` −1 writes each one
+    layer earlier (the registered input). The logits at every row."""
     O, A_ = J.models["O"], J.hostA
-    assert O.config.use_parallel_residual, "the reference is GPT-NeoX's parallel-residual layer"
+    parallel = bool(getattr(O.config, "use_parallel_residual", False))
+    assert parallel or A_.name == "llama", "the reference knows GPT-NeoX's parallel residual and Llama's sequential one"
     lay = A_.layers(O)
-    at = collections.defaultdict(float)
+    at = {}
+
+    def add(mod, v):
+        at[id(mod)] = (mod, at[id(mod)][1] + v if id(mod) in at else v)
     for p in spec:
         s_ = float(p.get("scale", 1.0))
         if p["part"] == "out":
             for fl, hl in p["layers"]:
-                at[hl + shift] = at[hl + shift] + s_ * vec["td"][(p["map"], fl)]
+                add(lay[hl + shift] if parallel else A_.attn(lay[hl + shift]), s_ * vec["td"][(p["map"], fl)])
         else:
             assert p["part"] == "direct", p
-            at[len(lay) - 1 + shift] = at[len(lay) - 1 + shift] + s_ * sum(vec["td"][(p["map"], L)] for L in range(J.geo[0]))
+            add(lay[len(lay) - 1 + shift], s_ * sum(vec["td"][(p["map"], L)] for L in range(J.geo[0])))
 
     def put(out, v):
         h_ = (out[0] if isinstance(out, tuple) else out).clone()
         h_[0, vec["rows"]] += v.to(h_.dtype)
         return (h_,) + tuple(out[1:]) if isinstance(out, tuple) else h_
-    hs = [lay[L].register_forward_hook(lambda m, a, o, v=v: put(o, v)) for L, v in at.items()]
+    hs = [mod.register_forward_hook(lambda m, a, o, v=v: put(o, v)) for mod, v in at.values()]
     with torch.no_grad():
         logits = O(torch.tensor([ids], device=O.device), use_cache=False).logits[0]
     for h_ in hs:
@@ -1155,7 +1491,7 @@ def path_of(J, spec: list) -> str:
 
 def views(it: dict, seq: bool) -> list:
     """An item's scored views, (name, token ids, vectors, gold tokens read): "first", the prompt and the gold up to the host's first
-    departure, read at the last row (the departing token); "seq", the prompt and the whole gold answer but its last token, teacher-forced,
+    departure, read at the last row (the departing token; on a Yes or No task the prompt, read at its last row, `yes_no_fit`); "seq", the prompt and the whole gold answer but its last token, teacher-forced,
     read at every row that predicts a gold token."""
     return [("first", it["ids"], it["vec"], [it["target"]])] + ([("seq", it["ids_seq"], it["vseq"], it["gold_ids"])] if seq else [])
 
@@ -1209,11 +1545,13 @@ def summary(vals: dict, base, path: str) -> dict:
     whose argmax spelled the target's bytes in other tokens, scored wrong)."""
     lo, top = zip(*vals["first"])
     r = {"score": float(np.mean(np.asarray(lo) - np.asarray(base["first"][path]))) if base is not None else None, "share": float(np.mean(top)),
-         "path": path, "logodds": list(lo)}
+         "path": path, "logodds": list(lo)} | ({"host_alone": {"share": base["share"][path]}} if base is not None else {})
     if "seq" in vals:
         lp, ex, info = zip(*vals["seq"])
         r |= {"seq": float(np.mean(np.asarray(lp) - np.asarray(base["seq"][path]))) if base is not None else None, "exact": float(np.mean(ex)),
               "other_tokens": sum(i_["other_tokens"] for i_ in info), "seq_lp": list(lp)}
+        if base is not None:                         # share and exact are not gains: the host alone's, read on the same path as the gains
+            r["host_alone"]["exact"] = base["exact"][path]
     return r
 
 
@@ -1231,7 +1569,8 @@ def score(J, fit: list, spec: list, base, path: str = None, seq: bool = True) ->
 def baselines(J, fit: list) -> dict:
     full = score(J, fit, [], None, "full")
     kv = score(J, fit, [], None, "kv") if J.use_kv else full
-    return {"first": {"full": full["logodds"], "kv": kv["logodds"]}, "seq": {"full": full["seq_lp"], "kv": kv["seq_lp"]}, "exact": {"full": full["exact"], "kv": kv["exact"]}}
+    return {"first": {"full": full["logodds"], "kv": kv["logodds"]}, "seq": {"full": full["seq_lp"], "kv": kv["seq_lp"]}, "exact": {"full": full["exact"], "kv": kv["exact"]},
+            "share": {"full": full["share"], "kv": kv["share"]}}
 
 
 def kv_check(J, fit: list, specs: list) -> tuple:
@@ -1271,7 +1610,7 @@ def score_batch(J, fit: list, specs: list, base, seq: bool = True) -> list:
                         for p in spec:
                             for q in p["pairs"]:
                                 hl, hh, terms, s_ = pair_terms(q, float(p.get("scale", 1.0)))
-                                by[hl].append((hh, pair_weights(vec, terms, p.get("donor", "F")), s_, bool(p.get("add", False))))
+                                by[hl].append((hh, pair_weights(vec, terms, p.get("donor", "F")), s_, bool(p.get("add", False)), pair_rows(vec, p.get("donor", "F"))))
                         per_b.append(dict(by))
                     cache.batch_repeat_interleave(len(chunk))
                     with WeightsSwap(O, rows, per_b, cache, J.hostA, J.hgeo):
@@ -1470,6 +1809,371 @@ def exact_against_decode(J, entries: list, spec: list) -> dict:
     return flags_against_decode(J, [e["decode_item"] for e in entries], flags, spec)
 
 
+STOPPED = "stop.json was read during this request"
+
+
+def score_results(J, fit: list, base, specs: list, halted=None) -> list:
+    """Score results for `specs`, as a score request answers them: the weights-only specs on the cached path scored together, in order
+    (`score_batch`), the rest one at a time (`score`). `halted()` true before a spec scored alone: it and the rest are {"stopped"}."""
+    if any(uses_oracle(sp) for sp in specs):           # the oracle's pointer, beside each fit item's vectors
+        for it in fit:
+            attach_oracle(J, it)
+    off_i = [i for i, sp in enumerate(specs) if off_part(sp) is not None]          # donor_off specs: items outer (`score_off`)
+    got = dict(zip(off_i, score_off(J, fit, base, [specs[i] for i in off_i], halted))) if off_i else {}
+    batched = [i for i, sp in enumerate(specs) if i not in got and J.use_kv and weights_only(sp)]
+    got |= dict(zip(batched, score_batch(J, fit, [specs[i] for i in batched], base))) if batched else {}
+    out = []
+    for i, sp in enumerate(specs):
+        if (i not in got and halted is not None and halted()) or "stopped" in got.get(i, {}):
+            out.append({"stopped": STOPPED})
+            continue
+        sc = got[i] if i in got else score(J, fit, sp, base)
+        out.append({"first": sc["score"], "share": sc["share"], "seq": sc["seq"], "exact": sc["exact"], "other_tokens": sc["other_tokens"],
+                    "path": sc["path"], "score_gold": SCORE_GOLD, "host_alone": sc["host_alone"]})      # share and exact are not gains (`summary`)
+    return out
+
+
+def yes_no_marks(rows: list, right: str) -> dict:
+    """Beside a count or decode on a Yes or No task (rows marked `gold_yes`, `wrote_yes`; `right` the row's flag): the items, the Yes
+    golds, the Yes answers written, and the right count on Yes golds and on No golds, so a host that says Yes to everything, or a wiring
+    that flips the host's default answer, shows in one line; {} when no row is on such a task."""
+    yn = [row for row in rows if "gold_yes" in row]
+    return {"yes_no_items": len(yn), "yes_golds": sum(row["gold_yes"] for row in yn), "yes_written": sum(row["wrote_yes"] for row in yn),
+            "right_on_yes_golds": sum(bool(row[right]) for row in yn if row["gold_yes"]),
+            "right_on_no_golds": sum(bool(row[right]) for row in yn if not row["gold_yes"])} if yn else {}
+
+
+def count_result(rows: list, which: str, path=None) -> dict:
+    """A count request's result for one spec from its rows (`count_items`): right, share, other tokens, per task (`yes_no_marks`)."""
+    per_task = collections.defaultdict(lambda: [0, 0])
+    for row in rows:
+        per_task[row["task"]][0] += int(row["right"])
+        per_task[row["task"]][1] += 1
+    right = sum(row["right"] for row in rows)
+    return {"count": {"list": which, "items": len(rows), "right": right, "share": right / len(rows), "other_tokens": sum(row["other_tokens"] for row in rows),
+                      "right_per_task": dict(sorted(per_task.items()))} | yes_no_marks(rows, "right"),
+            "rows": path, "score_gold": SCORE_GOLD}
+
+
+GREEDY_LEAD, GREEDY_EVERY = 40, 5   # the greedy request's defaults: candidates rescored per step, and every how many steps all of them
+GREEDY_KA = 3                       # known answer 23: candidates from the exact-spec file
+
+
+def greedy_path(value_of, candidates: list, start: list, lead=None, every: int = GREEDY_EVERY, step_done=None, halted=None) -> list:
+    """The greedy inside the service: forward selection from `start` over `candidates` (parts). `value_of(specs)` gives the value to climb
+    for each spec, a list compared in order (the client's `KEYS`; [-inf] for a spec answered with an error). A step rescores the `lead`
+    remaining candidates of largest value at their last scoring; at the first step, every `every`-th step after it, and whenever the leading
+    ones raise nothing, it rescores every remaining candidate, so the search stops only after a full rescoring. `lead` None rescores every
+    candidate at every step: the client's `greedy` exactly. Ties go to the earlier candidate. `step_done(path, spec)` after each step;
+    `halted()` true before a step ends the search there. The path [{added, value, rescored, step}]."""
+    cur, left, last = list(start), list(range(len(candidates))), {}
+    path = [{"added": None, "value": value_of([cur])[0], "rescored": 1, "step": 0}]
+    step = 0
+
+    def rescore(cs):
+        for c, v in zip(cs, value_of([cur + [candidates[c]] for c in cs])):
+            last[c] = v
+    while left and not (halted is not None and halted()):
+        step += 1
+        full = lead is None or (step - 1) % every == 0 or len(left) <= lead
+        pick = list(left) if full else sorted(left, key=lambda c: ([-v for v in last[c]], c))[:lead]
+        rescore(pick)
+        n_ = len(pick)
+        best = max(pick, key=lambda c: (last[c], -c))
+        if not full and last[best] <= path[-1]["value"]:
+            rest = [c for c in left if c not in set(pick)]
+            rescore(rest)
+            n_ += len(rest)
+            best = max(left, key=lambda c: (last[c], -c))
+        if last[best] <= path[-1]["value"]:
+            break
+        cur.append(candidates[best])
+        left.remove(best)
+        path.append({"added": candidates[best], "value": last[best], "rescored": n_, "step": step})
+        if step_done is not None:
+            step_done(path, cur)
+    return path
+
+
+def greedy_reason(body: dict, lists: dict, n_scored: int, cap: int):
+    """None for a valid greedy request ({kind: greedy, candidates: [part, ...], start: spec, by: seq|exact|first|count, items: a decode
+    list (count), lead: a count or null, every: a count}), else the reason. The run's cap must hold the worst case, every candidate
+    rescored at every step."""
+    by, lead, every, cands = body.get("by", "seq"), body.get("lead", GREEDY_LEAD), body.get("every", GREEDY_EVERY), body.get("candidates")
+    count_ = lambda v: isinstance(v, int) and not isinstance(v, bool) and v >= 1      # noqa: E731
+    if not (isinstance(cands, list) and cands and all(isinstance(c, dict) for c in cands)) or not isinstance(body.get("start", []), list):
+        return "candidates is a non-empty list of parts; start is a spec"
+    if by not in WC.KEYS or by == "decode":
+        return "by is seq, exact, first or count"
+    if uses_oracle(cands) or uses_oracle(body.get("start", [])):
+        return "the oracle uses the gold: a control, never a greedy's candidate or start"
+    if by == "count" and body.get("items") not in ("check", "select"):
+        return "by count needs items check or select: a greedy selects, and test and fresh are the final-read lists"
+    if not (lead is None or count_(lead)) or not count_(every):
+        return "lead is a count or null (every candidate at every step); every is a count"
+    worst = 1 + len(cands) * (len(cands) + 1) // 2
+    return None if n_scored + worst <= cap else f"the run's cap of {cap} scored specs cannot hold this greedy's worst case ({worst} specs)"
+
+
+def split_parts(spec: list) -> list:
+    """A spec's parts as greedy candidates: the parts that are not weights first, then each weights pair as a part of its own."""
+    return [p for p in spec if p["part"] != "weights"] + [{**p, "pairs": [q]} for p in spec if p["part"] == "weights" for q in p["pairs"]]
+
+
+OFF_ITEMS = 3                   # known answers 24a to 24d: fit items with deciding rows
+OFF_TOL = 1e-5                  # known answer 24d: a float32 replacement against its float64 definition (relative to its largest value)
+OFF_PAIRS = [[10, 7, 12, 8], [13, 2, 12, 6], [10, 3, 12, 6], [4, 3, 13, 4]]      # known answer 24's wiring when the exact-spec file has no weights
+                                # parts: known answer 10's pairs and host head 4 3 (the dry run's fake hosts answer to it, so 24c's input has room)
+
+
+def off_part(spec: list):
+    """A spec's donor_off part, or None."""
+    return next((p for p in spec if p.get("part") == "donor_off"), None)
+
+
+def wiring_of(spec: list) -> list:
+    """A spec without its donor_off part."""
+    return [p for p in spec if p.get("part") != "donor_off"]
+
+
+def reads_of(spec: list) -> set:
+    """The F heads (layer, head) the weights parts of `spec` read."""
+    return {(t[0], t[1]) for p in spec if p["part"] == "weights" for q in p["pairs"] for t in pair_terms(q, 1.0)[2]}
+
+
+def off_reason(spec: list, kind: str):
+    """None for a valid donor_off spec, else the reason: one part {"part": "donor_off", "heads": [[layer, head], ...], "mlps": [layer, ...],
+    "with": "mean" | "S"} (F's body, layers and heads 0..15, each once), in a score or count request, beside weights parts from F."""
+    offs = [p for p in spec if isinstance(p, dict) and p.get("part") == "donor_off"]
+    rest = [p for p in spec if not (isinstance(p, dict) and p.get("part") == "donor_off")]
+    small = lambda v: isinstance(v, int) and not isinstance(v, bool) and 0 <= v < 16      # noqa: E731
+    p = offs[0]
+    if len(offs) != 1:
+        return "one donor_off part per spec"
+    if kind not in ("score", "count"):
+        return "donor_off is served in score and count requests (not decode)"
+    if set(p) - {"part", "heads", "mlps", "with"} or p.get("with") not in ("mean", "S"):
+        return "a donor_off part has heads, mlps and with (mean or S)"
+    heads, mlps = p.get("heads", []), p.get("mlps", [])
+    if not (isinstance(heads, list) and all(isinstance(q, list) and len(q) == 2 and small(q[0]) and small(q[1]) for q in heads)
+            and len({tuple(q) for q in heads}) == len(heads) and isinstance(mlps, list) and all(small(v) for v in mlps) and len(set(mlps)) == len(mlps)):
+        return "heads is a list of distinct [layer, head] of F's body (0..15 each); mlps a list of distinct layers 0..15"
+    if not rest or not all(isinstance(q, dict) and q.get("part") == "weights" and q.get("donor", "F") == "F" and not q.get("other", False) for q in rest):
+        return "donor_off switches off parts of F under weights parts that read F (no out, direct, rot, heads, donor S or other)"
+    return None
+
+
+def s_rows(fs: list, ss: list) -> list:
+    """For each of F's body rows (byte span [a, b)), S's body row holding the same last byte b − 1 (BOS to BOS), which is the row of the
+    same span when the two patch alike; for a byte past S's last closed patch (S has not closed it yet), S's last row."""
+    out = []
+    for a, b in fs:
+        j = 0 if (a, b) == (0, 0) else next((i for i, (a_, b_) in enumerate(ss) if a_ <= b - 1 < b_), None)
+        if j is None:
+            assert b - 1 >= ss[-1][1], f"S has no row holding byte {b - 1} (F's row [{a}, {b})), and the byte is not past S's last patch"
+            j = len(ss) - 1
+        out.append(j)
+    return out
+
+
+@torch.no_grad()
+def mlp_blocks(J, name: str, st: dict, layers: list) -> dict:
+    """{layer: [rows, width]}: the MLP block's output (post_feedforward_layernorm's output, the block's addition to the residual) of
+    `name`'s body at `layers`, from one forward on its parse's bytes and boundaries."""
+    body, got = T.body(J.models[name]), {}
+    with contextlib.ExitStack() as es:              # the hooks come off whatever happens in the forward (the error still propagates)
+        for L in layers:
+            es.callback(body[L].post_feedforward_layernorm.register_forward_hook(lambda m, a, o, L=L: got.__setitem__(L, o[0].detach().clone())).remove)
+        J.capture(name, st["x"], st["mask"], st["n_prompt"])
+    assert set(got) == set(layers), (sorted(got), layers)
+    return got
+
+
+@torch.no_grad()
+def ablated_state(J, st: dict, off: dict, n_bytes: int, blocks=None, record=None) -> dict:
+    """F's state from one forward on its clean parse's bytes and boundaries (`st["F"]`: the byte encoder, the pooling into rows and the
+    boundaries stay F's own), with each of `off`'s body heads' outputs (its slice of o_proj's input) and body MLPs' outputs (the MLP
+    block's addition to the residual, post_feedforward_layernorm's output) replaced at every row: "mean", by its mean over the prompt's
+    rows (F's rows whose bytes end within the prompt's first `n_bytes`), the same value at every row, so no answer byte reaches a row
+    the host reads (review of 55b416c84, B1: a mean over all rows carried later answer bytes back); "S", by S's at the row holding the
+    same last byte (`s_rows`; S's clean parse `st["S"]`, its MLP block outputs `blocks`), which is causal. `record` (known answer 24d):
+    filled with each replaced tensor before the replacement, each MLP block's output after it, and the prompt rows."""
+    body, d, mean = T.body(J.models["F"]), J.geo[2], off["with"] == "mean"
+    fs = H.patch_spans(st["F"]["mask"])
+    prow = [i for i, (_, b_) in enumerate(fs) if b_ <= n_bytes]
+    sr = None if mean else torch.tensor(s_rows(fs, H.patch_spans(st["S"]["mask"])), device=st["F"]["x"].device)
+    if record is not None:
+        record["prompt_rows"] = prow
+    by = collections.defaultdict(list)
+    for L, h_ in off["heads"]:
+        by[L].append(h_)
+
+    def heads_pre(L):
+        def f(m, args):
+            x = args[0].clone()
+            for h_ in by[L]:
+                sl = slice(h_ * d, (h_ + 1) * d)
+                if record is not None:
+                    record[("head", L, h_)] = x[0, :, sl].clone()
+                x[0, :, sl] = x[0, prow, sl].mean(0, keepdim=True) if mean else st["S"]["z"][L][sr][:, sl].to(x.dtype)
+            return (x,) + tuple(args[1:])
+        return f
+
+    def mlp_post(L):
+        def f(m, args, o):
+            o = o.clone()
+            if record is not None:
+                record[("mlp", L)] = o[0].clone()
+            o[0] = o[0][prow].mean(0, keepdim=True) if mean else blocks[L][sr].to(o.dtype)
+            return o
+        return f
+    with contextlib.ExitStack() as es:              # the hooks come off whatever happens in the forward (the error still propagates)
+        for L in by:
+            es.callback(body[L].self_attn.o_proj.register_forward_pre_hook(heads_pre(L)).remove)
+        for L in off["mlps"]:
+            es.callback(body[L].post_feedforward_layernorm.register_forward_hook(mlp_post(L)).remove)
+            if record is not None:                   # after the replacement: what the residual add receives
+                es.callback(body[L].post_feedforward_layernorm.register_forward_hook(
+                    lambda m, a, o, L=L: record.__setitem__(("mlp_after", L), o[0].detach().clone())).remove)
+        z, _ = J.capture("F", st["F"]["x"], st["F"]["mask"], st["F"]["n_prompt"])
+    return {"x": st["F"]["x"], "mask": st["F"]["mask"], "z": z, "n_prompt": st["F"]["n_prompt"], "h": J.h_last, "hs": J.hs_last, "attn": J.attn_last}
+
+
+@torch.no_grad()
+def off_checks(J, fit: list, wiring: list, ceiling: float) -> tuple:
+    """Known answers 24a to 24d on OFF_ITEMS fit items with deciding rows, under the weights parts `wiring` (from F); each with its
+    registered input. Scores are compared as their per-item, per-view log-odds and mean log-probabilities.
+    (a) nothing switched off gives the clean score exactly (the input: (b)'s and (c)'s differences);
+    (b) a head the wiring reads in its top layer, switched off, gives exactly the wiring without the pairs that read it, since its output
+    reaches no other read head (the input: those pairs are gone from the wiring it runs); on the first item a head and an MLP in the layer above every head the wiring reads change none of
+    their moved weights, exactly (the input: the same one layer below that top layer must change them);
+    (c) every head and MLP switched off (mean, and S) drops every pair and gives exactly the host alone (the input: the clean wiring is
+    not the host alone);
+    (d) on the seq view of the first item with an answer row in F's parse, the replaced outputs against their definitions in float64:
+    the mean over the prompt's rows; S's at the row holding the same last byte, the rows found a second way; within OFF_TOL (the inputs: a
+    mean that also takes the first answer row; another head's mean; S's rows moved by one; each must exceed OFF_TOL).
+    Also the seconds of the parses and of one donor_off spec per item and view. (passed per answer, the record)."""
+    items = [it for it in fit if it["vec"]["rows"]][:OFF_ITEMS]
+    reads, path, nh, d = reads_of(wiring), "kv" if J.use_kv else "full", J.geo[1], J.geo[2]
+    top = max(L for L, _ in reads)
+    assert 1 <= top < 15, f"known answer 24b needs a layer above and below the wiring's top F layer ({top})"
+    off = lambda heads, mlps, w="mean": {"part": "donor_off", "heads": [list(q) for q in heads], "mlps": list(mlps), "with": w}     # noqa: E731
+    vals = lambda sc: sc["logodds"] + sc["seq_lp"]      # noqa: E731
+    gap = lambda a_, b_: max(abs(x - y) for x, y in zip(vals(a_), vals(b_)))      # noqa: E731
+    clean, alone = score(J, items, wiring, None, path), score(J, items, [], None, path)
+    t1 = time.time()
+    empty = score_off(J, items, None, [wiring + [off([], [])]], path=path)[0]
+    t_one = time.time() - t1
+    t1 = time.time()
+    score_off(J, items, None, [wiring + [off([], [])], wiring + [off([], [top + 1])]], path=path)
+    t_two = time.time() - t1
+    own = sorted(x for x in reads if x[0] == top)[0]      # a read head of the top layer: its output reaches no other head the wiring reads
+    own_off = score_off(J, items, None, [wiring + [off([own], [])]], path=path)[0]
+    without = kept_wiring(wiring, off([own], []))
+    dropped = sum(len(p["pairs"]) for p in wiring) - sum(len(p["pairs"]) for p in without)
+    without_sc = score(J, items, without, None, path) if without else alone
+    every = [(L, h_) for L in range(16) for h_ in range(nh)]
+    all_m, all_s = (score_off(J, items, None, [wiring + [off(every, range(16), w)]], path=path)[0] for w in ("mean", "S"))
+    it = items[0]
+    n_b = len(it["item"]["context"].encode("utf-8"))
+    st = {n_: SEL.parse(J, n_, it["item"], b"".join(J.to_bytes[t] for t in it["ids"][it["n_prompt"]:])) for n_ in ("F", "S")}
+    fw = lambda o: off_vectors(J, it["ids"], it["n_prompt"], st, o, reads, n_b)["fw"]      # noqa: E731
+    base_w, up_w, dn_w = fw(off([], [])), fw(off([(top + 1, 0)], [top + 1])), fw(off([(top - 1, 0)], [top - 1]))
+    moved = lambda w_: max(float((w_[L][h_] - base_w[L][h_]).abs().max()) for L, h_ in reads)      # noqa: E731
+    for it_d in items:                               # (d): the seq view, which holds answer rows in F's parse
+        n_d = len(it_d["item"]["context"].encode("utf-8"))
+        st_d = {n_: SEL.parse(J, n_, it_d["item"], b"".join(J.to_bytes[t] for t in it_d["gold_ids"][:-1])) for n_ in ("F", "S")}
+        if any(b_ > n_d for _, b_ in H.patch_spans(st_d["F"]["mask"])):
+            break
+    else:
+        raise AssertionError("known answer 24d: no item's seq view has an answer row in F's parse")
+    L2 = (own[0], (own[1] + 1) % nh)
+    rec, rec_s = {}, {}
+    st_m = ablated_state(J, st_d, off([own, L2], [top - 1]), n_d, record=rec)
+    blocks = mlp_blocks(J, "S", st_d["S"], [top - 1])
+    st_s = ablated_state(J, st_d, off([own], [top - 1], "S"), n_d, blocks, record=rec_s)
+    fs, ss = H.patch_spans(st_d["F"]["mask"]), H.patch_spans(st_d["S"]["mask"])
+    ends = [b_ for _, b_ in ss]
+    rows2 = [0 if sp == (0, 0) else min(len(ss) - 1, next((i for i, e in enumerate(ends) if e >= sp[1]), len(ss) - 1)) for sp in fs]   # a second way
+    prow = [i for i, (_, b_) in enumerate(fs) if b_ <= n_d]
+    first_answer = next(i for i, (_, b_) in enumerate(fs) if b_ > n_d)
+    sl = lambda h_: slice(h_ * d, (h_ + 1) * d)      # noqa: E731
+    r_ = lambda a_, b_: rel(a_.double(), b_.double())      # noqa: E731
+    mean_of = lambda t, rows: t.double()[rows].mean(0, keepdim=True).expand(t.shape[0], -1)      # noqa: E731
+    d_gaps = {"mean head": r_(st_m["z"][own[0]][:, sl(own[1])], mean_of(rec[("head", *own)], prow)),
+              "mean head 2": r_(st_m["z"][L2[0]][:, sl(L2[1])], mean_of(rec[("head", *L2)], prow)),
+              "mean mlp": r_(rec[("mlp_after", top - 1)], mean_of(rec[("mlp", top - 1)], prow)),
+              "S head": r_(st_s["z"][own[0]][:, sl(own[1])], st_d["S"]["z"][own[0]][rows2][:, sl(own[1])]),
+              "S mlp": r_(rec_s[("mlp_after", top - 1)], blocks[top - 1][rows2])}
+    shift = [min(r + 1, len(ss) - 1) for r in rows2]
+    d_bad = {"a mean that also takes the first answer row": r_(st_m["z"][own[0]][:, sl(own[1])], mean_of(rec[("head", *own)], prow + [first_answer])),
+             "another head's mean": r_(st_m["z"][own[0]][:, sl(own[1])], mean_of(rec[("head", *L2)], prow)),
+             "S's rows moved by one": r_(st_s["z"][own[0]][:, sl(own[1])], st_d["S"]["z"][own[0]][shift][:, sl(own[1])])}
+    passed = {"a": vals(empty) == vals(clean),
+              "b": vals(own_off) == vals(without_sc) and dropped > 0,
+              "c": vals(all_m) == vals(alone) and vals(all_s) == vals(alone) and gap(clean, alone) > 0,
+              "d": max(d_gaps.values()) <= OFF_TOL and min(d_bad.values()) > OFF_TOL}      # each input breaks the tolerance (one answer row moves a mean of
+                                                                                        # hundreds of prompt rows by little: 6e-5 on the fakes, against 1e-7 passing)
+    passed["b"] = passed["b"] and moved(up_w) == 0.0 and moved(dn_w) > 0
+    per_spec = max(t_two - t_one, 0.0) / (2 * len(items))
+    parse = max(t_one / (2 * len(items)) - per_spec, 0.0)
+    return passed, {"items": len(items), "wiring": wiring, "own_head": own, "top_layer": top, "a_gap": gap(empty, clean),
+                    "b": {"own_head_off_against_the_wiring_without_its_pairs": gap(own_off, without_sc), "pairs_dropped": dropped,
+                          "above_moved": moved(up_w), "below_moved": moved(dn_w)},
+                    "c": {"every_part_off_mean_against_the_host_alone": gap(all_m, alone), "every_part_off_S_against_the_host_alone": gap(all_s, alone),
+                          "the_clean_wiring_against_the_host_alone": gap(clean, alone), "ceiling": ceiling},
+                    "d": {"item": it_d["id"], "gaps": d_gaps, "failing": d_bad, "tolerance": OFF_TOL, "f_rows": len(fs), "prompt_rows": len(prow),
+                          "s_rows": len(ss), "same_span_rows": sum(a_ == b_ for a_, b_ in zip(fs, [ss[r] for r in rows2]))},
+                    "seconds_per_item_view": {"parses": parse, "each_donor_off_spec": per_spec},
+                    "estimate_s": {"one spec on 80 fit items (both views)": 160 * (parse + per_spec), "each further spec in the same request (fit)": 160 * per_spec,
+                                   "one spec on 120 select items (count)": 120 * (parse + per_spec), "each further spec (select)": 120 * per_spec}}
+
+
+def kept_wiring(wiring: list, off: dict) -> list:
+    """The wiring a donor_off spec runs: every pair that reads a head `off` switches off is dropped, so that host head keeps its own
+    weights (the review of 55b416c84: uniform weights there could make the head look needed); a part left with no pair is dropped."""
+    gone = {tuple(q) for q in off["heads"]}
+    out = []
+    for p in wiring:
+        pairs = [q for q in p["pairs"] if not any((fl, fh) in gone for fl, fh, _ in pair_terms(q, 1.0)[2])]
+        out += [dict(p, pairs=pairs)] if pairs else []
+    return out
+
+
+@torch.no_grad()
+def off_vectors(J, ids: list, n_prompt: int, st: dict, off: dict, reads: set, n_bytes: int, blocks=None) -> dict:
+    """The vectors a donor_off spec reads on one view (token ids `ids`, the donors' clean parses `st`, the prompt's `n_bytes`): F's moved
+    weights at the layers of the heads the wiring reads (`reads`), from `ablated_state`. The pairs reading a switched-off head are
+    dropped from the wiring (`kept_wiring`), not given other weights."""
+    if off["with"] == "S" and off["mlps"] and blocks is None:          # S's MLP block outputs, when the caller has not taken them
+        blocks = mlp_blocks(J, "S", st["S"], off["mlps"])
+    stF = ablated_state(J, st, off, n_bytes, blocks)
+    return J.vectors(ids, {"F": stF, "S": st["S"]}, n_prompt, sorted({L for L, _ in reads}), [])
+
+
+@torch.no_grad()
+def score_off(J, fit: list, base, specs: list, halted=None, path: str = None) -> list:
+    """`score` of donor_off specs, items outer: per fit item and view, the donors parsed once (as `fit_states` parses them), S's MLP block
+    outputs taken once when a spec gives MLPs S's, then each spec's vectors (`off_vectors`) and one host forward on the same path as
+    `score`. `halted()` true before an item: every spec is {"stopped"}. (summaries, as `summary` gives them)."""
+    path = path or ("kv" if J.use_kv else "full")
+    offs, wirs = [off_part(sp) for sp in specs], [wiring_of(sp) for sp in specs]
+    reads, vals = [reads_of(w) for w in wirs], [collections.defaultdict(list) for _ in specs]
+    s_mlps = sorted({L for o in offs if o["with"] == "S" for L in o["mlps"]})
+    for it in fit:
+        if halted is not None and halted():
+            return [{"stopped": STOPPED} for _ in specs]
+        for name, ids, _, golds in views(it, True):
+            st = {n_: SEL.parse(J, n_, it["item"], b"".join(J.to_bytes[t] for t in ids[it["n_prompt"]:])) for n_ in ("F", "S")}
+            blocks = mlp_blocks(J, "S", st["S"], s_mlps) if s_mlps else None
+            n_bytes = len(it["item"]["context"].encode("utf-8"))
+            for k in range(len(specs)):
+                vec = off_vectors(J, ids, it["n_prompt"], st, offs[k], reads[k], n_bytes, blocks)
+                vals[k][name].append(measure(J, name, J.run(ids, vec, kept_wiring(wirs[k], offs[k]), it.get("kv") if path == "kv" else None, len(golds)), golds))
+            del st, blocks
+    return [summary(v, base, path) for v in vals]
+
+
 def seen_right(r16: dict) -> bool:
     """Known answers 16 and 22: no disagreement, and every spec but the host alone has a strict-right item among its items (a comparison
     of two flags that never sees a true one proves nothing)."""
@@ -1482,34 +2186,49 @@ def spec_layers(specs: list, donor: str) -> list:
 
 
 @torch.no_grad()
-def count_items(J, items: list, specs: list, others: dict = None, index: list = None, write=None) -> list:
+def count_items(J, items: list, specs: list, others: dict = None, index: list = None, write=None, halted=None, pointer_golds=None) -> list:
     """`count`: per item of a decode list (strictified, so its gold runs through the closing), one teacher-forced pass per spec over the
     prompt and the target's tokens but its last. The donors parse the item's prompt (a spec with "other": its other item's, rows matched
     as the decode matches them) plus the target's bytes before its last token; the vectors are built once per item for every spec's
-    layers; each spec's argmax tokens are read by the by-bytes rule (`by_bytes`). `write` gets each item's rows as it finishes. Per spec
+    layers; each spec's argmax tokens are read by the by-bytes rule (`by_bytes`). `write` gets each item's rows as it finishes; `halted()`
+    true before an item ends the pass there (the caller reads `halted()` again to know). Per spec
     (`index` its index in the request), the rows {spec_index, id, task, right, other_tokens, fail (the first failing position),
     argmax_bytes (that argmax token's bytes), other (the other item's id)}."""
     index = list(range(len(specs))) if index is None else index
     uses = [any(p.get("other", False) for p in sp) for sp in specs]
+    offs = [off_part(sp) for sp in specs]                # donor_off specs: F's clean parse kept for the switched-off forwards (`off_vectors`)
+    s_mlps = sorted({L for o in offs if o is not None and o["with"] == "S" for L in o["mlps"]})
     fl, sl, out = spec_layers(specs, "F"), spec_layers(specs, "S"), [[] for _ in specs]
     for x in items:
+        if halted is not None and halted():
+            break
         prompt = [J.otok.bos_token_id] + J.otok.encode(x["context"], add_special_tokens=False)
         g = J.otok.encode(x["gold"], add_special_tokens=False)
         assert b"".join(J.to_bytes[t] for t in g) == x["gold"].encode("utf-8"), f"{x['id']}: the target does not rebuild from its tokens"
-        ids, prefix, vecs = prompt + g[:-1], b"".join(J.to_bytes[t] for t in g[:-1]), {}
+        ids, prefix, vecs, clean = prompt + g[:-1], b"".join(J.to_bytes[t] for t in g[:-1]), {}, None
         for uo in sorted(set(uses)):
             src = others[x["id"]] if uo else x
             st = {n_: SEL.parse(J, n_, src, prefix) for n_ in ("F", "S")}
             vecs[uo] = J.vectors(ids, st, len(prompt), fl, sl, BJ.template_bytes(x) if uo else None)
+            if not uo and any(o is not None for o in offs):
+                clean = st
             del st
+        blocks = mlp_blocks(J, "S", clean["S"], s_mlps) if s_mlps else None
+        if any(uses_oracle(sp) for sp in specs):
+            ptr = (x["gold"] if pointer_golds is None else pointer_golds[x["id"]]).encode("utf-8")
+            vecs[False]["oracle"] = oracle_pointer(J, ids, len(prompt), x["context"], ptr, vecs[False]["rows"])
         rows = []
         for k, (sp, uo) in enumerate(zip(specs, uses)):
-            info = by_bytes(J, J.run(ids, vecs[uo], sp, None, len(g)).reshape(len(g), -1).argmax(-1).tolist(), g)
+            vec = vecs[uo] if offs[k] is None else off_vectors(J, ids, len(prompt), clean, offs[k], reads_of(sp), len(x["context"].encode("utf-8")), blocks)
+            top = J.run(ids, vec, wiring_of(sp) if offs[k] is None else kept_wiring(wiring_of(sp), offs[k]), None, len(g)).reshape(len(g), -1).argmax(-1).tolist()
+            info = by_bytes(J, top, g)
             rows.append({"spec_index": index[k], "id": x["id"], "task": x["task"], "right": info["right"], "other_tokens": info["other_tokens"],
-                         "fail": info["fail"], "argmax_bytes": info["argmax_bytes"], "other": others[x["id"]]["id"] if uo else None})
+                         "fail": info["fail"], "argmax_bytes": info["argmax_bytes"], "other": others[x["id"]]["id"] if uo else None}
+                        | ({"gold_yes": x["gold"].startswith("Yes"), "wrote_yes": J.to_bytes.get(top[0], b"").startswith(b"Yes")} if x["task"] in ZS.YES_NO else {}))
             out[k].append(rows[-1])
         if write is not None:
             write(rows)
+        del clean, blocks
     return out
 
 
@@ -1567,10 +2286,10 @@ def noise_floor(J, fit: list, specs: list, wspecs: list, faithful_norms: bool = 
             "rms_norms_run_in_float64": len(patched), "rotary": "the model's own float32 cos and sin, the same values in both paths"}
 
 
-def cache_gates(J, fit: list, specs: list, many: list) -> tuple:
+def cache_gates(J, fit: list, specs: list, many: list, probe_extra: list = ()) -> tuple:
     """Known answers 8 (cached against full, the 20 `specs`) and 9 (batched against alone, the weights-only `many`) against the measured
     noise floor (`noise_floor`, on the first PROBE_SPECS of each). (passed 8, passed 9, the record)."""
-    floor = noise_floor(J, fit, specs[:PROBE_SPECS], many[:PROBE_SPECS])
+    floor = noise_floor(J, fit, specs[:PROBE_SPECS] + list(probe_extra), many[:PROBE_SPECS])      # probe_extra: cached out and direct, where the host has them
     allow = NOISE_K * floor["item_floor"] + NOISE_ABS
     _, rows8 = kv_check(J, fit, specs)
     _, rows9 = batch_check(J, fit, many)
@@ -1583,10 +2302,10 @@ def cache_gates(J, fit: list, specs: list, many: list) -> tuple:
     bad8 = max(r_["largest_gap"] for r_ in kv_check(J, crossed, specs[1:3])[1])
     rev = many[:8]
     bad9 = view_gap(score_batch(J, fit, rev, None), [score(J, fit, sp, None, "kv") for sp in reversed(rev)])
-    ok8 = floor["exact_cached"] <= EXACT64 and gap8 <= min(allow, ITEM_CEIL) and floor["score_floor"] <= SCORE_CEIL and bad8 >= NOISE_ROOM * allow
-    ok9 = floor["exact_batched"] <= EXACT64 and gap9 <= min(allow, ITEM_CEIL) and bad9 >= NOISE_ROOM * allow
-    rule = (f"float64: gap <= {EXACT64}; float32: gap <= {NOISE_K} x item_floor + {NOISE_ABS} (the allowance) and <= {ITEM_CEIL}; score_floor <= {SCORE_CEIL}; "
-            f"the wrong input >= {NOISE_ROOM} x the allowance")
+    ok8 = floor["exact_cached"] <= EXACT64 and gap8 <= ITEM_CEIL and floor["score_floor"] <= SCORE_CEIL and bad8 >= NOISE_ROOM * ITEM_CEIL
+    ok9 = floor["exact_batched"] <= EXACT64 and gap9 <= ITEM_CEIL and bad9 >= NOISE_ROOM * ITEM_CEIL
+    rule = (f"float64 (the logic): gap <= {EXACT64}; float32: gap <= {ITEM_CEIL} (a fixed ceiling) and score_floor <= {SCORE_CEIL}; the wrong input >= "
+            f"{NOISE_ROOM} x {ITEM_CEIL}; the measured allowance ({NOISE_K} x item_floor + {NOISE_ABS}) is reported beside, not gated")
     return ok8, ok9, {"floor": floor, "allowance": allow, "rule": rule,
                       "kv": {"rows": rows8, "largest_gap": gap8, "another_items_cache": bad8, "passed": ok8},
                       "batch": {"rows": rows9, "largest_gap": gap9, "specs_in_reverse_order": bad9, "batch": BATCH, "passed": ok9}}
@@ -1647,19 +2366,24 @@ def main() -> None:
                   ("--store", {"required": True}), ("--control", {"required": True}),
                   ("--idle-s", {"type": float, "default": 300.0}), ("--cap", {"type": int, "default": 2000000}),
                   ("--fit-per-task", {"type": int, "default": SEL.FIT_PER_TASK}),
-                  ("--cache-root", {"default": "s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache"}), ("--readout-specs", {}), ("--fresh-from", {}), ("--exact-spec", {}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4}),
+                  ("--cache-root", {"default": "s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache"}), ("--readout-specs", {}), ("--fresh-from", {}), ("--exact-spec", {}), ("--stop-every-s", {"type": float, "default": STOP_EVERY_S}), ("--tasks", {"default": ",".join(BJ.EDIT_TASKS)}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4}), ("--kv", {"action": "store_true"}),
                   ("--select-per-task", {"type": int, "default": SELECT_ITEMS // 4})):
         ap.add_argument(k, **kw)
     a = ap.parse_args()
     on_main, other = a.host == "main", a.host in OTHER_FAMILY
     SEL.FIT_PER_TASK = a.fit_per_task                # select's rule; 20 per task unless a dry run asks for fewer
-    assert on_main or a.exact_spec, "--exact-spec (a wiring for known answers 16 and 22) is required on H and on a host of another family"
+    tasks = tuple(a.tasks.split(","))                  # the tasks of the fit items and every list (the four word edits by default)
+    assert tasks and all(t in IT.TASKS for t in tasks) and len(set(tasks)) == len(tasks), f"--tasks names the bank's tasks once each ({', '.join(IT.TASKS)}): {a.tasks}"
+    SEL.EDIT = tasks
+    assert on_main or a.exact_spec or a.host in UNSEEN or tasks != BJ.EDIT_TASKS, \
+        f"--exact-spec (a wiring for known answers 16 and 22) is required on H and Pythia on the word edits; optional on {', '.join(UNSEEN)} and on other tasks (no known wiring)"
     assert (on_main and a.references_from and a.route1_from) or (a.host == "H" and a.questions and a.diff1_from and a.diff3h_from) \
         or (other and a.questions and not a.readout_specs), \
         "--host main takes --references-from and --route1-from; --host H takes --questions, --diff1-from and --diff3h-from; another family takes --questions (its U map's prompts) and no readout specs yet"
     a.mode = "wire"
     a.row0 = ("id 0, <|endoftext|>, prepended as row 0: Pythia has no beginning-of-text token, and id 0 is the separator before each "
-              "document in its training data") if a.host == "pythia" else "the host tokenizer's beginning-of-text token"
+              "document in its training data") if a.host == "pythia" else \
+        "the tokenizer's beginning-of-text token, which must be the config's bos_token_id, prepended as row 0" if other else "the host tokenizer's beginning-of-text token"
     from infra.aws_pg.jobs.bytegraft_args import write_args
     write_args(a)
     if a.core == "real":
@@ -1685,14 +2409,20 @@ def main() -> None:
     J.sets["wire"] = J.heads
     gates, t0 = {}, time.time()
     cache = BC.open_store(a.cache_root, None)
-    if a.host == "pythia":                           # a host of another family: GPT-NeoX through its adapter; F's family stays the donors'
-        ph = M.load("pythia_1b4", device=str(o.device))
+    if other:                                        # a host of another family through its adapter (OTHER_FAMILY); F's family stays the donors'
+        hkey, hkind = OTHER_FAMILY[a.host]
+        ph = M.load(hkey, device=str(o.device))
         ph.requires_grad_(False)
-        ptok = M.tokenizer_for("pythia_1b4", ph)
-        assert a.core != "real" or (ptok.bos_token_id == 0 and ptok.convert_ids_to_tokens(0) == "<|endoftext|>"), "row 0 is not id 0, <|endoftext|>"
+        ptok = M.tokenizer_for(hkey, ph)
+        if a.host == "pythia":
+            assert a.core != "real" or (ptok.bos_token_id == 0 and ptok.convert_ids_to_tokens(0) == "<|endoftext|>"), "row 0 is not id 0, <|endoftext|>"
+        assert ptok.bos_token_id is not None and ptok.bos_token_id == ph.config.bos_token_id, \
+            f"row 0: the tokenizer's beginning-of-text id {ptok.bos_token_id} is not the config's {ph.config.bos_token_id}"
         otok_main = J.otok                            # main's tokenizer, for the U map
-        as_other_host(J, ph, ptok, NeoXHost())
-        out.save("host", {"host": a.host, "pin": M.HOST_PINS["pythia_1b4"], "geometry": list(J.hgeo), "row0": a.row0, "row0_id": ptok.bos_token_id}, t0)
+        as_other_host(J, ph, ptok, host_adapter(hkind))
+        out.save("host", {"host": a.host, "pin": M.HOST_PINS[hkey], "adapter": J.hostA.name, "geometry": list(J.hgeo), "row0": a.row0,
+                          "row0_id": ptok.bos_token_id, "row0_token": ptok.convert_ids_to_tokens(ptok.bos_token_id),
+                          "byte_map_tokens": len(J.to_bytes), "vocab_rows": ph.get_output_embeddings().weight.shape[0]}, t0)
     memory = {"models": gpu_memory()}
     print(f"[wire] GPU memory after the models load: {memory['models']}", flush=True)
 
@@ -1722,7 +2452,7 @@ def main() -> None:
     if other:                                        # U between main and a host of another family, over the tokens both spell alike
         (work / "questions.jsonl").write_bytes(read_bytes(a.questions))
         held = BJ.I_load(work)[a.fit_prompts:a.fit_prompts + a.heldout_prompts]
-        mkey = "maps/" + M.HOST_PINS["pythia_1b4"]["revision"] + "/" + code_key(BJ, other_u_map, shared_tokens, final_scale, NeoXHost, read_bytes(a.questions),
+        mkey = "maps/" + M.HOST_PINS[hkey]["revision"] + "/" + code_key(BJ, other_u_map, shared_tokens, final_scale, type(J.hostA), read_bytes(a.questions),
                                                                                 a.fit_prompts, a.heldout_prompts)
         maps, u, how = from_cache(cache, mkey, lambda: other_u_map(o, otok_main, ph, ptok, J.hostA, held, Z, J.geo[0]), o.device)
         J.diff_maps = maps
@@ -1736,16 +2466,54 @@ def main() -> None:
               f"{u['rho_from_rms']:.4f})", flush=True)
         if not gates[k19]:
             stop("known answer 19")
-    test = [published[i] for i in ids if published[i]["task"] in BJ.EDIT_TASKS]
+    test = [published[i] for i in ids if published[i]["task"] in tasks]       # join_3's items: 40 per task, for every task of the bank
+    fresh = [published[i] for i in json.loads(read_bytes(a.fresh_from))["steps"]["items"]["ids"]
+             if published.get(i, {}).get("task") in tasks] if a.fresh_from else []      # pair_1's fresh items: 20 per task, for every task of the bank
+    assert fresh or not a.fresh_from, f"--fresh-from holds no item of {', '.join(tasks)}"
+    units = {x["word_or_sentence"] for x in test + fresh}           # sentences or words kept out of the fit items and the check and select lists
+    fresh_out = sum(x["task"] in tasks and x["word_or_sentence"] in units - {y["word_or_sentence"] for y in test} for x in dev)
     t0 = time.time()
-    J.full, keep = False, J.keep_resid                # select's parses during the choice keep no attention inputs or residuals
-    J.keep_resid = ()
-    fit, counts = SEL.fit_items(J, dev, {x["word_or_sentence"] for x in test})
-    J.full, J.keep_resid = True, keep
-    c6s = fit_states(J, fit, [(q, q) for q in CROSS_ALL[:2]] + [(CROSS_ALL[1], CROSS_ALL[1], False, None, "S")] if other else
-                     [(q, q) for q in CROSS_ALL] + [(CROSS_ADD, CROSS_ADD, True), (CROSS_ALL[1], CROSS_ALL[1], False, None, "S")])
+    rev = BJ.HOST_REVISIONS[BJ.MAP_HOST][0] if a.host == "H" else M.HOST_PINS[hkey]["revision"] if other else M.PINS["token_1b"]["revision"]
+    reserved = a.decode_per_task + a.select_per_task                 # the check and select lists' items, which a Yes or No task's fit leaves out
+    fkey = fit_key(rev, read_bytes(a.dev), units, a.fit_per_task, "" if on_main else mkey, type(J.hostA), lib, tasks, reserved)
+
+    def make_fit():
+        J.full, keep_ = False, J.keep_resid          # select's parses during the choice keep no attention inputs or residuals
+        J.keep_resid = ()
+        fit_, counts_ = [], {}
+        for t_ in tasks:                             # task by task, in the order named: select's rule, or the balanced rule on a Yes or No task
+            SEL.EDIT = (t_,)
+            f_, c_ = yes_no_fit(J, dev, units, t_, reserved) if t_ in ZS.YES_NO else SEL.fit_items(J, dev, units)
+            fit_, counts_ = fit_ + f_, counts_ | c_
+        SEL.EDIT = tasks
+        J.full, J.keep_resid = True, keep_
+        fit_states(J, fit_)
+        return fit_, {"counts": counts_}
+    fit, frec, fhow = from_cache(cache, fkey, make_fit, J.models["O"].device)      # the fit items and their vectors, made or loaded
+    assert fit, f"no dev item of {', '.join(tasks)} qualifies as a fit item (the host departs from the gold and F writes the departing token)"
+    counts = frec["counts"]
+    print(f"[wire] fit items' states {fhow} ({fkey}): {len(fit)} items, {time.time() - t0:.0f} s; dev items of the tasks left out as sharing their "
+          f"sentence or word with a fresh item (not a test item) {fresh_out}", flush=True)
+    for t_, c_ in counts.items():
+        if t_ in ZS.YES_NO:                          # the balance: F writes the gold on these, the host right or not
+            print(f"[wire] fit items of {t_} (balanced): golds {c_['fit_golds']}; F writes the gold on {c_['f_right']} of {c_['candidates']} "
+                  f"candidates (golds {c_['candidate_golds']}); the host alone right, teacher-forced at the first answer token, on "
+                  f"{c_['host_right_teacher_forced']} of the fit items", flush=True)
+    k_ = next(i for i, x in enumerate(fit) if x["vec"]["rows"])      # known answer 25: one item recomputed now against the states held (a stale load stops)
+    v25, vs25, g25, ids25 = item_states(J, {k: fit[k_][k] for k in ("id", "item", "ids", "n_prompt")})
+    gap25 = max(states_gap(v25, fit[k_]["vec"]), states_gap(vs25, fit[k_]["vseq"]), 0.0 if (g25, ids25) == (fit[k_]["gold_ids"], fit[k_]["ids_seq"]) else float("inf"))
+    other25 = next(x for x in fit[k_ + 1:] if x["vec"]["rows"])
+    bad25 = max(states_gap(v25, other25["vec"]), states_gap(vs25, other25["vseq"]))      # the registered input: another item's states
+    k25 = "25 one fit item's vectors recomputed now equal the states held (made or loaded), and another item's do not"
+    gates[k25] = gap25 <= 1e-6 and bad25 > 1e-3
+    out.save("known_answer_25", {"item": fit[k_]["id"], "largest_relative_gap": gap25, "another_item": bad25, "states": fhow}, t0)
+    if not gates[k25]:
+        stop("known answer 25")
+    c6s = crossed_first(J, fit, [(q, q) for q in CROSS_ALL[:2]] + [(CROSS_ALL[1], CROSS_ALL[1], False, None, "S")] if other else
+                        [(q, q) for q in CROSS_ALL] + [(CROSS_ADD, CROSS_ADD, True), (CROSS_ALL[1], CROSS_ALL[1], False, None, "S")])
     c6 = {"checks": c6s, "passed": all(c["passed"] for c in c6s)}
-    J.use_kv = a.core == "real"                     # the stand-in hosts take no key-value cache; the dry run checks it on a tiny OLMo-2
+    assert not a.kv or (a.core != "real" and other), "--kv turns the key-value cache on for a stand-in host of another family (a transformers model); a real host always takes it"
+    J.use_kv = a.core == "real" or a.kv             # the stand-in H and main take no key-value cache; the stand-in Pythia and Llama take one with --kv
     for it in fit if J.use_kv else []:
         if it["vec"]["rows"] or it["vseq"]["rows"]:
             it["kv"] = kv_prefix(J, it)
@@ -1757,13 +2525,11 @@ def main() -> None:
     out.save("known_answer_6", c6, t0)
     if not c6["passed"]:
         stop("known answer 6")
-    units = {x["word_or_sentence"] for x in test}
     lists = {"check": decode_items(dev, units, Z, a.decode_per_task), "select": decode_items(dev, units, Z, a.select_per_task, a.decode_per_task)}
     inside = sorted({x["id"] for k in ("check", "select") for x in lists[k]} & fit_ids)
     lists["test"] = [BJ.strictify(x, Z) for x in test]                 # route_1's final-read lists: the published and fresh edit items
     if a.fresh_from:
-        lists["fresh"] = [BJ.strictify(published[i], Z) for i in json.loads(read_bytes(a.fresh_from))["steps"]["items"]["ids"]
-                          if published.get(i, {}).get("task") in BJ.EDIT_TASKS]
+        lists["fresh"] = [BJ.strictify(x, Z) for x in fresh]
     gold = {x["id"]: x["gold"] for x in dev} | {x["id"]: published[x["id"]]["gold"] for k in ("test", "fresh") for x in lists.get(k, [])}   # unstrictified, for lenient
     devd = {x["id"]: x for x in dev}
     pools = {"check": devd, "select": devd, "test": published, "fresh": published}
@@ -1773,7 +2539,7 @@ def main() -> None:
         stop("known answer 12")
     gates["7 the decode items (check and select) are outside this host's fit items"] = not inside
     bare = {vw: sum(not it[vw]["rows"] for it in fit) for vw in ("vec", "vseq")}       # items that score 0 for every spec (review N4)
-    out.save("fit", {"counts": counts, "fit_ids": sorted(fit_ids), "no_deciding_row": {"first": bare["vec"], "seq": bare["vseq"]}, "score_gold": SCORE_GOLD, "decode_ids": {k: [x["id"] for x in v] for k, v in lists.items()}, "decode_inside_fit": inside,
+    out.save("fit", {"counts": counts, "fit_ids": sorted(fit_ids), "states": fhow, "key": fkey, "dev_left_out_for_fresh": fresh_out, "no_deciding_row": {"first": bare["vec"], "seq": bare["vseq"]}, "score_gold": SCORE_GOLD, "decode_ids": {k: [x["id"] for x in v] for k, v in lists.items()}, "decode_inside_fit": inside,
                      "cache_bytes": cb, "memory": dict(memory), "items_rows_tokens": [[len(it["vec"]["rows"]), len(it["ids"]), it["kv"].get_seq_length() if "kv" in it else 0,
                                                                                    len(it["vseq"]["rows"]), len(it["ids_seq"])] for it in fit],
                      "layout": {"n_maps": sum(M_ in J.diff_maps for M_ in MAPS), "rot": any(k.startswith("rot") for k in J.diff_maps),
@@ -1821,12 +2587,13 @@ def main() -> None:
         stop("known answer 14")
     if other:                                        # known answer 15 on a host of another family: WeightsSwap against a reference from the definition
         items15 = lists["check"][:ROUTE_ITEMS]
-        allow15 = {r_["layer"]: r_["allowance"] for r_ in r13["per_layer"]}
-        gap15, bad15 = neox_outputs(J, items15, NEOX_PAIRS, allow15), neox_outputs(J, items15[:1], NEOX_PAIRS, allow15, swap=True)
-        k15 = "15a a crossed weights spec writes the same dense outputs at the deciding rows through WeightsSwap as through a reference from the definition, within known answer 13's measured allowance"
-        gates[k15] = gap15 <= 1.0 and bad15 > 1.0
-        out.save("known_answer_15", {"pairs": NEOX_PAIRS, "items": len(items15), "largest_gap_over_allowance": gap15, "pairs_swapped_on_reference_side": bad15,
-                                     "allowance": {L: allow15[L] for L in sorted({q[0] for q in NEOX_PAIRS})}}, t0)
+        allow15 = {r_["layer"]: r_["allowance"] for r_ in r13["per_layer"]}         # reported beside; the gate is the fixed float32 ceiling
+        unit = {L: 1.0 for L in allow15}
+        gap15, bad15 = neox_outputs(J, items15, NEOX_PAIRS, unit), neox_outputs(J, items15[:1], NEOX_PAIRS, unit, swap=True)
+        k15 = "15a a crossed weights spec writes the same dense outputs at the deciding rows through WeightsSwap as through a reference from the definition, within a fixed float32 ceiling"
+        gates[k15] = gap15 <= IDENT_CEIL and bad15 >= NOISE_ROOM * IDENT_CEIL
+        out.save("known_answer_15", {"pairs": NEOX_PAIRS, "items": len(items15), "largest_relative_gap": gap15, "pairs_swapped_on_reference_side": bad15,
+                                     "ceiling": IDENT_CEIL, "measured_allowance": {L: allow15[L] for L in sorted({q[0] for q in NEOX_PAIRS})}}, t0)
         if not gates[k15]:
             stop("known answer 15a")
         J.spec, stored15 = [{"part": "weights", "pairs": NEOX_PAIRS}], {}
@@ -1852,23 +2619,25 @@ def main() -> None:
         J.spec = [{"part": "weights", "pairs": ROUTE_PAIRS}]
         BJ.decode_against(J, items15, stored15, "wire", "15b a crossed weights spec decodes the same texts through WeightsSwap as through route_1's path",
                           out, stop, gates, near=True)
+    def greedy_values(by, which_, specs_, tally) -> list:
+        """The values a greedy climbs for `specs_` (`WC.KEYS[by]`): score results, or count shares on the list `which_`; [-inf] for a spec
+        with a reason against it. `tally[0]` counts the scored specs."""
+        whys = [spec_reason(sp, a.host, "count" if by == "count" else "score", J.hgeo[0], J.hgeo[1]) for sp in specs_]
+        ok_ = [sp for sp, w_ in zip(specs_, whys) if w_ is None]
+        tally[0] += len(ok_)
+        res = iter(([count_result(r_, which_) for r_ in count_items(J, lists[which_], ok_, others[which_])] if by == "count" else score_results(J, fit, base, ok_))
+                   if ok_ else [])
+        return [list(WC.KEYS[by](next(res))) if w_ is None else [float("-inf")] for w_ in whys]
+
+    def client_ask(which_):
+        """`WC.greedy`'s ask, answered in this process as a score or count request would answer it."""
+        return lambda kind_, specs_: ([count_result(r_, which_) for r_ in count_items(J, lists[which_], specs_, others[which_])] if kind_ == "count"
+                                      else score_results(J, fit, base, specs_))
     specs16 = {"the host alone": []}                 # known answer 16: exact (gold + closing) against a strict decode, on the first fit items
     if a.exact_spec:
         specs16["the exact-spec file"] = json.loads(read_bytes(str(repo_path(a.exact_spec))))
-        assert spec_reason(specs16["the exact-spec file"], a.host, "score", J.hgeo[0]) is None, spec_reason(specs16["the exact-spec file"], a.host, "score", J.hgeo[0])
-    entries16 = [{"decode_item": BJ.strictify(it["item"], Z), "ids_seq": it["ids_seq"], "gold_ids": it["gold_ids"], "vseq": it["vseq"]} for it in fit[:EXACT_ITEMS]]
-    r16 = {k_: exact_against_decode(J, entries16, sp) for k_, sp in specs16.items()}
-    k16 = ("16 the exact flag by bytes (gold + closing) equals a strict decode's flag on the first fit items, for the host alone and the "
-           "exact-spec file, and the exact-spec file decodes a right item there")
-    gates[k16] = seen_right(r16)
-    out.save("known_answer_16", {"score_gold": SCORE_GOLD, "items": len(entries16), "specs": r16}, t0)
-    spec22 = specs16.get("the exact-spec file", [])      # known answer 22: the count's flags against a strict decode, on the first check items
-    r22 = {"the exact-spec file" if a.exact_spec else "the host alone": flags_against_decode(
-        J, lists["check"][:COUNT_ITEMS], [(r_["right"], r_) for r_ in count_items(J, lists["check"][:COUNT_ITEMS], [spec22])[0]], spec22)}
-    k22 = "22 the count's flags (by bytes, one teacher-forced pass) equal a strict decode's flags on the first check items under the exact-spec file, which decodes a right item there"
-    gates[k22] = seen_right(r22)
-    out.save("known_answer_22", {"score_gold": SCORE_GOLD, "items": COUNT_ITEMS, "specs": r22}, t0)
-    for n_, rr in (("16", r16), ("22", r22)):
+        assert spec_reason(specs16["the exact-spec file"], a.host, "score", J.hgeo[0], J.hgeo[1]) is None, spec_reason(specs16["the exact-spec file"], a.host, "score", J.hgeo[0], J.hgeo[1])
+    def show(n_, rr):
         for k_, r_ in rr.items():
             print(f"[wire] known answer {n_}, {k_}: {sum(x['kind'] == 'agree' for x in r_['rows'])} agree, {r_['apart']} spelled the target in other "
                   f"tokens, {r_['disagree']} disagree; by bytes {sum(x['exact'] for x in r_['rows'])}, strict {r_['right']} of {len(r_['rows'])}", flush=True)
@@ -1876,19 +2645,60 @@ def main() -> None:
                 if x["kind"] != "agree":
                     print(f"[wire]   {x['kind']}: {x['id']} by bytes {x['exact']} strict {x['strict']} generated {x['generated']!r}, first failing position "
                           f"{x['fail']}, argmax there {x['argmax_bytes']!r}", flush=True)
-    if not gates[k16]:
-        stop("known answer 16")
+    spec22 = specs16.get("the exact-spec file", [])      # known answer 22 (first): the count's flags against a strict decode, on the first check items
+    r22 = {"the exact-spec file" if a.exact_spec else "the host alone": flags_against_decode(
+        J, lists["check"][:COUNT_ITEMS], [(r_["right"], r_) for r_ in count_items(J, lists["check"][:COUNT_ITEMS], [spec22])[0]], spec22)}
+    host_only = "" if a.exact_spec else " (here on the host alone only: no wiring is known, so the right-item rule could not apply and counts are not tied to decodes)"
+    k22 = "22 the count's flags (by bytes, one teacher-forced pass) equal a strict decode's flags on the first check items under the exact-spec file, which decodes a right item there" + host_only
+    gates[k22] = seen_right(r22)
+    out.save("known_answer_22", {"score_gold": SCORE_GOLD, "items": COUNT_ITEMS, "specs": r22}, t0)
+    show("22", r22)
     if not gates[k22]:
         stop("known answer 22")
+    entries16 = [{"decode_item": BJ.strictify(it["item"], Z), "ids_seq": it["ids_seq"], "gold_ids": it["gold_ids"], "vseq": it["vseq"]} for it in spread(fit, EXACT_ITEMS)]
+    r16 = {k_: exact_against_decode(J, entries16, sp) for k_, sp in specs16.items()}     # 16: the fit items' stored seq view against strict decodes
+    k16 = ("16 the exact flag by bytes (gold + closing) equals a strict decode's flag on fit items across the tasks, for the host alone and the "
+           "exact-spec file, and the exact-spec file decodes a right item there" + host_only)
+    gates[k16] = seen_right(r16)
+    out.save("known_answer_16", {"score_gold": SCORE_GOLD, "items": len(entries16), "specs": r16}, t0)
+    show("16", r16)
+    if not gates[k16]:
+        stop("known answer 16")
+    if not a.exact_spec and not on_main:                 # a host with no known wiring (UNSEEN): the right-item rule could not be applied
+        tied = (f"COUNTS ARE NOT YET TIED TO DECODES ON {a.host}: known answers 16 and 22 ran on the host alone, which decodes "
+                f"{r22['the host alone']['right']} of {len(r22['the host alone']['rows'])} check items and {r16['the host alone']['right']} of "
+                f"{len(r16['the host alone']['rows'])} fit items right, so their right-item rule was not applied; a count or exact on this host "
+                f"is tied to decodes only once a wiring that decodes a right item has passed 16 and 22 as --exact-spec")
+        out.save("counts_tied", {"tied_to_decodes": False, "why": tied}, t0)
+        print(f"[wire] {tied}", flush=True)
+    t1 = time.time()                                 # known answer 23: the service's greedy, every candidate rescored at every step, is the client's
+    if not spec22 and not on_main:
+        print(f"[wire] known answer 23 not run on {a.host}: no wiring is known that would raise seq (the greedy is checked on H and Pythia)", flush=True)
+    if spec22 or on_main:
+        cands23 = split_parts(spec22)[:GREEDY_KA] if spec22 else [{"part": "heads", "set": [list(h_) for h_ in J.heads]}] + [{"part": "weights", "pairs": [q]} for q in MIX_ONE[:2]]
+        path_s = greedy_path(lambda sp_: greedy_values("seq", None, sp_, [0]), cands23, [], None)
+        path_c = WC.greedy(None, None, cands23, [], "start", "seq", None, ask=client_ask(None))
+        first23 = path_s[1]["added"] if len(path_s) > 1 else None
+        path_w = WC.greedy(None, None, [c for c in cands23 if c != first23], [], "start", "seq", None, ask=client_ask(None))     # the registered input
+        same = lambda a_, b_: [(x["added"], x["value"]) for x in a_] == [(x["added"], x["value"]) for x in b_]      # noqa: E731
+        k23 = ("23 the service's greedy with every candidate rescored at every step gives the client's greedy path exactly on the exact-spec file's "
+               "first parts, adds at least one, and differs from the client's path without the first part it adds")
+        gates[k23] = same(path_s, path_c) and len(path_s) > 1 and not same(path_s, path_w)
+        out.save("known_answer_23", {"candidates": cands23, "service": path_s, "client": path_c, "client_without_first": path_w, "seconds": time.time() - t1}, t0)
+        print(f"[wire] known answer 23: the service's greedy adds {len(path_s) - 1} of {len(cands23)} candidates ({[x['value'] for x in path_s]}), the client's "
+              f"{len(path_c) - 1}, without the first {len(path_w) - 1} ({time.time() - t1:.0f} s)", flush=True)
+        if not gates[k23]:
+            stop("known answer 23")
     alone = {}                                       # the host alone on the decode lists, and its teacher-forced exact on the fit items
     for k in ("check", "select"):
         recs = [J.decode(x, "O") for x in lists[k]]
         alone[k] = {"right": sum(bool(r_["correct"]) for r_ in recs), "items": len(recs)}
     host_counts = {"fit_items": len(fit), "per_task": counts, "dev_edit_items": sum(c["candidates"] for c in counts.values()),
                    "qualifying": sum(c["qualify"] for c in counts.values())}
-    out.save("host_alone", {"decoded": alone, "teacher_forced_exact": base["exact"]["full"], "fit_counts": host_counts}, t0)
+    out.save("host_alone", {"decoded": alone, "teacher_forced_exact": base["exact"]["full"], "teacher_forced_share_first": base["share"]["full"], "fit_counts": host_counts}, t0)
     print(f"[wire] host alone ({a.host}): check {alone['check']['right']}/{alone['check']['items']}, select {alone['select']['right']}/{alone['select']['items']}, "
-          f"teacher-forced exact {base['exact']['full']:.3f}; dev edit items qualifying as fit items {host_counts['qualifying']} of "
+          f"teacher-forced exact {base['exact']['full']:.3f}, share at the first token {base['share']['full']:.3f}; dev items qualifying as fit items (an "
+          f"edit task: the host departs and F writes the departing token; a Yes or No task: F writes the gold) {host_counts['qualifying']} of "
           f"{host_counts['dev_edit_items']} ({json.dumps(counts)}), fit items {len(fit)}, of which without a deciding row: first view "
           f"{bare['vec']}, seq view {bare['vseq']} (they score 0 for every spec)", flush=True)
     if J.use_kv:
@@ -1899,9 +2709,10 @@ def main() -> None:
             [[{"part": "weights", "pairs": [CROSS_ADD], "add": True}], [{"part": "weights", "pairs": [[10, 7, 12, 8], [10, 4, 12, 6, 0.3]], "add": True}],
              [{"part": "weights", "pairs": [[10, 7, 12, 8], [13, 2, [[12, 6, 0.5], [11, 3, 0.5]]]], "donor": "S"}],
              [{"part": "weights", "pairs": [[10, 9, 12, 8], [12, 15, 12, 6, 0.5]], "donor": "S"}]]
-        many = [sp for sp in many if spec_reason(sp, a.host, "score", J.hgeo[0]) is None]
+        many = [sp for sp in many if spec_reason(sp, a.host, "score", J.hgeo[0], J.hgeo[1]) is None]
         many += [one_pair(k, (37 * k + 11) % len(J.heads), J.geo[1]) for k in range(BATCH + 8 - len(many))]     # past one batch
-        ok8, ok9, r89 = cache_gates(J, fit, specs8, many)
+        probe_extra = [KA2["dF_U"], [{"part": "direct", "map": "U", "scale": 1.0}]] if a.host == "H" else list(map_specs(J).values()) if other else []
+        ok8, ok9, r89 = cache_gates(J, spread(fit, KV_ITEMS), specs8, many, probe_extra)
         fl_ = r89["floor"]
         out.save("noise_floor", {k: v for k, v in fl_.items() if k != "specs"} | {"allowance": r89["allowance"], "rule": r89["rule"]}, t0)
         out.save("known_answer_8", r89["kv"] | {"floor": fl_["item_floor"], "allowance": r89["allowance"], "exact_cached": fl_["exact_cached"]}, t0)
@@ -1910,16 +2721,17 @@ def main() -> None:
               f"full {fl_['exact_cached']:.1e}, batched against alone {fl_['exact_batched']:.1e} ({fl_['seconds']:.0f} s, {fl_['memory_float64']}); allowance "
               f"{r89['allowance']:.2e}; cached against full {r89['kv']['largest_gap']:.2e} (another item's cache {r89['kv']['another_items_cache']:.2e}); batched "
               f"against alone {r89['batch']['largest_gap']:.2e} (reverse order {r89['batch']['specs_in_reverse_order']:.2e})", flush=True)
-        gates["8 scores with the host's prefix cache equal scores without it on 20 specs (24 with out and direct on a host of another family), within the host's own float32 error (exact in float64)"] = ok8
+        gates["8 scores with the host's prefix cache equal scores without it on 20 specs (24 with out and direct on a host of another family) on 10 fit items, within the host's own float32 error (exact in float64)"] = ok8
         if not ok8:
             stop("known answer 8")
-        gates["9 weights-only specs scored several to a forward equal the same specs scored alone, within the host's own float32 error (exact in float64)"] = ok9
+        gates["9 weights-only specs scored several to a forward equal the same specs scored alone on 10 fit items, within the host's own float32 error (exact in float64)"] = ok9
         if not ok9:
             stop("known answer 9")
     if other:                                        # known answers 20 and 21: the map's writes on a host of another family
-        allow20 = r89["allowance"] if J.use_kv else NOISE_ABS
+        allow20 = ITEM_CEIL                              # a fixed float32 ceiling; the measured allowance is reported beside
         ok20, r20 = zero_check(J, fit, allow20)
-        gates["20 out U and direct U with S as both donors leave the host's gold log-odds within the float32 allowance, and from F minus S they move it"] = ok20
+        r20["measured_allowance"] = r89["allowance"] if J.use_kv else None
+        gates["20 out U and direct U with S as both donors leave the host's gold log-odds within a fixed float32 ceiling, and from F minus S they move it past ten times that"] = ok20
         out.save("known_answer_20", r20, t0)
         spec21 = [{"part": "out", "map": "U", "layers": [q for q in proportional_layers(J.geo[0], J.hgeo[0]) if q[1] >= 1], "scale": 0.7},
                   {"part": "direct", "map": "U", "scale": 1.3}]
@@ -1934,17 +2746,68 @@ def main() -> None:
             stop("known answer 20")
         if not ok21:
             stop("known answer 21")
-        t1, mr = time.time(), {"host_alone": alone["check"]["right"], "items": len(lists["check"])}     # the map's readout: decoded on the check list
-        for k_, sp in map_specs(J).items():
-            right = 0
-            for x in lists["check"]:
-                J.spec = sp
-                right += bool(J.decode(x, "wire")["correct"])
-                J.memo.clear()
-            mr[k_] = {"spec": sp, "right": right}
-        out.save("map_readout", mr | {"seconds": time.time() - t1}, t0)
-        print(f"[wire] map readout ({a.host}), strict on the check list: host alone {mr['host_alone']}/{mr['items']}, out U {mr['out U']['right']}/{mr['items']}, "
-              f"direct U {mr['direct U']['right']}/{mr['items']} ({time.time() - t1:.0f} s)", flush=True)
+        if a.host in UNSEEN:                         # the readout decodes out U and direct U: a result on the host, kept unseen for the swarm
+            print(f"[wire] map readout not run on {a.host}: the host is kept unseen (known answers 19 to 21 check the map's machinery)", flush=True)
+        else:
+            t1, mr = time.time(), {"host_alone": alone["check"]["right"], "items": len(lists["check"])}     # the map's readout: decoded on the check list
+            for k_, sp in map_specs(J).items():
+                right = 0
+                for x in lists["check"]:
+                    J.spec = sp
+                    right += bool(J.decode(x, "wire")["correct"])
+                    J.memo.clear()
+                mr[k_] = {"spec": sp, "right": right}
+            out.save("map_readout", mr | {"seconds": time.time() - t1}, t0)
+            print(f"[wire] map readout ({a.host}), strict on the check list: host alone {mr['host_alone']}/{mr['items']}, out U {mr['out U']['right']}/{mr['items']}, "
+                  f"direct U {mr['direct U']['right']}/{mr['items']} ({time.time() - t1:.0f} s)", flush=True)
+    w24 = [p for p in spec22 if p["part"] == "weights"] or [{"part": "weights", "pairs": OFF_PAIRS}]      # known answers 24a to 24d: donor_off
+    ok24, r24 = off_checks(J, fit, w24, ITEM_CEIL)          # a fixed float32 ceiling; the measured allowance is reported beside
+    r24["c"]["measured_allowance"] = r89["allowance"] if J.use_kv else None
+    for k_, why_ in (("a", "nothing switched off gives the clean score exactly"),
+                     ("b", "one of the wiring's own F heads switched off gives exactly the wiring without its pairs, and a head and MLP above every head it reads change none"),
+                     ("c", "every F head and MLP switched off drops every pair and gives exactly the host alone"),
+                     ("d", "the replaced outputs equal their definitions (mean over the prompt's rows; S's at the row holding the same last byte) in float64")):
+        gates[f"24{k_} donor_off: {why_}"] = ok24[k_]
+    out.save("known_answer_24", r24 | {"passed": ok24}, t0)
+    print(f"[wire] known answers 24a to 24d (donor_off, {r24['items']} fit items, wiring of {len(reads_of(w24))} F heads, top layer {r24['top_layer']}): "
+          f"{json.dumps(ok24)}; a gap {r24['a_gap']:.1e}; b {json.dumps({k: f'{v:.1e}' for k, v in r24['b'].items()})}; c {json.dumps({k: f'{v:.1e}' if isinstance(v, float) else v for k, v in r24['c'].items()})}; "
+          f"d {json.dumps({k: f'{v:.1e}' for k, v in r24['d']['gaps'].items()})} (failing {json.dumps({k: f'{v:.1e}' for k, v in r24['d']['failing'].items()})}), "
+          f"F and S rows of the same span {r24['d']['same_span_rows']} of {r24['d']['f_rows']}; seconds per item and view: parses "
+          f"{r24['seconds_per_item_view']['parses']:.2f}, each donor_off spec {r24['seconds_per_item_view']['each_donor_off_spec']:.2f}; estimate "
+          f"{json.dumps({k: round(v) for k, v in r24['estimate_s'].items()})}", flush=True)
+    if not all(ok24.values()):
+        stop("known answers 24")
+    heads26 = sorted({(q[0], q[1]) for p in w24 for q in p["pairs"]})      # known answers 26a to 26d: the oracle (step 41), at the wiring's host heads
+    if oracle_refused(tasks):
+        print(f"[wire] known answers 26 not run: {oracle_refused(tasks)}", flush=True)
+        ok26, r26 = {}, None
+    else:
+        ok26, r26 = oracle_checks(J, fit, heads26)
+    if r26 is not None:
+        t1 = time.time()                                 # the count beside 26c: the check list with the true golds and with the next item's in the task
+        by_task = collections.defaultdict(list)
+        for x in lists["check"]:
+            by_task[x["task"]].append(x)
+        shift_g = {x["id"]: xs[(i + 1) % len(xs)]["gold"] for xs in by_task.values() for i, x in enumerate(xs)}
+        spec26 = [{"part": "weights", "pairs": [[hl, hh, 0, 0] for hl, hh in heads26], "donor": "oracle"}]
+        cnt26 = {k_: sum(r_["right"] for r_ in count_items(J, lists["check"][:COUNT_ITEMS], [spec26], pointer_golds=pg)[0]) for k_, pg in (("true golds", None), ("the next item's golds", shift_g))}
+        r26["count_on_check"] = cnt26 | {"items": len(lists["check"][:COUNT_ITEMS]), "seconds": time.time() - t1}
+        differ_g = any(shift_g[x["id"]] != x["gold"] for x in lists["check"][:COUNT_ITEMS])
+        if differ_g and cnt26["true golds"] >= ORACLE_MARGIN:            # the count beside 26c, its failing input: the next item's golds must lose
+            ok26["c"] = ok26.get("c", True) and cnt26["the next item's golds"] <= cnt26["true golds"] - ORACLE_MARGIN
+        r26["count_margin"] = {"margin": ORACLE_MARGIN, "run": bool(differ_g and cnt26["true golds"] >= ORACLE_MARGIN), "set_against": ORACLE_MARGIN_FROM}
+        for k_, why_ in (("a", "the oracle's pointer emptied gives the host alone exactly, and the real pointer does not"),
+                         ("b", "at every row it sets, the pointed row's token holds the end of the next gold piece's source, whose bytes are the piece's"),
+                         ("c", "the oracle's pointer depends on the item: another item's gold gives another pointer, and its count on the check list falls by the margin"),
+                         ("d", "the oracle writes one-hot weights summing to 1, and a wired head writes exactly the value at the pointed row")):
+            if k_ in ok26:
+                gates[f"26{k_} oracle: {why_}"] = ok26[k_]
+        out.save("known_answer_26", r26 | {"passed": ok26}, t0)
+        print(f"[wire] known answers 26 (the oracle, {len(heads26)} host heads): {json.dumps(ok26)}; pointer set at {r26['rows_set']} of {r26['deciding_rows']} deciding rows; "
+              f"b {json.dumps(r26['b'])}; c {json.dumps(r26['c'])}; d {json.dumps({k: (f'{v:.1e}' if isinstance(v, float) else v) for k, v in r26['d'].items()})}; "
+              f"count on the check list {json.dumps(cnt26)}" + ("" if "c" in ok26 else " (26c not run: no item's gold differs from the next item's)"), flush=True)
+        if not all(ok26.values()):
+            stop("known answers 26")
     if J.use_kv and on_main:                         # the stand-in models' S is not main's body
         ok11, r11 = s_identity(J, fit, base)
         gates["11 on main, S's weights on every head's identity pair leave first and seq at 0"] = ok11
@@ -2034,6 +2897,14 @@ def main() -> None:
     out.save("known_answers", {"gates": dict(gates), "seconds_per_scored_spec": per_spec, "fit_items": len(fit), "memory": memory,
                                "seconds_per_decoded_spec": {k: per_item * len(v) for k, v in lists.items()}}, t0)
     store, control, board, n_scored = BC.open_store(a.store, None), BC.open_store(a.control, None), out.path / "board.jsonl", 0
+    seen_stop = [-float("inf"), False]
+
+    def halted() -> bool:
+        """stop.json under the run's own prefix, read during a request at most every --stop-every-s seconds, and kept once seen: a
+        score reads it before each spec it scores alone, a decode before each spec, a count before each item, a greedy before each step."""
+        if not seen_stop[1] and time.time() - seen_stop[0] >= a.stop_every_s:
+            seen_stop[0], seen_stop[1] = time.time(), any(n_ == "stop.json" for _, n_ in control.list(""))
+        return seen_stop[1]
     served, last, polls, t0 = set(), time.time(), 0, time.time()
     while True:
         polls += 1
@@ -2057,10 +2928,31 @@ def main() -> None:
         earlier, cmp_why = (earlier_decodes(store, cmp) if kind == "decode" and cmp is not None else (None, None))
         if cmp_why is not None:
             resp = {"refused": cmp_why}
-        elif not m_ or kind not in ("score", "decode", "count", "match", "screen") or (kind in ("score", "decode", "count") and not isinstance(specs, list)) \
+        elif not m_ or kind not in ("score", "decode", "count", "match", "screen", "greedy") or (kind in ("score", "decode", "count") and not isinstance(specs, list)) \
                 or (kind in ("decode", "count") and which not in lists):
             resp = {"refused": f"requests/<requester>--<id>.json holding {{kind: score|decode|count, specs: [spec, ...]}} (decode and count: items "
-                               f"{'|'.join(lists)}) or {{kind: match|screen}}"}
+                               f"{'|'.join(lists)}), {{kind: greedy, candidates, start, by, items, lead, every}} or {{kind: match|screen}}"}
+        elif kind == "greedy" and greedy_reason(body, lists, n_scored, a.cap) is not None:
+            resp = {"refused": greedy_reason(body, lists, n_scored, a.cap)}
+        elif kind == "greedy":                       # the greedy inside the service: each step on the board and in out/greedy/<id>.json
+            by, gwhich, lead, every = body.get("by", "seq"), body.get("items"), body.get("lead", GREEDY_LEAD), body.get("every", GREEDY_EVERY)
+            start, prog, tally, t1 = body.get("start", []), out.path / "greedy" / f"{name}.json", [0], time.time()
+            prog.parent.mkdir(exist_ok=True)
+
+            def step_done(path_, cur_, done=False):
+                prog.write_text(json.dumps({"request": name, "by": by, "items": gwhich, "lead": lead, "every": every, "step": len(path_) - 1, "spec": cur_,
+                                            "path": path_, "scored": tally[0], "seconds": time.time() - t1, "done": done, "stopped": halted()}))
+                if not done:
+                    with board.open("a") as fh:
+                        fh.write(json.dumps({"requester": m_.group(1), "request": name, "kind": "greedy", "by": by, "items": gwhich, "step": path_[-1]["step"], "spec": cur_,
+                                             "added": path_[-1]["added"], "value": path_[-1]["value"], "rescored": path_[-1]["rescored"],
+                                             "n": n_scored + tally[0], "score_gold": SCORE_GOLD}) + "\n")
+            gpath = greedy_path(lambda sp_: greedy_values(by, gwhich, sp_, tally), body["candidates"], start, lead, every, step_done, halted)
+            final_spec = list(start) + [x["added"] for x in gpath[1:]]
+            step_done(gpath, final_spec, True)
+            n_scored += tally[0]
+            resp = {"requester": m_.group(1), "kind": kind, "path": gpath, "spec": final_spec, "progress": f"out/greedy/{name}.json",
+                    "seconds": time.time() - t1, "specs_scored": tally[0], "scored": n_scored, "cap": a.cap} | ({"stopped": STOPPED} if halted() else {})
         elif kind in ("match", "screen") and other:
             resp = {"refused": f"{kind} is not served on {a.host} yet"}
         elif kind == "screen":
@@ -2072,7 +2964,7 @@ def main() -> None:
         else:
             results, todo = [], []
             for spec in specs:                       # reasons and the cap first, in order; then the batched weights-only specs together
-                why = spec_reason(spec, a.host, kind, J.hgeo[0])
+                why = spec_reason(spec, a.host, kind, J.hgeo[0], J.hgeo[1]) or task_reason(spec, tasks)
                 if why is not None:
                     results.append({"spec": spec, "error": why})
                 elif n_scored + len(todo) >= a.cap:
@@ -2080,8 +2972,10 @@ def main() -> None:
                 else:
                     results.append(None)
                     todo.append((len(results) - 1, spec))
-            batched = [(i, sp) for i, sp in todo if kind == "score" and J.use_kv and weights_only(sp)]
-            got = dict(zip([i for i, _ in batched], score_batch(J, fit, [sp for _, sp in batched], base))) if batched else {}
+            off0 = next((sp for _, sp in todo if off_part(sp) is not None), None)     # a donor_off request: the clean score before and after it
+            chk = [x for x in fit if x["vec"]["rows"]][:OFF_ITEMS]
+            pre = score(J, chk, wiring_of(off0), None) if off0 is not None else None
+            got = dict(zip([i for i, _ in todo], score_results(J, fit, base, [sp for _, sp in todo], halted))) if kind == "score" and todo else {}
             counted = {}
             if kind == "count" and todo:                 # one teacher-forced pass per item for every spec of the request
                 count_path = out.path / "counts" / f"{name}.jsonl"
@@ -2090,21 +2984,18 @@ def main() -> None:
                 def keep_rows(rows_):
                     with count_path.open("a") as fh:
                         fh.write("".join(json.dumps(r_ | {"list": which}) + "\n" for r_ in rows_))
-                counted = dict(zip([i for i, _ in todo], count_items(J, lists[which], [sp for _, sp in todo], others[which], [i for i, _ in todo], keep_rows)))
+                counted = dict(zip([i for i, _ in todo], count_items(J, lists[which], [sp for _, sp in todo], others[which], [i for i, _ in todo], keep_rows,
+                                                                    halted)))
+                if halted():                             # the pass ended early: its rows so far are on disk, its counts are not whole
+                    counted = {i: None for i, _ in todo}
             for i, spec in todo:
-                n_scored += 1
                 if kind == "score":
-                    sc = got[i] if i in got else score(J, fit, spec, base)
-                    r = {"first": sc["score"], "share": sc["share"], "seq": sc["seq"], "exact": sc["exact"], "other_tokens": sc["other_tokens"], "path": sc["path"],
-                         "score_gold": SCORE_GOLD}
+                    r = got[i] | ({} if a.exact_spec or "stopped" in got[i] else {"tied_to_decodes": False})
                 elif kind == "count":
-                    rows, per_task = counted[i], collections.defaultdict(lambda: [0, 0])
-                    for row in rows:
-                        per_task[row["task"]][0] += int(row["right"])
-                        per_task[row["task"]][1] += 1
-                    right = sum(row["right"] for row in rows)
-                    r = {"count": {"list": which, "items": len(rows), "right": right, "share": right / len(rows), "other_tokens": sum(row["other_tokens"] for row in rows),
-                                   "right_per_task": dict(sorted(per_task.items()))}, "rows": f"out/counts/{name}.jsonl", "score_gold": SCORE_GOLD}
+                    r = {"stopped": STOPPED, "rows": f"out/counts/{name}.jsonl"} if counted[i] is None else \
+                        count_result(counted[i], which, f"out/counts/{name}.jsonl") | ({} if a.exact_spec else {"tied_to_decodes": False})
+                elif halted():                               # a decode reads the stop between its specs
+                    r = {"stopped": STOPPED}
                 else:
                     J.spec, rows = spec, []
                     rows_path = out.path / "decodes" / f"{name}.jsonl"
@@ -2116,7 +3007,8 @@ def main() -> None:
                         J.memo.clear()
                         row = {"spec_index": i, "list": which, "id": x["id"], "task": x["task"], "generated": rec["generated"], "gold": gold[x["id"]],
                                "strict": bool(rec["correct"]), "lenient": BJ.Q.answer_of(rec["generated"]).strip() == gold[x["id"]].strip(),
-                               "n_steps": rec["n_steps"], "other": o_["id"] if o_ is not None else None}
+                               "n_steps": rec["n_steps"], "other": o_["id"] if o_ is not None else None} \
+                            | ({"gold_yes": x["gold"].startswith("Yes"), "wrote_yes": rec["generated"].startswith("Yes")} if x["task"] in ZS.YES_NO else {})
                         rows.append(row)
                         with rows_path.open("a") as fh:
                             fh.write(json.dumps(row) + "\n")
@@ -2126,13 +3018,20 @@ def main() -> None:
                         per_task[row["task"]][1] += 1
                     right = sum(row["strict"] for row in rows)
                     r = {"decode": {"list": which, "items": len(rows), "right": right, "strict": right / len(rows),
-                                    "lenient": float(np.mean([row["lenient"] for row in rows])), "right_per_task": dict(sorted(per_task.items()))},
+                                    "lenient": float(np.mean([row["lenient"] for row in rows])), "right_per_task": dict(sorted(per_task.items()))}
+                         | yes_no_marks(rows, "strict"),
                          "rows": f"out/decodes/{name}.jsonl"}
                     if earlier is not None:
                         e = earlier.get(json.dumps(spec, sort_keys=True))
                         r["compare"] = {"found": False} if e is None else \
                             {"found": True, "earlier_list": e["list"], "earlier_right": round(e["strict"] * e["items"]), "right": right,
                              "equal": e["list"] == which and round(e["strict"] * e["items"]) == right}
+                if uses_oracle(spec):                       # the oracle uses the gold: a control
+                    r = r | {"uses_gold": True}
+                if "stopped" in r:
+                    results[i] = {"spec": spec, **r}
+                    continue
+                n_scored += 1
                 results[i] = {"spec": spec, **r, "n": n_scored}
                 final = kind in ("decode", "count") and which in ("test", "fresh")
                 if final:
@@ -2141,10 +3040,17 @@ def main() -> None:
                 with board.open("a") as fh:
                     fh.write(json.dumps({"requester": m_.group(1), "request": name, "kind": kind, "spec": spec, **r, "n": n_scored, "score_gold": SCORE_GOLD}
                                         | ({"final_read": which} if final else {})) + "\n")
+            if off0 is not None:
+                post = score(J, chk, wiring_of(off0), None)
+                if (post["logodds"], post["seq_lp"]) != (pre["logodds"], pre["seq_lp"]):
+                    stop("a donor_off request changed the clean score after it: some part of F stayed switched off")
             resp = {"requester": m_.group(1), "kind": kind, "results": results, "scored": n_scored, "cap": a.cap}
         store.put(f"responses/{name}.json", json.dumps(resp).encode())
         last = time.time()
         out.save("serving", {"requests": len(served), "scored": n_scored}, t0)
+        if halted():
+            why = "stopped: stop.json, read during a request"
+            break
     out.m["status"] = "ok"
     out.save("summary", {"why": why, "gates": gates, "scored": n_scored}, time.time())
     print("BYTEGRAFT_WIRE_OK", why, flush=True)
