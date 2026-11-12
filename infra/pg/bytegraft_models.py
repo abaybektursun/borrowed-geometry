@@ -55,10 +55,12 @@ def snapshot_path(pin: dict) -> pathlib.Path:
     return path
 
 
-def load(key: str, device: str = "cuda", dtype=torch.float32):
-    """The pinned model in eval(), `sdpa`. Bolmo's inner tokenizer reads the pinned local dolma2 snapshot."""
+def load(key: str, device: str = "cuda", dtype=torch.float32, revision: str | None = None):
+    """The pinned model in eval(), `sdpa`. Bolmo's inner tokenizer reads the pinned local dolma2 snapshot. `revision` (a commit hash)
+    loads that snapshot of the key's repo in place of the pin (dist_1: earlier checkpoints of the token model)."""
     from transformers import AutoConfig, AutoModelForCausalLM
-    path = snapshot_path({**PINS, **ROOM_PINS}[key])
+    pin = {**PINS, **ROOM_PINS}[key]
+    path = snapshot_path(pin if revision is None else {**pin, "revision": revision})
     config = AutoConfig.from_pretrained(path, trust_remote_code=True)
     if key != "token_1b":
         config.tokenizer_config["original_identifier"] = str(snapshot_path(TOKENIZER_PIN))

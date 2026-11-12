@@ -25,6 +25,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from infra.aws_pg.jobs import bytegraft_dryfolder as DRY
 from collections import Counter
 from types import SimpleNamespace
 
@@ -2942,13 +2943,14 @@ def main():
     ap.add_argument("--work", default=None)
     ap.add_argument("--only", choices=("unit", "season"), default=None, help="pure logic and arms with no job as a process, or the item-set build job alone")
     a = ap.parse_args()
-    root = pathlib.Path(a.work or tempfile.mkdtemp(prefix="bytegraft_dryrun_arms_"))
+    root = DRY.start("bytegraft_dryrun_arms", a.work)
     bank = make_bank(root)
     env = {**os.environ, "BG_FAKE_BANK": str(bank), "PYTHONPATH": "."}
     os.environ["BG_FAKE_BANK"] = str(bank)
     if a.only == "season":
         season(root, env)
         print("checks:", COUNT["checks"], "work", root)
+        DRY.done(root)
         print("BYTEGRAFT_DRYRUN_ARMS_SEASON_OK")
         return
     for test in (test_gap_routes, test_forced_routes, test_s50, test_tables, test_se, test_fold, test_seal_rows, test_hnet, test_leader, test_pins, test_suite_pins, test_delta_unchanged):
@@ -2961,6 +2963,7 @@ def main():
     test_stage_a(job, twin)
     if a.only == "unit":
         print("checks:", COUNT["checks"], "work", root)
+        DRY.done(root)
         print("BYTEGRAFT_DRYRUN_ARMS_UNIT_OK")
         return
     shapes = job.shapes
@@ -2978,6 +2981,7 @@ def main():
     seal(root, bank, board, env, shapes)
     season(root, env)
     print("checks:", COUNT["checks"], "work", root)
+    DRY.done(root)
     print("BYTEGRAFT_DRYRUN_ARMS_OK")
 
 

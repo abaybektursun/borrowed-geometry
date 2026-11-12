@@ -17,6 +17,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+from infra.aws_pg.jobs import bytegraft_dryfolder as DRY
 import time
 from pathlib import Path
 
@@ -1239,7 +1240,7 @@ def wire() -> None:
 
     client = anthropic.Anthropic(api_key="dry-run-not-a-key", max_retries=0, http_client=anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(handler)))
     cfg = {"api_wait_s": 0.0, "retry_base_s": 0.0005, "model": "claude-opus-5-5", "effort": "high", "max_tokens": 64000,
-           "out": str(Path(tempfile.mkdtemp(prefix="bg_backend_"))), "attribution_offered": False}
+           "out": str(Path(tempfile.mkdtemp(prefix="bg_backend_", dir=WORK))), "attribution_offered": False}
     backend = bl.AnthropicBackend(cfg, client=client)
 
     blocks = [{"type": "thinking", "thinking": "a summary", "signature": "sig-abc"},
@@ -1503,14 +1504,14 @@ def main() -> None:
     ap.add_argument("--work", default=None)
     ap.add_argument("--only", default=None)
     a = ap.parse_args()
-    WORK = Path(a.work or tempfile.mkdtemp(prefix="bytegraft_dryrun_"))
-    WORK.mkdir(parents=True, exist_ok=True)
+    WORK = DRY.start("bytegraft_dryrun_harness", a.work)
     chosen = [f for f in SCENARIOS if a.only is None or f.__name__ in a.only.split(",")]
     for f in chosen:
         t0 = time.monotonic()
         f()
         print(f"[ok] {f.__name__} ({time.monotonic() - t0:.1f} s)", flush=True)
     print(f"{len(chosen)} scenarios passed, {hashlib.sha256(bl.GOAL_V1.encode()).hexdigest()[:12]} goal, work in {WORK}", flush=True)
+    DRY.done(WORK)
     if a.only is None:
         print("BYTEGRAFT_DRYRUN_HARNESS_OK", flush=True)
 

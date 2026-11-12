@@ -23,6 +23,7 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 import torch
+from infra.aws_pg.jobs import bytegraft_dryfolder as DRY
 import torch.nn as nn
 import torch.nn.functional as F
 
@@ -775,11 +776,9 @@ def test_job(tmp: pathlib.Path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--out", help="the folder under which the run's one temporary folder is made (default: the system's)")
     a = ap.parse_args()
-    tmp = pathlib.Path(a.out) / "tmp"
-    shutil.rmtree(tmp, ignore_errors=True)
-    tmp.mkdir(parents=True)
+    tmp = DRY.start("bytegraft_dryrun_tails", a.out)
     torch.set_num_threads(4)
     test_helpers()
     print(f"test_helpers: {COUNT['checks']}", flush=True)
@@ -790,6 +789,7 @@ def main():
         print(f"{fn.__name__}: {COUNT['checks'] - before}", flush=True)
     print("registered failing inputs of gates 4 and 7, gap against TOL_PATHS", T.TOL_PATHS, {k: round(v, 4) for k, v in GAPS.items()})
     print(f"checks: {COUNT['checks']}")
+    DRY.done(tmp)
     print("BYTEGRAFT_DRYRUN_TAILS_OK")
 
 

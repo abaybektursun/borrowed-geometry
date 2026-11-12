@@ -9,6 +9,23 @@ tries=$1; gap=$2; shift 2
 prefix=
 job_args=
 args=("$@")
+# Every BYTEGRAFT job enters the study's baked venv here, in one place: pg run starts infra.aws_pg.jobs.bytegraft_entry, which enters
+# the venv and runs the job's module, put first in --args, as __main__ (chain_1 ran in the AMI's Python and exited 1, 2026-11-11).
+# bytegraft_bake builds that venv, so it runs as itself.
+module=${args[0]:-}
+case "$module" in
+  infra.aws_pg.jobs.bytegraft_bake) ;;
+  infra.aws_pg.jobs.bytegraft_*)
+    args[0]=infra.aws_pg.jobs.bytegraft_entry
+    found=
+    for ((k = 1; k < ${#args[@]}; k++)); do
+      if [ "${args[k]}" = "--args" ]; then args[k + 1]="$module ${args[k + 1]:-}"; found=1; break; fi
+    done
+    [ -n "$found" ] || args+=(--args "$module")
+    set -- "${args[@]}"
+    ;;
+  *) echo "bg_launch.sh: '$module' is not a BYTEGRAFT job module (infra.aws_pg.jobs.bytegraft_*); nothing launched"; exit 2 ;;
+esac
 for ((k = 0; k < ${#args[@]}; k++)); do
   if [ "${args[k]}" = "--s3-prefix" ]; then prefix=${args[k + 1]:-}; fi
   if [ "${args[k]}" = "--args" ]; then job_args=${args[k + 1]:-}; fi

@@ -27,8 +27,10 @@ mkdir -p /opt/pg/hf
 mount "$DEV" /opt/pg/hf
 
 export HF_HOME=/opt/pg/hf HF_HUB_ENABLE_HF_TRANSFER=1
+set +x   # the token is read with tracing off, so it never reaches the log
 export HF_TOKEN=$(aws ssm get-parameter --name /pg-lineage/hf-token --with-decryption \
                   --region us-east-1 --query Parameter.Value --output text)
+set -x
 
 /opt/pg/venv/bin/python - <<'PY'
 from huggingface_hub import snapshot_download

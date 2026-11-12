@@ -26,6 +26,7 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 import torch
+from infra.aws_pg.jobs import bytegraft_dryfolder as DRY
 
 from infra.aws_pg.jobs import bytegraft_bench as B
 from infra.aws_pg.jobs import bytegraft_connector_o as CO
@@ -673,11 +674,9 @@ def e2e_checks(tmp: pathlib.Path, inp: SimpleNamespace, a, proc):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--out", help="the folder under which the run's one temporary folder is made (default: the system's)")
     a = ap.parse_args()
-    tmp = pathlib.Path(a.out) / "tmp"
-    shutil.rmtree(tmp, ignore_errors=True)
-    tmp.mkdir(parents=True)
+    tmp = DRY.start("bytegraft_dryrun_bench", a.out)
     os.environ["PG_GIT_SHA"] = "dryrun"
     torch.set_num_threads(4)
     t0 = time.time()
@@ -695,6 +694,7 @@ def main():
     test_end_to_end(tmp, inp)
     print(f"test_end_to_end: {COUNT['checks']} checks, {time.time() - t0:.0f} s", flush=True)
     print(f"checks: {COUNT['checks']}")
+    DRY.done(tmp)
     print("BYTEGRAFT_DRYRUN_BENCH_OK")
 
 

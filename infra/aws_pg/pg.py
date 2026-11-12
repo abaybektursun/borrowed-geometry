@@ -100,6 +100,14 @@ bash /opt/pg/repo/{RUN_JOB_SH} "{job_module}" "{job_args}" "{s3_prefix}" "{budge
 
 
 # ---- launch --------------------------------------------------------------------------------
+def job_short(job_module, job_args):
+    """The job's name for the instance tags and the default prefix: the module's last part, or for bytegraft_entry (bg_launch.sh's one
+    entry for every BYTEGRAFT job, which runs the module named first in the job arguments) that module's last part."""
+    if job_module == "infra.aws_pg.jobs.bytegraft_entry":
+        job_module = job_args.split()[0]
+    return job_module.split(".")[-1]
+
+
 def _launch(job_module, job_args, s3_prefix, budget_sec, instance_types, attach_weights,
             weights_include="", instance_profile=None, lease=True):
     """Try each instance TYPE in preference order, each across all AZs (then EC2-chosen-AZ),
@@ -110,7 +118,7 @@ def _launch(job_module, job_args, s3_prefix, budget_sec, instance_types, attach_
     weights_s3 = C.WEIGHTS_S3_URI if attach_weights else ""
     ud = render_user_data(code_key, job_module, job_args, s3_prefix, budget_sec, weights_s3,
                           weights_include, lease)
-    short = job_module.split(".")[-1]
+    short = job_short(job_module, job_args)
     base = dict(
         ImageId=C.AMI_ID,
         MinCount=1, MaxCount=1,
@@ -219,7 +227,7 @@ def run(job_module, job_args="", budget_min=240, instance_type=None, attach_weig
         types = [t.strip() for t in instance_type.split(",") if t.strip()]
     else:
         types = list(C.INSTANCE_TYPES)
-    short = job_module.split(".")[-1]
+    short = job_short(job_module, job_args)
     s3_prefix = s3_prefix or f"results/{short}"
     budget_sec = int(budget_min * 60)
     iid, launched_type = _launch(job_module, job_args, s3_prefix, budget_sec, types, attach_weights,

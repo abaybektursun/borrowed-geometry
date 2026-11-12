@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from infra.aws_pg.jobs import bytegraft_dryfolder as DRY
 import pathlib
 import re
 import shutil
@@ -316,10 +317,9 @@ def sample_labels(text: str) -> list:
 # ------------------------------------------------------------------------------------------------ the checks
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--work", required=True)
+    ap.add_argument("--work", help="the folder under which the run's one temporary folder is made (default: the system's)")
     a = ap.parse_args()
-    work = pathlib.Path(a.work)
-    work.mkdir(parents=True, exist_ok=True)
+    work = DRY.start("bytegraft_dryrun_reader", a.work)
     neurons_llm.RETRY_BASE_S = 0.0
     m, job, job_b, checks, board = fake_folder(work), fake_job_a(work), fake_job_b(work), check_file(work), fake_board(work)
     model, heads = RD.spec_model(), RD.headings(RD.BRIEF.read_text())
@@ -681,6 +681,7 @@ def main():
     code_rej = cli(work / "out_cli_rej", root_rej, "reader", "--publish", diagnosis=no_openings)
     check("publish: a rejected diagnosis (exit 1) is not copied", code_rej == 1 and not (root_rej / "rounds").exists())
 
+    DRY.done(work)
     print(f"BYTEGRAFT_DRYRUN_READER_OK {COUNT['checks']} checks")
 
 

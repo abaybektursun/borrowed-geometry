@@ -44,8 +44,10 @@ mkdir -p /opt/pg/hf
 # Xet; HF_XET_HIGH_PERFORMANCE is the live knob. Measured 2026-09-03 on this 1-vCPU box: ~500
 # MiB/s down and up, 8 repos (72 GB) in ~50 min.
 export HF_HOME=/opt/pg/hf HF_XET_HIGH_PERFORMANCE=1
+set +x   # the token is read with tracing off, so it never reaches the log
 export HF_TOKEN=$(aws ssm get-parameter --name /pg-lineage/hf-token --with-decryption \
                   --region us-east-1 --query Parameter.Value --output text)
+set -x
 
 cat > /opt/pg/fetch.py <<'PY'
 import sys
