@@ -7,11 +7,9 @@ Read `MISSION.md` first. Its words table governs this file.
 Before anything else: `MISSION.md`, section 'Read this first: an instruction to the model doing this work', then to its end. The
 owner's words in §2 govern where any text differs.
 
-Running: nothing (2026-11-12; no instance of this study is up).
-State: phase 2 continues. The stop written here earlier on 2026-11-12 was the coordinator's judgment; it rested on a tie
-(agents, a script and the gradient ranking at 0.36 to 0.39 with 16 heads) that was never shown to have room. Next: `GRAFT.md`
-first steps, 29 (`select_3`): the ceiling for 16 heads by greedy selection, and a script without the agents' ranking. The
-short write-up `WRITEUP_2026-11-12.md` stands as the record up to `select_2`; the direction reviews are in `meta/META.md`.
+Running: nothing (checked 04:07Z, 2026-11-12, `aws ec2 describe-instances`; `select_3`'s two instances terminated). State: `select_3`
+read (`JOURNAL.md`, last entry), audit pending. Next: the audit, then the direction review in `meta/META.md`. The short write-up
+`WRITEUP_2026-11-12.md` has one paragraph added after `select_3`.
 For the owner when convenient (nothing waits on these): rotating the Hugging Face token (`meta/FAILURES.md`), a choice for
 matching the local test environment to the instance's library versions, and the staged context files.
 Leads left open, each with its one run: `WRITEUP_2026-11-12.md` §6.
@@ -19,10 +17,10 @@ Built and not run unless the owner asks: phase 1's `fresh_1` and `o_transfer_6` 
 
 Where things are:
 - The plan of record: `GRAFT.md` (state of the evidence, hypotheses, first steps, what is published).
-- Results and their reading: `JOURNAL.md` (last entry: `select_2`); audits `AUDIT_2026-11-11.md`, `AUDIT_2026-11-11b.md` to
+- Results and their reading: `JOURNAL.md` (last entry: `select_3`); audits `AUDIT_2026-11-11.md`, `AUDIT_2026-11-11b.md` to
   `AUDIT_2026-11-11f.md` and `AUDIT_2026-11-12g.md`; recomputation scripts beside the results in `results/<run>/`.
-- Compute: `infra/aws_pg/operations/2026-11-10_bytegraft_compute.md` (sixteenth read: 90.63 instance-hours over 131 runs, 18.95 over
-  36 in phase 2, plus the seeding job 0.06).
+- Compute: `infra/aws_pg/operations/2026-11-10_bytegraft_compute.md` (seventeenth read: 92.20 instance-hours over 133 runs, 20.51 over
+  38 in phase 2, plus the seeding job 0.06).
 - Launch rules learned the hard way: §8. Standing rules: §3. The owner's words: §2.
 - Phase 1: `JOURNAL.md` up to "Phase 1 closes; the direction changes"; the editor's goal texts in `infra/pg/bytegraft_loop.py`;
   `PREREG_1.md`; openings O20 to O33 in `openings_2026-11-10.md`.
