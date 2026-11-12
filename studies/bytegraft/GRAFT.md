@@ -589,6 +589,14 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     Known answers: on an item where the next gold token is absent from the prompt at every row, the spec equals the host
     alone; the pointer's row holds the next gold token at every row it sets (checked on the tokens); with the gold
     shifted by one item the count falls to the other-item control's (the failing input).
+    Built: `f2cb45be1` (the `oracle` donor; the pointer by a cursor through the sentence, token by token; every result marked
+    `uses_gold`; known answers 26a to 26d). Review (`review_2026-11-12_wire_oracle.md`, 21:30Z): one blocking defect, on
+    swap items only: the pointer matches bytes with no token boundary, so after the cursor jumps past the first swapped
+    word a middle word can land on a wrong token (3 of 25 swap items in the reviewer's simulation; 0 of 25 on each other
+    task). It makes the pointer too weak on swap. Rule for the first read, written 21:32Z before launch
+    (`wire_3i_pythia`): the same 15 heads and the same 27 heads, with F's weights and with the hand-made pointer, by count
+    on the select list; read on delete, insert and substitute only (90 items); swap is printed and not read until the
+    pointer is fixed.
 
 ## What is already published, and what is not (research passes 5 to 10)
 
