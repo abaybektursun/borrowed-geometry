@@ -52,7 +52,8 @@ MAPS = ("U", "proc")
 DEC_ITEMS = 40
 KA_ITEMS = 10
 KA3_TOL = 1e-4                  # on select_1's reference scores (3.904 and 0.562), four orders below them
-CACHE_BUDGET = 4 * 2 ** 30      # bytes the fit items' cache may take at the real shapes, rows and keys at their largest (dry run)
+CACHE_BUDGET = 10 * 2 ** 30     # bytes the fit items' cache (vectors and the host's prefix keys and values) may take at the real shapes
+KV_TOL = 1e-4                   # known answer 8: the largest |gold log-odds with the prefix cache − without| over items and 20 specs
 FD_EPS, FD_REL, FD_ABS = 1e-2, 0.05, 2e-4      # known answer 5: the scale step, and |difference − estimate| ≤ FD_REL |estimate| + FD_ABS
 FD_ROOM = 10 * FD_ABS           # known answer 5 needs a largest |estimate| at least this, or the rule could not fail
 FD_PAIRS, READ_PAIRS = 3, 20
@@ -96,15 +97,18 @@ def spec_reason(spec, host_is_main: bool):
 class WeightsSwap:
     """For each host layer in `by_layer` ({layer: [(head, weights [rows, keys], scale)]}): a forward pre-hook on its self_attn keeps the
     input; a forward pre-hook on its o_proj replaces each listed head's slice of o_proj's input at the deciding `rows` by the given weights
-    over the host's own values (v_proj of that input), or with a scale s other than 1 by its own slice plus s times the difference."""
+    over the host's own values (v_proj of that input), or with a scale s other than 1 by its own slice plus s times the difference. With
+    a prefix `cache` (the forward runs only the rows from P on, `rows` counted from P), the values of every key are the cache's for
+    this layer, which the attention has already extended by this forward's rows when o_proj runs."""
 
-    def __init__(self, O, rows: list, by_layer: dict):
-        self.O, self.rows, self.by_layer, self.held, self.handles = O, rows, by_layer, {}, []
+    def __init__(self, O, rows: list, by_layer: dict, cache=None):
+        self.O, self.rows, self.by_layer, self.held, self.handles, self.cache = O, rows, by_layer, {}, [], cache
 
     def __enter__(self):
         body = T.body(self.O)
         for L in self.by_layer:
-            self.handles.append(body[L].self_attn.register_forward_pre_hook(lambda m, a, kw, L=L: self.held.__setitem__(L, kw["hidden_states"][0]), with_kwargs=True))
+            if self.cache is None:
+                self.handles.append(body[L].self_attn.register_forward_pre_hook(lambda m, a, kw, L=L: self.held.__setitem__(L, kw["hidden_states"][0]), with_kwargs=True))
             self.handles.append(body[L].self_attn.o_proj.register_forward_pre_hook(lambda m, a, L=L: self.put(L, a)))
         return self
 
@@ -115,10 +119,13 @@ class WeightsSwap:
     def put(self, L: int, args):
         attn, z = T.body(self.O)[L].self_attn, args[0].clone()
         d = attn.head_dim
-        v = attn.v_proj(self.held[L].float()).view(z.shape[1], -1, d)
+        if self.cache is None:
+            v = attn.v_proj(self.held[L].float()).view(z.shape[1], -1, d)
+        else:
+            v = self.cache.layers[L].values[0].transpose(0, 1).float()            # [keys, heads, dim], this forward's rows included
         for h_, A, s_ in self.by_layer[L]:
             sl = slice(h_ * d, (h_ + 1) * d)
-            new = (A[:, :z.shape[1]] @ v[:, h_]).to(z.dtype)
+            new = (A[:, :v.shape[0]] @ v[:, h_]).to(z.dtype)
             z[0, self.rows, sl] = new if s_ == 1.0 else z[0, self.rows, sl] + s_ * (new - z[0, self.rows, sl])
         return (z,) + tuple(args[1:])
 
@@ -192,9 +199,15 @@ class WireJoin(BJ.Join):
         out["maps"], out["spans"] = maps, spans
         return out
 
-    def run(self, ids: list, vec: dict, spec: list):
-        """The host's logits at the last row with the spec's parts added (no part: the host alone)."""
-        O, rows = self.models["O"], vec["rows"]
+    use_kv = False
+
+    def run(self, ids: list, vec: dict, spec: list, cache=None):
+        """The host's logits at the last row with the spec's parts added (no part: the host alone). With `cache`, the host's keys and
+        values over the rows before P (`kv_prefix`), the forward runs only rows P onward and every hook's rows are counted from P; the
+        cache is cut back to P after it (`heads` runs without one)."""
+        O, P = self.models["O"], 0 if cache is None else cache.get_seq_length()
+        rows = [r - P for r in vec["rows"]]
+        assert all(r >= 0 for r in rows) and not (cache is not None and any(p["part"] == "heads" for p in spec)), (P, vec["rows"])
         adds, total, hooks = collections.defaultdict(float), 0.0, []
         for p in spec if rows else []:
             s_ = float(p.get("scale", 1.0))
@@ -213,7 +226,7 @@ class WireJoin(BJ.Join):
             for hl, hh, fl, fh in (p["pairs"] if p["part"] == "weights" else []):
                 by[hl].append((hh, vec["fw"][fl][fh], float(p.get("scale", 1.0))))
         if by:
-            hooks.append(WeightsSwap(O, rows, dict(by)))
+            hooks.append(WeightsSwap(O, rows, dict(by), cache))
         if adds:
             hooks.append(BJ.DiffHybrid(O, rows, dict(adds), {}))
         if not isinstance(total, float):
@@ -221,7 +234,12 @@ class WireJoin(BJ.Join):
         with contextlib.ExitStack() as st, torch.no_grad():
             for h_ in hooks:
                 st.enter_context(h_)
-            logits = O(torch.tensor([ids], device=O.device), use_cache=False).logits[0, -1]
+            if cache is None:
+                logits = O(torch.tensor([ids], device=O.device), use_cache=False).logits[0, -1]
+            else:
+                logits = O(torch.tensor([ids[P:]], device=O.device), past_key_values=cache, use_cache=True).logits[0, -1]
+                cache.crop(-(len(ids) - P))                   # remove this forward's rows (a negative count works in transformers 4.57 and 5)
+                assert cache.get_seq_length() == P, (cache.get_seq_length(), P)
         self.forwards["O"] += 1
         return logits
 
@@ -267,13 +285,25 @@ def fit_states(J, fit: list, checks: list = None) -> list:
 CACHE_KINDS = ("td", "rot", "placed", "fw", "hw", "sw")
 
 
-def cache_layout(nL: int, nh: int, hd: int, hidden: int, rows: int, T_len: int, n_maps: int, rot: bool) -> dict:
-    """The tensors one fit item with `rows` deciding rows and `T_len` tokens keeps, by kind: (count, shape, bytes per element), as
-    `vectors` and `fit_states` build them (an item without deciding rows keeps none)."""
+def cache_layout(nL: int, nh: int, hd: int, hidden: int, rows: int, T_len: int, n_maps: int, rot: bool, P: int) -> dict:
+    """The tensors one fit item with `rows` deciding rows, `T_len` tokens and a prefix cache over P rows (0 without one) keeps, by kind:
+    (count, shape, bytes per element), as `vectors`, `fit_states` and `kv_prefix` build them (an item without deciding rows keeps none)."""
     if not rows:
         return {}
     return {"td": (n_maps * nL, (rows, hidden), 8), "rot": (nL if rot else 0, (rows, hidden), 8), "placed": (nL, (rows, nh * hd), 4),
-            "fw": (nL, (nh, rows, T_len), 4), "hw": (nL, (nh, rows, T_len), 4), "sw": (nL, (nh, rows, T_len), 4)}
+            "fw": (nL, (nh, rows, T_len), 4), "hw": (nL, (nh, rows, T_len), 4), "sw": (nL, (nh, rows, T_len), 4),
+            "kv": (2 * nL, (P, nh * hd), 4)}
+
+
+@torch.no_grad()
+def kv_prefix(J, it: dict):
+    """The host's keys and values over item `it`'s rows before its first deciding row (no spec changes them)."""
+    O = J.models["O"]
+    return O(torch.tensor([it["ids"][:it["vec"]["rows"][0]]], device=O.device), use_cache=True).past_key_values
+
+
+def kv_bytes(cache) -> int:
+    return sum(t.numel() * t.element_size() for layer in cache.layers for t in (layer.keys, layer.values))
 
 
 def layout_bytes(layout: dict) -> int:
@@ -292,6 +322,8 @@ def cache_bytes(fit: list) -> dict:
     for it in fit:
         for k, x in it["vec"].items():
             walk(k, x)
+        if "kv" in it:
+            out[f"kv {it['kv'].layers[0].keys.device.type}"] += kv_bytes(it["kv"])
     return dict(out) | {"total": sum(out.values())}
 
 
@@ -459,13 +491,51 @@ def screen_readout(J, fit: list, base: list, est) -> dict:
     return {"pairs": rows, "spearman": float(np.corrcoef(a, b)[0, 1])}
 
 
-def score(J, fit: list, spec: list, base: list) -> dict:
+def path_of(J, spec: list) -> str:
+    """"kv" (the prefix cache) when the service built one and the spec has no heads part, else "full"."""
+    return "kv" if J.use_kv and not any(p["part"] == "heads" for p in spec) else "full"
+
+
+def score(J, fit: list, spec: list, base, path: str = None) -> dict:
+    """The mean over fit items of the gold log-odds with the spec minus the host alone's on the same path (`base`, `baselines`)."""
+    path = path or path_of(J, spec)
     lo, top = [], []
     for it in fit:
-        row = J.run(it["ids"], it["vec"], spec)
+        row = J.run(it["ids"], it["vec"], spec, it.get("kv") if path == "kv" else None)
         lo.append(SEL.logodds(row, it["target"]))
         top.append(int(row.argmax()) == it["target"])
-    return {"score": float(np.mean(np.asarray(lo) - np.asarray(base))) if base is not None else None, "share": float(np.mean(top)), "logodds": lo}
+    return {"score": float(np.mean(np.asarray(lo) - np.asarray(base[path]))) if base is not None else None, "share": float(np.mean(top)),
+            "path": path, "logodds": lo}
+
+
+def baselines(J, fit: list) -> dict:
+    full = score(J, fit, [], None, "full")["logodds"]
+    return {"full": full, "kv": score(J, fit, [], None, "kv")["logodds"] if J.use_kv else full}
+
+
+def kv_check(J, fit: list, specs: list) -> tuple:
+    """Known answer 8: per spec, the largest |gold log-odds with the prefix cache − without| over the fit items. (passed, rows)."""
+    out = []
+    for spec in specs:
+        a_, b_ = score(J, fit, spec, None, "kv")["logodds"], score(J, fit, spec, None, "full")["logodds"]
+        out.append({"spec": spec, "largest_gap": max(abs(x - y) for x, y in zip(a_, b_)), "spread": float(np.ptp(np.asarray(b_)))})
+    return all(r["largest_gap"] <= KV_TOL for r in out), out
+
+
+def kv_specs(J, on_main: bool) -> list:
+    """Known answer 8's 20 specs: the empty spec and 9 weights specs (single, crossed, scaled, two pairs, every head's identity pair), then
+    10 more weights specs on main, or on H 10 specs of out, direct and rot alone and stacked with weights."""
+    nL, nh, _ = J.geo
+    w = lambda *q, s=1.0: {"part": "weights", "pairs": [list(x) for x in q], "scale": s}      # noqa: E731
+    ident = [[L, h_, L, h_] for L, h_ in J.heads]
+    specs = [[], [w([12, 6, 12, 6])], [w([13, 2, 12, 6])], [w([0, 0, 15, 15])], [w([5, 3, 5, 3], s=0.5)], [w([9, 9, 9, 9], [9, 10, 3, 1])],
+             [{"part": "weights", "pairs": ident}], [{"part": "weights", "pairs": ident, "scale": 2.0}], [w([15, 15, 0, 0])], [w([7, 1, 7, 1], s=-1.0)]]
+    if on_main:
+        return specs + [[w([L, (3 * L) % nh, (L + 5) % nL, (7 * L + 1) % nh])] for L in range(10)]
+    o_, d_, r_ = (lambda M, Ls, s=1.0: {"part": "out", "map": M, "layers": Ls, "scale": s}), (lambda M, s=1.0: {"part": "direct", "map": M, "scale": s}), \
+        (lambda L, s=1.0: {"part": "rot", "layer": L, "scale": s})
+    return specs + [KA2["dF_U"], [o_("proc", [3, 4], 0.5)], KA2["P1H_proc"], [d_("U", 2.0)], KA2["dR_11"], [r_(5, 0.5)], [w([12, 6, 12, 6]), o_("U", [15])],
+                    [r_(8), d_("proc")], [o_("proc", list(range(nL))), r_(11)], [w([13, 2, 12, 6]), r_(11), d_("proc", 0.5)]]
 
 
 def main() -> None:
@@ -548,6 +618,10 @@ def main() -> None:
     fit, counts = SEL.fit_items(J, dev, {x["word_or_sentence"] for x in test})
     J.full, J.keep_resid = True, keep
     c6 = fit_states(J, fit, [(CROSS, CROSS)])[0]
+    J.use_kv = a.core == "real"                     # the stand-in hosts take no key-value cache; the dry run checks it on a tiny OLMo-2
+    for it in fit if J.use_kv else []:
+        if it["vec"]["rows"]:
+            it["kv"] = kv_prefix(J, it)
     cb = cache_bytes(fit)
     memory["cache"] = gpu_memory()
     print(f"[wire] fit items' cache: {cb['total'] / 2 ** 20:.1f} MiB; GPU memory after it: {memory['cache']}", flush=True)
@@ -561,19 +635,25 @@ def main() -> None:
     inside = sorted({x["id"] for x in dec_items} & fit_ids)
     gates["7 the decode items are outside this host's fit items"] = not inside
     out.save("fit", {"counts": counts, "fit_ids": sorted(fit_ids), "decode_ids": [x["id"] for x in dec_items], "decode_inside_fit": inside,
-                     "cache_bytes": cb, "memory": dict(memory), "items_rows_tokens": [[len(it["vec"]["rows"]), len(it["ids"])] for it in fit],
+                     "cache_bytes": cb, "memory": dict(memory), "items_rows_tokens": [[len(it["vec"]["rows"]), len(it["ids"]), it["kv"].get_seq_length() if "kv" in it else 0] for it in fit],
                      "layout": {"n_maps": sum(M_ in J.diff_maps for M_ in MAPS), "rot": any(k.startswith("rot") for k in J.diff_maps),
                                 "hidden": T.body(J.models["O"])[0].self_attn.o_proj.out_features, "geo": list(J.geo)}}, t0)
     if inside:
         stop("known answer 7")
-    base = score(J, fit, [], None)["logodds"]
+    base = baselines(J, fit)
     plain = []
     for it in fit:
         with torch.no_grad():
             plain.append(SEL.logodds(J.models["O"](torch.tensor([it["ids"]], device=J.models["O"].device), use_cache=False).logits[0, -1], it["target"]))
-    gates["1 the empty spec is the host alone: score 0 and the forward's own logits"] = score(J, fit, [], base)["score"] == 0.0 and plain == base
+    gates["1 the empty spec is the host alone: score 0 and the forward's own logits"] = score(J, fit, [], base)["score"] == 0.0 and plain == base["full"]
     if not gates["1 the empty spec is the host alone: score 0 and the forward's own logits"]:
         stop("known answer 1")
+    if J.use_kv:
+        ok8, rows8 = kv_check(J, fit, kv_specs(J, on_main))
+        gates["8 scores with the host's prefix cache equal scores without it on 20 specs"] = ok8
+        out.save("known_answer_8", {"rows": rows8, "tolerance": KV_TOL}, t0)
+        if not ok8:
+            stop("known answer 8")
     if not on_main:                                  # known answer 2: each part reproduces its stored run on 10 items (2 per word task)
         rows1 = [json.loads(x) for x in read_bytes(a.diff1_from).decode().splitlines() if x.strip()]
         rows3 = [json.loads(x) for x in read_bytes(a.diff3h_from).decode().splitlines() if x.strip()]
@@ -627,9 +707,11 @@ def main() -> None:
         timed["out U on every layer"] = KA2["dF_U"]
     per_spec = {}
     for k, spec in timed.items():
-        t1 = time.time()
-        score(J, fit, spec, base)
-        per_spec[k] = time.time() - t1
+        for path in ("kv", "full") if J.use_kv else ("full",):
+            t1 = time.time()
+            score(J, fit, spec, base, path)
+            per_spec[f"{k} ({path})"] = time.time() - t1
+    print(f"[wire] seconds per scored spec: {json.dumps({k: round(v, 3) for k, v in per_spec.items()})}", flush=True)
     memory["known_answers"] = gpu_memory()
     print(f"[wire] GPU memory after the known answers: {memory['known_answers']}", flush=True)
     out.save("known_answers", {"gates": dict(gates), "seconds_per_scored_spec": per_spec, "fit_items": len(fit), "memory": memory}, t0)

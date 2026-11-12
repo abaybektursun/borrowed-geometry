@@ -46,7 +46,7 @@ REPO = pathlib.Path(__file__).resolve().parents[3]
 # the real shapes for the cache budget: OLMo-2-1B's 16 layers of 16 heads of 128 and width 2048; 80 fit items; the longest dev item is
 # 608 bytes of context and gold (256 tokens bounds it) and the longest gold 74 bytes (26 deciding rows bound it); on H, two maps and 16
 # residual rotations
-REAL = {"nL": 16, "nh": 16, "hd": 128, "hidden": 2048, "rows": 26, "T_len": 256, "n_maps": 2, "rot": True}
+REAL = {"nL": 16, "nh": 16, "hd": 128, "hidden": 2048, "rows": 26, "T_len": 256, "n_maps": 2, "rot": True, "P": 256}      # P: the prefix cache's rows, bounded by the tokens
 REAL_ITEMS = 80
 CORE = "infra.aws_pg.jobs.bytegraft_dryrun_join:wire_core"
 FIT = ["--fit-prompts", "8", "--heldout-prompts", "4", "--dev-per-task", "2", "--fit-per-task", "2", "--decode-per-task", "1"]
@@ -190,8 +190,8 @@ def layout_ok(m: dict) -> bool:
     f = m["steps"]["fit"]
     lay, (nL, nh, hd) = f["layout"], f["layout"]["geo"]
     want = collections.Counter()
-    for rows, T_len in f["items_rows_tokens"]:
-        for k, (n, shape, b) in W.cache_layout(nL, nh, hd, lay["hidden"], rows, T_len, lay["n_maps"], lay["rot"]).items():
+    for rows, T_len, P in f["items_rows_tokens"]:
+        for k, (n, shape, b) in W.cache_layout(nL, nh, hd, lay["hidden"], rows, T_len, lay["n_maps"], lay["rot"], P).items():
             want[f"{k} cpu"] += n * int(np.prod(shape)) * b
     got = {k: v for k, v in f["cache_bytes"].items() if k != "total"}
     return got == {k: v for k, v in want.items() if v} and f["cache_bytes"]["total"] == sum(want.values())
@@ -210,7 +210,7 @@ def test_cache_budget(tmp: pathlib.Path, fx: dict) -> None:
     W.fit_states(J, fit)
     loose = [k for it in fit for k, v in it["vec"].items() if k not in W.CACHE_KINDS and (torch.is_tensor(v) or (isinstance(v, dict) and any(torch.is_tensor(x) for x in v.values())))]
     graphs = [k for it in fit for k in W.CACHE_KINDS for t in it["vec"].get(k, {}).values() if t.requires_grad or t.grad_fn is not None]
-    check(f"wire cache: at the real shapes (16 layers, 16 heads, 26 deciding rows, 256 tokens, 80 items, H's maps) it takes "
+    check(f"wire cache: at the real shapes (16 layers, 16 heads, 26 deciding rows, 256 tokens, a 256-row prefix cache, 80 items, H's maps) it takes "
           f"{REAL_ITEMS * per_item / 2 ** 30:.2f} GiB, within the {W.CACHE_BUDGET / 2 ** 30:.0f} GiB budget; on the fakes every tensor an item "
           f"keeps is of a listed kind, none carries a graph, and the items' select parses are gone",
           REAL_ITEMS * per_item <= W.CACHE_BUDGET and not loose and not graphs and all("states" not in it for it in fit), (per_item, loose, graphs))
@@ -240,7 +240,7 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
     pub = {x["id"]: x for x in I.load_set(root / "published.jsonl")}
     fit = SEL.fit_items(J, I.load_set(root / "dev.jsonl"), {x["word_or_sentence"] for x in fx["test"]})[0][:4]
     c_ok, c_bad = W.fit_states(J, fit, [(W.CROSS, W.CROSS), (W.CROSS[2:] + W.CROSS[:2], W.CROSS)])
-    base = W.score(J, fit, [], None)["logodds"]
+    base = W.baselines(J, fit)
     i, j = 10 * 16 + 3, 12 * 16 + 6                 # host head 10 3 (the writer) from F head 12 6
     one = W.one_pair(i, j, 16)
     s1, s1x, s0 = (W.score(J, fit, sp, base)["score"] for sp in (one, [{"part": "weights", "pairs": one[0]["pairs"]}], W.one_pair(i, j, 16, 0.0)))
@@ -280,30 +280,73 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
           and n_ > 0 and float((hh.diagonal() - 1).abs().max()) <= 1e-6 and float((hf.diagonal() - 1).abs().max()) > 1e-3, (st2, st3, st4, r4.stderr[-1500:]))
 
 
-def test_screen_olmo2() -> None:
-    """Known answer 5 on a tiny random OLMo-2 (transformers' Olmo2ForCausalLM from a config, no weights; 3 layers of 4 heads): three
-    made-up items with F weight rows drawn at random over the causal keys of their last three rows."""
+def tiny_olmo2(use_kv: bool):
+    """A tiny random OLMo-2 (transformers' Olmo2ForCausalLM from a config, no weights; 3 layers of 4 heads of 8, width 32) as a host,
+    with a `J` that carries what `WireJoin.run`, `score` and `screen` read."""
     from transformers import Olmo2Config, Olmo2ForCausalLM
     torch.manual_seed(0)
     O = Olmo2ForCausalLM(Olmo2Config(vocab_size=64, hidden_size=32, intermediate_size=64, num_hidden_layers=3, num_attention_heads=4,
                                      num_key_value_heads=4, max_position_embeddings=64, initializer_range=0.1, eos_token_id=None)).eval()
-    J = SimpleNamespace(models={"O": O}, geo=(3, 4, 8), forwards=collections.Counter())
-    J.run = lambda ids, vec, spec: W.WireJoin.run(J, ids, vec, spec)
-    g, fit = torch.Generator().manual_seed(1), []
-    for _ in range(3):
-        rows, fw = [9, 10, 11], {}
+    O.requires_grad_(False)
+    J = SimpleNamespace(models={"O": O}, geo=(3, 4, 8), forwards=collections.Counter(), use_kv=use_kv)
+    J.run = lambda ids, vec, spec, cache=None: W.WireJoin.run(J, ids, vec, spec, cache)
+    return J
+
+
+def tiny_items(n: int, T_len: int, rows: list, seed: int) -> list:
+    """Made-up items: F weight rows drawn at random over the causal keys of each deciding row, and mapped and rotated vectors (td, rot)
+    drawn at random, as `vectors` would hold them."""
+    g, fit = torch.Generator().manual_seed(seed), []
+    for _ in range(n):
+        fw = {}
         for L in range(3):
-            a = torch.rand(4, 3, 12, generator=g) ** 4
+            a = torch.rand(4, len(rows), T_len, generator=g) ** 4
             for i, r in enumerate(rows):
                 a[:, i, r + 1:] = 0
             fw[L] = a / a.sum(-1, keepdim=True)
-        fit.append({"ids": torch.randint(0, 64, (12,), generator=g).tolist(), "target": int(torch.randint(0, 64, (1,), generator=g)), "vec": {"rows": rows, "fw": fw}})
-    base = W.score(J, fit, [], None)["logodds"]
+        td = {(M, L): 0.3 * torch.randn(len(rows), 32, generator=g, dtype=torch.float64) for M in W.MAPS for L in range(3)}
+        rot = {L: 0.3 * torch.randn(len(rows), 32, generator=g, dtype=torch.float64) for L in range(3)}
+        fit.append({"ids": torch.randint(0, 64, (T_len,), generator=g).tolist(), "target": int(torch.randint(0, 64, (1,), generator=g)),
+                    "vec": {"rows": rows, "fw": fw, "td": td, "rot": rot}})
+    return fit
+
+
+def test_screen_olmo2() -> None:
+    """Known answer 5 on the tiny OLMo-2, three made-up items deciding at their last three rows."""
+    J = tiny_olmo2(False)
+    fit = tiny_items(3, 12, [9, 10, 11], 1)
+    base = W.baselines(J, fit)
     est = W.screen(J, fit)
     ok5, rows5 = W.fd_check(J, fit, base, est)
     bad5, _ = W.fd_check(J, fit, base, -est)
     check("wire screen on a tiny OLMo-2: the first-order estimate equals the central difference of the score in the weights scale at its 3 "
           "pairs of largest estimate, with room for the rule to fail, and with its sign flipped it does not (known answer 5)", ok5 and not bad5, rows5)
+
+
+def test_kv_olmo2() -> None:
+    """Known answer 8 on the tiny OLMo-2 with transformers' own cache: four made-up items deciding at rows 10, 12 and 13 of 14 (row 11
+    is not deciding, so the rows counted from the prefix have a gap), ten specs of every part but heads; the registered failing input
+    gives each item another item's cache."""
+    J = tiny_olmo2(True)
+    fit = tiny_items(4, 14, [10, 12, 13], 2)
+    for it in fit:
+        it["kv"] = W.kv_prefix(J, it)
+    w = lambda *q, s=1.0: {"part": "weights", "pairs": [list(x) for x in q], "scale": s}      # noqa: E731
+    specs = [[], [w([2, 1, 0, 3])], [w([1, 0, 1, 0], s=0.5)], [{"part": "weights", "pairs": [[L, h, L, h] for L in range(3) for h in range(4)]}],
+             [{"part": "out", "map": "U", "layers": [0, 2], "scale": 1.0}], [{"part": "out", "map": "proc", "layers": [0, 1, 2], "scale": 0.5}],
+             [{"part": "direct", "map": "U", "scale": 1.0}], [{"part": "rot", "layer": 1, "scale": 1.0}],
+             [w([0, 3, 2, 2], s=-1.0), {"part": "out", "map": "U", "layers": [1], "scale": 1.0}, {"part": "rot", "layer": 0, "scale": 0.5},
+              {"part": "direct", "map": "proc", "scale": 1.0}], [w([2, 2, 1, 1]), w([0, 1, 0, 2])]]
+    ok8, rows8 = W.kv_check(J, fit, specs)
+    base = W.baselines(J, fit)
+    moved = [abs(W.score(J, fit, sp, base)["score"]) for sp in specs[1:]]
+    kept = all(it["kv"].get_seq_length() == 10 for it in fit)
+    crossed = [dict(it, kv=fit[(k + 1) % len(fit)]["kv"]) for k, it in enumerate(fit)]
+    bad8, _ = W.kv_check(J, crossed, specs[:3])
+    check("wire prefix cache on a tiny OLMo-2: with transformers' own cache over the rows before the first deciding row, every part's "
+          "gold log-odds equal the full forward's within 1e-4 on ten specs that move the score; the caches are back at their prefix after "
+          "every forward; with each item given another item's cache the rule fails (known answer 8)",
+          ok8 and not bad8 and kept and min(moved) > 1e-3, (rows8, moved))
 
 
 def main():
@@ -315,6 +358,7 @@ def main():
     fx = fixture(tmp / "fx")
     test_cache_budget(tmp, fx)
     test_screen_olmo2()
+    test_kv_olmo2()
     test_service(tmp, fx)
     test_registered(tmp, fx)
     print(f"checks: {COUNT['checks']}; {round(time.time() - t0, 1)} s")

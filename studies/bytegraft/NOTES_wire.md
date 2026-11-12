@@ -52,6 +52,12 @@ n largest pairs overall (`--top`). `greedy` stops with a message when the run's 
    attention input, placed on the host's rows by a loop over the key map, times host layer 13 head 2's values. Identity pairs cannot
    catch a pair read in the wrong order; this can.
 7. The decode items are outside this host's fit items.
+8. On the real models only: on 20 specs (the empty spec, 9 weights specs, then 10 more weights specs on main, or out, direct and rot
+   alone and stacked on H), each item's gold log-odds with the host's prefix cache equals the full forward's within 1e-4. The fakes take
+   no key-value cache. The dry run runs it on the tiny random OLMo-2 with transformers' own cache, on four made-up items deciding at
+   rows 10, 12 and 13 of 14, so the rows counted from the prefix have a gap. It uses ten specs of every part except heads and passes; given
+   each item another item's cache, it fails. Both tiny-OLMo-2 tests also pass under transformers 4.57.3, the instance's pin, in a
+   side environment.
 
 Registered failing inputs (dry run):
 - an altered stored row for 2 and for 4, an altered reference for 3, a non-empty spec for 1's rule;
@@ -79,17 +85,25 @@ then keeps only:
 - `placed`: 16 of [rows, 2048], float32 (F's head outputs at the deciding rows only; `run` rebuilds the full length for `heads`);
 - `fw`, `hw`, `sw`: 16 each of [16, rows, T], float32.
 
+- `kv` (real models): the host's keys and values over the rows before the first deciding row, 2 x 16 tensors of [P, 2048], float32.
+
 Sizes, from the shapes:
-- At the largest real shapes (26 deciding rows, 256 tokens, H's two maps and 16 rotations), an item takes 42.3 MiB, and 80 items take
-  3.30 GiB. The dry run holds this to a 4 GiB budget.
-- At typical shapes (3 rows, 150 tokens), an item takes about 4 MiB on H and 1.8 MiB on main, so about 330 MiB and 140 MiB in total.
+- At the largest real shapes (26 deciding rows, 256 tokens, a 256-row prefix, H's two maps and 16 rotations), an item takes 42.3 MiB
+  of vectors and 64 MiB of prefix cache, and 80 items take 8.30 GiB. The dry run holds this to a 10 GiB budget.
+- At typical shapes (3 rows, 150 tokens), an item takes about 4 MiB of vectors on H (1.8 MiB on main) and 37.5 MiB of prefix cache.
+  That is about 3.3 GiB in total on H and 3.1 GiB on main.
 
 The service writes GPU memory into `metrics.json`: after the models load, after the host loads (H), after the cache (step `fit`, with
 the cache's bytes by kind) and after the known answers.
 
 ## Speed
 
-Each scored spec is one host forward per fit item, one item at a time (80 forwards). The donors' side is computed once at start. The
-service writes its measured seconds per scored spec to `out/metrics.json`, step `known_answers` (one weights pair, every head's
-identity pair, and on H out U on all layers). The spec's changes start at the host's last prompt row, so caching the host's keys and
-values over the prompt would cut each forward to the 1 to 6 deciding rows. That cache is not built: the fake hosts take no cache.
+Each scored spec is one host forward per fit item, one item at a time (80 forwards). The donors' side is computed once at start. A
+spec changes nothing before the item's first deciding row, so on the real models the host's keys and values over those rows are
+computed once per item (`kv_prefix`). Each scored forward then runs only from that row on, usually 1 to 6 rows, with every hook's rows
+counted from it. Afterwards the cache is cut back to the prefix. A spec with a heads part runs the full forward.
+
+The service writes its measured seconds per scored spec, with and without the cache, to `out/metrics.json`, step `known_answers`, for
+one weights pair, every head's identity pair and, on H, out U on all layers. The estimate with the cache is 0.5 to 0.7 s per spec:
+6 to 8 ms per item, bounded by kernel launches and Python over 16 layers on a few rows, against about 2.5 s for 80 full forwards.
+Scoring several specs of the same item in one forward would cut it further; that is not built.
