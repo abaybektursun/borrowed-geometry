@@ -6,6 +6,7 @@ through `bytegraft_bench_client`'s transport (aws CLI, profile and region explic
     python -m infra.pg.bytegraft_select_client used <store> <requester>
     python -m infra.pg.bytegraft_select_client baselines <store> --run <run prefix> --out <baselines.json>
     python -m infra.pg.bytegraft_select_client scripts <store> --run <run prefix> --evidence <evidence.csv> --out <scripts.json>
+    python -m infra.pg.bytegraft_select_client select3 <store> --run <run prefix> --evidence <evidence.csv> --references <references.json> --out <select3.json>
     python -m infra.pg.bytegraft_select_client stop <run prefix>
 
 <store> is the service's public prefix (requests/ and responses/ only); <run prefix> is the run's own (private) prefix, read only for
@@ -211,6 +212,49 @@ def script_columns(rows: list, ask_fn, seed: int = SEED) -> dict:
     return {"sets": log, "final": best_of(log), "candidates": cands, "round1_duplicates": ROUND - len(first)}
 
 
+def greedy(singles: list, ask_fn) -> dict:
+    """Forward selection on the fit score over the 64 heads with the largest single-head scores (select_1's stored references, ties by
+    (layer, head)): from the empty set, step k (1 to 16) scores every remaining candidate added to the current set in one request and
+    keeps the one with the highest fit score (ties: the lower (layer, head) added); 904 scored sets. The final set is the last step's."""
+    cands = [r["set"][0] for r in sorted(singles, key=lambda r: (-r["score"], tuple(r["set"][0])))[:64]]
+    cur, path, log = [], [], []
+    for k in range(1, 17):
+        left = [c for c in cands if c not in cur]
+        res = ask_fn("greedy", [sorted(cur + [c]) for c in left])
+        log += res
+        win = max(range(len(left)), key=lambda i: (res[i]["score"], tuple(-v for v in left[i])))
+        cur = res[win]["set"]
+        path.append({"step": k, "added": left[win], "set": cur, "score": res[win]["score"], "scored": len(left)})
+    return {"sets": log, "path": path, "set": cur, "fit_score": path[-1]["score"], "scored": len(log), "candidates": cands}
+
+
+def script_raw(rows: list, ask_fn, seed: int = SEED) -> dict:
+    """script_columns without the six attention-difference rankings: round 1 is the four raw-column rankings, the ten whole layers 6 to
+    15 and six seeded random sets of 16 from all 256 heads (a repeat of an earlier set is drawn again; a raw ranking equal to an earlier
+    set is dropped and round 3 grows by one); candidates the union of its five best round-1 sets; then `next_round` twice."""
+    rng = np.random.default_rng([seed, 5])
+    fixed = rankings(rows)
+    first, seen = [], set()
+    for s_ in fixed[:4] + fixed[10:]:
+        if tuple(map(tuple, s_)) not in seen:
+            seen.add(tuple(map(tuple, s_)))
+            first.append(s_)
+    drawn = 0
+    while drawn < 6:
+        s_ = draw(rng)
+        if tuple(map(tuple, s_)) not in seen:
+            seen.add(tuple(map(tuple, s_)))
+            first.append(s_)
+            drawn += 1
+    log = ask_fn("script_raw", first)
+    five = sorted(range(len(log)), key=lambda k: (-log[k]["score"], k))[:5]
+    cands = [list(c) for c in sorted({tuple(p) for k in five for p in log[k]["set"]})]
+    log = log + ask_fn("script_raw", next_round(cands, log, ROUND, rng))
+    log = log + ask_fn("script_raw", next_round(cands, log, 3 * ROUND - len(log), rng))
+    fin = best_of(log)
+    return {"sets": log, "set": fin["set"], "fit_score": fin["score"], "scored": len(log), "candidates": cands, "round1_duplicates": ROUND - len(first)}
+
+
 def scripts(rows: list, ask_fn, seed: int = SEED) -> dict:
     out = {}
     for name, fn in (("script_direct", script_direct), ("script_columns", script_columns)):
@@ -239,6 +283,12 @@ def main() -> None:
     a5.add_argument("--run", required=True)
     a5.add_argument("--evidence", required=True)
     a5.add_argument("--out", required=True)
+    a6 = sub.add_parser("select3")
+    a6.add_argument("store")
+    a6.add_argument("--run", required=True)
+    a6.add_argument("--evidence", required=True)
+    a6.add_argument("--references", required=True)
+    a6.add_argument("--out", required=True)
     a4 = sub.add_parser("used")
     a4.add_argument("store")
     a4.add_argument("requester")
@@ -253,6 +303,12 @@ def main() -> None:
         st, rn = store_of(a.store), store_of(a.run)
         rows = read_table(BC.read_uri(a.evidence, BC.PROFILE).decode())
         open(a.out, "w").write(json.dumps(scripts(rows, lambda req, sets: scored(ask(st, req, sets, rn))), indent=1))
+    elif a.cmd == "select3":
+        st, rn = store_of(a.store), store_of(a.run)
+        ask_fn = lambda req, sets: scored(ask(st, req, sets, rn))      # noqa: E731
+        rows = read_table(BC.read_uri(a.evidence, BC.PROFILE).decode())
+        singles = json.loads(BC.read_uri(a.references, BC.PROFILE))["singles"]
+        open(a.out, "w").write(json.dumps({"greedy": greedy(singles, ask_fn), "script_raw": script_raw(rows, ask_fn)}, indent=1))
     elif a.cmd == "used":
         print(f"{a.requester}: {used(store_of(a.store), a.requester)} of 60 scored sets used")
     else:

@@ -300,6 +300,105 @@ def test_select2(tmp: pathlib.Path, svc: dict) -> None:
     mb2 = json.loads((tmp / "final2_bad" / "out" / "metrics.json").read_text())
     check("select_2 read registered input: an agent's set unlike select_1's final set stops the read at known answer 9",
           rb2.returncode != 0 and mb2["status"] == "stopped: known answer 9", mb2["status"])
+    svc.update(sets2=sp2, decodes2=o2 / "decodes.jsonl")
+
+
+# ------------------------------------------------------------------------------------------------ select_3
+def test_select3_pure() -> None:
+    """select_3's sentences on every branch; greedy on a synthetic additive scorer with a known best path and a tie; greedy_path read back
+    from the log equal to the client's path; script_raw's round 1 and its 60 sets."""
+    v = lambda m, lo, hi: {"mean": m, "lo": lo, "hi": hi}      # noqa: E731
+    up, zero_, down = v(0.1, 0.05, 0.15), v(0.0, -0.05, 0.05), v(-0.1, -0.15, -0.05)
+    check("select_3 sentences: room yes only above 0 on both item sets, at the ceiling when the interval holds 0 or lies below on both, "
+          "else mixed; the raw script above on both, matching when it holds 0 on both, else mixed (one below 0 is mixed)",
+          SEL.room_word(up, up) == SEL.ROOM_YES and SEL.room_word(zero_, down) == SEL.ROOM_NO and SEL.room_word(up, zero_) == SEL.MIXED
+          and SEL.raw_word(up, up) == SEL.RAW_ABOVE and SEL.raw_word(zero_, zero_) == SEL.RAW_MATCH and SEL.raw_word(zero_, down) == SEL.MIXED
+          and SEL.raw_word(up, zero_) == SEL.MIXED)
+    w = {(L, h): ((L * 16 + h) * 7919 % 251) / 251 for L in range(16) for h in range(16)}
+    w[(3, 4)] = w[(2, 9)] = 2.0                                       # a tie at the top: the lower (layer, head), (2, 9), goes first
+    singles = [{"set": [[L, h]], "score": w[(L, h)]} for (L, h) in w]
+    asked = []
+
+    def ask_fn(req, sets):
+        asked.extend(sets)
+        return [{"set": s_, "score": sum(w[tuple(p)] for p in s_), "share": 0.0, "requester": req} for s_ in sets]
+    g = C.greedy(singles, ask_fn)
+    order = sorted(w, key=lambda k: (-w[k], k))[:16]
+    rec = SEL.greedy_path([{"requester": "greedy", **r} for r in g["sets"]])
+    check("select_3 greedy on a synthetic additive scorer: 904 scored sets, none twice; it adds the heads in the order of their weights, the "
+          "tie to the lower (layer, head); the kept score never decreases; its final set is the last step's; greedy_path read back from the "
+          "log gives the same path", g["scored"] == 904 and len({tuple(map(tuple, s_)) for s_ in asked}) == 904
+          and [tuple(q["added"]) for q in g["path"]] == order and order[0] == (2, 9)
+          and all(g["path"][k]["score"] >= g["path"][k - 1]["score"] for k in range(1, 16)) and g["set"] == g["path"][-1]["set"]
+          and [(tuple(q["added"]), q["score"]) for q in rec] == [(tuple(q["added"]), q["score"]) for q in g["path"]], g["path"][:3])
+    rows = synthetic_table()
+    asked2 = []
+    r = C.script_raw(rows, lambda req, sets: asked2.extend(sets) or [{"set": s_, "score": sum(w[tuple(p)] for p in s_), "share": 0.0} for s_ in sets])
+    fixed = C.rankings(rows)
+    check("select_3 script_raw: round 1 is the four raw rankings, the ten whole layers (the repeated layer 15 dropped) and six random sets; "
+          "60 scored sets in all, none twice; its final set is its best", r["scored"] == 60 and len({tuple(map(tuple, s_)) for s_ in asked2}) == 60
+          and asked2[:4] == fixed[:4] and asked2[4:13] == fixed[10:19] and r["round1_duplicates"] == 1 and r["fit_score"] == max(z["score"] for z in r["sets"]),
+          r["round1_duplicates"])
+
+
+def test_select3(tmp: pathlib.Path, svc: dict) -> None:
+    """select_3's service from select_1's files with greedy and script_raw through it; the read and its registered inputs."""
+    fx, out1 = svc["fx"], svc["out"]
+    public, run, evid = tmp / "public3", tmp / "run3", tmp / "evidence3"
+    out = run / "out"
+    proc = job(fx, "serve", out, ["--dev", str(fx["root"] / "dev.jsonl"), "--store", str(public), "--control", str(run), "--evidence-to", str(evid),
+                                  "--idle-s", "120", "--from-run", str(out1)], wait=False)
+    t0 = time.time()
+    while not (out / "references.json").exists():
+        assert proc.poll() is None, proc.communicate()[1][-3000:]
+        assert time.time() - t0 < 900, "the select_3 service did not finish its start-up"
+        time.sleep(1)
+    store, rs = BC.Folder(public), BC.Folder(run)
+    ask_fn = lambda req, sets: C.scored(C.ask(store, req, sets, rs))      # noqa: E731
+    g = C.greedy(json.loads((out1 / "references.json").read_text())["singles"], ask_fn)
+    raw = C.script_raw(C.read_table((out / "evidence.csv").read_text()), ask_fn)
+    rs.put("stop.json", b"{}")
+    so, se = proc.communicate(timeout=300)
+    log = [json.loads(z) for z in (out / "scored.jsonl").read_text().splitlines()]
+    per = collections.Counter(z["requester"] for z in log)
+    check("select_3 service: greedy's 904 and script_raw's 60 scored sets through it within their budgets, the log holding the ten reference "
+          "checks and the two arms only; exit 0 on stop.json", proc.returncode == 0 and dict(per) == {"reference": 10, "greedy": 904, "script_raw": 60}
+          and g["scored"] == 904 and raw["scored"] == 60, (dict(per), se[-2000:]))
+    sets3 = {"greedy": {"set": g["set"], "fit_score": g["fit_score"], "path": g["path"]}, "script_raw": {"set": raw["set"], "fit_score": raw["fit_score"]}}
+    sp3 = fx["root"] / "final_sets3.json"
+    sp3.write_text(json.dumps(sets3))
+    f3 = lambda sp, lg, o: job(fx, "final3", o, ["--final-sets", str(sp), "--scored-from", str(lg), "--join4-from", str(fx["root"] / "j4.jsonl"),      # noqa: E731
+                                                 "--select1-sets", str(svc["sets_path"]), "--select1-decodes", str(svc["decodes"]),
+                                                 "--select2-sets", str(svc["sets2"]), "--select2-decodes", str(svc["decodes2"]),
+                                                 "--fresh-from", str(fx["root"] / "pair1_metrics.json"), "--pair1-decodes", str(fx["root"] / "pair1.jsonl"),
+                                                 "--references-from", str(out1 / "references.json")])
+    o3 = tmp / "final3" / "out"
+    r3 = f3(sp3, out / "scored.jsonl", o3)
+    st = json.loads((o3 / "metrics.json").read_text())["steps"]
+    res = st.get("results", {}).get("select3", {}).get("strict", {})
+    rows3 = [json.loads(z) for z in (o3 / "decodes.jsonl").read_text().splitlines()] if (o3 / "decodes.jsonl").exists() else []
+    check("select_3 read: exits 0 with its marker; known answers 3, 4, 10, 12 and 13 to 16 true; the room and raw-script sentences in their "
+          "frozen words; greedy's path and overlaps printed; rows for greedy and script_raw on both item sets with set labels",
+          r3.returncode == 0 and "BYTEGRAFT_SELECT_FINAL3_OK" in r3.stdout and len(st["summary"]["gates"]) == 8 and all(st["summary"]["gates"].values())
+          and res["room"] in (SEL.ROOM_YES, SEL.ROOM_NO, SEL.MIXED) and res["raw"] in (SEL.RAW_ABOVE, SEL.RAW_MATCH, SEL.MIXED)
+          and "greedy's path: 1: +" in r3.stdout and "heads in common with agent_a" in r3.stdout
+          and collections.Counter((z["set"], z["condition"]) for z in rows3) == collections.Counter(
+              {("test", "greedy"): len(fx["test"]), ("test", "script_raw"): len(fx["test"]), ("fresh", "greedy"): len(fx["fresh"]), ("fresh", "script_raw"): len(fx["fresh"])}),
+          (res.get("room"), r3.stderr[-3000:]))
+    bad_sets = {**sets3, "greedy": {**sets3["greedy"], "set": g["path"][-2]["set"] + [[0, 0]] if [0, 0] not in g["path"][-2]["set"] else g["path"][-2]["set"] + [[0, 1]]}}
+    spb = fx["root"] / "final_sets3_bad.json"
+    spb.write_text(json.dumps(bad_sets))
+    rb = f3(spb, out / "scored.jsonl", tmp / "final3_bad" / "out")
+    shift = g["path"][1]["score"] - (g["path"][0]["score"] - 1.0)     # every step-2 score lowered by one amount: same order, the winner below step 1's
+    lg = [dict(z, score=z["score"] - shift) if z["requester"] == "greedy" and len(z["set"]) == 2 else z for z in log]
+    lgp = fx["root"] / "scored3_decreasing.jsonl"
+    lgp.write_text("".join(json.dumps(z) + "\n" for z in lg))
+    rd = f3(sp3, lgp, tmp / "final3_dec" / "out")
+    st_b = json.loads((tmp / "final3_bad" / "out" / "metrics.json").read_text())["status"]
+    st_d = json.loads((tmp / "final3_dec" / "out" / "metrics.json").read_text())["status"]
+    check("select_3 read registered inputs: a greedy final set unlike its last step's stops at known answer 15; a log whose step 2 sets all "
+          "score below step 1's winner stops at 13", rb.returncode != 0 and st_b == "stopped: known answer 15" and rd.returncode != 0
+          and st_d == "stopped: known answer 13", (st_b, st_d))
 
 
 C_ARMS = SEL.S2_ARMS
@@ -314,6 +413,8 @@ def main():
     test_final(tmp, svc)
     test_scripted()
     test_select2(tmp, svc)
+    test_select3_pure()
+    test_select3(tmp, svc)
     print(f"checks: {COUNT['checks']}")
     DRY.done(tmp)
     print("BYTEGRAFT_DRYRUN_SELECT_OK")
