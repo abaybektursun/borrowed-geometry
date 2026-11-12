@@ -377,6 +377,25 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     If the wiring breaks the questions, the wiring needs a gate (the join code has one from `pair_1`) before any mixed read.
     Known answers: with the four edit tasks named, the fit items and lists are the present ones, id for id; a task name not
     in the bank stops the start.
+37. **What the donor's heads point at** (added 2026-11-12, 18:05Z; an instrument; a study run early because its answer says
+    where to build). The same seven or eight F heads are chosen on both hosts, and nothing read so far says what their
+    attention weights hold. The service already keeps, per fit item, F's weights moved onto the host's rows for every head
+    and the host's own weights at the deciding rows.
+    The readout: for a set of F heads and of host heads, at each deciding row, the host row with the largest weight, whether
+    the token at that row (or the one after it) is the next gold token, and the row's place in the prompt (the instruction,
+    the sentence to edit, the answer so far); per head and task, and per item beside whether the wiring gets the item right.
+    Conventional version: a circuit analysis of the fine-tune's edit mechanism by path patching over every component. Doing
+    it: no. One readout from tensors already held.
+    Intention: whether what crosses is a pointer to the token to copy next, already corrected for the edit. That would say
+    why unrelated hosts accept it (they have heads that copy from where they look) and what makes a host a good receiver.
+    Surprise: for the chosen F heads the top row holds the next gold token on most deciding rows of all four tasks. Then
+    (i) each failing item is sorted into pointer wrong (the donor's side: other F heads) or pointer right and not followed
+    (the host's side: which host heads still write the unedited word), and the search goes there; (ii) step 36 gets a
+    prediction before its read: a skill moves by weights pairs only if it is a pointer skill, so contains_word (a yes or no)
+    and spelling inside one token should not. If the top row is not the next gold token, the readout says where the heads
+    do look, and the mechanism is read from that.
+    Known answers: on an item where the wiring is the identity (the host's own weights), the host heads' top rows equal a
+    plain forward's attention argmax; a shuffled gold makes the pointer share fall to the share expected by chance.
 
 ## What is already published, and what is not (research passes 5 to 10)
 
