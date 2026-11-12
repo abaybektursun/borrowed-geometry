@@ -69,6 +69,30 @@ Requests:
     the closing. `first`, the fit items, the decode rule and the lists are unchanged.
   - Every board row, every score result and the step `fit` carry `score_gold: "gold+closing"`, so boards from before and after
     cannot be mixed.
+  - Since the build after 28ea438aa (GRAFT step 35), `exact` and `seq` read the target by bytes, and `score_gold` is
+    "gold+closing by bytes".
+    - Why: on H every wiring read `exact` 0.0, including those that decode 57 to 73 of 120 select items. H writes the closing and a
+      newline as one dolma2 token (` "\n`), so the gold's last token ` "` is never the argmax although the bytes are right.
+    - The rule (`by_bytes`), position by position: the argmax is right when it is the gold token. It ends the target when the
+      remaining target bytes are a prefix of its bytes, and the item is then right. An argmax whose bytes are a prefix of the remaining
+      target but which is not the gold token spells the same bytes in other tokens. Teacher forcing cannot follow it, so the item is
+      scored wrong and counted (`other_tokens`, in every score result and on the board).
+    - `seq`: at the target's last position, the log-probability of every token whose bytes begin with the last token's bytes, a
+      log-sum-exp over that set, which is built once per ending. Other positions are unchanged.
+
+`count` (a request kind, also in the client) reads a decode list by one teacher-forced pass per item and spec, under the by-bytes
+rule. It returns right counts and the per-task counts, and writes one row per item to out/counts/<id>.jsonl: id, right, the first
+failing position, the argmax token's bytes there, the other-tokens flag and the other item. It takes `"donor": "S"` and `"other":
+true`; for other, the donors parse the other item, and rows are matched as the decode matches them. Per item the donors are parsed
+once for every spec of the request, so a count costs one parse per item plus one forward per spec, where a decode cost 2.3 s per item
+per wiring. It replaces most list decodes; a decode is still served.
+
+The idle stop's default is 300 s. Launch scripts from wire_2m_h and wire_3g_pythia on leave `--idle-s` at the default.
+
+`infra/aws_pg/bg_session.sh <session> <commit> <launch folder> <launch script> <work folder>` launches one session. It needs a clean
+launch folder, checks out the commit detached, verifies HEAD, checks that the script's PREFIX is the session's, and checks that both
+prefixes are empty. It then launches, waits for the step known_answers (or stops at STATUS), and prints the gates. A wrong session
+name, a prefix in use, a dirty folder and an unknown commit each stop it before any launch.
   - Three loud asserts guard the boundary. The tokens of gold + closing must rebuild its bytes; the gold's own tokens must be a
     prefix of them; and the departure prefix must be a prefix of them. A closing that merged across the boundary stops the start with
     the item id. The second assert catches a merge that the third sees only when the departure reaches the gold's last token.
@@ -129,11 +153,20 @@ n largest pairs overall (`--top`). `greedy` stops with a message when the run's 
 7. The decode items (both lists) are outside this host's fit items.
 19 to 21. On Pythia only: the U map between the tokenizers, zero and moving writes, and the writes against the layer's definition (see
     "out and direct on Pythia" below).
-16. On the first 10 fit items, for the host alone and for the spec in `--exact-spec`: each item's exact flag over gold + closing,
-    teacher-forced through the full forward, equals the strict flag of a decode of the same item under the same spec, by the decode
-    code the lists use. Pythia's spec file is `wire_exact_pythia.json`, the 35-pair greedy path of wire_3c_pythia. An item decoded to
-    the gold's bytes in other tokens is counted apart and printed. The dry run's failing input is a toy host that writes the gold answer
-    and then a newline: over gold + closing the flags agree (both false), over the gold alone they disagree.
+16. On the first 20 fit items, for the host alone and for the spec in `--exact-spec`: each item's exact flag by bytes over gold +
+    closing, teacher-forced through the full forward, equals the strict flag of a decode of the same item under the same spec, by the
+    decode code the lists use. Its rows keep the decoded token ids. A disagreement where the teacher-forced pass spelled the target in
+    other tokens is counted apart and printed. The gate also stops the service when the spec file decodes no right item among its items:
+    a comparison of two flags that never sees a true one proves nothing (on H in wire_2l_h, ten false-and-false agreements under the
+    host alone). `--exact-spec` is required on H and on a host of another family. H's file is `wire_exact_h.json`, final1's 15 weights
+    pairs with out U (98 of 160 test items). Pythia's is `wire_exact_pythia_15.json`, the 15-pair prefix of wire_3c's greedy path (50
+    of 120 select items). The 35-pair path (`wire_exact_pythia.json`, wire_3e and 3f) decoded 3 of 120, too few for 22's right item.
+    Registered inputs, in the dry run's toy hosts: the gold and then a newline agree over gold + closing and disagree over the gold
+    alone; a wiring whose items are all wrong fails the right-item rule.
+22. On the first 20 check items under the spec in `--exact-spec` (the host alone on main without one): the `count` request's flags
+    equal a strict decode's flags, apart from the counted other-tokens cases, and the spec decodes a right item there. Its registered
+    input is the toy closing written together with a newline: the token-equality rule disagrees with the strict decode there, and the
+    by-bytes rule agrees.
 15. On H and main (audit i §7: twelve of thirteen start-up checks on H would pass a consistent but wrong `weights`, and known answer 6
     shares helpers with the code it checks). A crossed weights spec, `[[10, 7, 12, 6], [12, 0, 12, 8], [13, 2, 13, 12]]`, runs two ways
     on 5 check items:

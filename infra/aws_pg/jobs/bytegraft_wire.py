@@ -22,6 +22,10 @@ and for S; also with key row 0 (BOS) removed from both rows, and with only the k
 heads, columns donor heads, index layer * 16 + head; in the response and out/match.json),
 `screen` (the first-order gain in the fit score from giving host head i F head j's weights, `screen`, computed once at start; the same
 layout under "F"; in the response and out/screen.json).
+`count` (right counts on a decode list, check, select, test or fresh, from one teacher-forced pass per item and spec read by bytes,
+`count_items`; per task; one row per item at out/counts/<id>.jsonl; "donor": "S" and "other": true taken).
+`seq` and `exact` read the target (gold + closing) by bytes (`measure`, `by_bytes`): a closing written together with what follows
+counts, and a target spelled in other tokens is scored wrong and counted (`other_tokens`).
 Everything on F's and S's side of a fit item is computed once at start (F's moved weights for every head, the mapped differences for
 every map and layer, the rotated residual differences, F's head placement), so a scored spec is one host forward per fit item with hooks
 that write stored tensors. Every scored or decoded spec is appended to `out/board.jsonl`. Requests and responses go through select's
@@ -139,8 +143,8 @@ def spec_reason(spec, host, kind: str = "score", host_layers: int = 16):
     if not isinstance(spec, list):
         return "a spec is a list of parts"
     others = [isinstance(p, dict) and p.get("other", False) is True for p in spec]
-    if any(others) and (kind != "decode" or not all(others) or not all(p.get("part") == "weights" for p in spec)):
-        return "other (the donor reads another item of the task) is for decode only, on every part of a weights-only spec"
+    if any(others) and (kind not in ("decode", "count") or not all(others) or not all(p.get("part") == "weights" for p in spec)):
+        return "other (the donor reads another item of the task) is for decode and count only, on every part of a weights-only spec"
     if host in OTHER_FAMILY:                         # weights single pairs (scale; donor; other), and out and direct through U
         integer = lambda v, n: isinstance(v, int) and not isinstance(v, bool) and 0 <= v < n      # noqa: E731
         for p in spec:
@@ -582,8 +586,9 @@ def fit_states(J, fit: list, checks: list = None) -> list:
 
 
 CACHE_KINDS = ("td", "rot", "placed", "fw", "hw", "sw")
-SCORE_GOLD = "gold+closing"     # what seq and exact read: the strictified gold, the decode lists' target (before: the gold alone)
-EXACT_ITEMS = 10                # known answer 16: fit items whose exact flag is set against a strict decode
+SCORE_GOLD = "gold+closing by bytes"     # what seq and exact read: the strictified gold, the decode lists' target, read by bytes (`measure`)
+EXACT_ITEMS = 20                # known answer 16: fit items whose exact flag is set against a strict decode
+COUNT_ITEMS = 20                # known answer 22: check items whose count flag is set against a strict decode
 
 
 def cache_layout(nL: int, nh: int, hd: int, hidden: int, rows: int, T_len: int, n_maps: int, rot: bool, P: int, rows_seq: int, T_seq: int,
@@ -1155,27 +1160,60 @@ def views(it: dict, seq: bool) -> list:
     return [("first", it["ids"], it["vec"], [it["target"]])] + ([("seq", it["ids_seq"], it["vseq"], it["gold_ids"])] if seq else [])
 
 
-def measure(name: str, logits, golds: list) -> tuple:
-    """"first": (the gold token's log-odds, whether it is the argmax) at the last row; "seq": (the mean log-probability of the gold
-    tokens, whether every gold token is the argmax) over the rows that predict them ([len(golds), vocab])."""
+_ENDINGS = {}
+
+
+def ending_ids(J, rem: bytes, device):
+    """The token ids whose bytes begin with `rem`, built once per byte map, ending and device."""
+    key = (id(J.to_bytes), rem, str(device))
+    if key not in _ENDINGS:
+        _ENDINGS[key] = torch.tensor(sorted(i for i, b in J.to_bytes.items() if b.startswith(rem)), device=device)
+    return _ENDINGS[key]
+
+
+def by_bytes(J, top: list, golds: list) -> dict:
+    """The by-bytes rule over one teacher-forced target (`golds`, the tokens of gold + closing; `top`, the argmax token at each row that
+    predicts one). Position by position: the argmax is right when it is the gold token; it ends the target when the remaining target
+    bytes are a prefix of its bytes (a closing written together with what follows, as dolma2's ` "\n`), and the item is right. An argmax
+    whose bytes are a prefix of the remaining target bytes but which is not the gold token spells the same bytes in other tokens, which
+    teacher forcing cannot follow: the item is scored wrong and flagged `other_tokens`. Anything else is wrong. ({right, other_tokens,
+    fail: the first failing position or None, argmax_bytes: that argmax token's bytes (latin-1) or None})."""
+    tb = J.to_bytes
+    for k, (a, g) in enumerate(zip(top, golds)):
+        if a == g:
+            continue
+        rem, ab = b"".join(tb[t] for t in golds[k:]), tb.get(a)
+        if ab is not None and ab.startswith(rem):
+            return {"right": True, "other_tokens": False, "fail": None, "argmax_bytes": None}
+        return {"right": False, "other_tokens": bool(ab) and rem.startswith(ab), "fail": k, "argmax_bytes": None if ab is None else ab.decode("latin-1")}
+    return {"right": True, "other_tokens": False, "fail": None, "argmax_bytes": None}
+
+
+def measure(J, name: str, logits, golds: list) -> tuple:
+    """"first": (the gold token's log-odds, whether it is the argmax) at the last row. "seq", over the rows that predict the target's
+    tokens ([len(golds), vocab]; the target is gold + closing): (the mean log-probability of the target's tokens, where the last
+    position's is the log-probability of every token whose bytes begin with the last token's bytes, a closing written together with what
+    follows, as a log-sum-exp over that set; the by-bytes exact flag; its record, `by_bytes`)."""
     if name == "first":
         return SEL.logodds(logits, golds[0]), int(logits.argmax()) == golds[0]
-    logits = logits.reshape(len(golds), -1).double()
-    g = torch.tensor(golds, device=logits.device)
-    lp = torch.log_softmax(logits, -1)[torch.arange(len(golds), device=logits.device), g]
-    return float(lp.mean()), bool((logits.argmax(-1) == g).all())
+    lsm = torch.log_softmax(logits.reshape(len(golds), -1).double(), -1)
+    lp = lsm[torch.arange(len(golds), device=lsm.device), torch.tensor(golds, device=lsm.device)]
+    lp[-1] = torch.logsumexp(lsm[-1, ending_ids(J, J.to_bytes[golds[-1]], lsm.device)], 0)
+    info = by_bytes(J, lsm.argmax(-1).tolist(), golds)
+    return float(lp.mean()), info["right"], info
 
 
 def summary(vals: dict, base, path: str) -> dict:
     """`score` (first: the mean gain in gold log-odds over the host alone on the same path), `share`, and with the seq view `seq` (the
-    mean gain in mean gold log-probability) and `exact` (the share of items with every gold token the argmax)."""
+    mean gain in mean gold log-probability) and `exact` (the share of items right by bytes, `by_bytes`), with `other_tokens` (the items
+    whose argmax spelled the target's bytes in other tokens, scored wrong)."""
     lo, top = zip(*vals["first"])
     r = {"score": float(np.mean(np.asarray(lo) - np.asarray(base["first"][path]))) if base is not None else None, "share": float(np.mean(top)),
          "path": path, "logodds": list(lo)}
     if "seq" in vals:
-        lp, ex = zip(*vals["seq"])
+        lp, ex, info = zip(*vals["seq"])
         r |= {"seq": float(np.mean(np.asarray(lp) - np.asarray(base["seq"][path]))) if base is not None else None, "exact": float(np.mean(ex)),
-              "seq_lp": list(lp)}
+              "other_tokens": sum(i_["other_tokens"] for i_ in info), "seq_lp": list(lp)}
     return r
 
 
@@ -1186,7 +1224,7 @@ def score(J, fit: list, spec: list, base, path: str = None, seq: bool = True) ->
     vals = collections.defaultdict(list)
     for it in fit:
         for name, ids, vec, golds in views(it, seq):
-            vals[name].append(measure(name, J.run(ids, vec, spec, it.get("kv") if path == "kv" else None, len(golds)), golds))
+            vals[name].append(measure(J, name, J.run(ids, vec, spec, it.get("kv") if path == "kv" else None, len(golds)), golds))
     return summary(vals, base, path)
 
 
@@ -1221,7 +1259,7 @@ def score_batch(J, fit: list, specs: list, base, seq: bool = True) -> list:
     for it in fit:
         for name, ids, vec, golds in views(it, seq):
             if not vec["rows"]:
-                got = [measure(name, J.run(ids, vec, [], None, len(golds)), golds)] * len(specs)
+                got = [measure(J, name, J.run(ids, vec, [], None, len(golds)), golds)] * len(specs)
             else:
                 cache, got = it["kv"], []
                 P = cache.get_seq_length()
@@ -1242,7 +1280,7 @@ def score_batch(J, fit: list, specs: list, base, seq: bool = True) -> list:
                     cache.batch_select_indices(torch.tensor([0], device=O.device))
                     assert cache.get_seq_length() == P and cache.layers[0].keys.shape[0] == 1, (cache.get_seq_length(), P)
                     J.forwards["O"] += 1
-                    got += [measure(name, logits[b, -1] if name == "first" else logits[b], golds) for b in range(len(chunk))]
+                    got += [measure(J, name, logits[b, -1] if name == "first" else logits[b], golds) for b in range(len(chunk))]
             for k in range(len(specs)):
                 vals[k][name].append(got[k])
     return [summary(v, base, "kv") | {"path": "kv_batch"} for v in vals]
@@ -1407,22 +1445,72 @@ def neox_outputs(J, items: list, pairs: list, allow: dict, swap: bool = False) -
     return worst
 
 
-def exact_against_decode(J, entries: list, spec: list) -> dict:
-    """Known answer 16: per entry (`decode_item` strictified as the decode lists are, `ids_seq`, `gold_ids`, `vseq`), the seq view's exact
-    flag (every gold token the argmax, teacher-forced through the full forward) against the strict flag of a decode of the same item under
-    the same spec by the decode code the lists use (`Join.decode`, kind "wire"). An item decoded to the gold's bytes in other tokens is
-    counted apart. ({"rows", "disagree", "apart"})."""
+def flags_against_decode(J, items: list, flags: list, spec: list) -> dict:
+    """Known answers 16 and 22: per item (strictified, as the decode lists are), a teacher-forced flag and its `by_bytes` record against
+    the strict flag of a decode of the same item under the same spec by the decode code the lists use (`Join.decode`, kind "wire"), the
+    decoded token ids kept. A disagreement where the teacher-forced pass spelled the target in other tokens is counted apart. ({"rows",
+    "disagree", "apart", "right": the strict-right items})."""
     rows = []
-    for e in entries:
-        g = e["gold_ids"]
-        exact = measure("seq", J.run(e["ids_seq"], e["vseq"], spec, None, len(g)), g)[1]
+    for x, (flag, info) in zip(items, flags):
         J.spec = spec
-        rec = J.decode(e["decode_item"], "wire")
+        rec = J.decode(x, "wire")
         J.memo.clear()
         strict = bool(rec["correct"])
-        kind = "agree" if exact == strict else "bytes_equal_tokens_differ" if strict and rec["tokens"][:len(g)] != g else "disagree"
-        rows.append({"id": e["decode_item"]["id"], "exact": exact, "strict": strict, "kind": kind, "generated": rec["generated"]})
-    return {"rows": rows, "disagree": sum(r_["kind"] == "disagree" for r_ in rows), "apart": sum(r_["kind"] == "bytes_equal_tokens_differ" for r_ in rows)}
+        kind = "agree" if flag == strict else "other_tokens" if info["other_tokens"] else "disagree"
+        rows.append({"id": x["id"], "exact": flag, "strict": strict, "kind": kind, "generated": rec["generated"], "tokens": rec["tokens"],
+                     "fail": info["fail"], "argmax_bytes": info["argmax_bytes"]})
+    return {"rows": rows, "disagree": sum(r_["kind"] == "disagree" for r_ in rows), "apart": sum(r_["kind"] == "other_tokens" for r_ in rows),
+            "right": sum(r_["strict"] for r_ in rows)}
+
+
+def exact_against_decode(J, entries: list, spec: list) -> dict:
+    """Known answer 16: per fit-item entry (`decode_item` strictified, `ids_seq`, `gold_ids`, `vseq`), the seq view's exact flag by bytes
+    (teacher-forced through the full forward) against a strict decode (`flags_against_decode`)."""
+    flags = [measure(J, "seq", J.run(e["ids_seq"], e["vseq"], spec, None, len(e["gold_ids"])), e["gold_ids"])[1:] for e in entries]
+    return flags_against_decode(J, [e["decode_item"] for e in entries], flags, spec)
+
+
+def seen_right(r16: dict) -> bool:
+    """Known answers 16 and 22: no disagreement, and every spec but the host alone has a strict-right item among its items (a comparison
+    of two flags that never sees a true one proves nothing)."""
+    return all(r_["disagree"] == 0 for r_ in r16.values()) and all(r_["right"] > 0 for k_, r_ in r16.items() if k_ != "the host alone")
+
+
+def spec_layers(specs: list, donor: str) -> list:
+    """The donor layers the weights parts of `specs` read from `donor` (F or S)."""
+    return sorted({t[0] for sp in specs for p in sp if p["part"] == "weights" and p.get("donor", "F") == donor for q in p["pairs"] for t in pair_terms(q, 1.0)[2]})
+
+
+@torch.no_grad()
+def count_items(J, items: list, specs: list, others: dict = None, index: list = None, write=None) -> list:
+    """`count`: per item of a decode list (strictified, so its gold runs through the closing), one teacher-forced pass per spec over the
+    prompt and the target's tokens but its last. The donors parse the item's prompt (a spec with "other": its other item's, rows matched
+    as the decode matches them) plus the target's bytes before its last token; the vectors are built once per item for every spec's
+    layers; each spec's argmax tokens are read by the by-bytes rule (`by_bytes`). `write` gets each item's rows as it finishes. Per spec
+    (`index` its index in the request), the rows {spec_index, id, task, right, other_tokens, fail (the first failing position),
+    argmax_bytes (that argmax token's bytes), other (the other item's id)}."""
+    index = list(range(len(specs))) if index is None else index
+    uses = [any(p.get("other", False) for p in sp) for sp in specs]
+    fl, sl, out = spec_layers(specs, "F"), spec_layers(specs, "S"), [[] for _ in specs]
+    for x in items:
+        prompt = [J.otok.bos_token_id] + J.otok.encode(x["context"], add_special_tokens=False)
+        g = J.otok.encode(x["gold"], add_special_tokens=False)
+        assert b"".join(J.to_bytes[t] for t in g) == x["gold"].encode("utf-8"), f"{x['id']}: the target does not rebuild from its tokens"
+        ids, prefix, vecs = prompt + g[:-1], b"".join(J.to_bytes[t] for t in g[:-1]), {}
+        for uo in sorted(set(uses)):
+            src = others[x["id"]] if uo else x
+            st = {n_: SEL.parse(J, n_, src, prefix) for n_ in ("F", "S")}
+            vecs[uo] = J.vectors(ids, st, len(prompt), fl, sl, BJ.template_bytes(x) if uo else None)
+            del st
+        rows = []
+        for k, (sp, uo) in enumerate(zip(specs, uses)):
+            info = by_bytes(J, J.run(ids, vecs[uo], sp, None, len(g)).reshape(len(g), -1).argmax(-1).tolist(), g)
+            rows.append({"spec_index": index[k], "id": x["id"], "task": x["task"], "right": info["right"], "other_tokens": info["other_tokens"],
+                         "fail": info["fail"], "argmax_bytes": info["argmax_bytes"], "other": others[x["id"]]["id"] if uo else None})
+            out[k].append(rows[-1])
+        if write is not None:
+            write(rows)
+    return out
 
 
 def s_identity(J, fit: list, base) -> tuple:
@@ -1557,7 +1645,7 @@ def main() -> None:
                   ("--heldout-prompts", {"type": int, "default": 50}), ("--dev-per-task", {"type": int, "default": 25}),
                   ("--diff1-from", {}), ("--diff3h-from", {}), ("--references-from", {}), ("--route1-from", {}),
                   ("--store", {"required": True}), ("--control", {"required": True}),
-                  ("--idle-s", {"type": float, "default": 1200.0}), ("--cap", {"type": int, "default": 2000000}),
+                  ("--idle-s", {"type": float, "default": 300.0}), ("--cap", {"type": int, "default": 2000000}),
                   ("--fit-per-task", {"type": int, "default": SEL.FIT_PER_TASK}),
                   ("--cache-root", {"default": "s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache"}), ("--readout-specs", {}), ("--fresh-from", {}), ("--exact-spec", {}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4}),
                   ("--select-per-task", {"type": int, "default": SELECT_ITEMS // 4})):
@@ -1565,6 +1653,7 @@ def main() -> None:
     a = ap.parse_args()
     on_main, other = a.host == "main", a.host in OTHER_FAMILY
     SEL.FIT_PER_TASK = a.fit_per_task                # select's rule; 20 per task unless a dry run asks for fewer
+    assert on_main or a.exact_spec, "--exact-spec (a wiring for known answers 16 and 22) is required on H and on a host of another family"
     assert (on_main and a.references_from and a.route1_from) or (a.host == "H" and a.questions and a.diff1_from and a.diff3h_from) \
         or (other and a.questions and not a.readout_specs), \
         "--host main takes --references-from and --route1-from; --host H takes --questions, --diff1-from and --diff3h-from; another family takes --questions (its U map's prompts) and no readout specs yet"
@@ -1698,11 +1787,11 @@ def main() -> None:
         with torch.no_grad():
             plain.append(SEL.logodds(J.models["O"](torch.tensor([it["ids"]], device=J.models["O"].device), use_cache=False).logits[0, -1], it["target"]))
             g = it["gold_ids"]
-            plain_seq.append(measure("seq", J.models["O"](torch.tensor([it["ids_seq"]], device=J.models["O"].device), use_cache=False).logits[0, -len(g):], g))
+            plain_seq.append(measure(J, "seq", J.models["O"](torch.tensor([it["ids_seq"]], device=J.models["O"].device), use_cache=False).logits[0, -len(g):], g))
     empty = score(J, fit, [], base)
     k1 = "1 the empty spec is the host alone: first and seq 0, the forward's own log-odds and log-probabilities, the host's teacher-forced exact rate"
-    gates[k1] = empty["score"] == 0.0 and empty["seq"] == 0.0 and plain == base["first"]["full"] and [m_ for m_, _ in plain_seq] == base["seq"]["full"] \
-        and float(np.mean([e_ for _, e_ in plain_seq])) == base["exact"]["full"]
+    gates[k1] = empty["score"] == 0.0 and empty["seq"] == 0.0 and plain == base["first"]["full"] and [m_[0] for m_ in plain_seq] == base["seq"]["full"] \
+        and float(np.mean([m_[1] for m_ in plain_seq])) == base["exact"]["full"]
     out.save("known_answer_1", {"host_exact_teacher_forced": base["exact"]["full"], "host_mean_gold_logprob": float(np.mean(base["seq"]["full"]))}, t0)
     if not gates[k1]:
         stop("known answer 1")
@@ -1769,17 +1858,28 @@ def main() -> None:
         assert spec_reason(specs16["the exact-spec file"], a.host, "score", J.hgeo[0]) is None, spec_reason(specs16["the exact-spec file"], a.host, "score", J.hgeo[0])
     entries16 = [{"decode_item": BJ.strictify(it["item"], Z), "ids_seq": it["ids_seq"], "gold_ids": it["gold_ids"], "vseq": it["vseq"]} for it in fit[:EXACT_ITEMS]]
     r16 = {k_: exact_against_decode(J, entries16, sp) for k_, sp in specs16.items()}
-    gates["16 the exact flag (gold + closing) equals a strict decode's flag on the first fit items, for the host alone and the exact-spec file"] = \
-        all(r_["disagree"] == 0 for r_ in r16.values())
+    k16 = ("16 the exact flag by bytes (gold + closing) equals a strict decode's flag on the first fit items, for the host alone and the "
+           "exact-spec file, and the exact-spec file decodes a right item there")
+    gates[k16] = seen_right(r16)
     out.save("known_answer_16", {"score_gold": SCORE_GOLD, "items": len(entries16), "specs": r16}, t0)
-    for k_, r_ in r16.items():
-        print(f"[wire] known answer 16, {k_}: {sum(x['kind'] == 'agree' for x in r_['rows'])} agree, {r_['apart']} decoded to the gold's bytes in other "
-              f"tokens, {r_['disagree']} disagree; exact {sum(x['exact'] for x in r_['rows'])}, strict {sum(x['strict'] for x in r_['rows'])} of {len(r_['rows'])}", flush=True)
-        for x in r_["rows"]:
-            if x["kind"] != "agree":
-                print(f"[wire]   {x['kind']}: {x['id']} exact {x['exact']} strict {x['strict']} generated {x['generated']!r}", flush=True)
-    if not gates["16 the exact flag (gold + closing) equals a strict decode's flag on the first fit items, for the host alone and the exact-spec file"]:
+    spec22 = specs16.get("the exact-spec file", [])      # known answer 22: the count's flags against a strict decode, on the first check items
+    r22 = {"the exact-spec file" if a.exact_spec else "the host alone": flags_against_decode(
+        J, lists["check"][:COUNT_ITEMS], [(r_["right"], r_) for r_ in count_items(J, lists["check"][:COUNT_ITEMS], [spec22])[0]], spec22)}
+    k22 = "22 the count's flags (by bytes, one teacher-forced pass) equal a strict decode's flags on the first check items under the exact-spec file, which decodes a right item there"
+    gates[k22] = seen_right(r22)
+    out.save("known_answer_22", {"score_gold": SCORE_GOLD, "items": COUNT_ITEMS, "specs": r22}, t0)
+    for n_, rr in (("16", r16), ("22", r22)):
+        for k_, r_ in rr.items():
+            print(f"[wire] known answer {n_}, {k_}: {sum(x['kind'] == 'agree' for x in r_['rows'])} agree, {r_['apart']} spelled the target in other "
+                  f"tokens, {r_['disagree']} disagree; by bytes {sum(x['exact'] for x in r_['rows'])}, strict {r_['right']} of {len(r_['rows'])}", flush=True)
+            for x in r_["rows"]:
+                if x["kind"] != "agree":
+                    print(f"[wire]   {x['kind']}: {x['id']} by bytes {x['exact']} strict {x['strict']} generated {x['generated']!r}, first failing position "
+                          f"{x['fail']}, argmax there {x['argmax_bytes']!r}", flush=True)
+    if not gates[k16]:
         stop("known answer 16")
+    if not gates[k22]:
+        stop("known answer 22")
     alone = {}                                       # the host alone on the decode lists, and its teacher-forced exact on the fit items
     for k in ("check", "select"):
         recs = [J.decode(x, "O") for x in lists[k]]
@@ -1957,10 +2057,10 @@ def main() -> None:
         earlier, cmp_why = (earlier_decodes(store, cmp) if kind == "decode" and cmp is not None else (None, None))
         if cmp_why is not None:
             resp = {"refused": cmp_why}
-        elif not m_ or kind not in ("score", "decode", "match", "screen") or (kind in ("score", "decode") and not isinstance(specs, list)) \
-                or (kind == "decode" and which not in lists):
-            resp = {"refused": f"requests/<requester>--<id>.json holding {{kind: score|decode, specs: [spec, ...]}} (decode: items {'|'.join(lists)}) "
-                               "or {kind: match|screen}"}
+        elif not m_ or kind not in ("score", "decode", "count", "match", "screen") or (kind in ("score", "decode", "count") and not isinstance(specs, list)) \
+                or (kind in ("decode", "count") and which not in lists):
+            resp = {"refused": f"requests/<requester>--<id>.json holding {{kind: score|decode|count, specs: [spec, ...]}} (decode and count: items "
+                               f"{'|'.join(lists)}) or {{kind: match|screen}}"}
         elif kind in ("match", "screen") and other:
             resp = {"refused": f"{kind} is not served on {a.host} yet"}
         elif kind == "screen":
@@ -1982,11 +2082,29 @@ def main() -> None:
                     todo.append((len(results) - 1, spec))
             batched = [(i, sp) for i, sp in todo if kind == "score" and J.use_kv and weights_only(sp)]
             got = dict(zip([i for i, _ in batched], score_batch(J, fit, [sp for _, sp in batched], base))) if batched else {}
+            counted = {}
+            if kind == "count" and todo:                 # one teacher-forced pass per item for every spec of the request
+                count_path = out.path / "counts" / f"{name}.jsonl"
+                count_path.parent.mkdir(exist_ok=True)
+
+                def keep_rows(rows_):
+                    with count_path.open("a") as fh:
+                        fh.write("".join(json.dumps(r_ | {"list": which}) + "\n" for r_ in rows_))
+                counted = dict(zip([i for i, _ in todo], count_items(J, lists[which], [sp for _, sp in todo], others[which], [i for i, _ in todo], keep_rows)))
             for i, spec in todo:
                 n_scored += 1
                 if kind == "score":
                     sc = got[i] if i in got else score(J, fit, spec, base)
-                    r = {"first": sc["score"], "share": sc["share"], "seq": sc["seq"], "exact": sc["exact"], "path": sc["path"], "score_gold": SCORE_GOLD}
+                    r = {"first": sc["score"], "share": sc["share"], "seq": sc["seq"], "exact": sc["exact"], "other_tokens": sc["other_tokens"], "path": sc["path"],
+                         "score_gold": SCORE_GOLD}
+                elif kind == "count":
+                    rows, per_task = counted[i], collections.defaultdict(lambda: [0, 0])
+                    for row in rows:
+                        per_task[row["task"]][0] += int(row["right"])
+                        per_task[row["task"]][1] += 1
+                    right = sum(row["right"] for row in rows)
+                    r = {"count": {"list": which, "items": len(rows), "right": right, "share": right / len(rows), "other_tokens": sum(row["other_tokens"] for row in rows),
+                                   "right_per_task": dict(sorted(per_task.items()))}, "rows": f"out/counts/{name}.jsonl", "score_gold": SCORE_GOLD}
                 else:
                     J.spec, rows = spec, []
                     rows_path = out.path / "decodes" / f"{name}.jsonl"
@@ -2016,9 +2134,10 @@ def main() -> None:
                             {"found": True, "earlier_list": e["list"], "earlier_right": round(e["strict"] * e["items"]), "right": right,
                              "equal": e["list"] == which and round(e["strict"] * e["items"]) == right}
                 results[i] = {"spec": spec, **r, "n": n_scored}
-                final = kind == "decode" and which in ("test", "fresh")
+                final = kind in ("decode", "count") and which in ("test", "fresh")
                 if final:
-                    print(f"[wire] final read on {which} by {m_.group(1)}: {json.dumps(spec)} -> strict {r['decode']['strict']:.3f}", flush=True)
+                    print(f"[wire] final read ({kind}) on {which} by {m_.group(1)}: {json.dumps(spec)} -> "
+                          f"{r['decode']['strict'] if kind == 'decode' else r['count']['share']:.3f}", flush=True)
                 with board.open("a") as fh:
                     fh.write(json.dumps({"requester": m_.group(1), "request": name, "kind": kind, "spec": spec, **r, "n": n_scored, "score_gold": SCORE_GOLD}
                                         | ({"final_read": which} if final else {})) + "\n")

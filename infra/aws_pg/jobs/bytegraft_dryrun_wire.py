@@ -121,11 +121,16 @@ RO = [{"name": "out U on every layer", "spec": [{"part": "out", "map": "U", "lay
       {"name": "a weights pair", "spec": [{"part": "weights", "pairs": [[10, 3, 12, 6]]}], "decoded": 0.1}]     # made-up decoded numbers
 
 
-def h_args(fx: dict, diff1: str = "diff1.jsonl") -> list:
+EXACT_H = {"exact_h.json": [{"part": "out", "map": "U", "layers": list(range(16)), "scale": 1.0}],      # right on the fakes' items (`QQQuote`)
+           "exact_h_proc.json": [{"part": "direct", "map": "proc", "scale": 1.0}]}                      # also right there, and U-free
+
+
+def h_args(fx: dict, diff1: str = "diff1.jsonl", exact: str = "exact_h.json") -> list:
     root = fx["root"]
     (root / "readout.json").write_text(json.dumps(RO))
+    (root / exact).write_text(json.dumps(EXACT_H[exact]))
     return ["--host", "H", "--questions", str(root / "questions.jsonl"), "--diff1-from", str(root / diff1), "--diff3h-from", str(root / "diff3h.jsonl"),
-            "--readout-specs", str(root / "readout.json"), "--fresh-from", str(root / "pair1_metrics.json")]
+            "--readout-specs", str(root / "readout.json"), "--fresh-from", str(root / "pair1_metrics.json"), "--exact-spec", str(root / exact)]
 
 
 def main_args(fx: dict, refs: str = "references.json", route1: str = "route1.jsonl") -> list:
@@ -228,8 +233,8 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           "refuses one never submitted; a first start fits the maps and the screen and stores "
           "them, this start loads both under the same key and its known answers 2a to 2c pass on the loaded maps",
           proc.returncode == 0 and "BYTEGRAFT_WIRE_OK stopped: stop.json" in so
-          and set(k.split()[0] for k in g) == {"1", "1b", "2a", "2b", "2c", "6", "7", "10", "12", "13", "14", "15a", "15b", "16", "17", "18"} and all(g.values())
-          and m["steps"]["fit"]["score_gold"] == "gold+closing" and all(b_.get("score_gold") == "gold+closing" for b_ in board)
+          and set(k.split()[0] for k in g) == {"1", "1b", "2a", "2b", "2c", "6", "7", "10", "12", "13", "14", "15a", "15b", "16", "17", "18", "22"} and all(g.values())
+          and m["steps"]["fit"]["score_gold"] == W.SCORE_GOLD and all(b_.get("score_gold") == W.SCORE_GOLD for b_ in board)
           and (sw[0]["first"], sw[0]["seq"]) == (0.0, 0.0) and sw[0]["exact"] == m["steps"]["known_answer_1"]["host_exact_teacher_forced"]
           and all({"first", "seq", "exact", "share"} <= set(r) for r in sw[:n_ok]) and sw[4]["first"] != 0.0 and sw[4]["seq"] != 0.0
           and all("error" in r for r in sw[n_ok:])
@@ -274,7 +279,7 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           "weights pairs for every head reproduce route_1's w_only texts); both decode lists (check 4, select 8, disjoint) are the same as on H "
           "though the fit items differ; "
           "out, direct and rot are refused there", ra.returncode == 0 and all(mm["steps"]["summary"]["gates"].values())
-          and {k.split()[0] for k in mm["steps"]["summary"]["gates"]} == {"1", "1b", "3", "4", "6", "7", "10", "12", "13", "14", "15a", "15b", "16"} and dm == dh and two
+          and {k.split()[0] for k in mm["steps"]["summary"]["gates"]} == {"1", "1b", "3", "4", "6", "7", "10", "12", "13", "14", "15a", "15b", "16", "22"} and dm == dh and two
           and len(mm["steps"]["seq_readout"]["specs"]) == 1 and isinstance(mm["steps"]["seq_readout"]["specs"][0]["exact"], float)
           and all(W.spec_reason([p_], True) is not None for p_ in ({"part": "out", "map": "U", "layers": [1]}, {"part": "direct", "map": "U"}, {"part": "rot", "layer": 3})),
           ra.stderr[-2000:])
@@ -335,8 +340,9 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
     mp = torch.load(mk)
     mp["U"] = {L: -v for L, v in mp["U"].items()}
     torch.save(mp, mk)
-    rm = serve(fx, tmp, "bad_maps", h_args(fx) + ["--idle-s", "1"], wait=True, cache="cache_bad")
-    st2, st3, st4, stm = (json.loads((tmp / n_ / "out" / "metrics.json").read_text())["status"] for n_ in ("bad2", "bad3", "bad4", "bad_maps"))
+    rm = serve(fx, tmp, "bad_maps", h_args(fx, exact="exact_h_proc.json") + ["--idle-s", "1"], wait=True, cache="cache_bad")
+    r16 = serve(fx, tmp, "bad16", h_args(fx) + ["--idle-s", "1"], wait=True, cache="cache_bad")       # out U on the flipped map: no right item
+    st2, st3, st4, stm, st16 = (json.loads((tmp / n_ / "out" / "metrics.json").read_text())["status"] for n_ in ("bad2", "bad3", "bad4", "bad_maps", "bad16"))
     lib = D.boot(tmp / "k1", "wire_core", D.dev_items())
     s = lib.model("S")
     lib.tokenizer(s)
@@ -410,14 +416,17 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
           and g15 <= R.TOL and b15 > 1e-2 and w15 <= R.TOL,
           (c_ok, c_bad, float(hf[ci, cj]), float(hf[cj, ci]), direct, s1, s1x, s0, g15, b15, w15))
     check("wire registered inputs: an altered stored dF_U row stops the service at known answer 2a, an altered reference score at 3, an "
-          "altered route_1 w_only row at 4, stored maps with the U map's sign flipped (loaded, not refitted) at 2a; known answer 1's rule (score 0 for the empty spec) reads a non-empty spec as failing, the heads of "
+          "altered route_1 w_only row at 4, stored maps with the U map's sign flipped (loaded, not refitted) at 2a (under a U-free exact "
+          "spec, direct proc) and at 16 under the out U exact spec, which then decodes no right item (the right-item rule's registered input); "
+          "known answer 1's rule (score 0 for the empty spec) reads a non-empty spec as failing, the heads of "
           "select and every head's identity weights pair on main alike (so known answer 4 compares a join that moves main's logits); the cosine "
           "of the host's weights with themselves is 1 on the diagonal, and with F's it is not",
           r2.returncode != 0 and st2 == "stopped: known answer 2a" and r3.returncode != 0 and st3 == "stopped: known answer 3"
           and r4.returncode != 0 and st4 == "stopped: known answer 4" and rm.returncode != 0 and stm == "stopped: known answer 2a"
+          and r16.returncode != 0 and st16 == "stopped: known answer 16"
           and W.score(J, fit, [], base)["score"] == 0.0 and W.score(J, fit, [{"part": "heads", "set": [list(h_) for h_ in J.heads]}], base)["score"] != 0.0
           and W.score(J, fit, [{"part": "weights", "pairs": [[L, h_, L, h_] for L, h_ in J.heads]}], base)["score"] != 0.0
-          and n_ > 0 and float((hh.diagonal() - 1).abs().max()) <= 1e-6 and float((hf.diagonal() - 1).abs().max()) > 1e-3, (st2, st3, st4, r4.stderr[-1500:]))
+          and n_ > 0 and float((hh.diagonal() - 1).abs().max()) <= 1e-6 and float((hf.diagonal() - 1).abs().max()) > 1e-3, (st2, st3, st4, stm, st16))
 
 
 def tiny_olmo2(use_kv: bool):
@@ -429,6 +438,7 @@ def tiny_olmo2(use_kv: bool):
                                      num_key_value_heads=4, max_position_embeddings=64, initializer_range=0.1, eos_token_id=None)).eval()
     O.requires_grad_(False)
     J = SimpleNamespace(models={"O": O}, geo=(3, 4, 8), forwards=collections.Counter(), use_kv=use_kv, heads=[(L, h) for L in range(3) for h in range(4)],
+                        to_bytes={i: bytes([i]) for i in range(64)},
                         hostA=W.OlmoHost(), hgeo=(3, 4, 8))
     J.run = lambda ids, vec, spec, cache=None, last=1: W.WireJoin.run(J, ids, vec, spec, cache, last)
     return J
@@ -583,6 +593,7 @@ def tiny_neox_host(use_kv: bool):
     O.requires_grad_(False)
     A_ = W.NeoXHost()
     J = SimpleNamespace(models={"O": O}, geo=(3, 4, 8), forwards=collections.Counter(), use_kv=use_kv, heads=[(L, h) for L in range(3) for h in range(4)],
+                        to_bytes={i: bytes([i]) for i in range(64)},
                         hostA=A_, hgeo=A_.geometry(O))
     J.run = lambda ids, vec, spec, cache=None, last=1: W.WireJoin.run(J, ids, vec, spec, cache, last)
     return J
@@ -793,9 +804,13 @@ class ForcedText(torch.nn.Module):
 
 
 def test_exact_closing(tmp: pathlib.Path, fx: dict) -> None:
-    """Known answer 16's rule and its registered input on a toy case: a host that writes the gold answer and then a newline, not the
-    closing quote. Its strict decode is wrong; its exact flag over gold + closing is false too (agree), and over the gold alone it is true
-    (disagree), which is what the seq view read before this change."""
+    """Known answer 16's rule and its registered inputs on toy hosts (`ForcedText`, the fakes' byte vocabulary with two tokens added: 298
+    spells "Q", 299 the closing quote and a newline together, as dolma2's ` "\n`). (a) The gold answer and then a newline: strict wrong,
+    exact by bytes false (agree); over the gold alone exact is true (disagree, the seq view before gold + closing). (b) The gold and then
+    token 299: strict right, exact by bytes true (agree), seq's last position the log-sum-exp over the tokens that begin with the closing;
+    the token-equality rule is false (disagree, the registered input of the by-bytes rule; H's exact read 0.0 for every wiring by it).
+    (c) "Q" as token 298, then the rest: strict right, by bytes wrong and counted apart as other tokens. The count (`count_items`) gives
+    the same flags and records. Known answers 16 and 22 need a right item: a wiring whose items are all wrong, (a), fails them."""
     lib = D.boot(tmp / "ex", "wire_core", D.dev_items())
     s = lib.model("S")
     lib.tokenizer(s)
@@ -806,18 +821,40 @@ def test_exact_closing(tmp: pathlib.Path, fx: dict) -> None:
     gold, closed = J.otok.encode(x["gold"]), J.otok.encode(x["gold"] + Z.closing(x))
     J.models["O"] = ForcedText(o, len(prompt), gold + [ord("\n")] * 8)
     entry = lambda g: {"decode_item": BJ.strictify(x, Z), "ids_seq": prompt + g[:-1], "gold_ids": g, "vseq": {"rows": []}}      # noqa: E731
+    J.to_bytes = dict(J.to_bytes) | {298: b"Q", 299: b'"\n'}
     with_closing, without = W.exact_against_decode(J, [entry(closed)], []), W.exact_against_decode(J, [entry(gold)], [])
-    check("wire exact against decode on a toy host that writes the gold answer and then a newline in place of the closing quote: the strict "
-          "decode is wrong and the exact flag over gold + closing is false, so they agree; over the gold alone (the seq view before this "
-          "change) the exact flag is true and they disagree (known answer 16's registered input)",
+    J.models["O"] = ForcedText(o, len(prompt), gold + [299] + [ord("\n")] * 8)
+    merged = W.exact_against_decode(J, [entry(closed)], [])
+    logits_b = J.run(prompt + closed[:-1], {"rows": []}, [], None, len(closed))
+    seq_b, token_rule = W.measure(J, "seq", logits_b, closed)[0], logits_b.argmax(-1).tolist() == closed
+    seq_token = float(torch.log_softmax(logits_b.double(), -1)[torch.arange(len(closed)), torch.tensor(closed)].mean())
+    count_b = W.count_items(J, [BJ.strictify(x, Z)], [[]])[0][0]
+    J.models["O"] = ForcedText(o, len(prompt), [298] + gold[1:] + [ord('"')] + [ord("\n")] * 8)
+    split = W.exact_against_decode(J, [entry(closed)], [])
+    count_c = W.count_items(J, [BJ.strictify(x, Z)], [[]])[0][0]
+    check("wire exact by bytes on toy hosts: (a) the gold answer and then a newline: strict wrong, exact by bytes over gold + closing false "
+          "(agree), over the gold alone true (disagree, known answer 16's input before gold + closing); (b) the gold and then the closing "
+          "and a newline in one token: strict right, exact by bytes true (agree), and the token-equality rule false (the registered input of "
+          "the by-bytes rule), seq's last position read over every token that begins with the closing (above the gold token's alone); "
+          "(c) 'Q' in another token: strict right, by bytes wrong, counted apart as other tokens (first failing position 0, argmax 'Q'); the "
+          "count gives (b) right and (c) wrong with its other-tokens record; known answers 16 and 22 need a right item: (a) alone fails them, "
+          "(b) passes; the decoded token ids are kept",
           with_closing["rows"][0]["kind"] == "agree" and not with_closing["rows"][0]["strict"] and without["disagree"] == 1
-          and without["rows"][0]["exact"] and with_closing["rows"][0]["generated"].startswith(x["gold"]), (with_closing, without))
+          and without["rows"][0]["exact"] and with_closing["rows"][0]["generated"].startswith(x["gold"])
+          and merged["rows"][0]["kind"] == "agree" and merged["rows"][0]["strict"] and merged["rows"][0]["exact"] and not token_rule and seq_b > seq_token + 100
+          and split["rows"][0]["kind"] == "other_tokens" and split["apart"] == 1 and split["rows"][0]["strict"] and not split["rows"][0]["exact"]
+          and split["rows"][0]["fail"] == 0 and split["rows"][0]["argmax_bytes"] == "Q"
+          and count_b["right"] and not count_c["right"] and count_c["other_tokens"] and count_c["fail"] == 0 and count_c["argmax_bytes"] == "Q"
+          and not W.seen_right({"the host alone": with_closing, "the exact-spec file": with_closing}) and W.seen_right({"the host alone": with_closing, "the exact-spec file": merged})
+          and merged["rows"][0]["tokens"][:3] == gold + [299],
+          (with_closing, without, merged, split, count_b, count_c, seq_b, seq_token))
 
 
 def test_pythia_service(tmp: pathlib.Path, fx: dict) -> None:
     """The service with the host of another family (`--host pythia`) on the fakes, the host a tiny random GPT-NeoX of 18 layers
     (`wire_neox_core`): its known answers, a score, the refusals, a decode with stored rows."""
-    (fx["root"] / "exact_spec.json").write_text(json.dumps([{"part": "weights", "pairs": [[17, 3, 12, 6], [10, 3, 13, 11]]}]))
+    exact = [{"part": "out", "map": "U", "layers": W.proportional_layers(16, 18), "scale": 1.0}]       # right on the fakes' items (the quote rule `QQQuote`)
+    (fx["root"] / "exact_spec.json").write_text(json.dumps(exact))
     proc = serve(fx, tmp, "pythia", ["--host", "pythia", "--idle-s", "120", "--fresh-from", str(fx["root"] / "pair1_metrics.json"),
                                      "--exact-spec", str(fx["root"] / "exact_spec.json"), "--questions", str(fx["root"] / "questions.jsonl")], wait=False,
                  core="infra.aws_pg.jobs.bytegraft_dryrun_join:wire_neox_core")
@@ -839,6 +876,13 @@ def test_pythia_service(tmp: pathlib.Path, fx: dict) -> None:
     dec_o = WC.request(store, run, "laptop", "decode", [[{"part": "weights", "pairs": [[17, 3, 12, 6]], "other": True}]], "check")
     dec_tf = [WC.request(store, run, "final", "decode", [specs[1]], k_)[0] for k_ in ("test", "fresh")]
     refused = [WC.ask(store, run, "laptop", {"kind": k_})[1] for k_ in ("match", "screen")]
+    cspecs = [exact, [], [{"part": "weights", "pairs": [[17, 3, 12, 6]], "donor": "S"}, {"part": "direct", "map": "U"}],
+              [{"part": "weights", "pairs": [[17, 3, 12, 6]], "other": True}]]
+    cnt, dec_c = WC.request(store, run, "laptop", "count", cspecs, "check"), WC.request(store, run, "laptop", "decode", cspecs, "check")
+    cnt_rows = [json.loads(z) for z in (tmp / "pythia" / cnt[0]["rows"]).read_text().splitlines()]
+    dec_rows = [json.loads(z) for z in (tmp / "pythia" / dec_c[0]["rows"]).read_text().splitlines()]      # one file per request
+    cnt_flags = sorted((r_["spec_index"], r_["id"], r_["right"]) for r_ in cnt_rows if not r_["other_tokens"])
+    dec_flags = sorted((r_["spec_index"], r_["id"], r_["strict"]) for r_ in dec_rows if (r_["spec_index"], r_["id"]) in {(c_[0], c_[1]) for c_ in cnt_flags})
     run.put("stop.json", b"{}")
     so, se = proc.communicate(timeout=300)
     m = json.loads((out / "metrics.json").read_text())
@@ -855,11 +899,18 @@ def test_pythia_service(tmp: pathlib.Path, fx: dict) -> None:
           "out onto host layer 18; out U with [F layer, host layer] pairs and direct U beside a weights pair score; known answers 19 (the U "
           "map between the tokenizers: 257 shared tokens, held-out error below the mean predictor's and the shuffled fit's), 20 (S minus S "
           "leaves the gold log-odds, F minus S moves them) and 21 (the writes against the layer's definition in float64) true, and the map "
-          "readout decodes the check list for out U and direct U; a decode stores its rows; match and screen are "
+          "readout decodes the check list for out U and direct U; known answers 16 and 22 (the exact flag by bytes and the count's flags "
+          "against strict decodes, each seeing a right item under the exact-spec file, out U) true, with the decoded token ids stored; a count "
+          "request on the check list (out U, the host alone, S's weights beside direct U, another item's donors) gives per item the flags "
+          "a decode of the same specs gives, with rows stored and the other item recorded; a decode stores its rows; match and screen are "
           "refused; the host alone's decoded counts and the fit counts are saved, with the fit items that have no deciding row; the cache "
           "holds what cache_layout says for the host's geometry; the client's pairs, from the run's geometry, list all 18 x 16 host heads "
           "against F's 256 (review C1)",
-          proc.returncode == 0 and set(k.split()[0] for k in g) == {"1", "1b", "6", "7", "12", "13", "14", "15a", "15b", "16", "19", "20", "21"} and all(g.values())
+          proc.returncode == 0 and set(k.split()[0] for k in g) == {"1", "1b", "6", "7", "12", "13", "14", "15a", "15b", "16", "19", "20", "21", "22"} and all(g.values())
+          and m["steps"]["known_answer_16"]["specs"]["the exact-spec file"]["right"] > 0 and m["steps"]["known_answer_22"]["specs"]["the exact-spec file"]["right"] > 0
+          and all(len(r_["tokens"]) > 0 for r_ in m["steps"]["known_answer_16"]["specs"]["the exact-spec file"]["rows"])
+          and cnt_flags == dec_flags and [c_["count"]["items"] for c_ in cnt] == [4] * len(cnt) and sum(c_["count"]["right"] for c_ in cnt) > 0
+          and all(r_["other"] not in (None, r_["id"]) for r_ in cnt_rows if r_["spec_index"] == 3) and m["steps"]["fit"]["score_gold"] == "gold+closing by bytes"
           and m["steps"]["maps"]["u_map"]["shared_tokens"] == 257 and m["steps"]["maps"]["how"] == "made"
           and m["steps"]["known_answer_20"]["largest_s_minus_s"] == 0.0 and m["steps"]["known_answer_21"]["largest_relative_gap"] <= W.EXACT64
           and set(m["steps"]["map_readout"]) == {"host_alone", "items", "out U", "direct U", "seconds"} and m["steps"]["map_readout"]["items"] == 4
