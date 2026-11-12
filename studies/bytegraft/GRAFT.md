@@ -232,26 +232,33 @@ that a group matters, where no member does alone, reports it as a group.
    The public stage-1 checkpoint tried as host is another body: its weight matrices are uncorrelated with `main`'s, and no linear
    map relates their embeddings (`diff_1`) [corrected 2026-11-11, AUDIT d §8.4].
 
-## How we size work
+## How we work (the owner's order of 2026-11-12; `HANDOFF.md` §2, 14 to 17)
 
-Short on purpose. A rule that code can enforce is in the code, not here; a rule's history is in git, the audits and the journal
-(this section was 55 lines until 2026-11-11; `meta/META.md`, the failures entry).
+Short on purpose. A rule that code can enforce is in the code, not here; the earlier text of this section is in git.
 
-- One cheap run that decides: answers large and near yes or no, in GPU-minutes. No confirmation campaigns. A step that cannot
-  change the next decision is not run.
-- A result is protected by a known-answer check, one matched control and one read on fresh items, not by scale.
-- The rule that turns numbers into a sentence, with its thresholds, is in this file before the launch. Thresholds and references
-  are measured on stored rows, not chosen.
-- With few items the risk is selection: choose on a fit half, read on a test half; an effect that is not near all-or-none is
-  exploratory until its next test.
-- A control is matched where the effect is carried; a sample is quoted with its make-up; a host is described by a measured
-  relation to the donor's base, not by its name.
-- No replications (the owner's order). A literature pass returns each close paper's experiments (models, data, metric, numbers,
-  controls) and searches the conventional method's own name with each property of our setting. Every step carries a fourth line:
-  the closest published experiment and what this run adds. A run whose answer is in a published table is not run.
-- The strongest conventional method runs in its published form in the first run of a new line. A comparison sentence names
-  that form and gives the donor-alone number beside it.
-- A correction is held to the same standard as a claim.
+Three stages, in order. (1) Engineer aggressively until there is a positive signal. (2) More engineering and exploration around
+that signal. (3) Only then studies. A study is run earlier only when its answer gives large leverage on what to build.
+
+**What we are building.** The separately trained host H doing the donor's word edits with no training of the joined system.
+One scoreboard number: strict edit accuracy on H. H alone 0.075; best output-only wiring 0.325. A positive signal is a wiring
+clearly above the best output-only wiring on unseen items.
+
+**The build loop (the default).**
+- A candidate join is data: a wiring spec sent to the `wire` service, scored in about a second. No plan entry, review, journal
+  entry or audit per candidate. The board holds every scored spec.
+- A plan entry, with the three lines, is written per build (a new part, a new service), not per candidate.
+- Each new piece of code has a known answer that ties it to a stored result, with an input that makes it fail, and one narrow
+  review before its first GPU use. A bug gives a false number; nothing else is checked at this stage.
+- Counts on the scoreboard decide what to try next. Large differences only; no intervals, no sentences frozen in advance.
+- Use everything that works, published or not, and say what is published.
+- The process is part of the product: after each session, the slowest step of the loop is measured and removed in code
+  (`meta/META.md`, `meta/FAILURES.md`).
+
+**When a signal appears.** Before it is called a result: one read on fresh items, the strongest conventional method in its
+published form beside it, and an independent reader of the artifacts.
+
+**A study (the exception).** A frozen rule, a matched control, a fresh read, an audit, and a literature pass that returns the
+close papers' experiments. No replications.
 
 ## First steps, cheapest first, each with its three lines
 

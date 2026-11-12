@@ -4,6 +4,21 @@ Not what was found (each study's journal) and not incidents (`infra/**/operation
 the research is done, then how the infrastructure is used. One short dated entry per review, newest first: what was observed, the
 cause, the one change, how the next entry checks it. Written by the `meta-review` skill.
 
+## 2026-11-12 (late night) · direction · the owner's correction: we are building, not studying
+
+- **Observed:** after `select_3` the coordinator spent two audits, a recomputation of 93 intervals and 13 sentence corrections
+  on whether agents beat a script by 0.06, with the GPU idle for 1 hour 47 minutes (03:55Z to 05:42Z). Nothing in that time made
+  a joined system better. The owner's words (`HANDOFF.md` §2, 14 to 17): "We are engineering a novel solution"; "We are not
+  testing and validating. We are inventing And building"; "engineer aggressively until we have some positive signal"; "all of
+  our engineering has to be a well-oiled machine".
+- **Cause:** every question was a new job with its own plan entry, frozen rule, review, journal entry and audit, about 90
+  minutes from decision to GPU, so the work followed what could be measured carefully and not what would raise the number.
+- **Change:** one scoreboard number (edit accuracy on the separately trained host) and a build loop: a candidate join is a
+  wiring spec scored by one long-lived service in about a second (`GRAFT.md`, "How we work"). Audits, intervals and frozen
+  sentences are kept for a signal that is about to be called a result. `route_1`, already running, is read as a go or no-go
+  for one part of the build.
+- **Next entry checks:** scored candidates per hour, and the best number on the board.
+
 ## 2026-11-12 (night) · direction · the tie was not a ceiling; the mission's own control was never run
 
 - **Start** (`studies/bytegraft/MISSION.md`): join two networks so the joined system does what the host could not get by re-routing
