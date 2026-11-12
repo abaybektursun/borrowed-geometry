@@ -27,7 +27,7 @@ own content.
 | the same, with F's attention-output change through a map (the output part) | the same | 12; 6 | 98; 50 | 101; 59 | not read | not read | all of F and S | no; the map is a closed-form fit on token embeddings | yes for the gain; controls not read | no | no | `AUDIT_2026-11-12i.md` |
 | F: the attention weights of 7 heads, into 15 host heads | Pythia 1.4B (GPT-NeoX; another family, tokenizer, training data) | 10; 3 | 70; 35 | 101; 59 | 8; 4 | 0; 0 | all of F | no | yes | no | no | `AUDIT_2026-11-12j.md` |
 | the same, into 27 host heads | Pythia 1.4B | 10; 3 | 76; 36 | 101; 59 | 8; 5 | 0; 0 | all of F | no | yes | no | no | `JOURNAL.md`, the entry on the search through the closing quote; not yet read by an independent reader |
-| the same 15, with the output part at a quarter of its size | Pythia 1.4B | 10; 3 | 77; 41 | 101; 59 | 23; 6 (the output part kept) | not read | all of F and S | no; the map as above | yes for the gain; controls not read | no | no | `GRAFT.md` step 34; not yet read by an independent reader |
+| the same 15, with the output part at a quarter of its size | Pythia 1.4B | 10; 3 | 77; 41 | 101; 59 | 23; 6 (the output part kept) | not read | all of F and S | no; the map as above | yes (S's weights with the output part kept give 23; 6; another input not read) | no | no | `GRAFT.md` step 34; not yet read by an independent reader |
 
 In progress: DeepSeek-Coder 1.3B and SmolLM2-1.7B as hosts (`GRAFT.md` step 38). Alone on the select list they read 23 and 36 of
 120 (the two hosts above: 8 and 8).
