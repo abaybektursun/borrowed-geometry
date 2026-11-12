@@ -108,7 +108,7 @@ select_3's "mixed" from lower ends of 1.7e-18 and 0.0 now reads as matching (a d
 
 `BG_LOG=<log> infra/aws_pg/launch/bytegraft/route_1.sh`, then `bash infra/aws_pg/bg_wait.sh results/bytegraft/route/route_1 90`.
 
-## Tests (`bytegraft_dryrun_route.py`, runnable alone in one command: 5 checks, about 60 s; the full join dry run takes about 619 s)
+## Tests (`bytegraft_dryrun_route.py`, runnable alone in one command: 6 checks, about 64 s; the full join dry run takes about 619 s)
 
 1. On the join dry run's fakes: the identity pair and the positive control within the tolerance at the deciding rows, and the weights
    summing to 1.
@@ -119,3 +119,36 @@ select_3's "mixed" from lower ends of 1.7e-18 and 0.0 now reads as matching (a d
    rows for the three new cells on both item sets and for `join` on the fresh items.
 5. The registered failing inputs of known answers 1, 2 and 4 (each a job run that stops at its gate) and of 3 (the rule on an unnormalized
    row).
+
+
+## After the review (`review_2026-11-12_route1.md`: C1 to C3, N1, N2 in code; N8 a stated limit) and literature pass 10
+
+- **C1.** One function, `cell_row`, does every cell's per-row arithmetic.
+  - The dry run checks it on a random pair of attention layers of the real structure, against a reference written from the definition. The
+    row map there is not one to one: main rows 1 and 2 lie inside F row 1, and main row 3 spans F rows 2 and 3.
+  - Registered failing inputs: the wrong o_proj, the wrong value source, and the map off by one (for both w_only and v_only).
+  - At run time every cell's forward records main's identity gap (main's weights and values against the forward's own o_proj output) and F's
+    z gap (F's weights and values against F's own o_proj input). Known answer 5 stops above the tolerance after any item.
+- **C2.** The second printing's items are those whose every prompt row has an exact partner in F's prompt parse: the same items in every
+  cell. The job also prints, per cell, the number of steps whose deciding row has no F partner.
+- **C3.** For w_only and w_other the job saves and prints, beside the control line, two quantities:
+  - the mean share of deciding rows written per step;
+  - the weight that F rows of the last line place on main's few-shot rows.
+- **N1.**
+  - Every gap and sum is asserted finite before it enters a running maximum.
+  - Known answer 3 is now the sum to 1 of F's weights after they are moved onto main's rows, over every w_only and w_other step. It fails
+    when the map drops a row, its registered failing input in `test_cells`.
+- **N2.** On the stand-in models the three structural defects (rotary left out, key rows shifted by one, values swapped) do not move the
+  identity gap beyond the tolerance, because their donor and host share value projections and have 2-dimensional heads. So those defects
+  are registered on the random layer through `qkv` and `cell_row`.
+- **Moved weight (literature pass 10).** Every published split of attention weights and values has identical rows in both runs, while ours
+  moves F's weights onto main's rows by byte span. Beside each cell's accuracy on both item sets the job prints two shares:
+  - the share of F's key weight moved by the last-byte rule (w_only, w_other);
+  - for v_only, the share of main's key rows that took a value by that rule.
+- **N8 (a stated limit).** The mapping is not symmetric between w_only and v_only:
+  - in w_only, main tokens inside one F patch other than its last get no weight;
+  - in v_only, each such token gets the patch's F value, so a patch's value enters once per token.
+
+  It affects about 0.7% of rows; the second printing bounds it.
+- **Known answers:** now seven gates (1 and 2 each for texts and tolerance, 3, 4, 5). The estimate is unchanged: each deciding row adds two
+  more `cell_row` evaluations and a mask, which is small next to the forward.

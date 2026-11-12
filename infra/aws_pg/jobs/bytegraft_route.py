@@ -86,16 +86,64 @@ def key_map(src: list, dst: list, n: int, shift=None) -> tuple:
     return out, moved
 
 
+def cell_row(cell: str, q: int, qF: int, m: tuple, f: tuple, f2h: list, h2f: list, d: int, swap: bool = False) -> tuple:
+    """One deciding row's head outputs. m, f: (q, k, v [heads, rows, dim], o_proj weight) of main and of F; q, qF: the row in each.
+    - rnone: main's softmax at q over main's values, main's o_proj (`swap`: F's values at the holding rows, a registered failing input);
+    - rjoin: F's softmax at qF over F's values, F's o_proj;
+    - w_only, w_other: F's softmax at qF moved onto main's rows by `f2h` (a row the map does not place, or places after q, is dropped and
+      shows in the moved sum), over main's values, main's o_proj;
+    - v_only: main's softmax at q over F's value at the row holding each main row's last byte (`h2f`), F's o_proj.
+    Returns (o_proj output [width], head outputs [heads * dim], the weights used, |moved weights' sum − 1| or None)."""
+    qm, km, vm, Wm = m
+    qf, kf, vf, Wf = f
+    moved = None
+    if cell in ("rnone", "v_only"):
+        A = weights(qm, km, q, d)
+        vals = vf[:, [h2f[k] for k in range(q + 1)]] if cell == "v_only" or swap else vm[:, :q + 1]
+        W = Wf if cell == "v_only" else Wm
+    elif cell == "rjoin":
+        A, vals, W = weights(qf, kf, qF, d), vf[:, :qF + 1], Wf
+    else:
+        AF = weights(qf, kf, qF, d)
+        P = torch.zeros(qF + 1, q + 1, device=AF.device)
+        for j in range(qF + 1):
+            if f2h[j] is not None and f2h[j] <= q:
+                P[j, f2h[j]] = 1.0
+        A, vals, W = AF @ P, vm[:, :q + 1], Wm
+        moved = float((A.sum(-1) - 1).abs().max())
+    z = torch.einsum("hk,hkd->hd", A, vals).reshape(-1)
+    return z @ W.T, z, A, moved
+
+
+def finite(x: float) -> float:
+    assert np.isfinite(x), x
+    return x
+
+
+def exact_rows(src: list, dst: list, n: int, shift=None) -> list:
+    """For source rows 0 to n − 1: whether the row has a destination row with the same byte span (after `shift`, as `key_map`)."""
+    where = {s_ for s_ in dst}
+    out = []
+    for a, b in src[:n]:
+        if shift is not None and a >= shift[0]:
+            a, b = a - shift[1] + shift[2], b - shift[1] + shift[2]
+        out.append((a, b) in where)
+    return out
+
+
 class Route:
     """Hooks on main for one forward: a forward pre-hook on each layer's self_attn keeps its input and rotary terms; a forward hook on its
-    o_proj replaces the output at the deciding rows with the cell's head outputs. `f_rows`: deciding host row -> F row; `f2h`, `h2f`: key
-    maps; `fa`: F's per-layer attention input; `fz`: F's o_proj inputs (the positive control's reference). Records the largest gap of the
-    identity (rnone, against main's own output) and of the positive control (rjoin, against F's own o_proj input), and the largest
-    departure of a weight row's sum from 1."""
+    o_proj replaces the output at the deciding rows with `cell_row`'s. In every cell's forward it also records main's identity gap (main's
+    weights and values against the forward's own o_proj output) and F's z gap (F's weights and values against F's own o_proj input), the
+    moved weights' sum (w_only, w_other), and the weight that F rows of the last line place on main's few-shot rows (w_only, w_other).
+    `f_rows`: deciding host row -> F row; `f2h`, `h2f`: key maps; `fa`: F's per-layer attention input; `fz`: F's o_proj inputs; `f_last`,
+    `h_few`: F rows at or after the template, main rows before it."""
 
-    def __init__(self, O, F_, cell: str, f_rows: dict, f2h: list, h2f: list, fa: dict, fz: dict, defect=None):
+    def __init__(self, O, F_, cell: str, f_rows: dict, f2h: list, h2f: list, fa: dict, fz: dict, f_last: list, h_few: list, f_exact: list, defect=None):
         self.O, self.F, self.cell, self.f_rows, self.f2h, self.h2f, self.fa, self.fz, self.defect = O, F_, cell, f_rows, f2h, h2f, fa, fz, defect
-        self.held, self.handles, self.gap, self.sum_dev, self.calls = {}, [], 0.0, 0.0, 0
+        self.f_last, self.h_few, self.f_exact = f_last, h_few, f_exact
+        self.held, self.handles, self.calls = {}, [], 0
+        self.gap_main, self.gap_f, self.sum_dev, self.few, self.moved_w = 0.0, 0.0, 0.0, [], []
 
     def __enter__(self):
         for L, layer in enumerate(T.body(self.O)):
@@ -119,37 +167,31 @@ class Route:
         qm, km, vm = qkv(am, h.float(), pe, nh, self.defect)
         fh, fpe = self.fa[L]
         qf, kf, vf = qkv(af, fh.float(), fpe, nh)
+        m, f = (qm, km, vm, am.o_proj.weight.float()), (qf, kf, vf, af.o_proj.weight.float())
+        rel = lambda a, b: float((a - b.float()).abs().max()) / max(float(b.abs().max()), 1e-12)      # noqa: E731
         new = out.clone()
         for q, qF in self.f_rows.items():
-            if self.cell in ("rnone", "v_only"):
-                A = weights(qm, km, q, d)
-                vals = vm[:, :q + 1] if self.cell == "rnone" and self.defect != "swap_values" else vf[:, [self.h2f[k] for k in range(q + 1)]]
-            else:
-                A = weights(qf, kf, qF, d)
-                if self.cell == "rjoin":
-                    vals = vf[:, :qF + 1]
-                else:                                       # F's weights moved onto main's key rows, over main's values
-                    P = torch.zeros(qF + 1, q + 1, device=A.device)
-                    assert all(self.f2h[j] <= q for j in range(qF + 1)), (q, qF, self.f2h[:qF + 1])
-                    P[torch.arange(qF + 1), torch.tensor(self.f2h[:qF + 1])] = 1.0
-                    A, vals = A @ P, vm[:, :q + 1]
-            self.sum_dev = max(self.sum_dev, float((A.sum(-1) - 1).abs().max()))
-            z = torch.einsum("hk,hkd->hd", A, vals).reshape(-1)
-            W = (am if self.cell in ("rnone", "w_only", "w_other") else af).o_proj.weight.float()
-            o = z @ W.T
-            if self.cell == "rnone":
-                self.gap = max(self.gap, float((o - out[0, q].float()).abs().max()) / max(float(out[0, q].abs().max()), 1e-12))
-            if self.cell == "rjoin":
-                ref = self.fz[L][qF].float()
-                self.gap = max(self.gap, float((z - ref).abs().max()) / max(float(ref.abs().max()), 1e-12))
+            o, z, A, moved = cell_row(self.cell, q, qF, m, f, self.f2h, self.h2f, d, self.defect == "swap_values")
+            o_id = o if self.cell == "rnone" else cell_row("rnone", q, qF, m, f, self.f2h, self.h2f, d)[0]
+            z_f = z if self.cell == "rjoin" else cell_row("rjoin", q, qF, m, f, self.f2h, self.h2f, d)[1]
+            self.gap_main = max(self.gap_main, finite(rel(o_id, out[0, q])))
+            self.gap_f = max(self.gap_f, finite(rel(z_f, self.fz[L][qF])))
+            if moved is not None:
+                self.sum_dev = max(self.sum_dev, finite(moved))
+                AF = weights(qf, kf, qF, d)
+                mask = torch.tensor([self.f_last[j] and self.f2h[j] is not None and self.h_few[self.f2h[j]] for j in range(qF + 1)], device=AF.device)
+                self.few.append(finite(float(AF[:, mask].sum(-1).mean())) if bool(mask.any()) else 0.0)
+                off = torch.tensor([not self.f_exact[j] for j in range(qF + 1)], device=AF.device)
+                self.moved_w.append(finite(float(AF[:, off].sum(-1).mean())) if bool(off.any()) else 0.0)
             new[0, q] = o.to(out.dtype)
         return new
 
 
 class RouteJoin(BJ.Join):
     """`Join` whose F parses also keep each layer's attention input and rotary terms (`capture`, `extend`), and whose host step runs the
-    route cells (`host`)."""
+    route cells (`host`). `templates`: item id -> bytes of its few-shot lines."""
     defect = None
+    templates: dict = {}
 
     def capture(self, name: str, x, mask, n_prompt: int):
         if name != "F":
@@ -186,12 +228,19 @@ class RouteJoin(BJ.Join):
         top_f = max(f_rows.values(), default=-1) + 1
         f2h, moved_f = key_map(fsp, spans, top_f, shift)
         h2f, moved_h = key_map(spans, fsp, len(ids)) if template is None else ([0] * len(ids), 0)
-        r = Route(O, F_, kind, f_rows, f2h, h2f, states["F"]["attn"], states["F"]["z"], self.defect)
+        tb = self.templates[self.diff_item]             # bytes of the few-shot lines (the same in every item of a task)
+        r = Route(O, F_, kind, f_rows, f2h, h2f, states["F"]["attn"], states["F"]["z"], [a >= tb for a, b in fsp[:top_f]],
+                  [a < tb and b > a for a, b in spans], exact_rows(fsp, spans, top_f, shift), self.defect)
         with r, torch.no_grad():
             logits = O(torch.tensor([ids], device=O.device), use_cache=False).logits[0, -1]
         assert r.calls == len(T.body(O)), r.calls
         self.forwards["O"] += 1
-        self.last_record = {"rows": rows, "gap": r.gap, "sum_dev": r.sum_dev, "f_keys_moved": moved_f, "h_keys_moved": moved_h if kind == "v_only" else 0}
+        n_dec = len(ids) - (n_prompt - 1)
+        self.last_record = {"rows": rows, "gap_main": r.gap_main, "gap_f": r.gap_f, "sum_dev": r.sum_dev, "f_keys_moved": moved_f,
+                            "h_keys_moved": moved_h if kind == "v_only" else 0, "written_share": len(f_rows) / max(1, n_dec),
+                            "few_shot_weight": float(np.mean(r.few)) if r.few else 0.0, "newest_unmatched": (len(ids) - 1) not in maps["F"],
+                            "moved_key_weight": float(np.mean(r.moved_w)) if r.moved_w else 0.0,
+                            "h_moved_share": moved_h / len(ids) if kind == "v_only" else 0.0}
         return logits, len(shared) / len(ids), len(ids) - 1 in shared
 
 
@@ -261,6 +310,7 @@ def main() -> None:
     j4 = {r["id"]: r for r in (json.loads(x) for x in read_bytes(a.join4_from).decode().splitlines() if x.strip()) if r["condition"] == "deciding"}
     p1 = {r["id"]: r for r in (json.loads(x) for x in read_bytes(a.pair1_decodes).decode().splitlines() if x.strip()) if r["condition"] == "O"}
     sets = {"test": test, "fresh": fresh}
+    J.templates = {x["id"]: BJ.template_bytes(x) for x in test + fresh}
     gates, t0 = {"4 every item's other item is another item of its task": all(others[x["id"]]["id"] != x["id"] and others[x["id"]]["task"] == x["task"]
                                                                               for x in test + fresh)}, time.time()
 
@@ -283,16 +333,20 @@ def main() -> None:
     for cell, stored, k, near in (("rnone", {x["id"]: stored3[(x["id"], "O")] for x in ka}, "1 main's weights and values through the route path reproduce main alone", True),
                                   ("rjoin", j4, "2 F's weights and values through the route path reproduce the stored join", True)):
         recs_ka[cell] = BJ.decode_against(J, ka, stored, cell, k + "'s texts", out, stop, gates, near=near)
-        gap = max(s_["gap"] for r in recs_ka[cell].values() for s_ in r["steps"])
+        gap = max(s_["gap_main" if cell == "rnone" else "gap_f"] for r in recs_ka[cell].values() for s_ in r["steps"])
         gates[f"{k[0]} {cell}'s recomputed output within {TOL} of the forward's own at every step"] = gap <= TOL
         out.save(f"known_answer_{k[0]}", {"gate": k, "cell": cell, "largest_gap": gap, "items": len(ka), "passed": gap <= TOL}, t0)
         if gap > TOL:
             stop(f"known answer {k[0]}")
-    sum_dev = max(s_["sum_dev"] for v in recs_ka.values() for r in v.values() for s_ in r["steps"])
-    gates["3 recomputed weights sum to 1 at every deciding row"] = sums_to_one(sum_dev)
-    out.save("known_answer_3", {"largest_departure_from_1": sum_dev, "passed": sums_to_one(sum_dev)}, t0)
-    if not sums_to_one(sum_dev):
-        stop("known answer 3")
+    clean = {}                                       # items whose every prompt row has an exact partner in F's prompt parse (review C2)
+    for w, xs in sets.items():
+        clean[w] = []
+        for x in xs:
+            ids = [J.otok.bos_token_id] + J.otok.encode(x["context"], add_special_tokens=False)
+            fm = H.row_map(H.token_spans(ids, J.to_bytes), H.patch_spans(J.start("F", x, False)["mask"]))
+            if all(r in fm for r in range(len(ids))):
+                clean[w].append(x)
+    out.save("clean_items", {w: len(v) for w, v in clean.items()}, t0)
     recs = {"test": {"none": {x["id"]: stored3[(x["id"], "O")] for x in test}, "join": {x["id"]: j4[x["id"]] for x in test}},
             "fresh": {"none": {x["id"]: p1[x["id"]] for x in fresh}}}
     plan = [(x, "test", ("w_only", "v_only", "w_other")) for x in dec["test"]] + [(x, "fresh", ("w_only", "v_only", "w_other", "deciding")) for x in dec["fresh"]]
@@ -306,8 +360,27 @@ def main() -> None:
             J.memo.clear()
         BJ.write_decodes(out, {("join" if c == "deciding" else c): {x["id"]: recs[which]["join" if c == "deciding" else c][x["id"]]} for c in cells},
                          ["join" if c == "deciding" else c for c in cells], "main", {"set": which})
+        steps_ = [s_ for c in cells if c != "deciding" for s_ in recs[which][c][x["id"]]["steps"]]
+        gap5 = max([0.0] + [max(s_["gap_main"], s_["gap_f"]) for s_ in steps_])
+        gates["5 in every cell's forward main's identity and F's z are within the tolerance"] = gap5 <= TOL and gates.get(
+            "5 in every cell's forward main's identity and F's z are within the tolerance", True)
+        if gap5 > TOL:
+            out.save("known_answer_5", {"item": x["id"], "largest_gap": gap5}, t0)
+            stop("known answer 5")
         out.save("progress", {"items_done": n_ + 1, "of": len(plan)}, t0)
-    clean = {w: [x for x in sets[w] if all(m == 0 for (i, m) in moved[(w, "w_only")] + moved[(w, "v_only")] if i == x["id"])] for w in sets}
+    sum_dev = max(s_["sum_dev"] for w in sets for c in ("w_only", "w_other") for r in recs[w][c].values() for s_ in r["steps"])
+    gates["3 F's weights moved onto main's rows sum to 1 at every deciding row"] = sums_to_one(sum_dev)
+    out.save("known_answer_3", {"largest_departure_from_1": sum_dev, "passed": sums_to_one(sum_dev)}, t0)
+    if not sums_to_one(sum_dev):
+        stop("known answer 3")
+    unmatched = {w: {c: int(sum(s_["newest_unmatched"] for r in recs[w][c].values() for s_ in r["steps"])) for c in ("w_only", "v_only", "w_other")} for w in sets}
+    by_rule = {w: {"w_only moved key weight": float(np.mean([s_["moved_key_weight"] for r in recs[w]["w_only"].values() for s_ in r["steps"]])),
+                   "w_other moved key weight": float(np.mean([s_["moved_key_weight"] for r in recs[w]["w_other"].values() for s_ in r["steps"]])),
+                   "v_only host key rows valued by the rule": float(np.mean([s_["h_moved_share"] for r in recs[w]["v_only"].values() for s_ in r["steps"]]))}
+               for w in sets}
+    matched_on = {w: {c: {"written_share": float(np.mean([s_["written_share"] for r in recs[w][c].values() for s_ in r["steps"]])),
+                          "few_shot_weight": float(np.mean([s_["few_shot_weight"] for r in recs[w][c].values() for s_ in r["steps"]]))}
+                      for c in ("w_only", "w_other")} for w in sets}
     res = {}
     for scope, xs_of in (("all", sets), ("no_unmatched_row", clean)):
         res[scope] = {}
@@ -335,13 +408,17 @@ def main() -> None:
         print(f"[route {scope}] {r['re_routing']}; {r['values']} (lenient: {res[scope]['lenient']['re_routing']}; {res[scope]['lenient']['values']})", flush=True)
         for w in sets:
             q = r[w]
-            print(f"[route {scope} {w}] items {q['items']}; accuracy {json.dumps({c: round(v['mean'], 3) for c, v in q['accuracy'].items()})}; "
+            print(f"[route {scope} {w}] items {q['items']}; accuracy {json.dumps({c: round(v['mean'], 3) for c, v in q['accuracy'].items()})} "
+                  f"(moved by the last-byte rule, all items: {json.dumps({k: round(v, 4) for k, v in by_rule[w].items()})}); "
                   f"w_only − none {json.dumps(q['w1'])}; join − w_only {json.dumps(q['w2'])}; v_only − none {json.dumps(q['v1'])}; join − v_only {json.dumps(q['v2'])}; "
                   f"w_only − w_other {json.dumps(q['control'])}; interaction {json.dumps(q['interaction'])}; right {json.dumps(q['right'])}", flush=True)
-    print(f"[route] items with a key row mapped by its last byte: {json.dumps(affected)} of {json.dumps({w: len(v) for w, v in sets.items()})}", flush=True)
-    after = max(s_["sum_dev"] for w in sets for c in ("w_only", "w_other") for r in recs[w][c].values() for s_ in r["steps"])
-    print(f"[route] F's weights moved onto main's rows sum to 1 within {after:.2e} at every deciding row (no weight is dropped by the mapping)", flush=True)
-    out.save("results", {"route": res, "affected_items": affected, "moved_keys": {f"{w} {c}": v for (w, c), v in moved.items()}, "weights_sum_after_mapping": after}, time.time())
+    print(f"[route] items with a prompt row unmatched in F's prompt parse: {json.dumps(affected)} of {json.dumps({w: len(v) for w, v in sets.items()})}; "
+          f"steps whose deciding row has no F partner, per cell: {json.dumps(unmatched)}", flush=True)
+    print(f"[route control] what w_only and w_other are matched on: {json.dumps(matched_on)} (share of deciding rows written per step; weight "
+          f"that last-line F rows place on main's few-shot rows)", flush=True)
+    print(f"[route] F's weights moved onto main's rows sum to 1 within {sum_dev:.2e} at every deciding row", flush=True)
+    out.save("results", {"route": res, "affected_items": affected, "moved_keys": {f"{w} {c}": v for (w, c), v in moved.items()}, "weights_sum_after_mapping": sum_dev,
+                         "unmatched_deciding_steps": unmatched, "control_matched_on": matched_on, "moved_by_rule": by_rule}, time.time())
     out.m["status"] = "ok"
     out.save("summary", {"sentences": {k: res["all"]["strict"][k] for k in ("re_routing", "values")}, "gates": gates}, time.time())
     print("BYTEGRAFT_ROUTE_OK", flush=True)
