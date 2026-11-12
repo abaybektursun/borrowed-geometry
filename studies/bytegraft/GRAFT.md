@@ -513,7 +513,13 @@ Short on purpose. A rule that code can enforce is in the code, not here; a rule'
     path with `main`'s weights and `main`'s values reproduces `main` alone (the head outputs within tolerance at every step and
     the stored texts, 20 items); with F's weights and F's values it reproduces F's own output and the stored `join` texts (20
     items); recomputed attention weights sum to 1. Interval ends are rounded to 9 decimals before any comparison with 0.
-    Cost: owed before launch, from the builder's measured estimate.
+    Added before launch, from the build (`0e5e4c038`, `NOTES_route.md`). Rows: 91 of the 160 test items and 44 of the 80 fresh
+    items have at least one host row whose byte span has no exact match among F's rows (about 0.7% of rows; the deciding row at
+    2.8% of test steps). Rule: an unmatched F key row gives its weight to the `main` row that holds its last byte; in
+    `values_only` an unmatched `main` key row takes the value of the F row that holds its last byte; a deciding row with no F
+    partner keeps `main`'s own output, as in the replace form. Every sentence is printed a second time on the items with no
+    unmatched row. No run holds `join` on the fresh items in this form, so the job decodes it.
+    Cost: about 44 GPU-minutes with start-up, 0.75 instance-hours (840 decodes at about 2.7 s).
 
 ## What is already published, and what is not (research passes 5 to 9)
 
