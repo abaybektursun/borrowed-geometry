@@ -224,3 +224,16 @@ meta layer above. We're finding a way of coordinating swarms of agents to do it,
 coordinator and a script is material for the swarm to act on, not the result. The result is a way of coordinating agents that
 reaches a working join on a pair of models it was not designed for (`GRAFT.md`, "What we are building" and step 39).
 
+Added the same day, 18:53Z to 19:19Z (`HANDOFF.md` §2 items 28 to 35). The owner on the result: "We did not graft at all ... you
+pretty much ran two models in parallel. Of course the answer is given by the donor." On the aim: "I'm trying to identify
+generalizable compute by doing things like grafting." On the swarm's library: "When an agent likes a certain skill or piece of
+knowledge, it can upvote it using a simple upvote system whenever it leads to a win"; "actually win based would be better
+right?" What follows, as the goal of 19:19Z states it:
+- A computation is generalizable when a network it was never trained with can use it; a transplant is the test. The donor
+  running beside the host is the measuring setup, not the product.
+- A graft, from here on: a small part of the donor attached to the host so that the part alone cannot do the task, the host
+  alone cannot, and together they can; or the host doing it with the donor switched off.
+- Every report says in its first lines what runs at inference and which model does the computing. A count going up is not a
+  result until that is said. (The coordinator reported counts for a day without saying it, and the owner took the result for
+  more than it was.)
+
