@@ -100,9 +100,9 @@ def test_service(tmp: pathlib.Path) -> dict:
           and 0.0 <= res[0]["share"] <= 1.0, res)
     r2 = C.ask(store, "agent_b", [[[L, h]] for L in range(4) for h in range(15)], rs)
     r3 = C.ask(store, "agent_b", [planted], rs)
-    check("select service: a registered requester's 61st set is refused (the budget of 60), the first 60 scored; `used` reads 60 for agent_b "
-          "and 3 for agent_a", r2["used"] == 60 and len([r for r in r2["results"] if "score" in r]) == 60 and "refused" in r3["results"][0]
-          and r3["used"] == 60 and C.used(store, "agent_b") == 60 and C.used(store, "agent_a") == 3, (r2["used"], r3))
+    check("select service: a registered requester's 61st set is refused (the budget of 60), the first 60 scored; `used` reads 60 of 60 for agent_b "
+          "and 3 of 60 for agent_a, the limit taken from the service's responses, and no limit before any response", r2["used"] == 60 and len([r for r in r2["results"] if "score" in r]) == 60 and "refused" in r3["results"][0]
+          and r3["used"] == 60 and C.used(store, "agent_b") == (60, 60) and C.used(store, "agent_a") == (3, 60) and C.used(store, "random") == (0, None), (r2["used"], r3))
     r4, r5 = C.ask(store, "agent_c", [planted], rs), C.ask(store, "reference", [[list(p) for p in [(L, h) for L in range(16) for h in range(16)]]], rs)
     check("select service: a request from a name outside agent_a, agent_b, random, surrogate is refused and logged, and so is one named "
           "reference (its sets are scored only in process); neither gets a score", "refused" in r4 and "refused" in r5 and "results" not in r4
@@ -159,6 +159,12 @@ def test_final(tmp: pathlib.Path, svc: dict) -> None:
           and r["A_vs_BB"] in (SEL.ABOVE, SEL.BELOW, SEL.LEVEL) and r["A_vs_gradient"] in (SEL.GRAD_ABOVE, SEL.GRAD_BELOW, SEL.LEVEL)
           and r["A_vs_direct"] in (SEL.DIRECT_ABOVE, SEL.DIRECT_BELOW, SEL.LEVEL) and "equal evaluations" not in r["A_vs_gradient"] + r["A_vs_direct"]
           and set(r["accuracy"]) == set(SEL.FINAL_NAMES) and {z["condition"] for z in rows} == set(SEL.DECODED), (r, res.stderr[-3000:]))
+    svc.update(sets_path=sp, decodes=out / "decodes.jsonl", final_st=st, sets=sets)
+
+
+def test_final_rest(tmp: pathlib.Path, svc: dict) -> None:
+    """select_1's final read as two jobs with combine, and its registered inputs (not needed by select_2 or select_3)."""
+    fx, scored, log, sp, st, sets = svc["fx"], svc["scored"], svc["log"], svc["sets_path"], svc["final_st"], svc["sets"]
     pa, pb = tmp / "final_a" / "out", tmp / "final_b" / "out"
     ra = job(fx, "final", pa, final_args(fx, sp, scored, extra=["--names", ",".join(SEL.FIRST_PART)]))
     rb = job(fx, "final", pb, final_args(fx, sp, scored, extra=["--names", ",".join(n for n in SEL.DECODED if n not in SEL.FIRST_PART)]))
@@ -167,7 +173,6 @@ def test_final(tmp: pathlib.Path, svc: dict) -> None:
            "--per-task", "2", "--parts", f"{pa / 'decodes.jsonl'},{pb / 'decodes.jsonl'}"] + final_args(fx, sp, scored)
     rc = subprocess.run(cmd, cwd=REPO, env={**os.environ, "PYTHONPATH": str(REPO)}, capture_output=True, text=True)
     rcm = json.loads((tmp / "combine" / "out" / "metrics.json").read_text())["steps"]["results"]["select"] if rc.returncode == 0 else {}
-    svc["sets_path"], svc["decodes"] = sp, out / "decodes.jsonl"
     check("select final as two jobs: each part exits 0 with its decodes; combine (no model) gives the same sentences and accuracies as the "
           "single job", ra.returncode == 0 and rb.returncode == 0 and rc.returncode == 0 and "BYTEGRAFT_SELECT_COMBINE_OK" in rc.stdout
           and rcm.get("strict") == st["results"]["select"]["strict"] and rcm.get("lenient") == st["results"]["select"]["lenient"], (rc.stderr[-2000:], ra.stderr[-500:]))
@@ -447,17 +452,26 @@ def test_select3(tmp: pathlib.Path, svc: dict) -> None:
 C_ARMS = SEL.S2_ARMS
 
 
+PARTS = {"select_1": ("service", "final", "final_rest"), "select_2": ("service", "final", "scripted", "select2"),
+         "select_3": ("service", "final", "select2", "select3_pure", "select3"),
+         "all": ("service", "final", "final_rest", "scripted", "select2", "select3_pure", "select3")}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", help="the folder under which the run's one temporary folder is made (default: the system's)")
+    ap.add_argument("--part", choices=tuple(PARTS), default="all", help="one part with what it needs, or all (the default)")
     a = ap.parse_args()
     tmp = DRY.start("bytegraft_dryrun_select", a.out)
-    svc = test_service(tmp)
-    test_final(tmp, svc)
-    test_scripted()
-    test_select2(tmp, svc)
-    test_select3_pure()
-    test_select3(tmp, svc)
+    svc, t_all, times = {}, time.time(), {}
+    steps = {"service": lambda: svc.update(test_service(tmp)), "final": lambda: test_final(tmp, svc), "final_rest": lambda: test_final_rest(tmp, svc),
+             "scripted": test_scripted, "select2": lambda: test_select2(tmp, svc), "select3_pure": test_select3_pure, "select3": lambda: test_select3(tmp, svc)}
+    for name in PARTS[a.part]:
+        t0 = time.time()
+        steps[name]()
+        times[name] = round(time.time() - t0, 1)
+        print(f"[{name}] {times[name]} s, {COUNT['checks']} checks so far", flush=True)
+    print(f"part {a.part}: {round(time.time() - t_all, 1)} s; per step {json.dumps(times)}")
     print(f"checks: {COUNT['checks']}")
     DRY.done(tmp)
     print("BYTEGRAFT_DRYRUN_SELECT_OK")

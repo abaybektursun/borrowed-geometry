@@ -61,10 +61,14 @@ def ask(store, requester: str, sets: list, run, timeout=None) -> dict:
     return json.loads(store.get(f"responses/{name}.json"))
 
 
-def used(store, requester: str) -> int:
-    """How many of the requester's BUDGET scored sets are used: the largest running count in its responses (0 before any)."""
-    counts = [json.loads(store.get(f"responses/{n}")).get("used", 0) for _, n in store.list("responses") if n.startswith(f"{requester}--")]
-    return max(counts, default=0)
+def used(store, requester: str) -> tuple:
+    """(scored sets used, the limit the service enforces for the requester), both from the requester's own latest response, where the
+    service states them ("used", "budget"); (0, None) before any response."""
+    resp = [r for r in (json.loads(store.get(f"responses/{n}")) for _, n in store.list("responses") if n.startswith(f"{requester}--")) if "used" in r]
+    if not resp:
+        return 0, None
+    last = max(resp, key=lambda r: r["used"])
+    return last["used"], last["budget"]
 
 
 def member(s: list) -> np.ndarray:
@@ -337,7 +341,8 @@ def main() -> None:
         assert added == EXPECTED_ADDED and len(pool) == 73, f"the pool is not the measured one: {added}"
         open(a.out, "w").write(json.dumps({"greedy": greedy(singles, ask_fn, extra), "script_raw": script_raw(rows, ask_fn)}, indent=1))
     elif a.cmd == "used":
-        print(f"{a.requester}: {used(store_of(a.store), a.requester)} of 60 scored sets used")
+        n, limit = used(store_of(a.store), a.requester)
+        print(f"{a.requester}: {n} of {limit} scored sets used" if limit is not None else f"{a.requester}: no response yet, so the service's limit is not known")
     else:
         store_of(a.run).put("stop.json", b"{}")
 
