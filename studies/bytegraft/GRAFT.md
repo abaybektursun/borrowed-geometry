@@ -640,6 +640,20 @@ close papers' experiments. No replications.
     Known answers: on H the stored texts of `dF_U` and `P1H_proc` still reproduce; on Pythia the map's held-out error on
     shared tokens is below the mean predictor's and the shuffled pairing's; an `out` spec with S as both donors leaves the
     host's logits unchanged, and with the map replaced by the shuffled one the check fails.
+35. **`wire`: the loop itself** (added 2026-11-12, 16:40Z; a build; measured costs in `meta/META.md`, the 16:35Z entry). (a)
+    Right counts on a list from one teacher-forced pass per item over gold + closing, in place of decoding (a held-out read
+    with controls took 55 minutes). (b) Fit states stored under a hash of the code that makes them, and the cache-equality
+    checks on 10 items (a session takes 21 to 23 minutes to be ready; a third of the instance-hours since the seventeenth
+    read went to starting). (c) The greedy inside the service, rescoring only the leading candidates (74 s per step now).
+    (d) Idle stop at 5 minutes; one committed launch command.
+    Conventional version: more instances in parallel. Doing it: no; 91 instance-hours remain and the quota is 32 vCPUs.
+    Intention: this shows nothing about networks. It makes every later build cheaper: a held-out read in about 2 minutes, a
+    session ready in under 8, the search over all 256 donor heads and several hundred scoring items. Surprise: a list's
+    teacher-forced count differs from its decoded strict count by more than the items decoded to the same bytes in other
+    tokens. Then one of the two paths has a defect and is fixed before another number rests on it.
+    Known answers: on stored decoded rows of a wiring (`wire_3d_pythia`, the test list, the 15 pairs: 70 of 160), the
+    teacher-forced count equals the decoded count item by item apart from the counted same-bytes cases; the lazy greedy with
+    every candidate rescored equals the client's greedy path.
 
 ## What is already published, and what is not (research passes 5 to 10)
 
