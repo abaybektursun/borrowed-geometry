@@ -21,6 +21,30 @@ an F row and an S row):
   replaces them. Known answer 6 checks this directly: the scaled pair and the scaled mixture against the host's own softmax
   recomputed from its attention input. Mixtures and per-pair scales take the batched path like single pairs.
 
+  The two matched controls of a weights wiring:
+  - `"donor": "S"` uses S's moved weights (the donor without the skill) in place of F's, for the same pairs, batched like F's. Both
+    views keep S's moved weights per fit item, and the decode path computes them per step. Known answer 6 checks a scaled crossed pair
+    from S against the independent recomputation from S's own attention input. Known answer 11, on main and the real models only, asks
+    S's weights on every identity pair to leave first and seq within 1e-4 of 0. That holds only if S's body sees the host's inputs: S's
+    body weights are main's, but its inputs come from its byte-level encoder. A failure there measures how far S's attention is from
+    main's; it does not mean the plumbing is wrong, which known answer 6 checks.
+  - `"other": true` (decode only, on every part of a weights-only spec) has the donors read another item of the same task, rows matched
+    from the end of the last line with route_1's fallback (`Join.align`, `key_map` with the shift). The other items come from
+    `pick_others` (seeded, `other_ok`) within each decode list, falling back to the pool's other items of the task (dev for check and
+    select, published for test and fresh); for test they are drawn afresh, not join_3's pairs that route_1 used.
+    Known answer 12 (route_1's gate 4): every item's other item is another item of its task, never the item itself. A decode with other
+    costs what a decode costs; nothing is precomputed for it.
+  - Decode responses give `right` and `right_per_task` ({task: [right, items]}) beside the overall share, on every list.
+- Every decode keeps its rows: `out/decodes/<request id>.jsonl` gets one row per item as it finishes. A row holds the spec index, list,
+  item id, task, generated text, unstrictified gold, strict and lenient correct, steps, and the other item's id for `other`. The
+  response and the board row give the path.
+- Lenient on test and fresh was 0.0 for every spec up to 3f31fee34: those lists' golds were taken from the strictified items, which
+  end in the closing quote, so `answer_of(generated)` could never equal them. They now come from the published items, as dev's always
+  did. The dry run checks every test row's lenient against the unstrictified gold, and that it is never below strict.
+- `"compare"` on a decode request (`--compare`): a request id in this store, or `<store>/responses/<id>.json` for another store under
+  the bench root. After decoding, each spec's result says whether its strict count equals the earlier response's for the same spec
+  (matched as sorted JSON) on the same list. A missing earlier response is refused with the reason.
+
   Add mode, `"add": true` on the part, applies to every pair of that part. The head keeps its own output and gets F's routing on top:
   own + s · (A_F · v), that is (A_host + s · A_F) · v, instead of replacing its weights. It gives an extra routed copy of the head's own
   values. Known answer 6 checks the crossed pair added at s = 0.5 against the independent recomputation, and the same output checked as a
@@ -56,6 +80,8 @@ Requests:
   - Known answer 7 checks that both lists are outside this host's fit items. The ids are in `metrics.json`, step `fit`. They may share
     a word with fit items (review N2, not addressed).
   - `greedy --by decode --items select` chooses each step by strict accuracy on the select list.
+  - `test` and `fresh` are route_1's 160 published and 80 fresh edit items (fresh from `--fresh-from`, pair_1's metrics), for the final
+    read of a chosen wiring. The board marks each use with `final_read` and the requester, and the service log prints it.
   - Decodes are not batched across items. Every decoding step re-parses the byte-level donors F and S for one item, and batching would
     need their parses batched across items with different patch boundaries.
   - Seconds per decoded item are measured at start from the known answers' decodes (`known_answers`). With route_1's 2.7 s per item,
@@ -92,9 +118,43 @@ n largest pairs overall (`--top`). `greedy` stops with a message when the run's 
    attention input, placed on the host's rows by a loop over the key map, times host layer 13 head 2's values. Identity pairs cannot
    catch a pair read in the wrong order; this can.
 7. The decode items (both lists) are outside this host's fit items.
+15. On H and main (audit i §7: twelve of thirteen start-up checks on H would pass a consistent but wrong `weights`, and known answer 6
+    shares helpers with the code it checks). A crossed weights spec, `[[10, 7, 12, 6], [12, 0, 12, 8], [13, 2, 13, 12]]`, runs two ways
+    on 5 check items:
+    - through `WeightsSwap`: o_proj's input replaced through the adapter, F's weights from `moved_weights`;
+    - through route_1's path: `bytegraft_route.RouteJoin` on the same models, with the new cell `PAIR_CELL`. It recomputes every head of
+      a listed layer from the layer's own input, with route_1's q, k, softmax and the same 0/1 placement matrix `cell_row` uses; a
+      listed host head takes its F head's weights, and o_proj's output is replaced.
+
+    The two paths share route_1's primitives `qkv`, `weights` and `key_map`, which known answer 4 ties to route_1's stored texts on main
+    and route_1's dry run ties to the definition. They share none of wire's own code: the adapter, `pair_terms`, `pair_weights`,
+    `moved_weights`' placement, `WeightsSwap`. Checks:
+    - 15a: o_proj's outputs at the deciding rows of the first step are within route_1's identity tolerance (1e-3 relative). With the
+      pairs read in the wrong order on route_1's side, they are not.
+    - 15b: the decoded texts are equal, under the near-tie rule of known answers 2 and 4. Each stops the start.
+
+    The dry run adds a pair on the fakes' writer head, and the swapped order as the failing input. On Pythia, the same idea comes once
+    there is a number to protect.
 10. A mixture with one weight of 1 gives exactly the single pair's log-odds, for host 10 7 from F 12 8, host 13 2 from F 12 6 and host
     10 3 from F 12 6.
-8. On the real models only (now in both views, first's log-odds and seq's mean log-probabilities): on 20 specs (the empty spec, 9 weights specs, then 10 more weights specs on main, or out, direct and rot
+8 and 9, measured (after wire_3b_pythia stopped at 8 with cached-against-full gaps of 1.8e-4 to 7.1e-4 on log-odds against a fixed 1e-4).
+   On 8 fit items and 5 of the specs, `noise_floor` scores the full forward in float32, then with the whole host in float64: the full
+   forward, the cached path (prefix caches rebuilt in float64), and batched against alone. The host returns to float32 after; float32 to
+   float64 and back is exact. It records:
+   - item_floor: the host's own float32 error on an item's log-odds or mean log-probability;
+   - score_floor: the same for a score, a mean over the items;
+   - exact_cached and exact_batched: the float64 gaps;
+   - the seconds and the GPU memory in float64.
+
+   It runs on every host with the cache (OLMo's gates move to the same measured form). The rules:
+   - float64: cached against full and batched against alone within 1e-9;
+   - float32: the gaps over all fit items and specs within 8 x item_floor + 1e-5 (the allowance), below 1e-2;
+   - score_floor below 1e-3. Single pairs on H scored up to 0.5 and seq gains per greedy step were 0.01 to 0.1, so a float32 score
+     error near 1e-3 would already be worth flagging;
+   - another item's cache (8) and the specs in reverse order (9) miss by 10 x the allowance.
+
+   The step `noise_floor` in metrics.json holds all of it, before any stop. Earlier form, kept for the record: on the real models only
+   (now in both views, first's log-odds and seq's mean log-probabilities): on 20 specs (the empty spec, 9 weights specs, then 10 more weights specs on main, or out, direct and rot
    alone and stacked on H), each item's gold log-odds with the host's prefix cache equals the full forward's within 1e-4. The fakes take
    no key-value cache. The dry run runs it on the tiny random OLMo-2 with transformers' own cache, on four made-up items deciding at
    rows 10, 12 and 13 of 14, so the rows counted from the prefix have a gap. It uses ten specs of every part except heads and passes; given
@@ -114,6 +174,103 @@ Registered failing inputs (dry run):
 
 The fakes (`wire_core` in `bytegraft_dryrun_join.py`) add a head to main and the fake H whose output reaches the answer through its
 attention weights; without it every weights spec scored exactly 0 on the fakes and known answer 4 would have compared nothing.
+
+## A host of another family: Pythia 1.4B (`--host pythia`, wire_3_pythia.sh)
+
+The host is `EleutherAI/pythia-1.4b`, pinned at commit `fedc38a16eea3bd36a96b906d78d11d2ce18ed79` in bytegraft's own loader
+(`HOST_PINS`, with the config facts in `PYTHIA_CONFIG`, which `load` checks against the snapshot).
+- Verified on the Hub's metadata endpoints on 2026-11-12, no weights read: public, main last modified 2023-07-09, `model.safetensors`
+  2,930,002,184 bytes in float16.
+- Config: GPTNeoXForCausalLM, 24 layers, 16 heads, width 2048, `rotary_pct` 0.25, parallel residual, vocab 50304, beginning and end
+  token id 0.
+- Seeded to `s3://pg-lineage-769063704696/weights/hf/hub/models--EleutherAI--pythia-1.4b/` (tag pythia_1b4); the seeded config
+  matches the pinned facts.
+- Cached, but not in the shared `infra/pg/matrix_repo_facts.json`, which is another study's generated file.
+
+Row 0 is id 0, `<|endoftext|>`, prepended as every host's beginning token is. Pythia has no beginning-of-text token; id 0 is the
+separator before each document in its training data. `args.json` and the step `host` record this.
+
+The service reads and writes a host only through an adapter: `OlmoHost` (unchanged behaviour) and `NeoXHost`. An adapter gives:
+- the layers, the attention module and its output projection;
+- the attention's input and rotary terms from a hook;
+- q, k and v per head with rotary;
+- values per head;
+- the geometry.
+
+The host's geometry (`J.hgeo`, 24 x 16 x 128 here) is kept apart from the donors' (`J.geo`, F's 16 x 16 x 128). `NeoXHost` follows
+transformers 4.57.3's `modeling_gpt_neox.py`:
+- layers at `model.gpt_neox.layers`; attention `attention`, called with `input_layernorm(x)` as its first positional argument;
+- one fused `query_key_value` with bias, laid out per head as [q | k | v];
+- rotary on the first 32 of 128 dimensions of q and k only, no q or k norm, scale 128^-0.5;
+- output projection `dense` with bias, added once after the heads are joined, so one head's slice of its input is that head's output;
+- parallel residual: x + attn(ln1 x) + mlp(ln2 x). A replaced head reaches later layers, not its own layer's MLP.
+
+On this host only `weights` single pairs `[hl, hh, fl, fh]` (hl 0..23) with a scale per part or per pair are served. `out`,
+`direct`, `rot` and `heads` are refused: they need a map or coordinates shared with F. Mixtures, `add`, `donor`, `other`, `match`,
+`screen` and the readout specs are refused for now.
+
+Fit items follow the same rule as on H. A dev edit item qualifies if Pythia, teacher-forced on the prompt and the gold under its own
+tokenizer, departs from the gold at some token, and F, parsing the prompt plus the gold bytes before that token, writes that token's
+bytes greedily, byte by byte (`f_writes`). F is byte-level, so the host's token boundaries need no alignment. The start saves and
+prints how many dev edit items qualify (step `host_alone`).
+
+Review (`review_2026-11-12_wire_neox.md`: W 0, C 1, N 6) and what changed after it:
+- C1: the client's `pairs` takes the host's geometry apart from F's: `--host-layers` and `--host-heads`, or `--run`, which reads
+  `host_geo` from the run's metrics.json. On Pythia that is 24 x 16 host heads x 256 F heads, 98,304 specs. The old list had host
+  layers 0 to 15 only.
+- N1: Pythia's tokenizer has 25 added tokens. Ids 0 and 1 are special; ids 50254 to 50276, runs of 2 to 24 spaces, are not. The
+  byte map on a host of another family now maps those to their spaces (`token_byte_map(tok, added_text=True)`), so a generated run of
+  spaces is text, not a stop. OLMo's byte map is unchanged. The dry run decodes a run of spaces on the tiny GPT-NeoX; with the old map
+  that decode stops there.
+- N4: the step `fit` records how many fit items have no deciding row in each view (`no_deciding_row`), and the start prints it. Such
+  items score 0 for every spec.
+- Not changed: N2 (known answers 6, 8 and 9 use host layers below 16), N3 (1b compares the job's own decode loop, not transformers'
+  `generate`), N5 (the gold tokenized apart from the context, as on OLMo) and N6 (Pythia in float32).
+
+Known answers at start on this host, each a stop:
+- 1: the empty spec is the host alone, first and seq 0.
+- 1b: the empty spec's decoded texts equal the host's own greedy decode on 5 check items.
+- 6: a crossed pair, alone and scaled, against the independent recomputation through the adapter.
+- 7: the decode lists are outside the fit items.
+- 8 and 9: cached and batched scores equal the full forward's.
+- 12: other items, for when `other` comes.
+- 13: the identity pair. On 20 fit items, at every layer, the host's own weights and values through the adapter equal the forward's
+  attention output (the dense input), every head and row. wire_3_pythia stopped here: the largest relative gap was 7.5e-4 against a
+  fixed 1e-4, and everything before it had passed. The gate now measures its own noise floor at every layer, from the captured
+  attention call and the module's weights. It recomputes the output through the adapter in float32 and float64, and re-runs the module
+  itself in float64 (`forward64`). Per layer it records:
+  - a: adapter float32 against the forward;
+  - b: adapter float64 against the forward;
+  - c: adapter float32 against adapter float64 (the adapter's own float32 error);
+  - e: the forward against its float64 re-run (the forward's own float32 error);
+  - d: adapter float64 against the module's float64 re-run;
+  - the largest absolute attention score.
+
+  The rule: d within 1e-9 at every layer (in float64 both compute one quantity), and a within 4 times max(c, e) plus 1e-6, below 1e-2.
+  At the worst layer, three wrong readings (values rolled across heads, q and k without rotary, the next head's slice) must miss by
+  100 times the allowance. The record also holds the worst layer's head and row with the largest score there, and the forward's facts:
+  attention implementation, parameter and buffer dtypes, TF32 flags, SDPA backends. It is saved to `metrics.json` before any stop.
+  If the forward's own float32 output is as far from float64 as the adapter's is, the gap is rounding. Pythia has no q or k norm, so its
+  scores are larger than OLMo's, which amplifies rounding through the softmax.
+- 14: F's moved weights sum to 1 at every deciding row.
+
+Known answers 13, 14 and 1b now also run on H and main. The start prints the host alone's decoded counts on the check and select lists
+and its teacher-forced exact.
+
+The dry run checks the adapter on a tiny random GPT-NeoX from transformers' own code, under 5.22 and 4.57.3:
+- 13, failing with values rolled across heads or with q and k unrotated;
+- the host side of 6, failing on another head's slice;
+- 8 and 9, failing with another item's cache;
+- 14, failing with the weights scaled by 0.9.
+
+It also runs the whole service with an 18-layer tiny GPT-NeoX as the host (`wire_neox_core`).
+
+## Transport
+
+Every aws CLI call of the store (`bytegraft_bench_client.aws`: put, get, list, and `read_uri`) is tried up to 5 times, 3 s x the
+attempt apart, then raises with its exit status and stderr. On wire_2f_h, a single `list-objects-v2` exit 255 had killed two clients
+waiting on decodes. Every client command that submits prints the request id first. `fetch <store> <request id> --out <file>` collects
+the response later without resubmitting.
 
 ## Stored maps and screen
 

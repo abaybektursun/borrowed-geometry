@@ -34,6 +34,7 @@ import numpy as np
 BUCKET = "pg-lineage-769063704696"
 ROOT = f"s3://{BUCKET}/results/bytegraft/bench/"       # every write of bench_1 goes under this prefix
 REGION = "us-east-1"
+TRIES, PAUSE_S = 5, 3.0         # a failed aws CLI call (a transient S3 error) is tried this many times, PAUSE_S x the attempt apart
 PROFILE = "fuelos"                                    # the laptop's AWS profile; the instance uses its role (profile None)
 POLL_S = 3.0                                        # the client lists the outbox at most this often
 LIVE_S = 300.0                                      # `ask` raises when the session has shown no life for this long (review C7)
@@ -72,17 +73,16 @@ class Bucket:
         self.cli = ["aws"] + (["--profile", profile] if profile else []) + ["--region", REGION]
 
     def put(self, key: str, data: bytes) -> None:
-        subprocess.run(self.cli + ["s3", "cp", "-", f"{self.uri}/{key}", "--only-show-errors"], input=data, check=True)
+        aws(self.cli + ["s3", "cp", "-", f"{self.uri}/{key}", "--only-show-errors"], data)
 
     def get(self, key: str) -> bytes:
-        return subprocess.run(self.cli + ["s3", "cp", f"{self.uri}/{key}", "-", "--only-show-errors"], check=True, capture_output=True).stdout
+        return aws(self.cli + ["s3", "cp", f"{self.uri}/{key}", "-", "--only-show-errors"])
 
     def list(self, prefix: str) -> list:
         """(time written in seconds since the epoch, name) of the objects directly under `prefix` ("" the session's root), oldest first;
         ties by name (LastModified has whole seconds). The delimiter keeps the listing to that level."""
         p = f"{self.prefix}/{prefix}/" if prefix else f"{self.prefix}/"
-        out = subprocess.run(self.cli + ["s3api", "list-objects-v2", "--bucket", BUCKET, "--prefix", p, "--delimiter", "/", "--output", "json"],
-                             check=True, capture_output=True, text=True).stdout
+        out = aws(self.cli + ["s3api", "list-objects-v2", "--bucket", BUCKET, "--prefix", p, "--delimiter", "/", "--output", "json"]).decode()
         objects = json.loads(out).get("Contents", []) if out.strip() else []     # the CLI prints nothing, or no Contents, when no object matches
         return sorted((datetime.datetime.fromisoformat(x["LastModified"].replace("Z", "+00:00")).timestamp(), x["Key"][len(p):]) for x in objects)
 
@@ -96,8 +96,20 @@ def read_uri(uri: str, profile) -> bytes:
     """A file on S3 (read with the CLI, the profile and region explicit) or on disk."""
     if uri.startswith("s3://"):
         cli = ["aws"] + (["--profile", profile] if profile else []) + ["--region", REGION]
-        return subprocess.run(cli + ["s3", "cp", uri, "-", "--only-show-errors"], check=True, capture_output=True).stdout
+        return aws(cli + ["s3", "cp", uri, "-", "--only-show-errors"])
     return pathlib.Path(uri).read_bytes()
+
+
+def aws(cmd: list, data: bytes = None) -> bytes:
+    """An aws CLI call's stdout. A failed call is tried again, TRIES times in all, PAUSE_S x the attempt apart; then it raises with the
+    exit status and the last stderr."""
+    for k in range(1, TRIES + 1):
+        r = subprocess.run(cmd, input=data, capture_output=True)
+        if r.returncode == 0:
+            return r.stdout
+        if k < TRIES:
+            time.sleep(PAUSE_S * k)
+    raise RuntimeError(f"{' '.join(cmd[:5])} ... {cmd[-1]}: exit {r.returncode} after {TRIES} tries: {r.stderr.decode(errors='replace').strip()[-2000:]}")
 
 
 def npz_bytes(arrays: dict) -> bytes:
