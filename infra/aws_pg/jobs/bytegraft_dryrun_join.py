@@ -540,13 +540,29 @@ def tiny_neox(vocab: int = 304, layers: int = 18):
     return GPTNeoXForCausalLM(cfg)
 
 
+SHARED_FAKE_IDS = list(range(256)) + [300]       # the ids both fake vocabularies spell alike (FakeTokenTok, FakeNeoXTok): the bytes and " the"
+
+
+def related_neox(main):
+    """`tiny_neox` whose output rows for SHARED_FAKE_IDS are main's U′ rows times a fixed random matrix (the host's final norm gain is 1
+    at its initialization): a host whose vocabulary matrix is a linear image of main's on the shared tokens, the positive control of
+    wire's U map between tokenizers (`bytegraft_wire.other_u_map`)."""
+    up = BJ.unembed(main).detach().float()
+    h = tiny_neox()
+    B = torch.randn(up.shape[1], h.config.hidden_size, generator=torch.Generator().manual_seed(11))
+    with torch.no_grad():
+        h.get_output_embeddings().weight[SHARED_FAKE_IDS] = up[SHARED_FAKE_IDS] @ B
+    return h
+
+
 def wire_neox_core():
-    """wire_core with key pythia_1b4 loading `tiny_neox` and its tokenizer `FakeNeoXTok` (row 0 its BOS, 301)."""
+    """wire_core with key pythia_1b4 loading `related_neox` (built from a fresh main, which seeds itself, so it equals the session's)
+    and its tokenizer `FakeNeoXTok` (row 0 its BOS, 301)."""
     c = wire_core()
     base_load, base_tok = c.models.load, c.models.tokenizer_for
 
     def load(key, device="cpu", dtype=torch.float32, revision=None):
-        return tiny_neox().to(device=device, dtype=dtype).eval() if key == "pythia_1b4" else base_load(key, device, dtype, revision)
+        return related_neox(base_load("token_1b")).to(device=device, dtype=dtype).eval() if key == "pythia_1b4" else base_load(key, device, dtype, revision)
     c.models.load = load
     c.models.tokenizer_for = lambda key, model: FakeNeoXTok() if key == "pythia_1b4" else base_tok(key, model)
     return c

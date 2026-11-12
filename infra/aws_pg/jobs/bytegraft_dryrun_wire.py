@@ -296,7 +296,7 @@ def layout_ok(m: dict) -> bool:
 def test_cache_budget(tmp: pathlib.Path, fx: dict) -> None:
     """The cache at the real shapes against its budget, and on the fakes no kept tensor outside the listed kinds or carrying a graph."""
     per_item = W.layout_bytes(W.cache_layout(**REAL))
-    per_item_p = W.layout_bytes(W.cache_layout(**(REAL | {"n_maps": 0, "rot": False, "hgeo": (24, 16, 128)})))      # Pythia 1.4B: no maps, 24 layers
+    per_item_p = W.layout_bytes(W.cache_layout(**(REAL | {"n_maps": 1, "rot": False, "hgeo": (24, 16, 128)})))      # Pythia 1.4B: U, 24 layers
     lib = D.boot(tmp / "k0", "wire_core", D.dev_items())
     s = lib.model("S")
     lib.tokenizer(s)
@@ -310,7 +310,7 @@ def test_cache_budget(tmp: pathlib.Path, fx: dict) -> None:
     graphs = [k for it in fit for vw in ("vec", "vseq") for k in W.CACHE_KINDS for t in it[vw].get(k, {}).values() if t.requires_grad or t.grad_fn is not None]
     check(f"wire cache: at the real shapes (16 layers, 16 heads, 26 deciding rows, 256 tokens, a 256-row prefix cache, the same for the whole-answer view, 80 items, H's maps) it takes "
           f"{REAL_ITEMS * per_item / 2 ** 30:.2f} GiB, within the {W.CACHE_BUDGET / 2 ** 30:.0f} GiB budget; on the fakes every tensor an item "
-          f"keeps is of a listed kind, none carries a graph, and the items' select parses are gone; on Pythia 1.4B (24 layers, no maps) "
+          f"keeps is of a listed kind, none carries a graph, and the items' select parses are gone; on Pythia 1.4B (24 layers, U alone) "
           f"{REAL_ITEMS * per_item_p / 2 ** 30:.2f} GiB",
           REAL_ITEMS * max(per_item, per_item_p) <= W.CACHE_BUDGET and not loose and not graphs and all("states" not in it for it in fit), (per_item, loose, graphs))
 
@@ -637,8 +637,10 @@ def test_neox() -> None:
     scaled pair), known answers 8 and 9 (cache and batch), 14 (moved weights sum to 1), each with its failing input."""
     J = tiny_neox_host(True)
     fit = tiny_items(4, 14, [10, 12, 13], 6)
+    g = torch.Generator().manual_seed(9)
     for it in fit:
         it["kv"] = W.kv_prefix(J, it)
+        it["vec"]["td"] = {("U", L): 0.3 * torch.randn(len(it["vec"]["rows"]), 64, generator=g, dtype=torch.float64) for L in range(3)}     # the host's width
 
     class RolledValues(W.NeoXHost):                  # the registered input for 13: every head reads the next head's values
         def qkv(self, attn, h, pe, nh):
@@ -655,7 +657,9 @@ def test_neox() -> None:
         bad13.append(W.identity_check(Jw, [it["ids"] for it in fit])[0])
     pair_gap, pair_bad = neox_pair_check(J, fit[0], [4, 1, 2, 3], 0.3), neox_pair_check(J, fit[0], [4, 1, 2, 3], 0.3, look=0)
     ref_gap, ref_bad = neox_ref_gap(J, fit[0], [4, 1, 2, 3]), neox_ref_gap(J, fit[0], [4, 1, 2, 3], look=0)
-    specs = [[], [{"part": "weights", "pairs": [[4, 1, 2, 3]]}], [{"part": "weights", "pairs": [[0, 15, 0, 0, 0.5]]}],
+    specs = [[], [{"part": "out", "map": "U", "layers": [[0, 1], [2, 4], [1, 1]], "scale": 0.7}], [{"part": "direct", "map": "U", "scale": 1.3}],
+             [{"part": "weights", "pairs": [[4, 1, 2, 3]]}, {"part": "out", "map": "U", "layers": [[2, 3]]}, {"part": "direct", "map": "U", "scale": -0.5}],
+             [{"part": "weights", "pairs": [[4, 1, 2, 3]]}], [{"part": "weights", "pairs": [[0, 15, 0, 0, 0.5]]}],
              [{"part": "weights", "pairs": [[2, 7, 1, 2], [3, 9, 0, 1]], "scale": 2.0}], [{"part": "weights", "pairs": [[1, 4, 2, 2, -1.0]]}]]
     assert all(W.spec_reason(sp, "pythia", "score", 5) is None for sp in specs)
     ok8, rows8 = W.kv_check(J, fit, specs)
@@ -672,7 +676,17 @@ def test_neox() -> None:
     off[0]["vseq"] = off[0]["vec"]
     bad14, _ = W.sum_check(off)
     reasons = [W.spec_reason(sp, "pythia", "score", 5) for sp in ([{"part": "out", "map": "U", "layers": [1]}], [{"part": "weights", "pairs": [[4, 1, [[2, 3, 1.0]]]]}],
-                                                                  [{"part": "weights", "pairs": [[4, 1, 2, 3]], "add": True}], [{"part": "weights", "pairs": [[5, 1, 2, 3]]}])]
+                                                                  [{"part": "weights", "pairs": [[4, 1, 2, 3]], "add": True}], [{"part": "weights", "pairs": [[5, 1, 2, 3]]}],
+                                                                  [{"part": "out", "map": "proc", "layers": [[0, 1]]}], [{"part": "direct", "map": "proc"}],
+                                                                  [{"part": "rot", "layer": 1}], [{"part": "out", "map": "U", "layers": [[0, 5]]}],
+                                                                  [{"part": "out", "map": "U", "layers": [[16, 1]]}], [{"part": "direct", "map": "U", "layers": [[0, 1]]}])]
+    spec21 = [{"part": "out", "map": "U", "layers": [q for q in W.proportional_layers(3, 5) if q[1] >= 1], "scale": 0.7}, {"part": "direct", "map": "U", "scale": 1.3}]
+    r21 = W.write_check(J, fit, spec21)
+    leak = []                                        # the rows before the first deciding row see nothing of a write at the deciding rows
+    for it in fit[:1]:
+        a_ = J.run(it["ids"], it["vec"], [{"part": "out", "map": "U", "layers": [[0, 1]]}], None, len(it["ids"]))
+        b_ = J.run(it["ids"], {"rows": []}, [], None, len(it["ids"]))
+        leak.append(float((a_[:it["vec"]["rows"][0]] - b_[:it["vec"]["rows"][0]]).abs().max()))
     check("wire GPT-NeoX adapter on a tiny random GPT-NeoX: the host's own weights and values through the adapter equal its attention "
           "output at every layer (known answer 13: in float64 against the module's own float64 re-run within 1e-9, in float32 within 4 times "
           "the float32 error measured at that layer, and the three wrong readings miss by 100 times the allowance), and with values rolled "
@@ -683,13 +697,40 @@ def test_neox() -> None:
           "in float32 within 8 times the host's own float32 error, and another item's cache and the specs in reverse order miss by 10 times "
           "that allowance); the reference's attention override (the host's own sdpa with a listed head's output replaced inside it) writes the "
           "same dense output as WeightsSwap, and with the weights put on another head it does not; moved weights sum to 1, and scaled by 0.9 "
-          "they do not; out, mixtures, add and host layer 5 (of 5) are refused on pythia",
+          "they do not; out with bare layers, proc, rot, mixtures, add, host layer 5 (of 5) and F layer 16 are refused on pythia; out and direct "
+          "through U (NeoXWrites) score the same with the prefix cache as without (also exactly in float64, within the probe), and not with "
+          "another item's cache; known answer 21: in float64 they equal the reference from the parallel-residual layer's definition within 1e-9, "
+          "and the reference one layer earlier misses by 100 times that; a write at the deciding rows leaves the rows before them unchanged",
           okg8 and okg9 and rg["floor"]["exact_cached"] <= W.EXACT64 and rg["floor"]["exact_batched"] <= W.EXACT64
           and rg["kv"]["another_items_cache"] >= W.NOISE_ROOM * rg["allowance"] and rg["batch"]["specs_in_reverse_order"] >= W.NOISE_ROOM * rg["allowance"]
           and ref_gap <= 1e-5 and ref_bad > 1e-3 and ok13 and not any(bad13) and r13["failing_readings_have_room"] and len(r13["per_layer"]) == 5
           and all(r_["adapter64_vs_forward64"] <= W.IDENT64_TOL for r_ in r13["per_layer"]) and pair_gap <= W.CROSS_TOL and pair_bad > 1e-3 and ok8 and not bad8 and ok9 and ok14 and not bad14
-          and all(r_ is not None for r_ in reasons), ({k: v for k, v in rg["floor"].items() if k != "specs"}, rg["allowance"], rg["kv"]["largest_gap"], rg["kv"]["another_items_cache"],
+          and all(r_ is not None for r_ in reasons) and all(W.spec_reason(sp, "pythia", "score", 5) is None for sp in specs)
+          and r21["largest_relative_gap"] <= W.EXACT64 and r21["one_layer_earlier"] >= W.RULE_ROOM * W.EXACT64 and leak == [0.0],
+          (r21, leak, {k: v for k, v in rg["floor"].items() if k != "specs"}, rg["allowance"], rg["kv"]["largest_gap"], rg["kv"]["another_items_cache"],
                                                       rg["batch"]["largest_gap"], rg["batch"]["specs_in_reverse_order"], r13["failing_readings"], bad13, pair_gap, pair_bad, gap14, reasons))
+
+
+def test_other_map(tmp: pathlib.Path, fx: dict) -> None:
+    """The U map between two tokenizers (`other_u_map`, known answer 19's rule `map_gate`) on the fakes: main against `related_neox`, whose
+    output rows on the shared tokens are a linear image of main's (the positive control), and against the plain random tiny GPT-NeoX (the
+    registered input: no relation)."""
+    lib = D.boot(tmp / "um", "wire_core", D.dev_items())
+    o = lib.model("O")
+    held = I.load_set(fx["root"] / "questions.jsonl")[:6]
+    A_ = W.NeoXHost()
+    maps, rec = W.other_u_map(o, o.tok, D.related_neox(o), D.FakeNeoXTok(), A_, held, Z, 16)
+    _, plain = W.other_u_map(o, o.tok, D.tiny_neox(), D.FakeNeoXTok(), A_, held, Z, 16)
+    pairs, twice = W.shared_tokens(Z.token_byte_map(o.tok), Z.token_byte_map(D.FakeNeoXTok(), added_text=True))
+    check("wire U map between tokenizers: main and the fake GPT-NeoX share 257 tokens (the 256 bytes and \" the\"; the host's run of three "
+          "spaces and main's added token are not shared); with a host whose output rows on them are a linear image of main's, the held-out "
+          "error is below 1e-3 and known answer 19 holds (below the mean predictor's and the shuffled fit's, and the same rule rejects the map "
+          "fitted and tested with the tokens paired at random); with the plain random host it fails; the map is one matrix for every F layer, main's width by the "
+          "host's, and rho comes from the host's centered standard deviation (a layer norm)",
+          len(pairs) == 257 and twice == 0 and rec["shared_tokens"] == 257 and rec["token_fit_rows"] + rec["token_heldout_rows"] == 257
+          and rec["heldout_error"] < 1e-3 and W.map_gate(rec) and not W.map_gate(plain) and set(maps["U"]) == set(range(16))
+          and tuple(maps["U"][0].shape) == (BJ.unembed(o).shape[1], 64) and "standard deviation" in rec["rho_from"],
+          ({k: v for k, v in rec.items() if k != "rows"}, {k: plain[k] for k in ("heldout_error", "mean_predictor", "shuffled", "paired_at_random")}))
 
 
 class SpacesFirst(torch.nn.Module):
@@ -778,7 +819,7 @@ def test_pythia_service(tmp: pathlib.Path, fx: dict) -> None:
     (`wire_neox_core`): its known answers, a score, the refusals, a decode with stored rows."""
     (fx["root"] / "exact_spec.json").write_text(json.dumps([{"part": "weights", "pairs": [[17, 3, 12, 6], [10, 3, 13, 11]]}]))
     proc = serve(fx, tmp, "pythia", ["--host", "pythia", "--idle-s", "120", "--fresh-from", str(fx["root"] / "pair1_metrics.json"),
-                                     "--exact-spec", str(fx["root"] / "exact_spec.json")], wait=False,
+                                     "--exact-spec", str(fx["root"] / "exact_spec.json"), "--questions", str(fx["root"] / "questions.jsonl")], wait=False,
                  core="infra.aws_pg.jobs.bytegraft_dryrun_join:wire_neox_core")
     out, t0 = tmp / "pythia" / "out", time.time()
     while not (out / "alive").exists():
@@ -790,7 +831,9 @@ def test_pythia_service(tmp: pathlib.Path, fx: dict) -> None:
              [{"part": "weights", "pairs": [[17, 3, 13, 11], [10, 3, 13, 11, 0.5]], "donor": "S"}],
              [{"part": "out", "map": "U", "layers": [1]}], [{"part": "weights", "pairs": [[10, 3, [[12, 6, 1.0]]]]}],
              [{"part": "weights", "pairs": [[10, 3, 12, 6]], "add": True}], [{"part": "weights", "pairs": [[18, 3, 12, 6]]}],
-             [{"part": "weights", "pairs": [[10, 3, 12, 6]], "other": True}], [{"part": "weights", "pairs": [[10, 3, 12, 6]], "donor": "X"}]]
+             [{"part": "weights", "pairs": [[10, 3, 12, 6]], "other": True}], [{"part": "weights", "pairs": [[10, 3, 12, 6]], "donor": "X"}],
+             [{"part": "out", "map": "U", "layers": [[3, 4], [15, 17]]}], [{"part": "weights", "pairs": [[17, 3, 12, 6]]}, {"part": "direct", "map": "U", "scale": 0.5}],
+             [{"part": "out", "map": "proc", "layers": [[3, 4]]}], [{"part": "rot", "layer": 3}], [{"part": "out", "map": "U", "layers": [[3, 18]]}]]
     sw = WC.request(store, run, "laptop", "score", specs)
     dec = WC.request(store, run, "laptop", "decode", [specs[1]], "check")
     dec_o = WC.request(store, run, "laptop", "decode", [[{"part": "weights", "pairs": [[17, 3, 12, 6]], "other": True}]], "check")
@@ -808,18 +851,27 @@ def test_pythia_service(tmp: pathlib.Path, fx: dict) -> None:
           "1) and 15a, 15b (a crossed spec through WeightsSwap against the reference from the definition) true; S's weights score; a decode "
           "with another item's donors and the final-read lists test and fresh run; other in a score request and donor X are refused; the "
           "host step records the geometry and row 0; scores of weights pairs on host layers past F's 16 come back with first, seq and exact, "
-          "the empty spec 0; out, a mixture, add and host layer 18 are refused with a reason; a decode stores its rows; match and screen are "
+          "the empty spec 0; out with bare layers, a mixture, add and host layer 18 are refused with a reason, and out through proc, rot and "
+          "out onto host layer 18; out U with [F layer, host layer] pairs and direct U beside a weights pair score; known answers 19 (the U "
+          "map between the tokenizers: 257 shared tokens, held-out error below the mean predictor's and the shuffled fit's), 20 (S minus S "
+          "leaves the gold log-odds, F minus S moves them) and 21 (the writes against the layer's definition in float64) true, and the map "
+          "readout decodes the check list for out U and direct U; a decode stores its rows; match and screen are "
           "refused; the host alone's decoded counts and the fit counts are saved, with the fit items that have no deciding row; the cache "
           "holds what cache_layout says for the host's geometry; the client's pairs, from the run's geometry, list all 18 x 16 host heads "
           "against F's 256 (review C1)",
-          proc.returncode == 0 and set(k.split()[0] for k in g) == {"1", "1b", "6", "7", "12", "13", "14", "15a", "15b", "16"} and all(g.values())
+          proc.returncode == 0 and set(k.split()[0] for k in g) == {"1", "1b", "6", "7", "12", "13", "14", "15a", "15b", "16", "19", "20", "21"} and all(g.values())
+          and m["steps"]["maps"]["u_map"]["shared_tokens"] == 257 and m["steps"]["maps"]["how"] == "made"
+          and m["steps"]["known_answer_20"]["largest_s_minus_s"] == 0.0 and m["steps"]["known_answer_21"]["largest_relative_gap"] <= W.EXACT64
+          and set(m["steps"]["map_readout"]) == {"host_alone", "items", "out U", "direct U", "seconds"} and m["steps"]["map_readout"]["items"] == 4
+          and m["steps"]["map_readout"]["out U"]["spec"][0]["layers"][-1] == [15, 17]
+          and all({"first", "seq", "exact"} <= set(r_) for r_ in sw[10:12]) and all("error" in r_ for r_ in sw[12:])
           and set(m["steps"]["known_answer_16"]["specs"]) == {"the host alone", "the exact-spec file"}
           and len(m["steps"]["known_answer_6"]["checks"]) == 3 and m["steps"]["known_answer_6"]["checks"][2]["donor"] == "S"
           and sw[3]["first"] != sw[1]["first"] and dec_o[0]["decode"]["items"] == 4
           and all(r_["other"] not in (None, r_["id"]) for r_ in (json.loads(z) for z in (tmp / "pythia" / dec_o[0]["rows"]).read_text().splitlines()))
           and [d_["decode"]["list"] for d_ in dec_tf] == ["test", "fresh"] and dec_tf[1]["decode"]["items"] == len(fx["fresh"])
           and m["steps"]["host"]["geometry"] == [18, 16, 4] and "row 0" in m["steps"]["host"]["row0"]
-          and (sw[0]["first"], sw[0]["seq"]) == (0.0, 0.0) and all({"first", "seq", "exact"} <= set(r_) for r_ in sw[1:4]) and all("error" in r_ for r_ in sw[4:])
+          and (sw[0]["first"], sw[0]["seq"]) == (0.0, 0.0) and all({"first", "seq", "exact"} <= set(r_) for r_ in sw[1:4]) and all("error" in r_ for r_ in sw[4:10])
           and len(rows) == dec[0]["decode"]["items"] and all("refused" in r_ for r_ in refused)
           and set(m["steps"]["host_alone"]["decoded"]) == {"check", "select"} and m["steps"]["host_alone"]["fit_counts"]["fit_items"] > 0
           and layout_ok(m) and geo == (18, 16) and len(m["steps"]["known_answer_13"]["per_layer"]) == 18
@@ -844,6 +896,7 @@ def main():
     test_service(tmp, fx)
     test_spaces(tmp, fx)
     test_exact_closing(tmp, fx)
+    test_other_map(tmp, fx)
     test_pythia_service(tmp, fx)
     test_registered(tmp, fx)
     print(f"checks: {COUNT['checks']}; {round(time.time() - t0, 1)} s")

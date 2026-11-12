@@ -13,7 +13,9 @@ Requests go through `bytegraft_select_client.ask`.
     python -m infra.pg.bytegraft_wire_client top <run prefix> [N]
     python -m infra.pg.bytegraft_wire_client stop <run prefix>
 
-A spec is a JSON list of parts (`bytegraft_wire`'s docstring); specs.json is a list of specs. `sweep` sends the list --chunk specs per
+A spec is a JSON list of parts (`bytegraft_wire`'s docstring); specs.json is a list of specs. On Pythia, out and direct take map U, and out
+names its layers as [F layer, host layer] pairs; the default is `bytegraft_wire.proportional_layers`, F layer l to host layer
+floor(l * 24 / 16 + 1/2) (0 to 0, 1 to 2, ..., 15 to 23), and the run's metrics.json step `map_readout` holds that spec. `sweep` sends the list --chunk specs per
 request and appends each result, with its index i in the list, to results.jsonl as each response arrives; indices already in the file
 are not sent again, so the same command after a lost connection resumes. `pairs` writes every single-pair weights spec (256 x 256). The
 service scores weights-only specs several to a forward, so a sweep or a greedy step over weights parts takes that path. `pairs` lists
