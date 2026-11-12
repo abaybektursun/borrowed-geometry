@@ -232,7 +232,10 @@ that a group matters, where no member does alone, reports it as a group.
    The public stage-1 checkpoint tried as host is another body: its weight matrices are uncorrelated with `main`'s, and no linear
    map relates their embeddings (`diff_1`) [corrected 2026-11-11, AUDIT d §8.4].
 
-## How we work (the owner's order of 2026-11-12; `HANDOFF.md` §2, 14 to 17)
+## How we work (the owner's order of 2026-11-12; `HANDOFF.md` §2, 14 to 18)
+
+"There is scientific rigor and there is effectiveness. We only care about effectiveness. Except in the cases where scientific
+rigor is more effective." (the owner, 18)
 
 Short on purpose. A rule that code can enforce is in the code, not here; the earlier text of this section is in git.
 
