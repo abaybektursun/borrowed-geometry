@@ -292,6 +292,18 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     the gold; of those, followed by a newline): 15 pairs 50, 51, 0; 18 pairs 48, 54, 6; 21 pairs 21, 58, 37; 24 pairs 15, 61,
     46; 27 pairs 12, 60, 48; 31 pairs 4, 58, 54 (119 rows fetched). More pairs add about ten right answer texts of 120 and
     lose the closing from the 19th pair on. So the room for a longer wiring on Pythia is about 60 of 120, not the donor's level.
+    Outcome, first part (2026-11-12, 17:02Z). On Pythia (`wire_3e_pythia`, all 12 gates true; known answer 16 on the 35-pair
+    path: exact 2, strict 2 of 10, no disagreement) the new `exact` follows the decoded select counts along the old path:
+    8 pairs 0.29 (decoded 42 of 120), 15 pairs 0.49 (50), 18 pairs 0.46 (48), 21 pairs 0.29 (21), 27 pairs 0.20 (12), 35
+    pairs 0.03 (3) (`wire_3e_pythia` board, `score_gold` rows). Scaling the 15 pairs does not help: all at 1.25 gives 0.39,
+    at 0.75 0.38, against 0.49; single pairs at 1.5 or 2 give at most 0.51. On H (`wire_2l_h`, 19 gates true) `exact` is
+    0.0 for every wiring, including the ones that decode 57 to 73 of 120 select items (15 pairs with `out` U: `seq` +0.511,
+    `exact` 0.0). In H's decoded texts the closing is followed at once by a newline (` "\n`); the coordinator's reading, to
+    be confirmed at the next start: H's tokenizer holds the closing and the newline as one token, so the gold's last token
+    ` "` is never the argmax although the bytes are right. Known answer 16 ran on H for the host alone only and saw ten
+    false-and-false agreements, so it could not see this. The H session was stopped at 17:02Z before its search. The fix is
+    part of step 35: `exact` and the closing's log-probability are read by bytes, and known answer 16 must see a
+    strict-right item on every host.
 34. **The output-level part on a host of another family** (added 2026-11-12, 16:35Z; a build). On H the `out` part (F minus
     S attention-output differences through the map U, a closed-form map between the two models' vocabulary matrices) took
     the 15 pairs from 76 to 98 of 160. On Pythia no map exists: the tokenizers differ, and the layer counts differ (16, 24).
