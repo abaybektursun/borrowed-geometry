@@ -455,11 +455,20 @@ Every join so far runs the whole donor beside the host. A spec may now switch of
 - It is served in `score` and `count` (not decode), on every host.
 - One forward of F runs on its clean parse's bytes and boundaries (`ablated_state`). Each listed head's output (its slice of o_proj's
   input) is replaced at every row. So is each listed MLP's output (post_feedforward_layernorm's output, the block's addition to the
-  residual). The replacement is the mean over the rows of that forward ("mean"), or S's value at the row holding the same last byte
-  ("S", `s_rows`; for a byte S has not closed yet, S's last row).
+  residual). The replacement is either:
+  - "mean": the mean over the prompt's rows (F's rows whose bytes end within the prompt), the same value at every row;
+  - "S": S's value at the row holding the same last byte (`s_rows`; for a byte S has not closed yet, S's last row).
 - The heads the wiring reads get their weights from that forward and are moved onto the host's rows as usual (`off_vectors`).
-- A head the wiring reads that is itself switched off gives S's weights at that head ("S"), or the uniform weights over its causal
-  keys ("mean": its scores replaced by a constant).
+- A pair that reads a switched-off head is dropped from the wiring (`kept_wiring`): that host head keeps its own weights.
+- **Changed after the review of 55b416c84:**
+  - B1: the mean was taken over all rows. In count and in the seq view those include the gold tokens after the one predicted, so later
+    answer bytes reached the deciding rows; the mean is now over the prompt's rows only.
+  - Before, a switched-off read head gave S's weights or uniform ones, and uniform weights could make a head look needed.
+  - Hooks come off through a context manager, so an error mid-forward cannot leave F altered.
+  - A score or count request with a donor_off spec scores its first donor_off spec's wiring on 3 fit items before and after the
+    request, and stops on any difference.
+  - The float64 pass of known answers 8 and 9 also covers a cached out spec and a cached direct spec where the host has them (on H,
+    out U on every layer and direct U; on another family, `map_specs`).
 - **Not switched off by this build:** F's byte embedding and local encoder, the pooling of bytes into rows, the boundary predictor (the
   clean parse's boundaries are kept, so the rows do not move), and the decoder and LM head after the body (they run, but nothing reads
   them).
@@ -470,7 +479,18 @@ Every join so far runs the whole donor beside the host. A spec may now switch of
   and view, and about 0.2 to 0.3 s per spec.
 - **Client:** `offlist` writes the standard list (273 specs); `offsteps` writes the cumulative specs from its results.
 
-Known answers at start (24a to 24d), on 3 fit items, under the exact-spec file's weights parts. Without them the wiring is `OFF_PAIRS`:
+Known answers at start (24a to 24d), on 3 fit items, under the exact-spec file's weights parts. They are restated after the review:
+- (a) nothing switched off gives the clean score exactly.
+- (b) a read head of the top layer, switched off, gives exactly the wiring without its pairs: its output reaches no other read head.
+  The registered input is that the pairs are gone from the wiring run. Above and below are as before.
+- (c) every head and MLP switched off, by mean and by S, drops every pair and gives exactly the host alone. The registered input is the
+  clean wiring, which is not the host alone.
+- (d) on the seq view, which has answer rows in F's parse, the mean over the prompt's rows. The registered inputs are a mean that also
+  takes the first answer row, another head's mean, and S's rows moved by one; each must exceed the tolerance (1e-5).
+  - One answer row moves a mean over hundreds of prompt rows by little: 6.2e-5 on the fake H (440 prompt rows, 2 answer rows), against
+    passing gaps of 1e-7. A hundredfold margin is therefore not asked of that input.
+
+The earlier statement follows. Under the exact-spec file's weights parts: Without them the wiring is `OFF_PAIRS`:
 known answer 10's three pairs, and [4, 3, 13, 4]. That pair is there because on the fake H the other three moved the score by 3e-9 under
 every replacement, so 24c's registered input had no room; a probe found host head 4 3 the one the fake hosts answer to (about 0.7 in
 log-odds).

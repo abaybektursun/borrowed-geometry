@@ -1694,23 +1694,29 @@ def mlp_blocks(J, name: str, st: dict, layers: list) -> dict:
     """{layer: [rows, width]}: the MLP block's output (post_feedforward_layernorm's output, the block's addition to the residual) of
     `name`'s body at `layers`, from one forward on its parse's bytes and boundaries."""
     body, got = T.body(J.models[name]), {}
-    hs = [body[L].post_feedforward_layernorm.register_forward_hook(lambda m, a, o, L=L: got.__setitem__(L, o[0].detach().clone())) for L in layers]
-    J.capture(name, st["x"], st["mask"], st["n_prompt"])
-    for h_ in hs:
-        h_.remove()
+    with contextlib.ExitStack() as es:              # the hooks come off whatever happens in the forward (the error still propagates)
+        for L in layers:
+            es.callback(body[L].post_feedforward_layernorm.register_forward_hook(lambda m, a, o, L=L: got.__setitem__(L, o[0].detach().clone())).remove)
+        J.capture(name, st["x"], st["mask"], st["n_prompt"])
     assert set(got) == set(layers), (sorted(got), layers)
     return got
 
 
 @torch.no_grad()
-def ablated_state(J, st: dict, off: dict, blocks=None, record=None) -> dict:
+def ablated_state(J, st: dict, off: dict, n_bytes: int, blocks=None, record=None) -> dict:
     """F's state from one forward on its clean parse's bytes and boundaries (`st["F"]`: the byte encoder, the pooling into rows and the
     boundaries stay F's own), with each of `off`'s body heads' outputs (its slice of o_proj's input) and body MLPs' outputs (the MLP
-    block's addition to the residual, post_feedforward_layernorm's output) replaced at every row by its mean over the rows of this forward
-    ("mean"), or by S's at the row holding the same last byte (`s_rows`; S's clean parse `st["S"]`, its MLP block outputs `blocks`).
-    `record` (known answer 24d): filled with each replaced tensor before the replacement, and each MLP block's output after it."""
+    block's addition to the residual, post_feedforward_layernorm's output) replaced at every row: "mean", by its mean over the prompt's
+    rows (F's rows whose bytes end within the prompt's first `n_bytes`), the same value at every row, so no answer byte reaches a row
+    the host reads (review of 55b416c84, B1: a mean over all rows carried later answer bytes back); "S", by S's at the row holding the
+    same last byte (`s_rows`; S's clean parse `st["S"]`, its MLP block outputs `blocks`), which is causal. `record` (known answer 24d):
+    filled with each replaced tensor before the replacement, each MLP block's output after it, and the prompt rows."""
     body, d, mean = T.body(J.models["F"]), J.geo[2], off["with"] == "mean"
-    sr = None if mean else torch.tensor(s_rows(H.patch_spans(st["F"]["mask"]), H.patch_spans(st["S"]["mask"])), device=st["F"]["x"].device)
+    fs = H.patch_spans(st["F"]["mask"])
+    prow = [i for i, (_, b_) in enumerate(fs) if b_ <= n_bytes]
+    sr = None if mean else torch.tensor(s_rows(fs, H.patch_spans(st["S"]["mask"])), device=st["F"]["x"].device)
+    if record is not None:
+        record["prompt_rows"] = prow
     by = collections.defaultdict(list)
     for L, h_ in off["heads"]:
         by[L].append(h_)
@@ -1722,7 +1728,7 @@ def ablated_state(J, st: dict, off: dict, blocks=None, record=None) -> dict:
                 sl = slice(h_ * d, (h_ + 1) * d)
                 if record is not None:
                     record[("head", L, h_)] = x[0, :, sl].clone()
-                x[0, :, sl] = x[0, :, sl].mean(0, keepdim=True) if mean else st["S"]["z"][L][sr][:, sl].to(x.dtype)
+                x[0, :, sl] = x[0, prow, sl].mean(0, keepdim=True) if mean else st["S"]["z"][L][sr][:, sl].to(x.dtype)
             return (x,) + tuple(args[1:])
         return f
 
@@ -1731,33 +1737,35 @@ def ablated_state(J, st: dict, off: dict, blocks=None, record=None) -> dict:
             o = o.clone()
             if record is not None:
                 record[("mlp", L)] = o[0].clone()
-            o[0] = o[0].mean(0, keepdim=True) if mean else blocks[L][sr].to(o.dtype)
+            o[0] = o[0][prow].mean(0, keepdim=True) if mean else blocks[L][sr].to(o.dtype)
             return o
         return f
-    hs = [body[L].self_attn.o_proj.register_forward_pre_hook(heads_pre(L)) for L in by] + \
-        [body[L].post_feedforward_layernorm.register_forward_hook(mlp_post(L)) for L in off["mlps"]]
-    if record is not None:                           # after the replacement: what the residual add receives
-        hs += [body[L].post_feedforward_layernorm.register_forward_hook(lambda m, a, o, L=L: record.__setitem__(("mlp_after", L), o[0].detach().clone()))
-               for L in off["mlps"]]
-    z, _ = J.capture("F", st["F"]["x"], st["F"]["mask"], st["F"]["n_prompt"])
-    for h_ in hs:
-        h_.remove()
+    with contextlib.ExitStack() as es:              # the hooks come off whatever happens in the forward (the error still propagates)
+        for L in by:
+            es.callback(body[L].self_attn.o_proj.register_forward_pre_hook(heads_pre(L)).remove)
+        for L in off["mlps"]:
+            es.callback(body[L].post_feedforward_layernorm.register_forward_hook(mlp_post(L)).remove)
+            if record is not None:                   # after the replacement: what the residual add receives
+                es.callback(body[L].post_feedforward_layernorm.register_forward_hook(
+                    lambda m, a, o, L=L: record.__setitem__(("mlp_after", L), o[0].detach().clone())).remove)
+        z, _ = J.capture("F", st["F"]["x"], st["F"]["mask"], st["F"]["n_prompt"])
     return {"x": st["F"]["x"], "mask": st["F"]["mask"], "z": z, "n_prompt": st["F"]["n_prompt"], "h": J.h_last, "hs": J.hs_last, "attn": J.attn_last}
 
 
 @torch.no_grad()
-def off_checks(J, fit: list, wiring: list, allowance: float) -> tuple:
+def off_checks(J, fit: list, wiring: list, ceiling: float) -> tuple:
     """Known answers 24a to 24d on OFF_ITEMS fit items with deciding rows, under the weights parts `wiring` (from F); each with its
-    registered input. (a) nothing switched off gives the clean score exactly (log-odds and mean log-probability per item and view);
-    (b) on the first item: one of the wiring's own heads switched off changes its moved weights; a head and an MLP in the layer above
-    every head the wiring reads change none of them, exactly (the input: the same one layer below that top layer must change them);
-    (c) every head and MLP given S's ("S") gives the wiring fed from S within `allowance`, a fixed float32 ceiling, and on the first
-    item the wiring's heads read exactly S's moved weights as the fit states hold them (the input: every part given its mean, whose
-    weights must miss S's by NOISE_ROOM times ITEM_CEIL). The scores of the wiring fed from F and of the host alone are reported beside:
-    on the dry run's fake H all four scores sit within 0.004, since that host barely answers to any wiring, so no score-level input has
-    room there; (d) the replaced outputs against their definitions in float64 (the mean over the rows; S's at
-    the row holding the same last byte, the rows found a second way), within OFF_TOL (the inputs: another head's mean; the rows moved
-    by one). Also the seconds of the parses and of one donor_off spec per item and view. (passed per answer, the record)."""
+    registered input. Scores are compared as their per-item, per-view log-odds and mean log-probabilities.
+    (a) nothing switched off gives the clean score exactly (the input: (b)'s and (c)'s differences);
+    (b) a head the wiring reads in its top layer, switched off, gives exactly the wiring without the pairs that read it, since its output
+    reaches no other read head (the input: those pairs are gone from the wiring it runs); on the first item a head and an MLP in the layer above every head the wiring reads change none of
+    their moved weights, exactly (the input: the same one layer below that top layer must change them);
+    (c) every head and MLP switched off (mean, and S) drops every pair and gives exactly the host alone (the input: the clean wiring is
+    not the host alone);
+    (d) on the seq view of the first item with an answer row in F's parse, the replaced outputs against their definitions in float64:
+    the mean over the prompt's rows; S's at the row holding the same last byte, the rows found a second way; within OFF_TOL (the inputs: a
+    mean that also takes the first answer row; another head's mean; S's rows moved by one; each must exceed OFF_TOL).
+    Also the seconds of the parses and of one donor_off spec per item and view. (passed per answer, the record)."""
     items = [it for it in fit if it["vec"]["rows"]][:OFF_ITEMS]
     reads, path, nh, d = reads_of(wiring), "kv" if J.use_kv else "full", J.geo[1], J.geo[2]
     top = max(L for L, _ in reads)
@@ -1765,93 +1773,95 @@ def off_checks(J, fit: list, wiring: list, allowance: float) -> tuple:
     off = lambda heads, mlps, w="mean": {"part": "donor_off", "heads": [list(q) for q in heads], "mlps": list(mlps), "with": w}     # noqa: E731
     vals = lambda sc: sc["logodds"] + sc["seq_lp"]      # noqa: E731
     gap = lambda a_, b_: max(abs(x - y) for x, y in zip(vals(a_), vals(b_)))      # noqa: E731
-    clean = score(J, items, wiring, None, path)
+    clean, alone = score(J, items, wiring, None, path), score(J, items, [], None, path)
     t1 = time.time()
     empty = score_off(J, items, None, [wiring + [off([], [])]], path=path)[0]
     t_one = time.time() - t1
     t1 = time.time()
     score_off(J, items, None, [wiring + [off([], [])], wiring + [off([], [top + 1])]], path=path)
     t_two = time.time() - t1
-    it = items[0]
-    st = {n_: SEL.parse(J, n_, it["item"], b"".join(J.to_bytes[t] for t in it["ids"][it["n_prompt"]:])) for n_ in ("F", "S")}
-    own = sorted(reads)[0]
-    fw = lambda o: off_vectors(J, it["ids"], it["n_prompt"], st, o, reads)["fw"]      # noqa: E731
-    base_w, own_w, up_w, dn_w = fw(off([], [])), fw(off([own], [])), fw(off([(top + 1, 0)], [top + 1])), fw(off([(top - 1, 0)], [top - 1]))
-    moved = lambda w_: max(float((w_[L][h_] - base_w[L][h_]).abs().max()) for L, h_ in reads)      # noqa: E731
-    all_s_w, all_m_w = fw(off([(L, h_) for L in range(16) for h_ in range(nh)], range(16), "S")), fw(off([(L, h_) for L in range(16) for h_ in range(nh)], range(16)))
-    s_w_gap = max(rel(all_s_w[L][h_], it["vec"]["sw"][L][h_]) for L, h_ in reads)       # against S's weights as the fit states hold them
-    m_w_gap = max(rel(all_m_w[L][h_], it["vec"]["sw"][L][h_]) for L, h_ in reads)
-    own_gap = float((own_w[own[0]][own[1]] - base_w[own[0]][own[1]]).abs().max())
+    own = sorted(x for x in reads if x[0] == top)[0]      # a read head of the top layer: its output reaches no other head the wiring reads
+    own_off = score_off(J, items, None, [wiring + [off([own], [])]], path=path)[0]
+    without = kept_wiring(wiring, off([own], []))
+    dropped = sum(len(p["pairs"]) for p in wiring) - sum(len(p["pairs"]) for p in without)
+    without_sc = score(J, items, without, None, path) if without else alone
     every = [(L, h_) for L in range(16) for h_ in range(nh)]
-    all_s = score_off(J, items, None, [wiring + [off(every, range(16), "S")]], path=path)[0]
-    all_m = score_off(J, items, None, [wiring + [off(every, range(16), "mean")]], path=path)[0]
-    from_s = score(J, items, [dict(p, donor="S") for p in wiring], None, path)
-    alone = score(J, items, [], None, path)
-    L2 = (own[0], (own[1] + 1) % nh)                     # (d): two heads of one layer and the MLP below the top layer
+    all_m, all_s = (score_off(J, items, None, [wiring + [off(every, range(16), w)]], path=path)[0] for w in ("mean", "S"))
+    it = items[0]
+    n_b = len(it["item"]["context"].encode("utf-8"))
+    st = {n_: SEL.parse(J, n_, it["item"], b"".join(J.to_bytes[t] for t in it["ids"][it["n_prompt"]:])) for n_ in ("F", "S")}
+    fw = lambda o: off_vectors(J, it["ids"], it["n_prompt"], st, o, reads, n_b)["fw"]      # noqa: E731
+    base_w, up_w, dn_w = fw(off([], [])), fw(off([(top + 1, 0)], [top + 1])), fw(off([(top - 1, 0)], [top - 1]))
+    moved = lambda w_: max(float((w_[L][h_] - base_w[L][h_]).abs().max()) for L, h_ in reads)      # noqa: E731
+    for it_d in items:                               # (d): the seq view, which holds answer rows in F's parse
+        n_d = len(it_d["item"]["context"].encode("utf-8"))
+        st_d = {n_: SEL.parse(J, n_, it_d["item"], b"".join(J.to_bytes[t] for t in it_d["gold_ids"][:-1])) for n_ in ("F", "S")}
+        if any(b_ > n_d for _, b_ in H.patch_spans(st_d["F"]["mask"])):
+            break
+    else:
+        raise AssertionError("known answer 24d: no item's seq view has an answer row in F's parse")
+    L2 = (own[0], (own[1] + 1) % nh)
     rec, rec_s = {}, {}
-    st_m = ablated_state(J, st, off([own, L2], [top - 1]), record=rec)
-    blocks = mlp_blocks(J, "S", st["S"], [top - 1])
-    st_s = ablated_state(J, st, off([own], [top - 1], "S"), blocks, record=rec_s)
-    fs, ss = H.patch_spans(st["F"]["mask"]), H.patch_spans(st["S"]["mask"])
+    st_m = ablated_state(J, st_d, off([own, L2], [top - 1]), n_d, record=rec)
+    blocks = mlp_blocks(J, "S", st_d["S"], [top - 1])
+    st_s = ablated_state(J, st_d, off([own], [top - 1], "S"), n_d, blocks, record=rec_s)
+    fs, ss = H.patch_spans(st_d["F"]["mask"]), H.patch_spans(st_d["S"]["mask"])
     ends = [b_ for _, b_ in ss]
     rows2 = [0 if sp == (0, 0) else min(len(ss) - 1, next((i for i, e in enumerate(ends) if e >= sp[1]), len(ss) - 1)) for sp in fs]   # a second way
+    prow = [i for i, (_, b_) in enumerate(fs) if b_ <= n_d]
+    first_answer = next(i for i, (_, b_) in enumerate(fs) if b_ > n_d)
     sl = lambda h_: slice(h_ * d, (h_ + 1) * d)      # noqa: E731
     r_ = lambda a_, b_: rel(a_.double(), b_.double())      # noqa: E731
-    mean_of = lambda t: t.double().mean(0, keepdim=True).expand(t.shape[0], -1)      # noqa: E731
-    d_gaps = {"mean head": r_(st_m["z"][own[0]][:, sl(own[1])], mean_of(rec[("head", *own)])),
-              "mean head 2": r_(st_m["z"][L2[0]][:, sl(L2[1])], mean_of(rec[("head", *L2)])),
-              "mean mlp": r_(rec[("mlp_after", top - 1)], mean_of(rec[("mlp", top - 1)])),
-              "S head": r_(st_s["z"][own[0]][:, sl(own[1])], st["S"]["z"][own[0]][rows2][:, sl(own[1])]),
+    mean_of = lambda t, rows: t.double()[rows].mean(0, keepdim=True).expand(t.shape[0], -1)      # noqa: E731
+    d_gaps = {"mean head": r_(st_m["z"][own[0]][:, sl(own[1])], mean_of(rec[("head", *own)], prow)),
+              "mean head 2": r_(st_m["z"][L2[0]][:, sl(L2[1])], mean_of(rec[("head", *L2)], prow)),
+              "mean mlp": r_(rec[("mlp_after", top - 1)], mean_of(rec[("mlp", top - 1)], prow)),
+              "S head": r_(st_s["z"][own[0]][:, sl(own[1])], st_d["S"]["z"][own[0]][rows2][:, sl(own[1])]),
               "S mlp": r_(rec_s[("mlp_after", top - 1)], blocks[top - 1][rows2])}
     shift = [min(r + 1, len(ss) - 1) for r in rows2]
-    d_bad = {"another head's mean": r_(st_m["z"][own[0]][:, sl(own[1])], mean_of(rec[("head", *L2)])),
-             "S's rows moved by one": r_(st_s["z"][own[0]][:, sl(own[1])], st["S"]["z"][own[0]][shift][:, sl(own[1])])}
+    d_bad = {"a mean that also takes the first answer row": r_(st_m["z"][own[0]][:, sl(own[1])], mean_of(rec[("head", *own)], prow + [first_answer])),
+             "another head's mean": r_(st_m["z"][own[0]][:, sl(own[1])], mean_of(rec[("head", *L2)], prow)),
+             "S's rows moved by one": r_(st_s["z"][own[0]][:, sl(own[1])], st_d["S"]["z"][own[0]][shift][:, sl(own[1])])}
     passed = {"a": vals(empty) == vals(clean),
-              "b": own_gap > 0 and moved(up_w) == 0.0 and moved(dn_w) > 0,
-              "c": gap(all_s, from_s) <= allowance and s_w_gap <= 1e-6 and m_w_gap >= NOISE_ROOM * ITEM_CEIL,
-              "d": max(d_gaps.values()) <= OFF_TOL and min(d_bad.values()) >= RULE_ROOM * OFF_TOL}
+              "b": vals(own_off) == vals(without_sc) and dropped > 0,
+              "c": vals(all_m) == vals(alone) and vals(all_s) == vals(alone) and gap(clean, alone) > 0,
+              "d": max(d_gaps.values()) <= OFF_TOL and min(d_bad.values()) > OFF_TOL}      # each input breaks the tolerance (one answer row moves a mean of
+                                                                                        # hundreds of prompt rows by little: 6e-5 on the fakes, against 1e-7 passing)
+    passed["b"] = passed["b"] and moved(up_w) == 0.0 and moved(dn_w) > 0
     per_spec = max(t_two - t_one, 0.0) / (2 * len(items))
     parse = max(t_one / (2 * len(items)) - per_spec, 0.0)
     return passed, {"items": len(items), "wiring": wiring, "own_head": own, "top_layer": top, "a_gap": gap(empty, clean),
-                    "b": {"own_head_moved": own_gap, "above_moved": moved(up_w), "below_moved": moved(dn_w)},
-                    "c": {"every_part_S_against_from_S": gap(all_s, from_s), "weights_every_part_S_against_S_stored": s_w_gap,
-                          "weights_every_part_mean_against_S_stored": m_w_gap, "every_part_S_against_the_wiring_from_F": gap(all_s, clean),
-                          "every_part_S_against_the_host_alone": gap(all_s, alone),
-                          "every_part_mean_against_from_S": gap(all_m, from_s), "ceiling": allowance},
-                    "d": {"gaps": d_gaps, "failing": d_bad, "tolerance": OFF_TOL, "f_rows": len(fs), "s_rows": len(ss), "same_span_rows": sum(a_ == b_ for a_, b_ in zip(fs, [ss[r] for r in rows2]))},
+                    "b": {"own_head_off_against_the_wiring_without_its_pairs": gap(own_off, without_sc), "pairs_dropped": dropped,
+                          "above_moved": moved(up_w), "below_moved": moved(dn_w)},
+                    "c": {"every_part_off_mean_against_the_host_alone": gap(all_m, alone), "every_part_off_S_against_the_host_alone": gap(all_s, alone),
+                          "the_clean_wiring_against_the_host_alone": gap(clean, alone), "ceiling": ceiling},
+                    "d": {"item": it_d["id"], "gaps": d_gaps, "failing": d_bad, "tolerance": OFF_TOL, "f_rows": len(fs), "prompt_rows": len(prow),
+                          "s_rows": len(ss), "same_span_rows": sum(a_ == b_ for a_, b_ in zip(fs, [ss[r] for r in rows2]))},
                     "seconds_per_item_view": {"parses": parse, "each_donor_off_spec": per_spec},
                     "estimate_s": {"one spec on 80 fit items (both views)": 160 * (parse + per_spec), "each further spec in the same request (fit)": 160 * per_spec,
                                    "one spec on 120 select items (count)": 120 * (parse + per_spec), "each further spec (select)": 120 * per_spec}}
 
 
-def uniform_moved(vec: dict, mask, T_len: int, device):
-    """[rows, T_len]: the uniform weights over each deciding row's causal keys in F (its scores replaced by a constant), moved onto the
-    host's rows as `moved_weights` moves F's own (route_1's key map; a key placed after its row is dropped)."""
-    rows, fr = vec["rows"], [vec["maps"]["F"][r] for r in vec["rows"]]
-    d2h, _ = R.key_map(H.patch_spans(mask), vec["spans"], max(fr) + 1, None)
-    to = torch.tensor([-1 if r is None else r for r in d2h])
-    out = torch.zeros(len(rows), T_len)
-    for i, (qh, qd) in enumerate(zip(rows, fr)):
-        t = to[:qd + 1]
-        keep = (t >= 0) & (t <= qh)
-        out[i].index_add_(0, t[keep], torch.full((int(keep.sum()),), 1.0 / (qd + 1)))
-    return out.to(device)
+def kept_wiring(wiring: list, off: dict) -> list:
+    """The wiring a donor_off spec runs: every pair that reads a head `off` switches off is dropped, so that host head keeps its own
+    weights (the review of 55b416c84: uniform weights there could make the head look needed); a part left with no pair is dropped."""
+    gone = {tuple(q) for q in off["heads"]}
+    out = []
+    for p in wiring:
+        pairs = [q for q in p["pairs"] if not any((fl, fh) in gone for fl, fh, _ in pair_terms(q, 1.0)[2])]
+        out += [dict(p, pairs=pairs)] if pairs else []
+    return out
 
 
 @torch.no_grad()
-def off_vectors(J, ids: list, n_prompt: int, st: dict, off: dict, reads: set, blocks=None) -> dict:
-    """The vectors a donor_off spec reads on one view (token ids `ids`, the donors' clean parses `st`): F's moved weights at the layers of
-    the heads the wiring reads (`reads`), from `ablated_state`. A head the wiring reads that `off` switches off gives, in place of F's
-    weights there, S's weights at that head ("S") or the uniform weights over its causal keys ("mean", `uniform_moved`)."""
+def off_vectors(J, ids: list, n_prompt: int, st: dict, off: dict, reads: set, n_bytes: int, blocks=None) -> dict:
+    """The vectors a donor_off spec reads on one view (token ids `ids`, the donors' clean parses `st`, the prompt's `n_bytes`): F's moved
+    weights at the layers of the heads the wiring reads (`reads`), from `ablated_state`. The pairs reading a switched-off head are
+    dropped from the wiring (`kept_wiring`), not given other weights."""
     if off["with"] == "S" and off["mlps"] and blocks is None:          # S's MLP block outputs, when the caller has not taken them
         blocks = mlp_blocks(J, "S", st["S"], off["mlps"])
-    stF = ablated_state(J, st, off, blocks)
-    own = sorted({tuple(q) for q in off["heads"]} & reads)
-    vec = J.vectors(ids, {"F": stF, "S": st["S"]}, n_prompt, sorted({L for L, _ in reads}), sorted({L for L, _ in own}) if off["with"] == "S" else [])
-    for L, h_ in own if vec["rows"] else []:
-        vec["fw"][L] = vec["fw"][L].clone()
-        vec["fw"][L][h_] = vec["sw"][L][h_] if off["with"] == "S" else uniform_moved(vec, stF["mask"], len(ids), vec["fw"][L].device)
-    return vec
+    stF = ablated_state(J, st, off, n_bytes, blocks)
+    return J.vectors(ids, {"F": stF, "S": st["S"]}, n_prompt, sorted({L for L, _ in reads}), [])
 
 
 @torch.no_grad()
@@ -1869,9 +1879,10 @@ def score_off(J, fit: list, base, specs: list, halted=None, path: str = None) ->
         for name, ids, _, golds in views(it, True):
             st = {n_: SEL.parse(J, n_, it["item"], b"".join(J.to_bytes[t] for t in ids[it["n_prompt"]:])) for n_ in ("F", "S")}
             blocks = mlp_blocks(J, "S", st["S"], s_mlps) if s_mlps else None
+            n_bytes = len(it["item"]["context"].encode("utf-8"))
             for k in range(len(specs)):
-                vec = off_vectors(J, ids, it["n_prompt"], st, offs[k], reads[k], blocks)
-                vals[k][name].append(measure(J, name, J.run(ids, vec, wirs[k], it.get("kv") if path == "kv" else None, len(golds)), golds))
+                vec = off_vectors(J, ids, it["n_prompt"], st, offs[k], reads[k], n_bytes, blocks)
+                vals[k][name].append(measure(J, name, J.run(ids, vec, kept_wiring(wirs[k], offs[k]), it.get("kv") if path == "kv" else None, len(golds)), golds))
             del st, blocks
     return [summary(v, base, path) for v in vals]
 
@@ -1918,8 +1929,8 @@ def count_items(J, items: list, specs: list, others: dict = None, index: list = 
         blocks = mlp_blocks(J, "S", clean["S"], s_mlps) if s_mlps else None
         rows = []
         for k, (sp, uo) in enumerate(zip(specs, uses)):
-            vec = vecs[uo] if offs[k] is None else off_vectors(J, ids, len(prompt), clean, offs[k], reads_of(sp), blocks)
-            info = by_bytes(J, J.run(ids, vec, wiring_of(sp), None, len(g)).reshape(len(g), -1).argmax(-1).tolist(), g)
+            vec = vecs[uo] if offs[k] is None else off_vectors(J, ids, len(prompt), clean, offs[k], reads_of(sp), len(x["context"].encode("utf-8")), blocks)
+            info = by_bytes(J, J.run(ids, vec, wiring_of(sp) if offs[k] is None else kept_wiring(wiring_of(sp), offs[k]), None, len(g)).reshape(len(g), -1).argmax(-1).tolist(), g)
             rows.append({"spec_index": index[k], "id": x["id"], "task": x["task"], "right": info["right"], "other_tokens": info["other_tokens"],
                          "fail": info["fail"], "argmax_bytes": info["argmax_bytes"], "other": others[x["id"]]["id"] if uo else None})
             out[k].append(rows[-1])
@@ -1983,10 +1994,10 @@ def noise_floor(J, fit: list, specs: list, wspecs: list, faithful_norms: bool = 
             "rms_norms_run_in_float64": len(patched), "rotary": "the model's own float32 cos and sin, the same values in both paths"}
 
 
-def cache_gates(J, fit: list, specs: list, many: list) -> tuple:
+def cache_gates(J, fit: list, specs: list, many: list, probe_extra: list = ()) -> tuple:
     """Known answers 8 (cached against full, the 20 `specs`) and 9 (batched against alone, the weights-only `many`) against the measured
     noise floor (`noise_floor`, on the first PROBE_SPECS of each). (passed 8, passed 9, the record)."""
-    floor = noise_floor(J, fit, specs[:PROBE_SPECS], many[:PROBE_SPECS])
+    floor = noise_floor(J, fit, specs[:PROBE_SPECS] + list(probe_extra), many[:PROBE_SPECS])      # probe_extra: cached out and direct, where the host has them
     allow = NOISE_K * floor["item_floor"] + NOISE_ABS
     _, rows8 = kv_check(J, fit, specs)
     _, rows9 = batch_check(J, fit, many)
@@ -2387,7 +2398,8 @@ def main() -> None:
              [{"part": "weights", "pairs": [[10, 9, 12, 8], [12, 15, 12, 6, 0.5]], "donor": "S"}]]
         many = [sp for sp in many if spec_reason(sp, a.host, "score", J.hgeo[0], J.hgeo[1]) is None]
         many += [one_pair(k, (37 * k + 11) % len(J.heads), J.geo[1]) for k in range(BATCH + 8 - len(many))]     # past one batch
-        ok8, ok9, r89 = cache_gates(J, spread(fit, KV_ITEMS), specs8, many)
+        probe_extra = [KA2["dF_U"], [{"part": "direct", "map": "U", "scale": 1.0}]] if a.host == "H" else list(map_specs(J).values()) if other else []
+        ok8, ok9, r89 = cache_gates(J, spread(fit, KV_ITEMS), specs8, many, probe_extra)
         fl_ = r89["floor"]
         out.save("noise_floor", {k: v for k, v in fl_.items() if k != "specs"} | {"allowance": r89["allowance"], "rule": r89["rule"]}, t0)
         out.save("known_answer_8", r89["kv"] | {"floor": fl_["item_floor"], "allowance": r89["allowance"], "exact_cached": fl_["exact_cached"]}, t0)
@@ -2439,9 +2451,9 @@ def main() -> None:
     ok24, r24 = off_checks(J, fit, w24, ITEM_CEIL)          # a fixed float32 ceiling; the measured allowance is reported beside
     r24["c"]["measured_allowance"] = r89["allowance"] if J.use_kv else None
     for k_, why_ in (("a", "nothing switched off gives the clean score exactly"),
-                     ("b", "one of the wiring's own F heads switched off changes its moved weights, and a head and MLP above every head it reads change none"),
-                     ("c", "every F head and MLP given S's gives the wiring fed from S within a fixed float32 ceiling, its heads reading S's weights exactly"),
-                     ("d", "the replaced outputs equal their definitions (mean over rows; S's at the row holding the same last byte) in float64")):
+                     ("b", "one of the wiring's own F heads switched off gives exactly the wiring without its pairs, and a head and MLP above every head it reads change none"),
+                     ("c", "every F head and MLP switched off drops every pair and gives exactly the host alone"),
+                     ("d", "the replaced outputs equal their definitions (mean over the prompt's rows; S's at the row holding the same last byte) in float64")):
         gates[f"24{k_} donor_off: {why_}"] = ok24[k_]
     out.save("known_answer_24", r24 | {"passed": ok24}, t0)
     print(f"[wire] known answers 24a to 24d (donor_off, {r24['items']} fit items, wiring of {len(reads_of(w24))} F heads, top layer {r24['top_layer']}): "
@@ -2616,6 +2628,9 @@ def main() -> None:
                 else:
                     results.append(None)
                     todo.append((len(results) - 1, spec))
+            off0 = next((sp for _, sp in todo if off_part(sp) is not None), None)     # a donor_off request: the clean score before and after it
+            chk = [x for x in fit if x["vec"]["rows"]][:OFF_ITEMS]
+            pre = score(J, chk, wiring_of(off0), None) if off0 is not None else None
             got = dict(zip([i for i, _ in todo], score_results(J, fit, base, [sp for _, sp in todo], halted))) if kind == "score" and todo else {}
             counted = {}
             if kind == "count" and todo:                 # one teacher-forced pass per item for every spec of the request
@@ -2677,6 +2692,10 @@ def main() -> None:
                 with board.open("a") as fh:
                     fh.write(json.dumps({"requester": m_.group(1), "request": name, "kind": kind, "spec": spec, **r, "n": n_scored, "score_gold": SCORE_GOLD}
                                         | ({"final_read": which} if final else {})) + "\n")
+            if off0 is not None:
+                post = score(J, chk, wiring_of(off0), None)
+                if (post["logodds"], post["seq_lp"]) != (pre["logodds"], pre["seq_lp"]):
+                    stop("a donor_off request changed the clean score after it: some part of F stayed switched off")
             resp = {"requester": m_.group(1), "kind": kind, "results": results, "scored": n_scored, "cap": a.cap}
         store.put(f"responses/{name}.json", json.dumps(resp).encode())
         last = time.time()
