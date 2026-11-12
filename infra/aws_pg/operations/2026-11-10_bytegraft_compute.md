@@ -432,3 +432,12 @@ at 16:16:39Z (EC2) and
   logs are not this study's. Open for the owner: rotate the token; then redact or remove the logs' stored versions, and switch
   tracing off around the export in the three scripts. This study launches no seeding job until the scripts are fixed. No log was
   read for this note.
+
+- **2026-11-12 03:54Z, a shutdown schedule changed on a misreading (the coordinator).** During `select_3`'s final read
+  (`i-09e5d12e9bd122225`) the launcher's printed `deadline_utc` (03:56:12Z) was read as the instance's end time while the job's
+  progress file showed about two minutes of decoding left. The coordinator moved the schedule `pg-reap-i-09e5d12e9bd122225` to
+  `at(2026-11-12T04:16:12)`. The printed time was the first 25-minute lease; the schedule in force already read
+  `at(2026-11-12T04:11:56)`, so the change moved the end time by about four minutes and was not needed. Timezone, state and
+  delete-after-completion were kept; the instance ended itself at 03:55:20Z with `exit=0`. No other schedule or instance was
+  touched. The time in force is read with `pg audit`; the class is in `meta/FAILURES.md`.
+
