@@ -361,6 +361,22 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     The prefix with the highest `exact` and the whole path are counted on the select list; the one with the higher count is
     read on the test and fresh lists, only if it is above the count of the 15 pairs with `out` U, by count beside its weights
     from S, its output part alone and its weights parts alone, and by one decode whose texts are stored.
+36. **A second skill, and the host's own abilities under the wiring** (added 2026-11-12, 18:00Z; a build). So far one
+    skill: the four word edits. F is also above the token model on other tasks (`join_3`, `main`, 40 items each: contains_word
+    0.97 against 0.47, spell 0.78 against 0.62, spell_inverse 0.78 against 0.57), and nothing has been read on what a wiring
+    does to the host's answers outside the skill.
+    The build: the service takes the tasks that give its fit items and its lists as an argument (any of the twelve), and a
+    list of question items (the Jeopardy items of `pair_1`) that a wiring can be counted on.
+    Conventional version: a table of all twelve tasks by every wiring and host. Doing it: no. One search per new task on H,
+    counts only, and one count of the questions under the edit wiring.
+    Intention: whether the donor's attention weights are a general channel for its skills, and whether a joined system keeps
+    what the host knows. Surprise: contains_word rises from about half to above 0.8 on H by weights pairs alone, and the
+    question count under the edit wiring stays within a few items of H alone. Then a mixed set of edits and questions is
+    read once, where the joined system can be above both parts: the host's knowledge with the donor's edits. If
+    contains_word does not move, that skill is not in the routing, which says what the character-level build must carry.
+    If the wiring breaks the questions, the wiring needs a gate (the join code has one from `pair_1`) before any mixed read.
+    Known answers: with the four edit tasks named, the fit items and lists are the present ones, id for id; a task name not
+    in the bank stops the start.
 
 ## What is already published, and what is not (research passes 5 to 10)
 
