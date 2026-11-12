@@ -1,4 +1,4 @@
-# SWARM: many agents acting on one shared join (version 0, 2026-11-12)
+# SWARM: many agents acting on one shared join (version 0.1, 2026-11-12)
 
 The owner (`HANDOFF.md` §2, items 2, 3 and 24): "let's say we have thousands of LLM agents figuring out different aspects of the
 grafting ... We then need to use them in a way that allows them all to work together to combine their methods and hook these
@@ -7,6 +7,35 @@ engineering goal is not to create a universal method for doing it directly but r
 of agents to figure it out ... just like cells."
 
 The product is this coordination. A join found by it on one pair of models is an example. The plan entry is `GRAFT.md` step 39.
+
+## The swarm's own environment (the owner, 18:23Z; `HANDOFF.md` §2 item 25)
+
+"The swarm needs to collect its own algos, skills, And knowledge. Only those that are truly high-leverage and help them to
+coordinate and get the task done. There is a very important distinction. All of the skills and documents and everything we have
+is for you. The swarm has to have an extremely different environment of context, memory, task, goal, and mission. Because they
+need to coordinate."
+
+- **The wall.** No document of this study is given to an agent: not `GRAFT.md`, not the journal, not this file, not the
+  finding that attention weights cross. An agent's context holds only: the swarm's mission, the run's goal, its own task, the
+  tool descriptions (what each operation does, never which one works), the library's entries in view, and the recent record.
+- **Mission, goal, task** (three texts written for the agents, stored with the swarm, not with the study). Mission, the same
+  for every pair: two networks are to be joined so the host does what the donor can; many agents, each seeing a small part;
+  no training of the whole; work counts when another agent can build on it. Goal, per run: this donor, this host, this skill,
+  the guard count to raise. Task, per agent: its territory.
+- **The library** (the swarm's memory; written by agents, kept by measured use; it lives under the swarm's own prefix).
+  - Knowledge: a fact with the request that shows it (the request id and its result). Not admitted without one.
+  - Skill: a short procedure in words that another agent can follow, with the entry it was learned from.
+  - Algorithm: a named recipe built from the tools, with parameters: lists to combine into changes, a request to send them
+    to, a rule for what to keep (for example: every donor head against the heads of one host layer, keep the five largest
+    gains). Any agent can run it as one tool call.
+  - Use is counted by the service: an entry is used when an accepted change names it in its reason, or when a recipe is run
+    and a change from its result is accepted. An agent's context shows the entries with the most use by other agents; an
+    entry with none after a set number of accepted changes leaves the view (it stays stored).
+  - Between pairs: skills and algorithms are carried to the next pair; knowledge is tagged with its pair and is not.
+    The count reached on a new pair with the carried library, against the same swarm with an empty one, is the measure of
+    what the swarm collected.
+- **What the coordinator still supplies:** the operations themselves (move a named quantity from a place in the donor to a
+  place in the host, with a scale and, where needed, a map). Agents adding operations is a later version.
 
 ## What an agent is
 
@@ -28,7 +57,8 @@ One language-model loop with tools, a small territory, and a budget. It is not t
 
 ## The requests (service side; each is one request kind in the existing store)
 
-A change is `{"add": [part, ...], "remove": [index into W, ...]}`; either list may be empty. Counts are right counts by
+A change is `{"add": [part, ...], "remove": [index into W, ...]}`; either list may be empty. A `swarm_propose` reason may
+name library entries by id (`uses`). Counts are right counts by
 bytes from one teacher-forced pass per item (`count`'s rule). Every request names its `agent`.
 
 | kind | in | out |
@@ -38,6 +68,9 @@ bytes from one teacher-forced pass per item (`count`'s rule). Every request name
 | `swarm_try` | `territory`, `changes` (at most 64) | per change: own `right` before and after, ids `turned_right` and `turned_wrong`, `seq`, or `error`; W is not changed; the guard list is not read |
 | `swarm_propose` | `territory`, `change`, `reason` (one sentence: the cause the change answers) | `accepted`, `version`, own and guard counts before and after, `why_refused` |
 | `swarm_note` | `text` (at most 400 characters) | `ok` |
+| `swarm_learn` | `kind` (knowledge, skill, algorithm), `name`, `text` (at most 600 characters), `evidence` (a request id; required for knowledge), for an algorithm its `recipe` | `ok`, the entry's id; refused without evidence |
+| `swarm_library` | `kind`, `query` (words) | the entries in view: id, name, text, use by other agents, author |
+| `swarm_run` | an algorithm's id, its parameters, `territory` | the recipe's result, as `swarm_try` would give for its kept changes |
 | `swarm_look` (step 37) | `territory`, `items` (at most 4), `donor_heads`, `host_heads` (at most 8 each) | per item and deciding row: for each head the row it attends most, that row's token, the weight, and the next gold token |
 
 The service counts scored specs per agent (a `swarm_try` change is one; a `swarm_propose` is two lists). Territories, the
@@ -69,3 +102,6 @@ tried.
 3. The verifier's list shares no item with any territory or with the guard list; the test and fresh lists are not
    reachable through any swarm request.
 4. `swarm_try` leaves W and its version unchanged.
+5. No text of the study's documents is in any agent's context: the runner builds each context from the swarm's own
+   prefix and the tool descriptions only, and a test searches the built contexts for marker strings of the study's files.
+6. A knowledge entry without a request id is refused; an entry's use count does not rise from its own author's changes.
