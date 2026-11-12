@@ -1545,11 +1545,13 @@ def summary(vals: dict, base, path: str) -> dict:
     whose argmax spelled the target's bytes in other tokens, scored wrong)."""
     lo, top = zip(*vals["first"])
     r = {"score": float(np.mean(np.asarray(lo) - np.asarray(base["first"][path]))) if base is not None else None, "share": float(np.mean(top)),
-         "path": path, "logodds": list(lo)}
+         "path": path, "logodds": list(lo)} | ({"host_alone": {"share": base["share"][path]}} if base is not None else {})
     if "seq" in vals:
         lp, ex, info = zip(*vals["seq"])
         r |= {"seq": float(np.mean(np.asarray(lp) - np.asarray(base["seq"][path]))) if base is not None else None, "exact": float(np.mean(ex)),
               "other_tokens": sum(i_["other_tokens"] for i_ in info), "seq_lp": list(lp)}
+        if base is not None:                         # share and exact are not gains: the host alone's, read on the same path as the gains
+            r["host_alone"]["exact"] = base["exact"][path]
     return r
 
 
@@ -1827,8 +1829,7 @@ def score_results(J, fit: list, base, specs: list, halted=None) -> list:
             continue
         sc = got[i] if i in got else score(J, fit, sp, base)
         out.append({"first": sc["score"], "share": sc["share"], "seq": sc["seq"], "exact": sc["exact"], "other_tokens": sc["other_tokens"],
-                    "path": sc["path"], "score_gold": SCORE_GOLD,
-                    "host_alone": {"share": base["share"][sc["path"]], "exact": base["exact"][sc["path"]]}})      # share and exact are not gains
+                    "path": sc["path"], "score_gold": SCORE_GOLD, "host_alone": sc["host_alone"]})      # share and exact are not gains (`summary`)
     return out
 
 
@@ -2365,7 +2366,7 @@ def main() -> None:
                   ("--store", {"required": True}), ("--control", {"required": True}),
                   ("--idle-s", {"type": float, "default": 300.0}), ("--cap", {"type": int, "default": 2000000}),
                   ("--fit-per-task", {"type": int, "default": SEL.FIT_PER_TASK}),
-                  ("--cache-root", {"default": "s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache"}), ("--readout-specs", {}), ("--fresh-from", {}), ("--exact-spec", {}), ("--stop-every-s", {"type": float, "default": STOP_EVERY_S}), ("--tasks", {"default": ",".join(BJ.EDIT_TASKS)}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4}),
+                  ("--cache-root", {"default": "s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache"}), ("--readout-specs", {}), ("--fresh-from", {}), ("--exact-spec", {}), ("--stop-every-s", {"type": float, "default": STOP_EVERY_S}), ("--tasks", {"default": ",".join(BJ.EDIT_TASKS)}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4}), ("--kv", {"action": "store_true"}),
                   ("--select-per-task", {"type": int, "default": SELECT_ITEMS // 4})):
         ap.add_argument(k, **kw)
     a = ap.parse_args()
@@ -2511,7 +2512,8 @@ def main() -> None:
     c6s = crossed_first(J, fit, [(q, q) for q in CROSS_ALL[:2]] + [(CROSS_ALL[1], CROSS_ALL[1], False, None, "S")] if other else
                         [(q, q) for q in CROSS_ALL] + [(CROSS_ADD, CROSS_ADD, True), (CROSS_ALL[1], CROSS_ALL[1], False, None, "S")])
     c6 = {"checks": c6s, "passed": all(c["passed"] for c in c6s)}
-    J.use_kv = a.core == "real"                     # the stand-in hosts take no key-value cache; the dry run checks it on a tiny OLMo-2
+    assert not a.kv or (a.core != "real" and other), "--kv turns the key-value cache on for a stand-in host of another family (a transformers model); a real host always takes it"
+    J.use_kv = a.core == "real" or a.kv             # the stand-in H and main take no key-value cache; the stand-in Pythia and Llama take one with --kv
     for it in fit if J.use_kv else []:
         if it["vec"]["rows"] or it["vseq"]["rows"]:
             it["kv"] = kv_prefix(J, it)

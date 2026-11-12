@@ -448,6 +448,31 @@ The dry run checks the adapter on a tiny random GPT-NeoX from transformers' own 
 
 It also runs the whole service with an 18-layer tiny GPT-NeoX as the host (`wire_neox_core`).
 
+## The batched score path in the dry run (after wire_2q_h's lost start)
+
+`wire_2q_h` (from 1c0af8c3c) passed every gate. Then the service exited on its first batched score request with KeyError 'kv_batch'.
+The new `host_alone` field looked up the baseline by the result's path name, and the batched path is named `kv_batch`. Its baseline
+is "kv".
+- **Fix:** `summary` now attaches `host_alone` from the same baseline path it uses for the gains, and `score_results` copies it.
+- **Why the dry run missed it:** the stand-in hosts ran without the key-value cache (`use_kv` was `core == "real"`), so no score
+  request in the service dry run ever reached `score_batch`.
+- **Now:** `--kv` turns the cache on for a stand-in host of another family. The fake quote rule (`qq_quote`) reads the token before a
+  cached forward's first row from a mark on the prefix cache. The Pythia and Llama service starts run with it, and their known
+  answers 8 and 9 run.
+- **`every_kind`,** on H, main, Pythia and Llama, sends one request of every kind the client sends and checks the fields the client
+  reads:
+  - a sweep of BATCH + 1 = 33 single pairs in one request. On Pythia and Llama this is one full batch and a remainder, with every row's
+    path `kv_batch`. The fake H and main take no cache, so there it runs unbatched;
+  - the empty spec's score alone;
+  - a count and a decode;
+  - a donor_off score;
+  - an oracle count;
+  - the service greedy and its progress file;
+  - match and screen, refused on Pythia and Llama.
+- **Main** now serves requests in the dry run; before, it only started.
+- **Registered input:** with the old line put back, the Pythia service exits on its first batched score request, and the client stops
+  with "the service has shown no life for 302 s".
+
 ## Tasks beyond the four word edits (`--tasks`; GRAFT step 36, first half)
 
 `--tasks` names the tasks of the fit items and of every list, from the bank's twelve (`bytegraft_items.TASKS`). The default is the four

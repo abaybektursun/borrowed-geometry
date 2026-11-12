@@ -583,15 +583,21 @@ def related(main, h):
 
 
 def qq_quote(model):
-    """`QQQuote`'s rule on a transformers causal LM's logits, by a forward hook (the whole token list: wire's fakes run without a cache)."""
+    """`QQQuote`'s rule on a transformers causal LM's logits, by a forward hook. A forward without a cache reads its own tokens; it marks
+    the cache it returns with its last token, which a forward on that cache reads as the token before its first row (wire's cached
+    forwards, `run` and `score_batch`, all start from `kv_prefix`'s cache and cut it back to that prefix after; a cache not so marked
+    stops the forward)."""
     def put(mod, args, kwargs, out):
-        assert kwargs.get("past_key_values") is None, "the quote rule reads the whole token list"
         ids = args[0] if args else kwargs["input_ids"]
+        past = kwargs.get("past_key_values")
         q = ids == ord("Q")
-        qq = q & torch.cat([torch.zeros_like(q[:, :1]), q[:, :-1]], 1)
+        before = torch.zeros_like(q[:, :1]) if past is None else (past.qq_last == ord("Q")).expand(q.shape[0], 1)
+        qq = q & torch.cat([before, q[:, :-1]], 1)
         lg = out.logits.clone()
         lg[..., ord('"')] = torch.where(qq, torch.full_like(lg[..., 0], 2000.0), lg[..., ord('"')])
         out.logits = lg
+        if past is None and out.past_key_values is not None:
+            out.past_key_values.qq_last = ids[:1, -1:]
         return out
     model.register_forward_hook(put, with_kwargs=True)
     return model
