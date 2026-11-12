@@ -102,11 +102,12 @@ def fixture(tmp: pathlib.Path) -> dict:
     return {**fx, "word": word, "edit": test}
 
 
-def serve(fx: dict, tmp: pathlib.Path, name: str, extra: list, wait: bool):
+def serve(fx: dict, tmp: pathlib.Path, name: str, extra: list, wait: bool, cache: str = "cache"):
     root, run = fx["root"], tmp / name
     cmd = [sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_wire", "--core", CORE, "--out", str(run / "out"), "--work", str(run / "work"),
            "--dev", str(root / "dev.jsonl"), "--published", str(root / "published.jsonl"), "--items-from", str(root / "j3.jsonl"),
-           "--ids-from", str(root / "j3_metrics.json"), "--per-task", "2", "--store", str(tmp / f"{name}_public"), "--control", str(run)] + FIT + extra
+           "--ids-from", str(root / "j3_metrics.json"), "--per-task", "2", "--store", str(tmp / f"{name}_public"), "--control", str(run),
+           "--cache-root", str(tmp / cache)] + FIT + extra
     kw = {"cwd": REPO, "env": {**os.environ, "PYTHONPATH": str(REPO)}, "stdout": subprocess.PIPE, "stderr": subprocess.PIPE, "text": True}
     return subprocess.run(cmd, **kw) if wait else subprocess.Popen(cmd, **kw)
 
@@ -122,7 +123,9 @@ def main_args(fx: dict, refs: str = "references.json", route1: str = "route1.jso
 
 
 def test_service(tmp: pathlib.Path, fx: dict) -> None:
-    proc = serve(fx, tmp, "h", h_args(fx) + ["--idle-s", "120"], wait=False)
+    r0 = serve(fx, tmp, "h0", h_args(fx) + ["--idle-s", "1"], wait=True)          # fits the maps and the screen and stores them
+    m0 = json.loads((tmp / "h0" / "out" / "metrics.json").read_text())
+    proc = serve(fx, tmp, "h", h_args(fx) + ["--idle-s", "120"], wait=False)      # loads them
     out, t0 = tmp / "h" / "out", time.time()
     while "serving" not in (json.loads((out / "metrics.json").read_text())["steps"] if (out / "metrics.json").exists() else {}) and not (out / "alive").exists():
         assert proc.poll() is None, proc.communicate()[1][-3000:]
@@ -165,7 +168,8 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           "with cosines in [0, 1]; candidates gives k one-pair parts per donor head, or the top n of any matrix; greedy's path, candidates of "
           "every kind, never falls; every scored or decoded spec is on the board; exit 0 on stop.json; known answers 6 and 7 true; a sweep "
           "in chunks writes each result as it arrives and, rerun after losing the last chunk, sends only that chunk and ends with every "
-          "index once and the same scores; pairs lists all 65,536 single pairs",
+          "index once and the same scores; pairs lists all 65,536 single pairs; a first start fits the maps and the screen and stores "
+          "them, this start loads both under the same key and its known answers 2a to 2c pass on the loaded maps",
           proc.returncode == 0 and "BYTEGRAFT_WIRE_OK stopped: stop.json" in so
           and set(k.split()[0] for k in g) == {"1", "2a", "2b", "2c", "6", "7", "17", "18"} and all(g.values()) and sw[0]["score"] == 0.0
           and all("score" in r for r in sw[:6]) and sw[4]["score"] != 0.0 and all("error" in r for r in sw[6:])
@@ -179,6 +183,9 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           and all(path[k]["score"] > path[k - 1]["score"] for k in range(1, len(path)))
           and len(board) == m["steps"]["summary"]["scored"] and "seconds_per_scored_spec" in m["steps"]["known_answers"]
           and kept_h and "memory" in m["steps"]["known_answers"]
+          and r0.returncode == 0 and (m0["steps"]["maps"]["how"], m0["steps"]["screen"]["how"]) == ("made", "made")
+          and (m["steps"]["maps"]["how"], m["steps"]["screen"]["how"]) == ("loaded", "loaded") and m["steps"]["maps"]["key"] == m0["steps"]["maps"]["key"]
+          and json.loads((tmp / "h" / "out" / "screen.json").read_text()) == json.loads((tmp / "h0" / "out" / "screen.json").read_text())
           and resumed and len(ap) == 65536 and ap[1] == [{"part": "weights", "pairs": [[0, 0, 0, 1]]}] and ap[-1][0]["pairs"] == [[15, 15, 15, 15]],
           (sw, kept_h, resumed, se[-2000:]))
     ra = serve(fx, tmp, "main", main_args(fx) + ["--idle-s", "1"], wait=True)
@@ -242,7 +249,14 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
     rows[0]["generated"] = rows[0]["generated"][:-1] + ("x" if rows[0]["generated"][-1:] != "x" else "y")
     (root / "route1_bad.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     r4 = serve(fx, tmp, "bad4", main_args(fx, route1="route1_bad.jsonl") + ["--idle-s", "1"], wait=True)
-    st2, st3, st4 = (json.loads((tmp / n_ / "out" / "metrics.json").read_text())["status"] for n_ in ("bad2", "bad3", "bad4"))
+    import shutil
+    shutil.copytree(tmp / "cache", tmp / "cache_bad")
+    mk = next((tmp / "cache_bad" / "maps").rglob("tensors.pt"))
+    mp = torch.load(mk)
+    mp["U"] = {L: -v for L, v in mp["U"].items()}
+    torch.save(mp, mk)
+    rm = serve(fx, tmp, "bad_maps", h_args(fx) + ["--idle-s", "1"], wait=True, cache="cache_bad")
+    st2, st3, st4, stm = (json.loads((tmp / n_ / "out" / "metrics.json").read_text())["status"] for n_ in ("bad2", "bad3", "bad4", "bad_maps"))
     lib = D.boot(tmp / "k1", "wire_core", D.dev_items())
     s = lib.model("S")
     lib.tokenizer(s)
@@ -282,11 +296,11 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
           and bool({x["id"] for x in dec_all} & {x["id"] for x in fit}) and s1 == s1x and s0 == 0.0 and s1 != 0.0,
           (c_ok, c_bad, float(hf[ci, cj]), float(hf[cj, ci]), direct, s1, s1x, s0))
     check("wire registered inputs: an altered stored dF_U row stops the service at known answer 2a, an altered reference score at 3, an "
-          "altered route_1 w_only row at 4; known answer 1's rule (score 0 for the empty spec) reads a non-empty spec as failing, the heads of "
+          "altered route_1 w_only row at 4, stored maps with the U map's sign flipped (loaded, not refitted) at 2a; known answer 1's rule (score 0 for the empty spec) reads a non-empty spec as failing, the heads of "
           "select and every head's identity weights pair on main alike (so known answer 4 compares a join that moves main's logits); the cosine "
           "of the host's weights with themselves is 1 on the diagonal, and with F's it is not",
           r2.returncode != 0 and st2 == "stopped: known answer 2a" and r3.returncode != 0 and st3 == "stopped: known answer 3"
-          and r4.returncode != 0 and st4 == "stopped: known answer 4"
+          and r4.returncode != 0 and st4 == "stopped: known answer 4" and rm.returncode != 0 and stm == "stopped: known answer 2a"
           and W.score(J, fit, [], base)["score"] == 0.0 and W.score(J, fit, [{"part": "heads", "set": [list(h_) for h_ in J.heads]}], base)["score"] != 0.0
           and W.score(J, fit, [{"part": "weights", "pairs": [[L, h_, L, h_] for L, h_ in J.heads]}], base)["score"] != 0.0
           and n_ > 0 and float((hh.diagonal() - 1).abs().max()) <= 1e-6 and float((hf.diagonal() - 1).abs().max()) > 1e-3, (st2, st3, st4, r4.stderr[-1500:]))
@@ -329,8 +343,9 @@ def test_screen_olmo2() -> None:
     fit = tiny_items(3, 12, [9, 10, 11], 1)
     base = W.baselines(J, fit)
     est = W.screen(J, fit)
-    ok5, rows5 = W.fd_check(J, fit, base, est)
-    bad5, _ = W.fd_check(J, fit, base, -est)
+    many = lambda specs: [W.score(J, fit, sp, base)["score"] for sp in specs]      # noqa: E731
+    ok5, rows5 = W.fd_check(J, est, many)
+    bad5, _ = W.fd_check(J, -est, many)
     check("wire screen on a tiny OLMo-2: the first-order estimate equals the central difference of the score in the weights scale at its 3 "
           "pairs of largest estimate, with room for the rule to fail, and with its sign flipped it does not (known answer 5)", ok5 and not bad5, rows5)
 

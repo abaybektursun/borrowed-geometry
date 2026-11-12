@@ -33,6 +33,9 @@ from __future__ import annotations
 import argparse
 import collections
 import contextlib
+import hashlib
+import inspect
+import io
 import json
 import pathlib
 import random
@@ -467,32 +470,68 @@ def one_pair(i: int, j: int, nh: int, scale: float = 1.0) -> list:
     return [{"part": "weights", "pairs": [[i // nh, i % nh, j // nh, j % nh]], "scale": scale}]
 
 
-def fd_check(J, fit: list, base: list, est) -> tuple:
+def fd_check(J, est, many) -> tuple:
     """Known answer 5: at the FD_PAIRS pairs of largest |estimate|, the central difference of the score in the scale (± FD_EPS) against
-    the estimate. (passed, the rows)."""
+    the estimate; `many` scores a list of specs. (passed, the rows)."""
     nh, flat = J.geo[1], est.flatten()
+    picks = [divmod(k, est.shape[1]) for k in flat.abs().argsort(descending=True)[:FD_PAIRS].tolist()]
+    got = many([one_pair(i, j, nh, s_) for i, j in picks for s_ in (FD_EPS, -FD_EPS)])
     out = []
-    for k in flat.abs().argsort(descending=True)[:FD_PAIRS].tolist():
-        i, j = divmod(k, est.shape[1])
-        up, dn = (score(J, fit, one_pair(i, j, nh, s_), base)["score"] for s_ in (FD_EPS, -FD_EPS))
+    for n_, (i, j) in enumerate(picks):
+        up, dn = got[2 * n_], got[2 * n_ + 1]
         fd = (up - dn) / (2 * FD_EPS)
         out.append({"pair": one_pair(i, j, nh)[0]["pairs"][0], "estimate": float(est[i, j]), "difference": fd,
                     "passed": abs(fd - float(est[i, j])) <= FD_REL * abs(float(est[i, j])) + FD_ABS})
     return all(r["passed"] for r in out) and float(flat.abs().max()) >= FD_ROOM, out
 
 
-def screen_readout(J, fit: list, base: list, est) -> dict:
+def screen_readout(J, est, many) -> dict:
     """READ_PAIRS single pairs, the 10 of largest estimate and 10 at evenly spaced ranks below them: the estimate beside the true score
-    (scale 1), with the Spearman rank correlation."""
+    (scale 1; `many` scores a list of specs), with the Spearman rank correlation."""
     nh, order = J.geo[1], est.flatten().argsort(descending=True).tolist()
-    picks = order[:10] + [order[10 + k * (len(order) - 11) // 9] for k in range(10)]
-    rows = []
-    for k in picks:
-        i, j = divmod(k, est.shape[1])
-        rows.append({"pair": one_pair(i, j, nh)[0]["pairs"][0], "estimate": float(est[i, j]), "score": score(J, fit, one_pair(i, j, nh), base)["score"]})
+    picks = [divmod(k, est.shape[1]) for k in order[:10] + [order[10 + k * (len(order) - 11) // 9] for k in range(10)]]
+    got = many([one_pair(i, j, nh) for i, j in picks])
+    rows = [{"pair": one_pair(i, j, nh)[0]["pairs"][0], "estimate": float(est[i, j]), "score": g} for (i, j), g in zip(picks, got)]
     rank = lambda xs: np.argsort(np.argsort(xs))      # noqa: E731
     a, b = rank([r["estimate"] for r in rows]), rank([r["score"] for r in rows])
     return {"pairs": rows, "spearman": float(np.corrcoef(a, b)[0, 1])}
+
+
+def fit_maps(J, o, host, qs: list, dev: list, word: list, a) -> tuple:
+    """The maps diff_1 to diff_4 fitted for `host`: U from the held question prompts, proc and the residual rotation at every layer from
+    the fit question prompts and dev prompts. (maps, the U record)."""
+    held = qs[a.fit_prompts:a.fit_prompts + a.heldout_prompts]
+    fit_prompts = qs[:a.fit_prompts] + BJ.dev_prompts({x["id"]: x for x in dev}, word, a.dev_per_task)
+    u = BJ.u_map(J, o, host, held, BJ.final_rms(o, held, J.otok))
+    maps = dict(J.diff_maps)
+    maps["proc"] = BJ.proc_maps(BJ.map_moments(o, host, fit_prompts + held, J.otok, len(fit_prompts), BJ.landed_outputs, "main")[0])
+    rtrain = BJ.map_moments(o, host, fit_prompts + held, J.otok, len(fit_prompts), lambda m, i: BJ.residual_outputs(m, i, tuple(range(J.geo[0]))), "main")[0]
+    for L in range(J.geo[0]):
+        maps[f"rot{L}"] = {L: BJ.resid_rotation(rtrain, L)[0]}
+    return maps, u
+
+
+def code_key(*parts) -> str:
+    """16 hex digits of the sha256 of the parts: module files' bytes, function sources, the arguments that decide a result."""
+    h = hashlib.sha256()
+    for x in parts:
+        h.update(pathlib.Path(x.__file__).read_bytes() if inspect.ismodule(x) else x if isinstance(x, bytes) else
+                 inspect.getsource(x).encode() if callable(x) else str(x).encode())
+        h.update(b"\0")
+    return h.hexdigest()[:16]
+
+
+def from_cache(cache, key: str, make, device) -> tuple:
+    """`make()`'s (tensors, record) kept under `key` in the cache store (`key`/tensors.pt, `key`/record.json): loaded when present, else
+    made and put there. (tensors, record, "loaded" or "made")."""
+    if any(n_ == "tensors.pt" for _, n_ in cache.list(key)):
+        return torch.load(io.BytesIO(cache.get(f"{key}/tensors.pt")), map_location=device), json.loads(cache.get(f"{key}/record.json")), "loaded"
+    tensors, record = make()
+    buf = io.BytesIO()
+    torch.save(tensors, buf)
+    cache.put(f"{key}/tensors.pt", buf.getvalue())
+    cache.put(f"{key}/record.json", json.dumps(record).encode())
+    return tensors, record, "made"
 
 
 def path_of(J, spec: list) -> str:
@@ -604,7 +643,8 @@ def main() -> None:
                   ("--diff1-from", {}), ("--diff3h-from", {}), ("--references-from", {}), ("--route1-from", {}),
                   ("--store", {"required": True}), ("--control", {"required": True}),
                   ("--idle-s", {"type": float, "default": 1200.0}), ("--cap", {"type": int, "default": 2000000}),
-                  ("--fit-per-task", {"type": int, "default": SEL.FIT_PER_TASK}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4})):
+                  ("--fit-per-task", {"type": int, "default": SEL.FIT_PER_TASK}),
+                  ("--cache-root", {"default": "s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache"}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4})):
         ap.add_argument(k, **kw)
     a = ap.parse_args()
     on_main = a.host == "main"
@@ -636,6 +676,7 @@ def main() -> None:
     J.keep_resid = tuple(range(J.geo[0]))
     J.sets["wire"] = J.heads
     gates, t0 = {}, time.time()
+    cache = BC.open_store(a.cache_root, None)
     memory = {"models": gpu_memory()}
     print(f"[wire] GPU memory after the models load: {memory['models']}", flush=True)
 
@@ -656,18 +697,12 @@ def main() -> None:
         memory["host"] = gpu_memory()
         (work / "questions.jsonl").write_bytes(read_bytes(a.questions))
         qs = BJ.I_load(work)
-        held = qs[a.fit_prompts:a.fit_prompts + a.heldout_prompts]
-        fit_prompts = qs[:a.fit_prompts] + BJ.dev_prompts({x["id"]: x for x in dev}, word, a.dev_per_task)
         BJ.check_s_norm(J, o)
-        u = BJ.u_map(J, o, host, held, BJ.final_rms(o, held, J.otok))
-        maps = dict(J.diff_maps)
-        maps["proc"] = BJ.proc_maps(BJ.map_moments(o, host, fit_prompts + held, J.otok, len(fit_prompts), BJ.landed_outputs, "main")[0])
-        rtrain = BJ.map_moments(o, host, fit_prompts + held, J.otok, len(fit_prompts), lambda m, i: BJ.residual_outputs(m, i, tuple(range(J.geo[0]))), "main")[0]
-        for L in range(J.geo[0]):
-            maps[f"rot{L}"] = {L: BJ.resid_rotation(rtrain, L)[0]}
-        del rtrain
-        J.diff_maps = maps
-        out.save("maps", {"u_map": u, "maps": sorted(maps)}, t0)
+        mkey = "maps/" + BJ.HOST_REVISIONS[BJ.MAP_HOST][0] + "/" + code_key(BJ, H, T, fit_maps, read_bytes(a.questions), read_bytes(a.dev),
+                                                                          a.fit_prompts, a.heldout_prompts, a.dev_per_task, sorted(x["id"] for x in word))
+        maps, u, how = from_cache(cache, mkey, lambda: fit_maps(J, o, host, qs, dev, word, a), o.device)
+        J.diff_maps = maps                           # known answers 2a to 2c check them, made or loaded
+        out.save("maps", {"u_map": u, "maps": sorted(maps), "how": how, "key": mkey}, t0)
     test = [published[i] for i in ids if published[i]["task"] in BJ.EDIT_TASKS]
     t0 = time.time()
     J.full, keep = False, J.keep_resid                # select's parses during the choice keep no attention inputs or residuals
@@ -750,15 +785,22 @@ def main() -> None:
         J.spec = [{"part": "weights", "pairs": [[L, h_, L, h_] for L, h_ in J.heads]}]
         BJ.decode_against(J, ten, stored4, "wire", "4 weights with identity pairs for all 256 heads on main reproduce route_1's w_only texts", out, stop, gates, near=True)
     t1 = time.time()
-    est = screen(J, fit)
+    rev = BJ.HOST_REVISIONS[BJ.MAP_HOST][0] if not on_main else M.PINS["token_1b"]["revision"]
+    skey = f"screen/{rev}/" + code_key(BJ, H, T, R, SEL, screen, moved_weights, WireJoin, sorted(fit_ids))
+    est, _, s_how = from_cache(cache, skey, lambda: (screen(J, fit), {}), "cpu")
     t_screen = time.time() - t1
+    out.save("screen", {"how": s_how, "key": skey, "seconds": t_screen}, t0)
+    if J.use_kv:
+        many = lambda specs: [r["score"] for r in score_batch(J, fit, specs, base)]      # noqa: E731
+    else:
+        many = lambda specs: [score(J, fit, sp, base)["score"] for sp in specs]      # noqa: E731
     if a.core == "real":                             # the stand-in models' scores sit at float32 resolution for this rule (NOTES_wire.md)
-        ok5, fd_rows = fd_check(J, fit, base, est)
+        ok5, fd_rows = fd_check(J, est, many)
         gates["5 the screen equals the central difference of the score in the weights scale at its pairs of largest estimate"] = ok5
         out.save("known_answer_5", {"rows": fd_rows, "eps": FD_EPS, "tolerance": [FD_REL, FD_ABS], "room": FD_ROOM, "seconds_for_the_screen": t_screen}, t0)
         if not ok5:
             stop("known answer 5")
-    readout = screen_readout(J, fit, base, est)
+    readout = screen_readout(J, est, many)
     out.save("screen_readout", readout, t0)
     for r in readout["pairs"]:
         print(f"[wire screen] pair {r['pair']}: estimate {r['estimate']:+.4f}, score {r['score']:+.4f}", flush=True)

@@ -73,6 +73,24 @@ Registered failing inputs (dry run):
 The fakes (`wire_core` in `bytegraft_dryrun_join.py`) add a head to main and the fake H whose output reaches the answer through its
 attention weights; without it every weights spec scored exactly 0 on the fakes and known answer 4 would have compared nothing.
 
+## Stored maps and screen
+
+On H, the maps (U, proc and the 16 residual rotations, about 1.1 GB in float64; the U map is one tensor shared by the 16 layers) are
+stored under `s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache/maps/<host revision>/<key>/`. The key is 16 hex digits
+of a sha256 over:
+- the join, heads and tails modules and `fit_maps`' source;
+- the question bank's and the dev set's bytes;
+- the prompt counts and the word items' ids.
+
+A start loads them when present and still runs known answers 2a to 2c on them. The dry run flips the stored U map's sign, and the start
+loads it and stops at 2a.
+
+The screen matrix is stored the same way under `screen/<host revision>/<key>/`. Its key adds the route and select modules, the
+screen's own source and the fit item ids. Known answer 5 still runs on it.
+
+`metrics.json` records for each, in steps `maps` and `screen`, whether it was loaded or made, with its key. Known answer 5's six specs
+and the readout's 20 now go through the batched path.
+
 ## Memory (wire_1_main stopped out of memory at start, 44.38 of 44.39 GiB)
 
 Two causes, both removed in the fix:
