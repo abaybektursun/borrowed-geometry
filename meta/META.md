@@ -4,6 +4,16 @@ Not what was found (each study's journal) and not incidents (`infra/**/operation
 the research is done, then how the infrastructure is used. One short dated entry per review, newest first: what was observed, the
 cause, the one change, how the next entry checks it. Written by the `meta-review` skill.
 
+## 2026-11-12 (later) · direction · the stop was premature: the tie had no measured ceiling
+
+- **Observed:** the entry below stopped the study on a tie: agents, a script and the gradient ranking all at 0.36 to 0.39 with 16
+  heads. No run had measured what 16 heads can reach. A tie at the ceiling says nothing about the methods.
+- **Cause:** the comparison was read without first showing it had room to separate methods (the project's own rule for
+  instruments), and the coordinator closed the study on its own judgment while the standing goal says to continue.
+- **Change:** one run (`GRAFT.md` step 29): greedy selection with about 900 scored sets as the reference for room, and a script
+  without the ranking an agent found. The write-up stands as the record up to `select_2`.
+- **Next entry checks:** whether the test had room, and what was concluded about the agent claim once that was known.
+
 ## 2026-11-12 · direction · the agent claim was tested twice; the study stops here
 
 - **Start** (`studies/bytegraft/MISSION.md`): join two networks so the joined system does what the host could not, with the
