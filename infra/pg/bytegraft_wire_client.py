@@ -4,11 +4,12 @@ Requests go through `bytegraft_select_client.ask`.
 
     python -m infra.pg.bytegraft_wire_client sweep <store> <specs.json> --run <run prefix> --out <results.jsonl> [--chunk 2048] [--requester <name>]
     python -m infra.pg.bytegraft_wire_client pairs --out <specs.json>
-    python -m infra.pg.bytegraft_wire_client decode <store> <specs.json> --run <run prefix> [--items check|select] [--requester <name>] [--out <json>]
+    python -m infra.pg.bytegraft_wire_client decode <store> <specs.json> --run <run prefix> [--items check|select|test|fresh] [--requester <name>] [--out <json>]
     python -m infra.pg.bytegraft_wire_client greedy <store> <candidates.json> --run <run prefix> [--start <spec.json>] [--by seq|exact|first|decode] [--items check|select] [--requester <name>]
     python -m infra.pg.bytegraft_wire_client match <store> --run <run prefix> --out <match.json> [--requester <name>]
     python -m infra.pg.bytegraft_wire_client screen <store> --run <run prefix> --out <screen.json> [--requester <name>]
     python -m infra.pg.bytegraft_wire_client candidates <match.json|screen.json> --of <matrix> (--k <k> | --top <n>) --out <candidates.json>
+    python -m infra.pg.bytegraft_wire_client fetch <store> <request id> --out <file>
     python -m infra.pg.bytegraft_wire_client top <run prefix> [N]
     python -m infra.pg.bytegraft_wire_client stop <run prefix>
 
@@ -20,7 +21,10 @@ kind (greedy adds one per step, choosing by seq, the whole teacher-forced answer
 ties by exact, the share of fit items with every gold token the argmax (the default); by exact, ties by seq; by first, the gain in gold
 log-odds at the host's first departure (the score so far, named first in responses and on the board); or by strict decoded accuracy on
 the named list). Decode
-lists: check, the 40 dev items every decode used so far; select, 120 more (30 per task), outside both hosts' fit items and the 40. `candidates` turns a match or screen matrix (rows host heads, columns donor heads) into one-pair weights
+lists: check, the 40 dev items every decode used so far; select, 120 more (30 per task), outside both hosts' fit items and the 40;
+test and fresh, route_1's 160 published and 80 fresh edit items, for the final read of a chosen wiring (the board marks each use with
+the requester). Every command that submits prints each request's id first; `fetch` collects a response later without resubmitting.
+Store calls retry a failed aws CLI call (`bytegraft_bench_client.aws`). `candidates` turns a match or screen matrix (rows host heads, columns donor heads) into one-pair weights
 parts [host layer, host head, F layer, F head]: with --k, for every donor head the k host heads of largest value; with --top, the n
 pairs of largest value overall. <matrix> is a key of the file: a match file has F, S, F_no_bos, S_no_bos, F_last_line, S_last_line
 (an S matrix's head j stands for F's head j); a screen file has F.
@@ -34,8 +38,23 @@ import os
 from infra.pg import bytegraft_select_client as SC
 
 
+def ask(store, run, requester: str, body: dict) -> tuple:
+    """Submits one request, prints its id first (`fetch` collects its response later), and waits for the response. (id, response)."""
+    name = SC.submit(store, requester, body)
+    print(f"request {name}", flush=True)
+    return name, SC.wait_for(store, name, run)
+
+
+def fetch(store, name: str, out_path: str) -> dict:
+    """The response to a request submitted earlier, written to `out_path`; raises when it is not there yet."""
+    assert any(n_ == f"{name}.json" for _, n_ in store.list("responses")), f"{name}: no response yet"
+    resp = json.loads(store.get(f"responses/{name}.json"))
+    open(out_path, "w").write(json.dumps(resp, indent=1))
+    return resp
+
+
 def request(store, run, requester: str, kind: str, specs: list, items: str = None) -> list:
-    resp = SC.ask(store, requester, {"kind": kind, "specs": specs} | ({"items": items} if items else {}), run)
+    _, resp = ask(store, run, requester, {"kind": kind, "specs": specs} | ({"items": items} if items else {}))
     assert "results" in resp, resp
     return resp["results"]
 
@@ -113,7 +132,7 @@ def main() -> None:
             p.add_argument("--start")
             p.add_argument("--by", choices=tuple(KEYS), default="seq")
         if name in ("greedy", "decode"):
-            p.add_argument("--items", choices=("check", "select"))
+            p.add_argument("--items", choices=("check", "select", "test", "fresh"))
         if name == "sweep":
             p.add_argument("--chunk", type=int, default=2048)
     pp = sub.add_parser("pairs")
@@ -130,6 +149,10 @@ def main() -> None:
     cp.add_argument("--k", type=int)
     cp.add_argument("--top", type=int)
     cp.add_argument("--out", required=True)
+    fp = sub.add_parser("fetch")
+    fp.add_argument("store")
+    fp.add_argument("name")
+    fp.add_argument("--out", required=True)
     t = sub.add_parser("top")
     t.add_argument("run")
     t.add_argument("n", nargs="?", type=int, default=10)
@@ -153,7 +176,7 @@ def main() -> None:
         open(a.out, "w").write(json.dumps(ps))
         print(f"{len(ps)} single-pair specs written to {a.out}")
     elif a.cmd in ("match", "screen"):
-        resp = SC.ask(SC.store_of(a.store), a.requester, {"kind": a.cmd}, SC.store_of(a.run))
+        _, resp = ask(SC.store_of(a.store), SC.store_of(a.run), a.requester, {"kind": a.cmd})
         assert "results" in resp, resp
         open(a.out, "w").write(json.dumps(resp["results"][0]))
         print(f"{a.cmd}: written to {a.out}")
@@ -161,6 +184,9 @@ def main() -> None:
         c = candidates(json.loads(open(a.file).read()), a.of, a.k, a.top)
         open(a.out, "w").write(json.dumps(c))
         print(f"{len(c)} candidate parts written to {a.out}")
+    elif a.cmd == "fetch":
+        fetch(SC.store_of(a.store), a.name, a.out)
+        print(f"{a.name}: response written to {a.out}")
     elif a.cmd == "top":
         rows = [json.loads(x) for x in SC.store_of(a.run).get("out/board.jsonl").decode().splitlines() if x.strip()]
         for r in sorted([r for r in rows if r.get("seq") is not None], key=lambda r: (-r["seq"], -r["exact"]))[:a.n]:

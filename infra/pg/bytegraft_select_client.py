@@ -44,10 +44,21 @@ def store_of(where: str):
 
 
 def ask(store, requester: str, sets: list, run, timeout=None) -> dict:
-    """Puts requests/<requester>--<id>.json in the public store and waits for responses/<same>.json while the service lives (no STATUS
-    under the run prefix, life within LIVE_S as `bytegraft_bench_client.last_life` reads it there)."""
-    name, t0 = f"{requester}--{BC.new_id()}", time.time()
-    store.put(f"requests/{name}.json", json.dumps(sets).encode())
+    """Puts requests/<requester>--<id>.json in the public store and waits for responses/<same>.json (`submit`, `wait_for`)."""
+    return wait_for(store, submit(store, requester, sets), run, timeout)
+
+
+def submit(store, requester: str, body) -> str:
+    """Puts requests/<requester>--<id>.json in the public store; the request's name <requester>--<id>."""
+    name = f"{requester}--{BC.new_id()}"
+    store.put(f"requests/{name}.json", json.dumps(body).encode())
+    return name
+
+
+def wait_for(store, name: str, run, timeout=None) -> dict:
+    """Waits for responses/<name>.json while the service lives (no STATUS under the run prefix, life within LIVE_S as
+    `bytegraft_bench_client.last_life` reads it there)."""
+    t0 = time.time()
     while not any(n == f"{name}.json" for _, n in store.list("responses")):
         if any(n == "STATUS" for _, n in run.list("")):
             raise RuntimeError(f"{name}: the service exited before answering ({run.get('STATUS').decode().strip()})")

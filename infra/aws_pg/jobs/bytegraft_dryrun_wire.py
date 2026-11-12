@@ -124,7 +124,7 @@ def h_args(fx: dict, diff1: str = "diff1.jsonl") -> list:
     root = fx["root"]
     (root / "readout.json").write_text(json.dumps(RO))
     return ["--host", "H", "--questions", str(root / "questions.jsonl"), "--diff1-from", str(root / diff1), "--diff3h-from", str(root / "diff3h.jsonl"),
-            "--readout-specs", str(root / "readout.json")]
+            "--readout-specs", str(root / "readout.json"), "--fresh-from", str(root / "pair1_metrics.json")]
 
 
 def main_args(fx: dict, refs: str = "references.json", route1: str = "route1.jsonl") -> list:
@@ -163,6 +163,15 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
     ap = WC.all_pairs()
     dec = WC.request(store, run, "laptop", "decode", [specs[1], [wp]])
     dec_s = WC.request(store, run, "laptop", "decode", [specs[1]], "select")
+    dec_t = WC.request(store, run, "final", "decode", [specs[1]], "test")
+    dec_f = WC.request(store, run, "final", "decode", [specs[1]], "fresh")
+    fid, fresp = WC.ask(store, run, "laptop", {"kind": "score", "specs": [[]]})
+    fetched = WC.fetch(store, fid, str(tmp / "fetched.json"))
+    missing = None
+    try:                                             # the registered input: fetching a request that was never submitted must raise
+        WC.fetch(store, "laptop--never", str(tmp / "never.json"))
+    except AssertionError as e:
+        missing = str(e)
     path_d = WC.greedy(store, run, [{"part": "out", "map": "U", "layers": [L], "scale": 1.0} for L in (13, 15)] + [{"part": "rot", "layer": 11, "scale": 2.0}],
                        [], "laptop", "decode", "select")
     mt = SC.ask(store, "laptop", {"kind": "match"}, run)["results"][0]
@@ -189,7 +198,9 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           "index once and the same scores; pairs lists all 65,536 single pairs; responses carry first, seq and exact, the empty spec's seq 0 "
           "and exact the host's teacher-forced rate; the start-up readout scores the readout file's specs with all three and their rank "
           "correlation with the decoded numbers; greedy by seq (ties by exact) never falls; decode runs on the check list (4 here) or the select list "
-          "(8 here) by name, and greedy by decoded accuracy on the select list never falls; a first start fits the maps and the screen and stores "
+          "(8 here) by name, and greedy by decoded accuracy on the select list never falls; decode on test and fresh (route_1's final-read "
+          "lists) runs and the board marks exactly those two uses with their requester; fetch writes a submitted request's response and "
+          "refuses one never submitted; a first start fits the maps and the screen and stores "
           "them, this start loads both under the same key and its known answers 2a to 2c pass on the loaded maps",
           proc.returncode == 0 and "BYTEGRAFT_WIRE_OK stopped: stop.json" in so
           and set(k.split()[0] for k in g) == {"1", "2a", "2b", "2c", "6", "7", "10", "17", "18"} and all(g.values())
@@ -200,6 +211,9 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           and all(isinstance(r_["seq"], float) for r_ in m["steps"]["seq_readout"]["specs"])
           and all(d["decode"]["items"] == 4 and d["decode"]["list"] == "check" and 0.0 <= d["decode"]["strict"] <= 1.0 for d in dec)
           and dec_s[0]["decode"]["items"] == 8 and dec_s[0]["decode"]["list"] == "select"
+          and dec_t[0]["decode"]["items"] == len(m["steps"]["fit"]["decode_ids"]["test"]) > 0 and dec_f[0]["decode"]["items"] == len(fx["fresh"])
+          and [(b_["requester"], b_["final_read"]) for b_ in board if "final_read" in b_] == [("final", "test"), ("final", "fresh")]
+          and fetched == fresp and json.loads((tmp / "fetched.json").read_text()) == fresp and missing is not None and "no response yet" in missing
           and all(path_d[k]["value"] > path_d[k - 1]["value"] for k in range(1, len(path_d)))
           and all(len(mt[k]) == n_h and all(len(r) == n_h and all(-1e-9 <= v <= 1 + 1e-9 for v in r) for r in mt[k])
                   for k in ("F", "S", "F_no_bos", "S_no_bos", "F_last_line", "S_last_line")) and mt["rows"] > 0 and mt["F"] != mt["F_no_bos"]
@@ -222,7 +236,7 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
     check("wire on main and H: the fit items' cache holds exactly the tensors `cache_layout` lists for each item's rows and tokens (on "
           "H with the maps and rotations, on main without), by kind, and nothing else; a saved count with one more key fails the rule",
           layout_ok(mm) and kept_h and not layout_ok(extra), (mm["steps"]["fit"]["cache_bytes"], m["steps"]["fit"]["cache_bytes"]))
-    dm, dh = mm["steps"]["fit"]["decode_ids"], m["steps"]["fit"]["decode_ids"]
+    dm, dh = ({k: f_["steps"]["fit"]["decode_ids"][k] for k in ("check", "select", "test")} for f_ in (mm, m))
     two = len(dm["check"]) == 4 and len(dm["select"]) == 8 and not set(dm["check"]) & set(dm["select"])
     check("wire on main: known answers 1, 3, 4, 6 and 7 true (heads all 256 and head 12 6 reproduce select's reference scores; identity "
           "weights pairs for every head reproduce route_1's w_only texts); both decode lists (check 4, select 8, disjoint) are the same as on H "
@@ -389,6 +403,26 @@ def tiny_items(n: int, T_len: int, rows: list, seed: int) -> list:
     return fit
 
 
+def test_retry(tmp: pathlib.Path) -> None:
+    """Store calls retry a failed aws CLI call: a command that fails twice and then answers is answered; one that always fails raises
+    after the tries with its stderr (run with a short pause)."""
+    count, script = tmp / "count", tmp / "flaky.py"
+    script.write_text("import sys, pathlib\np = pathlib.Path(sys.argv[1]); n = int(p.read_text()) + 1 if p.exists() else 1; p.write_text(str(n))\n"
+                      "if sys.argv[2] == 'always' or n < 3:\n    sys.stderr.write('An error occurred (SlowDown)'); sys.exit(255)\nprint('answered')\n")
+    pause, BC.PAUSE_S = BC.PAUSE_S, 0.01
+    got = BC.aws([sys.executable, str(script), str(count), "twice"])
+    count.unlink()
+    err = None
+    try:                                             # the registered input: a call that never succeeds must raise
+        BC.aws([sys.executable, str(script), str(count), "always"])
+    except RuntimeError as e:
+        err = str(e)
+    BC.PAUSE_S = pause
+    check("wire store retries: an aws call that fails twice is answered on its third try; one that always fails raises after "
+          f"{BC.TRIES} tries with its exit status and stderr", got == b"answered\n" and err is not None and f"after {BC.TRIES} tries" in err
+          and "SlowDown" in err and "exit 255" in err and count.read_text() == str(BC.TRIES), (got, err))
+
+
 def test_screen_olmo2() -> None:
     """Known answer 5 on the tiny OLMo-2, three made-up items deciding at their last three rows."""
     J = tiny_olmo2(False)
@@ -469,6 +503,7 @@ def main():
     t0 = time.time()
     fx = fixture(tmp / "fx")
     test_cache_budget(tmp, fx)
+    test_retry(tmp)
     test_screen_olmo2()
     test_kv_olmo2()
     test_batch_olmo2()

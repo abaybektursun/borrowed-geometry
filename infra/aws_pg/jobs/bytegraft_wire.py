@@ -754,7 +754,7 @@ def main() -> None:
                   ("--store", {"required": True}), ("--control", {"required": True}),
                   ("--idle-s", {"type": float, "default": 1200.0}), ("--cap", {"type": int, "default": 2000000}),
                   ("--fit-per-task", {"type": int, "default": SEL.FIT_PER_TASK}),
-                  ("--cache-root", {"default": "s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache"}), ("--readout-specs", {}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4}),
+                  ("--cache-root", {"default": "s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache"}), ("--readout-specs", {}), ("--fresh-from", {}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4}),
                   ("--select-per-task", {"type": int, "default": SELECT_ITEMS // 4})):
         ap.add_argument(k, **kw)
     a = ap.parse_args()
@@ -836,9 +836,13 @@ def main() -> None:
         stop("known answer 6")
     units = {x["word_or_sentence"] for x in test}
     lists = {"check": decode_items(dev, units, Z, a.decode_per_task), "select": decode_items(dev, units, Z, a.select_per_task, a.decode_per_task)}
-    gold = {x["id"]: x["gold"] for x in dev}
-    inside = sorted({x["id"] for xs in lists.values() for x in xs} & fit_ids)
-    gates["7 the decode items are outside this host's fit items"] = not inside
+    inside = sorted({x["id"] for k in ("check", "select") for x in lists[k]} & fit_ids)
+    lists["test"] = [BJ.strictify(x, Z) for x in test]                 # route_1's final-read lists: the published and fresh edit items
+    if a.fresh_from:
+        lists["fresh"] = [BJ.strictify(published[i], Z) for i in json.loads(read_bytes(a.fresh_from))["steps"]["items"]["ids"]
+                          if published.get(i, {}).get("task") in BJ.EDIT_TASKS]
+    gold = {x["id"]: x["gold"] for x in dev} | {x["id"]: x["gold"] for k in ("test", "fresh") for x in lists.get(k, [])}
+    gates["7 the decode items (check and select) are outside this host's fit items"] = not inside
     out.save("fit", {"counts": counts, "fit_ids": sorted(fit_ids), "decode_ids": {k: [x["id"] for x in v] for k, v in lists.items()}, "decode_inside_fit": inside,
                      "cache_bytes": cb, "memory": dict(memory), "items_rows_tokens": [[len(it["vec"]["rows"]), len(it["ids"]), it["kv"].get_seq_length() if "kv" in it else 0,
                                                                                    len(it["vseq"]["rows"]), len(it["ids_seq"])] for it in fit],
@@ -996,7 +1000,7 @@ def main() -> None:
         which = body.get("items", "check") if isinstance(body, dict) else None
         if not m_ or kind not in ("score", "decode", "match", "screen") or (kind in ("score", "decode") and not isinstance(specs, list)) \
                 or (kind == "decode" and which not in lists):
-            resp = {"refused": "requests/<requester>--<id>.json holding {kind: score|decode, specs: [spec, ...]} (decode: items check|select) "
+            resp = {"refused": f"requests/<requester>--<id>.json holding {{kind: score|decode, specs: [spec, ...]}} (decode: items {'|'.join(lists)}) "
                                "or {kind: match|screen}"}
         elif kind == "screen":
             resp = {"requester": m_.group(1), "kind": kind, "results": [scr]}
@@ -1031,8 +1035,12 @@ def main() -> None:
                     r = {"decode": {"list": which, "items": len(lists[which]), "strict": float(np.mean([v["correct"] for v in recs.values()])),
                                     "lenient": float(np.mean([BJ.Q.answer_of(recs[x["id"]]["generated"]).strip() == gold[x["id"]].strip() for x in lists[which]]))}}
                 results[i] = {"spec": spec, **r, "n": n_scored}
+                final = kind == "decode" and which in ("test", "fresh")
+                if final:
+                    print(f"[wire] final read on {which} by {m_.group(1)}: {json.dumps(spec)} -> strict {r['decode']['strict']:.3f}", flush=True)
                 with board.open("a") as fh:
-                    fh.write(json.dumps({"requester": m_.group(1), "request": name, "kind": kind, "spec": spec, **r, "n": n_scored}) + "\n")
+                    fh.write(json.dumps({"requester": m_.group(1), "request": name, "kind": kind, "spec": spec, **r, "n": n_scored}
+                                        | ({"final_read": which} if final else {})) + "\n")
             resp = {"requester": m_.group(1), "kind": kind, "results": results, "scored": n_scored, "cap": a.cap}
         store.put(f"responses/{name}.json", json.dumps(resp).encode())
         last = time.time()

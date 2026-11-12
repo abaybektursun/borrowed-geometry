@@ -56,6 +56,8 @@ Requests:
   - Known answer 7 checks that both lists are outside this host's fit items. The ids are in `metrics.json`, step `fit`. They may share
     a word with fit items (review N2, not addressed).
   - `greedy --by decode --items select` chooses each step by strict accuracy on the select list.
+  - `test` and `fresh` are route_1's 160 published and 80 fresh edit items (fresh from `--fresh-from`, pair_1's metrics), for the final
+    read of a chosen wiring. The board marks each use with `final_read` and the requester, and the service log prints it.
   - Decodes are not batched across items. Every decoding step re-parses the byte-level donors F and S for one item, and batching would
     need their parses batched across items with different patch boundaries.
   - Seconds per decoded item are measured at start from the known answers' decodes (`known_answers`). With route_1's 2.7 s per item,
@@ -114,6 +116,13 @@ Registered failing inputs (dry run):
 
 The fakes (`wire_core` in `bytegraft_dryrun_join.py`) add a head to main and the fake H whose output reaches the answer through its
 attention weights; without it every weights spec scored exactly 0 on the fakes and known answer 4 would have compared nothing.
+
+## Transport
+
+Every aws CLI call of the store (`bytegraft_bench_client.aws`: put, get, list, and `read_uri`) is tried up to 5 times, 3 s x the
+attempt apart, then raises with its exit status and stderr. On wire_2f_h, a single `list-objects-v2` exit 255 had killed two clients
+waiting on decodes. Every client command that submits prints the request id first. `fetch <store> <request id> --out <file>` collects
+the response later without resubmitting.
 
 ## Stored maps and screen
 
