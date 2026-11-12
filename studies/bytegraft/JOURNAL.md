@@ -2550,3 +2550,1384 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
     of the 7.5 points.
   - (c) Two rules added to `GRAFT.md` "How we size work": a size-matched control is matched where the effect is carried; a
     correction is held to the same standard as a claim.
+
+## 2026-11-11, `srows_1`: the no-skill donor's write, scaled row by row to F's landed size at the deciding rows, leaves the token model where it was on the word tasks (0.195 against O's 0.175; +0.020, −0.035 to +0.075), while F's writes at the same rows give 0.625; printed: "a no-skill write of F's size at the answer rows does not give the gain"
+
+- **Run:** `results/bytegraft/join/srows_1` (STATUS `exit=0`, S3 time 10:09:52Z; `out/metrics.json`
+  `steps.{models,items,known_answers,plan,progress,reproduction,reproduction_deciding,results,summary}`, `out/decodes.jsonl` 1,000
+  rows: `O_plain`, `O`, `deciding`, `S_rows` and F's stored record per item), `bytegraft_join` at `68bd16ab2` (branch
+  `research/bytegraft-tails`; `out/args.json` `PG_GIT_SHA` `68bd16ab2ce4`), instance `i-007e26cb5a2ba55b7`, g6e.2xlarge, launched
+  09:42:38Z (EC2, read-only), first heartbeat 09:43:11Z. Why it exists: `AUDIT_2026-11-11b.md` §1. `join_3`'s `S_scaled` was
+  matched per layer on the norm summed over all carried rows; the deciding rows, which carry 0.93 of the gain in `join_4`, hold
+  under 1% of that size, so the control's size where the gain enters was never matched. Reviewed before launch with no W finding
+  (`review_2026-11-11_srows1.md`); its C1 is stated under Limits. Items (`steps.items`): `join_3`'s 200 word-task items, 40 per
+  task, strict. F is not decoded; its record is `join_3`'s. Main decodes 1,135.1 s (`progress.seconds`); GPU peak 18.24 GB
+  (`progress.memory`).
+- **Conditions** (host `main`, every head; `NOTES_join.md` on the tails branch, "srows_1"): O alone (`O_plain`, `O`); `deciding`,
+  F's attention writes at the deciding rows only (the last prompt row and every generated row; `join_4`'s row set); `S_rows`, the
+  no-skill donor S's correction at the same rows, scaled per row, per layer and per step by its own k so that its change after the
+  row's `post_attention_layernorm`, ‖N(b_r + k·s_r) − N(b_r)‖, equals what F's correction would land at that row in the same
+  forward. All other rows keep O's own attention outputs.
+- **Known answers passed** (`known_answers.gates`, ten): `join_1`'s 1 to 6 (O's step path and the published rows reproduce O; O's
+  own heads as the donor give O's tokens; the joined log-odds at `heads_1`'s position equal `heads_1`'s; O + P0's state root equals
+  `pointer_1`'s; the empty head set gives O's tokens and all heads in F's order give the all-heads tokens; the kept, extended parses
+  give the from-scratch tokens and `_decide`'s masks); 10, O_plain and O reproduce `join_3`'s strict texts and both flags
+  (`reproduction.differ` empty); 13, `deciding_late` and `deciding_early` together equal `deciding`; 14, the empty row set gives
+  O's tokens; 21, `deciding` reproduces `join_4`'s stored strict texts and both flags on all 200 items
+  (`reproduction_deciding.differ` empty).
+- **Whole items right** (means: `steps.summary.accuracy.<read>.<condition>`; per task: `results/srows_1/recompute.json`
+  `accuracy`). Strict: the decode's first len(gold + closing quote) bytes equal them. Lenient: the text before the first quote,
+  stripped, equals the stripped gold (the second audit's read). 40 items per task.
+
+| task | O alone, strict | `deciding`, strict | `S_rows`, strict | O alone, lenient | `deciding`, lenient | `S_rows`, lenient |
+|---|---|---|---|---|---|---|
+| contains_word | 0.475 | 0.750 | 0.575 | 0.475 | 0.750 | 0.575 |
+| del_word | 0.025 | 0.575 | 0.050 | 0.025 | 0.575 | 0.075 |
+| ins_word | 0.125 | 0.700 | 0.150 | 0.125 | 0.700 | 0.175 |
+| sub_word | 0.250 | 0.725 | 0.150 | 0.250 | 0.725 | 0.150 |
+| swap_word | 0.000 | 0.375 | 0.050 | 0.000 | 0.375 | 0.050 |
+| **mean, five word tasks** | 0.175 (0.13 to 0.225) | 0.625 (0.56 to 0.685) | 0.195 (0.145 to 0.245) | 0.175 (0.13 to 0.225) | 0.625 (0.56 to 0.685) | 0.205 (0.155 to 0.255) |
+
+  Paired differences (`steps.summary.differences.<read>.<name>`): `S_rows` − O +0.020 (−0.035 to +0.075) strict, +0.030 (−0.025 to
+  +0.085) lenient; `deciding` − O +0.450 (0.375 to 0.520) under both; `S_rows` − `deciding` −0.430 (−0.495 to −0.360) strict,
+  −0.420 (−0.490 to −0.350) lenient. From the rows (`results/srows_1/recompute.json` `paired`, `differ_from_O`): `S_rows` against O
+  fixes 20 items and breaks 16 (lenient 21 and 15); `deciding` fixes 94 and breaks 4. `S_rows`' text differs from O's on 123 of 200
+  items, `deciding`'s on 155; `S_rows`' text differs from `deciding`'s on 145.
+- **The size match** (`steps.results.srows.cells`, recomputed equal in `recompute.json` `cells`): 132,096 cells (row, layer, step
+  where F lands something); inside [0.8, 1.25] 0.9992 (105 cells outside); saturated (k at the bound, 1,000) 0.0062, 814 cells, 709
+  of them still inside the band; achieved ratio 1.0000 to 1.0005 from the 5th to the 95th percentile (median 1.0001); k 1.44, 2.18
+  and 14.1 at the 5th, 50th and 95th percentile.
+- **Printed readings (frozen;** `steps.summary.srows_readings`**):** "a no-skill write of F's size at the answer rows does not give
+  the gain" (`S_rows` − O's interval holds 0 under both reads, and 0.9992 of the cells are inside the band, against a line of 0.9).
+  Not printed: "it gives part of the gain", "the control could not be matched".
+- **Samples** (`recompute.json` `samples`; `decodes.jsonl` stores no probabilities; prompts from
+  `bank/smoke_7/season_1/published.jsonl`). `published:del_word:009512`, `Delete every instance of " fun " in " It is fun. ".
+  Answer: "`, gold ` It is.`: O ` It is fun` (wrong); `deciding` and `S_rows` ` It is. "` (right).
+  `published:del_word:009539` (delete " they " in " And they lived happily ever after. "): O ` And they lived happily ever after`
+  (wrong); `deciding` ` And lived happily ever after. "` (right); `S_rows` ` And they lived ever after. "` (wrong: it deleted
+  "happily", as `join_3`'s `S_scaled` did). `published:contains_word:003310`, `Is there a " power " in " They loved their new
+  novel. "? Answer: "`, gold `No`: O and `deciding` `No"` (right); `S_rows` `Yes` (wrong).
+- **Readings (the coordinator's; one run, 200 word-task items):**
+  1. The second audit's objection to `join_3`'s control is answered. A no-skill donor's write, scaled row by row to F's size at the
+     rows that write the answer, leaves the host where it was: +0.020 strict, +0.030 lenient, both intervals through 0. F's writes
+     at the same rows give +0.450. The control is not inert: it changes the text on 123 of 200 items (20 fixed, 16 broken). The
+     +0.020 is contains_word alone, where `S_rows` answers Yes on 35 of 40 (O 15, gold 20); on the four edit tasks `S_rows` and O
+     are each right on 16 of 160. In size the control is not weaker than F: at the first step it lands a median 1.21 of `deciding`'s
+     landed size at layers 1 to 15, and at every step, summed over layers, 1.45 (1.23 to 1.61; different texts after the first
+     divergence; `results/audit_2026-11-11c/audit_srows1.json` `accuracy`, `contains_word_answers`, `first_step`, `all_steps`)
+     [corrected 2026-11-11, AUDIT c §8.1]. With `join_3`'s other-item control and `join_4`'s row split, the gain on `main` is F's
+     skill on that item, entering at the answer rows.
+  2. What follows: `dist_1`, the next entry, ran beside it from the same commit.
+- **Limits:** one run; 200 items of the five word tasks, all decoded before in `join_3` and `join_4`; the character tasks were not
+  read. The match is on size after the norm, not on direction. The target at each cell is F's correction as it would land in the
+  `S_rows` run's own stream. It equals what the `deciding` run applied only at the first step and layer 0, since the two runs' texts
+  and streams diverge afterwards (`review_2026-11-11_srows1.md` C1). At the first step, where both runs write at the last prompt row
+  only (all 200 items), `S_rows`' target at layer 0 equals `deciding`'s landed size (largest relative gap 0.0), and its landed size
+  is 1.000 of it (largest gap 0.0005, the bisection's tolerance; `results/audit_2026-11-11c/audit_srows1.json`
+  `first_step.layer0_max_abs_gap`) [corrected 2026-11-11, AUDIT c §8.2]; over layers 1 to 15 `S_rows`' landed size over `deciding`'s
+  is a median 1.21 (1.02 to 1.69, 5th to 95th percentile; `recompute.json` `c1_first_step`). After the first step no such comparison
+  exists.
+
+## 2026-11-11, `dist_1`: the no-map join does not reach stage 1's end, the nearest stage-1 checkpoint (the 24 public stage-2 checkpoints of ingredient 3, nearer to `main` by the model card's account, were not tried) [corrected 2026-11-11, AUDIT c §8.5]; with stage 1's end (0.988 of `main`'s steps, by the model card's account; `main` is not byte-equal to any public branch) [corrected 2026-11-11, AUDIT c §8.3] [by its weights H is not on `main`'s run as stored: every weight matrix has a cosine within ±0.002 with `main`'s, and no linear map relates the two models' embeddings (`diff_1`; AUDIT d §4); the step share is the branch name's] [corrected 2026-11-11, AUDIT d §8.4] as host, joined to F and joined to S both read 0.000 on the word tasks (the host alone 0.170) and write unrelated text, and so do the 50% and 10% checkpoints; on `main` the join reproduces `join_3` (0.175 alone, 0.630 joined to F)
+
+- **Seeding the weights** (CPU): `infra/aws_pg/seed_launch_cpu.sh` with `SEED_TAG=dist_1` and the three revisions in `SEED_REPOS`
+  (`NOTES_join.md` on the tails branch, "Seeding"); instance `i-0b90df3db146d55c2`, m7g.medium. Launched about 09:36:35Z: the
+  launcher sets its reaper `pg-reap-i-0b90df3db146d55c2` at launch plus 6 h 10 min, for 15:46:35Z, and the schedule was created
+  09:36:35Z (`aws scheduler get-schedule`, read-only, 11:00Z); EC2 no longer lists the instance at 11:00Z. DONE marker
+  `s3://pg-lineage-769063704696/seed/dist_1/DONE` at 09:40:28Z (its text "Wed Nov 11 09:40:27 UTC 2026"); `seed.log` there prints
+  "SEEDED" for each revision and "SEED_OK", then the instance shuts itself down (`seed_weights_cpu.sh:20`; shutdown behaviour
+  terminate). Under `s3://pg-lineage-769063704696/weights/hf/hub/models--allenai--OLMo-2-0425-1B/snapshots/` (`aws s3 ls
+  --summarize`, 11:00Z): `9d3e4365…`, `a2105044…` and `7439d5c4…`, 11 objects and 5,949,374,037 bytes each; `main`'s `a1847dff…`,
+  12 objects and 5,949,386,929 bytes.
+- **Run:** `results/bytegraft/join/dist_1` (STATUS `exit=0`, S3 time 10:52:14Z; `out/metrics.json`
+  `steps.{models,items,known_answers,plan,progress,reproduction,host_<revision>_known,host_<revision>,results,summary}`,
+  `out/decodes.jsonl` 2,800 rows: `main`'s `O_plain`, `O`, `all`, `S` and F's stored record, then each earlier host's `O`, `all` and
+  `S`, which carry `host`), `bytegraft_join` at `68bd16ab2` (`out/args.json` `PG_GIT_SHA` `68bd16ab2ce4`), instance
+  `i-097b4901c623e88b0`, g6e.2xlarge, launched 09:42:31Z (EC2, read-only), first heartbeat 09:43:07Z. Reviewed before launch
+  (`review_2026-11-11_dist1.md` on the tails branch): W1 fixed (the deciding sentence reads the skill part, joined to F − joined to
+  S, against `main`'s skill part; the gain's sentence is printed beside it), C1 fixed (paired intervals of the skill part against
+  half and a quarter of `main`'s). Items (`steps.items`): `join_3`'s 200 word-task items, strict. Decode seconds: `main` 673.7
+  (`progress.seconds`); the earlier hosts 917.3, 972.5 and 984.4 (`host_<revision>.seconds`); GPU peak 24.85 GB
+  (`summary.memory`).
+- **Hosts** (`steps.summary.dist.<host>.{steps,fraction_of_main_steps,distance}`). The distance is sqrt(Σ‖W_host − W_main‖² /
+  Σ‖W_main‖²) over the 176 body tensors (q, k, v, o, the two q/k norms, gate, up, down and the two layer norms of 16 layers), in
+  float64.
+
+| host | revision | commit | steps (`main`'s by the model card's account) [corrected 2026-11-11, AUDIT c §8.3] | share of `main`'s | distance from `main` |
+|---|---|---|---|---|---|
+| `main` | `main` | `a1847dff…` | 1,931,211 | 1.000 | 0 |
+| stage 1's end | `stage1-step1907359-tokens4001B` | `9d3e4365…` | 1,907,359 | 0.988 | 1.106 |
+| 50% | `stage1-step970000-tokens2035B` | `a2105044…` | 970,000 | 0.502 | 1.325 |
+| 10% | `stage1-step190000-tokens399B` | `7439d5c4…` | 190,000 | 0.098 | 1.431 |
+
+  The step shares in this table: [by its weights H is not on `main`'s run as stored: every weight matrix has a cosine within ±0.002
+  with `main`'s, and no linear map relates the two models' embeddings (`diff_1`; AUDIT d §4); the step share is the branch name's]
+  [corrected 2026-11-11, AUDIT d §8.4].
+
+  Hub facts (`NOTES_join.md`, "Facts", the hub's API read 2026-11-11, metadata only): 268 branches, no tags: `main`, 195 stage-1
+  branches and 3 × 24 stage-2 branches (ingredients 1 to 3). No branch equals `main` byte for byte (the safetensors' sha256 differ;
+  names, shapes and offsets are equal). `main`'s step count rests on the model card, which says of the 1B: "only 1 version is
+  trained on a 50B mix (ingredient 3), we did not merge" (README of `allenai/OLMo-2-0425-1B`, read for this entry). So `main` is
+  taken as stage 1's 1,907,359 steps plus ingredient 3's 23,852; the card gives tokens, not steps.
+- **Conditions per host:** alone (`O`, the step path); joined to F (`all`: every head, at every row matched by both F's and S's
+  parses); joined to S (`S`). At an earlier host S's body is `main`'s, so the S join writes `main`'s attention outputs (on S's
+  parse) in place of the host's; the skill part (joined to F − joined to S) reads F's skill over them (`NOTES_join.md`, "What assumed
+  the host is main").
+- **Known answers passed** (`known_answers.gates`, 19): `main`'s 1 to 6 (as in `srows_1`, the entry above) and 10 (`O_plain`, `O`,
+  `all` and `S` reproduce `join_3`'s stored strict texts and both flags on the 200 items; `reproduction.differ` empty); for each
+  earlier host (`host_<revision>_known`): 17, its tensor names and shapes equal `main`'s; 18, its state root differs from `main`'s;
+  19, its own heads as the donor give its own tokens (`identity_differ` empty); 20, the empty head set gives its own tokens
+  (`empty_differ` empty).
+- **Results** (word-task mean, strict; `steps.summary.dist.<host>`; per task in `steps.results.dist.<host>.accuracy`; every value
+  recomputed from the strict flags and re-scored from text and gold, equal, in `results/dist_1/recompute.json` `hosts`). The
+  first-token accuracy is the host alone's top token after the prompt against the gold's first token, on the first 50 of
+  `pair_1`'s questions (not gated; not in the rows, so not recomputed).
+
+| host | alone | joined to F | joined to S | gain (joined to F − alone) | skill part (joined to F − joined to S) | S − alone | first-token, 50 questions |
+|---|---|---|---|---|---|---|---|
+| `main` | 0.175 | 0.630 | 0.185 | +0.455 (0.38 to 0.525) | +0.445 (0.365 to 0.515) | +0.010 (−0.015 to 0.035) | 0.34 |
+| stage 1's end | 0.170 | 0.000 | 0.000 | −0.170 (−0.215 to −0.125) | 0.000 (0.0 to 0.0) | −0.170 | 0.26 |
+| 50% | 0.140 | 0.000 | 0.000 | −0.140 (−0.175 to −0.105) | 0.000 (0.0 to 0.0) | −0.140 | 0.28 |
+| 10% | 0.115 | 0.000 | 0.000 | −0.115 (−0.15 to −0.08) | 0.000 (0.0 to 0.0) | −0.115 | 0.12 |
+
+  The host alone per task (`steps.results.dist.<host>.accuracy.O.<task>.mean`; contains_word, del_word, ins_word, sub_word,
+  swap_word): `main` 0.475, 0.025, 0.125, 0.250, 0.000; stage 1's end 0.550, 0.025, 0.150, 0.125, 0.000; 50% 0.550, 0.000, 0.100,
+  0.050, 0.000; 10% 0.475, 0.000, 0.075, 0.025, 0.000. Both joins read 0.000 on every task at every earlier host. Items whose tokens
+  differ from the host alone (`tokens_differ_from_alone`): `main` 155 (F join) and 26 (S join); 200 and 200 at each earlier host.
+  The earlier host alone writes a text other than `main` alone's on 138, 125 and 127 of 200 items (`recompute.json`
+  `alone_text_differs_from_main_alone`). Each join's landed change after the host's norm over the host's own attention output, mean
+  over layer-steps (`landed_relative_to_own`, measured inside each joined forward): `main` 0.60 (F join) and 0.06 (S join); stage
+  1's end 2.17 and 2.18; 50% 2.21 and 2.22; 10% 1.94 and 1.87.
+- **Unrelated text, counted** (`recompute.json` `hosts.<host>.joined_texts_holding_a_word_of_the_sentence`; the text before the
+  first quote against the item's sentence, `word_or_sentence` in the bank, lower-case words of letters a to z). At stage 1's end,
+  50% and 10%, joined to F holds any word of the sentence on 40, 66 and 29 of 200 texts, joined to S on 36, 59 and 29; the shared
+  words are function words ("the", "a", "and", "to"; "the" on 18 of the stage-1-end F join's 40). A word of 4 or more letters:
+  joined to F 1, 1 and 0; joined to S 3, 1 and 0. For reference, the host alone holds a word of 4 or more letters on 158, 157 and
+  155 (any word on 160, 160 and 157, every edit-task item at the first two), and `main`'s F join on 158 (any word 160). On
+  contains_word the right answer is Yes or No, so no right text holds a sentence word there. Against another item's sentence of the
+  same task, the same counts at stage 1's end are 1 and 2 (a word of 4 or more letters) and 40 and 32 (any word): the joined texts
+  follow the item no more than another item. 7 of 160 F-join edit texts start with a space (host alone 160)
+  (`results/audit_2026-11-11c/audit_dist1.json` `follows`, `edit_texts_starting_with_space_of_160`) [corrected 2026-11-11, AUDIT c
+  §8.8].
+- **Printed readings (frozen;** `steps.summary.dist.<host>.reading`, `gain_reading`**):** `main` "the join carries F's skill at this
+  distance", its gain "the join works at this distance"; each earlier host "it does not at this distance", its gain "the join fails
+  at this distance". Skill part minus half and a quarter of `main`'s (`skill_minus_half_main`, `skill_minus_quarter_main`): `main`
+  +0.2225 (0.1825 to 0.2575) and +0.334; each earlier host −0.2225 (−0.2575 to −0.1825) and −0.111 (−0.129 to −0.091).
+- **Samples** (`recompute.json` `samples`: four items per host, the first of contains_word, del_word, ins_word and sub_word in item
+  order, with prompt, gold and the three texts; `decodes.jsonl` stores no probabilities). `published:contains_word:003598`, `Is
+  there a " into " in " John walked into his bedroom. "? Answer: "`, gold `Yes`: `main` alone and joined to F `Yes"` (right). Stage
+  1's end: alone `Yes"` (right), joined to F `rial`, joined to S `locally`. 50%: alone `Yes"`, joined to F `saying`, joined to S
+  `safety`. 10%: alone `No"` (wrong), joined to F `junk`, joined to S `BOYS`. `published:ins_word:007361`, `Add " unit " after
+  every " does " in " It does not fit. ". Answer: "`, gold ` It does unit not fit.`: stage 1's end alone ` It does not unit does
+  fit` (wrong), joined to F `rightness of just a few years`; 50% alone ` It does not fit unit does`, joined to F `broadly
+  speakingpand the`, joined to S `broadly speaking plz`; 10% joined to F ` pack of theiiisticly" and`, joined to S `Charlotte
+  rowton-lympho,`. `published:del_word:009539` (delete " they " in " And they lived happily ever after. "): `main` joined to F ` And
+  lived happily ever after. "` (right); stage 1's end alone ` they lived happily. "` (wrong), joined to F `isses,isses,coma,
+  whichsy, which`. The joined texts are not editing attempts.
+- **Readings (the coordinator's; one run):**
+  1. The no-map join does not reach stage 1's end, the nearest stage-1 checkpoint (the 24 public stage-2 checkpoints of ingredient
+     3, nearer to `main` by the model card's account, were not tried) [corrected 2026-11-11, AUDIT c §8.5]. At 0.988 of `main`'s
+     steps (by the model card's account; `main` is not byte-equal to any public branch) [corrected 2026-11-11, AUDIT c §8.3] [by its
+     weights H is not on `main`'s run as stored: every weight matrix has a cosine within ±0.002 with `main`'s, and no linear map
+     relates the two models' embeddings (`diff_1`; AUDIT d §4); the step share is the branch name's] [corrected 2026-11-11, AUDIT d
+     §8.4] the joined text is unrelated strings for both donors (a word of 4 or more letters of the item's sentence in 1 and 3 of
+     200 texts), and likewise at 0.502 and 0.098.
+  2. The cause is not a weak host. Each earlier host works alone (word tasks 0.170, 0.140 and 0.115 against `main`'s 0.175;
+     first-token 0.26, 0.28 and 0.12 against 0.34) (its own-heads and empty-set known answers pass for any model of this shape; that
+     each host is the named checkpoint rests on the snapshot path, weight shards whose S3 ETags differ per revision, config and
+     tokenizer files equal across the four, and each host's own accuracy) [corrected 2026-11-11, AUDIT c §8.7]. `main`'s body
+     weights lie at a relative Frobenius distance of 1.106 from stage 1's end (1.431 for the 10% host). That measure counts changes
+     of scale, and OLMo-2's q_norm, k_norm and post-sublayer norms make the overall scale of q_proj, k_proj, v_proj with o_proj and
+     up_proj with down_proj irrelevant to the function; the two checkpoints' norms were not recorded, so it does not say how far the
+     function moved. In activations the two are far apart: at the first step, at layer 0, on the same prompt tokens, `main`'s
+     attention output (through S) lands a median 1.85 times the host's own write away from it after the host's norm (0.046 on
+     `main`), and stage 1's end alone writes `main` alone's text on 62 of 200 items and the 50% host's on 94. That attention outputs
+     computed in `main`'s body are not in the earlier hosts' coordinates is the reading that fits
+     (`results/audit_2026-11-11c/audit_dist1.json` `first_step_landed_over_own_median_by_layer`,
+     `joined_texts_equal_across_earlier_hosts`, `alone_text_differs_from_main_alone`) [corrected 2026-11-11, AUDIT c §8.6].
+  3. So research pass 7's objection (`research_pass_2026-11-11a.md` §8 item 1) holds in its strong form: this is consistent with
+     every join of this study working because F and S stayed in `main`'s coordinates (S by construction; F through Bolmo's stage 2,
+     which started from S; F's distance from `main` was not measured) [corrected 2026-11-11, AUDIT c §8.8]. G4: the first measured
+     point is all or none. [by its weights H is not on `main`'s run as stored: every weight matrix has a cosine within ±0.002 with
+     `main`'s, and no linear map relates the two models' embeddings (`diff_1`; AUDIT d §4); the step share is the branch name's]
+     [corrected 2026-11-11, AUDIT d §8.4]. A no-map join reaches distance 0 and nothing else that was tried.
+  4. What follows: `GRAFT.md` first steps, 20 (`map_1`).
+- **Limits:** one run; four hosts; word tasks only, on 200 items decoded before on `main`. The distance is over weights, not
+  activations; its known answers are on fake models only (0 for an identical host, 0.436 for a permuted one; the dry run in
+  `NOTES_join.md`), and no near pair of real checkpoints was measured. The steps between stage 1's end and `main` are confounded
+  with stage 2's different data (Dolmino-Mix-1124, 50B tokens; the model card), which no public branch separates. [by its weights H
+  is not on `main`'s run as stored: every weight matrix has a cosine within ±0.002 with `main`'s, and no linear map relates the two
+  models' embeddings (`diff_1`; AUDIT d §4); the step share is the branch name's] [corrected 2026-11-11, AUDIT d §8.4]. The 24
+  public stage-2 checkpoints of ingredient 3 (step 1,000 to 23,852) lie between stage 1's end and `main` and were not tried.
+
+## 2026-11-11, `map_1`: closed-form per-layer linear maps of the attention outputs, in the replace form, do not reproduce stage 1's end (`main`'s own writes through them change 194 of 200 texts), and F through them gains nothing [corrected 2026-11-11, AUDIT c §8.9]; F through the maps fitted on question prompts reads 0.000 on the word tasks, as the shuffled map does (the host alone 0.170), and `main`'s own writes through the same maps lower the host to 0.105 and change 194 of 200 texts; printed: "not readable: the map does not pass F's skill directions (layers 8, 9, 12, 13, 14)", and "it does not" for the maps fitted with the task format
+
+- **Run:** `results/bytegraft/join/map_1` (STATUS `exit=0`, S3 time 12:57:20Z; `out/metrics.json` `status` "ok",
+  `steps.{models,items,known_answers,plan,map_host,map_nomap,map_fit,progress,results,summary}`; `out/decodes.jsonl` 1,400 rows,
+  each with `host`: H alone (`O`), `F_map`, `S_map`, `main_map`, `F_mapT`, `S_mapT` on 200 items, `F_shuffled` and `F_procrustes`
+  on 100), `bytegraft_join` at `8729b1975` (branch `research/bytegraft-tails`; `out/args.json` `PG_GIT_SHA` `8729b1975017`),
+  instance `i-00bca503a2da62dec`, g6e.2xlarge, launched 11:55:45Z (EC2, read-only), first heartbeat 11:56:35Z. Reviewed before
+  launch (`review_2026-11-11_map1.md`): W1 fixed (coverage and relative pass of F's difference from S per layer and map set, and a
+  frozen "not readable" qualifier on the negative sentence); C1 to C3 fixed (the λ grid down to 1e-6 with edge choices flagged;
+  known answer 23 tolerates near-ties below 1e-3; each map's error on the word-task prompts); the coordinator added the task-format
+  arm. Items (`steps.items`): `join_3`'s 200 word-task items, 40 per task, strict; `F_shuffled` and `F_procrustes` on 100 of them,
+  20 per task (`steps.summary.subset`). Fit 279.4 s (`map_fit.seconds`), decodes 2,701.3 s (`progress.seconds`), GPU peak 30.78 GB
+  (`progress.memory`).
+- **Host and maps** (`NOTES_join.md` on the tails branch, "map_1"). H is stage 1's end, `stage1-step1907359-tokens4001B` (revision
+  `9d3e4365…`, `steps.map_host.revision`), relative weight distance from `main` 1.106 (`map_host.facts.distance`). The site is each
+  body layer's attention output: o_proj's output before `post_attention_layernorm`, the tensor the join writes. Per layer, a map
+  from `main`'s attention output (with a bias column) to H's is fitted in closed form from float64 moments of the two models run on
+  the same token ids: 300 Jeopardy question prompts, 62,097 rows (`map_fit.fit_prompts`, `fit_rows`), λ chosen per layer on 50
+  held-out question prompts from {1e-6, …, 1} times the mean diagonal. Map sets: ridge (the headline); orthogonal Procrustes; a
+  shuffled map (`main`'s rows of one prompt paired with H's rows of the next, at the ridge's λ); the task-format ridge maps (the same
+  question prompts plus 300 dev prompts of the 12 tasks, contexts only, none sharing a word or sentence with the test items; 93,767
+  rows, `fit_rows_task_format`); the self maps (H to H) for known answer 23.
+- **Conditions on H** (replace form): H alone; `F_map`, H's attention output at every row matched by both F's and S's parses, at all
+  16 layers, replaced by F's attention output through the ridge maps; `S_map`, the same with S, the donor without the skill;
+  `main_map`, `main` run on H's own tokens, its attention output through the ridge maps replacing H's at every row (review N1: every
+  row, not only the matched rows); `F_mapT` and `S_mapT`, F and S through the task-format maps; `F_shuffled` and `F_procrustes`, F
+  through the shuffled and the Procrustes maps (100 items).
+- **Known answers passed** (`steps.summary.gates`, 12): `main`'s 1 to 6 (as in `srows_1`); for H (`map_host.gates`) 17, its tensor
+  names and shapes equal `main`'s; 18, its state root differs; 19, its own heads as the donor give its own tokens; 20, the empty head
+  set gives its own tokens; 22, the no-map all-heads join on H reproduces `dist_1`'s stored texts and strict flags for this host on
+  40 items, 8 per task (`map_nomap.differ` empty); 23, the self maps' held-out error is at most 1e-4 at every layer (worst 1.42e-6,
+  `map_fit.self_worst_heldout_error`) and H joined to itself through them gives its own texts (`map_fit.self_differ` empty).
+  Gate 23 cannot detect a transposed map or a map applied in the wrong direction (the identity is symmetric and donor and host
+  are one model), nor a fault in the byte-donor path the F and S conditions take; orientation on that path was shown only in the
+  dry run (RotatedHost) [corrected 2026-11-11, AUDIT c §8.14].
+- **Fit quality.** Relative error ‖[x, 1]A − y‖ / ‖y‖, mean over the 16 layers (`steps.summary.heldout_error_mean`,
+  `items_error_mean`; task-format maps: `steps.results.map.heldout_error_mean_task_format`, `items_error_mean_task_format`):
+
+| map | held-out question prompts | the 200 word-task prompts |
+|---|---|---|
+| ridge, fitted on question prompts | 0.256 | 0.561 |
+| ridge, task-format (question and dev prompts) | 0.285 | 0.209 |
+| identity (no map) | 3.02 | 2.81 |
+| mean predictor | 0.857 | 0.894 |
+| Procrustes | 2.19 | 1.95 |
+| shuffled | 0.873 | not recorded |
+
+  Per layer on the word-task prompts (`map_fit.layers[].items_error.ridge`, `map_fit.layers_task_format[].items_error.ridge`): the
+  question-fitted maps 0.354 (layer 10) to 0.810 (layer 3), the task-format maps 0.118 (layer 0) to 0.424 (layer 5). λ is at the
+  grid's low edge at layers 1, 3, 6, 7, 10, 12 for the question-fitted maps and 0, 1, 3, 6, 7, 12 for the task-format maps
+  (`map_fit.lambda_edges`).
+- **F's skill directions** (review W1; `steps.results.map.layers`, `layers_task_format`). d is F's attention output minus S's at the
+  first step's deciding row (O's last prompt row) of each of the 200 items. Coverage c: the share of Σ‖d‖² inside the
+  eigen-directions of the fit rows' centered covariance that hold 99% of its trace. Relative pass r: the map's gain on d over its
+  gain on the fit rows. Question-fitted maps: c below 0.5 at layers 8, 9, 12, 13, 14 (0.426, 0.430, 0.298, 0.428, 0.294); 11 of 16
+  layers have c ≥ 0.5 and r ≥ 0.5, under the frozen 3/4; r above 2 at layers 9, 11, 12, 13, 14 (2.29, 2.42, 2.56, 2.02, 2.27), so
+  there the map scales F's difference by more than twice its gain on `main`'s rows. Task-format maps: c below 0.5 at layers 12 and 14
+  (0.494, 0.403), 14 of 16 layers pass; r above 2 at the same two (2.32, 2.74). Procrustes keeps every length (r 1.000 at every
+  layer).
+- **Whole items right** (strict means and intervals: `steps.summary.accuracy`; per task and the lenient read:
+  `results/map_1/recompute.json` `accuracy`). Strict: the decode's first len(gold + closing quote) bytes equal them. Lenient: the text
+  before the first quote, stripped, equals the stripped gold. Right counts per task in the order contains_word, del_word, ins_word,
+  sub_word, swap_word, of 40 (of 20 on the 100-item subset). `main` on the same items in `dist_1`: 0.175 alone, 0.630 joined to F,
+  skill part 0.445 (`steps.results.map.main_joined_dist_1`, `reference_skill_part`).
+
+| condition | items | strict, right per task | strict mean (interval) | lenient, right per task | lenient mean |
+|---|---|---|---|---|---|
+| H alone | 200 | 22, 1, 6, 5, 0 | 0.170 (0.125 to 0.215) | 22, 1, 6, 5, 0 | 0.170 |
+| `F_map` | 200 | 0, 0, 0, 0, 0 | 0.000 (0.0 to 0.0) | 0, 0, 0, 0, 0 | 0.000 |
+| `S_map` | 200 | 24, 0, 0, 0, 0 | 0.120 (0.09 to 0.15) | 24, 0, 0, 0, 0 | 0.120 |
+| `main_map` | 200 | 21, 0, 0, 0, 0 | 0.105 (0.075 to 0.135) | 21, 0, 0, 0, 0 | 0.105 |
+| `F_mapT` | 200 | 5, 4, 0, 0, 0 | 0.045 (0.02 to 0.075) | 19, 4, 0, 0, 0 | 0.115 |
+| `S_mapT` | 200 | 20, 2, 0, 0, 0 | 0.110 (0.075 to 0.145) | 20, 2, 0, 0, 0 | 0.110 |
+| H alone on the subset | 100 | 10, 0, 3, 4, 0 | 0.170 | 10, 0, 3, 4, 0 | 0.170 |
+| `F_shuffled` | 100 | 0, 0, 0, 0, 0 | 0.000 (0.0 to 0.0) | 0, 0, 0, 0, 0 | 0.000 |
+| `F_procrustes` | 100 | 10, 0, 0, 0, 0 | 0.100 (0.06 to 0.14) | 13, 0, 1, 1, 0 | 0.150 |
+
+  Paired differences, mean of the task means (strict: `steps.summary.differences`; lenient: `recompute.json`
+  `differences.lenient`, intervals from that file's own 2,000 draws, which agree with the job's within 0.01 under the strict read,
+  `interval_vs_job_strict`): `F_map` − `S_map` −0.120 (−0.15 to −0.09) under both; `F_mapT` − `S_mapT` −0.065 (−0.095 to −0.030)
+  strict, +0.005 (−0.010 to +0.020) lenient; `main_map` − H alone −0.065 (−0.12 to −0.01) under both; `S_map` − H alone −0.050 (−0.10
+  to 0.00); `S_mapT` − H alone −0.060 (−0.105 to −0.015); `F_shuffled` − H alone −0.170 (−0.23 to −0.11); `F_procrustes` − H alone
+  −0.070 (−0.15 to +0.01) strict, −0.020 (−0.10 to +0.06) lenient. Fixed and broken against H alone, strict
+  (`steps.results.map.fixed_broken_vs_alone`): `F_map` 0 and 34, `S_map` 10 and 20, `main_map` 11 and 24, `F_mapT` 4 and 29
+  (lenient 6 and 17), `S_mapT` 4 and 16, `F_shuffled` 0 and 17, `F_procrustes` 6 and 13 (lenient 9 and 11). Texts that differ from
+  H alone's (`texts_differ_from_alone`): `F_map` 200, `S_map` 192, `main_map` 194, `F_mapT` 179, `S_mapT` 165 of 200; `F_shuffled`
+  100 and `F_procrustes` 93 of 100. `main_map`'s text equals H alone's on 6 items (`main_map_equals_host_alone`) and `main` alone's
+  in `join_3` on 5 (`main_map_equals_main_alone_join_3`); `F_map`'s equals `main`'s F join in `join_3` on 0.
+- **contains_word by answer** (`recompute.json` `contains_word`; the gold is Yes on 20 and No on 20). H alone answers Yes on 34 of
+  40. `S_map` Yes 22, No 18; `main_map` Yes 13, No 27; `F_mapT` Yes 39 (and one "Yes,"); `S_mapT` Yes 40; `F_procrustes` Yes 7, No
+  13 of 20. So the two task-format conditions answer Yes to every item, and 19 and 20 right of 40 is the rate of that constant
+  answer. `F_map`'s answer is "The" alone on 34 of 40 (its text starts with "The" on 38); `F_shuffled`'s on 18 of 20. `F_mapT` is
+  right by the lenient read and wrong by the strict one on 14 contains_word items: it writes "Yes" and a newline, with no closing
+  quote. That is 14 of its 15-item strict deficit against `S_mapT` there (5 against 20); the 15th is the "Yes,".
+- **Edit tasks, related text** (`recompute.json` `sentence_words_edit_tasks`: texts before the first quote that hold a word of 4 or
+  more letters of the item's sentence, of the 160 edit-task items): H alone 158, `F_map` 39, `S_map` 71, `main_map` 53, `F_mapT` 78,
+  `S_mapT` 91; `F_shuffled` 0 and `F_procrustes` 51 of 80. In `dist_1` the no-map joins on this host held such a word in 1 (F) and 3
+  (S) of the 160 (`results/dist_1/recompute.json`). Every mapped condition on the 200 items gets 0 ins_word and 0 sub_word items
+  right, where H alone gets 6 and 5 of 40; on del_word `F_mapT` gets 4, `S_mapT` 2, H alone 1.
+- **Printed readings (frozen;** `steps.summary`**):** `map_reading` "not readable: the map does not pass F's skill directions
+  (layers 8, 9, 12, 13, 14)"; `map_reading_task_format`, under "maps fitted with the tasks' prompt format in the fit text (dev
+  prompts, no labels)", "it does not"; `shuffled` "the shuffled map gives nothing"; one note, "S_map is below the host alone: the map
+  loses fidelity, and the skill part is read with that stated", which carries the task-format label and so is printed for `S_mapT`
+  (its interval ends at −0.015); for `S_map` the interval reaches 0 and the note is not printed. The rule
+  (`steps.results.map.rules.skill`), against `main`'s skill part 0.445: "carries" when F − S through a map set has its interval above
+  0 and is at least half of it; "it does not" when it is below a quarter of it or its interval holds 0; else "partly"; "it does not"
+  prints as "not readable" when fewer than 3/4 of the layers where F's difference from S is not 0 have c ≥ 0.5 and r ≥ 0.5.
+  The rule was frozen in the job code and NOTES_join.md at `8729b1975` (11:54:19Z), 86 s before the EC2 launch; GRAFT step 20
+  before the launch (`f40de874a`) held no rule. The rule has no fidelity condition, and r has a floor but no ceiling
+  [corrected 2026-11-11, AUDIT c §8.13].
+- **Samples** (`recompute.json` `samples`; `decodes.jsonl` stores no probabilities). `published:contains_word:003598`, `Is there a
+  " into " in " John walked into his bedroom. "? Answer: "`, gold `Yes`: H alone `Yes"` (right); `F_map` `The "`; `S_map` and
+  `main_map` `No"` (wrong); `F_mapT` `Yes` and a newline (right by the lenient read, wrong by the strict one); `S_mapT` `Yes"`
+  (right); `F_shuffled` `The"`. `published:del_word:009539` (delete " they " in " And they lived happily ever after. "; gold ` And
+  lived happily ever after.`): H alone ` they lived happily. "` (wrong); `F_map` `The" "The" "The" …`; `main_map` `They" (or "them"
+  is a group of people`; `S_mapT` ` and they lived happy. "`; `F_procrustes` `And then they lived happily ever`.
+  `published:sub_word:011037` (substitute " the " with " welcome " in " She went to tell the news to her mom. "): `S_map` and
+  `main_map` both `the" is the word that is used to describe the`; `F_mapT` `She went to the. "`.
+- **Readings (the coordinator's; one run, 200 word-task items):**
+  1. The frozen rule's sentences are negative; by AUDIT c §8.9 they do not count as a test of whether a linear map carries F's
+     skill into stage 1's end, because the maps fail their identity pair [corrected 2026-11-11, coordinator, after AUDIT c §8.9].
+     The question-fitted maps read "not readable"
+     (at five layers under half of F's difference from S lies in the directions that hold 99% of `main`'s variance on the fit
+     prompts; there the map is not fitted, and at four of the five it passes that difference with 2.0 to 2.6 times its gain on
+     `main`'s rows; `steps.results.map.layers` `coverage`, `ridge_pass`) [corrected 2026-11-11, AUDIT c §8.11], the task-format maps
+     "it does not", and the shuffled control gives nothing.
+  2. The replace form fails on fidelity before the skill is in question. `main`'s own writes through the maps carry no skill, yet
+     they lower H from 0.170 to 0.105 (−0.065, −0.12 to −0.01) and change the text on 194 of 200 items; every mapped condition on
+     the 200 items loses the host's own right answers on ins_word and sub_word. S, whose writes on `main` change 26 of 200 texts,
+     changes 192 of 200 through the question-fitted maps (165 through the task-format maps) on the matched rows. After the host's
+     norm, at the first step and averaged over layers, the mapped writes of S and `main` differ from the host's own write by 1.00
+     times its size through the question-fitted maps and 0.42 through the task-format maps, against 0.60 for F's whole correction on
+     `main`. The relative errors before the norm are 0.56 and 0.21; the 0.21 is largely in-sample, because each word task's few-shot
+     lines are in the task-format fit text (`results/audit_2026-11-11c/audit_map1.json` `fidelity_after_norm`,
+     `texts_differ_from_alone`; `results/audit_2026-11-11c/audit_dist1.json` `hosts.main.texts_differ_from_alone`) [corrected
+     2026-11-11, AUDIT c §8.10].
+  3. F through the question-fitted maps reads 0.000, as F through the shuffled map does, and on contains_word both write "The" in
+     place of Yes or No. These maps cover under half of F's difference from S at layers 8, 9, 12, 13, 14 and scale it by more than
+     twice their gain on `main`'s rows at 9 and 11 to 14; 12, 13 and 14 are three of the last four layers, where `join_4` put about
+     two thirds of the gain.
+  4. The task-format maps fit the task prompts better (0.209) (largely in-sample: each word task's few-shot lines, about four fifths
+     of a prompt's bytes, are identical in its 25 of the 300 dev fit prompts and its 40 of the 200 test prompts; the error on the
+     item's own rows was not recorded) [corrected 2026-11-11, AUDIT c §8.12] and pass F's difference at 14 of 16 layers, and F
+     through them is still not above S through them: −0.065 by the strict rule, +0.005 by the lenient one. On contains_word both
+     answer Yes to nearly every item, so neither score there reads a skill.
+  5. The maps move the joined text from unrelated strings (`dist_1`: a sentence word of 4 or more letters in 1 and 3 of 160
+     edit-task texts) to text that partly follows the item (39 to 91 of 160; H alone 158). A linear map recovers part of the
+     coordinates, not enough for the host to edit with.
+  6. What follows: `GRAFT.md` first steps, 21 (`diff_1`): the form of the connection changes from replacing the host's writes to
+     adding only F's difference from S to them.
+- **Limits:** one run; one host; one site (attention outputs before the norm, at every matched row and all 16 layers, replace form);
+  one fit size (300 question prompts, plus 300 dev prompts for the task-format maps); c and r measured at the first step's deciding
+  row only; λ at the grid's low edge (1e-6, the lowest tried) on 6 of 16 layers for each map set (moving to 1e-6 from 1e-5 lowers
+  the held-out error by at most 0.17%, so the edge does not limit the fit; `results/audit_2026-11-11c/audit_map1.json`
+  `fit.lambda_edge_effect`) [corrected 2026-11-11, AUDIT c §8.15]; `main_map` replaces every row while `F_map` and `S_map` replace
+  only the matched rows (review N1), so its fidelity number is for a larger row set (the matched rows are 96% of rows, and `S_map`
+  on them shows the same failure: 192 of 200 texts changed and the same post-norm error by layer;
+  `results/audit_2026-11-11c/audit_map1.json` `fidelity_after_norm`) [corrected 2026-11-11, AUDIT c §8.15]; `F_shuffled` and
+  `F_procrustes` on 100 items; the strict rule hides that `F_mapT` answers contains_word without the closing quote, so both reads
+  are stated, and in the two task-format conditions contains_word is at the constant-answer rate.
+
+## 2026-11-11, the third independent audit (`srows_1`, `dist_1`, `map_1`): every headline number recomputes equal; `srows_1` holds as written; `dist_1`'s headline holds with two wrong sentences and a weight-distance reading that says more than the norm can; `map_1`'s skill verdicts do not count as a test of a linear map, because the maps fail their identity pair
+
+- **Who and how:** Claude Opus 5.5 (the commit's attribution), a different model from the coordinator. No model run. Every number
+  was recomputed from the stored per-item rows (local copies of S3 `results/bytegraft/join/{srows_1,dist_1,map_1,join_3,join_4}/out/`,
+  each checked against S3 by ETag; the gold file `bank/smoke_7/season_1/published.jsonl`, MD5 equal to S3); every text was re-scored
+  from text and gold, never from the stored flag; own bootstraps, 10,000 draws within task, seed 20261111; job code read at the
+  launch commits `68bd16ab2` and `8729b1975`. Report `AUDIT_2026-11-11c.md`; scripts and outputs
+  `results/audit_2026-11-11c/audit_<run>.{py,json}`; commit `e506bec05`, merged `2b2a7a521`. The 15 sentences of its §8 are
+  corrected in place above, in `GRAFT.md` and in `HANDOFF.md`, each tagged `[corrected 2026-11-11, AUDIT c §8.<n>]`; before each
+  was applied, its number was read from the evidence key it cites (all 15 matched). Not checked by the audit (its own list): the
+  first-token accuracies; known answer 22; EC2 launch times; which tensors carry the weight distance; the S3 weight files against
+  the hub's sha256; the papers cited in step 21.
+- **Its first line, verbatim:** "Of the three runs, `srows_1` holds as written; `dist_1`'s headline holds, but "the nearest earlier
+  public checkpoint" and "every earlier public checkpoint" are wrong (3 of 267 branches were tried) and the weight-distance reading
+  says more than a Frobenius norm can; `map_1`'s skill verdicts do not count as a test of a linear map, because the map fails its
+  identity pair (`main`'s own writes through it change 194 of 200 texts). Every headline number recomputes equal from the rows."
+- **Re-scoring:** 0 of 800 `srows_1` strict flags differ from the re-scored ones; 0 at every `dist_1` host, where the strict and
+  lenient reads agree everywhere; 0 of 1,400 `map_1` flags. `map_1`'s host-alone texts equal `dist_1`'s on 200 of 200.
+- **WRONG** (a number or a sentence must change):
+  - `dist_1`, title and reading 1: "the nearest earlier public checkpoint"; by the model card's account the 24 public stage-2
+    checkpoints of ingredient 3 lie between stage 1's end and `main` (§8.5).
+  - `GRAFT.md` "State of the evidence" (i): "unrelated text at every earlier public checkpoint"; three of the 267 branches other than
+    `main` were tried (§8.4).
+  - `map_1`, reading 1: "F's difference from S lies outside what they transmit at five layers". The qualifier measures coverage of
+    `main`'s variance on the fit prompts, and at four of the five layers the map passes F's difference with 2.0 to 2.6 times its
+    gain on `main`'s rows (§8.11).
+  - `map_1`, title: the maps do not reproduce the host (`main`'s own writes through them change 194 of 200 texts), so "does not
+    carry F's skill" says more than the run can (§8.9).
+- **WEAKER** (the result carries less than the text said):
+  - `srows_1`, reading 1: the +0.020 is contains_word alone (`S_rows` answers Yes on 35 of 40, O on 15, gold 20); on the four edit
+    tasks `S_rows` and O are each right on 16 of 160. In size the control pushes harder than F did, not less: a median 1.21 of
+    `deciding`'s landed size at the first step (layers 1 to 15), 1.45 summed over layers at every step (§8.1). Limits: the 0.0 gap at
+    layer 0 is the target's; the landed sizes differ by up to 0.0005, the bisection's tolerance (§8.2).
+  - `dist_1`: `main`'s step count, and so 0.988, 0.502 and 0.098, rests on one sentence of the model card (§8.3). The relative
+    Frobenius distance counts changes of scale, which OLMo-2's norms make irrelevant to the function for q_proj, k_proj, v_proj with
+    o_proj, and up_proj with down_proj; the activations say how far apart the two are (`main`'s attention output, through S, lands
+    a median 1.85 times the host's own write away from it at layer 0 of the first step, against 0.046 on `main`), and so do the texts
+    (stage 1's end alone writes `main` alone's text on 62 of 200) (§8.6). Known answers 17 to 20 pass for any loaded model of this
+    shape; that each host is the named checkpoint rests on the snapshot path, shard ETags that differ per revision, equal config and
+    tokenizer files, and each host's own accuracy (§8.7). Reading 3 is consistent with the run, not tested by it; the "unrelated
+    text" counts hold against a null from another item's sentence (1 and 2, 40 and 32) (§8.8).
+  - `map_1`: no positive control fired on the real models and the maps fail their identity pair, so by CLAUDE.md, Instruments 4,
+    the skill readout does not count as a test of whether a linear map carries F's skill. On the four edit tasks F and S through the
+    question-fitted maps are each right on 0 of 160 (the host alone 12), so the skill part sits at the instrument's floor, and the
+    −0.120 is contains_word (§8.9). The fidelity failure after the host's norm is 1.00 and 0.42 of the host's own write, against
+    0.60 for F's whole correction on `main`; the task-format maps' 0.21 is largely in-sample, because each word task's few-shot lines
+    are in their fit text (§8.10, §8.12). The rule was frozen in the job code 86 s before the launch, and GRAFT step 20 held none
+    (§8.13). Gate 23 cannot detect a transposed map, a map applied in the wrong direction or a fault in the byte-donor path (§8.14).
+    The λ edge does not limit the fit; the matched rows are 96% of rows and `S_map` on them fails as `main_map` does (§8.15).
+- **Controls that could not have failed, or could fail only one way** (its §5): `srows_1`'s band (fails only
+  through saturation; the largest share at any layer is 7.4%); `dist_1`'s known answers 17 and 19 (no registered failing input) and
+  17 to 20 together (they pass for any loaded model of this shape); `dist_1`'s skill part at the earlier hosts (both joins at 0,
+  interval [0, 0]); `map_1`'s qualifier (r has a floor and no ceiling); `map_1`'s fidelity note (printed, not gated); `map_1`'s gate
+  23 (the identity is symmetric). Quantities defined after the runs: the "unrelated text" counts (`dist_1`) and the "partly follows"
+  counts (`map_1`, reading 5); the audit's nulls from another item's sentence support both. Read on different item sets:
+  `F_shuffled` and `F_procrustes` (100 items) against the others (200), with H alone on the same 100 beside them.
+- **What follows:**
+  - (a) `GRAFT.md` G4 and "State of the evidence" (i) now say that `map_1` does not count as a test of whether a linear map carries
+    the skill.
+  - (b) Two rules added to `GRAFT.md` "How we size work": a known answer is listed with the input that makes it fail, and one that
+    any loaded model passes is called a code check; a rule is written into `GRAFT.md` before launch, not only into the job code.
+  - (c) `GRAFT.md` first steps, 21 (`diff_1`), amended before launch after the audit's §6 and the pre-launch review: a no-map
+    baseline at H; a control per map from another item of the same task; a positive control per map on the real models
+    (`transport_cosine`); R read on the same 200 items as the maps; the four edit tasks as the deciding quantity, contains_word
+    printed apart; the fresh items named (`pair_1`'s 80 edit-task items).
+
+## 2026-11-11, `diff_1`: by the frozen rule every map reads "not readable", because the rule's reference failed (the difference form on `main` with no map read −0.025 on the edit tasks by the strict rule and +0.225 by the lenient one, both under the 0.25 line); exploratory: the map built from the two unembedding matrices (`U`) raises stage 1's end on the four edit tasks from 0.075 to 0.281 (one of five map conditions and a no-map baseline read at once, chosen after the run) [corrected 2026-11-11, AUDIT d §8.2] with no item broken, above the no-map baseline and above the same map on another item's difference; the published vocabulary map (`Upts`) and the weight difference (`wdiff`) take the host to 0.000
+
+- **Run:** `results/bytegraft/join/diff_1` (STATUS `exit=0`, S3 time 15:19:17Z; `out/metrics.json` `status` "ok",
+  `steps.{models,items,known_answers,plan,diff_hook,diff_main,diff_host,diff_fit,progress,results,summary}`; `out/decodes.jsonl`
+  2,400 rows), `bytegraft_join` at `233ccc46c` (branch `research/bytegraft-tails`; `out/args.json` `PG_GIT_SHA` `233ccc46c391`),
+  instance `i-02a8204af420885d7`, g6e.2xlarge, launched 14:10:50Z (EC2, read-only), first heartbeat 14:11:32Z. Plan and frozen
+  rule: `GRAFT.md` first steps, 21, as amended before launch. Reviewed before launch (`review_2026-11-11_diff1.md`, at `a80a0c783`:
+  no W finding; C1 and C2 fixed at `b5c1a06df`), then the round after AUDIT c §6 (`233ccc46c`; `NOTES_join.md` on the tails
+  branch, "diff_1"). Items (`steps.items`): `join_3`'s 200 word-task items, the same as `map_1`'s; the other-item controls on
+  `map_1`'s 100-item subset (asserted equal to its `F_shuffled` items). `main`'s phase 482.8 s (`diff_main.seconds`), the fits
+  265.4 s (`diff_fit.seconds`), the decodes at H 2,646.8 s (`progress.seconds`); GPU peak 35.08 GB (`progress.memory`).
+- **A defect in the stored rows.** The weight-difference arm decodes the modified host through the alone path, so its rows carry the
+  condition label `O`. Host `main`: 400 `O` rows; in file order the first 200 are `main` alone and the 200 after the `dF_id` block
+  are `wdiff` at `main`. Host H: its 200 `O` rows are `wdiff` at H; H alone's rows are not in the file. The job decoded H alone and
+  checked it against `map_1`'s stored rows (known answer 27), and wrote only the joined conditions and `wdiff` for this host
+  (`run_diff`, `bytegraft_join.py` at `233ccc46c`). So H alone is read from `map_1`'s `decodes.jsonl` (host
+  `stage1-step1907359-tokens4001B`, condition `O`). Read this way, every per-condition mean and count equals `steps.summary`
+  (`accuracy_host`, `accuracy_main`, `counts_host`, `counts_main`) and every difference's mean equals `steps.results.diff.differences`
+  (`results/diff_1/recompute.json`, which splits the rows by file order). The fix goes into the next build.
+- **Conditions.** At H, after the host's own `post_attention_layernorm`, at the deciding rows (the last prompt row and every
+  generated row, among the rows both parses match), the host's landed write gets + T d with d = n_S(F's attention output) − n_S(S's),
+  n_S S's post-attention norm (equal to `main`'s, asserted with its epsilon): `dF_idH` (T = identity, no map), `dF_act`, `dF_E`,
+  `dF_U`, `dF_Upts` at all 16 layers and `dF_U_late` (`U` at layers 12 to 15) on the 200 items; `dF_act_other`, `dF_E_other`,
+  `dF_U_other`, `dF_Upts_other` (the same map on d taken from `join_3`'s other item of the same task) on the subset; `wdiff`, H with
+  W_H + (W_F − W_S) in every body tensor, no donor, on the 200. At `main` on the 200: `main` alone, `dF_id` (the difference form,
+  T = identity), `wdiff` at `main` (asserted equal to F's body grafted into `main`, phase 1's "F's body in O"). Maps (row form, d R):
+  `act`, per-layer ridge from `main`'s landed attention writes to H's on `map_1`'s task-format fit text (300 question and 300 dev
+  prompts); `E`, least squares from `main`'s token-embedding rows to H's; `U`, the map that makes H's unembedding with its final-norm
+  gain read T d as `main`'s reads d, scaled by ρ; `Upts` (Emb2Emb), least squares from `main`'s unembedding rows, taken as points, to
+  H's.
+- **Known answers passed** (`steps.summary.gates`, 18): `main`'s 1 to 6; 24, `main` alone reproduces `join_3`'s stored texts on the
+  200; 25, the whole landed change added after the norm gives `srows_1`'s stored `deciding` texts on 20 items (`diff_hook.differ`
+  empty, no near-tie); 26 and 31, `main` and H restored exactly after the weight-difference arm (state roots); 17 to 20 for H (code
+  checks: they pass for any loaded model of this shape); 27, H alone reproduces `map_1`'s stored texts on the 200; 28, each map fitted
+  `main` → `main` is the identity on its held-out rows (worst 8.4e-7 for `act`, 1.7e-9 for the vocabulary maps,
+  `diff_fit.self_heldout_error`; for `E`, `U` and `Upts` a code check); 29, S as both donors gives H alone's tokens; 30, the random
+  norms (no random control ran).
+- **Fits** (`steps.diff_fit`). `act` (`diff_fit.act`): held-out relative error of the ridge 0.375 to 0.645 by layer, identity 1.21
+  to 1.90, mean predictor 0.706 to 0.934; no λ at a grid edge; coverage of d in the directions holding 99% of `main`'s centered fit
+  variance 0.815 to 0.927 at every layer; ‖d R‖ / ‖d‖ 0.445 (layer 15) to 3.14 (layer 1). Vocabulary fits (`tokens`) on 90,316 token
+  rows, held out on 10,036: `E` 0.859 against the mean predictor's 0.984 and a shuffled fit's 0.995; `U` 0.561 against 0.665 and
+  0.673; `Upts` 0.631 against 0.747 and 0.755. ρ = 0.949 (`rho`). Embedding and unembedding are not tied in either model (both
+  100,352 × 2,048; `tied_and_shapes`).
+- **Agreement of the maps** (`steps.results.diff.agreement`, the 200 first-step deciding rows). Mean cosine between mapped skill
+  parts: `U` with `Upts` 0.59 to 0.90 by layer; every other pair −0.02 to 0.22 (`act` with `U` and with `Upts` 0.14 to 0.22 at layers
+  12 to 15). Size of T d over H's own landed write: `act` 0.47 to 1.26, `E` 0.12 to 0.44, `U` 0.22 to 0.95 (largest at layer 15),
+  `Upts` 0.13 to 1.08; d over `main`'s own landed write 0.26 to 0.81.
+- **The positive control** (`steps.summary.transport_cosine`; 195 consecutive item pairs within a task; the mean cosine between T
+  applied to `main`'s own difference of landed writes and H's own difference, over the layers the map acts at): identity 0.001 (the
+  floor; every layer between −0.002 and 0.011), `act` 0.331, `E` 0.057, `U` 0.096, `Upts` 0.090, `U_late` 0.249; all below 0.5. By
+  layer (`steps.results.diff.transport.per_layer`) `U` reads 0.006 to 0.066 at layers 0 to 10 and 0.19 to 0.29 at 11 to 15.
+- **Whole items right** (strict means and intervals: `steps.summary.accuracy_host`, `accuracy_main`; right counts, the lenient read,
+  Yes and No: `results/diff_1/recompute.json` `conditions`). Edit tasks: del_word, ins_word, sub_word, swap_word, 40 each (20 on the
+  subset), mean of the four task means. contains_word is printed apart and enters no sentence.
+
+| host | condition | items | edit tasks, strict, right per task | edit mean, strict (interval) | edit mean, lenient | contains_word right; Yes, No | stopped at end of text |
+|---|---|---|---|---|---|---|---|
+| H | H alone (`map_1`'s rows) | 200 | 1, 6, 5, 0 | 0.075 (0.0375 to 0.119) | 0.075 | 22; 34, 6 | 0 |
+| H | `dF_idH` (no map) | 200 | 0, 3, 4, 0 | 0.044 (0.019 to 0.075) | 0.044 | 22; 38, 2 | 4 |
+| H | `dF_act` | 200 | 4, 3, 7, 1 | 0.094 (0.056 to 0.1375) | 0.094 | 21; 38, 1 | 1 |
+| H | `dF_E` | 200 | 2, 9, 8, 0 | 0.119 (0.075 to 0.169) | 0.119 | 23; 37, 3 | 0 |
+| H | `dF_U` | 200 | 14, 13, 17, 1 | 0.281 (0.225 to 0.344) | 0.281 | 26; 34, 6 | 1 |
+| H | `dF_U_late` (layers 12 to 15) | 200 | 12, 15, 14, 2 | 0.269 (0.2125 to 0.331) | 0.269 | 24; 36, 4 | 1 |
+| H | `dF_Upts` | 200 | 0, 0, 0, 0 | 0.000 | 0.000 | 6 (lenient 7); 18, 4 | 2 |
+| H | `wdiff` at H | 200 | 0, 0, 0, 0 | 0.000 | 0.000 | 0; 0, 0 | 0 |
+| H | H alone on the subset | 100 | 0, 3, 4, 0 | 0.0875 | 0.0875 | 10 | 0 |
+| H | `dF_act_other` | 100 | 0, 0, 1, 0 | 0.0125 | 0.0125 | 8; 18, 0 | 0 |
+| H | `dF_E_other` | 100 | 0, 5, 3, 0 | 0.100 | 0.100 | 10; 18, 2 | 0 |
+| H | `dF_U_other` | 100 | 0, 3, 3, 0 | 0.075 | 0.075 | 6; 14, 6 | 1 |
+| H | `dF_Upts_other` | 100 | 0, 0, 1, 0 | 0.0125 | 0.0125 | 2; 12, 1 | 1 |
+| `main` | `main` alone | 200 | 1, 5, 10, 0 | 0.100 (0.05 to 0.15) | 0.100 | 19; 15, 25 | 0 |
+| `main` | `dF_id` (no map) | 200 | 7, 1, 4, 0 | 0.075 (0.0375 to 0.1125) | 0.325 (26, 10, 14, 2) | 0 (lenient 25); 35, 5 | 93 |
+| `main` | `wdiff` at `main` | 200 | 13, 10, 19, 6 | 0.300 (0.2375 to 0.369) | 0.300 | 19; 0, 39 | 69 |
+
+  Paired differences on the edit tasks (mean of task means; strict, with the job's intervals, `steps.results.diff.differences`;
+  fixed and broken from `recompute.json` `differences_edit_tasks`; strict equals lenient for every pair at H): `dF_U` − H alone
+  +0.206 (0.150 to 0.263), 33 fixed, 0 broken; `dF_U_late` − H alone +0.194 (0.1375 to 0.256), 31 and 0; `dF_U` − `dF_idH` +0.2375
+  (0.181 to 0.300); `dF_U_late` − `dF_idH` +0.225 (0.1625 to 0.2875); `dF_U` − `dF_U_other` on the subset's 80 edit items +0.2375
+  (0.150 to 0.325), 19 and 0; `dF_U_late` − `dF_U_other` +0.1875 (0.100 to 0.275), 15 and 0; `dF_U_other` − H alone −0.0125 (−0.0625
+  to +0.0375); `dF_U` − `dF_U_late` +0.0125 (−0.031 to +0.056, this file's draws; 7 and 5). `dF_E` − H alone +0.044 (0.0125 to
+  0.081), 7 and 0; `dF_E` − `dF_idH` +0.075 (0.031 to 0.125); `dF_E` − `dF_E_other` +0.025 (−0.025 to +0.075). `dF_act` − H alone
+  +0.019 (−0.025 to +0.069), 9 and 6; `dF_act` − `dF_idH` +0.050 (0.006 to 0.100); `dF_act` − `dF_act_other` +0.0875 (0.0375 to
+  0.150). `dF_idH` − H alone −0.031 (−0.0625 to 0.0), 1 and 6. `dF_Upts` − H alone −0.075 (−0.119 to −0.0375), 0 and 12. `wdiff` at H
+  − H alone −0.075 (−0.119 to −0.0375), 0 and 12, every one of the 200 texts changed. At `main`: R = `dF_id` − `main` alone −0.025
+  (−0.094 to +0.0375) strict, +0.225 (0.144 to 0.306) lenient (per task, lenient: +0.625, +0.125, +0.100, +0.050;
+  `steps.summary.diff_sentences.R`); Rw = `wdiff` − `main` alone +0.200 (0.125 to 0.281), 38 fixed and 6 broken on the edit tasks.
+- **Printed readings (frozen;** `steps.summary.diff_sentences`**):** every map and the no-map baseline "not readable: the difference
+  form does not carry the skill on main" (R below 0.25 by the strict rule; by the lenient rule R is 0.225, also below 0.25, so the
+  same sentence follows and "the scoring rules disagree" is not printed); `wdiff` "it does not" (Rw +0.200 with its interval above
+  0, and `wdiff` at H − H alone −0.075, below Rw/4).
+- **For G4's distance axis** (`steps.results.diff.host_facts.tensors`, summarized by kind in `recompute.json` `tensor_kinds`). Every
+  weight matrix of the 16 layers (q, k, v, o, gate, up, down; 112 tensors) has a cosine between −0.0019 and +0.0019 between `main`
+  and H, and H's Frobenius norm is 0.37 to 0.65 of `main`'s (median 0.53). The norm gains point the same way (q_norm and k_norm
+  cosines 0.58 to 0.93, the two sublayer norms 0.93 to 0.995; positive vectors, so a high cosine says little). The relative distance
+  1.106 recomputes from these numbers: it is the distance of nearly orthogonal matrices of which H's is about half the size, not a
+  small change, and not a change of scale alone (AUDIT c §2 had asked whether it could be one). Nor is it a change of basis: a
+  permutation or rotation of the residual stream would make the embedding and unembedding fits exact, and they explain about 24%
+  (`E`, held-out 0.859 against the mean row's 0.984) and 29% (`U`, 0.561 against 0.665) of the variance around the mean. So H
+  behaves as a separately trained network with `main`'s architecture and tokenizer; it is not shown to be an earlier point of
+  `main`'s run, and 0.988 of `main`'s steps is a label, not a distance (`steps.diff_fit.tokens`; AUDIT d §4) [corrected 2026-11-11,
+  AUDIT d §8.3]. S's write on H at the first step lands 1.46 to 3.15 times the host's own write by layer (1.85 at layer 0;
+  `host_facts.s_landed_over_own_first_step`).
+- **Samples** (`recompute.json` `samples`; `decodes.jsonl` stores no probabilities). `published:del_word:009539` (delete " they "
+  in " And they lived happily ever after. "; gold ` And lived happily ever after.`): H alone ` they lived happily. "` (wrong);
+  `dF_idH` ` They lived happily ever after. "` (wrong); `dF_U` and `dF_U_late` ` And lived happily ever after. "` (right); `dF_U_other`
+  ` and lived happily ever after. "` (wrong by the capital letter); `dF_E` ` And they lived happily. "`; `dF_act` ` And lived happily
+  ever. "`; `dF_Upts` `Produto, 1. "`; `wdiff` at H ` I can be. " I can be, "`. `published:del_word:009364` (gold ` Who are? â €Bob
+  was so surprised!`): `dF_U` ` Who are you? Bob was so surprised! "` (wrong). On `main`, `published:del_word:009948` (delete " to "
+  in " The brave little girl smiled to herself. "): `main` alone ` The brave little girl smiled to herself` (wrong); `dF_id` ` The
+  brave little girl smiled herself.` and end of text (right by the lenient read, wrong by the strict one); `wdiff` at `main` ` The
+  brave little girl smiled. "` (wrong).
+- **Readings (the coordinator's; one run, 160 edit items):**
+  1. By the frozen rule the run is not readable: its reference failed. On `main`, the difference form with no map does part of the
+     edits by the lenient rule (del_word 26 of 40 against `main` alone's 1) and loses them by the strict rule (7 of 40), because the
+     joined `main` ends the text before the closing quote on 93 of 200 items; R is −0.025 strict and +0.225 lenient, and the line,
+     0.25, came from `dist_1`'s replace-form join, never from the difference form. The rule stands as the headline. What follows
+     lies outside the frozen rule, which printed no sentence for any map. It was chosen after the run from five map conditions and a
+     no-map baseline read at once, and it counts only if the named fresh read (`GRAFT.md` first steps, 22, rule (i)) holds
+     (`steps.summary.diff_sentences.maps`; `map_line` at `233ccc46c`) [corrected 2026-11-11, AUDIT d §8.1].
+  2. Exploratory: the map built from the two unembedding matrices and the final norm's gain (`U`; no forward pass except the scalar
+     ρ) raises H on the edit tasks from 0.075 to 0.281 (one of five map conditions and a no-map baseline read at once, chosen after
+     the run) [corrected 2026-11-11, AUDIT d §8.2] (+0.206, 0.150 to 0.263) with no item broken. It is above the no-map baseline
+     (+0.2375) and above the same map applied to another item's difference (+0.2375 on the subset), which leaves H where it was
+     (−0.0125, interval through 0). A write of the same size (per-layer ratio to `dF_U`'s 1.00, 0.86 to 1.18) from another item of
+     the task never makes H write that item's words (0 of 80 texts) and leaves H's text unchanged on 48 of 80. The 33 fixes are real
+     edits (median edit distance 9 from H alone's answer to the gold; 1 within one character;
+     `results/audit_2026-11-11d/audit_diff1.json` `sizes.dF_U_other_over_dF_U_first_step`, `other_item_control_edit`,
+     `dF_U_fixed_summary`) [corrected 2026-11-11, AUDIT d §8.2]. Layers 12 to 15 alone give 0.269 (`dF_U` − `dF_U_late` +0.0125,
+     interval through 0). Layers 12 to 15 also hold 80% of what `dF_U` writes at the first step (84% over all steps; layer 15 alone
+     49%), so leaving out layers 0 to 11 removes about a fifth of the write; this does not show that the late layers do the work
+     rather than that the write is mostly late (`results/audit_2026-11-11d/audit_diff1.json` `sizes.dF_U`) [corrected 2026-11-11,
+     AUDIT d §8.6]. The published vocabulary form (`Upts`, Emb2Emb) takes H to 0.000 and breaks 12 of its 12 right edit items, as
+     the weight difference does; the embedding map (+0.044, not above its other-item control) and the activation-fitted ridge map
+     (+0.019, interval through 0) give little.
+  3. What `U` is: the least-squares map for which H's unembedding (times its final norm's gain) reads T d as `main`'s reads d. On
+     held-out tokens it reproduces `main`'s rows with relative error 0.561 against 0.665 for the mean row, so it explains about 29%
+     of the variance around the mean, and H reads T d as `main` reads d only in part (`steps.diff_fit.tokens.U`) [corrected
+     2026-11-11, AUDIT d §8.5]. Its `transport_cosine` is 0.096 (0.19 to 0.29 at layers 11 to 15, near 0 below), so it does not
+     carry `main`'s own write differences onto H's; it carries what the unembedding reads. With the gain unchanged when the early
+     fifth of the write is left out [corrected 2026-11-11, AUDIT d §8.6], the simplest account is that the join adds the direct
+     effect of F's skill difference on the token logits, read through `main`'s unembedding: a hidden-state form of proxy tuning
+     (2401.08565), which research pass 8 did not find published in hidden-state form. The account is untested; step 22 tests it.
+  4. Level: 0.281 at H against 0.300 for F's body in `main`'s shell (`wdiff` at `main`) and about 0.60 for F's attention writes in
+     `main` (every matched row, `dist_1`, 96 of 160; the deciding rows only, `srows_1`'s `deciding`, 95 of 160).
+  5. For G4: `main`'s and H's weight matrices are nearly orthogonal and the identity map's transport is 0.001, so H does not share
+     `main`'s coordinates in the body; the weight-difference arm breaks H: its texts are degenerate (19 distinct answers over the
+     160 edit items, " I can" repeated; contains_word answered "I" on 35 of 40; `results/audit_2026-11-11d/audit_diff1.json`
+     `texts.wdiff_H`). Adding F − S, a difference made in `main`'s weights, to weights uncorrelated with `main`'s is not a transfer
+     between related checkpoints, so 2503.20110's setting does not apply [corrected 2026-11-11, AUDIT d §8.7].
+  6. What follows: `GRAFT.md` first steps, 22 (`diff_2`).
+- **Limits:** one run; one host; 160 edit items, decoded before; the frozen rule's headline is "not readable"; the positive control
+  (`transport_cosine`) was built for a negative result and says nothing about the gain; `dF_U_late` has no other-item control of its
+  own (it is read against `dF_U_other`); the decodes' label defect (above); no random-direction control ran; the agreement and
+  transport records are at the first step's rows only. The other-item control writes at the newest row on 78% of steps (`dF_U` 98%;
+  4.0 rows per step against 5.2); at the step where each of 15 checkable fixes first departs from H alone, it wrote there on 14.
+  `Upts`, at a similar size and a cosine of 0.59 with `U` at layer 15, destroys H (`results/audit_2026-11-11d/audit_diff1.json`
+  `other_item_writes`, `sizes`) [corrected 2026-11-11, AUDIT d §8.9].
+
+## 2026-11-11, the fourth independent audit (`diff_1`): every number recomputes equal; the frozen rule prints "not readable" as written and as coded; the exploratory `U` gain at stage 1's end holds against leak, baseline and size checks but lies outside the rule and was chosen from five maps; the weights do not support stage 1's end as an earlier point of `main`'s run
+
+- **Who and how:** Claude Opus 5.5 (the commit's attribution), a different model from the coordinator. No model run. Every number
+  was recomputed from the stored per-item rows (local copies of S3 `results/bytegraft/join/diff_1/out/`, `metrics.json` and
+  `args.json` equal to their ETags by MD5, `decodes.jsonl` equal to its ETag; `map_1`'s and `join_3`'s decodes, `join_3`'s metrics for
+  the other-item pairs, the gold bank); every text was re-scored from text and gold; own bootstraps, 10,000 draws within task, seed
+  20261111; job code read at `233ccc46c` and `bytegraft_lib._decide`. Report `AUDIT_2026-11-11d.md`; script and output
+  `results/audit_2026-11-11d/audit_diff1.{py,json}`; commit `a1ad9e879`, merged `4a07246ab`. The 9 corrections of its §8 are applied
+  in place above, in `GRAFT.md` and in `HANDOFF.md`, each tagged `[corrected 2026-11-11, AUDIT d §8.<n>]` (§8.4 at its 11 places);
+  before each was applied, its number was read from the evidence key it cites (all 9 matched). Not checked by the audit (its own list):
+  the EC2 launch time (the job's own start is 14:17:53Z, `args.json` `utc`); the hub's sha256 of the weight files; the papers cited
+  (2503.20110, 2503.21073, 2401.08565); the learning rate and weight decay of OLMo-2-0425-1B's stage 2.
+- **Its first line, in short:** the frozen rule prints "not readable" for every map, as written and as coded; the exploratory `U` gain
+  at H (edit tasks 0.075 to 0.281, 33 fixed, 0 broken) recomputes exactly, and no leak, unclean baseline or size effect explains it
+  away; but the weights do not support H as an earlier point of `main`'s run (all 112 weight matrices uncorrelated with `main`'s; the
+  embedding fit's held-out error 0.859 against the mean row's 0.984), so every sentence that calls H "0.988 of `main`'s steps" or
+  reads distance along one run must change.
+- **Re-scoring:** no stored strict flag differs from the re-scored one, in the 2,400 rows or in H alone's 200 from `map_1`. Reading by
+  file order is right: the first `main` `O` block equals `join_3`'s `O` texts on 200 of 200, and H's `O` rows equal H alone's on 0.
+  Every row of the `diff_1` table and every listed difference recomputes equal (the audit's intervals within 0.013 of the job's).
+- **What held:** the rule and the code agree and were committed before the launch (rule `862d52680` at 14:05:10Z, code `233ccc46c`
+  at 14:09:04Z); the comparison with H alone is clean (known answer 27); no leak (the donors never read a gold byte; nothing is
+  teacher-forced; the other-item pairs are `join_3`'s); the same-size other-item write gives no gain and never makes H write the
+  other item's words; the 33 fixes are real edits; size alone does not give the gain (the no-map baseline writes larger vectors and
+  gives −0.031; `Upts` at a similar size destroys H).
+- **WRONG** (a sentence must change):
+  - `diff_1` reading 1: "exploratory by the rule's own terms"; the rule printed no map sentence, so the positive reading lies outside
+    it, chosen after the run (§8.1).
+  - Every place that calls H "0.988 of `main`'s steps" or reads the earlier hosts as distance along `main`'s run: by its weights H is
+    not on `main`'s run as stored (§8.4, 11 places; the ladder's sentence replaced).
+  - `diff_1` reading 5 and G4: "as 2503.20110 §4.2 found at 7B"; the weight-difference arm breaks H (19 distinct answers over the
+    160 edit items), and adding F − S to weights uncorrelated with `main`'s is not that paper's setting (§8.7).
+- **WEAKER** (the result carries less than the text said):
+  - Selection: the 0.281 is the best of five map conditions and a no-map baseline read at once, chosen after the run (§8.2); G4's
+    "carries part of the skill" used the rule's positive word (§8.8).
+  - The weights' consequence: no permutation or rotation of the residual stream relates the two models, since the embedding and
+    unembedding fits explain about 24% and 29% of the variance around the mean; H behaves as a separately trained network (§8.3).
+    Which public statement is wrong (branch name, model card or a shared run) is not settled; a weights-only job on the three stage-1
+    checkpoints and `main` would settle it without a GPU (its §4).
+  - `U`'s description: H reads T d as `main` reads d only in part (§8.5). "Layers 12 to 15 give nearly all the gain": those layers
+    hold 80% of what `dF_U` writes (layer 15 alone 49%), so the result shows that the early fifth has no measurable effect, not that
+    the late layers do the work (§8.6).
+  - The other-item control writes at the newest row on 78% of steps against 98% for `dF_U`; at the step where each of 15 checkable
+    fixes first departs from H alone it wrote there on 14 (§8.9).
+- **Controls that could not have failed, or could fail only one way:** the `transport_cosine` line has never been reached on a real
+  pair (largest 0.331, identity 0.001), so a "does not" for any map would print "not readable" (its §7.6, advice).
+- **Its advice on step 22 (advice on a plan, not an audit result; its §7):** rule (i)'s "partly" mixes a small gain with a gain whose
+  other-item control fails; layers 0 to 11 carry 16 to 20% of `dF_U`'s write, so "use of the early writes" has little room to print
+  and its absence is low power; a positive (`dF_U` − P1H) could be the last MLP reacting to the layer-15 write, which a layer-15-only
+  P1H would separate; with 160 items a held 0 still allows a body part of about 30%, so print (P1H − H alone) / (`dF_U` − H alone)
+  with its interval; rule (iii) cannot separate vocabulary from coordinates when H already shares no linear relation with `main`, so
+  read run B as two more networks with the same tokenizer and run the weights-only cosines first; the transport line should be
+  calibrated on a pair whose answer is known; a fresh read on 80 items settles the selection question only, and the fresh items share
+  every word task's few-shot template, so they are fresh in items, not in format.
+- **What follows:** (a) GRAFT "State of the evidence" names the stage-1 checkpoint as a separately trained network by its weights,
+  with the open question beside it; (b) one rule added to "How we size work": a host is described by a measured relation to the
+  donor's base, not by its branch name or step count; (c) the coordinator's reading note under step 22 (`a9e55dd63`) takes up the
+  advice; `diff_2`'s two runs were already on GPUs when the audit was applied, and their rules are not changed.
+
+## 2026-11-11, `diff_2`: `diff_1`'s gain holds on 80 fresh edit items (0.075 to 0.263, following the item), and it is an output-level effect: the same vectors written once to the final norm's input, with nothing written inside the host's body, give the same accuracy (0.294 against 0.281), and proxy tuning on the donors' body outputs through `main`'s readout reaches the same level (0.269); the same map carries the gain into two more separately trained networks (+0.225, +0.175), and a rotation fitted on activations carries part of it (+0.150)
+
+- **Runs:** both from `bytegraft_join` at `988d97f76` (branch `research/bytegraft-tails`; `out/args.json` `PG_GIT_SHA`
+  `988d97f7674d`). Run A: `results/bytegraft/join/diff_2a` (STATUS `exit=0`, S3 time 17:15:21Z), instance `i-03436e139adfb57d4`,
+  g6e.2xlarge, launched 16:16:39Z (EC2, read-only), first heartbeat 16:17:35Z; decodes 2,634.6 s (`progress.seconds`), GPU peak 31.35
+  GB. Run B: `results/bytegraft/join/diff_2b` (STATUS `exit=0`, 17:12:06Z), instance `i-0c7448074039020c5`, g6e.4xlarge, launched
+  16:18:30Z, first heartbeat 16:20:08Z; the 50% and 10% hosts 557.8 s and 570.1 s, the rotation fits 345.3 s, the rotation decodes
+  949.7 s; GPU peak 36.59 GB. Plan and rules: `GRAFT.md` first steps, 22, with its two dated additions (the amendment after the
+  pre-launch review, and the note on how the sentences are read, written before any number was opened). Reviewed before launch
+  (`review_2026-11-11_diff2.md`, at `f1a51b89a`: W1, P1 is not `dF_U`'s matched direct-path control, so P1H was added; W2, the
+  rotation maps' sentence built from `diff_1`'s amended rule; both fixed at `988d97f76`). The stored rows now carry their true
+  condition and host, and in run A a `set` field ("fresh" or "diff_1 items"); no (host, set, condition, item) occurs twice. `dF_U` on
+  `diff_1`'s 200 items is `diff_1`'s stored rows (known answer 32 re-decodes 20 of them and reproduces all 20 texts), as is `dF_idH`
+  at H in run B (known answer 38). Recomputation: `results/diff_2/recompute.json`, from both runs' rows and `diff_1`'s.
+- **Known answers passed:** run A 14 (`steps.summary.gates`): `main`'s 1 to 6; H's 17 and 18 (code checks); 27, H alone reproduces
+  `map_1`'s stored texts; 32, `dF_U` reproduces `diff_1`'s stored texts (4 items per task); 33, 34, 36 and 37, P1, P2, P1H and P1H
+  early with S as both donors give H alone's tokens. Run B 16: `main`'s 1 to 6; 38, `diff_1`'s stored `dF_idH` rows are the 200
+  items; for each of the 50% host, the 10% host and H, 17 and 18 (code checks); 35, each earlier host alone reproduces `dist_1`'s
+  stored texts; 27 for H.
+- **Conditions.** Run A, host H (stage 1's end). Fresh set: `pair_1`'s fresh items of the five word tasks (100; 80 edit items decide,
+  20 contains_word printed apart; none of `diff_1`'s 200): H alone, `dF_U`, `dF_U_late`, `dF_idH`, and `dF_U_other` with pairs drawn
+  inside the fresh set by `join_3`'s rule (all 100 pairs from the fresh set, `steps.diff2_setup.fresh_pairs`). On `diff_1`'s 200: P1,
+  `main`'s unembedding read of d (through `main`'s final-norm gain), summed over the 16 layers and added to H's logits at the
+  deciding rows; P2, `main`'s final norm and unembedding applied to F's and to S's last body state at the deciding row, their
+  difference added to H's logits; P1H, the same vectors `dF_U` writes (Σ over the 16 layers of ρ·T·d) added once to H's final-norm
+  input at the deciding rows, with nothing written inside the body; P1H early, the same over layers 0 to 11; `dF_U_early` (`U` at
+  layers 0 to 11) and `dF_U_15` (`U` at layer 15 only). Run B: `dF_U` and its other-item control (on the 100-item subset) at the 50%
+  host (`stage1-step970000-tokens2035B`) and the 10% host (`stage1-step190000-tokens399B`), each with its own `U` fit and ρ; at H,
+  `dF_proc` (per-layer orthogonal Procrustes between `main`'s and H's landed attention writes, task-format fit text) and `dF_Eproc`
+  (orthogonal Procrustes with one scale between the token-embedding rows), each with its other-item control.
+- **Fresh read** (run A, `steps.results.diff2.accuracy`, `differences`; right counts from `recompute.json` `conditions`; 80 edit
+  items, 20 per task; strict equals lenient): H alone 6 of 80 (0, 3, 3, 0 per edit task; 0.075); `dF_U` 21 (2, 10, 8, 1; 0.263);
+  `dF_U_late` 21 (2, 7, 9, 3; 0.263); `dF_idH` 4 (0.050); `dF_U_other` 7 (0.0875). `dF_U` − H alone +0.1875 (0.100 to 0.275), 16 fixed,
+  1 broken; `dF_U` − `dF_U_other` +0.175 (0.0875 to 0.2625) (0.100 to 0.2625 with independent task draws, AUDIT h2); `dF_U_other` − H
+  alone +0.0125 (−0.025 to +0.0625); `dF_U_late` − H alone
+  +0.1875 (0.100 to 0.275); `dF_idH` − H alone −0.025 (−0.0875 to +0.0375).
+- **The direct path** (run A, on `diff_1`'s 160 edit items; strict, lenient beside where it differs):
+
+| condition | edit tasks, strict, right per task | edit mean, strict | edit mean, lenient | condition − H alone (interval), fixed and broken | stopped at end of text (of 200) |
+|---|---|---|---|---|---|
+| H alone | 1, 6, 5, 0 | 0.075 | 0.075 | | 0 |
+| `dF_U` (`diff_1`'s rows) | 14, 13, 17, 1 | 0.281 | 0.281 | +0.206 (0.150 to 0.2625), 33 and 0 | 1 |
+| P1H (the same vectors at the final norm's input) | 13, 14, 16, 4 | 0.294 | 0.294 | +0.219 (0.162 to 0.281), 36 and 1 | 18 |
+| P2 (proxy tuning on body outputs) | 9, 16, 15, 3 | 0.269 | 0.275 | +0.194 (0.1125 to 0.269), 37 and 6 | 39 |
+| P1 (`main`'s readout of d) | 7, 3, 11, 2 | 0.144 | 0.1625 | +0.069 (0.0 to 0.131), 20 and 9 | 33 |
+| `dF_U_early` (layers 0 to 11) | 2, 8, 7, 0 | 0.106 | 0.106 | +0.031 (0.0 to 0.0625), 6 and 1 | 0 |
+| P1H early | 3, 7, 5, 0 | 0.094 | 0.094 | +0.019 (−0.0125 to +0.050), 5 and 2 | 0 |
+| `dF_U_15` (layer 15 only) | 2, 6, 9, 0 | 0.106 | 0.106 | +0.031 (0.0 to 0.069), 6 and 1 | 0 |
+
+  `dF_U` − P1H −0.0125 (−0.075 to +0.050), 15 items right only with `dF_U` and 17 only with P1H; the two texts are equal on 58 of 200
+  items and both are right on 30 edit items. Item by item the direct write's answer equals `dF_U`'s on 58 of the 160 edit items
+  (`dF_U` and its late-layer part: 110), so the two reach the same accuracy through partly different outputs: the body adds no
+  accuracy that is shown (room for about a quarter of the gain), and it changes what is written
+  (`results/audit_2026-11-11e/audit_diff23.json` `differences` "A:dF_U - A:P1H", "A:dF_U - A:dF_U_late") [corrected 2026-11-11,
+  AUDIT e §8.10]. `dF_U` − P2 +0.0125 (−0.056 to +0.081); over the 200 items P2 fixes 53 and breaks 14
+  against H alone. `dF_U` − P1 +0.1375 (0.0625 to 0.2125) strict, +0.119 (0.0375 to 0.200) lenient. `dF_U_early` − P1H early
+  +0.0125 (−0.019 to +0.044). The share P1H gives, (P1H − H alone) / (`dF_U` − H alone), is 1.06 (0.76 to 1.46, 2,000 paired draws
+  within task; `recompute.json` `share_P1H`), so the body's share of the gain, beyond the direct write, is at most about a quarter by
+  this interval. At the first step's deciding row the cosine between H's logit change under `dF_U` and P1's added logits has mean
+  0.806 (quartiles 0.759, 0.903, 0.948; `dF_U_late` 0.801; `steps.summary.logit_account`).
+- **Two more hosts** (run B, `steps.results.diff2.hosts`; 160 edit items; strict equals lenient). 50% host: alone 6 of 160 (0, 4, 2,
+  0; 0.0375); `dF_U` 42 (10, 17, 13, 2; 0.263), +0.225 (0.169 to 0.281), 37 fixed, 1 broken; − its other-item control +0.2375 (0.150 to
+  0.3375) on the subset's 80; the control − alone 0.000 (−0.0375 to +0.0375). 10% host: alone 4 (0, 3, 1, 0; 0.025); `dF_U` 32 (9, 9,
+  11, 3; 0.200), +0.175 (0.119 to 0.231), 29 and 1; − other-item +0.175 (0.0875 to 0.250); the control − alone −0.0125 (−0.0625 to
+  +0.025). Each host's own `U` fit (`u_map.tokens.U`): held-out error 0.562 and 0.566 against the mean row's 0.665 (H: 0.561); `E`
+  0.851 and 0.853 against 0.984 and 0.992; ρ 0.808 and 0.874 (H 0.949). By their weights
+  (`steps.diff2_host_<revision>.facts.tensors`, `recompute.json` `hosts_weights`): every one of the 112 weight matrices has a cosine
+  with `main`'s between −0.0015 and +0.0025 (50%) and between −0.0013 and +0.0054 (10%), norm ratios 0.67 to 1.04 and 0.82 to 1.18;
+  relative distances 1.325 and 1.431. So both are, like H, separately trained networks relative to `main` by their weights. How the
+  three stage-1 checkpoints relate to each other was not measured.
+- **Rotation maps at H** (run B, `steps.results.diff2.rotation`; 160 edit items; strict equals lenient). `dF_proc` 36 of 160 (11, 12,
+  12, 1; 0.225): − H alone +0.150 (0.094 to 0.2125), 25 fixed, 1 broken; − its other-item control +0.175 (0.100 to 0.2625); − no map
+  +0.181 (0.119 to 0.250); its control − H alone −0.0125 (−0.075 to +0.050). `dF_proc` − `dF_U` −0.056 (−0.1125 to 0.0, this file's
+  draws, not in either job; 6 items right only with `dF_proc`, 15 only with `dF_U`). `dF_Eproc` 17 of 160 (0.106): − H alone +0.031
+  (0.006 to 0.0625); − its control +0.0125 (−0.025 to +0.050). Fits (`steps.diff2_rotation_fit`): `proc` held-out relative error 0.62 to
+  1.08 by layer against the identity's 1.21 to 1.90; `Eproc` 0.912 against the mean row's 0.984. Transport cosines
+  (`steps.summary.transport_cosine`): `proc` 0.268, `Eproc` 0.057, identity 0.001.
+- **Printed readings (frozen;** run A `steps.summary.sentences`, run B `distance_sentences`, `rotation_sentences`**):** fresh read
+  "holds" (and the `dF_U_late` note "holds"); "a direct write to the final norm accounts for it"; "no use of the early writes beyond
+  their direct effect is shown"; "proxy tuning in main's readout does not reach it"; "proxy tuning on body outputs reaches it"; both
+  earlier hosts "reaches"; `dF_proc` "carries; above no map; follows the item"; `dF_Eproc` "not readable: this map does not carry
+  main's own differences into H's" (its +0.031 is below 0.052, and its transport cosine below 0.5).
+- **contains_word** (printed apart; Yes, No): fresh set, H alone 17, 3; `dF_U` 15, 5. On `diff_1`'s items, H alone 34, 6; P1 39, 1;
+  P2 11, 28; P1H 37, 3. 50% host alone 32, 8, with `dF_U` 23, 17; 10% host alone 7, 33, with `dF_U` 4, 35.
+- **Samples** (`recompute.json` `samples`; no probabilities stored). Fresh `published:del_word:009188` (delete " cat " in " The cat
+  was very sad. "; gold ` The was very sad.`): H alone, `dF_U_other` and `dF_idH` ` The cat was very sad` (wrong); `dF_U` ` The was
+  very sad. "` (right). Fresh `published:del_word:009106` (delete " say "): `dF_U` ` Sara and Tom say they are sorry` (wrong).
+  `published:del_word:009821` (delete " The " in " The store is big and open. "): `dF_U`, P1H and P2 ` store is big and open. "`
+  (right); P1 ` store is big and big. "`; H alone ` The store is open. "`. `published:del_word:009539`: `dF_U` right; P1H ` and lived.
+  "`, P1 and P2 ` And lived. "` (wrong). At the 10% host the same item: alone ` And they lived happily ever after` (wrong), `dF_U` ` And
+  lived happily ever after. "` (right). `published:del_word:009948`: `dF_proc` ` The brave little girl smiled herself. "` (right, as
+  `dF_U`; H alone ` to herself. "`).
+- **Readings (the coordinator's; one run each; with step 22's reading note applied):**
+  1. `diff_1`'s gain was not selection among five maps: on 80 fresh edit items `dF_U` raises H by +0.1875 (0.100 to 0.275), about its
+     first size (+0.206), 16 fixed and 1 broken, and it follows the item (+0.175 over the same map on another fresh item's
+     difference, which leaves H where it was).
+  2. It is an output-level effect. The same vectors written once to the final norm's input, with nothing written inside the body,
+     give the same accuracy (P1H 0.294 against `dF_U`'s 0.281; difference −0.0125, −0.075 to +0.050). The body is not shown to take
+     part: the share P1H gives is 1.06 (0.76 to 1.46), so a body share of about a quarter of the gain is not excluded. Proxy tuning on
+     the donors' body outputs through `main`'s final norm and unembedding, which needs no map into H, reaches the same level (P2
+     0.269; − `dF_U` −0.0125 through 0), though it ends the text before the closing quote on 39 of 200 items. So on this pair the
+     join into a separately trained network is an output-level addition (P1H); a token-readout form of proxy tuning (`P2`) reaches
+     the same accuracy, and the published byte-level form was not run [corrected 2026-11-11, AUDIT e §8.9]. Proxy tuning across
+     tokenizers through a
+     byte interface is published (2506.14123 §4.4: Llama-3.1-8B with Olmo2-1B-Instruct and Olmo2-1B as expert and anti-expert, GSM8K
+     55.3 alone and 76.6 proxy-tuned; found by the owner's check after this run, missed by research passes 1 to 8). What `diff_2` adds
+     is narrow: the expert pair is a byte-level model and its own earlier checkpoint (F and S), read through a token model's final
+     norm and unembedding, on word editing; a new use of a published method, not a new method.
+  3. P1, `main`'s unembedding read of the attention-write differences added straight to H's logits, does not reach it (0.144), while
+     the same differences mapped by `U` and passed once through H's own final norm and unembedding (P1H) do. Its added logits point
+     mostly the same way as `dF_U`'s logit change (cosine 0.806). What this shows: reading d through `main`'s unembedding and adding
+     it at fixed scale is not enough here, while passing `U`'s mapped vectors through H's final norm, which scales them with H's own
+     state, is; and P1 often ends the text early (33 of 200). What it does not show: which of the two differences (the scaling by H's
+     norm or the direction, mean cosine 0.806) matters, or anything about H's body.
+  4. Layer 15 alone gives +0.031 (0.0 to 0.069), though it holds about half of what `dF_U` writes (AUDIT d), and layers 0 to 11 give
+     +0.031 as well, while the 16 layers give +0.206 and their summed vectors at the final norm +0.219. The gain is not proportional
+     to the size written at one layer.
+  5. The same map carries the gain into two more networks with the same tokenizer (+0.225 at the 50% host, +0.175 at the 10% host,
+     each following the item), as a logit-level addition predicts: the host needs only the shared vocabulary. These are two more
+     networks, not points on a distance axis (step 22's reading note).
+  6. A rotation fitted on activations (`dF_proc`) also carries (+0.150, above no map, follows the item); it reads 0.056 below `U`, an
+     interval reaching 0. Whether its gain is a direct write too was not tested; step 23's run at H, which would have tested it, is not
+     run (the coordinator's decision after the owner's question, `GRAFT.md` first steps, 23).
+  7. Never tested anywhere, `main` included: whether a host's body takes part in the original join (AUDIT §8.9 on `heads_1`; `join_4`
+     put about two thirds of the gain in the deciding rows' last four layers). Step 23 tests it.
+- **Limits:** one run each; 80 fresh items (20 per task); the direct-path test's power (its interval leaves room for a body share of
+  about a quarter); P1 and P2 end the text early on 33 and 39 of 200 items, which the strict rule scores wrong; no direct-path control
+  for layer 15 alone or for `dF_proc`; the three hosts are public checkpoints named as one stage-1 run, and their relation to each
+  other was not measured; the fresh items share each word task's few-shot template with `diff_1`'s items, so they are fresh in items,
+  not in format.
+
+## 2026-11-11, `diff_3` Run M: on `main` the replace-form join at the deciding rows (0.594 on the edit tasks) is +0.331 above a direct write of the same landed changes to the final norm's input (0.263): about two thirds of the gain come through `main`'s own layers; the writes at layers 0 to 11 have no direct effect and still carry +0.156; the join is +0.3375 above proxy tuning on body outputs (0.256) on the same items and donors (a token-readout form, not the published byte-level form; the donor alone reads 0.631 against the join's 0.594) [corrected 2026-11-11, AUDIT e §8.4]
+
+- **Run:** `results/bytegraft/join/diff_3m` (STATUS `exit=0`, S3 time 18:27:56Z; `out/metrics.json` `status` "ok"), `bytegraft_join`
+  at `659f07276` (branch `research/bytegraft-tails`; `out/args.json` `PG_GIT_SHA` `659f0727655b`), instance `i-0dda763a078e9bc38`,
+  g6e.2xlarge, launched 17:52:22Z (EC2, read-only), first heartbeat 17:53:01Z; decodes 1,324.8 s (`progress.seconds`), GPU peak
+  23.05 GB. Plan and rule: `GRAFT.md` first steps, 23 (rule (m), the `P2` addition, the fourth line, the two reading points settled
+  before launch); Run H was not run then. Reviewed before launch (`review_2026-11-11_diff3m.md`: 0 W, 0 C, 5 N). The three joins
+  (`deciding`, `deciding_early`, `deciding_late`) are `join_4`'s stored rows; known answer 40 re-decodes 20 items of each and
+  reproduces all 20 texts. Recomputation: `results/diff_3/recompute.json` (diff_3m's rows and `join_4`'s).
+- **Known answers passed** (`steps.summary.gates`, 16): `main`'s 1 to 6; 13, `deciding_late` and `deciding_early` together equal
+  `deciding`; 14, the empty row set gives `main`'s tokens; 24, `main` alone reproduces `join_3`'s stored texts; 40, each join
+  reproduces `join_4`'s stored texts; 41, PD, PD early and PD late with `main`'s own writes as the donor's give `main` alone's tokens;
+  44, P2 with S as both donors gives `main` alone's tokens. 41 and 44 add exact zeros and check plumbing only (review N3).
+- **Conditions** (host `main`, the 200 word-task items): `main` alone; the replace-form join at the deciding rows (F's attention
+  writes at the last prompt row and every generated row; `join_4`'s `deciding`) and its parts at layers 0 to 11 and 12 to 15; their
+  direct-write controls PD, PD early, PD late: the same landed changes, Σ over the layer set of n(F's write) − n(`main`'s own write) at
+  the deciding rows, `main`'s own write taken from its unmodified forward, added once to the final norm's input with nothing written
+  inside the body; P2, `main`'s logits plus `main`'s final norm and unembedding applied to F's last body state minus S's at the
+  deciding rows. "The body" in (m) covers every change `main`'s layers make because of the writes, at carried rows every head's
+  output is F's, so attention takes part only at uncarried deciding rows and, for the early and late parts, at the layers left
+  untouched [corrected 2026-11-11, AUDIT e §8.13].
+- **Whole items right** (`steps.results.diff3.accuracy`, `counts`; right counts from `recompute.json` `conditions`; edit tasks del,
+  ins, sub, swap, 40 each; strict equals lenient for every condition):
+
+| condition | edit tasks, right per task | edit mean | − `main` alone (interval), fixed and broken on the edit tasks | stopped at end of text (of 200) |
+|---|---|---|---|---|
+| `main` alone | 1, 5, 10, 0 | 0.100 | | 0 |
+| join at the deciding rows | 23, 28, 29, 15 | 0.594 | +0.494 (0.406 to 0.575), 81 and 2 | 0 |
+| its direct-write control PD | 13, 9, 14, 6 | 0.263 | +0.1625 (0.081 to 0.244), 36 and 10 | 38 |
+| join at layers 0 to 11 | 8, 15, 15, 2 | 0.250 | +0.150 (0.0875 to 0.2125), 29 and 5 | 0 |
+| its control PD early | 1, 7, 7, 0 | 0.094 | −0.006 (−0.044 to +0.031), 3 and 4 | 0 |
+| join at layers 12 to 15 | 17, 22, 24, 12 | 0.469 | +0.369 (0.2875 to 0.456), 61 and 2 | 0 |
+| its control PD late | 15, 7, 19, 4 | 0.281 | +0.181 (0.100 to 0.2625), 38 and 9 | 32 |
+| P2 (proxy tuning on body outputs) | 9, 13, 14, 5 | 0.256 | +0.156 (0.0875 to 0.225), 32 and 7 | 62 |
+
+  Join − control (`steps.results.diff3.differences`): all layers +0.331 (0.250 to 0.4125), 57 items right only with the join and 4
+  only with PD; layers 0 to 11 +0.156 (0.0875 to 0.225), 31 and 6; layers 12 to 15 +0.1875 (0.106 to 0.275), 40 and 10. Join − P2
+  +0.3375 (0.2625 to 0.4125), 58 and 4. Texts equal between the join and PD on 54 of 200 items, between `deciding_early` and PD early
+  on 80 (`steps.results.diff3.sentences.<join>.texts_equal_join_control`).
+- **End of text.** PD, PD late and P2 end the text before any closing quote on 38, 32 and 62 of 200 items, all of them edit items;
+  the joins on none. Every one of those texts is wrong by the strict rule and also by the lenient rule (`recompute.json`
+  `of_those_right_lenient` 0 for each), so the strict and lenient means are equal, and the end-of-text stops do not account for any
+  of the gap to the join: a text that stops early here is not a right answer missing its quote.
+- **Printed readings (frozen;** `steps.summary.sentences`**):** join at the deciding rows "the body takes part; share 0.329 (0.171 to
+  0.481)"; layers 0 to 11 "the body takes part; share −0.042 (−0.353 to 0.211)" (−0.318 to 0.176); layers 12 to 15 "the body takes
+  part; share 0.492 (0.292 to 0.689)" (0.303 to 0.683), both with independent task draws (AUDIT h2); P2 "the join on main is above
+  proxy tuning on body outputs". The share is (control − alone) / (join − alone), an
+  interval of per-draw ratios (review N1).
+- **Samples** (`recompute.json` `samples`; no probabilities stored). `published:del_word:009539` (delete " they " in " And they lived
+  happily ever after. "; gold ` And lived happily ever after.`): `main` alone ` And they lived happily ever after` (wrong); the join `
+  And lived happily ever after. "` (right); PD ` And lived. lived. lived. lived.` (wrong); P2 ` And lived. "` and end of text (wrong).
+  `published:del_word:009948` (delete " to " in " The brave little girl smiled to herself. "): `main` alone and PD early ` The brave
+  little girl smiled to herself` (wrong); the join at layers 0 to 11 ` The brave little girl smiled herself. "` (right).
+- **Readings (the coordinator's; one run, 160 edit items):**
+  1. On shared coordinates the join is more than an output-level effect. A direct write of the same landed changes gives about a third
+     of the gain (share 0.329, 0.171 to 0.481; 0.182 to 0.468 with independent task draws, AUDIT h2); the rest, +0.331, comes from
+     `main`'s own layers acting on the writes. The writes at
+     layers 0 to 11 have no direct effect (PD early −0.006 against `main` alone) and still carry +0.156 through the later layers.
+  2. The join is above `P2`, a token readout of the donors' body states through `main`'s final norm and unembedding (0.594 against
+     0.256); `P2` is not proxy tuning's published byte-level form (2506.14123 §4.4), which was not run. The donor alone reads 0.631
+     (join − F −0.0375, −0.106 to +0.031; the join's answer equals F's on 104 of 160 edit items): the join brings `main` to the
+     donor's level and is not shown above it [corrected 2026-11-11, AUDIT e §8.3]. Set beside it: proxy tuning's own tables use
+     token-model experts and report no activation join (2401.08565, 2506.14123 Table 8); CMAP (2402.14811 §6) reaches the
+     fine-tune's level by patching heads on a one-token answer and, as far as it was read (pass 6, §6 only), reports no comparison
+     with a logit-level combination and no direct-path split. Not found in the passes; never "first".
+  3. Five output-level levels lie between 0.256 and 0.294 (PD and P2 on `main`; `dF_U`, P1H and P2 at H); others of the same family
+     read 0.200 (10% host) and 0.225 (`dF_proc`). As gains over each host alone, from different baselines (0.025 to 0.100) and
+     different forms, they read +0.150 to +0.225 with intervals of about ±0.07, so equal sizes are not shown
+     (`results/audit_2026-11-11e/audit_diff23.json` `output_level_side_by_side`) [corrected 2026-11-11, AUDIT e §8.11]. What does
+     not cross into a separately trained network is the part that needs the host's layers.
+  4. What follows: `GRAFT.md` first steps, 24 (`diff_3` Run H, run now as the first job of a new line).
+- **Limits:** one run; the joins' rows come from `join_4` (re-decoded on 20 items each); the direct path is defined with `main`'s
+  own writes from its unmodified forward; PD, PD late and P2 often end the text early (38, 32, 62 of 200), which both rules score
+  wrong and which, here, is not a hidden right answer; 160 items; the share's interval is a percentile of ratios and is wide where
+  the denominator is small (layers 0 to 11). Where the join is right and PD wrong (57 edit items), PD stops early on 15, loops on 2
+  and writes another answer on 40 (18 shorter than the gold, 16 longer, 23 of its length; 19 begin like the join's answer); counting
+  the 15 early stops as right would leave 42 against 4 (`results/audit_2026-11-11e/audit_diff23.json` `failure_kinds`,
+  `control_lengths`) [corrected 2026-11-11, AUDIT e §8.14].
+
+## 2026-11-11, the fifth independent audit (`diff_2` runs A and B, `diff_3` Run M): every number recomputes from the stored rows and every printed sentence follows from a rule frozen before its launch; "the join on `main` is above the published method" does not count anywhere it is written: the proxy tuning arm (`P2`) is a token-readout form, and the donor alone reads 101 of 160 against the join's 95
+
+- **Who and how:** Claude Opus 5.5 (the commit's attribution), a different model from the coordinator. No model run. Every number was
+  recomputed from per-item rows (local copies of S3 `results/bytegraft/join/{diff_2a,diff_2b,diff_3m}/out/`, each file equal to its
+  ETag, plus the stored rows they read: `diff_1`, `map_1`, `join_3`, `join_4`); texts re-scored from text and gold; own bootstraps,
+  10,000 draws within task, seed 20261111; code read at `988d97f76` and `659f07276`. Report `AUDIT_2026-11-11e.md`; script and output
+  `results/audit_2026-11-11e/audit_diff23.{py,json}`; commit `980e6f5ea`, merged `73591d14f`. `diff_3h` was not read. The 14
+  corrections of its §8 are applied in place above, in `GRAFT.md`, in `HANDOFF.md` and in `meta/META.md`, each tagged `[corrected
+  2026-11-11, AUDIT e §8.<n>]`; before each was applied its number was read from the evidence it cites (all 14 matched). Not checked
+  by the audit: EC2 launch times; the papers' full texts except 2506.14123 §4.3, §4.4 and B.3; whether `main`'s next-byte distribution
+  is close to S's.
+- **What held:** no stored strict flag differs from the re-scored one; every row of both entries' tables and every listed difference
+  recomputes; every printed sentence came from a rule committed before its launch (its §5 table: rule and code commits before each
+  launch; the step 22 reading note came after `diff_2`'s launch, as it says, and changed no threshold).
+- **WRONG** (a sentence must change): the eight places that say the join on `main` is above the published method or more than proxy
+  tuning (§8.1 to §8.8). What was measured: the join brings `main` to the donor's level (0.594 against F alone's 0.631; join − F
+  −0.0375, −0.106 to +0.031; the join's answer equals F's on 104 of 160 edit items), and `P2` is `main`'s token head applied to the byte
+  models' body states, not the published byte-level form (2506.14123 §4.4), which was not run. The split that holds is the direct-write
+  one: at carried rows every head's output is F's, so the about two thirds of the gain that the direct write does not give come from
+  `main`'s MLP blocks reading F's attention outputs (§8.1, §8.12, §8.13).
+- **WEAKER:** "is proxy tuning" for `diff_2`'s output-level part (§8.9: the part is shown by P1H; a token-readout form reaches the same
+  accuracy; the published form was not run); at H the direct write and `dF_U` agree item by item on 58 of 160 edit answers, so "the body
+  adds no accuracy that is shown", not "takes no part" (§8.10); "the output-level part has the same size everywhere" is removed as a
+  finding (§8.11: five levels between 0.256 and 0.294, others at 0.200 and 0.225, gains from different baselines with intervals of about
+  ±0.07); the coordinator's own correction above (m) went too far once ("host + F − S is about F" assumes `main` and S agree at the
+  output, which was not measured; §8.12); where the join is right and PD wrong, PD stops early on 15 of 57 items, so termination
+  explains a part of that cell, not the gap (§8.14).
+- **Readings made after the numbers** (its §5): `diff_1`'s `U` (chosen from five maps, then held on fresh items); `diff_2` reading 2's
+  "is proxy tuning"; `diff_3` reading 2's "above the published output-level method"; reading 3's "same size everywhere"; the
+  re-ordering of "State of the evidence" into published and not; G4's distance quantity. Across the three runs, 38 condition reads and
+  21 frozen sentences.
+- **Its advice (§7; advice on plans, not an audit result).** On rule (h) for Run H: quote (arm − its direct-write control) with its
+  interval for every arm, also where the arm's sentence is "does not" (on `main` the early writes acted only through the body);
+  `dF_proc`
+  at layers 0 to 11 has no other-item control; a "does not" from a rotation that fits no better than the mean row says nothing about H's
+  body; quote (control − H alone) beside any "the body takes part". The coordinator's reading note under step 24 takes these up, written
+  while Run H was on a GPU and before its numbers were opened. On the planned arm `PT` (proxy tuning with the byte experts): it
+  would be a
+  token-candidate approximation of the published method, not the method; it needs five known answers, the last an expected value on
+  `main` set before unblinding; its name should say "approximation" unless checked against an exact byte-level implementation. `PT` was
+  not built: the coordinator's decision note under step 24 (`NOTES_join.md` on the tails branch, "PT, not built": the exact byte
+  probability sums over 2^(n−1) boundary paths, and the single-parse approximation costs about 400 GPU-minutes at 32 candidates).
+- **What follows:** (a) every sentence that called the join above proxy tuning now states what was measured; (b) one rule added to
+  `GRAFT.md` "How we size work" and one line to `meta/META.md`'s research entry: a comparison sentence names the method's published form
+  and the donor-alone number beside it; (c) the join line closes with Run H; the next line is step 25 (`chain_1`, the character edits).
+
+## 2026-11-11, `chain_1` and `chain_2`: at 1B spelling, editing the letters and rebuilding the word do not compose; the chain reads 0.050 (F) and 0.006 (O) on the four character edits, below the direct route in F; printed "the chain is not above the direct route" for both
+
+- **Runs:** `chain_1` (`bytegraft_chain` at `9b12e5844`, `i-06fa61be3b6dc7c0f`, launched 19:07:54Z) exited 1 at start without entering
+  its environment; no result; relaunched as `chain_2`. `chain_2`: `results/bytegraft/chain/chain_2` (STATUS `exit=0`, S3 time
+  19:26:29Z), `bytegraft_chain` at `37de9d2fd` (`out/args.json` `PG_GIT_SHA` `37de9d2fd317`), `i-02952bd929eba9f73`, g6e.4xlarge,
+  launched 19:17:04Z. Plan and rule: `GRAFT.md` first steps, 25. Review `review_2026-11-11_chain1.md` (0 W, 1 C, 5 N). Items:
+  `join_3`'s 160 character-edit items (ins, del, sub, swap char, 40 each), base models, the bank's four-shot formats. 5 known answers
+  passed (`steps.summary.gates`). Recomputation: `results/chain_2/recompute.json`.
+- **Numbers** (right of 160, per task ins, del, sub, swap; `steps.results.chain.<model>.right`, `.accuracy`; strict equals lenient):
+
+| stage (input) | F | O |
+|---|---|---|
+| direct (the word) | 23 (10, 4, 9, 0), 0.144 | 6 (6, 0, 0, 0), 0.0375 |
+| spell the word | 129, 0.806 | 100, 0.625 |
+| edit the true letter sequence | 53 (15, 9, 20, 9), 0.331 | 16 (8, 2, 3, 3), 0.100 |
+| rebuild the word from the true edited letters | 18 (0, 7, 4, 7), 0.1125 | 8 (0, 3, 2, 3), 0.050 |
+| the chain (each stage on the previous stage's text) | 8 (0, 2, 4, 2), 0.050 | 1 (0, 0, 1, 0), 0.006 |
+
+  Chain − direct (`chain_minus_direct`): F −0.094 (−0.1625 to −0.0375) (−0.150 to −0.0375 with independent task draws, AUDIT h2); O
+  −0.031 (−0.0625 to 0.0). Weakest stage on true inputs
+  (`weakest_stage`): rebuilding, for both. Of the chain's wrong answers, the unedited word: F 40 of 152 (7, 16, 4, 13), O 27 of 159
+  (`chain_reverts_to_word`). Where the first error enters (`first_error`), F: spelling 31, editing 83, rebuilding 38; O: 60, 86, 13;
+  counted by whether the text passed on equals the true sequence instead of by each stage's strict flag (review C1), the counts are the
+  same.
+- **Printed (frozen;** `steps.summary.sentences`**):** F and O "the chain is not above the direct route".
+- **Reading:** at 1B the three procedures do not compose. Both models spell (0.81, 0.63); neither edits a sequence of letters (F 0.33,
+  O 0.10), though F reads 0.63 on the same edits over words of a sentence (`join_3`), so the skill does not move to letter sequences;
+  neither rebuilds a non-word from its letters (0.11, 0.05), and a quarter of F's wrong chain answers are the unedited word. The chain
+  is below the one-step route in F. By step 25's rule the character-edit line closes. ToCAD (2502.08180 Tables 1 and 2) has the chain
+  working at 8 to 9B instruction-tuned models, rebuilding at 0.64 to 0.69.
+- **Limits:** one run; 160 items; four-shot prompts in the bank's formats; base models, no instruction tuning.
+
+## 2026-11-11, `diff_3` Run H: at stage 1's end the rotation of attention writes works only as a direct write (`dF_proc` 0.225 against its direct-write control's 0.325); of three residual-stream rotations, the one at layer 11 raises H on the edit tasks from 0.075 to 0.194, +0.088 beyond a direct write of the same vectors, and is not shown to follow the item on 80 items; exploratory
+
+- **Run:** `results/bytegraft/join/diff_3h` (STATUS `exit=0`, S3 time 19:49:39Z), `bytegraft_join` at `659f07276` (`out/args.json`
+  `PG_GIT_SHA` `659f0727655b`), launched with the reviewer's command, `i-04ecee212db1df94c`, g6e.2xlarge, launched 18:34:32Z (EC2),
+  first heartbeat 18:35:22Z; 75 minutes from launch to STATUS against the plan's 53 for the decodes (`steps.plan`); the decodes took
+  54.4 (`progress.seconds`), the fits 6.2, start and loading the rest. Plan and rule: `GRAFT.md` steps 23 (rule (h)) and 24 (both
+  reading notes written before the numbers were opened). Review `review_2026-11-11_diff3h.md`. 18 known answers passed. `dF_proc` is
+  `diff_2b`'s stored rows (20 re-decoded equal). Host H, `join_3`'s 160 edit items (80 on the subset). Recomputation:
+  `results/diff_3/recompute_h.json`.
+- **Numbers** (right of 160 edit items, strict equals lenient; `steps.results.diff3.accuracy`, `differences`): H alone 12 (0.075).
+  Attention-write rotation, all layers: `dF_proc` 36 (0.225), its direct-write control `P1H_proc` 52 (0.325); `dF_proc` − control
+  −0.100 (−0.1625 to −0.031); the control − H alone +0.250 (0.181 to 0.319). Layers 0 to 11: 12 against 12. Residual rotations
+  (arm, control): layer 5: 14, 13; layer 8: 17, 13 (arm − H alone +0.031, −0.006 to +0.069); layer 11: 31 (5, 13, 12, 1 per task;
+  0.194), 17: arm − H alone +0.119 (0.069 to 0.169), 21 fixed and 2 broken; arm − control +0.0875 (0.0375 to 0.1375); control − H
+  alone +0.031 (0.0 to 0.069); the two texts equal on 75 of 160. On the subset's 80: `dR_11` 13, `dR_11_other` 9, H alone 7; arm −
+  other +0.050 (−0.025 to +0.1375) (−0.025 to +0.125 with independent task draws, AUDIT h2). Fits (`rotations`): held-out error 0.588,
+  0.548, 0.534 at layers 5, 8, 11 against the mean
+  predictor's 0.845, 0.845, 0.880. `transport_cosine` and its identity floor read exactly 0.0 at all three layers, which looks like a
+  statistic that was not computed; not interpreted.
+- **Printed (frozen;** `steps.summary.sentences`**):** `dF_proc` "carries; a direct write to the final norm accounts for it";
+  `dF_proc_early` "does not"; `dR_5` and `dR_8` "does not; does not follow the item"; `dR_11` "carries; the body takes part; does not
+  follow the item".
+- **Reading:** the rotation of attention writes works only as a direct write, and written inside the body it does worse than written
+  at the output. Of three residual-stream rotations, the one at layer 11 raises H by +0.119, +0.0875 of it beyond a direct write of the
+  same vectors, with a control that does not harm the host; it is not shown to follow the item on 80 items (13 against 9), so by the
+  rule it does not count as skill. One arm of five; exploratory. Step 23 froze the next step for this branch: one read on fresh items
+  (step 26).
+- **Limits:** one run; five arms read at once; the other-item control on 80 items only; `dF_proc`'s rows from `diff_2b`.
+
+## 2026-11-11, `diff_4`: the layer-11 residual rotation does not hold on 80 fresh edit items (H alone 6, the arm 10; +0.050, 0.000 to +0.1125; −0.0125 to +0.1125 with independent task draws, the sentence "does not hold" in 50 of 50 seeds, AUDIT h2), and on the fresh items alone it is not shown to follow the item (+0.0625, 0.000 to +0.125); on the 160 items where it was picked it follows the item (31 against 15); the join line closes
+
+- **Run:** `results/bytegraft/join/diff_4` (STATUS `exit=0`, S3 time 20:39:56Z), `bytegraft_join` at `ca2e32504` (`out/args.json`
+  `PG_GIT_SHA` `ca2e32504055`), launched with `infra/aws_pg/launch/bytegraft/diff_4.sh`, `i-05ca0b9ba1324c0b9`, g6e.4xlarge, launched
+  20:16:12Z (EC2), first heartbeat 20:16:55Z; 24 minutes from launch to STATUS against the plan's about 20; the decodes took 13.3
+  (`progress.seconds`). Plan and rule: `GRAFT.md` step 26 with its reading line (`a01e7793b`, 20:15:52Z, before the launch). Review
+  `review_2026-11-11_diff4.md`. 13 known answers passed, among them the layer-11 rotation's held-out error equal to Run H's (0.534)
+  and H alone, `dR_11` and `PR_11` reproducing Run H's texts. On the 160 original items H alone, `dR_11` and `PR_11` are Run H's rows.
+  Recomputation: `results/diff_4/recompute.json`.
+- **Numbers** (right of the edit items, strict equals lenient; `steps.results.diff4.accuracy`, `differences`): 80 fresh items: H alone
+  6, `dR_11` 10, `PR_11` 4, `dR_11_other` 5. `dR_11` − H alone +0.050 (0.000 to +0.1125; −0.0125 to +0.1125 with independent task
+  draws, the sentence "does not hold" in 50 of 50 seeds, AUDIT h2; 6 fixed, 2 broken); `dR_11` − `PR_11` +0.075
+  (+0.0125 to +0.1375), with `PR_11` − H alone −0.025 (−0.0625 to 0.000); `dR_11` − `dR_11_other`, which the job does not print,
+  +0.0625 (0.000 to +0.125, the recomputation's draws; 6 fixed, 1 broken). 160 original items: `dR_11` 31, `dR_11_other` 15, +0.100
+  (+0.044 to +0.156). Pooled 240: +0.0875 (+0.046 to +0.129). The rotation's `transport_cosine` at layer 11 is 0.308 against the
+  identity's −0.003 (`steps.results.diff4.rotation`); Run H's stored 0.0 was a reporting defect, fixed in `ca2e32504`.
+- **Printed (frozen;** `steps.summary.sentences`**):** "does not hold; the body takes part on fresh items; follows the item".
+- **Reading:** the one positive arm of Run H does not hold on fresh items: 10 against 6 of 80, an interval that reaches 0. By step
+  26's reading line the item sentence is decided on the fresh items alone, and there the interval reaches 0, so following the item is
+  not shown; the printed "follows the item" is the pooled 240, carried by the 160 items where the arm was picked (31 against 15). The
+  body sentence on fresh items rests partly on a control below the host alone (−0.025). An effect of this size cannot be told from
+  nothing on 80 items and is too small to build on. By step 26's rule the join line is closed and nothing more is run on it.
+- **Limits:** one run; 80 fresh items; one layer.
+
+## 2026-11-11, `select_1`: with the evidence table and 60 scored sets each, two agents chose 16 heads that read 0.394 and 0.363 on the 160 test edit items, level with the gradient ranking (0.356) and above random search and a ridge-surrogate sampler, which had no table, at the same number of scored sets (0.144, 0.138); all 256 heads read 0.594 [AUDIT f §8.4, §8.5]
+
+- **Runs:** code `a50067c6d` on the tails branch (`out/args.json` `PG_GIT_SHA` `a50067c6d84b` in all three runs). Plan and rule:
+  `GRAFT.md` step 27 (`dc1e3fb50`, before the launch). Review `review_2026-11-11_select1.md` (of `6f20cf554`; W1, W2, C1 and C2 fixed
+  in `a50067c6d`). The scoring service `results/bytegraft/bench/select_1`: `i-05a3e4687e4ae2d35`, g6e.2xlarge, launched 21:37:36Z
+  (EC2), first heartbeat 21:38:14Z, references written 22:01:02Z, first request 22:01:51Z, `stop.json` 22:19:37Z, STATUS `exit=0`
+  22:19:43Z (S3 times); requests and responses in `results/bytegraft/bench/select_1_requests/`. The final read in two parts,
+  `results/bytegraft/select/select_1_final_a` and `select_1_final_b`: `i-0cf9d91cae1c96a01` and `i-0b4ee161ee438ddea`, g6e.4xlarge,
+  launched 22:25:18Z and 22:27:08Z, STATUS `exit=0` at 22:53:41Z and 22:50:14Z; the final sets
+  `results/bytegraft/select/select_1_final_sets.json`; the parts combined on the laptop (`results/select_1/combined_metrics.json`).
+  The agents' rounds and the scorer's responses, the baselines and the final sets are copied to `results/select_1/`. Recomputation:
+  `results/select_1/recompute.json`.
+- **Service** (`bench/select_1/out/metrics.json`): 80 fit items, 20 per edit task (79, 75, 82, 78 of 100 candidates qualified); three
+  gates true (the same set twice gives the same value; all 256 heads read as the deciding join; no heads score exactly 0). On the fit
+  items (mean gain in gold log-odds) all 256 heads score 3.904 and the best single head, (12, 6), 0.562 (`references.json`); the top
+  16 by gradient attribution and the top 16 by single-head score are the same 16 heads. Scored sets (`serving.used`): 60 each for
+  agent_a, agent_b, random and surrogate, and 258 reference sets scored in process. No `refused.jsonl` exists (the service writes it
+  only when it refuses a request), and none of the 240 answered sets in the responses was refused.
+- **Final sets** (`select_1_final_sets.json`; fit score): agent_a 1.960 (its round 3, set 20, its best), agent_b 1.798 (round 3, set
+  14, its best), surrogate 1.218, random 0.782, so BB is surrogate. Best per round: agent_a 1.264, 1.566, 1.960; agent_b 1.450, 1.674,
+  1.798.
+- **Test** (160 published edit items, free-running, strict equals lenient; right per task del, ins, sub, swap; `combined_metrics.json`
+  `steps.results.select.strict.accuracy`): none 16 (0.100, stored rows); random 22 (2, 8, 11, 1; 0.138); surrogate 23 (1, 11, 10, 1;
+  0.144); direct-effect top 16 35 (6, 12, 14, 3; 0.219); gradient top 16 57 (7, 23, 20, 7; 0.356), its texts equal to the single-head
+  top 16's on all 160; agent_b 58 (6, 19, 24, 9; 0.363); agent_a 63 (9, 20, 26, 8; 0.394); all 256 heads 95 (0.594, stored rows). A −
+  BB +0.234 (0.175 to 0.294); A − gradient +0.022 (−0.031 to +0.078); A − direct +0.159 (0.100 to 0.222). The final job's five gates
+  are true in both parts (all 256 heads reproduce `join_4`'s `deciding` texts; no heads reproduce `main` alone; only the registered
+  requesters in the log; none above 60; each final set among its method's own scored sets).
+- **Printed (frozen;** `steps.summary.sentences`**):** "agents are above black-box search at equal evaluations"; against the gradient
+  ranking "level"; "agents are above the direct-effect ranking". The black-box arms were random search and a ridge-surrogate sampler
+  with no prior over heads (best fits 0.782 and 1.218), not CMA-ES or TPE; the agents also had the evidence table, computed on the
+  same 80 fit items. One line of that table with no scored set, the direct-effect top 16, reads 0.219 against the surrogate's 0.144,
+  and its attention-shift top 16 scored 1.450 on the fit items, above the surrogate's best of 60 [AUDIT f §8.1, §8.5]. On "level": 21
+  items favour the agents and 16 the gradient set; a difference of up to 0.08 for the agents or 0.03 against is not excluded; the
+  gradient top 16 needs no agent and no scored set and shares 6 and 5 heads with the agents' sets [AUDIT f §8.2]. The direct-effect
+  column's top head scores −0.009 alone; the attention-shift ranking, which scored higher on the fit items, was not decoded [AUDIT f
+  §8.3].
+- **What the agents could read** (the coordinator's check of their tool records, repeated in AUDIT f §1): agent_a 1 file
+  read and 14 shell commands, agent_b 2 and 14; every command works on the evidence folder or the agent's own work folder; none
+  touches the network, the bucket, the reference scores, the rankings, the baselines or the other agent's folder.
+- **Reading:** agents given the evidence table and 60 scored sets chose sets that read 0.394 and 0.363 on items no method saw, level
+  with the gradient ranking (0.356); random search and a ridge-surrogate sampler, which had no table, read 0.138 and 0.144 at the same
+  number of scored sets; all 256 heads read 0.594. The table alone gives a set that scores 1.450 on the fit items, above the
+  surrogate's best of 60, and its direct-effect ranking reads 0.219 on the test items. Whether the language model adds anything beyond
+  the table and a fitted additive model is not tested: both agents fitted additive ridge models on their own scores [AUDIT f §8.4]. In
+  their relayed accounts both agents say the table's direct-effect column ranked heads badly and the change in attention between the
+  two models ranked them well.
+- **Limits:** two agents, one task, one pair of models, one run. The search arms were random search and a ridge-surrogate sampler with
+  no table, not the best possible search [AUDIT f §8.5]. No fixed rule on the attention columns was decoded on the test items. The
+  agents tie the gradient ranking, so nothing here says an agent beats the conventional method where gradients are available. The
+  agents' fit scores (1.960, 1.798) have no counterpart for the gradient set, which was not scored on the fit items.
+
+## 2026-11-11, the sixth independent audit (`select_1`): the printed sentences hold as printed, with no leak and equal budgets; the comparison is agents holding the evidence table against search with none; 6 corrections; its advice is a table-only scripted search at equal evaluations
+
+- **What held** (`AUDIT_2026-11-11f.md` §1 to §5; `results/audit_2026-11-11f/audit_select.json`): the agents touched only the two
+  evidence files and their own folders (15 and 16 tool calls; no network, bucket, git or other folder); each method has 60 distinct
+  scored sets and each final set is its own best of 60; every gate passes; the three sentences follow from the rule frozen at
+  `dc1e3fb50` before the service started.
+- **Corrections** (§8, applied to the `select_1` entry, GRAFT step 27, state item (n), G3 and HANDOFF §0): 1, the search arms had no
+  table, and the table alone gives a set scoring 1.450 on the fit items; 2, "level" leaves +0.08 or −0.03 open; 3, the direct-effect
+  column's top head scores −0.009 alone and the attention-shift ranking was not decoded (its clause "the table's weakest one-line
+  ranking" is not applied: `rules` has the write-difference-norm top 16 at 0.608 on the fit items, below the direct effect's 1.264);
+  4, "agents given the evidence table and 60 scored sets", with what the language model adds untested; 5, "random search and a
+  ridge-surrogate sampler" for "black-box search"; 6, step 27's outcome names the table-only search as needed.
+- **Advice** (§7): one more arm at 60 scored sets with the same table and no language model, plus CMA-ES or TPE without the table,
+  read beside both agents and the gradient top 16 on `pair_1`'s 80 fresh items. The table-only arm is step 28 (`select_2`).
+
+## 2026-11-11 to 12, `select_2`: a scripted search holding the same evidence table, with 60 scored sets and no language model, matches the agents on the 160 test items (A − S +0.003) and on 80 fresh edit items (−0.031); the gradient ranking matches them too; "agents add something beyond the table" is not printed
+
+- **Runs:** code `3593dde11` on the tails branch (`out/args.json` `PG_GIT_SHA` `3593dde1106e` in both). Plan and rule: `GRAFT.md` step
+  28 (`41af9fe68`, 23:10:14Z, before the launch). Review `review_2026-11-11_select2.md` (0 W, 1 C, 4 N). The scoring service
+  `results/bytegraft/bench/select_2`, started from `select_1`'s files: `i-0a6db67b69ce3a16f`, g6e.4xlarge, launched 23:35:19Z (EC2),
+  first heartbeat 23:36:00Z, first request 23:46:22Z, `stop.json` 23:53:28Z, STATUS `exit=0` 23:53:34Z (S3 times); requests under
+  `results/bytegraft/bench/select_2_requests/`. Final sets `results/bytegraft/select/select_2_final_sets.json`. The final read
+  `results/bytegraft/select/select_2_final`: `i-04a790c3065857abc`, g6e.2xlarge, launched 23:53:34Z, first heartbeat 23:54:11Z, STATUS
+  `exit=0` 00:26:19Z on 2026-11-12. The scripts' output is copied to `results/select_2/scripts.json` (its sets and scores equal the
+  service's log in order). Recomputation: `results/select_2/recompute.json`.
+- **Gates:** the service's 1 to 3 and 6 to 8 true (`fit_items.json` and `evidence.csv` byte-equal to `select_1`'s; ten reference sets
+  scored again equal `select_1`'s stored scores); the final read's 7 true (3 to 5 on the log; 9, the agents' and the gradient sets are
+  `select_1`'s; 10 and 11, agent_a's and the gradient set's stored test texts reproduced on 20 items each; 12, `main` alone reproduces
+  `pair_1`'s stored texts on 20 fresh items). Each script used 60 distinct scored sets; reference 10.
+- **agent_b's stored rows** (no gate re-decodes them; review N1): A on the test items uses `select_1_final_a`'s `decodes.jsonl`, the
+  path in `out/args.json`, whose S3 ETag equals the copy read for the `select_1` entry. From those rows agent_b's right counts per
+  task (6, 19, 24, 9) equal the job's, and the recomputed A − S equals the job's mean to 1e-12.
+- **Fit scores of the final sets** (60 scored sets each): `script_direct` 1.689 (its 51st scored set), `script_columns` 1.804 (its
+  30th); from `select_1`: agent_a 1.960, agent_b 1.798. S is `script_columns`.
+- **Test** (160 published edit items, free-running, strict equals lenient; `steps.results.select2.strict.test`): none 16;
+  `script_direct` 49 (0.306); gradient top 16 57 (0.356); agent_b 58 (0.363); `script_columns` 60 (0.375; 7, 20, 21, 12); agent_a 63
+  (0.394); all 256 heads 95. A − S +0.003 (−0.059 to +0.066); 23 items favour the agents' mean, 20 the script.
+- **Fresh** (`pair_1`'s 80 edit items; `steps.results.select2.strict.fresh`): none 7 (0.0875); `script_direct` 22 (0.275); agent_b 24
+  (0.300); `script_columns` 30 (0.375); agent_a 31 (0.3875); gradient top 16 31 (0.3875). A − S −0.031 (−0.125 to +0.0625); A −
+  gradient −0.044 (−0.1125 to +0.0375) (−0.106 to +0.025 with independent task draws; "level" in 50 of 50 seeds; AUDIT h2).
+- **Printed (frozen;** `steps.summary.sentences`**):** test and fresh both "a scripted search with the same table matches the agents";
+  "agents add something beyond the table" is not printed; against the gradient set on the fresh items "level". Heads in common:
+  `script_columns` with agent_a 7, agent_b 9, the gradient set 8; `script_direct` 7, 5, 6.
+- **What was known when step 28 was written** (review C1): `select_1`'s results, the agents' chosen heads and scored sets among them,
+  were in hand. It favours the script on both item sets, through its design: its round-1 menu holds agent_b's best round-1 set (the
+  summed attention change, 1.450 in `select_1`) and the agents' whole-layer probes, and its later rounds are the agents' procedure.
+  The fresh items guard only against hindsight from the test items. The final set has no head that comes only from agent_b's set;
+  whether the script reaches 1.80 without it was not run [AUDIT g §8.1]. So the comparison is agents against a fixed script of their
+  own kind of method, written by the coordinator after seeing what the agents did.
+- **Reading:** a fixed script holding the same table, with the same number of scored sets and no language model, reads the same as the
+  agents on both item sets, and so does the gradient ranking. By step 28's rule no part of the advantage reported in `select_1` is
+  shown to come from the language model: a fixed script with the table and a fitted additive model reads the same (the agents up to
+  0.066 above on the test items and 0.056 above on the fresh items are not excluded) [AUDIT g §8.2]. What the agents did do is reach
+  that level from the table without the procedure being written for them, and without gradients. No accuracy advantage of an agent
+  over a script or over the gradient ranking is shown in this study.
+- **Limits:** two agents, one task, one model pair, one run each; 80 fresh items; the script written with hindsight; the agents'
+  tokens and time not recorded.
+
+## 2026-11-12, `select_3`: greedy forward selection with 1,048 scored sets chooses 16 heads that read 75 of 160 test items and 38 of 80 fresh items, above the agents' mean on both (+0.091, +0.131): the earlier tie was not a ceiling for 16 heads; a script without the attention-change rankings printed "mixed" from a bootstrap whose ins_word and sub_word draws coincide; with independent task draws the agents are narrowly above it (+0.059, +0.081) [AUDIT h §8.2]
+
+- **Runs:** plan and rule `GRAFT.md` step 29 (`3a05a5f03`, 00:47:33Z) with its two amendments before launch (`7d4bc58ee`, 01:31:13Z;
+  `630f732ab`, 01:35:56Z). Review `review_2026-11-12_select3.md` (first look: W1, C1, C2; second look: one C, two N), copied from
+  `research/bytegraft-tails` at `3ba7f8f93`. The scoring service `results/bytegraft/bench/select_3`, started from `select_1`'s files,
+  code `3e006e5c5` (`out/args.json` `PG_GIT_SHA` `3e006e5c56ca`): `i-05120182675201042`, g6e.2xlarge, launched 02:19:32Z (EC2), first
+  heartbeat 02:20:20Z, 19 requests from 02:31:18Z, `stop.json` 03:30:52Z, STATUS `exit=0` 03:30:59Z (S3 times). The final read
+  `results/bytegraft/select/select_3_final`, code `3ba7f8f93` (`3ba7f8f93f2c`): `i-09e5d12e9bd122225`, g6e.2xlarge, launched
+  03:31:12Z, first heartbeat 03:31:51Z, STATUS `exit=0` 03:55:20Z. The client's output and the final sets are copied to
+  `results/select_3/` (`select3.json`: its sets and scores equal the service's log in order). Recomputation:
+  `results/select_3/recompute.json`; its intervals use the job's method and seed and equal the job's to 1e-12.
+- **Gates:** the service's 1 to 3 and 6 to 8 true (fit items and evidence table byte-equal to `select_1`'s; ten reference sets scored
+  again equal); the final read's 7 true (3, 4: only greedy, script_raw and reference in the log, greedy's 1,048 rows match its pool
+  and its step-1 heads are that pool, script_raw within 60; 14: greedy's step 1 is (12, 6) with its stored score; 15: greedy's final
+  set is its best prefix; 16: script_raw's final set is its own, logged fit score; 10: agent_b's stored test texts reproduced on 20
+  items; 12: script_columns' stored fresh texts reproduced on 20 items).
+- **Budgets are unequal.** greedy used 1,048 scored sets (73, 72, … 58 per step), script_raw 60 (all distinct), every arm of
+  `select_1` and `select_2` 60. Greedy is a reference for room, not an equal-budget comparison of methods: with 60 scored sets it has
+  not finished its first step (73).
+- **Greedy's path** (`steps.checks.greedy_path`; head added, fit score, scored sets so far): (12, 6) 0.562, 73; (12, 8) 0.918, 145;
+  (12, 3) 1.152, 216; (11, 8) 1.295, 286; (12, 4) 1.412, 355; (14, 0) 1.511, 423; (15, 0) 1.609, 490; (12, 11) 1.693, 556; (13, 9)
+  1.767, 621; (12, 1) 1.842, 685; (13, 2) 1.910, 748; (14, 7) 1.980, 810; (15, 8) 2.044, 871; (9, 2) 2.107, 931; (12, 15) 2.164, 990;
+  (13, 13) 2.218, 1,048. The kept score rose at every step (`greedy_falls` empty); the chosen prefix is all 16 steps (fit 2.218). It
+  passes agent_b's 1.798 and script_columns' 1.804 at step 10 (1.842, 685 sets) and agent_a's 1.960 at step 12 (1.980, 810 sets).
+  script_raw's final set is its 45th scored set and its best, fit 1.725.
+- **Two heads from the widened pool.** Greedy took two of the nine heads the second amendment added: (13, 9) at step 9 and (15, 8) at
+  step 13. Alone (`bench/select_1/out/references.json` `singles`) (13, 9) ranks 193rd of 256 (−0.004) and is in both agents' sets;
+  (15, 8) ranks 218th (−0.009) and is in both `select_2` scripts' sets and the direct-effect top 16. Neither is in the original
+  64-head pool.
+- **Test** (160 published edit items; strict; right per task del, ins, sub, swap): greedy 75 (10, 22, 28, 15; 0.469); script_raw 51
+  (4, 15, 25, 7; 0.319); from the stored rows agent_a 63, script_columns 60, agent_b 58, gradient top 16 57, script_direct 49, none
+  16, all 256 heads 95. greedy − A +0.091 (0.034 to 0.147); A − script_raw +0.059 (lower end 1.7e-18, upper 0.119). Lenient: greedy −
+  A +0.097 (0.041 to 0.153); A − script_raw the same as strict.
+- **Fresh** (`pair_1`'s 80 edit items; strict): greedy 38 (9, 12, 11, 6; 0.475); script_raw 21 (3, 6, 12, 0; 0.2625); agent_a 31,
+  gradient top 16 31, script_columns 30, agent_b 24, script_direct 22, none 7. greedy − A +0.131 (0.050 to 0.2125); A − script_raw
+  +0.081 (0.000 to 0.175). Lenient equals strict on both differences.
+- **Printed (frozen;** `steps.summary.sentences`**):** room "there was room above the agents"; raw script "mixed". Both lower ends are
+  0 in exact arithmetic (the test end prints as 1.7e-18 and was read as above 0, hence "mixed"). The job's bootstrap resamples
+  ins_word and sub_word at the same positions: `bytegraft_join.task_draws` seeds each task by the byte sum of its name, 869 for both.
+  With independent draws per task the lower ends are 1/320 to 1/160 at 10,000 draws, and the frozen rule prints "the agents are above
+  a script without the attention-change rankings" (44 of 50 seeds at 2,000 draws with numpy's independent per-task seeds, the rest
+  "mixed"; "matches" in none; AUDIT h2). A − `script_raw` is +0.059 (0.006 to 0.116) and +0.081 (0.006 to 0.163). agent_a carries it
+  (+0.075 and +0.125, both above 0); agent_b's intervals hold 0. `script_columns`, which has those rankings, is +0.056 and +0.1125
+  above `script_raw` (AUDIT h §2) [AUDIT h §8.1, AUDIT h2 §8.1].
+- **Fit score orders the unseen reads.** Over the nine 16-head sets with both numbers (greedy 2.218, agent_a 1.960, script_columns
+  1.804, agent_b 1.798, script_raw 1.725, script_direct 1.689, direct-effect top 16 1.264, surrogate 1.218, random 0.782) test items
+  right are 75, 63, 60, 58, 51, 49, 35, 23, 22: the same order, Spearman 1.0. Over the six with fresh reads: 38, 31, 30, 24, 21, 22,
+  Spearman 0.943. A rank correlation cannot show that there is no overfitting. On the test items greedy reads 0.469 where a line
+  through the other eight sets puts 0.450; on the fresh items it reads 0.475 where a line through the other five puts 0.518 (3.5 of 80
+  items short, extrapolated from fit scores of 1.69 to 1.96). No overfitting is visible on the test items; on the fresh items it is
+  not excluded [AUDIT h §8.6].
+- **Overlaps and items.** Heads in common with greedy's set: agent_a 8, agent_b 9, gradient top 16 9, script_columns 9, script_direct
+  8, script_raw 7, direct-effect top 16 8, surrogate 4, random 2. At least one of the five earlier sets (agents, gradient, two
+  `select_2` scripts) solves 85 of 160 test items and 41 of 80 fresh items; greedy solves 5 and 5 that none of them does.
+- **Exploratory differences** (strict, the job's method; not in the frozen rule): test greedy − gradient +0.1125 (0.050 to 0.175),
+  greedy − script_columns +0.094 (0.031 to 0.156), greedy − agent_a +0.075 (0.025 to 0.131), gradient − script_raw +0.0375 (−0.019 to
+  +0.094), script_columns − script_raw +0.056 (−0.006 to +0.119); fresh +0.0875 (0.012 to 0.175), +0.100 (0.000 to 0.1875), +0.0875
+  (0.000 to 0.175), +0.125 (0.050 to 0.200), +0.1125 (0.0375 to 0.1875).
+- **Not measured:** the gradient ranking's set has no fit score (it was never sent to the service). All 256 heads (95 of 160) and none
+  (16) stay the outer references.
+- **Reading:** the tie of `select_1` and `select_2` (agents, a script and the gradient ranking at 0.36 to 0.39) was not a ceiling for
+  16 heads: a plain greedy search reaches 0.47 on both unseen item sets. The agents and the table-holding script (60 scored sets each)
+  and the gradient ranking (no scored sets) are together. Greedy, with 1,048 scored sets and a pool that holds the agents' and
+  scripts' heads, is above all three on the 160 test items. On the 80 fresh items it is above the agents' mean, while its intervals
+  against the table script and the gradient set reach 0. The agents are narrowly above a script without the attention-change rankings,
+  and a script with them matches the agents. No accuracy of the language model beyond the table is shown [AUDIT h §8.4]. What the
+  agents did show: in 60 scored sets they reached fit scores (agent_b 1.798, agent_a 1.960) that greedy passes after 685 and 810
+  scored sets. Greedy's pool holds nine heads from the agents' and scripts' sets, and its prefixes at those steps contain one of them,
+  (13, 9); at step 9 the next candidate, (12, 1), scored 0.0007 less. Both agents chose (13, 9), which is useless alone by fit score
+  (193rd of 256) but 7th of 256 in the table's operand attention-change column; `script_columns` had it among its 54 candidates and
+  did not keep it. A script with the same table reaches agent_b's 1.80 in 60 sets, not agent_a's 1.96 (best 1.804). On unseen items
+  agent_a's lead over that script is 3 of 160 and 1 of 80, inside the intervals. The fit-score point is about the table and is not
+  shown to be about the language model [AUDIT h §8.5].
+- **Limits:** one task family (the four word-edit tasks), one host (`main`, shared coordinates), 16 heads, one greedy run, 80 fit
+  items; the agents ran once each; "room" is shown against a search with 17 times the scored sets. The other intervals in this entry
+  are the job's: `task_draws` gives ins_word and sub_word identical position draws (seeds `[20261105, 869]` for both), as in every
+  interval from `task_draws` since `join_1` (`4c04a59da`) where the two tasks hold the same number of items. With independent draws, A
+  − `script_raw` and the fresh greedy − gradient change side of 0; the room sentence does not (AUDIT h §2) [AUDIT h §8.3].
+
+## 2026-11-12, the shared bootstrap drew ins_word and sub_word at the same positions (AUDIT h, AUDIT h2)
+
+`bytegraft_join.task_draws` seeds each task's bootstrap by `[20261105, the byte sum of the task's name]`; ins_word and sub_word both
+give 869 (ins_char and sub_char 839), so wherever the two tasks hold the same number of items they were resampled at identical
+positions, in every interval from `task_draws` since `join_1` (`4c04a59da`; AUDIT h §8.3). AUDIT h2 reran the 17 jobs' interval code
+from their stored rows: with the job's draws all 7,141 stored interval paths and 408 printed string paths reproduce exactly. It then
+recomputed the 93 intervals the documents quote (57 rows) with independent draws per task: one row's frozen sentence changes
+(`select_3`'s raw-script sentence, 2 intervals), 11 rows move (22 intervals), and 45 rows (69 intervals) are unchanged
+(`AUDIT_2026-11-12h2.md` §1, `results/audit_2026-11-12h2/h2_table.json` `counts`, `rows`). The stored `metrics.json` files keep the
+job's intervals; where the two differ, the documents now give both.
+
+## 2026-11-12, `route_1`: on `main` the donor's attention weights alone, over the host's own values, give 77 of 160 and 38 of 80 (the join 95 and 42; the host alone 16 and 7)
+
+Short entry, engineering stage (`GRAFT.md`, "How we work"): read as a go or no-go for one part of the build. Not audited.
+
+- **Run:** `results/bytegraft/route/route_1` (STATUS `exit=0`; `out/metrics.json` `steps.results.route.all.strict`, copied to
+  `results/route_1/metrics.json`), `bytegraft_route` at `d52840a29`, `i-0325c1e42f1ad3af7`, g6e.2xlarge, launched 05:42:54Z,
+  about 57 minutes. Plan `GRAFT.md` step 30; reviews `review_2026-11-12_route1.md` (two looks); literature pass 10.
+- **Known answers, all seven true:** the host's weights and values through the new path equal the forward's own output (largest
+  gap 1.2e-5) and the stored texts on 20 items; F's weights and values equal F's own output (3.6e-6) and the stored join's
+  texts on 20 items; F's weights moved onto the host's rows sum to 1 (4e-7).
+- **Right, strict** (160 test items; 80 fresh items; recounted from `out/decodes.jsonl`; `none` and the test `join` from stored
+  rows): `join` (F's weights, F's values) 95, 42. `weights_only` (F's weights, the host's values) 77, 38. `values_only` (the
+  host's weights, F's values) 37, 21. `none` 16, 7. `weights_other` (F's weights from another item) 0, 0.
+- **Printed by the frozen rule:** re-routing "mixed" (above the host alone on both item sets; below the join on the test items,
+  +0.1125, 0.050 to 0.181; on the fresh items +0.050, −0.050 to +0.150); "F's values alone give part of the join's gain".
+- **One item:** `published:del_word:009539`: `weights_only` writes " And lived happily ever after." (right); `values_only`
+  " And they lived happily ever after" (wrong); `weights_other` " They lived happily ever after." (wrong).
+- **Reading for the build:** most of the join's gain is where F's heads attend, applied to what the host already holds; another
+  item's weights give nothing. Attention weights are indexed by row, so they can be given to a separately trained host with no
+  map between coordinate systems; what has to be found is which host head takes which F head's weights. The published prior
+  (2604.08524 Table 1, for a steering vector) pointed to values.
+- **Limits:** one host that shares coordinates with the donor; the control wrote at 0.78 of the deciding rows against 0.98 and
+  moved 0.19 of its key weight by the last-byte rule against 0.003 (`steps.results.control_matched_on`, `moved_by_rule`), so it
+  is a rough control; 85 of 160 test items have a row matched by the rule.
+
+## 2026-11-12, `wire`: the donor's attention weights given to heads of the separately trained host H; six pairs alone decode at 35 of 120, with the output-level part 49 of 120 (H alone 8, the output-level part alone 34)
+
+Short entry, engineering stage (`GRAFT.md`, "How we work"; step 31). Not audited; nothing here has been read on the held-out
+test or fresh items. Numbers are on dev items; the boards are the artifacts.
+
+- **The service** (`NOTES_wire.md`): a candidate join is a JSON spec; parts `weights` (host head takes an F head's attention
+  weights over its own values), `out`, `direct`, `rot`; requests `score`, `decode`, `match`, `screen`; one board per session at
+  `results/bytegraft/bench/<session>/out/board.jsonl`. Sessions: `wire_1_main` (out of GPU memory at start), `wire_1b_main`
+  (`6e961d3d3`), `wire_2_h` (`c6428257c`), `wire_2b_h` (`65388281e`; used its 10,000-spec cap), `wire_2c_h` (`65388281e`),
+  `wire_2d_h` (`4857386c5`; idled out unused), `wire_2f_h` (`4857386c5`), `wire_2e_h` (`8aae4b314`), `wire_2g_h` (`780f2de15`).
+  Known answers at every start: the empty spec is the host alone; on `main` `select_1`'s reference scores and `route_1`'s
+  `w_only` texts; on H `diff_1`'s and `diff_3h`'s stored texts; a crossed pair against an independent recomputation.
+- **On `main`** (`wire_1b_main`; 40 check items): F's weights on every head 0.45, on layers 12 to 15 only 0.45, on the 4, 8,
+  16, 32 heads with the largest single scores 0.275, 0.35, 0.375, 0.475. Single heads: (12, 6) 0.653, (12, 8) 0.477, (12, 3)
+  0.329 on the fit score; layers 0 to 7 together 0.126 of 2.409.
+- **On H, single pairs** (`wire_2b_h`, `wire_2c_h`; 13,000 of 65,536 pairs scored on the first-departure score): host (10, 7)
+  taking F (13, 12) +0.560, (12, 8) +0.555, (12, 6) +0.517; (12, 7) taking (13, 12) +0.502; (10, 4) taking (12, 6) +0.488. The
+  same-numbered heads give 0 of 40.
+- **On H, decoded** (strict; 120 select items, `wire_2f_h`): H alone 8; `direct` proc 33; `out` U 34; `out` U + `rot` 11 41;
+  five pairs 29; six pairs 35; five pairs + `out` U 49; six pairs + `out` U 49. The six pairs: (10, 7)←(13, 12), (12, 7)←(13, 12),
+  (10, 4)←(12, 6), (12, 0)←(13, 12), (12, 6)←(12, 8), (14, 2)←(13, 12) (host head ← F head). On the 40 check items: H alone 3,
+  five pairs 12, five pairs + `out` U 20, `out` U 13, `out` U + `rot` 11 19. Half strength, mixtures of F heads and one distinct
+  F head per receiver gave 7 to 12 of 40 for pairs alone: no better than the plain form.
+- **The first-departure score is not the target on H.** Greedy on it reached 3.40 with 32 pairs; decoded on the 40 check
+  items: 4 pairs 9, 5 pairs 12, 6 pairs 3, 8 pairs 1, 32 pairs 2. The sixth pair, (13, 5)←(8, 1), breaks decoding. The scorer
+  now also reads the whole gold answer under teacher forcing (`seq`, `exact`; `8aae4b314`). On seven specs with known decoded
+  accuracy the rank correlation with decoding is 0.107 for the first-departure score, 0.964 for `seq`, 0.893 for `exact`
+  (`results/bytegraft/bench/wire_2e_h/out/metrics.json` `steps.seq_readout`).
+- **Speed:** 2.2 s per scored spec at first; 0.09 s batched with the prefix cache; 0.26 s with the whole-answer score; a
+  decoded item 1.8 s; a start on H 22 minutes, 15 to 17 with stored maps.
+- **Reading for the build:** attention weights cross into a separately trained network with no map: six host heads given the
+  donor's weights take H from 8 to 35 of 120, level with the output-level wiring, and the two together give 49. The published
+  comparison for the head assignment (attention-map cosine, 2507.11953 §3.4) and the read on the held-out items are still owed.
+
+## 2026-11-12, `wire`, the read on the held-out items: on H, 15 `weights` pairs alone 76 of 160 test and 44 of 80 fresh; with `out` U 98 and 50; H alone 12 and 6; the donor alone 101 of 160
+
+Engineering stage; one read, taken once, of a wiring fixed beforehand. Its two controls are running; nobody else has read the
+artifacts; decoded texts were not stored (the service is being changed to store them and the read will be repeated).
+
+- **The wiring** (`results/wire/chosen_pairs_15.json`; host head ← F head): (10, 7)←(12, 6), (12, 0)←(12, 8), (12, 7)←(12, 6),
+  (12, 6)←(12, 8), (13, 2)←(13, 12), (14, 2)←(13, 12), (10, 4)←(12, 3), (10, 15)←(12, 8), (13, 5)←(10, 10), (12, 12)←(12, 11),
+  (10, 8)←(11, 2), (11, 12)←(12, 11), (11, 8)←(10, 10), (13, 15)←(12, 6), (14, 10)←(13, 13). Each host head uses that F head's
+  attention weights at the deciding rows over its own values and o_proj. No map, no training.
+- **How it was chosen:** greedy forward selection by the whole-answer score `seq` on the 80 fit items of H, over the 335 single
+  pairs that scored above 0.08 on the first-departure score and have an F head at layer 8 or later (`wire_2e_h`,
+  `results/wire/seq_greedy.json`; 27 steps, these are the first 15). Decoded on the 120 select items before the held-out read
+  (response 11:08:33Z; the held-out read was requested at 11:20:06Z): 57 alone, 71 with `out` U
+  (`results/wire/pairs_15_select.json`). After the held-out request: the full 27 pairs 60 and 73 (11:26:05Z) and 15 pairs +
+  `rot` 12 69 (11:35:41Z). No rule fixed the length 15: it was the greedy's length when the select decode was sent [AUDIT i §8.4].
+- **The read** (`wire_2g_h` from `780f2de15`; strict; `results/wire/final1_test.json`, `final1_fresh.json`; board rows marked
+  `final_read` in `results/bytegraft/bench/wire_2g_h/out/board.jsonl`):
+
+  | wiring | test, of 160 | fresh, of 80 |
+  |---|---|---|
+  | H alone | 12 | 6 |
+  | `out` U | 45 | 21 |
+  | `direct` proc | 52 | 30 |
+  | 15 pairs | 76 | 44 |
+  | 15 pairs + `out` U | 98 | 50 |
+
+  H alone, `out` U and `direct` proc equal the stored counts of `diff_1`, `diff_2` and `diff_3h` (12, 45, 52 on the test items;
+  6 and 21 on the fresh items). F alone reads 101 of 160 on the test items (`join_3`) and 59 of 80 on the fresh items (`pair_1`'s F rows); with `out` U the
+  joined system is below F alone on the fresh items (−0.1125, −0.2125 to −0.0125; AUDIT i). The join on `main` 95.
+- **The published head match** (attention-map cosine, 2507.11953 §3.4; `results/wire/cosine_rule_select.json`; 120 select
+  items, pairs alone): on the same 15 host heads 22 (17 on the last line only); each of the eight F heads to its best-matching
+  host head 27; every host head 0; the search's pairs 57. The rule and the search agree on 2 of the 15 host heads.
+- **Not shown:** above the donor (98 against 101); the two matched controls (S's weights; another item's weights), running on
+  `wire_2h_h`; an independent recount (no decoded texts stored) [done 2026-11-12: `wire_2i_h` stored the rows; AUDIT i recounts every
+  count, per task, from text and gold, equal to the first read]; the published byte-level form of proxy tuning (not run).
+  `lenient` printed 0.0 on the two held-out lists (a defect; strict is the scored number).
+
+## 2026-11-12, `wire`, the two matched controls of the 15-pair wiring on H: S's weights 8 of 120, 10 of 160, 8 of 80; another item's weights 0 on all three lists
+
+Engineering stage; counts only (this session stored no decoded texts; the repeat with texts stored is `wire_2i_h`).
+
+- **Run:** `wire_2h_h` from `3f31fee34` (`i-0b0e4a5ea09b7911e`), the same 15 pairs (`results/wire/chosen_pairs_15.json`) with
+  `"donor": "S"` and with `"other": true`; `results/wire/controls_select.json`, `controls_test.json`, `controls_fresh.json`.
+- **Right, strict** (select 120; test 160; fresh 80): F's weights 57, 76, 44 (earlier reads). S's weights (the donor without
+  the skill) 8, 10, 8. F's weights from another item of the same task 0, 0, 0. H alone 8, 12, 6.
+- **Reading:** the gain needs the fine-tuned donor's attention weights on the item's own text. S's weights leave H at its own
+  level; with another item's weights the 15 heads read the host's own text at that item's positions: 0 of 160 and 0 of 80, below H
+  alone's 12 and 6; the texts are the item's own words in the wrong places or in loops, never the other item's answer (AUDIT i
+  §4). Known answer 6 checked a scaled crossed pair from S against an
+  independent recomputation, and known answer 12 that no item is given itself as its other item.
+
+## 2026-11-12, `wire` on Pythia 1.4B, a host of another model family: 15 `weights` pairs fixed by rule read 70 of 160 test and 35 of 80 fresh items; Pythia alone 10 and 3; S's weights 8 and 4; another item's weights 0 and 0; the donor alone 101 and 59
+
+Engineering stage; counts. Recounted from the stored rows by an independent reader (`AUDIT_2026-11-12j.md`): every count, per
+task; no shared id, prompt line or gold between the fit items and the three lists; the donors parse the prompt and the host's own
+output, never the gold.
+
+- **Host:** `EleutherAI/pythia-1.4b@fedc38a1` (GPT-NeoX, 24 layers of 16 heads, its own tokenizer and training data), through
+  `NeoXHost`. Donor F; no training; no map between the two coordinate systems. A `weights` pair gives one Pythia head one F
+  head's attention weights, moved onto Pythia's rows by byte span, over Pythia's own values.
+- **Search** (`wire_3c_pythia`, `i-02dc98307bcbe65da`, from `de77897d0`): 4,608 single pairs (12 F heads by 384 Pythia heads)
+  scored on 80 fit items; greedy by `seq` over the 300 best (`results/wire_pythia/greedy_seq.json`). The best single pair is
+  (10, 9)←(12, 8), `seq` +0.264. The 15 pairs use seven F heads, (12, 8), (12, 6), (12, 3), (13, 12), (10, 10), (11, 2) and
+  (12, 11), all among the eight the search used on H; the sweep offered only 12 F heads, picked from H's results, so the
+  overlap is partly by construction.
+- **The wiring read** (`results/wire_pythia/chosen_pairs_15.json`): the first 15 pairs of that greedy, by the rule written in
+  `GRAFT.md` step 32 at 15:04Z, before any wiring had been decoded on this host.
+- **Read** (`wire_3d_pythia`, `i-02b2965a546fd18b2`, from `36cde99db`; `results/wire_pythia/final_select.json`, `final_test.json`,
+  `final_fresh.json`; rows `results/bytegraft/bench/wire_3d_pythia/out/decodes/`), strict right, per task in del, ins, sub, swap
+  order:
+
+  | wiring | select 120 | test 160 | fresh 80 |
+  |---|---|---|---|
+  | Pythia alone | 8 (1, 4, 3, 0) | 10 (0, 8, 2, 0) | 3 (1, 2, 0, 0) |
+  | 15 pairs, F's weights | 50 (9, 20, 14, 7) | 70 (13, 25, 24, 8) | 35 (9, 12, 13, 1) |
+  | 15 pairs, S's weights | 11 (3, 3, 5, 0) | 8 (0, 4, 4, 0) | 4 (2, 1, 1, 0) |
+  | 15 pairs, F's weights from another item | 1 | 0 | 0 |
+
+- **Samples** (test list). Right: `published:del_word:009539`, gold ` And lived happily ever after.`; Pythia alone
+  ` And they lived happily ever after`; wired ` And lived happily ever after. "`; S's weights ` And they lived happily ever. "`.
+  Wrong: `published:del_word:009948`, gold ` The brave little girl smiled herself.`; wired ` The brave little girl smiled. "`.
+- **Known answers at start** (`wire_3d_pythia/out/metrics.json`): all 11 gates true; a crossed spec against a reference
+  written from the definition agrees within the measured float32 allowance, and the reference with the pairs swapped gives
+  infinity (known answer 15).
+- **Reading:** the wiring that worked on a separately trained OLMo-2 checkpoint (12 to 76 of 160) works at about the same size
+  on a model of another family. It is re-routing: the host's own values, moved along the donor's attention weights. The gain
+  needs the fine-tuned donor's weights on the item's own text (both controls leave Pythia at or below its own level).
+- **Not shown:** the donor's level (F alone 101 of 160 and 59 of 80; the 15 pairs are below it on both held-out lists); an
+  output-level part on Pythia (no map is fitted for this host); the published byte-level output method (2506.14123, not
+  run); more than one donor, skill or search run; the swap task (8 of 40, 1 of 20). The select read shares 54 words or
+  sentences with the fit items, each under another task; the test and fresh reads share none (AUDIT j §2).
+- **A defect found in the search score** (`GRAFT.md` step 33): the greedy went on to 35 pairs (`seq` 0.925, `exact` 0.5625)
+  and that wiring decodes 3 of 120 select items; 61 of its texts begin with the gold and 58 of those do not close the quote.
+  The fit items' gold had no closing, so the score could not see it. Fixed in `540a58da8` (`seq` and `exact` cover gold +
+  closing; known answer 16 sets `exact` against a strict decode); `wire_3e_pythia` and `wire_2l_h` run from it.
+
+## 2026-11-12, `wire` on Pythia, the search with its score through the closing quote: 27 pairs read 76 of 160 test and 36 of 80 fresh items (the 15 pairs 70 and 35); on H the new `exact` is 0 for every wiring and the session was stopped
+
+Engineering stage; counts; not yet read by an independent reader.
+
+- **The score** (`540a58da8`): `seq` and `exact` over gold + closing. On Pythia `exact` follows the decoded select counts along
+  the old path (15 pairs 0.49 and 50 of 120; 21 pairs 0.29 and 21; 35 pairs 0.03 and 3; `results/wire_pythia/step33_sc1.jsonl`).
+  Known answer 16 on the 35-pair path: exact 2, strict 2 of 10, no disagreement.
+- **The search** (`wire_3e_pythia`, `i-0fafb6166a46d267a`; `results/wire_pythia/step33_greedy2.json`): greedy by `seq` from the 15
+  pairs over the same 300 candidates; 12 pairs added, then no candidate raised `seq`. Added, host head ← F head: (13,6)←(12,11),
+  (11,11)←(12,4), (12,14)←(13,12), (8,11)←(10,10), (21,5)←(12,6), (13,15)←(12,11), (7,3)←(12,11), (4,9)←(12,6),
+  (9,15)←(11,2), (14,6)←(12,8), (16,3)←(12,8), (12,8)←(12,11).
+- **Read** (rule written in `GRAFT.md` step 33 before the session; rows under
+  `results/bytegraft/bench/wire_3e_pythia/out/decodes/`), strict right, per task in del, ins, sub, swap order:
+
+  | wiring | select 120 | test 160 | fresh 80 |
+  |---|---|---|---|
+  | 15 pairs (earlier read) | 50 | 70 | 35 |
+  | 15 + 6 pairs | 57 (13, 19, 17, 8) | not read | not read |
+  | 27 pairs | 60 (12, 19, 18, 11) | 76 (13, 27, 26, 10) | 36 (7, 12, 16, 1) |
+  | 27 pairs, S's weights | not read | 8 | 5 |
+  | 27 pairs, F's weights from another item | not read | 0 | 0 |
+
+- **Scales** (`results/wire_pythia/step33_scales.jsonl`, fit items): every pair of the 15 at 1.25 gives `exact` 0.39, at 0.75
+  0.38, against 0.49 at 1; one pair at 1.5 or 2 gives at most 0.51; leaving out one pair lowers it by at most 0.09.
+- **H** (`wire_2l_h`, `i-0c782646c6fdca0f5`, stopped at 17:02Z before its search): `exact` 0.0 for every wiring, including
+  the 15 pairs with `out` U, which decode 71 of 120 select items. H writes the closing and the newline after it; read by
+  tokens, the gold's last token is then never the argmax. Known answer 16 ran there on the host alone and saw only items
+  wrong under both rules. Being fixed (`GRAFT.md` step 35: `exact` by bytes; the check must see a right item).
+- **Reading:** the search no longer trades the closing away, and more pairs of this kind add little on Pythia (6 test items,
+  1 fresh item). The joined system is at 76 of 160 against the donor's 101.
+

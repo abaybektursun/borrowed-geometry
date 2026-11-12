@@ -1,0 +1,643 @@
+{
+ "items": 200,
+ "conditions": {
+  "O": {
+   "strict": {
+    "right_per_task": {
+     "contains_word": 19,
+     "del_word": 1,
+     "ins_word": 5,
+     "sub_word": 10,
+     "swap_word": 0
+    },
+    "edit_mean": 0.1
+   },
+   "lenient": {
+    "right_per_task": {
+     "contains_word": 19,
+     "del_word": 1,
+     "ins_word": 5,
+     "sub_word": 10,
+     "swap_word": 0
+    },
+    "edit_mean": 0.1
+   },
+   "stopped_at_end_of_text": 0,
+   "edit_items_stopped_at_end_of_text": 0,
+   "edit_wrong_strict_and_stopped": 0,
+   "of_those_right_lenient": 0,
+   "contains_word_yes_no": [
+    15,
+    25
+   ]
+  },
+  "PD": {
+   "strict": {
+    "right_per_task": {
+     "contains_word": 27,
+     "del_word": 13,
+     "ins_word": 9,
+     "sub_word": 14,
+     "swap_word": 6
+    },
+    "edit_mean": 0.2625
+   },
+   "lenient": {
+    "right_per_task": {
+     "contains_word": 27,
+     "del_word": 13,
+     "ins_word": 9,
+     "sub_word": 14,
+     "swap_word": 6
+    },
+    "edit_mean": 0.2625
+   },
+   "stopped_at_end_of_text": 38,
+   "edit_items_stopped_at_end_of_text": 38,
+   "edit_wrong_strict_and_stopped": 38,
+   "of_those_right_lenient": 0,
+   "contains_word_yes_no": [
+    33,
+    7
+   ],
+   "texts_differ_from_alone": 173,
+   "fixed_vs_alone": 49,
+   "broken_vs_alone": 15
+  },
+  "PD_early": {
+   "strict": {
+    "right_per_task": {
+     "contains_word": 29,
+     "del_word": 1,
+     "ins_word": 7,
+     "sub_word": 7,
+     "swap_word": 0
+    },
+    "edit_mean": 0.09375
+   },
+   "lenient": {
+    "right_per_task": {
+     "contains_word": 29,
+     "del_word": 1,
+     "ins_word": 7,
+     "sub_word": 7,
+     "swap_word": 0
+    },
+    "edit_mean": 0.09375
+   },
+   "stopped_at_end_of_text": 0,
+   "edit_items_stopped_at_end_of_text": 0,
+   "edit_wrong_strict_and_stopped": 0,
+   "of_those_right_lenient": 0,
+   "contains_word_yes_no": [
+    25,
+    15
+   ],
+   "texts_differ_from_alone": 72,
+   "fixed_vs_alone": 14,
+   "broken_vs_alone": 5
+  },
+  "PD_late": {
+   "strict": {
+    "right_per_task": {
+     "contains_word": 30,
+     "del_word": 15,
+     "ins_word": 7,
+     "sub_word": 19,
+     "swap_word": 4
+    },
+    "edit_mean": 0.28125
+   },
+   "lenient": {
+    "right_per_task": {
+     "contains_word": 30,
+     "del_word": 15,
+     "ins_word": 7,
+     "sub_word": 19,
+     "swap_word": 4
+    },
+    "edit_mean": 0.28125
+   },
+   "stopped_at_end_of_text": 32,
+   "edit_items_stopped_at_end_of_text": 32,
+   "edit_wrong_strict_and_stopped": 32,
+   "of_those_right_lenient": 0,
+   "contains_word_yes_no": [
+    30,
+    10
+   ],
+   "texts_differ_from_alone": 172,
+   "fixed_vs_alone": 51,
+   "broken_vs_alone": 11
+  },
+  "P2": {
+   "strict": {
+    "right_per_task": {
+     "contains_word": 27,
+     "del_word": 9,
+     "ins_word": 13,
+     "sub_word": 14,
+     "swap_word": 5
+    },
+    "edit_mean": 0.25625
+   },
+   "lenient": {
+    "right_per_task": {
+     "contains_word": 28,
+     "del_word": 9,
+     "ins_word": 13,
+     "sub_word": 14,
+     "swap_word": 5
+    },
+    "edit_mean": 0.25625
+   },
+   "stopped_at_end_of_text": 62,
+   "edit_items_stopped_at_end_of_text": 62,
+   "edit_wrong_strict_and_stopped": 62,
+   "of_those_right_lenient": 0,
+   "contains_word_yes_no": [
+    8,
+    32
+   ],
+   "texts_differ_from_alone": 174,
+   "fixed_vs_alone": 44,
+   "broken_vs_alone": 11
+  },
+  "deciding": {
+   "strict": {
+    "right_per_task": {
+     "contains_word": 30,
+     "del_word": 23,
+     "ins_word": 28,
+     "sub_word": 29,
+     "swap_word": 15
+    },
+    "edit_mean": 0.59375
+   },
+   "lenient": {
+    "right_per_task": {
+     "contains_word": 30,
+     "del_word": 23,
+     "ins_word": 28,
+     "sub_word": 29,
+     "swap_word": 15
+    },
+    "edit_mean": 0.59375
+   },
+   "stopped_at_end_of_text": 0,
+   "edit_items_stopped_at_end_of_text": 0,
+   "edit_wrong_strict_and_stopped": 0,
+   "of_those_right_lenient": 0,
+   "contains_word_yes_no": [
+    30,
+    10
+   ],
+   "texts_differ_from_alone": 155,
+   "fixed_vs_alone": 94,
+   "broken_vs_alone": 4
+  },
+  "deciding_early": {
+   "strict": {
+    "right_per_task": {
+     "contains_word": 32,
+     "del_word": 8,
+     "ins_word": 15,
+     "sub_word": 15,
+     "swap_word": 2
+    },
+    "edit_mean": 0.25
+   },
+   "lenient": {
+    "right_per_task": {
+     "contains_word": 32,
+     "del_word": 8,
+     "ins_word": 15,
+     "sub_word": 15,
+     "swap_word": 2
+    },
+    "edit_mean": 0.25
+   },
+   "stopped_at_end_of_text": 0,
+   "edit_items_stopped_at_end_of_text": 0,
+   "edit_wrong_strict_and_stopped": 0,
+   "of_those_right_lenient": 0,
+   "contains_word_yes_no": [
+    28,
+    12
+   ],
+   "texts_differ_from_alone": 130,
+   "fixed_vs_alone": 44,
+   "broken_vs_alone": 7
+  },
+  "deciding_late": {
+   "strict": {
+    "right_per_task": {
+     "contains_word": 25,
+     "del_word": 17,
+     "ins_word": 22,
+     "sub_word": 24,
+     "swap_word": 12
+    },
+    "edit_mean": 0.46875
+   },
+   "lenient": {
+    "right_per_task": {
+     "contains_word": 25,
+     "del_word": 17,
+     "ins_word": 22,
+     "sub_word": 24,
+     "swap_word": 12
+    },
+    "edit_mean": 0.46875
+   },
+   "stopped_at_end_of_text": 0,
+   "edit_items_stopped_at_end_of_text": 0,
+   "edit_wrong_strict_and_stopped": 0,
+   "of_those_right_lenient": 0,
+   "contains_word_yes_no": [
+    35,
+    5
+   ],
+   "texts_differ_from_alone": 155,
+   "fixed_vs_alone": 74,
+   "broken_vs_alone": 9
+  }
+ },
+ "differences_edit_tasks": {
+  "deciding-PD": {
+   "strict": {
+    "mean": 0.33125,
+    "lo": 0.25609375,
+    "hi": 0.4125,
+    "fixed": 57,
+    "broken": 4,
+    "job_interval": [
+     0.25,
+     0.41250000000000003
+    ]
+   },
+   "lenient": {
+    "mean": 0.33125,
+    "lo": 0.25609375,
+    "hi": 0.4125,
+    "fixed": 57,
+    "broken": 4,
+    "job_interval": [
+     0.25,
+     0.41250000000000003
+    ]
+   }
+  },
+  "deciding-O": {
+   "strict": {
+    "mean": 0.49375,
+    "lo": 0.4125,
+    "hi": 0.575,
+    "fixed": 81,
+    "broken": 2,
+    "job_interval": [
+     0.40625,
+     0.575
+    ]
+   },
+   "lenient": {
+    "mean": 0.49375,
+    "lo": 0.4125,
+    "hi": 0.575,
+    "fixed": 81,
+    "broken": 2,
+    "job_interval": [
+     0.40625,
+     0.575
+    ]
+   }
+  },
+  "PD-O": {
+   "strict": {
+    "mean": 0.1625,
+    "lo": 0.08125,
+    "hi": 0.2375,
+    "fixed": 36,
+    "broken": 10,
+    "job_interval": [
+     0.08124999999999999,
+     0.24375000000000002
+    ]
+   },
+   "lenient": {
+    "mean": 0.1625,
+    "lo": 0.08125,
+    "hi": 0.2375,
+    "fixed": 36,
+    "broken": 10,
+    "job_interval": [
+     0.08124999999999999,
+     0.24375000000000002
+    ]
+   }
+  },
+  "deciding_early-PD_early": {
+   "strict": {
+    "mean": 0.15625,
+    "lo": 0.0875,
+    "hi": 0.23125,
+    "fixed": 31,
+    "broken": 6,
+    "job_interval": [
+     0.0875,
+     0.225
+    ]
+   },
+   "lenient": {
+    "mean": 0.15625,
+    "lo": 0.0875,
+    "hi": 0.23125,
+    "fixed": 31,
+    "broken": 6,
+    "job_interval": [
+     0.0875,
+     0.225
+    ]
+   }
+  },
+  "deciding_early-O": {
+   "strict": {
+    "mean": 0.15,
+    "lo": 0.08125,
+    "hi": 0.21875,
+    "fixed": 29,
+    "broken": 5,
+    "job_interval": [
+     0.0875,
+     0.21249999999999997
+    ]
+   },
+   "lenient": {
+    "mean": 0.15,
+    "lo": 0.08125,
+    "hi": 0.21875,
+    "fixed": 29,
+    "broken": 5,
+    "job_interval": [
+     0.0875,
+     0.21249999999999997
+    ]
+   }
+  },
+  "PD_early-O": {
+   "strict": {
+    "mean": -0.006249999999999999,
+    "lo": -0.0375,
+    "hi": 0.024999999999999998,
+    "fixed": 3,
+    "broken": 4,
+    "job_interval": [
+     -0.04375,
+     0.03125
+    ]
+   },
+   "lenient": {
+    "mean": -0.006249999999999999,
+    "lo": -0.0375,
+    "hi": 0.024999999999999998,
+    "fixed": 3,
+    "broken": 4,
+    "job_interval": [
+     -0.04375,
+     0.03125
+    ]
+   }
+  },
+  "deciding_late-PD_late": {
+   "strict": {
+    "mean": 0.1875,
+    "lo": 0.10625000000000001,
+    "hi": 0.26875,
+    "fixed": 40,
+    "broken": 10,
+    "job_interval": [
+     0.10625,
+     0.27499999999999997
+    ]
+   },
+   "lenient": {
+    "mean": 0.1875,
+    "lo": 0.10625000000000001,
+    "hi": 0.26875,
+    "fixed": 40,
+    "broken": 10,
+    "job_interval": [
+     0.10625,
+     0.27499999999999997
+    ]
+   }
+  },
+  "deciding_late-O": {
+   "strict": {
+    "mean": 0.36875,
+    "lo": 0.29375,
+    "hi": 0.45,
+    "fixed": 61,
+    "broken": 2,
+    "job_interval": [
+     0.2875,
+     0.45625000000000004
+    ]
+   },
+   "lenient": {
+    "mean": 0.36875,
+    "lo": 0.29375,
+    "hi": 0.45,
+    "fixed": 61,
+    "broken": 2,
+    "job_interval": [
+     0.2875,
+     0.45625000000000004
+    ]
+   }
+  },
+  "PD_late-O": {
+   "strict": {
+    "mean": 0.18125,
+    "lo": 0.10625000000000001,
+    "hi": 0.2564062500000006,
+    "fixed": 38,
+    "broken": 9,
+    "job_interval": [
+     0.09984375,
+     0.2625
+    ]
+   },
+   "lenient": {
+    "mean": 0.18125,
+    "lo": 0.10625000000000001,
+    "hi": 0.2564062500000006,
+    "fixed": 38,
+    "broken": 9,
+    "job_interval": [
+     0.09984375,
+     0.2625
+    ]
+   }
+  },
+  "deciding-P2": {
+   "strict": {
+    "mean": 0.3375,
+    "lo": 0.25625,
+    "hi": 0.41875,
+    "fixed": 58,
+    "broken": 4,
+    "job_interval": [
+     0.2625,
+     0.4125
+    ]
+   },
+   "lenient": {
+    "mean": 0.3375,
+    "lo": 0.25625,
+    "hi": 0.41875,
+    "fixed": 58,
+    "broken": 4,
+    "job_interval": [
+     0.2625,
+     0.4125
+    ]
+   }
+  },
+  "P2-O": {
+   "strict": {
+    "mean": 0.15625,
+    "lo": 0.0875,
+    "hi": 0.225,
+    "fixed": 32,
+    "broken": 7,
+    "job_interval": [
+     0.0875,
+     0.225
+    ]
+   },
+   "lenient": {
+    "mean": 0.15625,
+    "lo": 0.0875,
+    "hi": 0.225,
+    "fixed": 32,
+    "broken": 7,
+    "job_interval": [
+     0.0875,
+     0.225
+    ]
+   }
+  }
+ },
+ "shares": {
+  "deciding": {
+   "share": 0.3291139240506329,
+   "lo": 0.1807187081659973,
+   "hi": 0.4625,
+   "draws": 2000,
+   "job": {
+    "share": 0.3291139240506329,
+    "lo": 0.17105263157894735,
+    "hi": 0.4805194805194805,
+    "denominator": {
+     "mean": 0.49375,
+     "lo": 0.40625,
+     "hi": 0.575
+    }
+   }
+  },
+  "deciding_early": {
+   "share": -0.04166666666666666,
+   "lo": -0.3,
+   "hi": 0.1739130434782609,
+   "draws": 2000,
+   "job": {
+    "share": -0.04166666666666665,
+    "lo": -0.35294117647058826,
+    "hi": 0.21052631578947364,
+    "denominator": {
+     "mean": 0.15000000000000002,
+     "lo": 0.0875,
+     "hi": 0.21249999999999997
+    }
+   }
+  },
+  "deciding_late": {
+   "share": 0.4915254237288135,
+   "lo": 0.31241477272727275,
+   "hi": 0.6825595238095239,
+   "draws": 2000,
+   "job": {
+    "share": 0.4915254237288136,
+    "lo": 0.29230769230769227,
+    "hi": 0.6885336976320583,
+    "denominator": {
+     "mean": 0.36874999999999997,
+     "lo": 0.2875,
+     "hi": 0.45625000000000004
+    }
+   }
+  }
+ },
+ "reproduced_of_20": {
+  "deciding": 20,
+  "deciding_early": 20,
+  "deciding_late": 20
+ },
+ "samples": {
+  "join_right_PD_wrong": {
+   "id": "published:del_word:009539",
+   "prompt_last_line": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+   "gold": " And lived happily ever after.",
+   "O": {
+    "text": " And they lived happily ever after",
+    "strict": false,
+    "stop": "L"
+   },
+   "deciding": {
+    "text": " And lived happily ever after. \"\n",
+    "strict": true,
+    "stop": "L"
+   },
+   "PD": {
+    "text": " And lived. lived. lived. lived.",
+    "strict": false,
+    "stop": "L"
+   },
+   "P2": {
+    "text": " And lived. \"",
+    "strict": false,
+    "stop": "eos"
+   }
+  },
+  "early_join_fixes_PD_early_does_not": {
+   "id": "published:del_word:009948",
+   "prompt_last_line": "Delete every instance of \" to \" in \" The brave little girl smiled to herself. \". Answer: \"",
+   "gold": " The brave little girl smiled herself.",
+   "O": {
+    "text": " The brave little girl smiled to herself",
+    "strict": false,
+    "stop": "L"
+   },
+   "deciding_early": {
+    "text": " The brave little girl smiled herself. \"\n",
+    "strict": true,
+    "stop": "L"
+   },
+   "PD_early": {
+    "text": " The brave little girl smiled to herself",
+    "strict": false,
+    "stop": "L"
+   }
+  }
+ },
+ "copied_from_metrics": {
+  "sentences": {
+   "deciding": "the body takes part; share 0.329 (0.171 to 0.481)",
+   "deciding_early": "the body takes part; share -0.042 (-0.353 to 0.211)",
+   "deciding_late": "the body takes part; share 0.492 (0.292 to 0.689)",
+   "P2": "the join on main is above proxy tuning on body outputs"
+  }
+ },
+ "checks": "16 gates true; strict flags re-scored equal the stored ones in every condition, the joins' join_4 rows included; the 20 re-decoded rows of each join equal join_4's texts; every accuracy, count, difference mean and share equals metrics.json; intervals are this file's own draws, the job's beside"
+}

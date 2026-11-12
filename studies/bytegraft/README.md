@@ -5,13 +5,20 @@ Read [`MISSION.md`](MISSION.md) first: the mission, how we work, and the words w
 Phase 2 (from 2026-11-10): grafts, connections between two networks whose own weights stay as they are, found, built and verified by
 many LLM agents. Phase 1 (2026-11-05 to 11-10) asked for the smallest weight patch that gives a model a skill it lacks; it is closed.
 
-## Read in this order (2026-11-10; a new session needs only these)
+## Read in this order (2026-11-12; a new session needs only these)
 
-1. `MISSION.md`: its first section ("Read this first: an instruction to the model doing this work"), the rules, the words we use,
-   and its last section, the mission of phase 2.
-2. `GRAFT.md`: the plan of record for phase 2.
-3. `HANDOFF.md` §0: what phase 1 measured, what is running, what is next, the launch rules.
-4. `JOURNAL.md`, the entries from 2026-11-10 on.
+The work is in its engineering stage by the owner's order of 2026-11-12: build until there is a positive signal, explore around
+it, and only then run studies.
+
+1. `MISSION.md`: its first section ("Read this first: an instruction to the model doing this work"), the mission of phase 2
+   (2026-11-10), and its last section, the order of 2026-11-12 (engineering first).
+2. `GRAFT.md`: the plan of record for phase 2. "How we work" is the working text of that order; "State of the evidence" (0) is
+   the current result; the first steps from 31 on are the builds.
+   The closed steps 1 to 30 and the lettered evidence items are in `GRAFT_closed.md`, verbatim; open it when a build touches
+   the same measurement.
+3. `HANDOFF.md` §0: what is running and what is next; §2: the owner's words verbatim.
+4. `JOURNAL.md`, the `wire` entries of 2026-11-12, then back as far as needed.
+5. `../../meta/META.md` and `../../meta/FAILURES.md`: what went wrong in the process and which causes are still in place.
 
 | other file | what it is | current or history |
 |---|---|---|

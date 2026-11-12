@@ -146,7 +146,7 @@ None.
 
 - **What the code does.** `random_row` seeds from `item:step:layer:row` only. dF_act_rand, dF_E_rand, dF_U_rand and dF_Upts_rand
   therefore draw the same Gaussian at each cell, rescaled to each map's ‖T d‖, as long as their texts agree.
-- **What the plan says.** "Control per map." With one shared draw, a direction that happens to move the host voids all four maps'
+- **What the plan says.** "Control per map." With one shared draw, a direction that happens to move the host cancels all four maps'
   sentences together, and the four controls are not four pieces of evidence.
 - **Smallest fix.** Put the map's name in the seed: `f"{name}:{item}:{step}:{L}:{r}"`, with `dF_U_late` keeping `dF_U_rand`'s.
 

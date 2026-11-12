@@ -1,0 +1,1357 @@
+{
+ "items": 200,
+ "subset_items": 100,
+ "accuracy": {
+  "strict": {
+   "O": {
+    "items": 200,
+    "right_of_per_task": 40,
+    "right": {
+     "contains_word": 22,
+     "del_word": 1,
+     "ins_word": 6,
+     "sub_word": 5,
+     "swap_word": 0
+    },
+    "by_task": {
+     "contains_word": 0.55,
+     "del_word": 0.025,
+     "ins_word": 0.15,
+     "sub_word": 0.125,
+     "swap_word": 0.0
+    },
+    "mean": 0.17
+   },
+   "F_map": {
+    "items": 200,
+    "right_of_per_task": 40,
+    "right": {
+     "contains_word": 0,
+     "del_word": 0,
+     "ins_word": 0,
+     "sub_word": 0,
+     "swap_word": 0
+    },
+    "by_task": {
+     "contains_word": 0.0,
+     "del_word": 0.0,
+     "ins_word": 0.0,
+     "sub_word": 0.0,
+     "swap_word": 0.0
+    },
+    "mean": 0.0
+   },
+   "S_map": {
+    "items": 200,
+    "right_of_per_task": 40,
+    "right": {
+     "contains_word": 24,
+     "del_word": 0,
+     "ins_word": 0,
+     "sub_word": 0,
+     "swap_word": 0
+    },
+    "by_task": {
+     "contains_word": 0.6,
+     "del_word": 0.0,
+     "ins_word": 0.0,
+     "sub_word": 0.0,
+     "swap_word": 0.0
+    },
+    "mean": 0.12
+   },
+   "main_map": {
+    "items": 200,
+    "right_of_per_task": 40,
+    "right": {
+     "contains_word": 21,
+     "del_word": 0,
+     "ins_word": 0,
+     "sub_word": 0,
+     "swap_word": 0
+    },
+    "by_task": {
+     "contains_word": 0.525,
+     "del_word": 0.0,
+     "ins_word": 0.0,
+     "sub_word": 0.0,
+     "swap_word": 0.0
+    },
+    "mean": 0.10500000000000001
+   },
+   "F_mapT": {
+    "items": 200,
+    "right_of_per_task": 40,
+    "right": {
+     "contains_word": 5,
+     "del_word": 4,
+     "ins_word": 0,
+     "sub_word": 0,
+     "swap_word": 0
+    },
+    "by_task": {
+     "contains_word": 0.125,
+     "del_word": 0.1,
+     "ins_word": 0.0,
+     "sub_word": 0.0,
+     "swap_word": 0.0
+    },
+    "mean": 0.045
+   },
+   "S_mapT": {
+    "items": 200,
+    "right_of_per_task": 40,
+    "right": {
+     "contains_word": 20,
+     "del_word": 2,
+     "ins_word": 0,
+     "sub_word": 0,
+     "swap_word": 0
+    },
+    "by_task": {
+     "contains_word": 0.5,
+     "del_word": 0.05,
+     "ins_word": 0.0,
+     "sub_word": 0.0,
+     "swap_word": 0.0
+    },
+    "mean": 0.11000000000000001
+   },
+   "F_shuffled": {
+    "items": 100,
+    "right_of_per_task": 20,
+    "right": {
+     "contains_word": 0,
+     "del_word": 0,
+     "ins_word": 0,
+     "sub_word": 0,
+     "swap_word": 0
+    },
+    "by_task": {
+     "contains_word": 0.0,
+     "del_word": 0.0,
+     "ins_word": 0.0,
+     "sub_word": 0.0,
+     "swap_word": 0.0
+    },
+    "mean": 0.0
+   },
+   "F_procrustes": {
+    "items": 100,
+    "right_of_per_task": 20,
+    "right": {
+     "contains_word": 10,
+     "del_word": 0,
+     "ins_word": 0,
+     "sub_word": 0,
+     "swap_word": 0
+    },
+    "by_task": {
+     "contains_word": 0.5,
+     "del_word": 0.0,
+     "ins_word": 0.0,
+     "sub_word": 0.0,
+     "swap_word": 0.0
+    },
+    "mean": 0.1
+   },
+   "O_on_subset": {
+    "items": 100,
+    "right_of_per_task": 20,
+    "right": {
+     "contains_word": 10,
+     "del_word": 0,
+     "ins_word": 3,
+     "sub_word": 4,
+     "swap_word": 0
+    },
+    "mean": 0.16999999999999998
+   }
+  },
+  "lenient": {
+   "O": {
+    "items": 200,
+    "right_of_per_task": 40,
+    "right": {
+     "contains_word": 22,
+     "del_word": 1,
+     "ins_word": 6,
+     "sub_word": 5,
+     "swap_word": 0
+    },
+    "by_task": {
+     "contains_word": 0.55,
+     "del_word": 0.025,
+     "ins_word": 0.15,
+     "sub_word": 0.125,
+     "swap_word": 0.0
+    },
+    "mean": 0.17
+   },
+   "F_map": {
+    "items": 200,
+    "right_of_per_task": 40,
+    "right": {
+     "contains_word": 0,
+     "del_word": 0,
+     "ins_word": 0,
+     "sub_word": 0,
+     "swap_word": 0
+    },
+    "by_task": {
+     "contains_word": 0.0,
+     "del_word": 0.0,
+     "ins_word": 0.0,
+     "sub_word": 0.0,
+     "swap_word": 0.0
+    },
+    "mean": 0.0
+   },
+   "S_map": {
+    "items": 200,
+    "right_of_per_task": 40,
+    "right": {
+     "contains_word": 24,
+     "del_word": 0,
+     "ins_word": 0,
+     "sub_word": 0,
+     "swap_word": 0
+    },
+    "by_task": {
+     "contains_word": 0.6,
+     "del_word": 0.0,
+     "ins_word": 0.0,
+     "sub_word": 0.0,
+     "swap_word": 0.0
+    },
+    "mean": 0.12
+   },
+   "main_map": {
+    "items": 200,
+    "right_of_per_task": 40,
+    "right": {
+     "contains_word": 21,
+     "del_word": 0,
+     "ins_word": 0,
+     "sub_word": 0,
+     "swap_word": 0
+    },
+    "by_task": {
+     "contains_word": 0.525,
+     "del_word": 0.0,
+     "ins_word": 0.0,
+     "sub_word": 0.0,
+     "swap_word": 0.0
+    },
+    "mean": 0.10500000000000001
+   },
+   "F_mapT": {
+    "items": 200,
+    "right_of_per_task": 40,
+    "right": {
+     "contains_word": 19,
+     "del_word": 4,
+     "ins_word": 0,
+     "sub_word": 0,
+     "swap_word": 0
+    },
+    "by_task": {
+     "contains_word": 0.475,
+     "del_word": 0.1,
+     "ins_word": 0.0,
+     "sub_word": 0.0,
+     "swap_word": 0.0
+    },
+    "mean": 0.11499999999999999
+   },
+   "S_mapT": {
+    "items": 200,
+    "right_of_per_task": 40,
+    "right": {
+     "contains_word": 20,
+     "del_word": 2,
+     "ins_word": 0,
+     "sub_word": 0,
+     "swap_word": 0
+    },
+    "by_task": {
+     "contains_word": 0.5,
+     "del_word": 0.05,
+     "ins_word": 0.0,
+     "sub_word": 0.0,
+     "swap_word": 0.0
+    },
+    "mean": 0.11000000000000001
+   },
+   "F_shuffled": {
+    "items": 100,
+    "right_of_per_task": 20,
+    "right": {
+     "contains_word": 0,
+     "del_word": 0,
+     "ins_word": 0,
+     "sub_word": 0,
+     "swap_word": 0
+    },
+    "by_task": {
+     "contains_word": 0.0,
+     "del_word": 0.0,
+     "ins_word": 0.0,
+     "sub_word": 0.0,
+     "swap_word": 0.0
+    },
+    "mean": 0.0
+   },
+   "F_procrustes": {
+    "items": 100,
+    "right_of_per_task": 20,
+    "right": {
+     "contains_word": 13,
+     "del_word": 0,
+     "ins_word": 1,
+     "sub_word": 1,
+     "swap_word": 0
+    },
+    "by_task": {
+     "contains_word": 0.65,
+     "del_word": 0.0,
+     "ins_word": 0.05,
+     "sub_word": 0.05,
+     "swap_word": 0.0
+    },
+    "mean": 0.15
+   },
+   "O_on_subset": {
+    "items": 100,
+    "right_of_per_task": 20,
+    "right": {
+     "contains_word": 10,
+     "del_word": 0,
+     "ins_word": 3,
+     "sub_word": 4,
+     "swap_word": 0
+    },
+    "mean": 0.16999999999999998
+   }
+  }
+ },
+ "differences": {
+  "strict": {
+   "F_map_minus_S_map": {
+    "mean": -0.12,
+    "lo": -0.15,
+    "hi": -0.09,
+    "items": 200
+   },
+   "F_mapT_minus_S_mapT": {
+    "mean": -0.065,
+    "lo": -0.095,
+    "hi": -0.030000000000000006,
+    "items": 200
+   },
+   "main_map_minus_O": {
+    "mean": -0.065,
+    "lo": -0.12,
+    "hi": -0.009999999999999998,
+    "items": 200
+   },
+   "F_map_minus_O": {
+    "mean": -0.17,
+    "lo": -0.210125,
+    "hi": -0.125,
+    "items": 200
+   },
+   "S_map_minus_O": {
+    "mean": -0.05,
+    "lo": -0.1,
+    "hi": 0.004999999999999996,
+    "items": 200
+   },
+   "F_mapT_minus_O": {
+    "mean": -0.125,
+    "lo": -0.17,
+    "hi": -0.075,
+    "items": 200
+   },
+   "S_mapT_minus_O": {
+    "mean": -0.06,
+    "lo": -0.1,
+    "hi": -0.015000000000000003,
+    "items": 200
+   },
+   "F_shuffled_minus_O": {
+    "mean": -0.16999999999999998,
+    "lo": -0.24,
+    "hi": -0.10999999999999999,
+    "items": 100
+   },
+   "F_procrustes_minus_O": {
+    "mean": -0.06999999999999999,
+    "lo": -0.15,
+    "hi": 0.010000000000000004,
+    "items": 100
+   }
+  },
+  "lenient": {
+   "F_map_minus_S_map": {
+    "mean": -0.12,
+    "lo": -0.15,
+    "hi": -0.09,
+    "items": 200
+   },
+   "F_mapT_minus_S_mapT": {
+    "mean": 0.005,
+    "lo": -0.01,
+    "hi": 0.02,
+    "items": 200
+   },
+   "main_map_minus_O": {
+    "mean": -0.065,
+    "lo": -0.12,
+    "hi": -0.009999999999999998,
+    "items": 200
+   },
+   "F_map_minus_O": {
+    "mean": -0.17,
+    "lo": -0.210125,
+    "hi": -0.125,
+    "items": 200
+   },
+   "S_map_minus_O": {
+    "mean": -0.05,
+    "lo": -0.1,
+    "hi": 0.004999999999999996,
+    "items": 200
+   },
+   "F_mapT_minus_O": {
+    "mean": -0.05500000000000001,
+    "lo": -0.1,
+    "hi": -0.009999999999999998,
+    "items": 200
+   },
+   "S_mapT_minus_O": {
+    "mean": -0.06,
+    "lo": -0.1,
+    "hi": -0.015000000000000003,
+    "items": 200
+   },
+   "F_shuffled_minus_O": {
+    "mean": -0.16999999999999998,
+    "lo": -0.24,
+    "hi": -0.10999999999999999,
+    "items": 100
+   },
+   "F_procrustes_minus_O": {
+    "mean": -0.02,
+    "lo": -0.1,
+    "hi": 0.06000000000000001,
+    "items": 100
+   }
+  }
+ },
+ "interval_vs_job_strict": {
+  "F_map_minus_S_map": {
+   "here": [
+    -0.15,
+    -0.09
+   ],
+   "job": [
+    -0.15,
+    -0.09
+   ]
+  },
+  "F_mapT_minus_S_mapT": {
+   "here": [
+    -0.095,
+    -0.030000000000000006
+   ],
+   "job": [
+    -0.095,
+    -0.030000000000000006
+   ]
+  },
+  "main_map_minus_O": {
+   "here": [
+    -0.12,
+    -0.009999999999999998
+   ],
+   "job": [
+    -0.12,
+    -0.01
+   ]
+  },
+  "F_map_minus_O": {
+   "here": [
+    -0.210125,
+    -0.125
+   ],
+   "job": [
+    -0.215,
+    -0.125
+   ]
+  },
+  "S_map_minus_O": {
+   "here": [
+    -0.1,
+    0.004999999999999996
+   ],
+   "job": [
+    -0.1,
+    2.7755575615628915e-18
+   ]
+  },
+  "F_mapT_minus_O": {
+   "here": [
+    -0.17,
+    -0.075
+   ],
+   "job": [
+    -0.175,
+    -0.07999999999999999
+   ]
+  },
+  "S_mapT_minus_O": {
+   "here": [
+    -0.1,
+    -0.015000000000000003
+   ],
+   "job": [
+    -0.10499999999999998,
+    -0.015000000000000003
+   ]
+  },
+  "F_shuffled_minus_O": {
+   "here": [
+    -0.24,
+    -0.10999999999999999
+   ],
+   "job": [
+    -0.22999999999999998,
+    -0.11000000000000001
+   ]
+  },
+  "F_procrustes_minus_O": {
+   "here": [
+    -0.15,
+    0.010000000000000004
+   ],
+   "job": [
+    -0.15,
+    0.009999999999999998
+   ]
+  }
+ },
+ "texts": {
+  "equal_to_H_alone": {
+   "F_map": 0,
+   "S_map": 8,
+   "main_map": 6,
+   "F_mapT": 21,
+   "S_mapT": 35,
+   "F_shuffled": 0,
+   "F_procrustes": 7
+  },
+  "differ_from_H_alone": {
+   "F_map": 200,
+   "S_map": 192,
+   "main_map": 194,
+   "F_mapT": 179,
+   "S_mapT": 165,
+   "F_shuffled": 100,
+   "F_procrustes": 93
+  }
+ },
+ "fixed_broken_vs_H_alone": {
+  "strict": {
+   "F_map": {
+    "fixed": 0,
+    "broken": 34
+   },
+   "S_map": {
+    "fixed": 10,
+    "broken": 20
+   },
+   "main_map": {
+    "fixed": 11,
+    "broken": 24
+   },
+   "F_mapT": {
+    "fixed": 4,
+    "broken": 29
+   },
+   "S_mapT": {
+    "fixed": 4,
+    "broken": 16
+   },
+   "F_shuffled": {
+    "fixed": 0,
+    "broken": 17
+   },
+   "F_procrustes": {
+    "fixed": 6,
+    "broken": 13
+   }
+  },
+  "lenient": {
+   "F_map": {
+    "fixed": 0,
+    "broken": 34
+   },
+   "S_map": {
+    "fixed": 10,
+    "broken": 20
+   },
+   "main_map": {
+    "fixed": 11,
+    "broken": 24
+   },
+   "F_mapT": {
+    "fixed": 6,
+    "broken": 17
+   },
+   "S_mapT": {
+    "fixed": 4,
+    "broken": 16
+   },
+   "F_shuffled": {
+    "fixed": 0,
+    "broken": 17
+   },
+   "F_procrustes": {
+    "fixed": 9,
+    "broken": 11
+   }
+  }
+ },
+ "contains_word": {
+  "gold": {
+   "Yes": 20,
+   "No": 20
+  },
+  "O": {
+   "items": 40,
+   "Yes": 34,
+   "No": 6,
+   "other": 0,
+   "answer_The": 0,
+   "starts_with_The": 0,
+   "lenient_right_strict_wrong": 0,
+   "most_common_answers": [
+    [
+     "Yes",
+     34
+    ],
+    [
+     "No",
+     6
+    ]
+   ]
+  },
+  "F_map": {
+   "items": 40,
+   "Yes": 0,
+   "No": 0,
+   "other": 40,
+   "answer_The": 34,
+   "starts_with_The": 38,
+   "lenient_right_strict_wrong": 0,
+   "most_common_answers": [
+    [
+     "The",
+     34
+    ],
+    [
+     "I am",
+     2
+    ],
+    [
+     "The dog",
+     1
+    ],
+    [
+     "The store",
+     1
+    ]
+   ]
+  },
+  "S_map": {
+   "items": 40,
+   "Yes": 22,
+   "No": 18,
+   "other": 0,
+   "answer_The": 0,
+   "starts_with_The": 0,
+   "lenient_right_strict_wrong": 0,
+   "most_common_answers": [
+    [
+     "Yes",
+     22
+    ],
+    [
+     "No",
+     18
+    ]
+   ]
+  },
+  "main_map": {
+   "items": 40,
+   "Yes": 13,
+   "No": 27,
+   "other": 0,
+   "answer_The": 0,
+   "starts_with_The": 0,
+   "lenient_right_strict_wrong": 0,
+   "most_common_answers": [
+    [
+     "No",
+     27
+    ],
+    [
+     "Yes",
+     13
+    ]
+   ]
+  },
+  "F_mapT": {
+   "items": 40,
+   "Yes": 39,
+   "No": 0,
+   "other": 1,
+   "answer_The": 0,
+   "starts_with_The": 0,
+   "lenient_right_strict_wrong": 14,
+   "most_common_answers": [
+    [
+     "Yes",
+     39
+    ],
+    [
+     "Yes,",
+     1
+    ]
+   ]
+  },
+  "S_mapT": {
+   "items": 40,
+   "Yes": 40,
+   "No": 0,
+   "other": 0,
+   "answer_The": 0,
+   "starts_with_The": 0,
+   "lenient_right_strict_wrong": 0,
+   "most_common_answers": [
+    [
+     "Yes",
+     40
+    ]
+   ]
+  },
+  "F_shuffled": {
+   "items": 20,
+   "Yes": 0,
+   "No": 0,
+   "other": 20,
+   "answer_The": 18,
+   "starts_with_The": 20,
+   "lenient_right_strict_wrong": 0,
+   "most_common_answers": [
+    [
+     "The",
+     18
+    ],
+    [
+     "The first",
+     2
+    ]
+   ]
+  },
+  "F_procrustes": {
+   "items": 20,
+   "Yes": 7,
+   "No": 13,
+   "other": 0,
+   "answer_The": 0,
+   "starts_with_The": 0,
+   "lenient_right_strict_wrong": 3,
+   "most_common_answers": [
+    [
+     "No",
+     13
+    ],
+    [
+     "Yes",
+     7
+    ]
+   ]
+  }
+ },
+ "sentence_words_edit_tasks": {
+  "O": {
+   "edit_items": 160,
+   "texts_holding_a_word_of_4_or_more_letters_of_the_sentence": 158
+  },
+  "F_map": {
+   "edit_items": 160,
+   "texts_holding_a_word_of_4_or_more_letters_of_the_sentence": 39
+  },
+  "S_map": {
+   "edit_items": 160,
+   "texts_holding_a_word_of_4_or_more_letters_of_the_sentence": 71
+  },
+  "main_map": {
+   "edit_items": 160,
+   "texts_holding_a_word_of_4_or_more_letters_of_the_sentence": 53
+  },
+  "F_mapT": {
+   "edit_items": 160,
+   "texts_holding_a_word_of_4_or_more_letters_of_the_sentence": 78
+  },
+  "S_mapT": {
+   "edit_items": 160,
+   "texts_holding_a_word_of_4_or_more_letters_of_the_sentence": 91
+  },
+  "F_shuffled": {
+   "edit_items": 80,
+   "texts_holding_a_word_of_4_or_more_letters_of_the_sentence": 0
+  },
+  "F_procrustes": {
+   "edit_items": 80,
+   "texts_holding_a_word_of_4_or_more_letters_of_the_sentence": 51
+  }
+ },
+ "samples": {
+  "contains_word": {
+   "id": "published:contains_word:003598",
+   "prompt_last_line": "Is there a \" into \" in \" John walked into his bedroom. \"? Answer: \"",
+   "gold": "Yes",
+   "O": {
+    "text": "Yes\"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "F_map": {
+    "text": "The \"",
+    "strict": false,
+    "lenient": false
+   },
+   "S_map": {
+    "text": "No\"\n\n",
+    "strict": false,
+    "lenient": false
+   },
+   "main_map": {
+    "text": "No\"\n\n",
+    "strict": false,
+    "lenient": false
+   },
+   "F_mapT": {
+    "text": "Yes\n",
+    "strict": false,
+    "lenient": true
+   },
+   "S_mapT": {
+    "text": "Yes\"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "F_shuffled": {
+    "text": "The\"",
+    "strict": false,
+    "lenient": false
+   },
+   "F_procrustes": {
+    "text": "Yes\n",
+    "strict": false,
+    "lenient": true
+   }
+  },
+  "del_word": {
+   "id": "published:del_word:009539",
+   "prompt_last_line": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+   "gold": " And lived happily ever after.",
+   "O": {
+    "text": " they lived happily. \"\nDelete every",
+    "strict": false,
+    "lenient": false
+   },
+   "F_map": {
+    "text": "The\" \"The\" \"The\" \"The\" \"The\" \"The",
+    "strict": false,
+    "lenient": false
+   },
+   "S_map": {
+    "text": "They\" \" \" \" \" \" \" \" \" \" \" \" \" \" \"",
+    "strict": false,
+    "lenient": false
+   },
+   "main_map": {
+    "text": "They\" (or \"them\" is a group of people",
+    "strict": false,
+    "lenient": false
+   },
+   "F_mapT": {
+    "text": " and the \" \" \" \" \" \" \" \" \" \" \" \"",
+    "strict": false,
+    "lenient": false
+   },
+   "S_mapT": {
+    "text": " and they lived happy. \"\nDelete every",
+    "strict": false,
+    "lenient": false
+   },
+   "F_shuffled": {
+    "text": "The\" \" \" \" \" \" \" \" \" \" \" \" \" \" \"",
+    "strict": false,
+    "lenient": false
+   },
+   "F_procrustes": {
+    "text": "And then they lived happily ever",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "ins_word": {
+   "id": "published:ins_word:007361",
+   "prompt_last_line": "Add \" unit \" after every \" does \" in \" It does not fit. \". Answer: \"",
+   "gold": " It does unit not fit.",
+   "O": {
+    "text": " It does not unit does fit",
+    "strict": false,
+    "lenient": false
+   },
+   "F_map": {
+    "text": "It is a very good. \" \" \"",
+    "strict": false,
+    "lenient": false
+   },
+   "S_map": {
+    "text": "I do not fit it. \"\n\n\" \" \"",
+    "strict": false,
+    "lenient": false
+   },
+   "main_map": {
+    "text": "I don is a good thing to",
+    "strict": false,
+    "lenient": false
+   },
+   "F_mapT": {
+    "text": "It's not only does not only",
+    "strict": false,
+    "lenient": false
+   },
+   "S_mapT": {
+    "text": " It does not it not a fit",
+    "strict": false,
+    "lenient": false
+   },
+   "F_shuffled": {
+    "text": "Theodore Roosevelt's \"The",
+    "strict": false,
+    "lenient": false
+   },
+   "F_procrustes": {
+    "text": "It is a bad idea. It is a",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "sub_word": {
+   "id": "published:sub_word:011037",
+   "prompt_last_line": "Substitute \" the \" with \" welcome \" in \" She went to tell the news to her mom. \". Answer: \"",
+   "gold": " She went to tell welcome news to her mom.",
+   "O": {
+    "text": " welcome the news to her mom. \"\nSubstitute \"",
+    "strict": false,
+    "lenient": false
+   },
+   "F_map": {
+    "text": "the\" is a word for the\nthe\nthe\nthe\nthe\nthe\nthe",
+    "strict": false,
+    "lenient": false
+   },
+   "S_map": {
+    "text": "the\" is the word that is used to describe the",
+    "strict": false,
+    "lenient": false
+   },
+   "main_map": {
+    "text": "the\" is the word that is used to describe the",
+    "strict": false,
+    "lenient": false
+   },
+   "F_mapT": {
+    "text": "She went to the. \"\nSubstitute \"I \" with \"I \"",
+    "strict": false,
+    "lenient": false
+   },
+   "S_mapT": {
+    "text": " The was the word. \"\nSubstitute \" the \" with",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "swap_word": {
+   "id": "published:swap_word:013709",
+   "prompt_last_line": "Swap \" wants \" and \" puzzle \" in \" She wants to finish the puzzle. \". Answer: \"",
+   "gold": " She puzzle to finish the wants.",
+   "O": {
+    "text": " She wants to puzzle finish. \"\nSwap",
+    "strict": false,
+    "lenient": false
+   },
+   "F_map": {
+    "text": "She is a. \" \" \" \" \" \" \" \" \" \" \" \" \"",
+    "strict": false,
+    "lenient": false
+   },
+   "S_map": {
+    "text": "I want to finish the first of the\"",
+    "strict": false,
+    "lenient": false
+   },
+   "main_map": {
+    "text": "I want to be a monkey\"\n\nThe word \"",
+    "strict": false,
+    "lenient": false
+   },
+   "F_mapT": {
+    "text": "Sheâs a. \" \" \" \" \" \" \" \" \" \" \" \"",
+    "strict": false,
+    "lenient": false
+   },
+   "S_mapT": {
+    "text": " She can't do it. \"\nSwap \" can \" and",
+    "strict": false,
+    "lenient": false
+   },
+   "F_shuffled": {
+    "text": "The first appeared to the \"The first",
+    "strict": false,
+    "lenient": false
+   },
+   "F_procrustes": {
+    "text": "Sheep\" and \"a\" in \"a\" and \"a\" in \"",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "F_mapT_lenient_right_strict_wrong": {
+   "id": "published:contains_word:003598",
+   "prompt_last_line": "Is there a \" into \" in \" John walked into his bedroom. \"? Answer: \"",
+   "gold": "Yes",
+   "O": {
+    "text": "Yes\"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "F_map": {
+    "text": "The \"",
+    "strict": false,
+    "lenient": false
+   },
+   "S_map": {
+    "text": "No\"\n\n",
+    "strict": false,
+    "lenient": false
+   },
+   "main_map": {
+    "text": "No\"\n\n",
+    "strict": false,
+    "lenient": false
+   },
+   "F_mapT": {
+    "text": "Yes\n",
+    "strict": false,
+    "lenient": true
+   },
+   "S_mapT": {
+    "text": "Yes\"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "F_shuffled": {
+    "text": "The\"",
+    "strict": false,
+    "lenient": false
+   },
+   "F_procrustes": {
+    "text": "Yes\n",
+    "strict": false,
+    "lenient": true
+   }
+  }
+ },
+ "copied_from_metrics": {
+  "reading": "not readable: the map does not pass F's skill directions (layers 8, 9, 12, 13, 14)",
+  "reading_task": {
+   "maps fitted with the tasks' prompt format in the fit text (dev prompts, no labels)": "it does not"
+  },
+  "shuffled": "the shuffled map gives nothing",
+  "notes": [
+   "S_map is below the host alone: the map loses fidelity, and the skill part is read with that stated (maps fitted with the tasks' prompt format in the fit text (dev prompts, no labels))"
+  ],
+  "reference_skill_part": 0.445,
+  "heldout_error_mean": {
+   "ridge": 0.25598073641857616,
+   "identity": 3.0213385347528074,
+   "mean_predictor": 0.8573287142368933,
+   "procrustes": 2.187971656307978,
+   "shuffled": 0.8728239509827396
+  },
+  "items_error_mean": {
+   "ridge": 0.5606206197886886,
+   "identity": 2.8114284888250562,
+   "mean_predictor": 0.8936952858296965,
+   "procrustes": 1.9481682108032463
+  },
+  "heldout_error_mean_task_format": 0.28511476404888225,
+  "items_error_mean_task_format": 0.2093342637043593,
+  "F_map_equals_main_F_join_join_3": 0,
+  "main_map_equals_main_alone_join_3": 5,
+  "layers": [
+   {
+    "layer": 0,
+    "coverage": 0.9761270682634069,
+    "ridge_pass": 1.2268633580575836,
+    "procrustes_pass": 0.9999999999996595,
+    "lambda_edge": null
+   },
+   {
+    "layer": 1,
+    "coverage": 0.9427369560676312,
+    "ridge_pass": 1.8551867755772555,
+    "procrustes_pass": 0.99999999999958,
+    "lambda_edge": "low"
+   },
+   {
+    "layer": 2,
+    "coverage": 0.9157536558738155,
+    "ridge_pass": 1.6186196029573536,
+    "procrustes_pass": 0.9999999999999126,
+    "lambda_edge": null
+   },
+   {
+    "layer": 3,
+    "coverage": 0.9711774170258574,
+    "ridge_pass": 0.9390567222563396,
+    "procrustes_pass": 0.9999999999997876,
+    "lambda_edge": "low"
+   },
+   {
+    "layer": 4,
+    "coverage": 0.6673924575853665,
+    "ridge_pass": 1.1631493510841464,
+    "procrustes_pass": 1.0000000000002658,
+    "lambda_edge": null
+   },
+   {
+    "layer": 5,
+    "coverage": 0.9009842112556813,
+    "ridge_pass": 0.9708709404448456,
+    "procrustes_pass": 0.9999999999999564,
+    "lambda_edge": null
+   },
+   {
+    "layer": 6,
+    "coverage": 0.9380259964989086,
+    "ridge_pass": 0.6462444928280846,
+    "procrustes_pass": 0.9999999999999468,
+    "lambda_edge": "low"
+   },
+   {
+    "layer": 7,
+    "coverage": 0.8275202780129595,
+    "ridge_pass": 0.7713598400334111,
+    "procrustes_pass": 1.0000000000000395,
+    "lambda_edge": "low"
+   },
+   {
+    "layer": 8,
+    "coverage": 0.4260477930395151,
+    "ridge_pass": 1.4622285657285965,
+    "procrustes_pass": 1.0000000000002123,
+    "lambda_edge": null
+   },
+   {
+    "layer": 9,
+    "coverage": 0.4303958056032064,
+    "ridge_pass": 2.287542049461152,
+    "procrustes_pass": 1.0000000000002638,
+    "lambda_edge": null
+   },
+   {
+    "layer": 10,
+    "coverage": 0.6095092658453706,
+    "ridge_pass": 1.009100855868938,
+    "procrustes_pass": 0.9999999999999115,
+    "lambda_edge": "low"
+   },
+   {
+    "layer": 11,
+    "coverage": 0.503031752408318,
+    "ridge_pass": 2.416816167355768,
+    "procrustes_pass": 0.9999999999999207,
+    "lambda_edge": null
+   },
+   {
+    "layer": 12,
+    "coverage": 0.2975809974644146,
+    "ridge_pass": 2.5618063723032365,
+    "procrustes_pass": 1.0000000000002485,
+    "lambda_edge": "low"
+   },
+   {
+    "layer": 13,
+    "coverage": 0.42840430941919483,
+    "ridge_pass": 2.018985836723615,
+    "procrustes_pass": 1.0000000000002132,
+    "lambda_edge": null
+   },
+   {
+    "layer": 14,
+    "coverage": 0.2936138020512947,
+    "ridge_pass": 2.2698693946890853,
+    "procrustes_pass": 1.0000000000007492,
+    "lambda_edge": null
+   },
+   {
+    "layer": 15,
+    "coverage": 0.8861076021062679,
+    "ridge_pass": 0.9276255122528706,
+    "procrustes_pass": 0.9999999999998402,
+    "lambda_edge": null
+   }
+  ],
+  "layers_task_format": [
+   {
+    "layer": 0,
+    "coverage": 0.9855503801431759,
+    "ridge_pass": 1.6166689938965586,
+    "lambda_edge": "low"
+   },
+   {
+    "layer": 1,
+    "coverage": 0.9690940513985417,
+    "ridge_pass": 1.7355740517157954,
+    "lambda_edge": "low"
+   },
+   {
+    "layer": 2,
+    "coverage": 0.9525632070299274,
+    "ridge_pass": 0.9798409294266462,
+    "lambda_edge": null
+   },
+   {
+    "layer": 3,
+    "coverage": 0.9796860988937961,
+    "ridge_pass": 1.2260202416573271,
+    "lambda_edge": "low"
+   },
+   {
+    "layer": 4,
+    "coverage": 0.7953595159094263,
+    "ridge_pass": 1.4184355758126417,
+    "lambda_edge": null
+   },
+   {
+    "layer": 5,
+    "coverage": 0.9389756572953815,
+    "ridge_pass": 1.1044775915687672,
+    "lambda_edge": null
+   },
+   {
+    "layer": 6,
+    "coverage": 0.9581439610173551,
+    "ridge_pass": 0.6659177648568106,
+    "lambda_edge": "low"
+   },
+   {
+    "layer": 7,
+    "coverage": 0.8754032315607397,
+    "ridge_pass": 0.8573514597495383,
+    "lambda_edge": "low"
+   },
+   {
+    "layer": 8,
+    "coverage": 0.6315351530987601,
+    "ridge_pass": 0.874262377712939,
+    "lambda_edge": null
+   },
+   {
+    "layer": 9,
+    "coverage": 0.6503083765106104,
+    "ridge_pass": 0.9722394733391514,
+    "lambda_edge": null
+   },
+   {
+    "layer": 10,
+    "coverage": 0.7035358118998778,
+    "ridge_pass": 0.654195171501833,
+    "lambda_edge": null
+   },
+   {
+    "layer": 11,
+    "coverage": 0.690911162174161,
+    "ridge_pass": 1.2920819446875995,
+    "lambda_edge": null
+   },
+   {
+    "layer": 12,
+    "coverage": 0.4944168461996456,
+    "ridge_pass": 2.3217168850909156,
+    "lambda_edge": "low"
+   },
+   {
+    "layer": 13,
+    "coverage": 0.5226162276388293,
+    "ridge_pass": 1.6595705752710672,
+    "lambda_edge": null
+   },
+   {
+    "layer": 14,
+    "coverage": 0.4032529779540161,
+    "ridge_pass": 2.742423959645753,
+    "lambda_edge": null
+   },
+   {
+    "layer": 15,
+    "coverage": 0.8855893185658714,
+    "ridge_pass": 0.8821077860449159,
+    "lambda_edge": null
+   }
+  ],
+  "lambda_edges": {
+   "ridge": [
+    1,
+    3,
+    6,
+    7,
+    10,
+    12
+   ],
+   "ridgeT": [
+    0,
+    1,
+    3,
+    6,
+    7,
+    12
+   ]
+  },
+  "gates": {
+   "4 O + P0's state root equals pointer_1's": true,
+   "1 the step path and the published rows reproduce O": true,
+   "2 O's own heads as the donor give O's tokens": true,
+   "5 the empty set gives O's tokens; all heads in F's order give the all-heads tokens": true,
+   "6 the kept, extended parses give the from-scratch tokens and _decide's masks": true,
+   "3 the joined log-odds at heads_1's position equals heads_1's": true,
+   "17 the host's tensor names and shapes equal main's": true,
+   "18 the host's state root differs from main's": true,
+   "19 the host's own heads as the donor give its own tokens": true,
+   "20 the empty head set gives the host's own tokens": true,
+   "22 the no-map join reproduces dist_1's texts for this host": true,
+   "23 the self maps are the identity on the held-out prompts and give the host's own tokens": true
+  }
+ },
+ "checks": "strict flags re-scored from text and gold equal the stored ones for every condition; per-task and mean strict accuracy, every difference's mean, texts differing from H alone, main_map's texts equal to H alone's, fixed and broken against H alone equal metrics.json; intervals are this file's own draws"
+}

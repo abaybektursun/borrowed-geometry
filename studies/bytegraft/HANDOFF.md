@@ -2,210 +2,58 @@
 
 Read `MISSION.md` first. Its words table governs this file.
 
-## 0. Start here (2026-11-10, phase 2)
+## 0. Start here (2026-11-11, phase 2)
 
-Before anything else: `MISSION.md`, section 'Read this first: an instruction to the model doing this work'.
+Before anything else: `MISSION.md`, section 'Read this first: an instruction to the model doing this work', then to its end. The
+owner's words in §2 govern where any text differs.
 
-Phase 1 (patches inside S, an LLM editor against gradient descent) closed on 2026-11-10: its results are in `JOURNAL.md` up to "Phase
-1 closes; the direction changes" and in (a) below. The plan of record for phase 2 is `GRAFT.md`; read `MISSION.md` first, to its end.
+Running (checked 18:02Z, 2026-11-12): two sessions of the `wire` service. `wire_3f_pythia` (`i-0e5b52f77923e7173`, g6e.4xlarge,
+from `28ea438aa`): the held-out read of the 15 pairs with `out` U at scale 0.25 beside three others (session scratch folder
+`wire_3f_pythia/run_f2.sh`; it stops itself). `wire_2m_h` (launching, from `7831a1a49`; `wire_2m_h/run_m1.sh`): the count set
+against H's stored decoded counts, then step 33's search on H. Agents at work: the builder on step 35's second commit (start-up
+from stored states, the greedy in the service; branch `research/bytegraft-tails`). Idle stop is 300 s from `7831a1a49` on: a queue
+script must submit at once.
+State: the engineering stage, stage 2 (a positive signal on two hosts; exploration around it). `MISSION.md`, last section;
+`GRAFT.md`, "How we work"; the owner's words 14 to 22 in §2.
+- H, the separately trained OLMo-2 checkpoint (recounted, `AUDIT_2026-11-12i.md`; `GRAFT.md` "State of the evidence" (0)): 15
+  `weights` pairs alone 76 of 160 test and 44 of 80 fresh items; S's weights 10 and 8; another item's weights 0 and 0; with
+  `out` U 98 and 50; H alone 12 and 6; F alone 101 and 59. Wiring `results/wire/chosen_pairs_15.json`.
+- Pythia 1.4B, another model family (`GRAFT.md` step 32; recounted, `AUDIT_2026-11-12j.md`): the first 15 pairs of the greedy,
+  fixed by rule, 70 of 160 test and 35 of 80 fresh; Pythia alone 10 and 3; S's weights 8 and 4; another item's 0 and 0. With 12
+  more pairs from the search once its score covered the closing (step 33; not yet read by an independent reader): 76 and 36.
+  `results/wire_pythia/`.
+- The output-level part on Pythia (step 34; `28ea438aa`; the map over 41,565 shared tokens, held-out error 0.617 against the
+  mean predictor's 0.715): at scale 1 it lowers the 15 pairs (select 24 of 120 with `out` U, 44 with `direct` U, against 50); at
+  scale 0.25 `out` U gives 63 of 120. Its held-out read is running.
+- The search score (steps 33, 35): by tokens it was right on Pythia and 0 on H for every wiring (H writes the closing and the
+  newline together); from `7831a1a49` it is read by bytes, and a `count` request gives right counts on a list from one
+  teacher-forced pass per item (reviews `review_2026-11-12_wire_out_neox.md`, `review_2026-11-12_wire_count.md`: no blocking
+  defects).
+Next, in order: (1) `wire_2m_h`: if the count agrees with the stored decoded counts, list reads go through it; H's search;
+(2) step 35's second commit, then `wire_3g_pythia` for the 27 pairs with the low-scale output part by count; (3) step 36, a
+second skill (contains_word, spell) and the host's question answering under the wiring; (4) a second family: SmolLM2-1.7B is
+in the weight cache (`HuggingFaceTB/SmolLM2-1.7B@effd688a`, LlamaForCausalLM, 24 layers of 32 heads, width 2048; no adapter
+yet). Still owed before either host's number is called a result: the published output-level method in its byte-level form
+(2506.14123) beside it; F alone is above the joined system on every list read so far.
+For the owner when convenient (nothing waits on these): rotating the Hugging Face token (`meta/FAILURES.md`), a choice for
+matching the local test environment to the instance's library versions, and the staged context files.
+Leads left open, each with its one run: `WRITEUP_2026-11-12.md` §6.
+Built and not run unless the owner asks: phase 1's `fresh_1` and `o_transfer_6` (the coordinator's decision of 2026-11-10).
 
-The `/goal` text of the editor (goal texts v1 to v7 in `infra/pg/bytegraft_loop.py`) and `PREREG_1.md` describe phase 1. The owner's
-words of 2026-11-10 in §2 come after them and govern where they differ.
-
-**(a) What phase 1 measured.** Exploratory: smoke_7's items, the throwaway seed. `check` is smoke_7's `check_r3` (2,400 items, S 14.42);
-intervals are paired within task, 10,000 draws, seed 20261105 (`results/arms_1m/arms_1m.json`).
-
-| what | reading | file, key |
-|---|---|---|
-| S and F, 1,200 published items | 23.83, 54.33 | look2 `steps.twin_S`, `steps.twin_F` `.C_decode.C` |
-| body swap split, log-odds at S's first wrong byte | attention +0.06, MLP +1.81, whole +3.00, interaction +1.13 (about 38%) | `results/body_split_logodds/body_split_logodds.json` |
-| DARE 1% × 100; half of Δ | 0.00, below S; 31.5 | rehearsal `stage_a.json`; look2 `steps.twin_alpha_0.5` |
-| the editor's 8.5M neuron patch and the matched gradient ranking, `check` | 25.54 and 26.29; difference −0.75 (−2.71 to 1.21) | `results/explore_pre_2/check_gain.json` |
-| LoRA rank 1 on 112 matrices, α 32, 5.5M tokens, `check` | rate 3e-5 24.92, 1e-4 32.04 (+17.62), 3e-4 32.88, 1e-3 27.50 | `arms_1m.json` `runs.m1m_lora_lr*` |
-| LoRA 1e-4 against the editor's 8.5M patch | +6.50 (4.83 to 8.21) with 11 times fewer numbers | `m1m_lora_lr1e-4_1_minus_explore_pre_2` |
-| neuron arms at about 10⁶, `check` | gradient ranking 22.12 (at 1e-4 24.04), random 18.08 | `arms_1m.json` `runs.m1m_*` |
-| component map of the LoRA patch P0 | MLP terms 75% of the log-odds gain, attention 42% (0.31 in layer 0) | `results/components_1/components_1.txt` |
-| 32 of P0's terms refitted at 278,528, `check` | top 32 by drop 29.00; random 32 22.62, 27.46; all 112 refitted 33.25 | `runs.components_1`, `runs.components_2*` |
-| LLM editor compressing P0 (`compress_pre_1`) | 30.42; minus the top 32 at seed 2 +1.42 (0.17 to 2.67), at the editor's seed 0 (29.96) +0.46 (−0.71 to 1.62) | `runs.compress_pre_1`; `components_3b` `check/1`, `JOURNAL.md` |
-| LLM editor from S, 51 rank-1 terms (`explore_pre_3`) | 26.83 at 380,928; minus LoRA on layers 8 to 15 −2.67 | `runs.explore_pre_3`, `explore_pre_3_minus_m1m_lora_l8_15_1` |
-| character edits under every patch, `check` | ins, del, sub, swap_char at most 10.0 for every patch; F on `dev` 20, 28, 12, 2 | `per_task` of `arms_1m.json`, `check_gain.json` |
-| patches on O (1,200 published items) | O 22.00, F's body 26.00; the editor's patch 33.92; LoRA 1e-4 33.67; never saw F 30.00 | `o_transfer/o_transfer_{1,4,5}/out/metrics.json` `steps.<state>` |
-| S's body against O's | equal by hash on 176 tensors | `results/smoke_ids_1/` |
-| `letters_1` (phase 2, G1): middle letters of 594 held-out words of 6+ letters, ridge, layer by validation | own byte S 0.948, F 0.976; encoder at the word's last byte 0.13, 0.15; body's last row S 0.15, F 0.17, O 0.17; most frequent letter 0.12; first letter at the encoder's last byte S 0.17, F 0.68; exit 1 at the own-byte control's 0.95 line, every result saved | `probe/letters_1/out/metrics.json` `best`, `positive_control`; `JOURNAL.md` |
-
-**(b) What is running** (checked 08:44Z, 2026-11-11: no instance; `aws ec2 describe-instances`, running or pending, returned none;
-`bench_3`'s `i-08036415cf07cb6e9` terminated. Earlier lines: 07:32Z none, 06:00Z none, 04:59Z none, 01:00Z none, 23:50Z the bench
-server, 23:20Z and 21:12Z none).
-
-| prefix under `results/bytegraft/` | instance | state |
-|---|---|---|
-| `bench/bench_3`: the bench server for `q_token_rows` (O's prompt rows written into F at one point; `GRAFT.md` first steps, 18) | ended | 20 requests; stopped by `stop.json`, STATUS `exit=0` written 08:26:13Z; read, `JOURNAL.md` |
-| `pair/pair_1`: O, F, the F join and the S join on 400 Jeopardy questions and 240 fresh CUTE items | ended | STATUS `exit=0` written 07:23:32Z; read, `JOURNAL.md` |
-| `bank/jeopardy_1`: the question set banked (CPU, m7i.large) | ended | STATUS `exit=0` written 06:36:55Z; read, `JOURNAL.md` |
-| `join/join_4`: F's writes only at the context rows or only at the deciding rows, and at the deciding rows by layer range | ended | STATUS `exit=0` written 05:50:32Z; read, `JOURNAL.md` |
-| `join/join_3`: the join under strict scoring, with a size-matched no-skill donor and F's writes from another item | ended | STATUS `exit=0` written 04:45:55Z; read, `JOURNAL.md` |
-| `pointer/pointer_1`: the "which word" interchange in F, S + P0, O + P0 and between them (G5) | ended | STATUS `exit=0` written 20:26Z; read, `JOURNAL.md` |
-| `rand/rand_1`: spell and three character tasks on real words and random strings, S, S + P0, F, O | ended | STATUS `exit=0` written 21:09Z; read, `JOURNAL.md` |
-| `connector/connector_1`: the letter connector on F and S + P0 | ended | STATUS `exit=0` written 21:57Z; read, `JOURNAL.md` |
-| `tails/tails_1`, `tails/tails_2`: neuron events from F and S + P0 into S | ended | `tails_1` `exit=1` at part A (an unmeasured 1e-4 line); `tails_2` `exit=0` 22:38Z; read, `JOURNAL.md` |
-| `pointer/pointer_2`: the per-word state as a direction | ended | STATUS `exit=0` written 22:39Z; read, `JOURNAL.md` |
-| `connector/connector_o_1`: the letter connector with the token model as host | ended | STATUS `exit=0` written 23:14Z; read, `JOURNAL.md` |
-| `heads/heads_1`: attention head writes from F and S + P0 into S, and from F into O | ended | STATUS `exit=0` written 23:47Z; read, `JOURNAL.md` |
-| `bench/bench_1`: the instrument server (`GRAFT.md` first steps, 8) | ended | served 68 requests from 23:18Z; stopped by `stop.json`, STATUS `exit=0` 00:36Z; five questions read, `JOURNAL.md` |
-| `join/join_1`: the token model joined to F during generation | ended | STATUS `exit=0` written 00:52Z; read, `JOURNAL.md` |
-| `probe/letters_1` | ended | STATUS `exit=1` written 19:40Z (`positive_control_failed`); read, `JOURNAL.md` |
-| `explore/components_3b` | ended | STATUS `exit=0` written 16:38Z; read, (a) |
-
-No other prefix under `results/bytegraft/` has a heartbeat without a STATUS, apart from `lease/1/sleep` and `lease/1/killloop`
-(2026-11-07, ended by the scheduled stop, by design).
-
-Phase 1's last reads, built and dry-checked, not launched: `fresh_1` (every stored patch on `check_r4`, which no run has read, S in the
-same job, `--reproduce compress_c2` first; g6e.2xlarge, about 1.7 instance-hours; launch after `components_3b` commits) and
-`o_transfer_6` (g6e.4xlarge). Both are journaled when read; nothing else of phase 1 is scheduled.
-
-The coordinator's decision of 2026-11-10 on `fresh_1` and `o_transfer_6`. Conventional version: a confirmation read on fresh items.
-Doing it: no. Intention: none that changes a next step; the seed-matched read (`components_3b` check 1: 29.96; the editor's patch minus
-it +0.46, −0.71 to 1.62) already closes phase 1's one open lead as a tie, and a further read would only make a closed number more
-certain. Both stay built and are not run unless the owner asks.
-
-The full-precision LoRA run (`m1m_lora_fp32_1`, rate 3e-4, all 112 matrices, fits in fp32, read 16:24Z from its `out/`): dev 38.00
-(`commits/1/items.parquet`), `check` 34.54 (`check/1/totals.json` `totals.C`), +20.13 over S (18.33 to 21.88), 582 / 99. The bf16 run
-at the same rate (`m1m_lora_lr3e-4_1`): dev 36.50, `check` 32.88. fp32 minus bf16 on `check` +1.67 (0.17 to 3.21), 198 / 158 (pairs by
-`check_gain.py`'s `pair`, one generator seeded 20261105 for these two pairs; not yet in `arms_1m.json`). The four character tasks under
-fp32: ins 1.5, del 5.5, sub 4.0, swap 0.5. `break_rate` 0.041 against 0.024.
-```bash
-E=s3://pg-lineage-769063704696/results/bytegraft/explore
-BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_look2 --type g6e.2xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/fresh/fresh_1 --args " --out /work/out --part fresh --check s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/scorer/check_r4.jsonl --patch compress_c2=$E/compress_pre_1/out/commits/2/ --patch compress_c1=$E/compress_pre_1/out/commits/1/ --patch top32_seed2=$E/components_1/out/commits/1/ --patch all112_refit=$E/components_2/out/commits/1/ --patch lora=$E/m1m_lora_lr1e-4_1/out/commits/1/ --patch lora_l8_15=$E/m1m_lora_l8_15_1/out/commits/1/ --patch explore3_c2=$E/explore_pre_3/out/commits/2/ --patch top32_seed0=$E/components_3b/out/commits/1/ --reproduce compress_c2 --pair compress_c2,top32_seed2 --pair compress_c2,top32_seed0 --pair top32_seed0,top32_seed2 --pair compress_c2,compress_c1 --pair compress_c2,lora --pair all112_refit,lora --pair explore3_c2,lora_l8_15 --pair explore3_c2,top32_seed2"
-BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_look2 --type g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/o_transfer/o_transfer_6 --args " --out /work/out --part otransfer --bank-s3 s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/ --patch compress_pre_1_c2=$E/compress_pre_1/out/commits/2/ --patch components_1_c1=$E/components_1/out/commits/1/ --patch m1m_lora_lr1e-4=$E/m1m_lora_lr1e-4_1/out/commits/1/ --patch m1m_lora_l8_15=$E/m1m_lora_l8_15_1/out/commits/1/ --patch explore_pre_3_c2=$E/explore_pre_3/out/commits/2/"
-```
-
-**(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
-0. State at about 09:20Z, 2026-11-11: the second independent audit is done and applied (`AUDIT_2026-11-11b.md`, commit
-   `7205026e2`, merged `dfabacc3f`; no model run, no instance). Every headline number recomputes equal; of 6 claims, 1 holds as
-   written (`join_4`), 5 hold with a correction, 0 do not hold; one count was wrong (the bench_q3 README's 74 of 100 is 73). Its 11
-   sentences are corrected in place in `JOURNAL.md`, `GRAFT.md` and the bench_q3 README (tag `[corrected 2026-11-11, AUDIT b §8.<n>]`);
-   the last `JOURNAL.md` entry lists the findings, and `GRAFT.md` "How we size work" has two new rules. The main corrections:
-   `join_3`'s size-matched no-skill donor was matched on the norm summed over all carried rows, of which the deciding rows hold
-   under 1%, and it equals O (0.227) when the text before the quote is compared; contains_char on words of 4 or more letters is
-   uncertain; `q_token_rows` shows only that O's lead is not in its states at body layer 3 on the prompt rows. Nothing is on a GPU
-   (the coordinator's word; the last instance check is 08:44Z, (b)). `dist_1` (`GRAFT.md` first steps, 19) is being prepared: the
-   public checkpoints of the token model are being verified on the hub. The audit asks of it a no-skill control matched in size at
-   the deciding rows (the last prompt row and every generated row), on the `main` host. Separately, the question set's limits
-   (five categories; O's lead from two of them) now stand beside every use of the 7.5 points.
-   Earlier line, 08:45Z: `q_token_rows` ran and is read (`JOURNAL.md`, last entry). Bench session `bench_3` (script
-   `237da289f`, results `6ff0a4706`; server `c55069b3b57f`; `i-08036415cf07cb6e9`, g6e.2xlarge, launched 07:52:56Z, STATUS `exit=0`
-   08:26:13Z, terminated). F as host with O's residual rows written at its matched prompt rows after 4 of 16 layers (point 3, chosen
-   on 100 fit questions), read on 300 test questions (`results/bench_q3/q_token_rows.json` `readings`): F alone 0.400, F with O's
-   rows 0.390 (−0.010, −0.043 to 0.023), O's rows from another question 0.040, S's rows 0.360, O alone 0.460. CUTE, strict, 240
-   items: F alone 0.5375, F with O's rows 0.333 (−0.204); printed "CUTE falls" only. So O's reading of the prompt does not make F
-   answer better, and F's editing needs its own early states. Neither arrangement tried on this pair is above both parents
-   (`GRAFT.md`, "State of the evidence, 2026-11-11", a new section after "The principle"). A note under `pair_1` in `JOURNAL.md`
-   splits contains_char by kind of word (short words 18 of 19 against O's 9; rare dev words 16 of 20 against 8, loose rule;
-   published words of 4 or more letters 26 of 41 against 22). Nothing is on a GPU (checked 08:44Z, (b)). An independent audit of
-   `join_3`, `join_4`, `pair_1` and `q_token_rows` is running (the coordinator's report; no artifact yet). Next: `GRAFT.md` first
-   steps, 19 (`dist_1`: the same no-map join with the host replaced by earlier public checkpoints of the token model; first, which
-   checkpoints are public). Compute: 80.32 instance-hours over 115 runs, 8.63 over the 20 runs of phase 2
-   (`infra/aws_pg/operations/2026-11-10_bytegraft_compute.md`).
-   Earlier line, 07:35Z: `pair_1` ran and is read (`JOURNAL.md`, last entry). Items job `jeopardy_1` (`145efcd7b`,
-   `i-0674d92fc996a39d8`, m7i.large, 06:32Z to 06:37Z, exit 0); main run at `9737895c4` on `research/bytegraft-tails` (reviewed,
-   W1 and W2 fixed before launch; `i-01937378bae492899`, g6e.2xlarge, 06:52:55Z to 07:23:32Z, exit 0). On 400 Jeopardy questions in
-   free generation, normalized exact match (`results/bytegraft/pair/pair_1/out/metrics.json` `steps.results.pair.questions`): O
-   0.4575, F 0.3825, joined to F 0.4275, joined to S 0.400. CUTE, strict, 240 fresh items (`steps.results.accuracy.all`): O 0.183,
-   joined 0.350, F 0.5375. Two-set mean (`pair.two_set_mean`): joined 0.389 against F's 0.460 and 0.4975 for the better parent per
-   set, so the all-heads join is not above both parents. On the questions the joined answer is mostly the host's: where O and F
-   differ it equals O's on 82 items and F's on 33 (`results/pair_1/readouts.json`). The no-skill control moved (S − O −0.0575 on the
-   questions). Correction: on 20 fresh contains_char items, all words of 4 or more letters, the join reads 10 of 20; the earlier
-   0.78 to 0.85 came from samples about half made of words of 1 to 3 letters (on those the join is right on 18 of 19 in `join_3`);
-   the sentences that stated it are tagged `[corrected 2026-11-11, pair_1]` in `JOURNAL.md`, `GRAFT.md` and here. Nothing is on a
-   GPU (checked 07:32Z, (b)). Next: `GRAFT.md` first steps, 18 (`q_token_rows`, a bench question: F as host with O's residual rows
-   written at the prompt's rows at an early point, scored on the questions and on CUTE), being built. Compute: 79.77
-   instance-hours over 114 runs, 8.08 over the 19 runs of phase 2 (`infra/aws_pg/operations/2026-11-10_bytegraft_compute.md`).
-   Earlier line, 06:00Z: `join_4` ran (`425fde913` on `research/bytegraft-tails`, reviewed, no W finding;
-   `i-0b6db3fb6a1cfb3e9`, g6e.2xlarge, 05:19:54Z to 05:50:32Z, exit 0) and is read (`JOURNAL.md`, last entry). F's attention
-   writes only at the deciding rows (the last prompt row and every generated row, about 3% of the carried rows) give 0.93 of the
-   join's gain over the 12 tasks and 0.99 on the word tasks; only at the context rows, 0.15 and 0.15
-   (`results/bytegraft/join/join_4/out/metrics.json` `steps.summary.strict_readings`; `results/join_4/subset_shares.json`). At the
-   deciding rows the last four layers alone give 0.66 and 0.71, layers 0 to 11 alone 0.34 and 0.41. So the join is F's attention
-   stream at the answer rows, turned into tokens by O. A note under `join_3` in `JOURNAL.md` adds two counts from its stored rows:
-   of 230 items that both O and F miss, the F join gets 34 (15 of them contains_char "Yes" items; 9 of the 15 are words of 1 to 3
-   letters, and on 20 fresh words of 4 or more letters the join reads 10 of 20 [corrected 2026-11-11, pair_1]) and O + P0 35; the join's text
-   tracks F's right answers and is not a copy of F's errors. Research pass 7 (`research_pass_2026-11-11a.md`, merged `8faa0e004`:
-   three claims narrowed, two not found, none killed) and the feasibility file (`FEASIBILITY_pair2_2026-11-11.md`, merged
-   `5c1415ae6`: the 1B pair on CUTE and Jeopardy; the 7B pair does not fit one L40S with the host in fp32) are carried into
-   `GRAFT.md`. Nothing is on a GPU (checked 06:00Z, (b)). Next: `GRAFT.md` first steps, 17 (`pair_1`), being built in
-   `research/bytegraft-tails`. Compute: 79.20 instance-hours over 112 runs, 7.51 over the 17 runs of phase 2
-   (`infra/aws_pg/operations/2026-11-10_bytegraft_compute.md`).
-   Earlier line, 05:10Z: `join_3` ran (`87cbfadcd` on `research/bytegraft-tails`, reviewed, one fix before launch;
-   `i-05568604a2740d75b`, g6e.2xlarge, 04:03Z to 04:46Z, exit 0) and is read (`JOURNAL.md`, last entry). Strict scoring on 480 of
-   `join_2`'s items (`results/bytegraft/join/join_3/out/metrics.json` `steps.summary.means`): O alone 0.227, joined 0.456 over the
-   12 tasks (word tasks 0.175, 0.630); the no-skill donor matched to F's landed size on every layer-step 0.190 (16 fixed, 34 broken
-   against O alone); F's writes from another item 0.031, with the text following that other item on 397 of 480
-   (`results/join_3/other_follows.json`). So the gain is not a push of F's size, and the joined text is the donor's content: O
-   decodes F's attention stream. Nothing is on a GPU (checked 04:59Z, (b)). Next: `GRAFT.md` first steps, 16 (`join_4`: F's writes
-   only at the context rows or only at the deciding rows, and at the deciding rows only at layers 12 to 15 or 0 to 11), being
-   built. Compute: 78.70 instance-hours over 111 runs, 7.01 over the 16 runs of phase 2
-   (`infra/aws_pg/operations/2026-11-10_bytegraft_compute.md`).
-   Earlier line, 03:09Z, after the audit: the independent audit (`AUDIT_2026-11-11.md`; Claude Opus 5.5, from the stored
-   rows, no model run and no instance; merged `41258cf15`) recomputes every headline number equal; 13 of 14 claims hold with a
-   correction and 1 does not (`rand_1`'s last-letter contrast in del_char). Every audited decode was scored on its first len(gold)
-   bytes, so a copy of a word counted as deleting its last letter; by the strict rule `join_2` reads O 0.230, joined 0.472,
-   assembled 0.487, and the LoRA's lead over the join on `join_1`'s items is about +0.033 (`results/audit_2026-11-11/audit_strict.json`).
-   The 22 sentences it named are corrected in place in `JOURNAL.md` (tag `[corrected 2026-11-11, AUDIT §8.<n>]`); its last entry
-   lists the findings. Next: `GRAFT.md` first steps, 15 (`join_3`), scored by the strict rule.
-   Earlier line, 02:50Z: `olora_2` ran and is read (`JOURNAL.md`, last entry): the LoRA trained on O reads 0.444 over the 12
-   tasks on `join_1`'s items against the join's 0.390, and 0.545 against 0.595 on the word tasks. Bench questions 6 and 7 are read.
-   No instance is running. Compute, reread 02:45Z (`infra/aws_pg/operations/2026-11-10_bytegraft_compute.md`): 77.99 instance-hours
-   over 110 runs in all, 6.30 of them over the 15 runs of phase 2, boot time not counted; API spend unchanged at $4.3647. Instance
-   types of `olora_1` and `bench_2`, which no file recorded: g6e.4xlarge and g6e.2xlarge (the launch records of this session). Next: `GRAFT.md` first steps, 14.
-   Earlier line, 02:20Z: `join_2` ran (`7f82ca547`, merged) and is read (`JOURNAL.md`, last entry): on 600 published items on which
-   nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined) the token model alone 0.243 (0.230
-   by the strict rule), joined to F 0.485 (0.472), assembled with the match connection 0.500 (0.487), F alone 0.540
-   [corrected 2026-11-11, AUDIT §8.15, §8.18]; the join alone answers contains_char at 0.78 where each network alone is near 0.50 (O and F
-   answer "No" on 50 and 49 of the 50 items, so 0.50 is the constant-answer rate) [corrected 2026-11-11, AUDIT §8.16]; about half
-   the words in that sample have 1 to 3 letters, and on 20 fresh words of 4 or more letters the join reads 10 of 20
-   (`results/pair_1/readouts.json`) [corrected 2026-11-11, pair_1]. `olora_2` (the LoRA trained on O; `42d85f3d6` on
-   `research/bytegraft-olora`, reviewed, `olora_1` crashed on a file reader) is running since 02:04Z,
-   `results/bytegraft/olora/olora_2`. Next: `GRAFT.md` first steps, 13. Earlier line, 01:00Z: `join_1` ran (`eafdfbab3`, merged)
-   and is read: 0.192 alone, 0.390 joined over the 12 tasks; next was first steps, 12 (a) to (d). Earlier line, 00:25Z: `join_1` (first steps, 11; `4c04a59da` on `research/bytegraft-tails`, reviewed once,
-   `scratchpad/reviews/review_2026-11-10_join.md`, two small fixes with its author) launches next. The bench server answered four
-   questions (`JOURNAL.md`, last entry; scripts in `studies/bytegraft/bench/`, results in `results/bench_q1/`); it ends itself after
-   20 idle minutes; a new session is one launch (`NOTES_bench.md`). After `join_1`: the same join with the match connection and the
-   letter wire in one host, scored over the 12 tasks against F 48.58, S + P0 35.08 and the better model per task 52.58
-   (`results/parents_dev/parents_dev.json`).
-1. `rand_1` and `connector_1` are read (`JOURNAL.md`); their branch is merged (`4178c537e`). Next from them, in this order:
-   `connector_O` (`GRAFT.md` first steps, 9: the token model as host, the first join of two networks, S's encoder and O, whose
-   body tensors equal S's [corrected 2026-11-11, AUDIT §8.7]), the in-host comparison at
-   equal numbers (a LoRA trained for spelling, run once), then `connector_2` (first steps, 7).
-   `connector_O` ran (`10c5104f6`, merged) and is read (`JOURNAL.md`). The target and how published methods are used: `GRAFT.md`,
-   the paragraph under "What is already published" (owner's words 13).
-2. `tails_2` and `pointer_2` are read (`JOURNAL.md`); merge `research/bytegraft-tails` (`a6399191f`) and `research/bytegraft-ptr2`
-   (`45f7ddd9d`). Next from them: `heads_1` (first steps, 10), by the author of the tails job.
-3. `bench_1` (first steps, 8): built (`775d34f62` on `research/bytegraft-bench`), reviewed
-   (`scratchpad/reviews/review_2026-11-10_bench.md`: one fix, results written outside the folder the launcher uploads, and five
-   smaller ones); its builder fixes, then it starts and `q_pointer1_repro.py` is its first session.
-4. Research pass 6 is running since 22:36Z on `research/bytegraft-lit6` (`research_pass_2026-11-10c.md`).
-The paper "Neurons as an Interpretable Basis" (Goodfire, 10 Nov 2026) was read in full: `LIT_surgery.md` §4a.
-5. Research pass 6, before any claim from `tails_1`, `pointer_1` or `connector_1`. Leads from four searches on 2026-11-10, search summaries only,
-   none read: an MIT master's thesis, "AutoDiff" (dspace.mit.edu/handle/1721.1/163027), said to profile every MLP unit of a base and
-   fine-tuned pair by activation gap (Llama 3.1 8B), which bears on `tails_1`'s count; Hu et al., "Transcoder Adapters for
-   Reasoning-Model Diffing", arXiv 2602.20904, said to find adapter features more interpretable than MLP neurons for a fine-tune's
-   change; Huang et al., type-level interchange intervention training, said to train character information into subword models'
-   hidden states (Findings of ACL 2023), which bears on G1 and the connector's comparisons. The searches found no swap of activations
-   between a byte-level and a token model without a learned map, and no account of a per-word state in a word-edit task; that is
-   four queries, not a search of the literature. Queries: "cross-model activation patching" fine-tuned base MLP neurons sparse;
-   model diffing in the neuron basis; interchange intervention between models with different tokenizers; word deletion task, model
-   marks the target position.
-Research pass 5 is done: `research_pass_2026-11-10b.md` (what is published and what is not: `GRAFT.md`, its own section).
-
-**(d) Launch rules learned in phase 1**, each also in §8 with the run that taught it: a capped pre-flight, read, before any long agent
-run; the goal text is reviewed like code; a gain is the method's only after the strongest comparison in the field's own form at
-equal size, items and fit tokens; interaction and location on a continuous readout; g6e.4xlarge first for a job that loads S, F and
-O; a file passed to a job is on S3 or under a path `pg.py` ships; a launch worktree keeps its checkout while a launcher retries from
-it and needs the `.pgvenv` link; a scripted run that fails must exit non-zero (`components_3`); a head-to-head is settled on items
-neither side has read (`--part fresh`).
-
-**(e) The ideas** steering phase 2 are in `GRAFT.md` (principle, hypotheses G1 to G5, six ways to find connections, how agents work
-together, the ladder, how we size work). Phase 1's openings O20 to O33 are in `openings_2026-11-10.md`, history for phase 2.
+Where things are:
+- The plan of record: `GRAFT.md` (state of the evidence, how we work, the open builds from step 31 on, what is published);
+  the closed steps 1 to 30 and the lettered evidence items, verbatim: `GRAFT_closed.md`.
+- Results and their reading: `JOURNAL.md` (last entries: the three `wire` entries on H and the two on Pythia); audits `AUDIT_2026-11-11.md`, `AUDIT_2026-11-11b.md` to
+  `AUDIT_2026-11-11f.md`, `AUDIT_2026-11-12g.md`, `h`, `h2`, `i` and `j`; recomputation scripts beside the results in `results/<run>/`.
+- Compute: `infra/aws_pg/operations/2026-11-10_bytegraft_compute.md` (eighteenth read, 16:06Z: 108.77 instance-hours over 150
+  prefixes, two of them running; 108.85 of 200 with the two seeding jobs). API: $4.36 of $600.
+- The process record: `meta/META.md` (what went wrong in direction, research and infrastructure) and `meta/FAILURES.md` (causes
+  still in place).
+- Launch rules learned the hard way: §8. Standing rules: §3. The owner's words: §2.
+- Phase 1: `JOURNAL.md` up to "Phase 1 closes; the direction changes"; the editor's goal texts in `infra/pg/bytegraft_loop.py`;
+  `PREREG_1.md`; openings O20 to O33 in `openings_2026-11-10.md`.
+- This section's earlier text, with (a) "What phase 1 measured" (the table of phase 1's numbers and keys), (b) to (e) and the day's
+  state lines: `git show 9a89295dc:studies/bytegraft/HANDOFF.md`.
 
 ## 1. Where the work is
 
@@ -268,6 +116,15 @@ These are binding on the spec, the editor prompt, notes and reports.
   11. "We've always requested a quota increase. It's very hard to get. We even have open tickets currently."
   12. (2026-11-10, on how we work) "the way we're working, we switched from slow research thinking to a fast engineering mindset, right? We don't have to have statistical significance or slow methodologies. We have to iterate really fast and search for signal. That doesn't mean being sloppy. We have to be careful with our assumptions and decide on our experiments extremely carefully. We always have to be thinking about the highest-leverage next move. Never tolerate any bugs or sloppy code. We should always be optimizing our entire workflow: looking back at how we're working, identifying our bottlenecks, and solving them. The research becomes this engineering wheelhouse loop that gets faster and faster, more accurate, higher-leverage, and answers increasingly important questions."
   13. (2026-11-10, after research pass 6) "We don't necessarily have to create something novel and ignore what already exists. We have to take advantage of everything we can to do something that was never done before."
+  14. (2026-11-12, during `route_1`, after a day of audits and interval recomputation) "Just to remind you of our mission, We are not trying to statistically study and carefully analyze all of the possible ways. We are engineering a novel solution. Does it make sense? We are less like researchers and more like engineers."
+  15. (2026-11-12, the next message) "We are not testing and validating. We are inventing And building"
+  16. (2026-11-12, the next message; the strategy) "Again our strategy is to engineer aggressively until we have some positive signal. After that we can do more engineering and exploration around that area and only then can we do research like studies"
+  17. (2026-11-12, the next message) "We can break this rule when doing genuine studies, which gives us an insane amount of leverage in the form of mechanistic understanding. If it does not then we aggressively iterate our engineering. And all of our engineering has to be a well-oiled machine. As we iterate and build, everything about our process has to be optimized on a meta level."
+  18. (2026-11-12, "Record also this thought") "there is scientific rigor and there is effectiveness. We only care about effectiveness. Except in the cases where scientific rigor is more effective"
+  19. (2026-11-12, 16:14Z, a question) "Remember how we're saying our strategy must be aggressive, engineering first? Did you update all the documents and the project? Also is the goal now stale? Should I update the goal?" Answered: three documents did not carry the order and were updated (`6242f674c`); the goal was stale.
+  20. (2026-11-12, 16:21Z, the goal replaced by the owner's `/goal` command; the parts that are new, verbatim) "WHERE WE ARE: stage 2. A positive signal exists: a fine-tuned donor's attention weights, given at run time to about 15 heads of a host, carry its word-edit skill into a separately trained OLMo-2 checkpoint and into Pythia 1.4B, with no training and no map. This is still re-routing of the host's own content; the donor alone is still above the joined system. BUILD NEXT: the joined system at the donor's level on both hosts; a second model family; a second skill; then information the host lacks (character level), which re-routing cannot give." "HOW TO WORK. The unit of work is a build, scored by counts on the wire service; three lines per build, not per candidate. Each new piece of code gets a known answer with an input that makes it fail and one narrow review before its first GPU use. Before a signal is called a result: one read on unseen items, the strongest conventional method beside it in its published form, and a reader of the stored rows who did not produce them. What is published is said to be published. Studies (frozen rules, intervals, audits) wait for stage 3 unless the answer gives large leverage on what to build. After every session the slowest step and every failure are removed in code." "START HERE: HANDOFF.md §0." The text was drafted by the coordinator at the owner's question and set by the owner.
+  21. (2026-11-12, 16:30Z) "Okay, let's do a quick review of our entire flow of work. What can be optimized, made more efficient, made more effective, and sped up?" Answered with measured costs; recorded in `meta/META.md` (the 16:35Z entry) and `GRAFT.md` step 35.
+  22. (2026-11-12, 17:58Z, the owner's thinking about research, verbatim) "By doing engineering in a really weird way, like grafting weird models to do weird tasks, and hill-climbing score for a practical task is also great for research. Because if we could do something surprising, it opens up a lot of doors for research, right? For example my hypothesis is that there are computations inside these networks that are distributed. If we can identify them, we can reuse them and use them practically. That means the hypothesis is correct and there is generalizable compute inside these models. We could then do deeper-dive research to see how we can create more optimal, better, and denser compute inside these networks." The coordinator's answer, in short: agreed on the method; the result so far supports reusable compute for one skill, compact (about 8 donor heads, about 15 host heads) and not distributed; what crosses is what has a shared interface (attention weights over positions), and what the donor writes does not cross yet.
 
 ## 3. Standing rules, from CLAUDE.md and the user
 

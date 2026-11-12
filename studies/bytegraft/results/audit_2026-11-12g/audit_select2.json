@@ -1,0 +1,819 @@
+{
+ "arms": {
+  "script_direct": {
+   "scored": 60,
+   "distinct": 60,
+   "rounds": [
+    20,
+    20,
+    20
+   ],
+   "round_best": [
+    1.3616637926183068,
+    1.5410692257970209,
+    1.6894868100127305
+   ],
+   "final_index_1based": 51,
+   "final_fit": 1.6894868100127305,
+   "final_is_best": true
+  },
+  "script_columns": {
+   "scored": 60,
+   "distinct": 60,
+   "rounds": [
+    20,
+    20,
+    20
+   ],
+   "round_best": [
+    1.450438546212749,
+    1.8035403690395384,
+    1.7683130916489627
+   ],
+   "final_index_1based": 30,
+   "final_fit": 1.8035403690395384,
+   "final_is_best": true
+  }
+ },
+ "round1_columns": [
+  {
+   "names": [
+    "direct_effect"
+   ],
+   "score": 1.264
+  },
+  {
+   "names": [
+    "diff_norm"
+   ],
+   "score": 0.6076
+  },
+  {
+   "names": [
+    "F_out_norm"
+   ],
+   "score": -0.0701
+  },
+  {
+   "names": [
+    "main_out_norm"
+   ],
+   "score": 0.6025
+  },
+  {
+   "names": [
+    "abs_operand"
+   ],
+   "score": 1.2804
+  },
+  {
+   "names": [
+    "abs_verb_quotes"
+   ],
+   "score": 0.3531
+  },
+  {
+   "names": [
+    "abs_sentence"
+   ],
+   "score": 1.2866
+  },
+  {
+   "names": [
+    "abs_previous"
+   ],
+   "score": 0.2092
+  },
+  {
+   "names": [
+    "abs_first"
+   ],
+   "score": -0.0249
+  },
+  {
+   "names": [
+    "abs_sum"
+   ],
+   "score": 1.4504
+  },
+  {
+   "names": [
+    "layer_6"
+   ],
+   "score": 0.08
+  },
+  {
+   "names": [
+    "layer_7"
+   ],
+   "score": 0.0804
+  },
+  {
+   "names": [
+    "layer_8"
+   ],
+   "score": 0.3257
+  },
+  {
+   "names": [
+    "layer_9"
+   ],
+   "score": 0.315
+  },
+  {
+   "names": [
+    "layer_10"
+   ],
+   "score": 0.3631
+  },
+  {
+   "names": [
+    "layer_11"
+   ],
+   "score": 0.8925
+  },
+  {
+   "names": [
+    "layer_12"
+   ],
+   "score": 1.237
+  },
+  {
+   "names": [
+    "layer_13"
+   ],
+   "score": 0.5727
+  },
+  {
+   "names": [
+    "layer_14"
+   ],
+   "score": 0.2404
+  },
+  {
+   "names": [
+    "layer_15"
+   ],
+   "score": 0.3602
+  }
+ ],
+ "round1_five_best": [
+  {
+   "names": [
+    "abs_sum"
+   ],
+   "score": 1.4504
+  },
+  {
+   "names": [
+    "abs_sentence"
+   ],
+   "score": 1.2866
+  },
+  {
+   "names": [
+    "abs_operand"
+   ],
+   "score": 1.2804
+  },
+  {
+   "names": [
+    "direct_effect"
+   ],
+   "score": 1.264
+  },
+  {
+   "names": [
+    "layer_12"
+   ],
+   "score": 1.237
+  }
+ ],
+ "candidates": 54,
+ "candidates_shared_with": {
+  "agent_a": 14,
+  "agent_b": 14,
+  "gradient_top16": 10
+ },
+ "final_columns_head_origin": {
+  "10.10": [
+   [
+    "abs_sum"
+   ],
+   [
+    "abs_operand"
+   ]
+  ],
+  "11.3": [
+   [
+    "abs_operand"
+   ]
+  ],
+  "11.5": [
+   [
+    "abs_sentence"
+   ]
+  ],
+  "11.7": [
+   [
+    "abs_sum"
+   ],
+   [
+    "abs_sentence"
+   ]
+  ],
+  "11.9": [
+   [
+    "abs_sentence"
+   ]
+  ],
+  "11.11": [
+   [
+    "abs_sentence"
+   ],
+   [
+    "abs_operand"
+   ]
+  ],
+  "11.15": [
+   [
+    "abs_operand"
+   ]
+  ],
+  "12.1": [
+   [
+    "abs_sum"
+   ],
+   [
+    "layer_12"
+   ]
+  ],
+  "12.3": [
+   [
+    "abs_sum"
+   ],
+   [
+    "abs_sentence"
+   ],
+   [
+    "abs_operand"
+   ],
+   [
+    "direct_effect"
+   ],
+   [
+    "layer_12"
+   ]
+  ],
+  "12.4": [
+   [
+    "abs_operand"
+   ],
+   [
+    "layer_12"
+   ]
+  ],
+  "12.6": [
+   [
+    "abs_sum"
+   ],
+   [
+    "abs_sentence"
+   ],
+   [
+    "abs_operand"
+   ],
+   [
+    "direct_effect"
+   ],
+   [
+    "layer_12"
+   ]
+  ],
+  "12.8": [
+   [
+    "abs_sum"
+   ],
+   [
+    "abs_sentence"
+   ],
+   [
+    "abs_operand"
+   ],
+   [
+    "direct_effect"
+   ],
+   [
+    "layer_12"
+   ]
+  ],
+  "12.11": [
+   [
+    "abs_sum"
+   ],
+   [
+    "abs_operand"
+   ],
+   [
+    "layer_12"
+   ]
+  ],
+  "13.2": [
+   [
+    "direct_effect"
+   ]
+  ],
+  "14.7": [
+   [
+    "direct_effect"
+   ]
+  ],
+  "15.8": [
+   [
+    "direct_effect"
+   ]
+  ]
+ },
+ "final_columns_heads_from_one_round1_set": {
+  "several": 9,
+  "('abs_operand',)": 2,
+  "('abs_sentence',)": 2,
+  "('direct_effect',)": 3
+ },
+ "menu_in_select_1": {
+  "direct_effect": {
+   "select_1_scored_by": [
+    "agent_a",
+    "agent_b"
+   ],
+   "score": 1.2640185161476059
+  },
+  "diff_norm": {
+   "select_1_scored_by": [
+    "agent_b"
+   ],
+   "score": 0.6076395323041985
+  },
+  "F_out_norm": {
+   "select_1_scored_by": [],
+   "score": null
+  },
+  "main_out_norm": {
+   "select_1_scored_by": [],
+   "score": null
+  },
+  "abs_operand": {
+   "select_1_scored_by": [],
+   "score": null
+  },
+  "abs_verb_quotes": {
+   "select_1_scored_by": [],
+   "score": null
+  },
+  "abs_sentence": {
+   "select_1_scored_by": [],
+   "score": null
+  },
+  "abs_previous": {
+   "select_1_scored_by": [],
+   "score": null
+  },
+  "abs_first": {
+   "select_1_scored_by": [],
+   "score": null
+  },
+  "abs_sum": {
+   "select_1_scored_by": [
+    "agent_b"
+   ],
+   "score": 1.450438546212749
+  },
+  "layer_6": {
+   "select_1_scored_by": [],
+   "score": null
+  },
+  "layer_7": {
+   "select_1_scored_by": [],
+   "score": null
+  },
+  "layer_8": {
+   "select_1_scored_by": [],
+   "score": null
+  },
+  "layer_9": {
+   "select_1_scored_by": [],
+   "score": null
+  },
+  "layer_10": {
+   "select_1_scored_by": [
+    "agent_a",
+    "agent_b"
+   ],
+   "score": 0.3631201361333919
+  },
+  "layer_11": {
+   "select_1_scored_by": [
+    "agent_a",
+    "agent_b"
+   ],
+   "score": 0.8924805487500475
+  },
+  "layer_12": {
+   "select_1_scored_by": [
+    "agent_a",
+    "agent_b"
+   ],
+   "score": 1.2369607054707417
+  },
+  "layer_13": {
+   "select_1_scored_by": [
+    "agent_a",
+    "agent_b"
+   ],
+   "score": 0.5727335655927912
+  },
+  "layer_14": {
+   "select_1_scored_by": [
+    "agent_a",
+    "agent_b"
+   ],
+   "score": 0.24035835247805332
+  },
+  "layer_15": {
+   "select_1_scored_by": [
+    "agent_a",
+    "agent_b"
+   ],
+   "score": 0.36018749477762413
+  }
+ },
+ "heads_in_common": {
+  "script_direct": {
+   "agent_a": 7,
+   "agent_b": 5,
+   "gradient_top16": 6,
+   "script_direct": 16,
+   "script_columns": 7
+  },
+  "script_columns": {
+   "agent_a": 7,
+   "agent_b": 9,
+   "gradient_top16": 8,
+   "script_direct": 7,
+   "script_columns": 16
+  }
+ },
+ "layers_final": {
+  "script_columns": {
+   "10": 1,
+   "11": 6,
+   "12": 6,
+   "13": 1,
+   "14": 1,
+   "15": 1
+  },
+  "script_direct": {
+   "10": 1,
+   "11": 2,
+   "12": 4,
+   "13": 3,
+   "14": 3,
+   "15": 3
+  },
+  "agent_a": {
+   "11": 1,
+   "12": 6,
+   "13": 8,
+   "15": 1
+  },
+  "agent_b": {
+   "9": 1,
+   "10": 1,
+   "11": 1,
+   "12": 5,
+   "13": 6,
+   "14": 2
+  }
+ },
+ "read": {
+  "test": {
+   "items": 160,
+   "stored_flags_differ": {
+    "script_direct": 0,
+    "script_columns": 0,
+    "agent_a": 0,
+    "agent_b": 0,
+    "random": 0,
+    "surrogate": 0,
+    "gradient_top16": 0,
+    "direct_top16": 0,
+    "single_top16": 0,
+    "none": 0
+   },
+   "right": {
+    "script_direct": [
+     6,
+     15,
+     21,
+     7
+    ],
+    "script_columns": [
+     7,
+     20,
+     21,
+     12
+    ],
+    "agent_a": [
+     9,
+     20,
+     26,
+     8
+    ],
+    "agent_b": [
+     6,
+     19,
+     24,
+     9
+    ],
+    "random": [
+     2,
+     8,
+     11,
+     1
+    ],
+    "surrogate": [
+     1,
+     11,
+     10,
+     1
+    ],
+    "gradient_top16": [
+     7,
+     23,
+     20,
+     7
+    ],
+    "direct_top16": [
+     6,
+     12,
+     14,
+     3
+    ],
+    "single_top16": [
+     7,
+     23,
+     20,
+     7
+    ],
+    "none": [
+     1,
+     5,
+     10,
+     0
+    ]
+   },
+   "pairs": {
+    "A - script_columns": {
+     "mean": 0.00313,
+     "lo": -0.0594,
+     "hi": 0.0656,
+     "favour_x": 23,
+     "favour_y": 20
+    },
+    "A - script_direct": {
+     "mean": 0.07187,
+     "lo": 0.0125,
+     "hi": 0.1344,
+     "favour_x": 26,
+     "favour_y": 15
+    },
+    "A - gradient_top16": {
+     "mean": 0.02188,
+     "lo": -0.0312,
+     "hi": 0.0781,
+     "favour_x": 21,
+     "favour_y": 16
+    },
+    "agent_a - script_columns": {
+     "mean": 0.01875,
+     "lo": -0.0562,
+     "hi": 0.0938,
+     "favour_x": 20,
+     "favour_y": 17,
+     "both_right": 43,
+     "answers_equal": 86
+    },
+    "agent_b - script_columns": {
+     "mean": -0.0125,
+     "lo": -0.075,
+     "hi": 0.05,
+     "favour_x": 13,
+     "favour_y": 15,
+     "both_right": 45,
+     "answers_equal": 99
+    },
+    "agent_a - agent_b": {
+     "mean": 0.03125,
+     "lo": -0.025,
+     "hi": 0.0875,
+     "favour_x": 13,
+     "favour_y": 8,
+     "both_right": 50,
+     "answers_equal": 111
+    },
+    "script_columns - gradient_top16": {
+     "mean": 0.01875,
+     "lo": -0.0312,
+     "hi": 0.0688,
+     "favour_x": 11,
+     "favour_y": 8,
+     "both_right": 49,
+     "answers_equal": 118
+    }
+   },
+   "samples": {
+    "script_columns": {
+     "right": {
+      "id": "published:del_word:009056",
+      "prompt_tail": "Delete every instance of \" Maybe \" in \" Maybe it is still on the road. \". Answer: \"",
+      "gold": " it is still on the road.",
+      "text": " it is still on the road. \"\n"
+     },
+     "wrong": {
+      "id": "published:del_word:009025",
+      "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+      "gold": " He put on his hat coat ran outside.",
+      "text": " He put on his coat and ran outside. \"\n"
+     }
+    },
+    "agent_a": {
+     "right": {
+      "id": "published:del_word:009028",
+      "prompt_tail": "Delete every instance of \" fun \" in \" They have fun. \". Answer: \"",
+      "gold": " They have.",
+      "text": " They have. \"\n"
+     },
+     "wrong": {
+      "id": "published:del_word:009025",
+      "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+      "gold": " He put on his hat coat ran outside.",
+      "text": " He put on his coat and ran outside. \"\n"
+     }
+    }
+   }
+  },
+  "fresh": {
+   "items": 80,
+   "stored_flags_differ": {
+    "script_direct": 0,
+    "script_columns": 0,
+    "agent_a": 0,
+    "agent_b": 0,
+    "gradient_top16": 0,
+    "none": 0
+   },
+   "right": {
+    "script_direct": [
+     3,
+     6,
+     13,
+     0
+    ],
+    "script_columns": [
+     5,
+     10,
+     11,
+     4
+    ],
+    "agent_a": [
+     7,
+     10,
+     12,
+     2
+    ],
+    "agent_b": [
+     5,
+     6,
+     10,
+     3
+    ],
+    "gradient_top16": [
+     6,
+     12,
+     11,
+     2
+    ],
+    "none": [
+     1,
+     2,
+     4,
+     0
+    ]
+   },
+   "pairs": {
+    "A - script_columns": {
+     "mean": -0.03125,
+     "lo": -0.1187,
+     "hi": 0.0563,
+     "favour_x": 11,
+     "favour_y": 15
+    },
+    "A - script_direct": {
+     "mean": 0.06875,
+     "lo": -0.0062,
+     "hi": 0.1437,
+     "favour_x": 15,
+     "favour_y": 8
+    },
+    "A - gradient_top16": {
+     "mean": -0.04375,
+     "lo": -0.1125,
+     "hi": 0.025,
+     "favour_x": 7,
+     "favour_y": 14
+    },
+    "agent_a - script_columns": {
+     "mean": 0.0125,
+     "lo": -0.075,
+     "hi": 0.1125,
+     "favour_x": 8,
+     "favour_y": 7,
+     "both_right": 23,
+     "answers_equal": 48
+    },
+    "agent_b - script_columns": {
+     "mean": -0.075,
+     "lo": -0.1875,
+     "hi": 0.0375,
+     "favour_x": 7,
+     "favour_y": 13,
+     "both_right": 17,
+     "answers_equal": 46
+    },
+    "agent_a - agent_b": {
+     "mean": 0.0875,
+     "lo": -0.0125,
+     "hi": 0.1875,
+     "favour_x": 12,
+     "favour_y": 5,
+     "both_right": 19,
+     "answers_equal": 47
+    },
+    "script_columns - gradient_top16": {
+     "mean": -0.0125,
+     "lo": -0.1,
+     "hi": 0.0625,
+     "favour_x": 5,
+     "favour_y": 6,
+     "both_right": 25,
+     "answers_equal": 54
+    }
+   },
+   "samples": {
+    "script_columns": {
+     "right": {
+      "id": "published:del_word:009188",
+      "prompt_tail": "Delete every instance of \" cat \" in \" The cat was very sad. \". Answer: \"",
+      "gold": " The was very sad.",
+      "text": " The was very sad. \"\n"
+     },
+     "wrong": {
+      "id": "published:del_word:009082",
+      "prompt_tail": "Delete every instance of \" and \" in \" Tim and Sam were friends. \". Answer: \"",
+      "gold": " Tim Sam were friends.",
+      "text": " Tim and Sam were friends"
+     }
+    },
+    "agent_a": {
+     "right": {
+      "id": "published:del_word:009188",
+      "prompt_tail": "Delete every instance of \" cat \" in \" The cat was very sad. \". Answer: \"",
+      "gold": " The was very sad.",
+      "text": " The was very sad. \"\n"
+     },
+     "wrong": {
+      "id": "published:del_word:009082",
+      "prompt_tail": "Delete every instance of \" and \" in \" Tim and Sam were friends. \". Answer: \"",
+      "gold": " Tim Sam were friends.",
+      "text": " Tim and Sam were friends"
+     }
+    }
+   }
+  }
+ },
+ "stored_sentences": {
+  "joined": "test: a scripted search with the same table matches the agents; fresh: a scripted search with the same table matches the agents",
+  "test": "a scripted search with the same table matches the agents",
+  "fresh": "a scripted search with the same table matches the agents",
+  "fresh_vs_gradient": "level"
+ },
+ "stored_gates": {
+  "9 agent_a, agent_b and gradient_top16 are select_1's final sets": true,
+  "3 the scored log holds only registered requesters and reference": true,
+  "4 none has more than 60 scored sets": true,
+  "5 each scripted final set is one of its own scored sets, with the logged fit score": true,
+  "10 agent_a reproduces select_1's stored texts": true,
+  "11 gradient_top16 reproduces select_1's stored texts": true,
+  "12 main alone reproduces pair_1's stored texts on the fresh items": true
+ }
+}

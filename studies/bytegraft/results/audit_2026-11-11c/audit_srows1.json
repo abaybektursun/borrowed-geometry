@@ -1,0 +1,732 @@
+{
+ "stored_strict_flags_differ_from_rescored": {
+  "O": 0,
+  "deciding": 0,
+  "S_rows": 0,
+  "O_plain": 0
+ },
+ "accuracy": {
+  "strict": {
+   "O": {
+    "right_per_task": [
+     19,
+     1,
+     5,
+     10,
+     0
+    ],
+    "mean": 0.175,
+    "lo": 0.13,
+    "hi": 0.22
+   },
+   "deciding": {
+    "right_per_task": [
+     30,
+     23,
+     28,
+     29,
+     15
+    ],
+    "mean": 0.625,
+    "lo": 0.56,
+    "hi": 0.69
+   },
+   "S_rows": {
+    "right_per_task": [
+     23,
+     2,
+     6,
+     6,
+     2
+    ],
+    "mean": 0.195,
+    "lo": 0.15,
+    "hi": 0.245
+   }
+  },
+  "lenient": {
+   "O": {
+    "right_per_task": [
+     19,
+     1,
+     5,
+     10,
+     0
+    ],
+    "mean": 0.175,
+    "lo": 0.13,
+    "hi": 0.22
+   },
+   "deciding": {
+    "right_per_task": [
+     30,
+     23,
+     28,
+     29,
+     15
+    ],
+    "mean": 0.625,
+    "lo": 0.56,
+    "hi": 0.69
+   },
+   "S_rows": {
+    "right_per_task": [
+     23,
+     3,
+     7,
+     6,
+     2
+    ],
+    "mean": 0.205,
+    "lo": 0.155,
+    "hi": 0.255
+   }
+  }
+ },
+ "differences": {
+  "strict": {
+   "S_rows_minus_O": {
+    "mean": 0.02,
+    "lo": -0.035,
+    "hi": 0.08
+   },
+   "deciding_minus_O": {
+    "mean": 0.45,
+    "lo": 0.375,
+    "hi": 0.52
+   },
+   "S_rows_minus_deciding": {
+    "mean": -0.43,
+    "lo": -0.495,
+    "hi": -0.36
+   }
+  },
+  "lenient": {
+   "S_rows_minus_O": {
+    "mean": 0.03,
+    "lo": -0.025,
+    "hi": 0.085
+   },
+   "deciding_minus_O": {
+    "mean": 0.45,
+    "lo": 0.375,
+    "hi": 0.52
+   },
+   "S_rows_minus_deciding": {
+    "mean": -0.42,
+    "lo": -0.485,
+    "hi": -0.35
+   }
+  }
+ },
+ "fixed_broken": {
+  "strict": {
+   "S_rows_vs_O": {
+    "fixed": 20,
+    "broken": 16
+   },
+   "deciding_vs_O": {
+    "fixed": 94,
+    "broken": 4
+   },
+   "S_rows_vs_deciding": {
+    "fixed": 2,
+    "broken": 88
+   }
+  },
+  "lenient": {
+   "S_rows_vs_O": {
+    "fixed": 21,
+    "broken": 15
+   },
+   "deciding_vs_O": {
+    "fixed": 94,
+    "broken": 4
+   },
+   "S_rows_vs_deciding": {
+    "fixed": 2,
+    "broken": 86
+   }
+  }
+ },
+ "fixed_overlap": {
+  "S_rows_fixed": 20,
+  "deciding_fixed": 94,
+  "both_fixed": 19,
+  "S_rows_fixed_by_task": {
+   "contains_word": 13,
+   "del_word": 1,
+   "ins_word": 4,
+   "sub_word": 0,
+   "swap_word": 2
+  }
+ },
+ "text_differ": {
+  "S_rows_vs_O": 123,
+  "deciding_vs_O": 155,
+  "S_rows_vs_deciding": 145
+ },
+ "text_change": {
+  "S_rows": {
+   "changed": 123,
+   "ratio_to_O_median": 0.795,
+   "ratio_to_O_below_0.5": 26,
+   "ratio_to_O_at_least_0.8": 61
+  },
+  "deciding": {
+   "changed": 155,
+   "ratio_to_O_median": 0.824,
+   "ratio_to_O_below_0.5": 17,
+   "ratio_to_O_at_least_0.8": 91
+  }
+ },
+ "contains_word_answers": {
+  "O": {
+   "Yes": 15,
+   "No": 25,
+   "gold_Yes": 20
+  },
+  "deciding": {
+   "Yes": 30,
+   "No": 10,
+   "gold_Yes": 20
+  },
+  "S_rows": {
+   "Yes": 35,
+   "No": 5,
+   "gold_Yes": 20
+  }
+ },
+ "edit_answers_holding_a_sentence_word_of_4_letters_of_160": {
+  "O": 155,
+  "deciding": 158,
+  "S_rows": 158
+ },
+ "cells": {
+  "n_target_positive": 132096,
+  "n_target_zero": 0,
+  "inside_band": 131991,
+  "inside_band_share": 0.9992051235465116,
+  "outside_band": 105,
+  "saturated": 814,
+  "saturated_inside_band": 709,
+  "outside_and_not_saturated": 0,
+  "ratio_pct": {
+   "5": 1.0000070048754488,
+   "50": 1.0001320250797694,
+   "95": 1.0004881404930919
+  },
+  "ratio_min": 0.40970897595279115,
+  "ratio_max": 1.0019978436327512,
+  "k_pct": {
+   "5": 1.4410018920898438,
+   "25": 1.7986297607421875,
+   "50": 2.1772384643554688,
+   "75": 2.9573440551757812,
+   "95": 14.114141464233398
+  },
+  "k_below_1": 1255,
+  "k_within_10pct_of_1": 1006,
+  "by_layer": {
+   "0": {
+    "cells": 8256,
+    "saturated": 0,
+    "outside_band": 0,
+    "k_median": 16.406,
+    "k_5": 3.749,
+    "k_95": 48.857
+   },
+   "1": {
+    "cells": 8256,
+    "saturated": 0,
+    "outside_band": 0,
+    "k_median": 3.134,
+    "k_5": 1.977,
+    "k_95": 6.125
+   },
+   "2": {
+    "cells": 8256,
+    "saturated": 0,
+    "outside_band": 0,
+    "k_median": 2.368,
+    "k_5": 1.585,
+    "k_95": 5.034
+   },
+   "3": {
+    "cells": 8256,
+    "saturated": 0,
+    "outside_band": 0,
+    "k_median": 2.552,
+    "k_5": 1.783,
+    "k_95": 3.687
+   },
+   "4": {
+    "cells": 8256,
+    "saturated": 7,
+    "outside_band": 7,
+    "k_median": 3.093,
+    "k_5": 1.93,
+    "k_95": 7.485
+   },
+   "5": {
+    "cells": 8256,
+    "saturated": 6,
+    "outside_band": 0,
+    "k_median": 2.192,
+    "k_5": 1.542,
+    "k_95": 4.517
+   },
+   "6": {
+    "cells": 8256,
+    "saturated": 0,
+    "outside_band": 0,
+    "k_median": 1.977,
+    "k_5": 1.455,
+    "k_95": 2.645
+   },
+   "7": {
+    "cells": 8256,
+    "saturated": 3,
+    "outside_band": 0,
+    "k_median": 1.838,
+    "k_5": 1.456,
+    "k_95": 3.139
+   },
+   "8": {
+    "cells": 8256,
+    "saturated": 7,
+    "outside_band": 7,
+    "k_median": 1.951,
+    "k_5": 1.494,
+    "k_95": 3.243
+   },
+   "9": {
+    "cells": 8256,
+    "saturated": 10,
+    "outside_band": 0,
+    "k_median": 2.1,
+    "k_5": 1.549,
+    "k_95": 3.438
+   },
+   "10": {
+    "cells": 8256,
+    "saturated": 0,
+    "outside_band": 0,
+    "k_median": 1.884,
+    "k_5": 1.505,
+    "k_95": 2.651
+   },
+   "11": {
+    "cells": 8256,
+    "saturated": 18,
+    "outside_band": 0,
+    "k_median": 2.074,
+    "k_5": 1.515,
+    "k_95": 5.411
+   },
+   "12": {
+    "cells": 8256,
+    "saturated": 31,
+    "outside_band": 6,
+    "k_median": 2.099,
+    "k_5": 1.485,
+    "k_95": 4.696
+   },
+   "13": {
+    "cells": 8256,
+    "saturated": 609,
+    "outside_band": 60,
+    "k_median": 1.852,
+    "k_5": 1.073,
+    "k_95": 1000.0
+   },
+   "14": {
+    "cells": 8256,
+    "saturated": 76,
+    "outside_band": 25,
+    "k_median": 1.675,
+    "k_5": 0.887,
+    "k_95": 2.784
+   },
+   "15": {
+    "cells": 8256,
+    "saturated": 47,
+    "outside_band": 0,
+    "k_median": 2.098,
+    "k_5": 1.52,
+    "k_95": 6.756
+   }
+  },
+  "items_with_a_cell_outside_band": 16,
+  "stored": {
+   "n": 132096,
+   "inside_band_share": 0.9992051235465116,
+   "band": [
+    0.8,
+    1.25
+   ],
+   "saturated_share": 0.0061621850775193795,
+   "ratio": {
+    "5": 1.0000070048754488,
+    "25": 1.0000497799518915,
+    "50": 1.0001320250797694,
+    "75": 1.0002595875585785,
+    "95": 1.0004881404930919
+   },
+   "k": {
+    "5": 1.4410018920898438,
+    "25": 1.7986297607421875,
+    "50": 2.1772384643554688,
+    "75": 2.9573440551757812,
+    "95": 14.114141464233398
+   }
+  }
+ },
+ "landed_rowsum_identity_worst_relative_gap": 9.904778257091862e-08,
+ "first_step": {
+  "items": 200,
+  "layer0_median": 1.0000456668764404,
+  "layer0_max_abs_gap": 0.00047352944528955554,
+  "layers_1_15_pooled": {
+   "5": 1.022,
+   "50": 1.208,
+   "95": 1.692
+  },
+  "by_layer_median": {
+   "0": 1.0,
+   "1": 1.09,
+   "2": 1.067,
+   "3": 1.063,
+   "4": 1.037,
+   "5": 1.152,
+   "6": 1.259,
+   "7": 1.192,
+   "8": 1.282,
+   "9": 1.168,
+   "10": 1.315,
+   "11": 1.243,
+   "12": 1.429,
+   "13": 1.439,
+   "14": 1.441,
+   "15": 1.55
+  }
+ },
+ "all_steps": {
+  "step_pairs": 1507,
+  "S_rows_over_deciding_total_landed": {
+   "5": 1.234,
+   "50": 1.454,
+   "95": 1.614
+  }
+ },
+ "landed_over_own": {
+  "deciding": {
+   "5": 0.267,
+   "50": 0.571,
+   "95": 0.712
+  },
+  "S_rows": {
+   "5": 0.268,
+   "50": 0.724,
+   "95": 0.974
+  }
+ },
+ "reproduction": {
+  "O_vs_join_3_O_text_differ": 0,
+  "O_plain_vs_O_text_differ": 0,
+  "deciding_vs_join_4_deciding_text_differ": 0,
+  "F_record_vs_join_3_F_text_differ": 0
+ },
+ "samples": {
+  "O": {
+   "right": {
+    "id": "published:del_word:009821",
+    "prompt_tail": "Delete every instance of \" The \" in \" The store is big and open. \". Answer: \"",
+    "gold": " store is big and open.",
+    "O": {
+     "text": " store is big and open. \"\n",
+     "strict": true,
+     "lenient": true
+    },
+    "deciding": {
+     "text": " store is big and open. \"\n",
+     "strict": true,
+     "lenient": true
+    },
+    "S_rows": {
+     "text": " store is big and open. \"\n",
+     "strict": true,
+     "lenient": true
+    }
+   },
+   "wrong": {
+    "id": "published:del_word:009539",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "O": {
+     "text": " And they lived happily ever after",
+     "strict": false,
+     "lenient": false
+    },
+    "deciding": {
+     "text": " And lived happily ever after. \"\n",
+     "strict": true,
+     "lenient": true
+    },
+    "S_rows": {
+     "text": " And they lived ever after. \"\nDelete",
+     "strict": false,
+     "lenient": false
+    }
+   }
+  },
+  "deciding": {
+   "right": {
+    "id": "published:del_word:009539",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "O": {
+     "text": " And they lived happily ever after",
+     "strict": false,
+     "lenient": false
+    },
+    "deciding": {
+     "text": " And lived happily ever after. \"\n",
+     "strict": true,
+     "lenient": true
+    },
+    "S_rows": {
+     "text": " And they lived ever after. \"\nDelete",
+     "strict": false,
+     "lenient": false
+    }
+   },
+   "wrong": {
+    "id": "published:del_word:009364",
+    "prompt_tail": "Delete every instance of \" you \" in \" Who are you?â€ Bob was so surprised! \". Answer: \"",
+    "gold": " Who are? â €Bob was so surprised!",
+    "O": {
+     "text": " Who are you?Ã¢â¬ Bob was so surprised",
+     "strict": false,
+     "lenient": false
+    },
+    "deciding": {
+     "text": " Who are you? Bob was so surprised! \"\nDelete",
+     "strict": false,
+     "lenient": false
+    },
+    "S_rows": {
+     "text": " Who are you? Bob was so surprised! \"\nDelete",
+     "strict": false,
+     "lenient": false
+    }
+   }
+  },
+  "S_rows": {
+   "right": {
+    "id": "published:del_word:009821",
+    "prompt_tail": "Delete every instance of \" The \" in \" The store is big and open. \". Answer: \"",
+    "gold": " store is big and open.",
+    "O": {
+     "text": " store is big and open. \"\n",
+     "strict": true,
+     "lenient": true
+    },
+    "deciding": {
+     "text": " store is big and open. \"\n",
+     "strict": true,
+     "lenient": true
+    },
+    "S_rows": {
+     "text": " store is big and open. \"\n",
+     "strict": true,
+     "lenient": true
+    }
+   },
+   "wrong": {
+    "id": "published:del_word:009539",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "O": {
+     "text": " And they lived happily ever after",
+     "strict": false,
+     "lenient": false
+    },
+    "deciding": {
+     "text": " And lived happily ever after. \"\n",
+     "strict": true,
+     "lenient": true
+    },
+    "S_rows": {
+     "text": " And they lived ever after. \"\nDelete",
+     "strict": false,
+     "lenient": false
+    }
+   }
+  },
+  "S_rows_fixed_items": [
+   {
+    "id": "published:contains_word:003495",
+    "prompt_tail": "Is there a \" day \" in \" One day, they see a big dog in the park. \"? Answer: \"",
+    "gold": "Yes",
+    "O": {
+     "text": "No\"\n",
+     "strict": false,
+     "lenient": false
+    },
+    "deciding": {
+     "text": "Yes\"\n",
+     "strict": true,
+     "lenient": true
+    },
+    "S_rows": {
+     "text": "Yes\"\n",
+     "strict": true,
+     "lenient": true
+    }
+   },
+   {
+    "id": "published:contains_word:003005",
+    "prompt_tail": "Is there a \" They \" in \" They wanted to surf, but they couldn't. \"? Answer: \"",
+    "gold": "Yes",
+    "O": {
+     "text": "No\"\n",
+     "strict": false,
+     "lenient": false
+    },
+    "deciding": {
+     "text": "Yes\"\n",
+     "strict": true,
+     "lenient": true
+    },
+    "S_rows": {
+     "text": "Yes\"\n",
+     "strict": true,
+     "lenient": true
+    }
+   },
+   {
+    "id": "published:contains_word:003341",
+    "prompt_tail": "Is there a \" jewels \" in \" When they began to walk around, she saw fake jewels. \"? Answer: \"",
+    "gold": "Yes",
+    "O": {
+     "text": "No\"\n",
+     "strict": false,
+     "lenient": false
+    },
+    "deciding": {
+     "text": "Yes\"\n",
+     "strict": true,
+     "lenient": true
+    },
+    "S_rows": {
+     "text": "Yes\"\n",
+     "strict": true,
+     "lenient": true
+    }
+   },
+   {
+    "id": "published:contains_word:003563",
+    "prompt_tail": "Is there a \" it \" in \" They said it was too hard. \"? Answer: \"",
+    "gold": "Yes",
+    "O": {
+     "text": "No\"\n",
+     "strict": false,
+     "lenient": false
+    },
+    "deciding": {
+     "text": "Yes\"\n",
+     "strict": true,
+     "lenient": true
+    },
+    "S_rows": {
+     "text": "Yes\"\n",
+     "strict": true,
+     "lenient": true
+    }
+   },
+   {
+    "id": "published:contains_word:003229",
+    "prompt_tail": "Is there a \" loud \" in \" It makes a loud noise. \"? Answer: \"",
+    "gold": "Yes",
+    "O": {
+     "text": "No\"\n",
+     "strict": false,
+     "lenient": false
+    },
+    "deciding": {
+     "text": "Yes\"\n",
+     "strict": true,
+     "lenient": true
+    },
+    "S_rows": {
+     "text": "Yes\"\n",
+     "strict": true,
+     "lenient": true
+    }
+   }
+  ],
+  "journal": {
+   "published:del_word:009512": {
+    "id": "published:del_word:009512",
+    "prompt_tail": "Delete every instance of \" fun \" in \" It is fun. \". Answer: \"",
+    "gold": " It is.",
+    "O": {
+     "text": " It is fun",
+     "strict": false,
+     "lenient": false
+    },
+    "deciding": {
+     "text": " It is. \"\n",
+     "strict": true,
+     "lenient": true
+    },
+    "S_rows": {
+     "text": " It is. \"\n",
+     "strict": true,
+     "lenient": true
+    }
+   },
+   "published:del_word:009539": {
+    "id": "published:del_word:009539",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "O": {
+     "text": " And they lived happily ever after",
+     "strict": false,
+     "lenient": false
+    },
+    "deciding": {
+     "text": " And lived happily ever after. \"\n",
+     "strict": true,
+     "lenient": true
+    },
+    "S_rows": {
+     "text": " And they lived ever after. \"\nDelete",
+     "strict": false,
+     "lenient": false
+    }
+   },
+   "published:contains_word:003310": {
+    "id": "published:contains_word:003310",
+    "prompt_tail": "Is there a \" power \" in \" They loved their new novel. \"? Answer: \"",
+    "gold": "No",
+    "O": {
+     "text": "No\"\n",
+     "strict": true,
+     "lenient": true
+    },
+    "deciding": {
+     "text": "No\"\n",
+     "strict": true,
+     "lenient": true
+    },
+    "S_rows": {
+     "text": "Yes",
+     "strict": false,
+     "lenient": false
+    }
+   }
+  }
+ }
+}
