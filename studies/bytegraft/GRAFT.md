@@ -581,6 +581,20 @@ close papers' experiments. No replications.
     greedy, the same length as on H. One request each on the select, test and fresh lists holds that wiring, Pythia alone, the
     same pairs with S's weights, and the same pairs with F's weights from another item (`wire_3d_pythia`, from `36cde99db`,
     which also checks a crossed spec against a reference written from the definition).
+33. **`wire`: the search score covers the closing quote** (added 2026-11-12, 16:10Z; a build). Seen on Pythia
+    (`wire_3c_pythia`): the greedy by `seq` went on to 35 pairs (`seq` 0.925, `exact` 0.5625) and that wiring decodes 3 of 120
+    select items strict, where its first 15 pairs decode 50. In 61 of the 120 decoded texts of the 35 pairs the text begins
+    with the gold answer; the quote is not closed (a newline and the next example follow), and the strict rule needs the
+    closing (rows: `bench/wire_3c_pythia/out/decodes/laptop--r1794498013511001000_d6e2ba71.jsonl`, spec_index 3). Cause, read
+    in the code: the fit items' gold is not strictified (`fit_states`), so `seq` and `exact` never see the closing token.
+    Conventional version: choose by decoded accuracy (`greedy --by decode`), about 100 s per candidate against 0.25 s.
+    Doing it: no. With the gold taken through the closing, "every gold token is the argmax" is the strict rule itself.
+    Intention: a wiring longer than 15 pairs that keeps the closing and decodes above 50 of 120 on Pythia and above 57 of 120
+    on H. Surprise: the closing-aware search does not get past the 15-pair counts. Then the 61 was an effect of dropping the
+    closing (the answer text and the closing compete), and the next lever is the output-level part on Pythia. If it does get
+    past them: the longer wiring is read once on the held-out lists with its two controls, on both hosts.
+    Known answer for the new score: on fit items, `exact` per item equals the strict flag of a decode of the same item under
+    the same spec; with the gold without the closing it must disagree on a case built for that.
 
 ## What is already published, and what is not (research passes 5 to 10)
 
