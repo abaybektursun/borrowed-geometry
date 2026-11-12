@@ -542,6 +542,10 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     whose removal cost at most 1 item. The answer read from (C) on the select list: how many of F's 256 heads and 16 MLPs
     can be off at once while the host keeps its count (clean: 50 of 120), and the count it keeps. Forty items resolve a
     change of about 3 items and no less, so (A) and (B) only choose what (C) tests; (C) is the number.
+    Review (`review_2026-11-12_wire_donor_off.md`, 20:39Z): one blocking defect. The mean was taken over every row of the
+    forward, and in a count that forward holds the gold tokens after the one being predicted, so later answer bytes
+    reached the deciding rows; the read would lean toward "not needed". Not launched. Fix asked: the mean over the prompt
+    rows only; a wired head that is switched off is dropped from the wiring for that spec. The read waits for it.
 41. **The boring explanation, tested: a hand-made pointer with no donor** (added 2026-11-12, 20:45Z; a control; the owner,
     `HANDOFF.md` §2 item 40: "how isnt this mind boggling? Is there boring explanation?"). The likely explanation of the
     whole result: the tasks are copying with one change; every host has heads that copy from where they look; the hosts
