@@ -16,12 +16,14 @@ cause, the one change, how the next entry checks it. Written by the `meta-review
 - **Where the mission's sentence stands:** (1) "does what the host could not": only where the two models share coordinates,
   and there the joined model reaches the donor's level, not beyond; across separately trained networks only a weaker form of a
   published method. (2) "found by LLM agents": agents match a script and the gradient ranking; no accuracy advantage of the
-  language model is shown. (3) "no end-to-end training": held throughout.
+  language model is shown, and about 0.06 either way is not excluded. The script was written after watching the agents and its
+  best first-round ranking is one an agent found, so what the agents may have added is that ranking; a script without it was
+  not run (AUDIT g §8.1, §8.3). (3) "no end-to-end training": held throughout.
 - **Is another run the next best step?** No. Each open line has its answer by a rule written before the run. Further runs on
   these models and tasks would be questions about closed results.
 - **What is worth keeping:** the measurements (the split of a join into what the host's own blocks do and what goes straight
-  to the output; that only the output part crosses between separately trained networks; that a table of attention changes
-  ranks heads as well as gradients do); and the way of working (rules before runs, the conventional method in the same job,
+  to the output; that only the output part crosses between separately trained networks; that the evidence table with 60 scored sets and a
+  fitted model matches the gradient ranking, while one line of the table alone does not (0.219 against 0.356; AUDIT g §8.4)); and the way of working (rules before runs, the conventional method in the same job,
   an independent audit of every result, failures fixed in code).
 - **Next:** the independent audit of `select_2`, then a short write-up of the study. A new mission is the owner's to set; the
   one observation from this entry that bears on it: in two days nothing an agent chose beat what a short script or a gradient
