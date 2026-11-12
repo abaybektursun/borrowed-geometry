@@ -26,6 +26,13 @@ PINS = {
     "token_1b": {"repo": "allenai/OLMo-2-0425-1B", "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf"},
 }
 ROOM_PINS = {"stage1_7b": {"repo": "allenai/Bolmo-7B-Stage1", "revision": "36da4529"}}     # `hnetroom` only, §3.1
+# wire's first host of another family. Verified on the Hub's metadata endpoints on 2026-11-12 (no weights read): main at this commit,
+# last modified 2023-07-09, public; model.safetensors 2,930,002,184 bytes (float16). Seeded to the S3 weight cache under tag pythia_1b4;
+# not in the shared infra/pg/matrix_repo_facts.json. `load` checks the snapshot's config against PYTHIA_CONFIG.
+HOST_PINS = {"pythia_1b4": {"repo": "EleutherAI/pythia-1.4b", "revision": "fedc38a16eea3bd36a96b906d78d11d2ce18ed79"}}
+PYTHIA_CONFIG = {"architectures": ["GPTNeoXForCausalLM"], "model_type": "gpt_neox", "num_hidden_layers": 24, "num_attention_heads": 16,
+                 "hidden_size": 2048, "intermediate_size": 8192, "rotary_pct": 0.25, "rotary_emb_base": 10000, "use_parallel_residual": True,
+                 "vocab_size": 50304, "bos_token_id": 0, "eos_token_id": 0, "tie_word_embeddings": False, "layer_norm_eps": 1e-05}
 TOKENIZER_PIN = {"repo": "allenai/dolma2-tokenizer", "revision": "5292e5d6c0f40b67cc765fe41bec991cf4345b5c"}
 N_KEYS_BOLMO = 263
 N_KEYS_BODY = 176
@@ -59,10 +66,13 @@ def load(key: str, device: str = "cuda", dtype=torch.float32, revision: str | No
     """The pinned model in eval(), `sdpa`. Bolmo's inner tokenizer reads the pinned local dolma2 snapshot. `revision` (a commit hash)
     loads that snapshot of the key's repo in place of the pin (dist_1: earlier checkpoints of the token model)."""
     from transformers import AutoConfig, AutoModelForCausalLM
-    pin = {**PINS, **ROOM_PINS}[key]
+    pin = {**PINS, **ROOM_PINS, **HOST_PINS}[key]
     path = snapshot_path(pin if revision is None else {**pin, "revision": revision})
     config = AutoConfig.from_pretrained(path, trust_remote_code=True)
-    if key != "token_1b":
+    if key in HOST_PINS:
+        got = {k: getattr(config, k) for k in PYTHIA_CONFIG}
+        assert got == PYTHIA_CONFIG, f"{key}: the snapshot's config differs from the verified one: {got}"
+    elif key != "token_1b":
         config.tokenizer_config["original_identifier"] = str(snapshot_path(TOKENIZER_PIN))
     model = AutoModelForCausalLM.from_pretrained(path, config=config, dtype=dtype, attn_implementation="sdpa",
                                                  trust_remote_code=True)
@@ -70,11 +80,11 @@ def load(key: str, device: str = "cuda", dtype=torch.float32, revision: str | No
 
 
 def tokenizer_for(key: str, model):
-    """Bolmo's tokenizer is the model's own. O's is its repo's."""
-    if key != "token_1b":
+    """Bolmo's tokenizer is the model's own. O's, and a host of another family's, is its repo's."""
+    if key not in ("token_1b",) + tuple(HOST_PINS):
         return model.model.tokenizer
     from transformers import AutoTokenizer
-    return AutoTokenizer.from_pretrained(snapshot_path(PINS[key]))
+    return AutoTokenizer.from_pretrained(snapshot_path({**PINS, **HOST_PINS}[key]))
 
 
 def state_of(model) -> dict:

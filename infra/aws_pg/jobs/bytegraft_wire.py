@@ -67,7 +67,10 @@ BATCH = 32                      # weights-only specs scored in one forward per i
 FD_EPS, FD_REL, FD_ABS = 1e-2, 0.05, 2e-4      # known answer 5: the scale step, and |difference − estimate| ≤ FD_REL |estimate| + FD_ABS
 FD_ROOM = 10 * FD_ABS           # known answer 5 needs a largest |estimate| at least this, or the rule could not fail
 FD_PAIRS, READ_PAIRS = 3, 20
-CROSS, CROSS_TOL = [13, 2, 12, 6], 1e-4         # known answer 6: the crossed pair and the relative gap allowed
+CROSS, CROSS_TOL = [13, 2, 12, 6], 1e-4         # known answers 6 and 13: the crossed pair and the relative gap allowed
+SUM_TOL = 1e-5                  # known answer 14: |the moved weights' row sum − 1|
+IDENT_ITEMS = 20                # known answer 13: token lists checked at every layer
+TEXT_ITEMS = 5                  # known answer 1: check items decoded both with the empty spec and plainly
 CROSS_ALL = [CROSS, [13, 2, 12, 6, 0.3], [13, 2, [[12, 6, 0.7], [11, 3, 0.3]], 0.5]]     # also scaled, and a scaled mixture
 CROSS_ADD = [13, 2, 12, 6, 0.5]                                                             # and in add mode
 MIX_ONE = [[10, 7, 12, 8], [13, 2, 12, 6], [10, 3, 12, 6]]       # known answer 10: each beside its mixture with one weight of 1
@@ -75,13 +78,15 @@ KA2 = {"dF_U": [{"part": "out", "map": "U", "layers": list(range(16)), "scale": 
        "dR_11": [{"part": "rot", "layer": 11, "scale": 1.0}]}
 
 
-def pair_reason(q):
+def pair_reason(q, host_layers: int = 16):
     """None for a valid weights pair, else the reason. Forms: [hl, hh, fl, fh], [hl, hh, fl, fh, s], [hl, hh, [[fl, fh, c], ...]],
-    [hl, hh, [[fl, fh, c], ...], s]; heads and layers in 0..15; mixture weights c non-negative, summing to 1, each F head once."""
+    [hl, hh, [[fl, fh, c], ...], s]; host layers in 0..host_layers − 1, every other head or layer index in 0..15; mixture weights c
+    non-negative, summing to 1, each F head once."""
     head = lambda v: isinstance(v, int) and not isinstance(v, bool) and 0 <= v < 16      # noqa: E731
     num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)      # noqa: E731
-    forms = "a pair is [hl, hh, fl, fh], [hl, hh, fl, fh, s], [hl, hh, [[fl, fh, c], ...]] or [hl, hh, [[fl, fh, c], ...], s], heads in 0..15"
-    if not (isinstance(q, list) and len(q) >= 3 and head(q[0]) and head(q[1])):
+    forms = (f"a pair is [hl, hh, fl, fh], [hl, hh, fl, fh, s], [hl, hh, [[fl, fh, c], ...]] or [hl, hh, [[fl, fh, c], ...], s], host layers "
+             f"in 0..{host_layers - 1}, heads and F's layers in 0..15")
+    if not (isinstance(q, list) and len(q) >= 3 and isinstance(q[0], int) and not isinstance(q[0], bool) and 0 <= q[0] < host_layers and head(q[1])):
         return forms
     if isinstance(q[2], list):
         t = q[2]
@@ -109,10 +114,33 @@ def pair_weights(vec: dict, terms: list, donor: str = "F"):
     return sum(c * vec[key][fl][fh] for fl, fh, c in terms)
 
 
-def spec_reason(spec, host_is_main: bool, kind: str = "score"):
-    """None for a valid spec for a request of `kind`, else the reason."""
+OTHER_FAMILY = ("pythia",)          # hosts of another family (`NeoXHost`); weights single pairs only, for now
+
+
+def spec_reason(spec, host, kind: str = "score", host_layers: int = 16):
+    """None for a valid spec for a request of `kind` on `host` ("H", "main", or a host of another family in OTHER_FAMILY, whose layer
+    count is `host_layers`; True is main, False H), else the reason."""
+    host = {True: "main", False: "H"}.get(host, host)
+    host_is_main = host == "main"
     if not isinstance(spec, list):
         return "a spec is a list of parts"
+    if host in OTHER_FAMILY:                         # weights single pairs (scale per part or per pair) only on a host of another family
+        for p in spec:
+            if not isinstance(p, dict) or p.get("part") != "weights":
+                return f"on {host} only weights parts: out, direct, rot and heads need a map or coordinates shared with F"
+            if set(p) - {"part", "pairs", "scale"}:
+                return f"on {host} a weights part has pairs and scale only (mixtures, add, donor and other come later)"
+            if not (isinstance(p.get("pairs"), list) and p["pairs"]):
+                return "pairs is a non-empty list of pairs"
+            why = next((w_ for w_ in (pair_reason(q, host_layers) for q in p["pairs"]) if w_ is not None), None)
+            if why is not None:
+                return why
+            if any(isinstance(q[2], list) for q in p["pairs"]):
+                return f"on {host} a pair is [hl, hh, fl, fh] or [hl, hh, fl, fh, s] (mixtures come later)"
+            if not isinstance(p.get("scale", 1.0), (int, float)) or isinstance(p.get("scale"), bool):
+                return "scale is a number"
+        taken = [(q[0], q[1]) for p in spec for q in p["pairs"]]
+        return None if len(set(taken)) == len(taken) else "a host head takes weights from one F head only (over all weights parts of the spec)"
     others = [isinstance(p, dict) and p.get("other", False) is True for p in spec]
     if any(others) and (kind != "decode" or not all(others) or not all(p.get("part") == "weights" for p in spec)):
         return "other (the donor reads another item of the task) is for decode only, on every part of a weights-only spec"
@@ -151,6 +179,84 @@ def spec_reason(spec, host_is_main: bool, kind: str = "score"):
     return None
 
 
+class OlmoHost:
+    """The host adapter for OLMo-2 (and every host of F's own family): what the service reads from and writes into a host. Layers at
+    model.layers; the attention `self_attn`, called with its input as `hidden_states=` and the rotary terms as `position_embeddings=`;
+    q_norm and k_norm over the flat projections, the head split, rotary on the whole head (`bytegraft_route.qkv`); values `v_proj`;
+    the output projection `o_proj`, whose input is every head's output side by side."""
+    name = "olmo2"
+
+    def layers(self, m):
+        return T.body(m)
+
+    def attn(self, layer):
+        return layer.self_attn
+
+    def out_proj(self, attn):
+        return attn.o_proj
+
+    def attn_input(self, args, kwargs) -> tuple:
+        return kwargs["hidden_states"], kwargs["position_embeddings"]
+
+    def geometry(self, m) -> tuple:
+        return H.geometry(m)
+
+    def qkv(self, attn, h, pe, nh: int) -> tuple:
+        return R.qkv(attn, h, pe, nh)
+
+    def values(self, attn, h, nh: int):
+        return attn.v_proj(h).view(h.shape[0], nh, -1)
+
+
+class NeoXHost(OlmoHost):
+    """The host adapter for GPT-NeoX (Pythia), against transformers 4.57.3's modeling_gpt_neox.py. Layers at model.gpt_neox.layers; the
+    attention `attention`, which GPTNeoXLayer calls with input_layernorm(x) as its first positional argument and the rotary terms as
+    `position_embeddings=`; one fused `query_key_value` (with bias) whose output is laid out per head as [q | k | v] (viewed as [rows,
+    heads, 3 · head size], not three blocks); rotary on the first `rotary_ndims` dimensions of q and k only (rotary_pct), the rest passed
+    through; no q or k norm; scale head_size^-0.5; the output projection `dense` (with bias, added once after the heads are joined, so one
+    head's slice of its input is that head's output). The layer adds attention and MLP in parallel (use_parallel_residual: x + attn(ln1 x)
+    + mlp(ln2 x)), so a head written here reaches later layers only, not this layer's MLP."""
+    name = "gpt_neox"
+
+    def layers(self, m):
+        return m.gpt_neox.layers
+
+    def attn(self, layer):
+        return layer.attention
+
+    def out_proj(self, attn):
+        return attn.dense
+
+    def attn_input(self, args, kwargs) -> tuple:
+        assert args and "hidden_states" not in kwargs, "GPT-NeoX's layer passes the attention input positionally"
+        return args[0], kwargs["position_embeddings"]
+
+    def geometry(self, m) -> tuple:
+        c = m.config
+        assert c.hidden_size % c.num_attention_heads == 0
+        return c.num_hidden_layers, c.num_attention_heads, c.hidden_size // c.num_attention_heads
+
+    def split(self, attn, h, nh: int) -> tuple:
+        d = attn.head_size
+        qkv = attn.query_key_value(h).view(h.shape[0], nh, 3 * d).transpose(0, 1)      # [heads, rows, 3 · head size]
+        return qkv[..., :d], qkv[..., d:2 * d], qkv[..., 2 * d:]
+
+    def qkv(self, attn, h, pe, nh: int) -> tuple:
+        q, k, v = self.split(attn, h, nh)
+        cos, sin = pe
+        r = cos.shape[-1]
+        assert r == attn.rotary_ndims, (r, attn.rotary_ndims)
+        turn = lambda t: torch.cat([t[..., :r] * cos + R.rotate_half(t[..., :r]) * sin, t[..., r:]], dim=-1)      # noqa: E731
+        return turn(q), turn(k), v
+
+    def values(self, attn, h, nh: int):
+        return self.split(attn, h, nh)[2].transpose(0, 1)
+
+
+def host_dim(J) -> int:
+    return J.hgeo[2]
+
+
 class WeightsSwap:
     """For batch element b and each host layer in `per_b[b]` ({layer: [(head, weights [rows, keys], scale, add)]}): a forward pre-hook on
     its o_proj replaces each listed head's slice of o_proj's input at the deciding `rows` by the given weights over the host's own values,
@@ -160,16 +266,18 @@ class WeightsSwap:
     expanded to the batch for several specs) the values of every key are the cache's for this layer, which the attention has already
     extended by this forward's rows when o_proj runs."""
 
-    def __init__(self, O, rows: list, per_b: list, cache=None):
+    def __init__(self, O, rows: list, per_b: list, cache=None, host=None, geo=None):
         self.O, self.rows, self.per_b, self.held, self.handles, self.cache = O, rows, per_b, {}, [], cache
+        self.A, (_, self.nh, self.d) = host, geo                             # the host adapter (`OlmoHost`, `NeoXHost`) and geometry
         assert cache is not None or len(per_b) == 1, "several specs in one forward need the prefix cache"
 
     def __enter__(self):
-        body = T.body(self.O)
+        body = self.A.layers(self.O)
         for L in sorted(set().union(*self.per_b)):
+            at = self.A.attn(body[L])
             if self.cache is None:
-                self.handles.append(body[L].self_attn.register_forward_pre_hook(lambda m, a, kw, L=L: self.held.__setitem__(L, kw["hidden_states"][0]), with_kwargs=True))
-            self.handles.append(body[L].self_attn.o_proj.register_forward_pre_hook(lambda m, a, L=L: self.put(L, a)))
+                self.handles.append(at.register_forward_pre_hook(lambda m, a, kw, L=L: self.held.__setitem__(L, self.A.attn_input(a, kw)[0][0]), with_kwargs=True))
+            self.handles.append(self.A.out_proj(at).register_forward_pre_hook(lambda m, a, L=L: self.put(L, a)))
         return self
 
     def __exit__(self, *exc):
@@ -177,10 +285,9 @@ class WeightsSwap:
             h_.remove()
 
     def put(self, L: int, args):
-        attn, z = T.body(self.O)[L].self_attn, args[0].clone()
-        d = attn.head_dim
+        attn, z, d = self.A.attn(self.A.layers(self.O)[L]), args[0].clone(), self.d
         if self.cache is None:
-            v = attn.v_proj(self.held[L].float()).view(1, z.shape[1], -1, d)
+            v = self.A.values(attn, self.held[L].float(), self.nh)[None]     # [1, keys, heads, dim]
         else:
             v = self.cache.layers[L].values.transpose(1, 2).float()               # [batch, keys, heads, dim], this forward's rows included
         for b, by in enumerate(self.per_b):
@@ -194,14 +301,15 @@ class WeightsSwap:
         return (z,) + tuple(args[1:])
 
 
-def moved_weights(attn, held: tuple, nh: int, q_rows: list, d_rows: list, d2h: list, T_len: int):
+def moved_weights(attn, held: tuple, nh: int, q_rows: list, d_rows: list, d2h: list, T_len: int, host=None):
     """[heads, rows, T_len]: a model's attention weights at its rows `d_rows` (one per host deciding row) moved onto the host's rows by
-    `d2h` (route_1's rule), the host's deciding rows `q_rows` bounding each (a key placed after its row is dropped)."""
-    q, k, _ = R.qkv(attn, held[0].float(), held[1], nh)
+    `d2h` (route_1's rule), the host's deciding rows `q_rows` bounding each (a key placed after its row is dropped). `host`: the adapter
+    that reads q and k (the donors' own, `OlmoHost`, when None)."""
+    q, k, _ = (host or OlmoHost()).qkv(attn, held[0].float(), held[1], nh)
     out = torch.zeros(nh, len(q_rows), T_len, device=q.device)
     to = torch.tensor([-1 if r is None else r for r in d2h], device=q.device)
     for i, (qh, qd) in enumerate(zip(q_rows, d_rows)):
-        A, t = R.weights(q, k, qd, attn.head_dim), to[:qd + 1]
+        A, t = R.weights(q, k, qd, q.shape[-1]), to[:qd + 1]
         keep = (t >= 0) & (t <= qh)
         out[:, i].index_add_(1, t[keep], A[:, keep])
     return out
@@ -212,6 +320,10 @@ class WireJoin(BJ.Join):
     body layer kept (for `rot`) and, while `full`, their attention inputs kept per layer (`capture`, `extend`; for `weights` and `match`)."""
     spec: list = []
     full = True
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.hostA, self.hgeo = OlmoHost(), self.geo            # the host's adapter and geometry; `geo` stays the donors' (F's)
 
     def capture(self, name: str, x, mask, n_prompt: int):
         held, hs = {}, []
@@ -296,7 +408,7 @@ class WireJoin(BJ.Join):
                 hl, hh, terms, s_ = pair_terms(q, float(p.get("scale", 1.0)))
                 by[hl].append((hh, pair_weights(vec, terms, p.get("donor", "F")), s_, bool(p.get("add", False))))
         if by:
-            hooks.append(WeightsSwap(O, rows, [dict(by)], cache))
+            hooks.append(WeightsSwap(O, rows, [dict(by)], cache, self.hostA, self.hgeo))
         if adds:
             hooks.append(BJ.DiffHybrid(O, rows, dict(adds), {}))
         if not isinstance(total, float):
@@ -340,10 +452,9 @@ def fit_states(J, fit: list, checks: list = None) -> list:
         st = {n_: SEL.parse(J, n_, it["item"], prefix) for n_ in ("F", "S")}
         v = it["vec"] = J.vectors(it["ids"], st, it["n_prompt"], None, range(J.geo[0]))
         if v["rows"]:
-            held = SEL.capture_attention(O, lambda: O(torch.tensor([it["ids"]], device=O.device), use_cache=False))
-            T_len = len(it["ids"])
-            v["hw"] = {L: moved_weights(T.body(O)[L].self_attn, (held[L]["h"][0], tuple(t[0] for t in held[L]["pe"])), nh, v["rows"], v["rows"], list(range(T_len)), T_len)
-                       for L in range(J.geo[0])}
+            held, T_len, lay = host_inputs(J, it["ids"])[0], len(it["ids"]), J.hostA.layers(O)
+            v["hw"] = {L: moved_weights(J.hostA.attn(lay[L]), held[L], J.hgeo[1], v["rows"], v["rows"], list(range(T_len)), T_len, J.hostA)
+                       for L in range(J.hgeo[0])}
             del held
             if checks is not None and not done:          # known answer 6 on the first item with deciding rows, while its parses are held
                 done = [crossed_check(J, it, st, *c) for c in checks]
@@ -361,18 +472,21 @@ def fit_states(J, fit: list, checks: list = None) -> list:
 CACHE_KINDS = ("td", "rot", "placed", "fw", "hw", "sw")
 
 
-def cache_layout(nL: int, nh: int, hd: int, hidden: int, rows: int, T_len: int, n_maps: int, rot: bool, P: int, rows_seq: int, T_seq: int) -> dict:
+def cache_layout(nL: int, nh: int, hd: int, hidden: int, rows: int, T_len: int, n_maps: int, rot: bool, P: int, rows_seq: int, T_seq: int,
+                 hgeo=None) -> dict:
     """The tensors one fit item keeps, by kind: (count, shape, bytes per element), as `vectors`, `fit_states` and `kv_prefix` build them.
-    The first view has `rows` deciding rows over `T_len` tokens (none: no tensors), the seq view `rows_seq` over `T_seq`, the prefix cache
-    P rows (0 without one)."""
+    (nL, nh, hd) is F's geometry, `hgeo` the host's (F's when None; the host's own weights and its prefix cache follow it). The first view
+    has `rows` deciding rows over `T_len` tokens (none: no tensors), the seq view `rows_seq` over `T_seq`, the prefix cache P rows (0
+    without one)."""
+    hL, hnh, hhd = hgeo or (nL, nh, hd)
     out = {}
     if rows:
         out |= {"td": (n_maps * nL, (rows, hidden), 8), "rot": (nL if rot else 0, (rows, hidden), 8), "placed": (nL, (rows, nh * hd), 4),
-                "fw": (nL, (nh, rows, T_len), 4), "hw": (nL, (nh, rows, T_len), 4), "sw": (nL, (nh, rows, T_len), 4)}
+                "fw": (nL, (nh, rows, T_len), 4), "hw": (hL, (hnh, rows, T_len), 4), "sw": (nL, (nh, rows, T_len), 4)}
     if rows_seq:
         out |= {"seq_td": (n_maps * nL, (rows_seq, hidden), 8), "seq_rot": (nL if rot else 0, (rows_seq, hidden), 8),
                 "seq_placed": (nL, (rows_seq, nh * hd), 4), "seq_fw": (nL, (nh, rows_seq, T_seq), 4), "seq_sw": (nL, (nh, rows_seq, T_seq), 4)}
-    return out | {"kv": (2 * nL, (P, nh * hd), 4)}
+    return out | {"kv": (2 * hL, (P, hnh * hhd), 4)}
 
 
 @torch.no_grad()
@@ -429,25 +543,29 @@ def crossed_check(J, it: dict, st: dict, applied: list, expected: list, add: boo
     expect_add, st_f = add if expect_add is None else expect_add, st[donor]
     hl, hh, terms, s_ = pair_terms(expected, 1.0)
     vec, O = it["vec"], J.models["O"]
-    rows, attn = vec["rows"], T.body(O)[hl].self_attn
-    d, nh, got = attn.head_dim, J.geo[1], {}
-    hs = [attn.register_forward_pre_hook(lambda m, a, kw: got.update(h=kw["hidden_states"][0].detach(), pe=tuple(t[0].detach() for t in kw["position_embeddings"])),
-                                         with_kwargs=True),
-          attn.o_proj.register_forward_hook(lambda m, a, o: got.__setitem__("z", a[0][0].detach()))]
+    A_ = J.hostA
+    rows, attn = vec["rows"], A_.attn(A_.layers(O)[hl])
+    d, nh, nd, got = host_dim(J), J.hgeo[1], J.geo[1], {}
+
+    def keep(a, kw):
+        h_, pe_ = A_.attn_input(a, kw)
+        got.update(h=h_[0].detach(), pe=tuple(t[0].detach() for t in pe_))
+    hs = [attn.register_forward_pre_hook(lambda m, a, kw: keep(a, kw), with_kwargs=True),
+          A_.out_proj(attn).register_forward_hook(lambda m, a, o: got.__setitem__("z", a[0][0].detach()))]
     J.run(it["ids"], vec, [{"part": "weights", "pairs": [applied], "add": add, "donor": donor}])
     for h_ in hs:
         h_.remove()
     fr = [vec["maps"][donor][r] for r in rows]
     f2h, _ = R.key_map(H.patch_spans(st_f["mask"]), vec["spans"], max(fr) + 1)
     with torch.no_grad():
-        qo, ko, vo = R.qkv(attn, got["h"].float(), got["pe"], nh)
+        qo, ko, vo = A_.qkv(attn, got["h"].float(), got["pe"], nh)
         v = vo[hh]
         want = torch.zeros(len(rows), d, device=v.device)
         for i, (qh, qd) in enumerate(zip(rows, fr)):
             w = (1.0 if expect_add else 1.0 - s_) * torch.cat([R.weights(qo, ko, qh, d)[hh], torch.zeros(len(it["ids"]) - qh - 1, device=v.device)])
             for fl, fh, c in terms:
                 fa, (fh_in, fpe) = T.body(J.models[donor])[fl].self_attn, st_f["attn"][fl]
-                q, k, _ = R.qkv(fa, fh_in.float(), fpe, nh)
+                q, k, _ = R.qkv(fa, fh_in.float(), fpe, nd)
                 A = R.weights(q, k, qd, fa.head_dim)[fh]
                 for j in range(qd + 1):
                     if f2h[j] is not None and f2h[j] <= qh:
@@ -456,6 +574,59 @@ def crossed_check(J, it: dict, st: dict, applied: list, expected: list, add: boo
     mine = got["z"][rows, hh * d:(hh + 1) * d].float()
     rel = float((mine - want).abs().max()) / max(float(want.abs().max()), 1e-12)
     return {"applied": applied, "expected": expected, "add": add, "donor": donor, "item": it["id"], "relative_gap": rel, "passed": rel <= CROSS_TOL}
+
+
+@torch.no_grad()
+def host_inputs(J, ids: list) -> tuple:
+    """One plain host forward: per host layer, the attention's input and rotary terms ([rows, width], ([rows, rot], [rows, rot])) and the
+    output projection's input ([rows, heads · dim]), read through the adapter."""
+    A_, O, held, z = J.hostA, J.models["O"], {}, {}
+
+    def keep(L, a, kw):
+        h_, pe_ = A_.attn_input(a, kw)
+        held[L] = (h_[0].detach(), tuple(t[0].detach() for t in pe_))
+    hs = []
+    for L, layer in enumerate(A_.layers(O)):
+        at = A_.attn(layer)
+        hs.append(at.register_forward_pre_hook(lambda m, a, kw, L=L: keep(L, a, kw), with_kwargs=True))
+        hs.append(A_.out_proj(at).register_forward_hook(lambda m, a, o, L=L: z.__setitem__(L, a[0][0].detach())))
+    O(torch.tensor([ids], device=O.device), use_cache=False)
+    for h_ in hs:
+        h_.remove()
+    return held, z
+
+
+@torch.no_grad()
+def identity_check(J, seqs: list) -> tuple:
+    """Known answer 13 (the identity pair): on each token list, at every host layer, the host's own attention weights recomputed through
+    the adapter (q and k with rotary, q kᵀ · head size^-0.5, causal softmax in float32) times its own values equal the output projection's
+    input in the forward itself, every head and row. (passed, the largest relative gap)."""
+    worst = 0.0
+    for ids in seqs:
+        held, z = host_inputs(J, ids)
+        for L, layer in enumerate(J.hostA.layers(J.models["O"])):
+            q, k, v = J.hostA.qkv(J.hostA.attn(layer), held[L][0].float(), held[L][1], J.hgeo[1])
+            n = q.shape[1]
+            s_ = torch.einsum("hqd,hkd->hqk", q, k) * float(q.shape[-1]) ** -0.5
+            s_ = s_.masked_fill(~torch.ones(n, n, dtype=torch.bool, device=s_.device).tril(), float("-inf"))
+            mine = (torch.softmax(s_, -1, dtype=torch.float32) @ v).transpose(0, 1).reshape(n, -1)
+            worst = max(worst, float((mine - z[L].float()).abs().max()) / max(float(z[L].abs().max()), 1e-12))
+    return worst <= CROSS_TOL, worst
+
+
+def sum_check(fit: list) -> tuple:
+    """Known answer 14: F's weights moved onto the host's rows sum to 1 at every deciding row, every layer and head, in both views (a key
+    the map placed after its row would be dropped and show here). (passed, the largest |sum − 1|)."""
+    worst = max([0.0] + [float((t.sum(-1) - 1).abs().max()) for it in fit for vw in ("vec", "vseq") for t in it[vw].get("fw", {}).values()])
+    return worst <= SUM_TOL, worst
+
+
+def as_other_host(J, model, tok, host) -> None:
+    """A host of another family as J's O: its model, tokenizer and byte map, its adapter and geometry. The donors and `geo` (F's) stay;
+    the host's output-projection weights are not read (the parts that need them are refused on such a host)."""
+    J.models["O"], J.otok, J.to_bytes = model, tok, J.Z.token_byte_map(tok)
+    J.hostA, J.hgeo, J.w["O"] = host, host.geometry(model), None
+    J.memo.clear()
 
 
 def no_bos(it: dict):
@@ -718,7 +889,7 @@ def score_batch(J, fit: list, specs: list, base, seq: bool = True) -> list:
                                 by[hl].append((hh, pair_weights(vec, terms, p.get("donor", "F")), s_, bool(p.get("add", False))))
                         per_b.append(dict(by))
                     cache.batch_repeat_interleave(len(chunk))
-                    with WeightsSwap(O, rows, per_b, cache):
+                    with WeightsSwap(O, rows, per_b, cache, J.hostA, J.hgeo):
                         logits = O(torch.tensor([ids[P:]] * len(chunk), device=O.device), past_key_values=cache, use_cache=True).logits[:, -len(golds):]
                     cache.crop(-n)
                     cache.batch_select_indices(torch.tensor([0], device=O.device))
@@ -797,9 +968,38 @@ def kv_specs(J, on_main: bool) -> list:
                     [r_(8), d_("proc")], [o_("proc", list(range(nL))), r_(11)], [w([13, 2, 12, 6]), r_(11), d_("proc", 0.5)]]
 
 
+def screen_start(J, fit: list, base, a, M, cache, fit_ids: set, gates: dict, out, stop, t0) -> None:
+    """The screen at start (on H and main): made or loaded (`from_cache`), known answer 5 on the real models, the 20-pair readout, and
+    out/screen.json; the matrix kept as J.screen_matrix for the screen request."""
+    t1 = time.time()
+    rev = BJ.HOST_REVISIONS[BJ.MAP_HOST][0] if a.host == "H" else M.PINS["token_1b"]["revision"]
+    skey = f"screen/{rev}/" + code_key(BJ, H, T, R, SEL, screen, moved_weights, WireJoin, sorted(fit_ids))
+    est, _, s_how = from_cache(cache, skey, lambda: (screen(J, fit), {}), "cpu")
+    t_screen = time.time() - t1
+    out.save("screen", {"how": s_how, "key": skey, "seconds": t_screen}, t0)
+    if J.use_kv:
+        many = lambda specs: [r["score"] for r in score_batch(J, fit, specs, base, seq=False)]      # noqa: E731
+    else:
+        many = lambda specs: [score(J, fit, sp, base, seq=False)["score"] for sp in specs]      # noqa: E731
+    if a.core == "real":                             # the stand-in models' scores sit at float32 resolution for this rule (NOTES_wire.md)
+        ok5, fd_rows = fd_check(J, est, many)
+        gates["5 the screen equals the central difference of the score in the weights scale at its pairs of largest estimate"] = ok5
+        out.save("known_answer_5", {"rows": fd_rows, "eps": FD_EPS, "tolerance": [FD_REL, FD_ABS], "room": FD_ROOM, "seconds_for_the_screen": t_screen}, t0)
+        if not ok5:
+            stop("known answer 5")
+    readout = screen_readout(J, est, many)
+    out.save("screen_readout", readout, t0)
+    for r in readout["pairs"]:
+        print(f"[wire screen] pair {r['pair']}: estimate {r['estimate']:+.4f}, score {r['score']:+.4f}", flush=True)
+    print(f"[wire screen] rank correlation over {len(readout['pairs'])} pairs: {readout['spearman']:.3f}", flush=True)
+    scr = {"F": est.tolist(), "items": len(fit), "index": "layer * heads + head; rows host heads, columns F heads"}
+    (out.path / "screen.json").write_text(json.dumps(scr))
+    J.screen_matrix = scr
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for k, kw in (("--out", {"required": True}), ("--work", {"default": "/work/wire"}), ("--core", {"default": "real"}), ("--host", {"default": "H", "choices": ("H", "main")}),
+    for k, kw in (("--out", {"required": True}), ("--work", {"default": "/work/wire"}), ("--core", {"default": "real"}), ("--host", {"default": "H", "choices": ("H", "main") + tuple(OTHER_FAMILY)}),
                   ("--dev", {"required": True}), ("--published", {"required": True}), ("--items-from", {"required": True}), ("--ids-from", {"required": True}),
                   ("--per-task", {"type": int, "default": 40}), ("--questions", {}), ("--fit-prompts", {"type": int, "default": 300}),
                   ("--heldout-prompts", {"type": int, "default": 50}), ("--dev-per-task", {"type": int, "default": 25}),
@@ -811,11 +1011,14 @@ def main() -> None:
                   ("--select-per-task", {"type": int, "default": SELECT_ITEMS // 4})):
         ap.add_argument(k, **kw)
     a = ap.parse_args()
-    on_main = a.host == "main"
+    on_main, other = a.host == "main", a.host in OTHER_FAMILY
     SEL.FIT_PER_TASK = a.fit_per_task                # select's rule; 20 per task unless a dry run asks for fewer
-    assert (on_main and a.references_from and a.route1_from) or (not on_main and a.questions and a.diff1_from and a.diff3h_from), \
-        "--host main takes --references-from and --route1-from; --host H takes --questions, --diff1-from and --diff3h-from"
+    assert (on_main and a.references_from and a.route1_from) or (a.host == "H" and a.questions and a.diff1_from and a.diff3h_from) \
+        or (other and not a.readout_specs), \
+        "--host main takes --references-from and --route1-from; --host H takes --questions, --diff1-from and --diff3h-from; another family takes no readout specs yet"
     a.mode = "wire"
+    a.row0 = ("id 0, <|endoftext|>, prepended as row 0: Pythia has no beginning-of-text token, and id 0 is the separator before each "
+              "document in its training data") if a.host == "pythia" else "the host tokenizer's beginning-of-text token"
     from infra.aws_pg.jobs.bytegraft_args import write_args
     write_args(a)
     if a.core == "real":
@@ -841,6 +1044,13 @@ def main() -> None:
     J.sets["wire"] = J.heads
     gates, t0 = {}, time.time()
     cache = BC.open_store(a.cache_root, None)
+    if a.host == "pythia":                           # a host of another family: GPT-NeoX through its adapter; F's family stays the donors'
+        ph = M.load("pythia_1b4", device=str(o.device))
+        ph.requires_grad_(False)
+        ptok = M.tokenizer_for("pythia_1b4", ph)
+        assert a.core != "real" or (ptok.bos_token_id == 0 and ptok.convert_ids_to_tokens(0) == "<|endoftext|>"), "row 0 is not id 0, <|endoftext|>"
+        as_other_host(J, ph, ptok, NeoXHost())
+        out.save("host", {"host": a.host, "pin": M.HOST_PINS["pythia_1b4"], "geometry": list(J.hgeo), "row0": a.row0, "row0_id": ptok.bos_token_id}, t0)
     memory = {"models": gpu_memory()}
     print(f"[wire] GPU memory after the models load: {memory['models']}", flush=True)
 
@@ -855,7 +1065,7 @@ def main() -> None:
     ids, stored3 = BJ.join2_items([json.loads(x) for x in read_bytes(a.items_from).decode().splitlines() if x.strip()], published, a.per_task)
     assert ids == json.loads(read_bytes(a.ids_from))["steps"]["items"]["ids"], "the items are not join_3's"
     word = [published[i] for i in ids if published[i]["task"] in BJ.WORD_TASKS]
-    if not on_main:                                  # the host H and its maps, fitted as diff_1 to diff_4 fitted them
+    if a.host == "H":                                # the host H and its maps, fitted as diff_1 to diff_4 fitted them
         host, facts = BJ.load_host(J, M, o, BJ.MAP_HOST, gates, out, stop, "H")
         host.requires_grad_(False)
         memory["host"] = gpu_memory()
@@ -873,7 +1083,8 @@ def main() -> None:
     J.keep_resid = ()
     fit, counts = SEL.fit_items(J, dev, {x["word_or_sentence"] for x in test})
     J.full, J.keep_resid = True, keep
-    c6s = fit_states(J, fit, [(q, q) for q in CROSS_ALL] + [(CROSS_ADD, CROSS_ADD, True), (CROSS_ALL[1], CROSS_ALL[1], False, None, "S")])
+    c6s = fit_states(J, fit, [(q, q) for q in CROSS_ALL[:2]] if other else
+                     [(q, q) for q in CROSS_ALL] + [(CROSS_ADD, CROSS_ADD, True), (CROSS_ALL[1], CROSS_ALL[1], False, None, "S")])
     c6 = {"checks": c6s, "passed": all(c["passed"] for c in c6s)}
     J.use_kv = a.core == "real"                     # the stand-in hosts take no key-value cache; the dry run checks it on a tiny OLMo-2
     for it in fit if J.use_kv else []:
@@ -906,7 +1117,8 @@ def main() -> None:
                      "cache_bytes": cb, "memory": dict(memory), "items_rows_tokens": [[len(it["vec"]["rows"]), len(it["ids"]), it["kv"].get_seq_length() if "kv" in it else 0,
                                                                                    len(it["vseq"]["rows"]), len(it["ids_seq"])] for it in fit],
                      "layout": {"n_maps": sum(M_ in J.diff_maps for M_ in MAPS), "rot": any(k.startswith("rot") for k in J.diff_maps),
-                                "hidden": T.body(J.models["O"])[0].self_attn.o_proj.out_features, "geo": list(J.geo)}}, t0)
+                                "hidden": J.hostA.out_proj(J.hostA.attn(J.hostA.layers(J.models["O"])[0])).out_features, "geo": list(J.geo),
+                                "host_geo": list(J.hgeo)}}, t0)
     if inside:
         stop("known answer 7")
     base = baselines(J, fit)
@@ -923,8 +1135,38 @@ def main() -> None:
     out.save("known_answer_1", {"host_exact_teacher_forced": base["exact"]["full"], "host_mean_gold_logprob": float(np.mean(base["seq"]["full"]))}, t0)
     if not gates[k1]:
         stop("known answer 1")
+    t1, texts = time.time(), []                      # known answer 1, the texts: the empty spec decodes as the host alone does
+    for x in lists["check"][:TEXT_ITEMS]:
+        J.spec = []
+        texts.append((J.decode(x, "wire")["generated"], J.decode(x, "O")["generated"]))
+        J.memo.clear()
+    per_item = (time.time() - t1) / (2 * len(texts))
+    gates["1b the empty spec's decoded texts equal the host's own greedy decode"] = all(a_ == b_ for a_, b_ in texts)
+    out.save("known_answer_1b", {"items": len(texts), "texts": texts}, t0)
+    if not gates["1b the empty spec's decoded texts equal the host's own greedy decode"]:
+        stop("known answer 1b")
+    ok13, gap13 = identity_check(J, [it["ids_seq"] for it in fit[:IDENT_ITEMS]])
+    gates["13 the host's own attention weights and values through the adapter equal its attention output at every layer (the identity pair)"] = ok13
+    out.save("known_answer_13", {"items": min(IDENT_ITEMS, len(fit)), "largest_relative_gap": gap13, "tolerance": CROSS_TOL, "adapter": J.hostA.name}, t0)
+    if not ok13:
+        stop("known answer 13")
+    ok14, gap14 = sum_check(fit)
+    gates["14 F's weights moved onto the host's rows sum to 1 at every deciding row"] = ok14
+    out.save("known_answer_14", {"largest_gap": gap14, "tolerance": SUM_TOL}, t0)
+    if not ok14:
+        stop("known answer 14")
+    alone = {}                                       # the host alone on the decode lists, and its teacher-forced exact on the fit items
+    for k in ("check", "select"):
+        recs = [J.decode(x, "O") for x in lists[k]]
+        alone[k] = {"right": sum(bool(r_["correct"]) for r_ in recs), "items": len(recs)}
+    host_counts = {"fit_items": len(fit), "per_task": counts, "dev_edit_items": sum(c["candidates"] for c in counts.values()),
+                   "qualifying": sum(c["qualify"] for c in counts.values())}
+    out.save("host_alone", {"decoded": alone, "teacher_forced_exact": base["exact"]["full"], "fit_counts": host_counts}, t0)
+    print(f"[wire] host alone ({a.host}): check {alone['check']['right']}/{alone['check']['items']}, select {alone['select']['right']}/{alone['select']['items']}, "
+          f"teacher-forced exact {base['exact']['full']:.3f}; dev edit items qualifying as fit items {host_counts['qualifying']} of "
+          f"{host_counts['dev_edit_items']} ({json.dumps(counts)}), fit items {len(fit)}", flush=True)
     if J.use_kv:
-        ok8, rows8 = kv_check(J, fit, kv_specs(J, on_main))
+        ok8, rows8 = kv_check(J, fit, kv_specs(J, on_main or other))
         gates["8 scores with the host's prefix cache equal scores without it on 20 specs"] = ok8
         out.save("known_answer_8", {"rows": rows8, "tolerance": KV_TOL}, t0)
         if not ok8:
@@ -932,6 +1174,7 @@ def main() -> None:
         many = [sp for sp in kv_specs(J, on_main) if weights_only(sp)] + [[{"part": "weights", "pairs": [q]}] for q in CROSS_ALL[1:]] + \
             [[{"part": "weights", "pairs": [CROSS_ADD], "add": True}], [{"part": "weights", "pairs": [[10, 7, 12, 8], [10, 4, 12, 6, 0.3]], "add": True}],
              [{"part": "weights", "pairs": [[10, 7, 12, 8], [13, 2, [[12, 6, 0.5], [11, 3, 0.5]]]], "donor": "S"}]]
+        many = [sp for sp in many if spec_reason(sp, a.host, "score", J.hgeo[0]) is None]
         many += [one_pair(k, (37 * k + 11) % len(J.heads), J.geo[1]) for k in range(BATCH + 8 - len(many))]     # past one batch
         ok9, rows9 = batch_check(J, fit, many)
         gates["9 weights-only specs scored several to a forward equal the same specs scored alone"] = ok9
@@ -944,13 +1187,14 @@ def main() -> None:
         out.save("known_answer_11", r11 | {"tolerance": KV_TOL}, t0)
         if not ok11:
             stop("known answer 11")
-    mixed = [(score(J, fit, [{"part": "weights", "pairs": [q]}], base)["logodds"], score(J, fit, [{"part": "weights", "pairs": [[q[0], q[1], [[q[2], q[3], 1.0]]]]}], base)["logodds"])
-             for q in MIX_ONE]
-    gates["10 a mixture with one weight of 1 equals the single pair"] = all(a_ == b_ for a_, b_ in mixed)
-    out.save("known_answer_10", {"pairs": MIX_ONE, "largest_gap": max(max(abs(x - y) for x, y in zip(a_, b_)) for a_, b_ in mixed)}, t0)
-    if not gates["10 a mixture with one weight of 1 equals the single pair"]:
-        stop("known answer 10")
-    if not on_main:                                  # known answer 2: each part reproduces its stored run on 10 items (2 per word task)
+    if not other:                                    # mixtures are refused on a host of another family, for now
+        mixed = [(score(J, fit, [{"part": "weights", "pairs": [q]}], base)["logodds"], score(J, fit, [{"part": "weights", "pairs": [[q[0], q[1], [[q[2], q[3], 1.0]]]]}], base)["logodds"])
+                 for q in MIX_ONE]
+        gates["10 a mixture with one weight of 1 equals the single pair"] = all(a_ == b_ for a_, b_ in mixed)
+        out.save("known_answer_10", {"pairs": MIX_ONE, "largest_gap": max(max(abs(x - y) for x, y in zip(a_, b_)) for a_, b_ in mixed)}, t0)
+        if not gates["10 a mixture with one weight of 1 equals the single pair"]:
+            stop("known answer 10")
+    if a.host == "H":                                # known answer 2: each part reproduces its stored run on 10 items (2 per word task)
         rows1 = [json.loads(x) for x in read_bytes(a.diff1_from).decode().splitlines() if x.strip()]
         rows3 = [json.loads(x) for x in read_bytes(a.diff3h_from).decode().splitlines() if x.strip()]
         stored = {"dF_U": {r["id"]: r for r in rows1 if r.get("host") == BJ.MAP_HOST and r["condition"] == "dF_U"},
@@ -965,7 +1209,7 @@ def main() -> None:
             J.spec = spec
             BJ.decode_against(J, ten, stored[name], "wire", f"2{k} the {spec[0]['part']} part reproduces {name}'s stored texts", out, stop, gates, near=True)
         per_item = (time.time() - t1) / (3 * len(ten))
-    else:                                            # known answer 3: the heads part reproduces select_1's reference scores
+    elif on_main:                                    # known answer 3: the heads part reproduces select_1's reference scores
         refs = json.loads(read_bytes(a.references_from))
         s_all = score(J, fit, [{"part": "heads", "set": [list(h_) for h_ in J.heads]}], base)["score"]
         s_one = score(J, fit, [{"part": "heads", "set": [[12, 6]]}], base)["score"]
@@ -985,34 +1229,13 @@ def main() -> None:
         t1 = time.time()
         BJ.decode_against(J, ten, stored4, "wire", "4 weights with identity pairs for all 256 heads on main reproduce route_1's w_only texts", out, stop, gates, near=True)
         per_item = (time.time() - t1) / len(ten)
-    t1 = time.time()
-    rev = BJ.HOST_REVISIONS[BJ.MAP_HOST][0] if not on_main else M.PINS["token_1b"]["revision"]
-    skey = f"screen/{rev}/" + code_key(BJ, H, T, R, SEL, screen, moved_weights, WireJoin, sorted(fit_ids))
-    est, _, s_how = from_cache(cache, skey, lambda: (screen(J, fit), {}), "cpu")
-    t_screen = time.time() - t1
-    out.save("screen", {"how": s_how, "key": skey, "seconds": t_screen}, t0)
-    if J.use_kv:
-        many = lambda specs: [r["score"] for r in score_batch(J, fit, specs, base, seq=False)]      # noqa: E731
-    else:
-        many = lambda specs: [score(J, fit, sp, base, seq=False)["score"] for sp in specs]      # noqa: E731
-    if a.core == "real":                             # the stand-in models' scores sit at float32 resolution for this rule (NOTES_wire.md)
-        ok5, fd_rows = fd_check(J, est, many)
-        gates["5 the screen equals the central difference of the score in the weights scale at its pairs of largest estimate"] = ok5
-        out.save("known_answer_5", {"rows": fd_rows, "eps": FD_EPS, "tolerance": [FD_REL, FD_ABS], "room": FD_ROOM, "seconds_for_the_screen": t_screen}, t0)
-        if not ok5:
-            stop("known answer 5")
-    readout = screen_readout(J, est, many)
-    out.save("screen_readout", readout, t0)
-    for r in readout["pairs"]:
-        print(f"[wire screen] pair {r['pair']}: estimate {r['estimate']:+.4f}, score {r['score']:+.4f}", flush=True)
-    print(f"[wire screen] rank correlation over {len(readout['pairs'])} pairs: {readout['spearman']:.3f}", flush=True)
-    scr = {"F": est.tolist(), "items": len(fit), "index": "layer * heads + head; rows host heads, columns F heads"}
-    (out.path / "screen.json").write_text(json.dumps(scr))
+    if not other:
+        screen_start(J, fit, base, a, M, cache, fit_ids, gates, out, stop, t0)
     readout = [dict(r) for r in json.loads(read_bytes(str(repo_path(a.readout_specs))))] if a.readout_specs else []
     if on_main:
         readout.append({"name": "every head's identity weights pair (decoded 0.45 to 0.48 on main)", "spec": [{"part": "weights", "pairs": [[L, h_, L, h_] for L, h_ in J.heads]}]})
     for r in readout:
-        why = spec_reason(r["spec"], on_main)
+        why = spec_reason(r["spec"], a.host)
         assert why is None, (r["name"], why)
         got = (score_batch(J, fit, [r["spec"]], base)[0] if J.use_kv and weights_only(r["spec"]) else score(J, fit, r["spec"], base))
         r |= {"first": got["score"], "seq": got["seq"], "exact": got["exact"]}
@@ -1024,7 +1247,7 @@ def main() -> None:
     out.save("seq_readout", {"specs": readout, "rank_correlation_with_decoded": corr}, t0)
     timed = {"one weights pair": [{"part": "weights", "pairs": [[12, 6, 12, 6]]}],
              "every head's identity weights pair": [{"part": "weights", "pairs": [[L, h_, L, h_] for L, h_ in J.heads]}]}
-    if not on_main:
+    if a.host == "H":
         timed["out U on every layer"] = KA2["dF_U"]
     per_spec = {}
     for k, spec in timed.items():
@@ -1072,8 +1295,10 @@ def main() -> None:
                 or (kind == "decode" and which not in lists):
             resp = {"refused": f"requests/<requester>--<id>.json holding {{kind: score|decode, specs: [spec, ...]}} (decode: items {'|'.join(lists)}) "
                                "or {kind: match|screen}"}
+        elif kind in ("match", "screen") and other:
+            resp = {"refused": f"{kind} is not served on {a.host} yet"}
         elif kind == "screen":
-            resp = {"requester": m_.group(1), "kind": kind, "results": [scr]}
+            resp = {"requester": m_.group(1), "kind": kind, "results": [J.screen_matrix]}
         elif kind == "match":
             mt = match(J, fit)
             (out.path / "match.json").write_text(json.dumps(mt))
@@ -1081,7 +1306,7 @@ def main() -> None:
         else:
             results, todo = [], []
             for spec in specs:                       # reasons and the cap first, in order; then the batched weights-only specs together
-                why = spec_reason(spec, on_main, kind)
+                why = spec_reason(spec, a.host, kind, J.hgeo[0])
                 if why is not None:
                     results.append({"spec": spec, "error": why})
                 elif n_scored + len(todo) >= a.cap:
@@ -1100,10 +1325,10 @@ def main() -> None:
                     J.spec, rows = spec, []
                     rows_path = out.path / "decodes" / f"{name}.jsonl"
                     rows_path.parent.mkdir(exist_ok=True)
-                    other = any(p.get("other", False) for p in spec)
+                    use_other = any(p.get("other", False) for p in spec)
                     for x in lists[which]:                   # each item's row is written as it finishes, so a stopped session keeps it
-                        o_ = others[which][x["id"]] if other else None
-                        rec = J.decode(x, "wire_other", other=o_) if other else J.decode(x, "wire")
+                        o_ = others[which][x["id"]] if use_other else None
+                        rec = J.decode(x, "wire_other", other=o_) if use_other else J.decode(x, "wire")
                         J.memo.clear()
                         row = {"spec_index": i, "list": which, "id": x["id"], "task": x["task"], "generated": rec["generated"], "gold": gold[x["id"]],
                                "strict": bool(rec["correct"]), "lenient": BJ.Q.answer_of(rec["generated"]).strip() == gold[x["id"]].strip(),

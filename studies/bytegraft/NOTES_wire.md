@@ -141,6 +141,67 @@ Registered failing inputs (dry run):
 The fakes (`wire_core` in `bytegraft_dryrun_join.py`) add a head to main and the fake H whose output reaches the answer through its
 attention weights; without it every weights spec scored exactly 0 on the fakes and known answer 4 would have compared nothing.
 
+## A host of another family: Pythia 1.4B (`--host pythia`, wire_3_pythia.sh)
+
+The host is `EleutherAI/pythia-1.4b`, pinned at commit `fedc38a16eea3bd36a96b906d78d11d2ce18ed79` in bytegraft's own loader
+(`HOST_PINS`, with the config facts in `PYTHIA_CONFIG`, which `load` checks against the snapshot).
+- Verified on the Hub's metadata endpoints on 2026-11-12, no weights read: public, main last modified 2023-07-09, `model.safetensors`
+  2,930,002,184 bytes in float16.
+- Config: GPTNeoXForCausalLM, 24 layers, 16 heads, width 2048, `rotary_pct` 0.25, parallel residual, vocab 50304, beginning and end
+  token id 0.
+- Seeded to `s3://pg-lineage-769063704696/weights/hf/hub/models--EleutherAI--pythia-1.4b/` (tag pythia_1b4); the seeded config
+  matches the pinned facts.
+- Cached, but not in the shared `infra/pg/matrix_repo_facts.json`, which is another study's generated file.
+
+Row 0 is id 0, `<|endoftext|>`, prepended as every host's beginning token is. Pythia has no beginning-of-text token; id 0 is the
+separator before each document in its training data. `args.json` and the step `host` record this.
+
+The service reads and writes a host only through an adapter: `OlmoHost` (unchanged behaviour) and `NeoXHost`. An adapter gives:
+- the layers, the attention module and its output projection;
+- the attention's input and rotary terms from a hook;
+- q, k and v per head with rotary;
+- values per head;
+- the geometry.
+
+The host's geometry (`J.hgeo`, 24 x 16 x 128 here) is kept apart from the donors' (`J.geo`, F's 16 x 16 x 128). `NeoXHost` follows
+transformers 4.57.3's `modeling_gpt_neox.py`:
+- layers at `model.gpt_neox.layers`; attention `attention`, called with `input_layernorm(x)` as its first positional argument;
+- one fused `query_key_value` with bias, laid out per head as [q | k | v];
+- rotary on the first 32 of 128 dimensions of q and k only, no q or k norm, scale 128^-0.5;
+- output projection `dense` with bias, added once after the heads are joined, so one head's slice of its input is that head's output;
+- parallel residual: x + attn(ln1 x) + mlp(ln2 x). A replaced head reaches later layers, not its own layer's MLP.
+
+On this host only `weights` single pairs `[hl, hh, fl, fh]` (hl 0..23) with a scale per part or per pair are served. `out`,
+`direct`, `rot` and `heads` are refused: they need a map or coordinates shared with F. Mixtures, `add`, `donor`, `other`, `match`,
+`screen` and the readout specs are refused for now.
+
+Fit items follow the same rule as on H. A dev edit item qualifies if Pythia, teacher-forced on the prompt and the gold under its own
+tokenizer, departs from the gold at some token, and F, parsing the prompt plus the gold bytes before that token, writes that token's
+bytes greedily, byte by byte (`f_writes`). F is byte-level, so the host's token boundaries need no alignment. The start saves and
+prints how many dev edit items qualify (step `host_alone`).
+
+Known answers at start on this host, each a stop:
+- 1: the empty spec is the host alone, first and seq 0.
+- 1b: the empty spec's decoded texts equal the host's own greedy decode on 5 check items.
+- 6: a crossed pair, alone and scaled, against the independent recomputation through the adapter.
+- 7: the decode lists are outside the fit items.
+- 8 and 9: cached and batched scores equal the full forward's.
+- 12: other items, for when `other` comes.
+- 13: the identity pair. On 20 fit items, at every layer, the host's own weights and values through the adapter equal the forward's
+  attention output (the dense input), every head and row, within 1e-4 relative.
+- 14: F's moved weights sum to 1 at every deciding row.
+
+Known answers 13, 14 and 1b now also run on H and main. The start prints the host alone's decoded counts on the check and select lists
+and its teacher-forced exact.
+
+The dry run checks the adapter on a tiny random GPT-NeoX from transformers' own code, under 5.22 and 4.57.3:
+- 13, failing with values rolled across heads or with q and k unrotated;
+- the host side of 6, failing on another head's slice;
+- 8 and 9, failing with another item's cache;
+- 14, failing with the weights scaled by 0.9.
+
+It also runs the whole service with an 18-layer tiny GPT-NeoX as the host (`wire_neox_core`).
+
 ## Transport
 
 Every aws CLI call of the store (`bytegraft_bench_client.aws`: put, get, list, and `read_uri`) is tried up to 5 times, 3 s x the

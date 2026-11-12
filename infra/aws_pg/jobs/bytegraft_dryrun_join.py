@@ -530,6 +530,28 @@ def wire_core():
     return core("two", WriterToken, LateBolmo, hosts={BJ.HOST_REVISIONS[BJ.MAP_HOST][0]: WriterNear})
 
 
+def tiny_neox(vocab: int = 304, layers: int = 18):
+    """A small random GPT-NeoX from transformers' own code (wire's host of another family in the dry run): 18 layers (F's fakes have 16),
+    16 heads of 4, rotary on half of each head, parallel residual."""
+    from transformers import GPTNeoXConfig, GPTNeoXForCausalLM
+    torch.manual_seed(7)
+    cfg = GPTNeoXConfig(vocab_size=vocab, hidden_size=64, num_hidden_layers=layers, num_attention_heads=16, intermediate_size=128, rotary_pct=0.5,
+                        max_position_embeddings=1024, use_parallel_residual=True, bos_token_id=301, eos_token_id=301, initializer_range=0.2)
+    return GPTNeoXForCausalLM(cfg)
+
+
+def wire_neox_core():
+    """wire_core with key pythia_1b4 loading `tiny_neox` and its tokenizer the fakes' byte-level one (row 0 its BOS, 301)."""
+    c = wire_core()
+    base_load, base_tok = c.models.load, c.models.tokenizer_for
+
+    def load(key, device="cpu", dtype=torch.float32, revision=None):
+        return tiny_neox().to(device=device, dtype=dtype).eval() if key == "pythia_1b4" else base_load(key, device, dtype, revision)
+    c.models.load = load
+    c.models.tokenizer_for = lambda key, model: FakeTokenTok() if key == "pythia_1b4" else base_tok(key, model)
+    return c
+
+
 PERM = [0, 1, 2, HD.KEY, 4, 5, 6, 3]          # new coordinate j holds old coordinate PERM[j]: KEY (7) and 3 swap
 
 
