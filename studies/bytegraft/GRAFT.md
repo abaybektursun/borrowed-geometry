@@ -555,6 +555,21 @@ close papers' experiments. No replications.
     Surprise: F's attention weights on matched H heads raise H's edit accuracy well above the best output-only wiring (0.325).
     Then stack the output parts on it and search the assignment further. If no assignment found by match, screen and greedy
     moves H: the host's heads do not hold the roles F's weights need, and the next build is the pair that shares more.
+    Outcome (2026-11-12; `JOURNAL.md`, the two `wire` entries; engineering stage, not audited): on H, 15 `weights` pairs found
+    by greedy search on the whole-answer score read 76 of 160 test and 44 of 80 fresh items alone, 98 and 50 with `out` U; H
+    alone 12 and 6; F alone 101 of 160. The published attention-map match finds pairs worth 17 to 27 of 120 select items where
+    the search's are worth 57. The first-departure score misled on H and was replaced by `seq`.
+32. **`wire` on a host of another model family** (added 2026-11-12; a build). The same `weights` wiring into Pythia 1.4B (GPT-NeoX,
+    its own tokenizer, other training data; the repository name is verified at seeding), then a second family.
+    Conventional version: a trained adapter between two models (stitching layers; CALM 2401.02412 trains cross-attention
+    between an anchor and an augmenting model). Doing it: no; the wiring needs rows matched by byte span and nothing else.
+    Intention: two networks of different families joined at run time by attention weights alone, with no training and no map.
+    Surprise: the same search finds heads in Pythia that take F's weights and decode the edits well above Pythia alone. Then
+    the method is not about OLMo checkpoints, and the next builds are a second family and a second skill. If no pair moves
+    Pythia's whole-answer score: read from the pair map and the host-alone numbers what differs, and try the second family
+    before concluding.
+    Fourth line (pass 10, B): not found. IAM (2507.11953) gives attention matrices between sizes of one family, to save
+    compute, and reports the receiver's loss.
 
 ## What is already published, and what is not (research passes 5 to 10)
 

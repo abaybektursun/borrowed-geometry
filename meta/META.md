@@ -4,6 +4,26 @@ Not what was found (each study's journal) and not incidents (`infra/**/operation
 the research is done, then how the infrastructure is used. One short dated entry per review, newest first: what was observed, the
 cause, the one change, how the next entry checks it. Written by the `meta-review` skill.
 
+## 2026-11-12 (morning) · direction · a positive signal on the separately trained host; what the build loop did
+
+- **Start** (`studies/bytegraft/MISSION.md`): join two networks so the joined system does what the host could not get by
+  re-routing what it carries, with the connections found, built and verified by LLM agents, and no end-to-end training.
+- **Path since the last entry** (about 5.5 hours; one service, nine sessions): `route_1` said the join's gain on `main` is
+  mostly the donor's attention weights (77 of 160 against the join's 95). `wire` made a candidate join a JSON spec. On H, 15
+  host heads given F's attention weights read 76 of 160 test and 44 of 80 fresh items with no map and no training; with the
+  output-level part 98 and 50; H alone 12 and 6 (`studies/bytegraft/JOURNAL.md`, the `wire` entries).
+- **Where the mission's sentence stands:** by its wording this is re-routing what the host carries; the routes come from
+  another network at run time. It is the first internal effect of ours in a separately trained network. The joined system
+  matches the donor alone and is not above it. The connections were found by a scripted greedy search that the coordinator and
+  the builder set up; no agent chose a connection.
+- **What the loop did:** about 30,000 scored specs and 100 decoded specs in 5.5 hours, against one question per 90 minutes
+  before. Three things cost time: a start-up cache that filled the GPU, a cap of 10,000 specs, and 32 minutes of search on a
+  score that was not the target (the first-departure score; fixed by `seq`, rank correlation with decoding 0.96 against 0.11).
+- **Is it the next best step to audit now?** The two controls are in on the select items (S's weights 8 of 120, another
+  item's 0). The repeat with decoded texts stored is running; an independent reader follows. In parallel the build moves on:
+  a host of another model family (`GRAFT.md` step 32), because the method's reach is the question that changes what this is.
+- **Next entry checks:** the re-read's counts against the first read; Pythia alone against Pythia with F's weights.
+
 ## 2026-11-12 (late night) · direction · the owner's correction: we are building, not studying
 
 - **Observed:** after `select_3` the coordinator spent two audits, a recomputation of 93 intervals and 13 sentence corrections
