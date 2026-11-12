@@ -426,7 +426,19 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     Yes/No task the fit set takes on the host's bias: a host that says Yes to everything has only No items in its fit set,
     and a wiring that merely flips the answer would climb the fit score and net nothing on a balanced list. Not launched.
     Fix asked: for a Yes/No task the fit items are equal numbers of Yes and No golds on which F is right, whether or not
-    the host is; counts on such a task carry right-on-Yes and right-on-No. So far one
+    the host is; counts on such a task carry right-on-Yes and right-on-No.
+    Fixed in `1c0af8c3c` (10 Yes and 10 No fit items on which F writes the gold; the lists hold Yes golds: check 7 of 10,
+    select 18 of 30, test 20 of 40, fresh 9 of 20). In re-check.
+    Rule for the first read, `contains_word` on H (`wire_2q_h`), written 22:55Z before launch. The service's first-order
+    screen gives the 1,500 best single pairs over all of F's heads; they are scored on the 20 fit items; greedy by `seq`
+    over the 300 best above 0.01; the wiring read is its first 15 pairs, or all of them if it stops sooner; with no pair
+    above 0.02 there is no search and the answer is that no pair moves it. Read once by count on the select, test and fresh
+    lists: H alone, the pairs, the pairs with S's weights, the pairs with F's weights from another item, each with its
+    right-on-Yes and right-on-No; and one decode of the pairs on the test list. The prediction, made before the read (step
+    37's text and step 41's outcome): what crosses is a position, and a Yes or No is not a position, so the pairs do not
+    carry this skill. It counts as moved only if, on the test list (40 items, 20 Yes), the pairs are at least 8 items above
+    H alone and neither right-on-Yes nor right-on-No is more than 2 below H alone's. Anything less is read as not moved.
+    What is at stake: the donor alone reads 0.97 here on `main`'s test items and the token model 0.47 (`join_3`). So far one
     skill: the four word edits. F is also above the token model on other tasks (`join_3`, `main`, 40 items each: contains_word
     0.97 against 0.47, spell 0.78 against 0.62, spell_inverse 0.78 against 0.57), and nothing has been read on what a wiring
     does to the host's answers outside the skill.
