@@ -132,12 +132,17 @@ def spec_reason(spec, host, kind: str = "score", host_layers: int = 16):
     host_is_main = host == "main"
     if not isinstance(spec, list):
         return "a spec is a list of parts"
-    if host in OTHER_FAMILY:                         # weights single pairs (scale per part or per pair) only on a host of another family
+    others = [isinstance(p, dict) and p.get("other", False) is True for p in spec]
+    if any(others) and (kind != "decode" or not all(others) or not all(p.get("part") == "weights" for p in spec)):
+        return "other (the donor reads another item of the task) is for decode only, on every part of a weights-only spec"
+    if host in OTHER_FAMILY:                         # weights single pairs (scale; donor; other) only, on a host of another family
         for p in spec:
             if not isinstance(p, dict) or p.get("part") != "weights":
                 return f"on {host} only weights parts: out, direct, rot and heads need a map or coordinates shared with F"
-            if set(p) - {"part", "pairs", "scale"}:
-                return f"on {host} a weights part has pairs and scale only (mixtures, add, donor and other come later)"
+            if set(p) - {"part", "pairs", "scale", "donor", "other"}:
+                return f"on {host} a weights part has pairs, scale, donor and other only (mixtures and add come later)"
+            if p.get("donor", "F") not in ("F", "S") or not isinstance(p.get("other", False), bool):
+                return "donor is F or S; other is true or false"
             if not (isinstance(p.get("pairs"), list) and p["pairs"]):
                 return "pairs is a non-empty list of pairs"
             why = next((w_ for w_ in (pair_reason(q, host_layers) for q in p["pairs"]) if w_ is not None), None)
@@ -149,9 +154,6 @@ def spec_reason(spec, host, kind: str = "score", host_layers: int = 16):
                 return "scale is a number"
         taken = [(q[0], q[1]) for p in spec for q in p["pairs"]]
         return None if len(set(taken)) == len(taken) else "a host head takes weights from one F head only (over all weights parts of the spec)"
-    others = [isinstance(p, dict) and p.get("other", False) is True for p in spec]
-    if any(others) and (kind != "decode" or not all(others) or not all(p.get("part") == "weights" for p in spec)):
-        return "other (the donor reads another item of the task) is for decode only, on every part of a weights-only spec"
     for p in spec:
         if not isinstance(p, dict) or p.get("part") not in ("out", "direct", "rot", "heads", "weights"):
             return "each part is a dict with part out, direct, rot, heads or weights"
@@ -439,7 +441,30 @@ class WireJoin(BJ.Join):
         self.forwards["O"] += 1
         return logits[0] if last == 1 else logits
 
+    def reference_step(self, ids: list, states: dict, n_prompt: int) -> tuple:
+        """Known answer 15's reference on a host of another family, for a spec of single weights pairs at scale 1 from F: the deciding rows
+        (host rows from n_prompt − 1 on whose byte span equals an F patch's and an S patch's), F's weights for each pair placed from the
+        spans (`placed_from_spans`), and the host's own forward with those heads replaced inside its attention (`reference_attention`).
+        Nothing of the adapter, `vectors`, `moved_weights` or `WeightsSwap` is read. (logits at the last row, carried share, last row carried)."""
+        assert all(set(p) == {"part", "pairs"} and all(len(q) == 4 for q in p["pairs"]) for p in self.spec), "the reference takes single pairs from F at scale 1"
+        O, spans = self.models["O"], H.token_spans(ids, self.to_bytes)
+        fsp, ssp = H.patch_spans(states["F"]["mask"]), H.patch_spans(states["S"]["mask"])
+        mf, ms = ({s_: i for i, s_ in enumerate(sp)} for sp in (fsp, ssp))
+        rows = [r for r, s_ in enumerate(spans) if r >= n_prompt - 1 and s_ in mf and s_ in ms]
+        listed = collections.defaultdict(dict)
+        for p in self.spec:
+            for hl, hh, fl, fh in p["pairs"]:
+                listed[hl][hh] = placed_from_spans(T.body(self.models["F"])[fl].self_attn, states["F"]["attn"][fl], spans, fsp, rows,
+                                                   [mf[spans[r]] for r in rows], fh, self.geo[1], len(ids))
+        with reference_attention(O, dict(listed), rows), torch.no_grad():
+            logits = O(torch.tensor([ids], device=O.device), use_cache=False).logits[0, -1]
+        self.forwards["O"] += 1
+        self.last_record = {"rows": rows}
+        return logits, len(rows) / len(ids), len(ids) - 1 in rows
+
     def host(self, ids: list, states: dict, kind: str, write, template=None, n_prompt=None) -> tuple:
+        if kind == "wire_ref":
+            return self.reference_step(ids, states, n_prompt)
         if kind not in ("wire", "wire_other"):
             return super().host(ids, states, kind, write, template, n_prompt)
         layers = {d: sorted({t[0] for p in self.spec if p["part"] == "weights" and p.get("donor", "F") == d for q in p["pairs"] for t in pair_terms(q, 1.0)[2]})
@@ -1085,6 +1110,84 @@ def route_outputs(J, Jr, items: list, pairs: list, swap: bool = False) -> float:
     return worst
 
 
+NEOX_PAIRS = [[10, 9, 12, 8], [12, 15, 12, 6], [13, 2, 13, 12]]      # known answer 15 on a host of another family (host layers below
+                                                                      # F's 16, so the pairs read in the wrong order are still valid)
+
+
+def placed_from_spans(F_attn, f_held: tuple, host_spans: list, f_spans: list, rows: list, frows: list, fh: int, nh: int, T_len: int):
+    """[rows, T_len]: F head fh's softmax at F row frows[i] (route_1's `qkv` and `weights` on F's captured attention input), each F key j
+    put on the host row with j's byte span, else on the host row holding j's last byte, else row 0, and dropped when that row is after the
+    host row; route_1's last-byte rule written a second time from the spans (the service's is `bytegraft_route.key_map` with `index_add_`)."""
+    q, k, _ = R.qkv(F_attn, f_held[0].float(), f_held[1], nh)
+    where, out = {s_: i for i, s_ in enumerate(host_spans)}, torch.zeros(len(rows), T_len, device=q.device)
+    for i, (r, qd) in enumerate(zip(rows, frows)):
+        A = R.weights(q, k, qd, F_attn.head_dim)[fh]
+        for j in range(qd + 1):
+            a, b = f_spans[j]
+            t = where.get((a, b))
+            if t is None:
+                t = next((x for x, (u, w) in enumerate(host_spans) if u <= max(a, b - 1) < w), 0) if b > a else 0
+            if t <= r:
+                out[i, t] += A[j]
+    return out
+
+
+@contextlib.contextmanager
+def reference_attention(O, listed: dict, rows: list):
+    """The host's own attention, through transformers' own sdpa (its own q, k, v after its own split and rotary, its own `dense` after),
+    with each listed head's output at `rows` replaced by its given weights over the module's own values ({layer: {head: [rows, keys]}});
+    the registry's sdpa entry is overridden for the forward and restored after."""
+    from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS
+    assert O.config._attn_implementation == "sdpa", O.config._attn_implementation
+    sdpa = ALL_ATTENTION_FUNCTIONS["sdpa"]
+
+    def fn(module, query, key, value, attention_mask, **kw):
+        o_, w_ = sdpa(module, query, key, value, attention_mask, **kw)      # [batch, rows, heads, dim]
+        heads = listed.get(module.layer_idx, {})
+        if heads:
+            o_ = o_.clone()
+            for hh, A in heads.items():
+                o_[0, rows, hh, :] = (A[:, :value.shape[2]].to(value.dtype) @ value[0, hh]).to(o_.dtype)
+        return o_, w_
+    ALL_ATTENTION_FUNCTIONS["sdpa"] = fn
+    yield
+    del ALL_ATTENTION_FUNCTIONS["sdpa"]
+    assert ALL_ATTENTION_FUNCTIONS["sdpa"] is sdpa
+
+
+@torch.no_grad()
+def neox_outputs(J, items: list, pairs: list, allow: dict, swap: bool = False) -> float:
+    """Known answer 15 on a host of another family, the outputs: on each item's prompt (the first decoding step), `dense`'s output at the
+    deciding rows of every layer with a listed head, through WeightsSwap and through the reference (`reference_step`: deciding rows,
+    F's weights and their placement written from the spans; the module's own attention through transformers' sdpa with the listed heads
+    replaced). The largest ratio of the relative gap to the layer's measured allowance (known answer 13's); inf where one side writes a
+    layer or row the other does not. `swap` reads the pairs in the wrong order on the reference's side."""
+    O, layers, worst = J.models["O"], sorted({q[0] for q in pairs}), 0.0
+    ref = [[q[2], q[3], q[0], q[1]] if swap else q for q in pairs]
+    for x in items:
+        J.memo.clear()
+        ids = [J.otok.bos_token_id] + J.otok.encode(x["context"], add_special_tokens=False)
+        st = {n_: J.start(n_, x, False) for n_ in ("F", "S")}
+        vec = J.vectors(ids, st, len(ids), sorted({q[2] for q in pairs}))
+        got, lay = {"swap": {}, "ref": {}}, J.hostA.layers(O)
+
+        def grab(side):
+            return [J.hostA.out_proj(J.hostA.attn(lay[L])).register_forward_hook(lambda m, a, o, L=L: got[side].__setitem__(L, o[0].detach()))
+                    for L in sorted(set(layers) | {q[0] for q in ref})]
+        hs = grab("swap")
+        J.run(ids, vec, [{"part": "weights", "pairs": pairs}])
+        for h_ in hs:
+            h_.remove()
+        hs, J.spec = grab("ref"), [{"part": "weights", "pairs": ref}]
+        J.reference_step(ids, st, len(ids))
+        for h_ in hs:
+            h_.remove()
+        if J.last_record["rows"] != vec["rows"] or {q[0] for q in ref} != set(layers):
+            return float("inf")
+        worst = max([worst] + [rel(got["swap"][L][q_], got["ref"][L][q_]) / allow[L] for L in layers for q_ in vec["rows"]])
+    return worst
+
+
 def s_identity(J, fit: list, base) -> tuple:
     """Known answer 11: S's weights on every head's identity pair, scored (first and seq). On main S's body is the host's, so it leaves
     both at 0 within KV_TOL. (passed, the two scores)."""
@@ -1295,7 +1398,7 @@ def main() -> None:
     J.keep_resid = ()
     fit, counts = SEL.fit_items(J, dev, {x["word_or_sentence"] for x in test})
     J.full, J.keep_resid = True, keep
-    c6s = fit_states(J, fit, [(q, q) for q in CROSS_ALL[:2]] if other else
+    c6s = fit_states(J, fit, [(q, q) for q in CROSS_ALL[:2]] + [(CROSS_ALL[1], CROSS_ALL[1], False, None, "S")] if other else
                      [(q, q) for q in CROSS_ALL] + [(CROSS_ADD, CROSS_ADD, True), (CROSS_ALL[1], CROSS_ALL[1], False, None, "S")])
     c6 = {"checks": c6s, "passed": all(c["passed"] for c in c6s)}
     J.use_kv = a.core == "real"                     # the stand-in hosts take no key-value cache; the dry run checks it on a tiny OLMo-2
@@ -1372,6 +1475,21 @@ def main() -> None:
     out.save("known_answer_14", {"largest_gap": gap14, "tolerance": SUM_TOL}, t0)
     if not ok14:
         stop("known answer 14")
+    if other:                                        # known answer 15 on a host of another family: WeightsSwap against a reference from the definition
+        items15 = lists["check"][:ROUTE_ITEMS]
+        allow15 = {r_["layer"]: r_["allowance"] for r_ in r13["per_layer"]}
+        gap15, bad15 = neox_outputs(J, items15, NEOX_PAIRS, allow15), neox_outputs(J, items15[:1], NEOX_PAIRS, allow15, swap=True)
+        k15 = "15a a crossed weights spec writes the same dense outputs at the deciding rows through WeightsSwap as through a reference from the definition, within known answer 13's measured allowance"
+        gates[k15] = gap15 <= 1.0 and bad15 > 1.0
+        out.save("known_answer_15", {"pairs": NEOX_PAIRS, "items": len(items15), "largest_gap_over_allowance": gap15, "pairs_swapped_on_reference_side": bad15,
+                                     "allowance": {L: allow15[L] for L in sorted({q[0] for q in NEOX_PAIRS})}}, t0)
+        if not gates[k15]:
+            stop("known answer 15a")
+        J.spec, stored15 = [{"part": "weights", "pairs": NEOX_PAIRS}], {}
+        for x in items15:
+            stored15[x["id"]] = J.decode(x, "wire_ref")
+            J.memo.clear()
+        BJ.decode_against(J, items15, stored15, "wire", "15b a crossed weights spec decodes the same texts through WeightsSwap as through the reference", out, stop, gates, near=True)
     if not other:                                    # known answer 15: WeightsSwap against route_1's own path, on a crossed spec
         Jr = R.RouteJoin(lib, {n_: J.models[n_] for n_ in ("S", "F", "O")}, J.otok, J.order)
         items15 = lists["check"][:ROUTE_ITEMS]
@@ -1405,7 +1523,8 @@ def main() -> None:
         specs8 = kv_specs(J, on_main or other)
         many = [sp for sp in kv_specs(J, on_main) if weights_only(sp)] + [[{"part": "weights", "pairs": [q]}] for q in CROSS_ALL[1:]] + \
             [[{"part": "weights", "pairs": [CROSS_ADD], "add": True}], [{"part": "weights", "pairs": [[10, 7, 12, 8], [10, 4, 12, 6, 0.3]], "add": True}],
-             [{"part": "weights", "pairs": [[10, 7, 12, 8], [13, 2, [[12, 6, 0.5], [11, 3, 0.5]]]], "donor": "S"}]]
+             [{"part": "weights", "pairs": [[10, 7, 12, 8], [13, 2, [[12, 6, 0.5], [11, 3, 0.5]]]], "donor": "S"}],
+             [{"part": "weights", "pairs": [[10, 9, 12, 8], [12, 15, 12, 6, 0.5]], "donor": "S"}]]
         many = [sp for sp in many if spec_reason(sp, a.host, "score", J.hgeo[0]) is None]
         many += [one_pair(k, (37 * k + 11) % len(J.heads), J.geo[1]) for k in range(BATCH + 8 - len(many))]     # past one batch
         ok8, ok9, r89 = cache_gates(J, fit, specs8, many)

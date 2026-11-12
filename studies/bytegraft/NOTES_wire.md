@@ -211,7 +211,27 @@ transformers 4.57.3's `modeling_gpt_neox.py`:
 - output projection `dense` with bias, added once after the heads are joined, so one head's slice of its input is that head's output;
 - parallel residual: x + attn(ln1 x) + mlp(ln2 x). A replaced head reaches later layers, not its own layer's MLP.
 
-On this host only `weights` single pairs `[hl, hh, fl, fh]` (hl 0..23) with a scale per part or per pair are served. `out`,
+On this host only `weights` single pairs `[hl, hh, fl, fh]` (hl 0..23) with a scale per part or per pair are served, with
+`"donor": "S"` (score and decode) and `"other": true` (decode) since the sweep found that F's weights move Pythia. Known answer 6
+checks the scaled crossed pair from S too, and 12 runs as on H.
+
+Known answer 15 on this host compares a crossed spec, `[[10, 9, 12, 8], [12, 15, 12, 6], [13, 2, 13, 12]]`, on 5 check items: through
+`WeightsSwap`, and through a reference written from the definition (`reference_step`, decode kind `wire_ref`). The reference reads
+nothing of the adapter, `vectors`, `moved_weights` or `WeightsSwap`:
+- the deciding rows are the host rows from the last prompt row on whose byte span equals an F patch's and an S patch's;
+- F's softmax for each pair comes from route_1's `qkv` and `weights` on F's captured attention input;
+- the placement onto the host's rows is written a second time from the spans (`placed_from_spans`): a key's own span, else the host
+  row holding its last byte, else row 0, dropped after the row;
+- the host's own forward runs through transformers' sdpa, with the registry's sdpa entry overridden for the forward
+  (`reference_attention`). The module's own fused projection, split, rotary and values are used, the listed head's output is replaced
+  inside the attention, and the module's own `dense` follows.
+
+The two paths share only route_1's F-side primitives. The checks:
+- 15a: `dense`'s outputs at the deciding rows of the first step are within known answer 13's measured allowance at each listed layer
+  (the largest ratio is saved). With the pairs read in the wrong order on the reference's side they are not.
+- 15b: the decoded texts are equal under the near-tie rule.
+
+The pairs stay below layer 16, so the swapped order is still a valid F head. `decode --items test|fresh` runs on this host (dry run). `out`,
 `direct`, `rot` and `heads` are refused: they need a map or coordinates shared with F. Mixtures, `add`, `donor`, `other`, `match`,
 `screen` and the readout specs are refused for now.
 
