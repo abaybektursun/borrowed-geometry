@@ -153,7 +153,13 @@ n largest pairs overall (`--top`). `greedy` stops with a message when the run's 
      error near 1e-3 would already be worth flagging;
    - another item's cache (8) and the specs in reverse order (9) miss by 10 x the allowance.
 
-   The step `noise_floor` in metrics.json holds all of it, before any stop. Earlier form, kept for the record: on the real models only
+   The step `noise_floor` in metrics.json holds all of it, before any stop. wire_2j_h (H) stopped at 8 with float64 gaps of 3.7e-7
+   (cached) and 3.8e-7 (batched), against 1e-12 on Pythia. The cause: transformers' Olmo2RMSNorm casts its input to float32 inside and
+   returns the input's dtype, so OLMo's "float64" pass still rounded to float32 at every q_norm, k_norm and layer norm. GPT-NeoX's
+   nn.LayerNorm keeps the dtype. For the pass, every such RMS norm now runs the same arithmetic in float64 (`float64_norms`, restored
+   after; the count is recorded). The rotary cos and sin stay the model's own float32 values, identical in both paths for every position.
+   On a tiny OLMo-2 the gaps are 1.8e-15 with the 13 norms run in float64. Its small sizes give 0 without the fix as well, so the
+   dry run's failing input is the norm itself: left as it is inside a float64 host, it returns float32-rounded values. Earlier form, kept for the record: on the real models only
    (now in both views, first's log-odds and seq's mean log-probabilities): on 20 specs (the empty spec, 9 weights specs, then 10 more weights specs on main, or out, direct and rot
    alone and stacked on H), each item's gold log-odds with the host's prefix cache equals the full forward's within 1e-4. The fakes take
    no key-value cache. The dry run runs it on the tiny random OLMo-2 with transformers' own cache, on four made-up items deciding at
@@ -205,7 +211,27 @@ transformers 4.57.3's `modeling_gpt_neox.py`:
 - output projection `dense` with bias, added once after the heads are joined, so one head's slice of its input is that head's output;
 - parallel residual: x + attn(ln1 x) + mlp(ln2 x). A replaced head reaches later layers, not its own layer's MLP.
 
-On this host only `weights` single pairs `[hl, hh, fl, fh]` (hl 0..23) with a scale per part or per pair are served. `out`,
+On this host only `weights` single pairs `[hl, hh, fl, fh]` (hl 0..23) with a scale per part or per pair are served, with
+`"donor": "S"` (score and decode) and `"other": true` (decode) since the sweep found that F's weights move Pythia. Known answer 6
+checks the scaled crossed pair from S too, and 12 runs as on H.
+
+Known answer 15 on this host compares a crossed spec, `[[10, 9, 12, 8], [12, 15, 12, 6], [13, 2, 13, 12]]`, on 5 check items: through
+`WeightsSwap`, and through a reference written from the definition (`reference_step`, decode kind `wire_ref`). The reference reads
+nothing of the adapter, `vectors`, `moved_weights` or `WeightsSwap`:
+- the deciding rows are the host rows from the last prompt row on whose byte span equals an F patch's and an S patch's;
+- F's softmax for each pair comes from route_1's `qkv` and `weights` on F's captured attention input;
+- the placement onto the host's rows is written a second time from the spans (`placed_from_spans`): a key's own span, else the host
+  row holding its last byte, else row 0, dropped after the row;
+- the host's own forward runs through transformers' sdpa, with the registry's sdpa entry overridden for the forward
+  (`reference_attention`). The module's own fused projection, split, rotary and values are used, the listed head's output is replaced
+  inside the attention, and the module's own `dense` follows.
+
+The two paths share only route_1's F-side primitives. The checks:
+- 15a: `dense`'s outputs at the deciding rows of the first step are within known answer 13's measured allowance at each listed layer
+  (the largest ratio is saved). With the pairs read in the wrong order on the reference's side they are not.
+- 15b: the decoded texts are equal under the near-tie rule.
+
+The pairs stay below layer 16, so the swapped order is still a valid F head. `decode --items test|fresh` runs on this host (dry run). `out`,
 `direct`, `rot` and `heads` are refused: they need a map or coordinates shared with F. Mixtures, `add`, `donor`, `other`, `match`,
 `screen` and the readout specs are refused for now.
 
