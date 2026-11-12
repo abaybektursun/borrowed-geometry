@@ -568,6 +568,30 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     before launch: the F heads the wiring reads (seven on Pythia) are never switched off, in any pass, because a pair that
     reads a switched-off head is dropped and a fall in the count would then mix "the pairs are gone" with "this part was
     needed". So the read is: which other parts of F do those seven heads need.
+    Outcome (2026-11-12, 21:45Z; `wire_3h_pythia`, from `604df2046`; `results/wire_pythia/step40_*`; counts by bytes; not yet
+    read by an independent reader). At inference the whole donor F runs beside Pythia, with the named parts of F's body
+    replaced; Pythia's 15 pairs read their weights from that forward. Clean: 14 of 40 check, 50 of 120 select (the stored
+    count). (A) On the check list, with the heads the wiring does not read replaced by their mean over the prompt's rows,
+    one layer at a time: layers 0 to 10 give 5, 9, 6, 6, 1, 9, 6, 0, 5, 7, 6; layer 11 12; layer 12 13; layers 13 to 15 14
+    (no change above the highest read head, as it must be). One MLP at a time, by its mean: layers 0 to 10 give 3, 4, 5, 5,
+    5, 4, 7, 10, 3, 5, 5; layer 11 12; layers 12 to 15 14. With S's value in place of the mean: heads, layers 0 to 11:
+    13, 12, 13, 11, 8, 13, 13, 11, 7, 9, 13, 11; MLPs, layers 0 to 11: 13, 9, 10, 10, 10, 10, 11, 13, 11, 11, 11, 12;
+    layers 12 to 15 14 for both. (B) Single heads by their mean, in layers 0, 2, 3, 4, 7 and 8: most leave the count at
+    13 to 15; the largest falls are head 4.1 (7), 0.6, 2.0 and 3.4 (10), 7.5 (11).
+    (C) did not test what the rule said. The coordinator's script capped the layers "whose heads matter" at six and
+    treated every other layer as not mattering, although layers 1, 5, 6, 9 and 10 each cost 5 to 8 items in (A); with
+    their heads switched off too the count fell to 2 of 120. So (C) gives no number for "how many parts can be off at
+    once"; the four MLPs above layer 11 off together leave 51 of 120.
+    What (A) and (B) say, at 40 items (a change under about 3 items is not resolved): the surprise line does not hold. No
+    small part of F is enough. The heads of any one layer from 0 to 10, or any one MLP from 0 to 10, replaced by a
+    constant, cost the host a third to all of its count; no single head carries it. What can be switched off is what lies
+    above the heads the wiring reads (layers 13 to 15, and nearly all of 11 and 12): about 4 of 16 layers. Replacing one
+    layer's parts by the base donor's costs less (0 to 7 of 14 items), and something at almost every layer below 12: the
+    fine-tuning's changes are spread over the stack, not placed in one layer. By the plan's second branch: the compute
+    that produces the pointer is spread through the donor and is not a unit that can be lifted out. One caution on the
+    mean: a layer replaced by a constant also breaks the donor's reading of the text as such, so "needed" here means
+    needed for anything at layer 12, not needed for this skill only; the S rows are the skill-specific read.
+    Not run: how much of F can be S's at once (the cumulative form of the S rows).
 41. **The boring explanation, tested: a hand-made pointer with no donor** (added 2026-11-12, 20:45Z; a control; the owner,
     `HANDOFF.md` §2 item 40: "how isnt this mind boggling? Is there boring explanation?"). The likely explanation of the
     whole result: the tasks are copying with one change; every host has heads that copy from where they look; the hosts
