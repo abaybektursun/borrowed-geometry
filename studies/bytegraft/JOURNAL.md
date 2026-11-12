@@ -3634,15 +3634,17 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
 - **Printed (frozen;** `steps.summary.sentences`**):** test and fresh both "a scripted search with the same table matches the agents";
   "agents add something beyond the table" is not printed; against the gradient set on the fresh items "level". Heads in common:
   `script_columns` with agent_a 7, agent_b 9, the gradient set 8; `script_direct` 7, 5, 6.
-- **What was known when step 28 was written** (review C1): `select_1`'s results on the 160 test items, the agents' chosen heads among
-  them, were in hand, so the script's design could lean on them. That can only favour the script, and only on the test-item sentence;
-  the 80 fresh items had not been decoded with any of these sets. The script's procedure (try each table ranking, fit an additive
-  model, swap single heads) is of the same kind the agents used in `select_1`, so the comparison is agents against a fixed script of
-  their own kind of method, written by the coordinator after seeing what the agents did.
+- **What was known when step 28 was written** (review C1): `select_1`'s results, the agents' chosen heads and scored sets among them,
+  were in hand. It favours the script on both item sets, through its design: its round-1 menu holds agent_b's best round-1 set (the
+  summed attention change, 1.450 in `select_1`) and the agents' whole-layer probes, and its later rounds are the agents' procedure.
+  The fresh items guard only against hindsight from the test items. The final set has no head that comes only from agent_b's set;
+  whether the script reaches 1.80 without it was not run [AUDIT g §8.1]. So the comparison is agents against a fixed script of their
+  own kind of method, written by the coordinator after seeing what the agents did.
 - **Reading:** a fixed script holding the same table, with the same number of scored sets and no language model, reads the same as the
-  agents on both item sets, and so does the gradient ranking. By step 28's rule the advantage reported in `select_1` belongs to the
-  evidence table and a fitted additive model, not to the language model. What the agents did do is reach that level from the table
-  without the procedure being written for them, and without gradients. No accuracy advantage of an agent over a script or over the
-  gradient ranking is shown in this study.
+  agents on both item sets, and so does the gradient ranking. By step 28's rule no part of the advantage reported in `select_1` is
+  shown to come from the language model: a fixed script with the table and a fitted additive model reads the same (the agents up to
+  0.066 above on the test items and 0.056 above on the fresh items are not excluded) [AUDIT g §8.2]. What the agents did do is reach
+  that level from the table without the procedure being written for them, and without gradients. No accuracy advantage of an agent
+  over a script or over the gradient ranking is shown in this study.
 - **Limits:** two agents, one task, one model pair, one run each; 80 fresh items; the script written with hindsight; the agents'
   tokens and time not recorded.
