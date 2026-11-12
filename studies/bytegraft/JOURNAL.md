@@ -3237,7 +3237,8 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
 - **Fresh read** (run A, `steps.results.diff2.accuracy`, `differences`; right counts from `recompute.json` `conditions`; 80 edit
   items, 20 per task; strict equals lenient): H alone 6 of 80 (0, 3, 3, 0 per edit task; 0.075); `dF_U` 21 (2, 10, 8, 1; 0.263);
   `dF_U_late` 21 (2, 7, 9, 3; 0.263); `dF_idH` 4 (0.050); `dF_U_other` 7 (0.0875). `dF_U` − H alone +0.1875 (0.100 to 0.275), 16 fixed,
-  1 broken; `dF_U` − `dF_U_other` +0.175 (0.0875 to 0.2625); `dF_U_other` − H alone +0.0125 (−0.025 to +0.0625); `dF_U_late` − H alone
+  1 broken; `dF_U` − `dF_U_other` +0.175 (0.0875 to 0.2625) (0.100 to 0.2625 with independent task draws, AUDIT h2); `dF_U_other` − H
+  alone +0.0125 (−0.025 to +0.0625); `dF_U_late` − H alone
   +0.1875 (0.100 to 0.275); `dF_idH` − H alone −0.025 (−0.0875 to +0.0375).
 - **The direct path** (run A, on `diff_1`'s 160 edit items; strict, lenient beside where it differs):
 
@@ -3378,8 +3379,9 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   `of_those_right_lenient` 0 for each), so the strict and lenient means are equal, and the end-of-text stops do not account for any
   of the gap to the join: a text that stops early here is not a right answer missing its quote.
 - **Printed readings (frozen;** `steps.summary.sentences`**):** join at the deciding rows "the body takes part; share 0.329 (0.171 to
-  0.481)"; layers 0 to 11 "the body takes part; share −0.042 (−0.353 to 0.211)"; layers 12 to 15 "the body takes part; share 0.492
-  (0.292 to 0.689)"; P2 "the join on main is above proxy tuning on body outputs". The share is (control − alone) / (join − alone), an
+  0.481)"; layers 0 to 11 "the body takes part; share −0.042 (−0.353 to 0.211)" (−0.318 to 0.176); layers 12 to 15 "the body takes
+  part; share 0.492 (0.292 to 0.689)" (0.303 to 0.683), both with independent task draws (AUDIT h2); P2 "the join on main is above
+  proxy tuning on body outputs". The share is (control − alone) / (join − alone), an
   interval of per-draw ratios (review N1).
 - **Samples** (`recompute.json` `samples`; no probabilities stored). `published:del_word:009539` (delete " they " in " And they lived
   happily ever after. "; gold ` And lived happily ever after.`): `main` alone ` And they lived happily ever after` (wrong); the join `
@@ -3388,7 +3390,8 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   little girl smiled to herself` (wrong); the join at layers 0 to 11 ` The brave little girl smiled herself. "` (right).
 - **Readings (the coordinator's; one run, 160 edit items):**
   1. On shared coordinates the join is more than an output-level effect. A direct write of the same landed changes gives about a third
-     of the gain (share 0.329, 0.171 to 0.481); the rest, +0.331, comes from `main`'s own layers acting on the writes. The writes at
+     of the gain (share 0.329, 0.171 to 0.481; 0.182 to 0.468 with independent task draws, AUDIT h2); the rest, +0.331, comes from
+     `main`'s own layers acting on the writes. The writes at
      layers 0 to 11 have no direct effect (PD early −0.006 against `main` alone) and still carry +0.156 through the later layers.
   2. The join is above `P2`, a token readout of the donors' body states through `main`'s final norm and unembedding (0.594 against
      0.256); `P2` is not proxy tuning's published byte-level form (2506.14123 §4.4), which was not run. The donor alone reads 0.631
@@ -3475,7 +3478,8 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
 | rebuild the word from the true edited letters | 18 (0, 7, 4, 7), 0.1125 | 8 (0, 3, 2, 3), 0.050 |
 | the chain (each stage on the previous stage's text) | 8 (0, 2, 4, 2), 0.050 | 1 (0, 0, 1, 0), 0.006 |
 
-  Chain − direct (`chain_minus_direct`): F −0.094 (−0.1625 to −0.0375); O −0.031 (−0.0625 to 0.0). Weakest stage on true inputs
+  Chain − direct (`chain_minus_direct`): F −0.094 (−0.1625 to −0.0375) (−0.150 to −0.0375 with independent task draws, AUDIT h2); O
+  −0.031 (−0.0625 to 0.0). Weakest stage on true inputs
   (`weakest_stage`): rebuilding, for both. Of the chain's wrong answers, the unedited word: F 40 of 152 (7, 16, 4, 13), O 27 of 159
   (`chain_reverts_to_word`). Where the first error enters (`first_error`), F: spelling 31, editing 83, rebuilding 38; O: 60, 86, 13;
   counted by whether the text passed on equals the true sequence instead of by each stage's strict flag (review C1), the counts are the
@@ -3503,7 +3507,8 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   (arm, control): layer 5: 14, 13; layer 8: 17, 13 (arm − H alone +0.031, −0.006 to +0.069); layer 11: 31 (5, 13, 12, 1 per task;
   0.194), 17: arm − H alone +0.119 (0.069 to 0.169), 21 fixed and 2 broken; arm − control +0.0875 (0.0375 to 0.1375); control − H
   alone +0.031 (0.0 to 0.069); the two texts equal on 75 of 160. On the subset's 80: `dR_11` 13, `dR_11_other` 9, H alone 7; arm −
-  other +0.050 (−0.025 to +0.1375). Fits (`rotations`): held-out error 0.588, 0.548, 0.534 at layers 5, 8, 11 against the mean
+  other +0.050 (−0.025 to +0.1375) (−0.025 to +0.125 with independent task draws, AUDIT h2). Fits (`rotations`): held-out error 0.588,
+  0.548, 0.534 at layers 5, 8, 11 against the mean
   predictor's 0.845, 0.845, 0.880. `transport_cosine` and its identity floor read exactly 0.0 at all three layers, which looks like a
   statistic that was not computed; not interpreted.
 - **Printed (frozen;** `steps.summary.sentences`**):** `dF_proc` "carries; a direct write to the final norm accounts for it";
@@ -3516,7 +3521,7 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   (step 26).
 - **Limits:** one run; five arms read at once; the other-item control on 80 items only; `dF_proc`'s rows from `diff_2b`.
 
-## 2026-11-11, `diff_4`: the layer-11 residual rotation does not hold on 80 fresh edit items (H alone 6, the arm 10; +0.050, 0.000 to +0.1125), and on the fresh items alone it is not shown to follow the item (+0.0625, 0.000 to +0.125); on the 160 items where it was picked it follows the item (31 against 15); the join line closes
+## 2026-11-11, `diff_4`: the layer-11 residual rotation does not hold on 80 fresh edit items (H alone 6, the arm 10; +0.050, 0.000 to +0.1125; −0.0125 to +0.1125 with independent task draws, the sentence "does not hold" in 50 of 50 seeds, AUDIT h2), and on the fresh items alone it is not shown to follow the item (+0.0625, 0.000 to +0.125); on the 160 items where it was picked it follows the item (31 against 15); the join line closes
 
 - **Run:** `results/bytegraft/join/diff_4` (STATUS `exit=0`, S3 time 20:39:56Z), `bytegraft_join` at `ca2e32504` (`out/args.json`
   `PG_GIT_SHA` `ca2e32504055`), launched with `infra/aws_pg/launch/bytegraft/diff_4.sh`, `i-05ca0b9ba1324c0b9`, g6e.4xlarge, launched
@@ -3526,7 +3531,8 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   and H alone, `dR_11` and `PR_11` reproducing Run H's texts. On the 160 original items H alone, `dR_11` and `PR_11` are Run H's rows.
   Recomputation: `results/diff_4/recompute.json`.
 - **Numbers** (right of the edit items, strict equals lenient; `steps.results.diff4.accuracy`, `differences`): 80 fresh items: H alone
-  6, `dR_11` 10, `PR_11` 4, `dR_11_other` 5. `dR_11` − H alone +0.050 (0.000 to +0.1125; 6 fixed, 2 broken); `dR_11` − `PR_11` +0.075
+  6, `dR_11` 10, `PR_11` 4, `dR_11_other` 5. `dR_11` − H alone +0.050 (0.000 to +0.1125; −0.0125 to +0.1125 with independent task
+  draws, the sentence "does not hold" in 50 of 50 seeds, AUDIT h2; 6 fixed, 2 broken); `dR_11` − `PR_11` +0.075
   (+0.0125 to +0.1375), with `PR_11` − H alone −0.025 (−0.0625 to 0.000); `dR_11` − `dR_11_other`, which the job does not print,
   +0.0625 (0.000 to +0.125, the recomputation's draws; 6 fixed, 1 broken). 160 original items: `dR_11` 31, `dR_11_other` 15, +0.100
   (+0.044 to +0.156). Pooled 240: +0.0875 (+0.046 to +0.129). The rotation's `transport_cosine` at layer 11 is 0.308 against the
@@ -3630,7 +3636,7 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   (0.394); all 256 heads 95. A − S +0.003 (−0.059 to +0.066); 23 items favour the agents' mean, 20 the script.
 - **Fresh** (`pair_1`'s 80 edit items; `steps.results.select2.strict.fresh`): none 7 (0.0875); `script_direct` 22 (0.275); agent_b 24
   (0.300); `script_columns` 30 (0.375); agent_a 31 (0.3875); gradient top 16 31 (0.3875). A − S −0.031 (−0.125 to +0.0625); A −
-  gradient −0.044 (−0.1125 to +0.0375).
+  gradient −0.044 (−0.1125 to +0.0375) (−0.106 to +0.025 with independent task draws; "level" in 50 of 50 seeds; AUDIT h2).
 - **Printed (frozen;** `steps.summary.sentences`**):** test and fresh both "a scripted search with the same table matches the agents";
   "agents add something beyond the table" is not printed; against the gradient set on the fresh items "level". Heads in common:
   `script_columns` with agent_a 7, agent_b 9, the gradient set 8; `script_direct` 7, 5, 6.
@@ -3649,7 +3655,7 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
 - **Limits:** two agents, one task, one model pair, one run each; 80 fresh items; the script written with hindsight; the agents'
   tokens and time not recorded.
 
-## 2026-11-12, `select_3`: greedy forward selection with 1,048 scored sets chooses 16 heads that read 75 of 160 test items and 38 of 80 fresh items, above the agents' mean on both (+0.091, +0.131): the earlier tie was not a ceiling for 16 heads; a script without the attention-change rankings prints "mixed" on a lower interval end of 1.7e-18
+## 2026-11-12, `select_3`: greedy forward selection with 1,048 scored sets chooses 16 heads that read 75 of 160 test items and 38 of 80 fresh items, above the agents' mean on both (+0.091, +0.131): the earlier tie was not a ceiling for 16 heads; a script without the attention-change rankings printed "mixed" from a bootstrap whose ins_word and sub_word draws coincide; with independent task draws the agents are narrowly above it (+0.059, +0.081) [AUDIT h §8.2]
 
 - **Runs:** plan and rule `GRAFT.md` step 29 (`3a05a5f03`, 00:47:33Z) with its two amendments before launch (`7d4bc58ee`, 01:31:13Z;
   `630f732ab`, 01:35:56Z). Review `review_2026-11-12_select3.md` (first look: W1, C1, C2; second look: one C, two N), copied from
@@ -3685,15 +3691,21 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
 - **Fresh** (`pair_1`'s 80 edit items; strict): greedy 38 (9, 12, 11, 6; 0.475); script_raw 21 (3, 6, 12, 0; 0.2625); agent_a 31,
   gradient top 16 31, script_columns 30, agent_b 24, script_direct 22, none 7. greedy − A +0.131 (0.050 to 0.2125); A − script_raw
   +0.081 (0.000 to 0.175). Lenient equals strict on both differences.
-- **Printed (frozen;** `steps.summary.sentences`**):** room "there was room above the agents"; raw script "mixed". The raw sentence
-  turns on float rounding at zero: the test interval's lower end is 1.7e-18, read as above 0, and the fresh one is 0.0, read as
-  holding 0. In exact arithmetic the test lower end is 0 (the 50th and 51st of the 2,000 sorted draws are both 0, in units of 1/320).
-  With both lower ends read as 0.000 the rule prints "a script without them matches the agents" (the interval holds 0 on both). The
-  result sits on the rule's boundary.
+- **Printed (frozen;** `steps.summary.sentences`**):** room "there was room above the agents"; raw script "mixed". Both lower ends are
+  0 in exact arithmetic (the test end prints as 1.7e-18 and was read as above 0, hence "mixed"). The job's bootstrap resamples
+  ins_word and sub_word at the same positions: `bytegraft_join.task_draws` seeds each task by the byte sum of its name, 869 for both.
+  With independent draws per task the lower ends are 1/320 to 1/160 at 10,000 draws, and the frozen rule prints "the agents are above
+  a script without the attention-change rankings" (44 of 50 seeds at 2,000 draws with numpy's independent per-task seeds, the rest
+  "mixed"; "matches" in none; AUDIT h2). A − `script_raw` is +0.059 (0.006 to 0.116) and +0.081 (0.006 to 0.163). agent_a carries it
+  (+0.075 and +0.125, both above 0); agent_b's intervals hold 0. `script_columns`, which has those rankings, is +0.056 and +0.1125
+  above `script_raw` (AUDIT h §2) [AUDIT h §8.1, AUDIT h2 §8.1].
 - **Fit score orders the unseen reads.** Over the nine 16-head sets with both numbers (greedy 2.218, agent_a 1.960, script_columns
   1.804, agent_b 1.798, script_raw 1.725, script_direct 1.689, direct-effect top 16 1.264, surrogate 1.218, random 0.782) test items
   right are 75, 63, 60, 58, 51, 49, 35, 23, 22: the same order, Spearman 1.0. Over the six with fresh reads: 38, 31, 30, 24, 21, 22,
-  Spearman 0.943. No overfitting to the 80 fit items is visible at 1,048 scored sets.
+  Spearman 0.943. A rank correlation cannot show that there is no overfitting. On the test items greedy reads 0.469 where a line
+  through the other eight sets puts 0.450; on the fresh items it reads 0.475 where a line through the other five puts 0.518 (3.5 of 80
+  items short, extrapolated from fit scores of 1.69 to 1.96). No overfitting is visible on the test items; on the fresh items it is
+  not excluded [AUDIT h §8.6].
 - **Overlaps and items.** Heads in common with greedy's set: agent_a 8, agent_b 9, gradient top 16 9, script_columns 9, script_direct
   8, script_raw 7, direct-effect top 16 8, surrogate 4, random 2. At least one of the five earlier sets (agents, gradient, two
   `select_2` scripts) solves 85 of 160 test items and 41 of 80 fresh items; greedy solves 5 and 5 that none of them does.
@@ -3704,11 +3716,31 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
 - **Not measured:** the gradient ranking's set has no fit score (it was never sent to the service). All 256 heads (95 of 160) and none
   (16) stay the outer references.
 - **Reading:** the tie of `select_1` and `select_2` (agents, a script and the gradient ranking at 0.36 to 0.39) was not a ceiling for
-  16 heads: a plain greedy search reaches 0.47 on both unseen item sets. Nothing here shows the language model adding accuracy: at 60
-  scored sets the agents, the table-holding script and the gradient ranking are together, and a search with more scored sets is above
-  all three. What the agents did show: with the table they reached in 60 scored sets a fit score that table-free greedy passes only
-  after about 810, and a head that is useless alone and useful in combination, (13, 9), was in both agents' sets before greedy
-  confirmed it. A script given the same table also reaches 1.80 in 60 sets, so the first point is about the table and is not shown to
-  be about the language model.
+  16 heads: a plain greedy search reaches 0.47 on both unseen item sets. The agents and the table-holding script (60 scored sets each)
+  and the gradient ranking (no scored sets) are together. Greedy, with 1,048 scored sets and a pool that holds the agents' and
+  scripts' heads, is above all three on the 160 test items. On the 80 fresh items it is above the agents' mean, while its intervals
+  against the table script and the gradient set reach 0. The agents are narrowly above a script without the attention-change rankings,
+  and a script with them matches the agents. No accuracy of the language model beyond the table is shown [AUDIT h §8.4]. What the
+  agents did show: in 60 scored sets they reached fit scores (agent_b 1.798, agent_a 1.960) that greedy passes after 685 and 810
+  scored sets. Greedy's pool holds nine heads from the agents' and scripts' sets, and its prefixes at those steps contain one of them,
+  (13, 9); at step 9 the next candidate, (12, 1), scored 0.0007 less. Both agents chose (13, 9), which is useless alone by fit score
+  (193rd of 256) but 7th of 256 in the table's operand attention-change column; `script_columns` had it among its 54 candidates and
+  did not keep it. A script with the same table reaches agent_b's 1.80 in 60 sets, not agent_a's 1.96 (best 1.804). On unseen items
+  agent_a's lead over that script is 3 of 160 and 1 of 80, inside the intervals. The fit-score point is about the table and is not
+  shown to be about the language model [AUDIT h §8.5].
 - **Limits:** one task family (the four word-edit tasks), one host (`main`, shared coordinates), 16 heads, one greedy run, 80 fit
-  items; the agents ran once each; "room" is shown against a search with 17 times the scored sets.
+  items; the agents ran once each; "room" is shown against a search with 17 times the scored sets. The other intervals in this entry
+  are the job's: `task_draws` gives ins_word and sub_word identical position draws (seeds `[20261105, 869]` for both), as in every
+  interval from `task_draws` since `join_1` (`4c04a59da`) where the two tasks hold the same number of items. With independent draws, A
+  − `script_raw` and the fresh greedy − gradient change side of 0; the room sentence does not (AUDIT h §2) [AUDIT h §8.3].
+
+## 2026-11-12, the shared bootstrap drew ins_word and sub_word at the same positions (AUDIT h, AUDIT h2)
+
+`bytegraft_join.task_draws` seeds each task's bootstrap by `[20261105, the byte sum of the task's name]`; ins_word and sub_word both
+give 869 (ins_char and sub_char 839), so wherever the two tasks hold the same number of items they were resampled at identical
+positions, in every interval from `task_draws` since `join_1` (`4c04a59da`; AUDIT h §8.3). AUDIT h2 reran the 17 jobs' interval code
+from their stored rows: with the job's draws all 7,141 stored interval paths and 408 printed string paths reproduce exactly. It then
+recomputed the 93 intervals the documents quote (57 rows) with independent draws per task: one row's frozen sentence changes
+(`select_3`'s raw-script sentence, 2 intervals), 11 rows move (22 intervals), and 45 rows (69 intervals) are unchanged
+(`AUDIT_2026-11-12h2.md` §1, `results/audit_2026-11-12h2/h2_table.json` `counts`, `rows`). The stored `metrics.json` files keep the
+job's intervals; where the two differ, the documents now give both.
