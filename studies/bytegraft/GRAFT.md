@@ -574,6 +574,13 @@ close papers' experiments. No replications.
     before concluding.
     Fourth line (pass 10, B): not found. IAM (2507.11953) gives attention matrices between sizes of one family, to save
     compute, and reports the receiver's loss.
+    Written 15:05Z, 2026-11-12, before any held-out read on this host. So far (`wire_3c_pythia`, from `de77897d0`): Pythia alone
+    decodes 2 of 40 check and 8 of 120 select items; single pairs score up to +0.264 on `seq` ((10, 9)←(12, 8)); greedy by
+    `seq` over the 300 best of 4,608 single pairs (12 F heads × 384 Pythia heads) is at step 11, `seq` 0.784, `exact` 0.4375.
+    The wiring that is read on the held-out items is fixed by rule, not by a look at any read: the first 15 pairs of that
+    greedy, the same length as on H. One request each on the select, test and fresh lists holds that wiring, Pythia alone, the
+    same pairs with S's weights, and the same pairs with F's weights from another item (`wire_3d_pythia`, from `36cde99db`,
+    which also checks a crossed spec against a reference written from the definition).
 
 ## What is already published, and what is not (research passes 5 to 10)
 
