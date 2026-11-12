@@ -524,6 +524,21 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     Known answers: with nothing switched off the stored count returns (Pythia select 50, H select 57); one of the chosen
     heads switched off changes that head's weights; every part given S's output returns the count of the wiring fed from
     S (Pythia 11, H 8); a part above the highest chosen head's layer changes nothing.
+    Built: `55b416c84` (a spec part `donor_off` with heads and MLPs of F's body replaced by their mean over rows or by S's
+    value at the same row; a wiring's own head that is switched off reads S's weights or uniform weights; known answers 24a
+    to 24d and 25; the float32 gates held to a fixed ceiling of 0.01, float64 checking the logic). In review
+    (`review_2026-11-12_wire_donor_off.md`). Not switched off by this build: F's byte encoder, the pooling of bytes into
+    rows, the boundary predictor.
+    Cost, from the builder's estimate: about 0.5 to 0.8 s per spec per item after a parse of 2 to 3 s per item, so every
+    part alone on the select list would take about 6.5 hours. The read is therefore taken in three cheap passes.
+    Rule for the read on Pythia (`wire_3h_pythia`, the 15 pairs), written 20:40Z before launch. Counts by bytes. (A) On the
+    check list (40 items): nothing off; the 16 heads of each F layer off together; each layer's MLP off; each with the mean
+    and with S's value (65 specs). (B) For the layers whose heads' removal (mean) costs 3 items or more, at most six
+    layers, each head off alone (mean) on the check list. (C) Switched off together (mean), on the check and select lists:
+    every head of the layers that did not matter; plus every single head whose removal cost at most 1 item; plus every MLP
+    whose removal cost at most 1 item. The answer read from (C) on the select list: how many of F's 256 heads and 16 MLPs
+    can be off at once while the host keeps its count (clean: 50 of 120), and the count it keeps. Forty items resolve a
+    change of about 3 items and no less, so (A) and (B) only choose what (C) tests; (C) is the number.
 
 ## What is already published, and what is not (research passes 5 to 10)
 
