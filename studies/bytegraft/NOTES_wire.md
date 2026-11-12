@@ -120,7 +120,24 @@ n largest pairs overall (`--top`). `greedy` stops with a message when the run's 
 7. The decode items (both lists) are outside this host's fit items.
 10. A mixture with one weight of 1 gives exactly the single pair's log-odds, for host 10 7 from F 12 8, host 13 2 from F 12 6 and host
     10 3 from F 12 6.
-8. On the real models only (now in both views, first's log-odds and seq's mean log-probabilities): on 20 specs (the empty spec, 9 weights specs, then 10 more weights specs on main, or out, direct and rot
+8 and 9, measured (after wire_3b_pythia stopped at 8 with cached-against-full gaps of 1.8e-4 to 7.1e-4 on log-odds against a fixed 1e-4).
+   On 8 fit items and 5 of the specs, `noise_floor` scores the full forward in float32, then with the whole host in float64: the full
+   forward, the cached path (prefix caches rebuilt in float64), and batched against alone. The host returns to float32 after; float32 to
+   float64 and back is exact. It records:
+   - item_floor: the host's own float32 error on an item's log-odds or mean log-probability;
+   - score_floor: the same for a score, a mean over the items;
+   - exact_cached and exact_batched: the float64 gaps;
+   - the seconds and the GPU memory in float64.
+
+   It runs on every host with the cache (OLMo's gates move to the same measured form). The rules:
+   - float64: cached against full and batched against alone within 1e-9;
+   - float32: the gaps over all fit items and specs within 8 x item_floor + 1e-5 (the allowance), below 1e-2;
+   - score_floor below 1e-3. Single pairs on H scored up to 0.5 and seq gains per greedy step were 0.01 to 0.1, so a float32 score
+     error near 1e-3 would already be worth flagging;
+   - another item's cache (8) and the specs in reverse order (9) miss by 10 x the allowance.
+
+   The step `noise_floor` in metrics.json holds all of it, before any stop. Earlier form, kept for the record: on the real models only
+   (now in both views, first's log-odds and seq's mean log-probabilities): on 20 specs (the empty spec, 9 weights specs, then 10 more weights specs on main, or out, direct and rot
    alone and stacked on H), each item's gold log-odds with the host's prefix cache equals the full forward's within 1e-4. The fakes take
    no key-value cache. The dry run runs it on the tiny random OLMo-2 with transformers' own cache, on four made-up items deciding at
    rows 10, 12 and 13 of 14, so the rows counted from the prefix have a gap. It uses ten specs of every part except heads and passes; given

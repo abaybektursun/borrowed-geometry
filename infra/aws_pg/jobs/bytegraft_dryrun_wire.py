@@ -620,6 +620,7 @@ def test_neox() -> None:
                                               int(torch.randint(0, 3, (1,), generator=g)), int(torch.randint(0, 4, (1,), generator=g))]],
               "scale": [1.0, 0.5, -1.0][k % 3]}] for k in range(40)]
     ok9, rows9 = W.batch_check(J, fit, many)
+    okg8, okg9, rg = W.cache_gates(J, fit, specs, many)
     ok14, gap14 = W.sum_check(fit)
     off = [dict(it) for it in fit]
     off[0] = dict(off[0], vec=dict(off[0]["vec"], fw={**off[0]["vec"]["fw"], 0: off[0]["vec"]["fw"][0] * 0.9}))
@@ -633,10 +634,15 @@ def test_neox() -> None:
           "across heads or q and k without rotary they do not; a crossed "
           "pair at scale 0.3 writes (1 − s) own + s F's weights times the head's values into that head's slice of dense's input, and another "
           "head's slice does not hold it; cached and full forwards agree, and not with another item's cache; 40 specs batched agree with "
-          "alone; moved weights sum to 1, and scaled by 0.9 they do not; out, mixtures, donor S and host layer 5 (of 5) are refused on pythia",
-          ok13 and not any(bad13) and r13["failing_readings_have_room"] and len(r13["per_layer"]) == 5
+          "alone; known answers 8 and 9 in their measured form (the host in float64: cached equals full and batched equals alone within 1e-9; "
+          "in float32 within 8 times the host's own float32 error, and another item's cache and the specs in reverse order miss by 10 times "
+          "that allowance); moved weights sum to 1, and scaled by 0.9 they do not; out, mixtures, donor S and host layer 5 (of 5) are refused on pythia",
+          okg8 and okg9 and rg["floor"]["exact_cached"] <= W.EXACT64 and rg["floor"]["exact_batched"] <= W.EXACT64
+          and rg["kv"]["another_items_cache"] >= W.NOISE_ROOM * rg["allowance"] and rg["batch"]["specs_in_reverse_order"] >= W.NOISE_ROOM * rg["allowance"]
+          and ok13 and not any(bad13) and r13["failing_readings_have_room"] and len(r13["per_layer"]) == 5
           and all(r_["adapter64_vs_forward64"] <= W.IDENT64_TOL for r_ in r13["per_layer"]) and pair_gap <= W.CROSS_TOL and pair_bad > 1e-3 and ok8 and not bad8 and ok9 and ok14 and not bad14
-          and all(r_ is not None for r_ in reasons), (r13["per_layer"][:2], r13["failing_readings"], bad13, pair_gap, pair_bad, rows8[:2], rows9[:2], gap14, reasons))
+          and all(r_ is not None for r_ in reasons), ({k: v for k, v in rg["floor"].items() if k != "specs"}, rg["allowance"], rg["kv"]["largest_gap"], rg["kv"]["another_items_cache"],
+                                                      rg["batch"]["largest_gap"], rg["batch"]["specs_in_reverse_order"], r13["failing_readings"], bad13, pair_gap, pair_bad, gap14, reasons))
 
 
 class SpacesFirst(torch.nn.Module):

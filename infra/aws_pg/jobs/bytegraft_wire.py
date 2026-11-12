@@ -71,6 +71,12 @@ CROSS, CROSS_TOL = [13, 2, 12, 6], 1e-4         # known answers 6 and 13: the cr
 SUM_TOL = 1e-5                  # known answer 14: |the moved weights' row sum − 1|
 IDENT_K, IDENT_ABS, IDENT_CEIL, RULE_ROOM = 4.0, 1e-6, 1e-2, 100.0    # known answer 13: the multiple of the float32 error, its floor, the ceiling, the failing readings' room
 IDENT64_TOL = 1e-9              # known answer 13: the adapter's float64 recomputation against the module's own float64 re-run
+# known answers 8 and 9, measured: PROBE_ITEMS fit items and PROBE_SPECS specs scored in float32 and with the whole host in float64; in
+# float64 the cached (batched) path must equal the full forward (cached) within EXACT64; in float32 the gap must stay within NOISE_K
+# times the host's own float32 error per item (its float32 full forward against its float64 one) plus NOISE_ABS, below ITEM_CEIL; the
+# float32 error of a score (a mean over the probe items) must stay below SCORE_CEIL (single pairs on H scored up to 0.5, seq gains per
+# greedy step were 0.01 to 0.1); the wrong inputs (another item's cache; specs in reverse order) must miss by NOISE_ROOM times the allowance.
+PROBE_ITEMS, PROBE_SPECS, EXACT64, NOISE_K, NOISE_ABS, ITEM_CEIL, SCORE_CEIL, NOISE_ROOM = 8, 5, 1e-9, 8.0, 1e-5, 1e-2, 1e-3, 10.0
 IDENT_ITEMS = 20                # known answer 13: token lists checked at every layer
 TEXT_ITEMS = 5                  # known answer 1: check items decoded both with the empty spec and plainly
 CROSS_ALL = [CROSS, [13, 2, 12, 6, 0.3], [13, 2, [[12, 6, 0.7], [11, 3, 0.3]], 0.5]]     # also scaled, and a scaled mixture
@@ -295,13 +301,13 @@ class WeightsSwap:
     def put(self, L: int, args):
         attn, z, d = self.A.attn(self.A.layers(self.O)[L]), args[0].clone(), self.d
         if self.cache is None:
-            v = self.A.values(attn, self.held[L].float(), self.nh)[None]     # [1, keys, heads, dim]
+            v = self.A.values(attn, self.held[L].to(z.dtype), self.nh)[None]     # [1, keys, heads, dim], in the host's dtype
         else:
-            v = self.cache.layers[L].values.transpose(1, 2).float()               # [batch, keys, heads, dim], this forward's rows included
+            v = self.cache.layers[L].values.transpose(1, 2).to(z.dtype)           # [batch, keys, heads, dim], this forward's rows included
         for b, by in enumerate(self.per_b):
             for h_, A, s_, add in by.get(L, ()):
                 sl = slice(h_ * d, (h_ + 1) * d)
-                new = (A[:, :v.shape[1]] @ v[b, :, h_]).to(z.dtype)
+                new = (A[:, :v.shape[1]].to(v.dtype) @ v[b, :, h_]).to(z.dtype)
                 if add:
                     z[b, self.rows, sl] = z[b, self.rows, sl] + s_ * new
                 else:
@@ -1049,6 +1055,58 @@ def s_identity(J, fit: list, base) -> tuple:
     return max(abs(r["score"]), abs(r["seq"])) <= KV_TOL, {"first": r["score"], "seq": r["seq"], "exact": r["exact"]}
 
 
+def view_gap(A, B) -> float:
+    """The largest |difference| over items and both views (first's log-odds, seq's mean log-probability) between two lists of scores."""
+    return max([0.0] + [abs(x - y) for a_, b_ in zip(A, B) for k in ("logodds", "seq_lp") for x, y in zip(a_[k], b_[k])])
+
+
+def noise_floor(J, fit: list, specs: list, wspecs: list) -> dict:
+    """The host's own float32 error and the float64 exactness of the cache and the batch, on PROBE_ITEMS fit items with deciding rows:
+    `specs` scored by the full forward in float32, then with the whole host in float64 (`.double()`, and back to float32 after, which is
+    exact) by the full forward, the cached path (prefix caches rebuilt in float64) and, for the weights-only `wspecs`, batched against
+    alone. item_floor: the largest float32-against-float64 gap of an item's log-odds or mean log-probability; score_floor: the same for a
+    score (the mean over the probe items); exact_cached, exact_batched: the float64 gaps that must vanish."""
+    O, t1 = J.models["O"], time.time()
+    probe = [dict(it) for it in fit if it["vec"]["rows"]][:PROBE_ITEMS]
+    f32 = [score(J, probe, sp, None, "full") for sp in specs]
+    O.double()
+    for it in probe:
+        it["kv"] = kv_prefix(J, it)
+    f64, c64 = [score(J, probe, sp, None, "full") for sp in specs], [score(J, probe, sp, None, "kv") for sp in specs]
+    b64, a64 = score_batch(J, probe, wspecs, None), [score(J, probe, sp, None, "kv") for sp in wspecs]
+    mem64 = gpu_memory()
+    O.float()
+    assert all(p_.dtype == torch.float32 for p_ in O.parameters()), "the host did not return to float32"
+    mean_gap = max(max(abs(float(np.mean(a_[k])) - float(np.mean(b_[k]))) for k in ("logodds", "seq_lp")) for a_, b_ in zip(f32, f64))
+    return {"item_floor": view_gap(f32, f64), "score_floor": mean_gap, "exact_cached": view_gap(c64, f64), "exact_batched": view_gap(b64, a64),
+            "items": len(probe), "specs": specs, "batched_specs": len(wspecs), "seconds": time.time() - t1, "memory_float64": mem64}
+
+
+def cache_gates(J, fit: list, specs: list, many: list) -> tuple:
+    """Known answers 8 (cached against full, the 20 `specs`) and 9 (batched against alone, the weights-only `many`) against the measured
+    noise floor (`noise_floor`, on the first PROBE_SPECS of each). (passed 8, passed 9, the record)."""
+    floor = noise_floor(J, fit, specs[:PROBE_SPECS], many[:PROBE_SPECS])
+    allow = NOISE_K * floor["item_floor"] + NOISE_ABS
+    _, rows8 = kv_check(J, fit, specs)
+    _, rows9 = batch_check(J, fit, many)
+    gap8, gap9 = max(r_["largest_gap"] for r_ in rows8), max(r_["largest_gap"] for r_ in rows9)
+    crossed = []                                     # each item given the next item's cache, where its prefix is no longer than the item's own
+    for k, it in enumerate(fit):
+        kv_o, firsts = fit[(k + 1) % len(fit)].get("kv"), [v_["rows"][0] for _, _, v_, _ in views(it, True) if v_["rows"]]
+        if kv_o is not None and firsts and kv_o.get_seq_length() <= min(firsts):
+            crossed.append(dict(it, kv=kv_o))
+    bad8 = max(r_["largest_gap"] for r_ in kv_check(J, crossed, specs[1:3])[1])
+    rev = many[:8]
+    bad9 = view_gap(score_batch(J, fit, rev, None), [score(J, fit, sp, None, "kv") for sp in reversed(rev)])
+    ok8 = floor["exact_cached"] <= EXACT64 and gap8 <= min(allow, ITEM_CEIL) and floor["score_floor"] <= SCORE_CEIL and bad8 >= NOISE_ROOM * allow
+    ok9 = floor["exact_batched"] <= EXACT64 and gap9 <= min(allow, ITEM_CEIL) and bad9 >= NOISE_ROOM * allow
+    rule = (f"float64: gap <= {EXACT64}; float32: gap <= {NOISE_K} x item_floor + {NOISE_ABS} (the allowance) and <= {ITEM_CEIL}; score_floor <= {SCORE_CEIL}; "
+            f"the wrong input >= {NOISE_ROOM} x the allowance")
+    return ok8, ok9, {"floor": floor, "allowance": allow, "rule": rule,
+                      "kv": {"rows": rows8, "largest_gap": gap8, "another_items_cache": bad8, "passed": ok8},
+                      "batch": {"rows": rows9, "largest_gap": gap9, "specs_in_reverse_order": bad9, "batch": BATCH, "passed": ok9}}
+
+
 def kv_specs(J, on_main: bool) -> list:
     """Known answer 8's 20 specs: the empty spec and 9 weights specs (single, crossed, scaled, two pairs, every head's identity pair), then
     10 more weights specs on main, or on H 10 specs of out, direct and rot alone and stacked with weights."""
@@ -1269,19 +1327,25 @@ def main() -> None:
           f"{host_counts['dev_edit_items']} ({json.dumps(counts)}), fit items {len(fit)}, of which without a deciding row: first view "
           f"{bare['vec']}, seq view {bare['vseq']} (they score 0 for every spec)", flush=True)
     if J.use_kv:
-        ok8, rows8 = kv_check(J, fit, kv_specs(J, on_main or other))
-        gates["8 scores with the host's prefix cache equal scores without it on 20 specs"] = ok8
-        out.save("known_answer_8", {"rows": rows8, "tolerance": KV_TOL}, t0)
-        if not ok8:
-            stop("known answer 8")
+        specs8 = kv_specs(J, on_main or other)
         many = [sp for sp in kv_specs(J, on_main) if weights_only(sp)] + [[{"part": "weights", "pairs": [q]}] for q in CROSS_ALL[1:]] + \
             [[{"part": "weights", "pairs": [CROSS_ADD], "add": True}], [{"part": "weights", "pairs": [[10, 7, 12, 8], [10, 4, 12, 6, 0.3]], "add": True}],
              [{"part": "weights", "pairs": [[10, 7, 12, 8], [13, 2, [[12, 6, 0.5], [11, 3, 0.5]]]], "donor": "S"}]]
         many = [sp for sp in many if spec_reason(sp, a.host, "score", J.hgeo[0]) is None]
         many += [one_pair(k, (37 * k + 11) % len(J.heads), J.geo[1]) for k in range(BATCH + 8 - len(many))]     # past one batch
-        ok9, rows9 = batch_check(J, fit, many)
-        gates["9 weights-only specs scored several to a forward equal the same specs scored alone"] = ok9
-        out.save("known_answer_9", {"rows": rows9, "tolerance": KV_TOL, "batch": BATCH}, t0)
+        ok8, ok9, r89 = cache_gates(J, fit, specs8, many)
+        fl_ = r89["floor"]
+        out.save("noise_floor", {k: v for k, v in fl_.items() if k != "specs"} | {"allowance": r89["allowance"], "rule": r89["rule"]}, t0)
+        out.save("known_answer_8", r89["kv"] | {"floor": fl_["item_floor"], "allowance": r89["allowance"], "exact_cached": fl_["exact_cached"]}, t0)
+        out.save("known_answer_9", r89["batch"] | {"floor": fl_["item_floor"], "allowance": r89["allowance"], "exact_batched": fl_["exact_batched"]}, t0)
+        print(f"[wire] noise floor ({a.host}): float32 against float64 per item {fl_['item_floor']:.2e}, per score {fl_['score_floor']:.2e}; float64 cached against "
+              f"full {fl_['exact_cached']:.1e}, batched against alone {fl_['exact_batched']:.1e} ({fl_['seconds']:.0f} s, {fl_['memory_float64']}); allowance "
+              f"{r89['allowance']:.2e}; cached against full {r89['kv']['largest_gap']:.2e} (another item's cache {r89['kv']['another_items_cache']:.2e}); batched "
+              f"against alone {r89['batch']['largest_gap']:.2e} (reverse order {r89['batch']['specs_in_reverse_order']:.2e})", flush=True)
+        gates["8 scores with the host's prefix cache equal scores without it on 20 specs, within the host's own float32 error (exact in float64)"] = ok8
+        if not ok8:
+            stop("known answer 8")
+        gates["9 weights-only specs scored several to a forward equal the same specs scored alone, within the host's own float32 error (exact in float64)"] = ok9
         if not ok9:
             stop("known answer 9")
     if J.use_kv and on_main:                         # the stand-in models' S is not main's body

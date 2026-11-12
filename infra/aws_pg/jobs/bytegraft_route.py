@@ -31,6 +31,7 @@ from infra.aws_pg.jobs import bytegraft_tails as T
 
 EDIT = BJ.EDIT_TASKS
 CELLS = ("rjoin", "rnone", "w_only", "v_only", "w_other")
+PAIR_CELL = "w_pairs"           # wire's reference (known answer 15): `w_only` generalized to crossed pairs, not one of route_1's cells
 TOL = SEL.PATTERN_TOL
 KA_PER_TASK = 5
 R_REACH, R_NOTHING, R_PART = "re-routing alone reaches the join", "re-routing alone gives nothing", "re-routing alone gives part of the join's gain"
@@ -139,8 +140,10 @@ class Route:
     `f_rows`: deciding host row -> F row; `f2h`, `h2f`: key maps; `fa`: F's per-layer attention input; `fz`: F's o_proj inputs; `f_last`,
     `h_few`: F rows at or after the template, main rows before it."""
 
-    def __init__(self, O, F_, cell: str, f_rows: dict, f2h: list, h2f: list, fa: dict, fz: dict, f_last: list, h_few: list, f_exact: list, defect=None):
+    def __init__(self, O, F_, cell: str, f_rows: dict, f2h: list, h2f: list, fa: dict, fz: dict, f_last: list, h_few: list, f_exact: list, defect=None,
+                 pairs=None):
         self.O, self.F, self.cell, self.f_rows, self.f2h, self.h2f, self.fa, self.fz, self.defect = O, F_, cell, f_rows, f2h, h2f, fa, fz, defect
+        self.pairs, self.written = pairs, {}           # PAIR_CELL: {(host layer, head): (F layer, head)}; o_proj's output written, per layer and row
         self.f_last, self.h_few, self.f_exact = f_last, h_few, f_exact
         self.held, self.handles, self.calls = {}, [], 0
         self.gap_main, self.gap_f, self.sum_dev, self.few, self.moved_w = 0.0, 0.0, 0.0, [], []
@@ -160,6 +163,8 @@ class Route:
         self.calls += 1
         if not self.f_rows:
             return out
+        if self.cell == PAIR_CELL:
+            return self.put_pairs(L, out)
         am, af = T.body(self.O)[L].self_attn, T.body(self.F)[L].self_attn
         d = am.head_dim
         nh = z_own.shape[-1] // d                       # o_proj's input is every head's output side by side (no GQA in these models)
@@ -187,11 +192,40 @@ class Route:
         return new
 
 
+    def put_pairs(self, L: int, out):
+        """PAIR_CELL at host layer L: at each deciding row q, every head of the layer recomputed, as `cell_row` does for `w_only`: a listed
+        head (L, hh) takes F head (fl, fh)'s softmax at F's row, moved onto main's rows by the same 0/1 matrix from `f2h` (a key placed
+        after q dropped), every other head its own softmax; over main's values, through main's o_proj; o_proj's output replaced at q. A
+        layer without a listed head is left as it is."""
+        mine = {hh: fd for (hl, hh), fd in self.pairs.items() if hl == L}
+        if not mine:
+            return out
+        am = T.body(self.O)[L].self_attn
+        d = am.head_dim
+        nh = am.o_proj.in_features // d
+        h, pe = self.held[L]
+        qm, km, vm = qkv(am, h.float(), pe, nh)
+        fq = {fl: qkv(T.body(self.F)[fl].self_attn, self.fa[fl][0].float(), self.fa[fl][1], nh)[:2] for fl in {fd[0] for fd in mine.values()}}
+        new, self.written[L] = out.clone(), {}
+        for q, qF in self.f_rows.items():
+            A = weights(qm, km, q, d).clone()
+            P = torch.zeros(qF + 1, q + 1, device=A.device)
+            for j in range(qF + 1):
+                if self.f2h[j] is not None and self.f2h[j] <= q:
+                    P[j, self.f2h[j]] = 1.0
+            for hh, (fl, fh) in mine.items():
+                A[hh] = weights(*fq[fl], qF, d)[fh] @ P
+            o = torch.einsum("hk,hkd->hd", A, vm[:, :q + 1]).reshape(-1) @ am.o_proj.weight.float().T
+            new[0, q], self.written[L][q] = o.to(out.dtype), o
+        return new
+
+
 class RouteJoin(BJ.Join):
     """`Join` whose F parses also keep each layer's attention input and rotary terms (`capture`, `extend`), and whose host step runs the
     route cells (`host`). `templates`: item id -> bytes of its few-shot lines."""
     defect = None
     templates: dict = {}
+    pairs: dict = {}                    # PAIR_CELL's pairs, {(host layer, head): (F layer, head)}
 
     def capture(self, name: str, x, mask, n_prompt: int):
         if name != "F":
@@ -213,7 +247,7 @@ class RouteJoin(BJ.Join):
         return out
 
     def host(self, ids: list, states: dict, kind: str, write, template=None, n_prompt=None) -> tuple:
-        if kind not in CELLS:
+        if kind not in CELLS and kind != PAIR_CELL:
             return super().host(ids, states, kind, write, template, n_prompt)
         O, F_ = self.models["O"], self.models["F"]
         spans = H.token_spans(ids, self.to_bytes)
@@ -230,7 +264,7 @@ class RouteJoin(BJ.Join):
         h2f, moved_h = key_map(spans, fsp, len(ids)) if template is None else ([0] * len(ids), 0)
         tb = self.templates[self.diff_item]             # bytes of the few-shot lines (the same in every item of a task)
         r = Route(O, F_, kind, f_rows, f2h, h2f, states["F"]["attn"], states["F"]["z"], [a >= tb for a, b in fsp[:top_f]],
-                  [a < tb and b > a for a, b in spans], exact_rows(fsp, spans, top_f, shift), self.defect)
+                  [a < tb and b > a for a, b in spans], exact_rows(fsp, spans, top_f, shift), self.defect, self.pairs if kind == PAIR_CELL else None)
         with r, torch.no_grad():
             logits = O(torch.tensor([ids], device=O.device), use_cache=False).logits[0, -1]
         assert r.calls == len(T.body(O)), r.calls
@@ -240,7 +274,7 @@ class RouteJoin(BJ.Join):
                             "h_keys_moved": moved_h if kind == "v_only" else 0, "written_share": len(f_rows) / max(1, n_dec),
                             "few_shot_weight": float(np.mean(r.few)) if r.few else 0.0, "newest_unmatched": (len(ids) - 1) not in maps["F"],
                             "moved_key_weight": float(np.mean(r.moved_w)) if r.moved_w else 0.0,
-                            "h_moved_share": moved_h / len(ids) if kind == "v_only" else 0.0}
+                            "h_moved_share": moved_h / len(ids) if kind == "v_only" else 0.0, "written": r.written}
         return logits, len(shared) / len(ids), len(ids) - 1 in shared
 
 
