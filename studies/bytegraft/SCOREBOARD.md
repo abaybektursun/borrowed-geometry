@@ -28,16 +28,17 @@ own content.
 | F: the attention weights of 7 heads, into 15 host heads | Pythia 1.4B (GPT-NeoX; another family, tokenizer, training data) | 10; 3 | 70; 35 | 101; 59 | 8; 4 | 0; 0 | all of F | no | yes | no | no | `AUDIT_2026-11-12j.md` |
 | the same, into 27 host heads | Pythia 1.4B | 10; 3 | 76; 36 | 101; 59 | 8; 5 | 0; 0 | all of F | no | yes | no | no | `JOURNAL.md`, the entry on the search through the closing quote; not yet read by an independent reader |
 | the same 15, with the output part at a quarter of its size | Pythia 1.4B | 10; 3 | 77; 41 | 101; 59 | 23; 6 (the output part kept) | not read | all of F and S | no; the map as above | yes (S's weights with the output part kept give 23; 6; another input not read) | no | no | `GRAFT.md` step 34; not yet read by an independent reader |
+| F: the attention weights of 6 heads, into 15 host heads | DeepSeek-Coder 1.3B (Llama type; trained on code) | 28; 12 | 70; 36 | 101; 59 | 26; 10 | 5; 0 | all of F | no | yes | no | no | `GRAFT.md` step 38; `results/wire_dscoder/`; not yet read by an independent reader |
 
-In progress: DeepSeek-Coder 1.3B and SmolLM2-1.7B as hosts (`GRAFT.md` step 38). Alone on the select list they read 23 and 36 of
-120 (the two hosts above: 8 and 8).
+In progress: SmolLM2-1.7B as a host (`GRAFT.md` step 38). Alone on the select list it reads 36 of 120 (the hosts above: 8, 8
+and 23).
 
 What these rows are, said both ways. As reuse: a network that shares no weights, tokenizer, training data or architecture
 family with the donor does a task it could not do (Pythia 10 to 70 of 160), with no training and no fitted map, from the
 attention weights of a few donor heads; research pass 10 found no published case across families. As a system: nothing is gained
 over the donor alone (101 of 160), the whole donor runs, and for this task where to look is most of the answer.
 
-Distinct cases so far: one donor, one skill, two hosts. Not shown anywhere: a case where the joined system is above the donor
+Distinct cases so far: one donor, one skill, three hosts. Not shown anywhere: a case where the joined system is above the donor
 alone; the reused part isolated; a second skill; a second donor.
 
 Named targets, not started: a small part of the donor attached alone (step 40); a second skill (step 36); a language model

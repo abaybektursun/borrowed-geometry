@@ -3931,3 +3931,32 @@ Engineering stage; counts; not yet read by an independent reader.
 - **Reading:** the search no longer trades the closing away, and more pairs of this kind add little on Pythia (6 test items,
   1 fresh item). The joined system is at 76 of 160 against the donor's 101.
 
+## 2026-11-12, `wire` on DeepSeek-Coder 1.3B, a model trained on code: the first 15 pairs read 70 of 160 test and 36 of 80 fresh items; the host alone 28 and 12; S's weights 26 and 10; another item's weights 5 and 0; the donor alone 101 and 59
+
+Engineering stage; counts; not yet read by an independent reader. At inference the whole donor F runs beside the host at every
+decoding step and works out where to look; the host writes the token from its own content; no training, no map.
+
+- **Host:** `deepseek-ai/deepseek-coder-1.3b-base` at snapshot `5c35001666790ef534566439e4976b0c275eeb48` (the repository's
+  `refs/pr/3`, the conversion bot's safetensors file; `main` holds only a `.bin`), `LlamaForCausalLM`, 24 layers of 16 heads,
+  through `LlamaHost` (`af94c9a4a`; reviews `review_2026-11-12_wire_llama.md`).
+- **Start** (`wire_5_dscoder`, `i-0a3233521ff73cd66`): every gate true; known answers 8 and 9 exact (gap 0.0 and 1e-4); alone
+  the host decodes 4 of 40 check and 23 of 120 select items; 80 fit items.
+- **Search:** 4,608 single pairs (the 12 F heads offered on Pythia against 384 host heads); best `seq` +0.096; greedy by `seq`
+  over the 300 best; the wiring read is its first 15 pairs by the rule in `GRAFT.md` step 38
+  (`results/wire_dscoder/chosen_pairs.json`); at 15 pairs `seq` 0.375 and `exact` 0.45 on the fit items. Its F heads: (12, 6),
+  (12, 8), (13, 12), (11, 2), (12, 4), (12, 11), (12, 3).
+- **Read** by count (`results/wire_dscoder/final_count_*.json`), per task in del, ins, sub, swap order:
+
+  | wiring | select 120 | test 160 | fresh 80 |
+  |---|---|---|---|
+  | the host alone | 23 (8, 7, 7, 1) | 28 (11, 9, 8, 0) | 12 (6, 4, 2, 0) |
+  | 15 pairs, F's weights | 53 (12, 13, 20, 8) | 70 (23, 15, 23, 9) | 36 (10, 6, 15, 5) |
+  | 15 pairs, S's weights | 22 | 26 | 10 |
+  | 15 pairs, F's weights from another item | 5 | 5 | 0 |
+
+  One decode of the 15 pairs on the test list: 70 of 160, the same per task (`final_decode_test.json`; rows under
+  `results/bytegraft/bench/wire_5_dscoder/out/decodes/`).
+- **Reading:** a third network that shares nothing with the donor uses its attention weights, on the same four copying
+  tasks. This host does more of the task alone than H or Pythia (28 of 160 against 12 and 10), and single pairs move it
+  less (+0.096 against +0.264 on Pythia). Nothing here is above the donor alone.
+

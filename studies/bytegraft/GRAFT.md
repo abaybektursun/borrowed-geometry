@@ -483,6 +483,24 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     pairs, the pairs with S's weights, the pairs with F's weights from another item; and one decode of the pairs on the test
     list, which also ties the count to a decode on this host. If no single pair raises `seq` above 0.02, there is no search
     and no read, and that is the answer for that host.
+    Outcome on the code model (2026-11-12, 20:46Z; `wire_5_dscoder`, `i-0a3233521ff73cd66`, from `af94c9a4a`;
+    `results/wire_dscoder/`; not yet read by an independent reader). At inference the whole donor F runs beside the host
+    and works out where to look; the host writes the token. All start-up gates true; the checkpoint loaded with its own
+    class; alone the host decodes 4 of 40 check and 23 of 120 select items. Single pairs: the best `seq` +0.096
+    ((17, 1)←(12, 6)), 191 above 0.02, none above 0.1 (Pythia's best: +0.264). The first 15 pairs of the greedy, by count:
+
+    | wiring | select 120 | test 160 | fresh 80 |
+    |---|---|---|---|
+    | DeepSeek-Coder 1.3B alone | 23 | 28 | 12 |
+    | 15 pairs, F's weights | 53 | 70 | 36 |
+    | 15 pairs, S's weights | 22 | 26 | 10 |
+    | 15 pairs, F's weights from another item | 5 | 5 | 0 |
+
+    The decode of the 15 pairs on the test list gives 70 of 160, the same per task as the count (23, 15, 23, 9), so the
+    count is tied to a decode on this host. The surprise line holds in part: a model trained on code uses the wiring (28
+    to 70), but it already did a sixth of the edits alone, so "alone almost none" was wrong. F alone 101 and 59.
+    SmolLM2 (`wire_4_smollm2`) stopped at known answers 8 and 9 on a float32 allowance (alone: 9 of 40 check, 36 of 120
+    select); relaunched as `wire_4b_smollm2` from `55b416c84`.
 39. **The swarm on the `wire` service** (added 2026-11-12, 18:25Z; a build; the product, by the owner's words above).
     Many agents, each with a small territory, act on one shared wiring through the service; no agent and no coordinator
     plans the join.
