@@ -1,0 +1,450 @@
+[
+ [
+  "join_1",
+  "word group: all − O; all − S (mean reading)",
+  [
+   "/results/differences/word/all_minus_O/mean",
+   "/results/differences/word/all_minus_S/mean"
+  ],
+  "/results/readings/word/mean",
+  "JOURNAL"
+ ],
+ [
+  "join_1",
+  "all group: all − O; all − S (mean reading)",
+  [
+   "/results/differences/all/all_minus_O/mean",
+   "/results/differences/all/all_minus_S/mean"
+  ],
+  "/results/readings/all/mean",
+  "JOURNAL"
+ ],
+ [
+  "join_2",
+  "word group: all − O; all − S (mean reading)",
+  [
+   "/results/differences/word/all_minus_O/mean",
+   "/results/differences/word/all_minus_S/mean"
+  ],
+  "/results/readings/word/mean",
+  "JOURNAL"
+ ],
+ [
+  "join_2",
+  "all group: all − O; all − S (mean reading)",
+  [
+   "/results/differences/all/all_minus_O/mean",
+   "/results/differences/all/all_minus_S/mean"
+  ],
+  "/results/readings/all/mean",
+  "JOURNAL"
+ ],
+ [
+  "join_3",
+  "word group: all − O; all − S (mean reading)",
+  [
+   "/results/differences/word/all_minus_O/mean",
+   "/results/differences/word/all_minus_S/mean"
+  ],
+  "/results/readings/word/mean",
+  "JOURNAL"
+ ],
+ [
+  "join_3",
+  "all group: all − O; all − S (mean reading)",
+  [
+   "/results/differences/all/all_minus_O/mean",
+   "/results/differences/all/all_minus_S/mean"
+  ],
+  "/results/readings/all/mean",
+  "JOURNAL"
+ ],
+ [
+  "join_3",
+  "word group controls: all − S_scaled; all − other; S_scaled − O; other − O",
+  [
+   "/results/scoring/strict/controls/differences/word/all_minus_S_scaled/mean",
+   "/results/scoring/strict/controls/differences/word/all_minus_other/mean",
+   "/results/scoring/strict/controls/differences/word/S_scaled_minus_O/mean",
+   "/results/scoring/strict/controls/differences/word/other_minus_O/mean"
+  ],
+  "/results/scoring/strict/controls/readings/word/sentences",
+  "JOURNAL"
+ ],
+ [
+  "join_4",
+  "word group: the gain all − O (localize; sentences use point shares)",
+  [
+   "/results/scoring/strict/localize/word/gain"
+  ],
+  "/results/scoring/strict/localize/word/sentences",
+  "GRAFT 63 (shares only)"
+ ],
+ [
+  "join_3",
+  "all group controls: all − S_scaled; all − other; S_scaled − O; other − O",
+  [
+   "/results/scoring/strict/controls/differences/all/all_minus_S_scaled/mean",
+   "/results/scoring/strict/controls/differences/all/all_minus_other/mean",
+   "/results/scoring/strict/controls/differences/all/S_scaled_minus_O/mean",
+   "/results/scoring/strict/controls/differences/all/other_minus_O/mean"
+  ],
+  "/results/scoring/strict/controls/readings/all/sentences",
+  "JOURNAL"
+ ],
+ [
+  "join_4",
+  "all group: the gain all − O (localize; sentences use point shares)",
+  [
+   "/results/scoring/strict/localize/all/gain"
+  ],
+  "/results/scoring/strict/localize/all/sentences",
+  "GRAFT 63 (shares only)"
+ ],
+ [
+  "srows_1",
+  "S_rows − O (strict; lenient)",
+  [
+   "/results/srows/differences/strict/S_rows_minus_O/mean",
+   "/results/srows/differences/lenient/S_rows_minus_O/mean"
+  ],
+  "/results/srows/readings",
+  "GRAFT 60"
+ ],
+ [
+  "dist_1",
+  "main: skill part (all − S)",
+  [
+   "/results/dist/main/skill_part/mean"
+  ],
+  "/results/dist/main/reading",
+  "GRAFT 103 (no interval)"
+ ],
+ [
+  "dist_1",
+  "main: gain (all − O)",
+  [
+   "/results/dist/main/gain/mean"
+  ],
+  "/results/dist/main/gain_reading/gain over the host alone (includes what any main-body donor gives)",
+  ""
+ ],
+ [
+  "dist_1",
+  "stage1-step1907359-tokens4001B: skill part (all − S)",
+  [
+   "/results/dist/stage1-step1907359-tokens4001B/skill_part/mean"
+  ],
+  "/results/dist/stage1-step1907359-tokens4001B/reading",
+  "GRAFT 103 (no interval)"
+ ],
+ [
+  "dist_1",
+  "stage1-step1907359-tokens4001B: gain (all − O)",
+  [
+   "/results/dist/stage1-step1907359-tokens4001B/gain/mean"
+  ],
+  "/results/dist/stage1-step1907359-tokens4001B/gain_reading/gain over the host alone (includes what any main-body donor gives)",
+  ""
+ ],
+ [
+  "dist_1",
+  "stage1-step970000-tokens2035B: skill part (all − S)",
+  [
+   "/results/dist/stage1-step970000-tokens2035B/skill_part/mean"
+  ],
+  "/results/dist/stage1-step970000-tokens2035B/reading",
+  "GRAFT 103 (no interval)"
+ ],
+ [
+  "dist_1",
+  "stage1-step970000-tokens2035B: gain (all − O)",
+  [
+   "/results/dist/stage1-step970000-tokens2035B/gain/mean"
+  ],
+  "/results/dist/stage1-step970000-tokens2035B/gain_reading/gain over the host alone (includes what any main-body donor gives)",
+  ""
+ ],
+ [
+  "dist_1",
+  "stage1-step190000-tokens399B: skill part (all − S)",
+  [
+   "/results/dist/stage1-step190000-tokens399B/skill_part/mean"
+  ],
+  "/results/dist/stage1-step190000-tokens399B/reading",
+  "GRAFT 103 (no interval)"
+ ],
+ [
+  "dist_1",
+  "stage1-step190000-tokens399B: gain (all − O)",
+  [
+   "/results/dist/stage1-step190000-tokens399B/gain/mean"
+  ],
+  "/results/dist/stage1-step190000-tokens399B/gain_reading/gain over the host alone (includes what any main-body donor gives)",
+  ""
+ ],
+ [
+  "pair_1",
+  "questions: O − F (G1)",
+  [
+   "/results/pair/questions/differences/O_minus_F/mean"
+  ],
+  "/results/pair/readings/G1",
+  "JOURNAL"
+ ],
+ [
+  "pair_1",
+  "questions all − F; questions all − O; CUTE all − O (G2, G3)",
+  [
+   "/results/pair/questions/differences/all_minus_F/mean",
+   "/results/pair/questions/differences/all_minus_O/mean",
+   "/results/pair/cute/differences/all_minus_O/mean"
+  ],
+  "/results/pair/readings/joins/all",
+  "GRAFT 108 (no interval)"
+ ],
+ [
+  "pair_1",
+  "CUTE word group: all − O; all − S (mean reading)",
+  [
+   "/results/differences/word/all_minus_O/mean",
+   "/results/differences/word/all_minus_S/mean"
+  ],
+  "/results/readings/word/mean",
+  ""
+ ],
+ [
+  "diff_1",
+  "R: main's difference form − main alone (reference)",
+  [
+   "/differences/R/edit/strict/mean"
+  ],
+  "/sentences/maps/dF_U",
+  "GRAFT 84"
+ ],
+ [
+  "diff_1",
+  "dF_U − H alone (exploratory)",
+  [
+   "/differences/dF_U-O/edit/strict/mean"
+  ],
+  null,
+  "GRAFT 86; WRITEUP 40-42"
+ ],
+ [
+  "diff_1",
+  "weight difference at H − H alone; Rw at main",
+  [
+   "/differences/wdiff_H/edit/strict/mean",
+   "/differences/Rw/edit/strict/mean"
+  ],
+  "/sentences/wdiff",
+  ""
+ ],
+ [
+  "diff_2a",
+  "fresh: dF_U − H alone; dF_U − other item",
+  [
+   "/differences/fresh dF_U-O/edit/strict/mean",
+   "/differences/fresh dF_U-other/edit/strict/mean"
+  ],
+  "/sentences/fresh",
+  "GRAFT 88; WRITEUP 42"
+ ],
+ [
+  "diff_2a",
+  "fresh: dF_U_late − H alone; − other item",
+  [
+   "/differences/fresh dF_U_late-O/edit/strict/mean",
+   "/differences/fresh dF_U_late-other/edit/strict/mean"
+  ],
+  "/sentences/fresh_U_late_note",
+  ""
+ ],
+ [
+  "diff_2a",
+  "dF_U − P1H",
+  [
+   "/differences/dF_U-P1H/edit/strict/mean"
+  ],
+  "/sentences/logit/direct",
+  "GRAFT 89; WRITEUP 43"
+ ],
+ [
+  "diff_2a",
+  "dF_U_early − P1H_early",
+  [
+   "/differences/dF_U_early-P1H_early/edit/strict/mean"
+  ],
+  "/sentences/logit/early",
+  ""
+ ],
+ [
+  "diff_2a",
+  "dF_U − P1",
+  [
+   "/differences/dF_U-P1/edit/strict/mean"
+  ],
+  "/sentences/logit/P1",
+  ""
+ ],
+ [
+  "diff_2a",
+  "dF_U − P2",
+  [
+   "/differences/dF_U-P2/edit/strict/mean"
+  ],
+  "/sentences/logit/P2",
+  ""
+ ],
+ [
+  "diff_2b",
+  "stage1-step970000-tokens2035B: dF_U − host alone",
+  [
+   "/hosts/stage1-step970000-tokens2035B/differences/dF_U-O/edit/strict/mean"
+  ],
+  "/hosts/stage1-step970000-tokens2035B/sentence",
+  "GRAFT 91; WRITEUP 42"
+ ],
+ [
+  "diff_2b",
+  "stage1-step190000-tokens399B: dF_U − host alone",
+  [
+   "/hosts/stage1-step190000-tokens399B/differences/dF_U-O/edit/strict/mean"
+  ],
+  "/hosts/stage1-step190000-tokens399B/sentence",
+  "GRAFT 91; WRITEUP 42"
+ ],
+ [
+  "diff_2b",
+  "dF_proc − H alone; − no map; − other item",
+  [
+   "/rotation/differences/dF_proc-O/edit/strict/mean",
+   "/rotation/differences/dF_proc-dF_idH/edit/strict/mean",
+   "/rotation/differences/dF_proc-dF_proc_other/edit/strict/mean"
+  ],
+  "/rotation/sentences/dF_proc",
+  ""
+ ],
+ [
+  "diff_2b",
+  "dF_Eproc − H alone; − no map; − other item",
+  [
+   "/rotation/differences/dF_Eproc-O/edit/strict/mean",
+   "/rotation/differences/dF_Eproc-dF_idH/edit/strict/mean",
+   "/rotation/differences/dF_Eproc-dF_Eproc_other/edit/strict/mean"
+  ],
+  "/rotation/sentences/dF_Eproc",
+  ""
+ ],
+ [
+  "diff_3m",
+  "deciding − PD; share",
+  [
+   "/differences/deciding-PD/edit/strict/mean",
+   "/sentences/deciding/share"
+  ],
+  "/sentences/deciding/sentence",
+  "GRAFT 53-54, 312; WRITEUP 35-36"
+ ],
+ [
+  "diff_3m",
+  "deciding_early − PD_early; share",
+  [
+   "/differences/deciding_early-PD_early/edit/strict/mean",
+   "/sentences/deciding_early/share"
+  ],
+  "/sentences/deciding_early/sentence",
+  "GRAFT 55; WRITEUP 37"
+ ],
+ [
+  "diff_3m",
+  "deciding_late − PD_late; share",
+  [
+   "/differences/deciding_late-PD_late/edit/strict/mean",
+   "/sentences/deciding_late/share"
+  ],
+  "/sentences/deciding_late/sentence",
+  ""
+ ],
+ [
+  "diff_3m",
+  "deciding − P2",
+  [
+   "/differences/deciding-P2/edit/strict/mean"
+  ],
+  "/p2/sentence",
+  ""
+ ],
+ [
+  "diff_3h",
+  "dF_proc − H alone; − P1H_proc",
+  [
+   "/differences/dF_proc-O/edit/strict/mean",
+   "/differences/dF_proc-P1H_proc/edit/strict/mean"
+  ],
+  "/sentences/dF_proc/sentence",
+  "GRAFT 94-95"
+ ],
+ [
+  "diff_3h",
+  "dF_proc_early − H alone; − P1H_proc_early",
+  [
+   "/differences/dF_proc_early-O/edit/strict/mean",
+   "/differences/dF_proc_early-P1H_proc_early/edit/strict/mean"
+  ],
+  "/sentences/dF_proc_early/sentence",
+  ""
+ ],
+ [
+  "diff_3h",
+  "dR_5 − H alone; − PR_5; − other item",
+  [
+   "/differences/dR_5-O/edit/strict/mean",
+   "/differences/dR_5-PR_5/edit/strict/mean",
+   "/differences/dR_5-dR_5_other/edit/strict/mean"
+  ],
+  "/sentences/dR_5/sentence",
+  ""
+ ],
+ [
+  "diff_3h",
+  "dR_8 − H alone; − PR_8; − other item",
+  [
+   "/differences/dR_8-O/edit/strict/mean",
+   "/differences/dR_8-PR_8/edit/strict/mean",
+   "/differences/dR_8-dR_8_other/edit/strict/mean"
+  ],
+  "/sentences/dR_8/sentence",
+  ""
+ ],
+ [
+  "diff_3h",
+  "dR_11 − H alone; − PR_11; − other item (80 items)",
+  [
+   "/differences/dR_11-O/edit/strict/mean",
+   "/differences/dR_11-PR_11/edit/strict/mean",
+   "/differences/dR_11-dR_11_other/edit/strict/mean"
+  ],
+  "/sentences/dR_11/sentence",
+  "GRAFT 95-96; WRITEUP 47-48"
+ ],
+ [
+  "chain_2",
+  "F: chain − direct",
+  [
+   "/F/chain_minus_direct/strict/mean"
+  ],
+  "/F/sentence",
+  "GRAFT 101, 318; WRITEUP 56-57"
+ ],
+ [
+  "chain_2",
+  "O: chain − direct",
+  [
+   "/O/chain_minus_direct/strict/mean"
+  ],
+  "/O/sentence",
+  ""
+ ]
+]
