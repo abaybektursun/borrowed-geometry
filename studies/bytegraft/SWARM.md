@@ -44,21 +44,16 @@ need to coordinate."
     - Entries are added one at a time and never rewritten as a whole (a memory rewritten whole shrank and fell below no
       memory).
     - Every swarm run has a twin with the library off, at the same budget. Without it nothing says the library helps.
-  - Three scores per entry, not one (the owner, 19:14Z, item 33: "they can use the skill and knowledge and then give
-    feedback on novelty, truthfulness, and usefulness"). Measured where it can be, judged only where it cannot:
-    - Usefulness: the win rate above.
-    - Truthfulness: a different agent reruns the request behind the entry. Confirmed reruns raise it; one failed rerun
-      takes the entry out of view. An entry no one has rerun is shown as unverified. (Agents wrote results that did not
-      match their code into a shared record, and every number had to be checked by hand: pass 11, A15.)
-    - Novelty: judged at entry by a simple worker against the entries already held (near-duplicates are merged; for a
-      change, its signature is the items it turns right and wrong); agents who used the entry may add a rating.
-    - Use: truthfulness gates, usefulness orders the view, novelty admits and fills the trial slots. An agent sees all
-      three numbers. Feedback rides on calls the agent already makes (fields of a proposal), not on extra turns.
-    - An agent's standing is the sum over its entries: how much of what it wrote was confirmed and was used by others in
-      wins. Standing, not a planner, moves budget between agents (life cycle, below).
-  - Between pairs: skills and algorithms are carried to the next pair; knowledge is tagged with its pair and is not.
-    The count reached on a new pair with the carried library, against the same swarm with an empty one, is the measure of
-    what the swarm collected.
+  - One ranking number, the win rate (the owner, 19:15Z, item 34: "actually win based would be better right?", after
+    proposing ratings of novelty, truthfulness and usefulness at 19:14Z, item 33). No opinion ratings. Beside the win rate,
+    two checks that are not scores:
+    - Rerun: a different agent reruns the request behind an entry before it is trusted. An entry no one has rerun is shown
+      as unverified; one failed rerun takes it out of view. (The win rate alone finds a false entry only after several
+      agents have lost by it; agents wrote results that did not match their code into a shared record: pass 11, A15.)
+    - Duplicates: at entry a simple worker compares the new entry with those held and near-duplicates are merged, so one
+      idea's wins are not split (for a change, its signature is the items it turns right and wrong).
+    - An agent's standing is the sum of wins that other agents had while relying on its entries. Standing, not a planner,
+      moves budget between agents (life cycle, below).
 - **What the coordinator still supplies:** the operations themselves (move a named quantity from a place in the donor to a
   place in the host, with a scale and, where needed, a map). Agents adding operations is a later version.
 
