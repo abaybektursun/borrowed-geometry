@@ -3744,3 +3744,29 @@ recomputed the 93 intervals the documents quote (57 rows) with independent draws
 (`select_3`'s raw-script sentence, 2 intervals), 11 rows move (22 intervals), and 45 rows (69 intervals) are unchanged
 (`AUDIT_2026-11-12h2.md` §1, `results/audit_2026-11-12h2/h2_table.json` `counts`, `rows`). The stored `metrics.json` files keep the
 job's intervals; where the two differ, the documents now give both.
+
+## 2026-11-12, `route_1`: on `main` the donor's attention weights alone, over the host's own values, give 77 of 160 and 38 of 80 (the join 95 and 42; the host alone 16 and 7)
+
+Short entry, engineering stage (`GRAFT.md`, "How we work"): read as a go or no-go for one part of the build. Not audited.
+
+- **Run:** `results/bytegraft/route/route_1` (STATUS `exit=0`; `out/metrics.json` `steps.results.route.all.strict`, copied to
+  `results/route_1/metrics.json`), `bytegraft_route` at `d52840a29`, `i-0325c1e42f1ad3af7`, g6e.2xlarge, launched 05:42:54Z,
+  about 57 minutes. Plan `GRAFT.md` step 30; reviews `review_2026-11-12_route1.md` (two looks); literature pass 10.
+- **Known answers, all seven true:** the host's weights and values through the new path equal the forward's own output (largest
+  gap 1.2e-5) and the stored texts on 20 items; F's weights and values equal F's own output (3.6e-6) and the stored join's
+  texts on 20 items; F's weights moved onto the host's rows sum to 1 (4e-7).
+- **Right, strict** (160 test items; 80 fresh items; recounted from `out/decodes.jsonl`; `none` and the test `join` from stored
+  rows): `join` (F's weights, F's values) 95, 42. `weights_only` (F's weights, the host's values) 77, 38. `values_only` (the
+  host's weights, F's values) 37, 21. `none` 16, 7. `weights_other` (F's weights from another item) 0, 0.
+- **Printed by the frozen rule:** re-routing "mixed" (above the host alone on both item sets; below the join on the test items,
+  +0.1125, 0.050 to 0.181; on the fresh items +0.050, −0.050 to +0.150); "F's values alone give part of the join's gain".
+- **One item:** `published:del_word:009539`: `weights_only` writes " And lived happily ever after." (right); `values_only`
+  " And they lived happily ever after" (wrong); `weights_other` " They lived happily ever after." (wrong).
+- **Reading for the build:** most of the join's gain is where F's heads attend, applied to what the host already holds; another
+  item's weights give nothing. Attention weights are indexed by row, so they can be given to a separately trained host with no
+  map between coordinate systems; what has to be found is which host head takes which F head's weights. The published prior
+  (2604.08524 Table 1, for a steering vector) pointed to values.
+- **Limits:** one host that shares coordinates with the donor; the control wrote at 0.78 of the deciding rows against 0.98 and
+  moved 0.19 of its key weight by the last-byte rule against 0.003 (`steps.results.control_matched_on`, `moved_by_rule`), so it
+  is a rough control; 85 of 160 test items have a row matched by the rule.
+

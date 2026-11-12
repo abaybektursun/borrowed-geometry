@@ -535,6 +535,18 @@ close papers' experiments. No replications.
     partner keeps `main`'s own output, as in the replace form. Every sentence is printed a second time on the items with no
     unmatched row. No run holds `join` on the fresh items in this form, so the job decodes it.
     Cost: about 44 GPU-minutes with start-up, 0.75 instance-hours (840 decodes at about 2.7 s).
+    Outcome (2026-11-12; `JOURNAL.md` `route_1`; read as a go or no-go, not audited): `weights_only` 77 of 160 and 38 of 80,
+    `join` 95 and 42, `values_only` 37 and 21, `none` 16 and 7, `weights_other` 0 and 0. Go: the route in (ii) is the build.
+31. **`wire`** (added 2026-11-12; a build, not a run). A long-lived scoring service on the separately trained host H where a
+    candidate join is a wiring spec (parts: `weights` pairs of host head and F head, `out`, `direct`, `rot`), scored in about
+    a second, with a board, a greedy search over candidate parts, and the published head match (attention-map cosine,
+    2507.11953 §3.4) as a tool and as the comparison.
+    Conventional version: one job per candidate with its own plan entry and review. Doing it: no; ninety minutes per candidate
+    is the failure the owner named.
+    Intention: a map-free internal join into a separately trained network, which no published method gives without training.
+    Surprise: F's attention weights on matched H heads raise H's edit accuracy well above the best output-only wiring (0.325).
+    Then stack the output parts on it and search the assignment further. If no assignment found by match, screen and greedy
+    moves H: the host's heads do not hold the roles F's weights need, and the next build is the pair that shares more.
 
 ## What is already published, and what is not (research passes 5 to 10)
 

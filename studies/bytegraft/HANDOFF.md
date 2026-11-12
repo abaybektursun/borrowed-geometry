@@ -7,14 +7,12 @@ Read `MISSION.md` first. Its words table governs this file.
 Before anything else: `MISSION.md`, section 'Read this first: an instruction to the model doing this work', then to its end. The
 owner's words in §2 govern where any text differs.
 
-Running: `route_1` (`GRAFT.md` first steps, 30), instance `i-0325c1e42f1ad3af7`, g6e.2xlarge, launched 05:42:54Z on 2026-11-12 from
-`d52840a29`, prefix `results/bytegraft/route/route_1`; about 45 to 60 GPU-minutes; wait with `bash infra/aws_pg/bg_wait.sh
-results/bytegraft/route/route_1 110`. The time the launcher prints as `deadline_utc` is its first lease, renewed while the job
-makes progress. State: `select_3` read and audited (AUDIT h, h2), corrections applied; `route_1` reviewed twice
-(`review_2026-11-12_route1.md`), literature pass 10 in (`research_pass_2026-11-12a.md`). Next: read `route_1` by its frozen rule,
-journal, audit, then the direction review in `meta/META.md`; the conditional follow-up (the donor's attention weights given to a
-separately trained host, against the published per-head match of 2507.11953 §3.4) is planned only if `weights_only` is above
-`none` on both item sets.
+Running: nothing on a GPU (`route_1` ended 06:40Z, 2026-11-12). In progress: the build of `wire` (`GRAFT.md` first steps, 31) in
+the builder's working copy `interp_research-bytegraft-tails`. State: the engineering stage (`GRAFT.md`, "How we work"; the owner's
+words 14 to 18 in §2). `route_1` says go: on `main` the donor's attention weights alone, over the host's own values, give 77 of 160
+and 38 of 80 (join 95 and 42, host alone 16 and 7). Next: launch `wire` on `main` (known answers, a quick search), then on H: give
+F's attention weights to H's heads, find the assignment with the attention-map match, the first-order screen and greedy search,
+and put the best wiring's edit accuracy on the board against 0.325.
 For the owner when convenient (nothing waits on these): rotating the Hugging Face token (`meta/FAILURES.md`), a choice for
 matching the local test environment to the instance's library versions, and the staged context files.
 Leads left open, each with its one run: `WRITEUP_2026-11-12.md` §6.
