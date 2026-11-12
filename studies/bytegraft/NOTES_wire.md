@@ -36,6 +36,30 @@ and F's weights under the cosine's self-identity rule (the host's weights agains
 The fakes (`wire_core` in `bytegraft_dryrun_join.py`) add a head to main and the fake H whose output reaches the answer through its
 attention weights; without it every weights spec scored exactly 0 on the fakes and known answer 4 would have compared nothing.
 
+## Memory (wire_1_main stopped out of memory at start, 44.38 of 44.39 GiB)
+
+Two causes, both removed in the fix:
+- Every fit item kept F's and S's full parses after its vectors were built. A parse holds per-layer o_proj inputs, 16 layers of
+  residuals and 16 layers of attention inputs. Each item also kept a full-length placement of F's head outputs.
+- The moved weights were computed with gradients on. The models' parameters required grad, and the item loop ran outside `no_grad`, so
+  each weights tensor kept its autograd graph, with q and k of every layer.
+
+Now every model has `requires_grad_(False)`, and `vectors` and `fit_states` run under `no_grad`. The choice of fit items parses with no
+attention inputs or residuals. `fit_states` re-parses F and S in full one item at a time and drops the parses inside the loop. An item
+then keeps only:
+- `td`: n_maps x 16 tensors of [rows, 2048], float64 (H only);
+- `rot`: 16 of [rows, 2048], float64 (H only);
+- `placed`: 16 of [rows, 2048], float32 (F's head outputs at the deciding rows only; `run` rebuilds the full length for `heads`);
+- `fw`, `hw`, `sw`: 16 each of [16, rows, T], float32.
+
+Sizes, from the shapes:
+- At the largest real shapes (26 deciding rows, 256 tokens, H's two maps and 16 rotations), an item takes 42.3 MiB, and 80 items take
+  3.30 GiB. The dry run holds this to a 4 GiB budget.
+- At typical shapes (3 rows, 150 tokens), an item takes about 4 MiB on H and 1.8 MiB on main, so about 330 MiB and 140 MiB in total.
+
+The service writes GPU memory into `metrics.json`: after the models load, after the host loads (H), after the cache (step `fit`, with
+the cache's bytes by kind) and after the known answers.
+
 ## Speed
 
 Each scored spec is one host forward per fit item, one item at a time (80 forwards). The donors' side is computed once at start. The

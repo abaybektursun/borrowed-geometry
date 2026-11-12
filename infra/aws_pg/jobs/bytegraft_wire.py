@@ -43,6 +43,7 @@ MAPS = ("U", "proc")
 DEC_ITEMS = 40
 KA_ITEMS = 10
 KA3_TOL = 1e-4                  # on select_1's reference scores (3.904 and 0.562), four orders below them
+CACHE_BUDGET = 4 * 2 ** 30      # bytes the fit items' cache may take at the real shapes, rows and keys at their largest (dry run)
 KA2 = {"dF_U": [{"part": "out", "map": "U", "layers": list(range(16)), "scale": 1.0}], "P1H_proc": [{"part": "direct", "map": "proc", "scale": 1.0}],
        "dR_11": [{"part": "rot", "layer": 11, "scale": 1.0}]}
 
@@ -122,31 +123,34 @@ def moved_weights(attn, held: tuple, nh: int, q_rows: list, d_rows: list, d2h: l
 
 class WireJoin(BJ.Join):
     """`Join` whose host step composes a spec's parts (`kind` "wire", the spec in `self.spec`), with the donors' residual states after every
-    body layer kept (for `rot`) and their attention inputs kept per layer (`capture`, `extend`; for `weights` and `match`)."""
+    body layer kept (for `rot`) and, while `full`, their attention inputs kept per layer (`capture`, `extend`; for `weights` and `match`)."""
     spec: list = []
+    full = True
 
     def capture(self, name: str, x, mask, n_prompt: int):
         held, hs = {}, []
-        if name in ("F", "S"):
+        if name in ("F", "S") and self.full:
             hs = [layer.self_attn.register_forward_pre_hook(
                 lambda m, a, kw, L=L: held.__setitem__(L, (kw["hidden_states"][0].detach(), tuple(t[0].detach() for t in kw["position_embeddings"]))), with_kwargs=True)
                 for L, layer in enumerate(T.body(self.models[name]))]
         r = super().capture(name, x, mask, n_prompt)
         for h_ in hs:
             h_.remove()
-        self.attn_last = held
+        self.attn_last = held if self.full else None
         return r
 
     def extend(self, name: str, state: dict, new: list, keep: bool) -> dict:
         out = super().extend(name, state, new, keep)
-        if name in ("F", "S") and "attn" not in out:
+        if name in ("F", "S") and "attn" not in out and self.attn_last is not None:
             out["attn"] = self.attn_last           # the capture of this parse's last forward; a memoized state already holds its own
         return out
 
+    @torch.no_grad()
     def vectors(self, ids: list, states: dict, n_prompt: int, f_layers=None) -> dict:
         """What a spec adds at this step, from the donors' states: the deciding rows (`row_set`), per map and layer the mapped difference
-        n_S(F_out) − n_S(S_out) · T (row form, as `diff_step`), per layer the rotated residual difference (as `resid_step`), and F's head
-        placement (as `step`)."""
+        n_S(F_out) − n_S(S_out) · T (row form, as `diff_step`), per layer the rotated residual difference (as `resid_step`), F's head
+        outputs at the deciding rows only (`placed`; `run` rebuilds `H.at_rows`'s full-length placement from them), and F's weights moved
+        onto the host's rows for the layers `f_layers` (all when None)."""
         spans = H.token_spans(ids, self.to_bytes)
         maps = {n: H.row_map(spans, H.patch_spans(states[n]["mask"])) for n in ("F", "S")}
         shared = sorted(set(maps["F"]) & set(maps["S"]))
@@ -164,7 +168,7 @@ class WireJoin(BJ.Join):
                     out["td"][(M, L)] = d @ self.diff_maps[M][L]
             if f"rot{L}" in self.diff_maps:
                 out["rot"][L] = (states["F"]["hs"][L][fr] - states["S"]["hs"][L][sr]).double() @ self.diff_maps[f"rot{L}"][L]
-        out["placed"], out["carried"] = H.at_rows(states["F"]["z"], len(ids), {r: maps["F"][r] for r in rows})
+        out["placed"] = {L: z[fr] for L, z in states["F"]["z"].items()}                      # H.at_rows's rows, kept alone
         fsp = H.patch_spans(states["F"]["mask"])
         f2h, _ = R.key_map(fsp, spans, max(fr) + 1)
         nh = self.geo[1]
@@ -187,7 +191,8 @@ class WireJoin(BJ.Join):
             elif p["part"] == "rot":
                 hooks.append(BJ.ResidAdd(O, p["layer"], rows, s_ * vec["rot"][p["layer"]]))
             elif p["part"] == "heads":
-                hooks.append(BJ.LandedHybrid(O, vec["placed"], self.w["F"], H.events([tuple(h_) for h_ in p["set"]], self.geo, vec["carried"], vec["placed"][0].device)))
+                placed, carried = H.at_rows(vec["placed"], len(ids), {r: i for i, r in enumerate(rows)})
+                hooks.append(BJ.LandedHybrid(O, placed, self.w["F"], H.events([tuple(h_) for h_ in p["set"]], self.geo, carried, placed[0].device)))
         by = collections.defaultdict(list)
         for p in spec if rows else []:
             for hl, hh, fl, fh in (p["pairs"] if p["part"] == "weights" else []):
@@ -215,26 +220,68 @@ class WireJoin(BJ.Join):
         return self.run(ids, vec, self.spec), n_shared / len(ids), len(ids) - 1 in vec["rows"]
 
 
+@torch.no_grad()
 def fit_states(J, fit: list) -> None:
-    """Each fit item's S state in full (select keeps only S's parse) and the vectors every spec draws from, once; for `match`, the host's
-    own attention weights and S's moved onto the host's rows at the same deciding rows."""
+    """Per fit item, inside the loop: F's and S's parses of the prompt and the gold up to the departure, in full (attention inputs and
+    residuals; the select parse is dropped first), the vectors every spec draws from (`vectors`) and, for `match`, the host's own
+    attention weights and S's moved onto the host's rows at the deciding rows; then the parses and the host's capture are dropped, so an
+    item keeps only `CACHE_KINDS` (`cache_layout`)."""
     O, nh = J.models["O"], J.geo[1]
+    assert J.full and set(J.keep_resid) == set(range(J.geo[0])), "the fit items' vectors need the donors' attention inputs and residuals"
     for it in fit:
+        it.pop("states")
         prefix = b"".join(J.to_bytes[t] for t in it["ids"][it["n_prompt"]:])
-        it["states"]["S"] = SEL.parse(J, "S", it["item"], prefix)
-        v = it["vec"] = J.vectors(it["ids"], it["states"], it["n_prompt"])
-        if not v["rows"]:
-            continue
-        held = SEL.capture_attention(O, lambda: O(torch.tensor([it["ids"]], device=O.device), use_cache=False))
-        T_len = len(it["ids"])
-        v["hw"] = {L: moved_weights(T.body(O)[L].self_attn, (held[L]["h"][0], tuple(t[0] for t in held[L]["pe"])), nh, v["rows"], v["rows"], list(range(T_len)), T_len)
-                   for L in range(J.geo[0])}
-        sr = [v["maps"]["S"][r] for r in v["rows"]]
-        s2h, _ = R.key_map(H.patch_spans(it["states"]["S"]["mask"]), v["spans"], max(sr) + 1)
-        v["sw"] = {L: moved_weights(T.body(J.models["S"])[L].self_attn, it["states"]["S"]["attn"][L], nh, v["rows"], sr, s2h, T_len) for L in range(J.geo[0])}
-    for it in fit:                                   # the donors' attention inputs are spent; their memory is freed
-        for n_ in ("F", "S"):
-            it["states"][n_].pop("attn")
+        st = {n_: SEL.parse(J, n_, it["item"], prefix) for n_ in ("F", "S")}
+        v = it["vec"] = J.vectors(it["ids"], st, it["n_prompt"])
+        if v["rows"]:
+            held = SEL.capture_attention(O, lambda: O(torch.tensor([it["ids"]], device=O.device), use_cache=False))
+            T_len = len(it["ids"])
+            v["hw"] = {L: moved_weights(T.body(O)[L].self_attn, (held[L]["h"][0], tuple(t[0] for t in held[L]["pe"])), nh, v["rows"], v["rows"], list(range(T_len)), T_len)
+                       for L in range(J.geo[0])}
+            sr = [v["maps"]["S"][r] for r in v["rows"]]
+            s2h, _ = R.key_map(H.patch_spans(st["S"]["mask"]), v["spans"], max(sr) + 1)
+            v["sw"] = {L: moved_weights(T.body(J.models["S"])[L].self_attn, st["S"]["attn"][L], nh, v["rows"], sr, s2h, T_len) for L in range(J.geo[0])}
+            del held
+        del st
+
+
+CACHE_KINDS = ("td", "rot", "placed", "fw", "hw", "sw")
+
+
+def cache_layout(nL: int, nh: int, hd: int, hidden: int, rows: int, T_len: int, n_maps: int, rot: bool) -> dict:
+    """The tensors one fit item with `rows` deciding rows and `T_len` tokens keeps, by kind: (count, shape, bytes per element), as
+    `vectors` and `fit_states` build them (an item without deciding rows keeps none)."""
+    if not rows:
+        return {}
+    return {"td": (n_maps * nL, (rows, hidden), 8), "rot": (nL if rot else 0, (rows, hidden), 8), "placed": (nL, (rows, nh * hd), 4),
+            "fw": (nL, (nh, rows, T_len), 4), "hw": (nL, (nh, rows, T_len), 4), "sw": (nL, (nh, rows, T_len), 4)}
+
+
+def layout_bytes(layout: dict) -> int:
+    return sum(n * int(np.prod(shape)) * b for n, shape, b in layout.values())
+
+
+def cache_bytes(fit: list) -> dict:
+    """The bytes the fit items' cache holds, read from every tensor under each item's `vec`, by its key there and device."""
+    out = collections.Counter()
+
+    def walk(k, x):
+        if torch.is_tensor(x):
+            out[f"{k} {x.device.type}"] += x.numel() * x.element_size()
+        for y in (x.values() if isinstance(x, dict) else x if isinstance(x, (list, tuple)) else ()):
+            walk(k, y)
+    for it in fit:
+        for k, x in it["vec"].items():
+            walk(k, x)
+    return dict(out) | {"total": sum(out.values())}
+
+
+def gpu_memory():
+    """GiB in use and the most in use so far, on the GPU (None without one)."""
+    if not torch.cuda.is_available():
+        return None
+    return {"allocated_gib": torch.cuda.memory_allocated() / 2 ** 30, "max_allocated_gib": torch.cuda.max_memory_allocated() / 2 ** 30,
+            "total_gib": torch.cuda.get_device_properties(0).total_memory / 2 ** 30}
 
 
 def cosines(J, fit: list, a_key: str, b_key: str):
@@ -305,9 +352,13 @@ def main() -> None:
     lib.tokenizer(s)
     o = lib.model("O")
     J = WireJoin(lib, {"S": s, "F": lib.model("F"), "O": o}, M.tokenizer_for("token_1b", o), [(L, h) for L in range(16) for h in range(16)])
+    for m_ in J.models.values():                     # nothing is trained here: no forward builds a graph or holds its tensors
+        m_.requires_grad_(False)
     J.keep_resid = tuple(range(J.geo[0]))
     J.sets["wire"] = J.heads
     gates, t0 = {}, time.time()
+    memory = {"models": gpu_memory()}
+    print(f"[wire] GPU memory after the models load: {memory['models']}", flush=True)
 
     def stop(why):
         out.m["status"] = "stopped: " + why
@@ -322,6 +373,8 @@ def main() -> None:
     word = [published[i] for i in ids if published[i]["task"] in BJ.WORD_TASKS]
     if not on_main:                                  # the host H and its maps, fitted as diff_1 to diff_4 fitted them
         host, facts = BJ.load_host(J, M, o, BJ.MAP_HOST, gates, out, stop, "H")
+        host.requires_grad_(False)
+        memory["host"] = gpu_memory()
         (work / "questions.jsonl").write_bytes(read_bytes(a.questions))
         qs = BJ.I_load(work)
         held = qs[a.fit_prompts:a.fit_prompts + a.heldout_prompts]
@@ -338,8 +391,14 @@ def main() -> None:
         out.save("maps", {"u_map": u, "maps": sorted(maps)}, t0)
     test = [published[i] for i in ids if published[i]["task"] in BJ.EDIT_TASKS]
     t0 = time.time()
+    J.full, keep = False, J.keep_resid                # select's parses during the choice keep no attention inputs or residuals
+    J.keep_resid = ()
     fit, counts = SEL.fit_items(J, dev, {x["word_or_sentence"] for x in test})
+    J.full, J.keep_resid = True, keep
     fit_states(J, fit)
+    cb = cache_bytes(fit)
+    memory["cache"] = gpu_memory()
+    print(f"[wire] fit items' cache: {cb['total'] / 2 ** 20:.1f} MiB; GPU memory after it: {memory['cache']}", flush=True)
     fit_ids = {it["id"] for it in fit}
     by_t = collections.defaultdict(list)
     for x in dev:
@@ -347,7 +406,10 @@ def main() -> None:
             by_t[x["task"]].append(x)
     dec_items = [BJ.strictify(x, Z) for t in sorted(by_t) for x in random.Random(f"{SEL.SEED}:wire:{t}").sample(by_t[t], min(DEC_ITEMS // 4, len(by_t[t])))]
     gold = {x["id"]: x["gold"] for x in dev}
-    out.save("fit", {"counts": counts, "fit_items": len(fit), "decode_items": len(dec_items)}, t0)
+    out.save("fit", {"counts": counts, "fit_items": len(fit), "decode_items": len(dec_items), "cache_bytes": cb, "memory": dict(memory),
+                     "items_rows_tokens": [[len(it["vec"]["rows"]), len(it["ids"])] for it in fit],
+                     "layout": {"n_maps": sum(M_ in J.diff_maps for M_ in MAPS), "rot": any(k.startswith("rot") for k in J.diff_maps),
+                                "hidden": T.body(J.models["O"])[0].self_attn.o_proj.out_features, "geo": list(J.geo)}}, t0)
     base = score(J, fit, [], None)["logodds"]
     plain = []
     for it in fit:
@@ -396,7 +458,9 @@ def main() -> None:
         t1 = time.time()
         score(J, fit, spec, base)
         per_spec[k] = time.time() - t1
-    out.save("known_answers", {"gates": dict(gates), "seconds_per_scored_spec": per_spec, "fit_items": len(fit)}, t0)
+    memory["known_answers"] = gpu_memory()
+    print(f"[wire] GPU memory after the known answers: {memory['known_answers']}", flush=True)
+    out.save("known_answers", {"gates": dict(gates), "seconds_per_scored_spec": per_spec, "fit_items": len(fit), "memory": memory}, t0)
     store, control, board, n_scored = BC.open_store(a.store, None), BC.open_store(a.control, None), out.path / "board.jsonl", 0
     served, last, polls, t0 = set(), time.time(), 0, time.time()
     while True:
