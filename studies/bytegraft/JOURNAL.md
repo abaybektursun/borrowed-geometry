@@ -3804,3 +3804,36 @@ test or fresh items. Numbers are on dev items; the boards are the artifacts.
   donor's weights take H from 8 to 35 of 120, level with the output-level wiring, and the two together give 49. The published
   comparison for the head assignment (attention-map cosine, 2507.11953 §3.4) and the read on the held-out items are still owed.
 
+## 2026-11-12, `wire`, the read on the held-out items: on H, 15 `weights` pairs alone 76 of 160 test and 44 of 80 fresh; with `out` U 98 and 50; H alone 12 and 6; the donor alone 101 of 160
+
+Engineering stage; one read, taken once, of a wiring fixed beforehand. Its two controls are running; nobody else has read the
+artifacts; decoded texts were not stored (the service is being changed to store them and the read will be repeated).
+
+- **The wiring** (`results/wire/chosen_pairs_15.json`; host head ← F head): (10, 7)←(12, 6), (12, 0)←(12, 8), (12, 7)←(12, 6),
+  (12, 6)←(12, 8), (13, 2)←(13, 12), (14, 2)←(13, 12), (10, 4)←(12, 3), (10, 15)←(12, 8), (13, 5)←(10, 10), (12, 12)←(12, 11),
+  (10, 8)←(11, 2), (11, 12)←(12, 11), (11, 8)←(10, 10), (13, 15)←(12, 6), (14, 10)←(13, 13). Each host head uses that F head's
+  attention weights at the deciding rows over its own values and o_proj. No map, no training.
+- **How it was chosen:** greedy forward selection by the whole-answer score `seq` on the 80 fit items of H, over the 335 single
+  pairs that scored above 0.08 on the first-departure score and have an F head at layer 8 or later (`wire_2e_h`,
+  `results/wire/seq_greedy.json`; 27 steps, these are the first 15). Decoded on the 120 select items before the held-out read:
+  57 alone, 71 with `out` U (`results/wire/pairs_15_select.json`); the full 27 pairs 60 and 73; 15 pairs + `rot` 12 69.
+- **The read** (`wire_2g_h` from `780f2de15`; strict; `results/wire/final1_test.json`, `final1_fresh.json`; board rows marked
+  `final_read` in `results/bytegraft/bench/wire_2g_h/out/board.jsonl`):
+
+  | wiring | test, of 160 | fresh, of 80 |
+  |---|---|---|
+  | H alone | 12 | 6 |
+  | `out` U | 45 | 21 |
+  | `direct` proc | 52 | 30 |
+  | 15 pairs | 76 | 44 |
+  | 15 pairs + `out` U | 98 | 50 |
+
+  H alone, `out` U and `direct` proc equal the stored counts of `diff_1`, `diff_2` and `diff_3h` (12, 45, 52 on the test items;
+  6 and 21 on the fresh items). F alone reads 101 of 160 on the test items (`join_3`); the join on `main` 95.
+- **The published head match** (attention-map cosine, 2507.11953 §3.4; `results/wire/cosine_rule_select.json`; 120 select
+  items, pairs alone): on the same 15 host heads 22 (17 on the last line only); each of the eight F heads to its best-matching
+  host head 27; every host head 0; the search's pairs 57. The rule and the search agree on 2 of the 15 host heads.
+- **Not shown:** above the donor (98 against 101); the two matched controls (S's weights; another item's weights), running on
+  `wire_2h_h`; an independent recount (no decoded texts stored); the published byte-level form of proxy tuning (not run).
+  `lenient` printed 0.0 on the two held-out lists (a defect; strict is the scored number).
+

@@ -7,17 +7,16 @@ Read `MISSION.md` first. Its words table governs this file.
 Before anything else: `MISSION.md`, section 'Read this first: an instruction to the model doing this work', then to its end. The
 owner's words in §2 govern where any text differs.
 
-Running (2026-11-12, about 11:00Z): three sessions of the `wire` scoring service on H (client lines in `NOTES_wire.md`; each
-stops after 20 idle minutes or on the client's `stop`). `wire_2e_h` (`i-0c379dcc7b3abd29c`, from `8aae4b314`, the whole-answer
-score): greedy by `seq` over 335 single pairs, log in the session scratch folder `wire_2e_h/greedy_seq_log.txt`. `wire_2f_h`
-(`i-0454a3106822ec1ad`, from `4857386c5`): decodes on the 120 select items. `wire_2g_h` (`i-03327153d1d95a583`, launched 10:58Z
-from `780f2de15`; add mode, `decode --items test|fresh`): starting. The builder is idle.
-State: the engineering stage (`GRAFT.md`, "How we work"; the owner's words 14 to 18 in §2). `JOURNAL.md`, last entry (`wire`), has
-the numbers: on H, six `weights` pairs alone decode at 35 of 120 select items, with `out` U 49; H alone 8; `out` U alone 34. The
-first-departure score misleads on H; `seq` and `exact` follow decoding (rank correlation 0.96, 0.89 on seven specs).
-Next: decode the `seq` search's routing-only wiring on the select items; then ONE read of the chosen wiring on the 160 test and 80
-fresh items (`decode --items test`, `--items fresh` on `wire_2g_h`) with H alone, `out` U and `direct` proc beside it; then the
-published head match (attention-map cosine) as the comparison for the assignment, and an independent reader of the boards.
+Running (2026-11-12, about 12:05Z): one session of the `wire` scoring service on H, `wire_2h_h` (`i-0b0e4a5ea09b7911e`, launched
+11:30Z from `3f31fee34`): the two controls of the 15-pair wiring (S's weights; another item's weights) on the select, test and
+fresh lists; outputs in the session scratch folder `wire_2h_h/`. Stopped: `wire_2e_h`, `wire_2f_h`, `wire_2g_h`. The builder is
+changing the service to store decoded texts per request and fixing `lenient` on the held-out lists (launch script `wire_2i_h`).
+State: the engineering stage (`GRAFT.md`, "How we work"; the owner's words 14 to 18 in §2). `JOURNAL.md`'s last two entries
+(`wire`) and `GRAFT.md` "State of the evidence" (0): on H, 15 `weights` pairs alone read 76 of 160 test and 44 of 80 fresh items;
+with `out` U 98 and 50; H alone 12 and 6; F alone 101 of 160. The wiring: `results/wire/chosen_pairs_15.json`.
+Next: read the controls; repeat the held-out read with decoded texts stored (it must reproduce the counts); an independent
+reader of the stored rows; then the next build: the same wiring method into a host of another model family (rows are matched by
+byte span, so the host's tokenizer and architecture need not match the donor's).
 For the owner when convenient (nothing waits on these): rotating the Hugging Face token (`meta/FAILURES.md`), a choice for
 matching the local test environment to the instance's library versions, and the staged context files.
 Leads left open, each with its one run: `WRITEUP_2026-11-12.md` §6.

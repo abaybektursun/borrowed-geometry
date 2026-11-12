@@ -47,6 +47,14 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
 
 ## State of the evidence, 2026-11-12 (through `chain_2`, `diff_3` Run H, `diff_4`, `select_1`, `select_2` and `select_3`)
 
+(0) Engineering stage, 2026-11-12, not yet audited (`JOURNAL.md`, the two `wire` entries): attention weights cross into the
+separately trained host with no map. Fifteen heads of H, each given one F head's attention weights over its own values, take H
+from 12 to 76 of 160 test items and from 6 to 44 of 80 fresh items; with the output-level part (`out` U) 98 and 50; F alone 101 of
+160. On `main` the donor's weights alone give 77 of 160 (`route_1`). The pairs were found by greedy search on a whole-answer
+score; the published attention-map match finds pairs worth 17 to 27 of 120 where the search's are worth 57. Owed before this is a
+result: the two matched controls, stored decoded texts with an independent recount, and the published output-level method in
+its byte-level form.
+
 (1) Holds: on shared coordinates the internal join brings the token model to the donor's level, about two thirds of its gain through
 the host's own MLP blocks.
 (m) `diff_3` Run M, on `main`, the four edit tasks (160 items): the replace-form join at the deciding rows reads 0.594 (`main` alone
