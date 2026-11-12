@@ -7,27 +7,34 @@ Read `MISSION.md` first. Its words table governs this file.
 Before anything else: `MISSION.md`, section 'Read this first: an instruction to the model doing this work', then to its end. The
 owner's words in §2 govern where any text differs.
 
-Running (checked 19:25Z, 2026-11-12): no GPU instance. Agents at work: the builder on `GRAFT.md` step 40 (parts of the donor
-switched off; branch `research/bytegraft-tails`, from `af94c9a4a`); the reviewer on `263113073` and `af94c9a4a`
-(`review_2026-11-12_wire_llama.md`). Waiting on that review: one session on each new host (`wire_4_smollm2`, `wire_5_dscoder`),
-queue script in the session scratch folder (`run_new_host.sh`), rule in `GRAFT.md` step 38.
-State, said plainly (the goal of 19:19Z, §2 item 35; `GRAFT.md` "State of the evidence" opens with it): no graft yet. In every
-join the whole donor F runs beside the host at every decoding step and does the working-out; the host writes the token from
-its own content; with the donor off the host is unchanged; F alone is above every joined system.
-- What is shown: the attention weights of about 8 of F's heads, given at run time to 15 to 27 heads of a host, take a
-  separately trained OLMo-2 checkpoint from 12 to 76 of 160 test items (98 with the output part) and Pythia 1.4B from 10 to 70
-  (76 with 27 pairs; 77 with the output part at a quarter of its size); S's weights and another item's weights give nothing
-  (`AUDIT_2026-11-12i.md`, `AUDIT_2026-11-12j.md`; the last three Pythia numbers are not yet read by an independent reader).
-- What the donor writes does not carry into another family through a map over shared tokens (`GRAFT.md` step 34).
-- Tools: the `wire` service (a candidate join is data; 0.25 s per scored spec; a list read by `count` in minutes, equal to the
-  decoded counts in all 15 cells on H); adapters for OLMo, GPT-NeoX and Llama-type hosts; the stage-0 swarm runner
-  (`9d1d67684`, not run).
-- The swarm: `SWARM.md` (version 0.2 draft) and research pass 11 (`research_pass_2026-11-12b.md`): many agents do not beat one
-  agent or random candidates at equal budget on one shared result; they help on independent pieces with their own tests. The
-  library ranks by win rate (the owner). The design is to be reshaped by this before more is built.
-Next, in the goal's order: (1) step 40, how small a part of F is enough, and step 37, what its heads point at; (2) step 38,
-SmolLM2-1.7B and DeepSeek-Coder 1.3B as users of the same compute; (3) step 36, a second skill; (4) the swarm reshaped. Owed
-before any number is called a result: the published output-level method in its byte-level form (2506.14123) beside it.
+Running (checked 23:55Z, 2026-11-12): one session, `wire_2s_h` (H, `contains_word`, from `a0724b3f8`; queue script in the session
+scratch folder, `run_new_task_h.sh`; rule and prediction in `GRAFT.md` step 36). No agent is at work. The builder's branch
+`research/bytegraft-tails` is at `a0724b3f8` (merged into the study branch only to `7831a1a49`; the later commits are reviewed
+and run but not merged).
+State, said plainly (the goal of 19:19Z, §2 item 35): no graft. In every join the whole donor F runs beside the host at every
+decoding step and works out where to look; the host writes the token from its own content; with the donor off the host is
+unchanged; F alone (101 of 160 test, 59 of 80 fresh) is above every joined system.
+- What every count is (`GRAFT.md` state (0), first paragraph; step 41): a host's own copy heads being pointed. On Pythia a
+  hand-made pointer with no donor, in the same 15 heads, reads 93 of 120 select items; F's attention weights 50; Pythia alone 8.
+  A position is what crosses. Four hosts take it (test, alone to joined): the OLMo-2 checkpoint H 12 to 76 (98 with the output
+  part), Pythia 1.4B 10 to 70 (76 with 27 pairs), DeepSeek-Coder 1.3B 28 to 70, SmolLM2-1.7B 38 to 86; S's weights and another
+  item's weights give nothing (`SCOREBOARD.md`; AUDIT i and j cover H and Pythia's 15 pairs only).
+- The donor's part is not small (step 40): the heads of any one layer from 0 to 10, or any one MLP from 0 to 10, replaced by a
+  constant cost Pythia a third to all of its count.
+- What the donor writes does not carry into another family through a map over shared tokens (step 34).
+- One kind of task so far: four word edits, all copying with one change. The first task with nothing to copy,
+  `contains_word`, is the session now running; the prediction, written before the read, is that weights pairs do not move it.
+- The swarm: `SWARM.md` version 0.3 (agents map independent pieces, each with its own test; a script assembles; a library
+  ranked by wins; two baselines and a twin with the library off) after research pass 11
+  (`research_pass_2026-11-12b.md`). The stage-0 runner exists (`9d1d67684`); nothing of the swarm has run.
+- Tools: the `wire` service on three host families (0.25 s per scored spec; a list read by `count` in minutes, tied to
+  decodes on four hosts), `--tasks` for any of the bank's twelve tasks, the `oracle` and `donor_off` parts.
+Next: (1) read `contains_word` on H; if a pair moves it, the same on Pythia with H's F heads; then `spell`
+(`wire_2t_h.sh`, `wire_3n_pythia.sh`); (2) with that answer, put to the owner what the swarm is pointed at: on copying tasks
+only a position crosses, so a swarm mapping this pair would map copy heads; (3) swap with the fixed pointer
+(`wire_3l_pythia.sh`) and the pointer on the other three hosts only if a claim is to rest on them. Owed before any number is
+called a result: the published output-level method in its byte-level form (2506.14123); an independent reader for the reads
+of this afternoon. The compute record's last read is 108.85 of 200 instance-hours before this afternoon's nine sessions.
 For the owner when convenient (nothing waits on these): rotating the Hugging Face token (`meta/FAILURES.md`), a choice for
 matching the local test environment to the instance's library versions, and the staged context files.
 Leads left open, each with its one run: `WRITEUP_2026-11-12.md` §6.
