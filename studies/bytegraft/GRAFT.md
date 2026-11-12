@@ -208,6 +208,13 @@ a positive signal was a wiring clearly above the best output-only wiring on unse
 pairs take H from 12 to 76 of 160 test items (the best output-only wiring 52), and Pythia 1.4B, another model family, from 10
 to 70 (state (0); step 32).
 
+**The aim (the owner, 2026-11-12, 19:07Z; `HANDOFF.md` §2 item 30).** "I'm trying to identify generalizable compute by doing
+things like grafting." A transplant is the test: a computation is generalizable when a network it was never trained with can
+use it. The donor running beside the host is the measuring setup, not the product. By that test one piece is identified
+(where a few heads look) and one is not (what they write); the compute is not yet isolated, and it is one skill. The swarm is
+how the work is to be done, and research pass 11 says where many agents help (work that splits into independent pieces, each
+with its own test) and where they do not (one shared result); `SWARM.md` is to be reshaped by that before more is built.
+
 **What we are building (the owner, 2026-11-12, 18:17Z; `HANDOFF.md` §2 item 24).** "Our engineering goal is not to create a
 universal method for doing it directly but rather universal methods for coordinating swarms of agents to figure it out. For
 example we're not trying to create a glue layer. Or some kind of algorithm. No we are going to a meta layer above. We're
@@ -483,6 +490,25 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     do: reading outputs, stating a cause, changing what is searched.
     Known answers: with one agent whose only move is "add the candidate the greedy would add", the swarm's path equals the
     greedy's; a proposal that lowers the guard count is refused; the verifying agent never holds the proposer's items.
+40. **How small a part of the donor is enough** (added 2026-11-12, 19:20Z; an instrument and one read; the owner's aim,
+    `HANDOFF.md` §2 item 30: "I'm trying to identify generalizable compute by doing things like grafting"). In every join
+    so far the whole donor runs beside the host, so the compute that crosses is not isolated: about 8 of F's heads give
+    the patterns the hosts use, and nothing says how much of F those heads need.
+    The build: the service can switch off named parts of the donor (a head's output or an MLP's output replaced by its mean
+    over rows, or by S's at the same row), recompute the chosen heads' attention weights, and count the host under the
+    same wiring. Read: each of F's 256 heads and 16 MLPs switched off alone; then every part whose removal changes
+    nothing switched off together, in steps, until the host's count falls.
+    Conventional version: circuit discovery in one model by path patching, scored by that model's own output. Doing it in
+    that form: no. The score here is another network's use of the result: a part of F counts only if a host that was
+    never trained with F loses the skill without it.
+    Intention: whether the generalizable compute is a small unit. Surprise: a few tens of F's parts are enough for
+    Pythia to keep its count. Then that part is attached alone, and it is a graft in the plain sense: the part cannot do
+    the task, the host cannot, together they can; and the unit's size is a number for how dense this compute is. If most
+    of F below layer 13 is needed: the compute is spread through the donor and is not a unit that can be lifted out; then
+    the read with S's parts says which of them had to be fine-tuned, which is where the skill was written.
+    Known answers: with nothing switched off the stored count returns (Pythia select 50, H select 57); one of the chosen
+    heads switched off changes that head's weights; every part given S's output returns the count of the wiring fed from
+    S (Pythia 11, H 8); a part above the highest chosen head's layer changes nothing.
 
 ## What is already published, and what is not (research passes 5 to 10)
 
