@@ -404,6 +404,38 @@ Short on purpose. A rule that code can enforce is in the code, not here; a rule'
     (fit 1.804) reads 0.375 on the test items and 0.375 on the fresh items, A 0.378 and 0.344; printed "a scripted search with the
     same table matches the agents" on both (+0.003, −0.059 to +0.066; −0.031, −0.125 to +0.0625); "agents add something beyond the
     table" not printed; A against the gradient set "level".
+29. **`select_3`** (added 2026-11-12; written before its launch). Did the head-selection test have room, and what did the agents add
+    over a script that lacks their ranking?
+    Part of the mission's sentence tested: "connections found ... by LLM agents": whether `select_1` and `select_2` could have
+    told a better method from a worse one at all.
+    Why now: both tests ended in a tie of agents, a script and the gradient ranking at 0.36 to 0.39 with 16 heads. No run
+    measured what 16 heads can reach. The 0.594 of all 256 heads is not that ceiling. If the three methods sit at the ceiling
+    for 16 heads, the tie says nothing about agents; the repository's rule is that a comparison is shown to have room before it
+    is read (CLAUDE.md, Instruments 5). The stop written into `HANDOFF.md` and `meta/META.md` on 2026-11-12 was the
+    coordinator's judgment and rested on this unchecked tie.
+    Conventional version: greedy forward selection with a large budget, the standard strong baseline for choosing a subset.
+    Doing it: yes, once, as the reference for room.
+    Fourth line: no published table gives the best 16-head subset for a cross-model carry; MAIA Table 2 gives its upper
+    reference by an L1 fit on balanced data (0.865 against the agent's 0.837), which is the same kind of check.
+    What runs: the same scorer, fit items and table. (greedy) forward selection over the 64 heads with the largest single-head
+    scores (stored references): 16 steps, each scoring every remaining candidate added to the current set, 904 scored sets;
+    its final set is the 16-head set it ends with. (raw) `select_2`'s column script with the six attention-difference rankings
+    removed from its first round (the four raw-column rankings, the ten whole layers 6 to 15, and six seeded random sets in
+    their place), 60 scored sets: a script of the agents' kind of method without the ranking an agent found. Then both final
+    sets are decoded on the 160 test items and the 80 fresh edit items, beside the stored rows of the agents, the gradient
+    ranking and `select_2`'s scripts.
+    Intention: whether a tie at 60 scored sets is a tie at the ceiling. Surprise: greedy with 904 scored sets reads well above
+    0.39 on unseen items. Then the test had room, the three methods left it unused, and the open question is which method
+    uses a larger budget best. If greedy reads about the same: the 16-head problem is saturated at about 0.38, `select_1` and
+    `select_2` could not separate methods, and the agent claim needs a problem with room (fewer heads, or a unit with weaker
+    single-unit signal) before anything is concluded about it. For (raw): if the agents are above it on both item sets, the
+    one thing shown for the agents is that they found the attention-change ranking a naive script lacks.
+    Rule (frozen before launch; strict, paired intervals; A is the mean of the two agents): room: "there was room above the
+    agents" when (greedy − A) has its interval above 0 on the 160 test items and on the 80 fresh items; "the methods were at
+    the ceiling for 16 heads" when the interval holds 0 or lies below 0 on both; else "mixed", with both differences quoted.
+    Raw script: "the agents are above a script without the attention-change rankings" when (A − raw) has its interval above 0
+    on both item sets; "a script without them matches the agents" when the interval holds 0 on both; else "mixed". Known
+    answers as `select_2`'s; greedy's fit score never decreases from step to step. Cost: about 1.3 instance-hours.
 ## What is already published, and what is not (research passes 5 to 9)
 
 How this section is used (owner's words 13, `HANDOFF.md` §2, 2026-11-10): a published method is a part to use, not a reason to drop

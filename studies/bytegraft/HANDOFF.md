@@ -8,11 +8,12 @@ Before anything else: `MISSION.md`, section 'Read this first: an instruction to 
 owner's words in §2 govern where any text differs.
 
 Running: nothing (2026-11-12; no instance of this study is up).
-State: phase 2 has stopped. Every line has its answer by a rule written before its run, and seven audits (a to g) have read the
-results. The short write-up is `WRITEUP_2026-11-12.md`; the direction reviews are in `meta/META.md`.
-Next: nothing is planned. A new mission is the owner's to set. Waiting on the owner: rotating the Hugging Face token (five
-seeding logs hold it; `meta/FAILURES.md`), a choice for making the local test environment match the instance's library versions,
-and the staged context files (the `meta-review` skill and two proposed additions to the project rules).
+State: phase 2 continues. The stop written here earlier on 2026-11-12 was the coordinator's judgment; it rested on a tie
+(agents, a script and the gradient ranking at 0.36 to 0.39 with 16 heads) that was never shown to have room. Next: `GRAFT.md`
+first steps, 29 (`select_3`): the ceiling for 16 heads by greedy selection, and a script without the agents' ranking. The
+short write-up `WRITEUP_2026-11-12.md` stands as the record up to `select_2`; the direction reviews are in `meta/META.md`.
+For the owner when convenient (nothing waits on these): rotating the Hugging Face token (`meta/FAILURES.md`), a choice for
+matching the local test environment to the instance's library versions, and the staged context files.
 Leads left open, each with its one run: `WRITEUP_2026-11-12.md` §6.
 Built and not run unless the owner asks: phase 1's `fresh_1` and `o_transfer_6` (the coordinator's decision of 2026-11-10).
 
