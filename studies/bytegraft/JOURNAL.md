@@ -3837,3 +3837,15 @@ artifacts; decoded texts were not stored (the service is being changed to store 
   `wire_2h_h`; an independent recount (no decoded texts stored); the published byte-level form of proxy tuning (not run).
   `lenient` printed 0.0 on the two held-out lists (a defect; strict is the scored number).
 
+## 2026-11-12, `wire`, the two matched controls of the 15-pair wiring on H: S's weights 8 of 120, 10 of 160, 8 of 80; another item's weights 0 on all three lists
+
+Engineering stage; counts only (this session stored no decoded texts; the repeat with texts stored is `wire_2i_h`).
+
+- **Run:** `wire_2h_h` from `3f31fee34` (`i-0b0e4a5ea09b7911e`), the same 15 pairs (`results/wire/chosen_pairs_15.json`) with
+  `"donor": "S"` and with `"other": true`; `results/wire/controls_select.json`, `controls_test.json`, `controls_fresh.json`.
+- **Right, strict** (select 120; test 160; fresh 80): F's weights 57, 76, 44 (earlier reads). S's weights (the donor without
+  the skill) 8, 10, 8. F's weights from another item of the same task 0, 0, 0. H alone 8, 12, 6.
+- **Reading:** the gain needs the fine-tuned donor's attention weights on the item's own text. S's weights leave H at its own
+  level; another item's weights destroy the output. Known answer 6 checked a scaled crossed pair from S against an
+  independent recomputation, and known answer 12 that no item is given itself as its other item.
+
