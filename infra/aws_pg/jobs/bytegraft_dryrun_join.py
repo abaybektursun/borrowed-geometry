@@ -508,6 +508,28 @@ def diff_core():
                                                     BJ.HOST_REVISIONS[BJ.DIFF2_HOSTS[1]][0]: type("NearHost5", (NearHost,), {"LAYER": 5, "SCALE": 1.03})})
 
 
+class WriterToken(DiffToken):
+    """wire's main: `DiffToken` with `add_writer` reading coordinate 1, so head WRITER's output at the planted layers reaches the answer
+    (KEY) and depends on its attention weights: a host head given F's weights there changes the score (`bytegraft_dryrun_wire`)."""
+
+    def __init__(self):
+        super().__init__()
+        add_writer(self.model.layers, 1)
+
+
+class WriterNear(NearHost):
+    """wire's stage-1-end host: `NearHost` with the same writer."""
+
+    def __init__(self):
+        super().__init__()
+        add_writer(self.model.layers, 1)
+
+
+def wire_core():
+    """wire's fakes: diff_core with the writer head in main and in the stage-1-end host."""
+    return core("two", WriterToken, LateBolmo, hosts={BJ.HOST_REVISIONS[BJ.MAP_HOST][0]: WriterNear})
+
+
 PERM = [0, 1, 2, HD.KEY, 4, 5, 6, 3]          # new coordinate j holds old coordinate PERM[j]: KEY (7) and 3 swap
 
 
