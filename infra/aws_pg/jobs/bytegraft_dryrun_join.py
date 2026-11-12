@@ -661,6 +661,18 @@ def test_helpers():
           and tab["paired"]["O+P0"]["all"] == {"fixed": 4, "broken": 0} and set(tab["accuracy"]["word"]["all"]) == {"del_word", "mean"}, tab["readings"])
 
 
+def test_draws():
+    """The bootstrap draws differ between every two tasks with equal item counts; the earlier seed (the sum of the task name's bytes,
+    equal for ins_word and sub_word, ins_char and sub_char) is the registered failing input."""
+    items = [{"task": t, "id": f"{t}:{k}"} for t in I.TASKS for k in range(5)]
+    dr = BJ.task_draws(items)
+    differ = lambda d: all(not np.array_equal(d[a][1], d[b][1]) for a in d for b in d if a < b and len(d[a][0]) == len(d[b][0]))      # noqa: E731
+    old = {t: (v[0], np.random.default_rng([BJ.SEED, sum(t.encode())]).integers(0, len(v[0]), (BJ.DRAWS, len(v[0])))) for t, v in dr.items()}
+    check("bootstrap draws: every two of the twelve tasks with equal item counts are resampled at different positions; the earlier seed rule "
+          "(the sum of the name's bytes) gives ins_word and sub_word, ins_char and sub_char identical draws and fails the check",
+          differ(dr) and not differ(old) and np.array_equal(old["ins_word"][1], old["sub_word"][1]))
+
+
 def test_join(tmp: pathlib.Path):
     """The joined decode on fakes: O alone step by step equals token_decode; the all-heads join solves "QQ" and "Q" items O fails, S's join
     does not; "QX" items get the first token right and depart at step 2; known answers 2, 5 and 6 with registered failing inputs."""
@@ -2601,6 +2613,7 @@ def main():
     tmp = DRY.start("bytegraft_dryrun_join", a.out)
     torch.set_num_threads(4)
     test_helpers()
+    test_draws()
     print(f"test_helpers: {COUNT['checks']}", flush=True)
     for fn in (test_join, test_job, test_match, test_job2, test_controls, test_job3, test_localize, test_job4, test_pair, test_job_pair,
                test_dist, test_job_dist, test_srows, test_job_srows, test_map, test_job_map, test_job_map_mark, test_diff, test_job_diff,
