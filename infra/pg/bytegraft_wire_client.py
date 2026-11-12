@@ -4,7 +4,7 @@ Requests go through `bytegraft_select_client.ask`.
 
     python -m infra.pg.bytegraft_wire_client sweep <store> <specs.json> --run <run prefix> --out <results.jsonl> [--chunk 2048] [--requester <name>]
     python -m infra.pg.bytegraft_wire_client pairs --out <specs.json>
-    python -m infra.pg.bytegraft_wire_client decode <store> <specs.json> --run <run prefix> [--items check|select|test|fresh] [--requester <name>] [--out <json>]
+    python -m infra.pg.bytegraft_wire_client decode <store> <specs.json> --run <run prefix> [--items check|select|test|fresh] [--compare <request id | store/responses/id.json>] [--requester <name>] [--out <json>]
     python -m infra.pg.bytegraft_wire_client greedy <store> <candidates.json> --run <run prefix> [--start <spec.json>] [--by seq|exact|first|decode] [--items check|select] [--requester <name>]
     python -m infra.pg.bytegraft_wire_client match <store> --run <run prefix> --out <match.json> [--requester <name>]
     python -m infra.pg.bytegraft_wire_client screen <store> --run <run prefix> --out <screen.json> [--requester <name>]
@@ -23,7 +23,9 @@ log-odds at the host's first departure (the score so far, named first in respons
 the named list). Decode
 lists: check, the 40 dev items every decode used so far; select, 120 more (30 per task), outside both hosts' fit items and the 40;
 test and fresh, route_1's 160 published and 80 fresh edit items, for the final read of a chosen wiring (the board marks each use with
-the requester). Every command that submits prints each request's id first; `fetch` collects a response later without resubmitting.
+the requester). A decode writes its per-item rows to the run's out/decodes/<request id>.jsonl as each item finishes (the response gives the path);
+with --compare it also says, per spec, whether its strict count equals an earlier response's. Every command that submits prints each
+request's id first; `fetch` collects a response later without resubmitting.
 Store calls retry a failed aws CLI call (`bytegraft_bench_client.aws`). `candidates` turns a match or screen matrix (rows host heads, columns donor heads) into one-pair weights
 parts [host layer, host head, F layer, F head]: with --k, for every donor head the k host heads of largest value; with --top, the n
 pairs of largest value overall. <matrix> is a key of the file: a match file has F, S, F_no_bos, S_no_bos, F_last_line, S_last_line
@@ -53,8 +55,8 @@ def fetch(store, name: str, out_path: str) -> dict:
     return resp
 
 
-def request(store, run, requester: str, kind: str, specs: list, items: str = None) -> list:
-    _, resp = ask(store, run, requester, {"kind": kind, "specs": specs} | ({"items": items} if items else {}))
+def request(store, run, requester: str, kind: str, specs: list, items: str = None, compare: str = None) -> list:
+    _, resp = ask(store, run, requester, {"kind": kind, "specs": specs} | ({"items": items} if items else {}) | ({"compare": compare} if compare else {}))
     assert "results" in resp, resp
     return resp["results"]
 
@@ -133,6 +135,8 @@ def main() -> None:
             p.add_argument("--by", choices=tuple(KEYS), default="seq")
         if name in ("greedy", "decode"):
             p.add_argument("--items", choices=("check", "select", "test", "fresh"))
+        if name == "decode":
+            p.add_argument("--compare")
         if name == "sweep":
             p.add_argument("--chunk", type=int, default=2048)
     pp = sub.add_parser("pairs")
@@ -168,7 +172,7 @@ def main() -> None:
         if a.cmd == "greedy":
             res = greedy(store, run, items, json.loads(open(a.start).read()) if a.start else [], a.requester, a.by, a.items)
         else:
-            res = request(store, run, a.requester, "decode", items, a.items)
+            res = request(store, run, a.requester, "decode", items, a.items, a.compare)
         text = json.dumps(res, indent=1)
         print(text) if not a.out else open(a.out, "w").write(text)
     elif a.cmd == "pairs":

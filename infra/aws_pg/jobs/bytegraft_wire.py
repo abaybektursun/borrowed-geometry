@@ -750,6 +750,24 @@ def rest_of(pool: dict, xs: list) -> dict:
     return out
 
 
+def earlier_decodes(store, cmp) -> tuple:
+    """A decode request's `compare`: an earlier response, by request id in this store or as <store>/responses/<request id>.json for
+    another store (an s3:// prefix under the bench root, or a local folder). ({spec as sorted JSON: its decode result}, None), or
+    (None, the reason it cannot be read)."""
+    if not isinstance(cmp, str):
+        return None, "compare is a request id or <store>/responses/<request id>.json"
+    src, key = (store, f"{cmp}.json") if "/responses/" not in cmp else (None, cmp.rsplit("/responses/", 1)[1])
+    if src is None:
+        root = cmp.rsplit("/responses/", 1)[0]
+        if root.startswith("s3://") and not root.startswith(BC.ROOT):
+            return None, f"compare: {root} is not under {BC.ROOT}"
+        src = BC.open_store(root, None)
+    if not any(n_ == key for _, n_ in src.list("responses")):
+        return None, f"compare: no response {key} there"
+    resp = json.loads(src.get(f"responses/{key}"))
+    return {json.dumps(r["spec"], sort_keys=True): r["decode"] for r in resp.get("results", []) if isinstance(r, dict) and "decode" in r}, None
+
+
 def others_ok(lists: dict, others: dict) -> bool:
     """Known answer 12 (route_1's gate 4): every decode item's other item is another item of the same task, never the item itself."""
     return all(others[k][x["id"]]["id"] != x["id"] and others[k][x["id"]]["task"] == x["task"] for k, xs in lists.items() for x in xs)
@@ -876,7 +894,7 @@ def main() -> None:
     if a.fresh_from:
         lists["fresh"] = [BJ.strictify(published[i], Z) for i in json.loads(read_bytes(a.fresh_from))["steps"]["items"]["ids"]
                           if published.get(i, {}).get("task") in BJ.EDIT_TASKS]
-    gold = {x["id"]: x["gold"] for x in dev} | {x["id"]: x["gold"] for k in ("test", "fresh") for x in lists.get(k, [])}
+    gold = {x["id"]: x["gold"] for x in dev} | {x["id"]: published[x["id"]]["gold"] for k in ("test", "fresh") for x in lists.get(k, [])}   # unstrictified, for lenient
     devd = {x["id"]: x for x in dev}
     pools = {"check": devd, "select": devd, "test": published, "fresh": published}
     others = {k: {i: pools[k][v["id"]] for i, v in BJ.pick_others(xs, rest_of(pools[k], xs), pools[k], Z.YES_NO).items()} for k, xs in lists.items()}
@@ -1046,7 +1064,11 @@ def main() -> None:
         body, m_ = json.loads(store.get(f"requests/{name}.json")), SEL.REQ.match(name)
         kind, specs = (body.get("kind"), body.get("specs")) if isinstance(body, dict) else (None, None)
         which = body.get("items", "check") if isinstance(body, dict) else None
-        if not m_ or kind not in ("score", "decode", "match", "screen") or (kind in ("score", "decode") and not isinstance(specs, list)) \
+        cmp = body.get("compare") if isinstance(body, dict) else None
+        earlier, cmp_why = (earlier_decodes(store, cmp) if kind == "decode" and cmp is not None else (None, None))
+        if cmp_why is not None:
+            resp = {"refused": cmp_why}
+        elif not m_ or kind not in ("score", "decode", "match", "screen") or (kind in ("score", "decode") and not isinstance(specs, list)) \
                 or (kind == "decode" and which not in lists):
             resp = {"refused": f"requests/<requester>--<id>.json holding {{kind: score|decode, specs: [spec, ...]}} (decode: items {'|'.join(lists)}) "
                                "or {kind: match|screen}"}
@@ -1075,20 +1097,33 @@ def main() -> None:
                     sc = got[i] if i in got else score(J, fit, spec, base)
                     r = {"first": sc["score"], "share": sc["share"], "seq": sc["seq"], "exact": sc["exact"], "path": sc["path"]}
                 else:
-                    J.spec = spec
-                    recs = {}
+                    J.spec, rows = spec, []
+                    rows_path = out.path / "decodes" / f"{name}.jsonl"
+                    rows_path.parent.mkdir(exist_ok=True)
                     other = any(p.get("other", False) for p in spec)
-                    for x in lists[which]:
-                        rec = J.decode(x, "wire_other", other=others[which][x["id"]]) if other else J.decode(x, "wire")
-                        recs[x["id"]] = {k: v for k, v in rec.items() if k not in ("states", "logits")}
+                    for x in lists[which]:                   # each item's row is written as it finishes, so a stopped session keeps it
+                        o_ = others[which][x["id"]] if other else None
+                        rec = J.decode(x, "wire_other", other=o_) if other else J.decode(x, "wire")
                         J.memo.clear()
+                        row = {"spec_index": i, "list": which, "id": x["id"], "task": x["task"], "generated": rec["generated"], "gold": gold[x["id"]],
+                               "strict": bool(rec["correct"]), "lenient": BJ.Q.answer_of(rec["generated"]).strip() == gold[x["id"]].strip(),
+                               "n_steps": rec["n_steps"], "other": o_["id"] if o_ is not None else None}
+                        rows.append(row)
+                        with rows_path.open("a") as fh:
+                            fh.write(json.dumps(row) + "\n")
                     per_task = collections.defaultdict(lambda: [0, 0])
-                    for x in lists[which]:
-                        per_task[x["task"]][0] += int(recs[x["id"]]["correct"])
-                        per_task[x["task"]][1] += 1
-                    r = {"decode": {"list": which, "items": len(lists[which]), "strict": float(np.mean([v["correct"] for v in recs.values()])),
-                                    "right_per_task": dict(sorted(per_task.items())),
-                                    "lenient": float(np.mean([BJ.Q.answer_of(recs[x["id"]]["generated"]).strip() == gold[x["id"]].strip() for x in lists[which]]))}}
+                    for row in rows:
+                        per_task[row["task"]][0] += int(row["strict"])
+                        per_task[row["task"]][1] += 1
+                    right = sum(row["strict"] for row in rows)
+                    r = {"decode": {"list": which, "items": len(rows), "right": right, "strict": right / len(rows),
+                                    "lenient": float(np.mean([row["lenient"] for row in rows])), "right_per_task": dict(sorted(per_task.items()))},
+                         "rows": f"out/decodes/{name}.jsonl"}
+                    if earlier is not None:
+                        e = earlier.get(json.dumps(spec, sort_keys=True))
+                        r["compare"] = {"found": False} if e is None else \
+                            {"found": True, "earlier_list": e["list"], "earlier_right": round(e["strict"] * e["items"]), "right": right,
+                             "equal": e["list"] == which and round(e["strict"] * e["items"]) == right}
                 results[i] = {"spec": spec, **r, "n": n_scored}
                 final = kind == "decode" and which in ("test", "fresh")
                 if final:

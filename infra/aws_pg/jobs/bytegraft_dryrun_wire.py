@@ -168,8 +168,23 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
     dec_s = WC.request(store, run, "laptop", "decode", [specs[1]], "select")
     dec_o = WC.request(store, run, "laptop", "decode", [[{"part": "weights", "pairs": [[10, 3, 12, 6]], "other": True}],
                                                      [{"part": "weights", "pairs": [[10, 3, 12, 6]], "other": True}, {"part": "out", "map": "U", "layers": [15]}]], "check")
-    dec_t = WC.request(store, run, "final", "decode", [specs[1]], "test")
+    tid, tresp = WC.ask(store, run, "final", {"kind": "decode", "specs": [specs[1]], "items": "test"})
+    dec_t = tresp["results"]
     dec_f = WC.request(store, run, "final", "decode", [specs[1]], "fresh")
+    cmp_same = WC.request(store, run, "final", "decode", [specs[1]], "test", tid)
+    alt = json.loads(json.dumps(tresp))
+    alt["results"][0]["decode"]["strict"] = (alt["results"][0]["decode"]["right"] + 1) / alt["results"][0]["decode"]["items"]   # one more right
+    BC.Folder(tmp / "cmp_store").put("responses/alt.json", json.dumps(alt).encode())
+    cmp_bad = WC.request(store, run, "final", "decode", [specs[1]], "test", f"{tmp / 'cmp_store'}/responses/alt.json")
+    cmp_none = WC.ask(store, run, "laptop", {"kind": "decode", "specs": [specs[1]], "items": "test", "compare": "laptop--never"})[1]
+    rows_t = [json.loads(z) for z in (tmp / "h" / dec_t[0]["rows"]).read_text().splitlines()]
+    rows_o = [json.loads(z) for z in (tmp / "h" / dec_o[0]["rows"]).read_text().splitlines()]
+    raw = {x["id"]: x for x in I.load_set(fx["root"] / "published.jsonl")}
+    rows_ok = len(rows_t) == dec_t[0]["decode"]["items"] and sum(r_["strict"] for r_ in rows_t) == dec_t[0]["decode"]["right"] \
+        and all(r_["gold"] == raw[r_["id"]]["gold"] and r_["lenient"] == (BJ.Q.answer_of(r_["generated"]).strip() == raw[r_["id"]]["gold"].strip())
+                and r_["strict"] <= r_["lenient"] and r_["spec_index"] == 0 and r_["list"] == "test" and r_["other"] is None and r_["n_steps"] > 0 for r_ in rows_t) \
+        and all(r_["other"] is not None and r_["other"] != r_["id"] for r_ in rows_o) \
+        and all(sum(v[0] for v in d_[0]["decode"]["right_per_task"].values()) == d_[0]["decode"]["right"] for d_ in (dec, dec_s, dec_t, dec_f))
     fid, fresp = WC.ask(store, run, "laptop", {"kind": "score", "specs": [[]]})
     fetched = WC.fetch(store, fid, str(tmp / "fetched.json"))
     missing = None
@@ -206,7 +221,10 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           "(8 here) by name with the right count per task, and greedy by decoded accuracy on the select list never falls; a decode with "
           "the donors on another item of the task (other) runs, and other beside another part, other in a score request, and a donor that "
           "is not F or S are answered with a reason; S's weights score (a different number from F's); decode on test and fresh (route_1's final-read "
-          "lists) runs and the board marks exactly those two uses with their requester; fetch writes a submitted request's response and "
+          "lists) runs and the board marks exactly those uses with their requester; each decode writes one row per item (generated, the "
+          "unstrictified gold, strict, lenient, steps, the other item) and on test lenient is the answer against the unstrictified gold "
+          "(it was 0 against the strictified one) and never below strict; right_per_task sums to the right count on all four lists; a "
+          "re-decode compared with the earlier response says equal, compared with an altered one says not, and a missing one is refused; fetch writes a submitted request's response and "
           "refuses one never submitted; a first start fits the maps and the screen and stores "
           "them, this start loads both under the same key and its known answers 2a to 2c pass on the loaded maps",
           proc.returncode == 0 and "BYTEGRAFT_WIRE_OK stopped: stop.json" in so
@@ -222,7 +240,10 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           and sorted(dec_s[0]["decode"]["right_per_task"]) == sorted(SEL.EDIT) and all(v[1] == 2 for v in dec_s[0]["decode"]["right_per_task"].values())
           and dec_o[0]["decode"]["items"] == 4 and "error" in dec_o[1] and sw[8]["first"] != sw[4]["first"]
           and dec_t[0]["decode"]["items"] == len(m["steps"]["fit"]["decode_ids"]["test"]) > 0 and dec_f[0]["decode"]["items"] == len(fx["fresh"])
-          and [(b_["requester"], b_["final_read"]) for b_ in board if "final_read" in b_] == [("final", "test"), ("final", "fresh")]
+          and [(b_["requester"], b_["final_read"]) for b_ in board if "final_read" in b_] == [("final", "test"), ("final", "fresh"), ("final", "test"), ("final", "test")]
+          and rows_ok and cmp_same[0]["compare"] == {"found": True, "earlier_list": "test", "earlier_right": dec_t[0]["decode"]["right"],
+                                                     "right": dec_t[0]["decode"]["right"], "equal": True}
+          and cmp_bad[0]["compare"]["equal"] is False and "refused" in cmp_none
           and fetched == fresp and json.loads((tmp / "fetched.json").read_text()) == fresp and missing is not None and "no response yet" in missing
           and all(path_d[k]["value"] > path_d[k - 1]["value"] for k in range(1, len(path_d)))
           and all(len(mt[k]) == n_h and all(len(r) == n_h and all(-1e-9 <= v <= 1 + 1e-9 for v in r) for r in mt[k])

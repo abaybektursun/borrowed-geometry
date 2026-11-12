@@ -34,7 +34,16 @@ an F row and an S row):
     select, published for test and fresh); for test they are drawn afresh, not join_3's pairs that route_1 used.
     Known answer 12 (route_1's gate 4): every item's other item is another item of its task, never the item itself. A decode with other
     costs what a decode costs; nothing is precomputed for it.
-  - Decode responses give `right_per_task` ({task: [right, items]}) beside the overall share.
+  - Decode responses give `right` and `right_per_task` ({task: [right, items]}) beside the overall share, on every list.
+- Every decode keeps its rows: `out/decodes/<request id>.jsonl` gets one row per item as it finishes. A row holds the spec index, list,
+  item id, task, generated text, unstrictified gold, strict and lenient correct, steps, and the other item's id for `other`. The
+  response and the board row give the path.
+- Lenient on test and fresh was 0.0 for every spec up to 3f31fee34: those lists' golds were taken from the strictified items, which
+  end in the closing quote, so `answer_of(generated)` could never equal them. They now come from the published items, as dev's always
+  did. The dry run checks every test row's lenient against the unstrictified gold, and that it is never below strict.
+- `"compare"` on a decode request (`--compare`): a request id in this store, or `<store>/responses/<id>.json` for another store under
+  the bench root. After decoding, each spec's result says whether its strict count equals the earlier response's for the same spec
+  (matched as sorted JSON) on the same list. A missing earlier response is refused with the reason.
 
   Add mode, `"add": true` on the part, applies to every pair of that part. The head keeps its own output and gets F's routing on top:
   own + s · (A_F · v), that is (A_host + s · A_F) · v, instead of replacing its weights. It gives an extra routed copy of the head's own
