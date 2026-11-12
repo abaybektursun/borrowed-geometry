@@ -8,10 +8,18 @@ Code: `infra/aws_pg/jobs/bytegraft_wire.py` (service), `infra/pg/bytegraft_wire_
 A spec is a list of parts composed in one host forward at the deciding rows (the host's last prompt row and every generated row that has
 an F row and an S row):
 
-- `weights` `[[hl, hh, fl, fh], ...]`, optional `scale` s: host head (hl, hh) uses F head (fl, fh)'s attention weights, moved onto
-  the host's rows by route_1's last-byte rule, over the host's own values and o_proj. The hook replaces that head's slice of o_proj's
-  input (route_1 replaced o_proj's output with every head recomputed); with s other than 1 the slice is its own plus s times the
-  difference. A host head may take one F head per spec.
+- `weights`, a list of pairs, optional part `scale` s: host head (hl, hh) uses F's attention weights, moved onto the host's rows by
+  route_1's last-byte rule, over the host's own values and o_proj. The hook replaces that head's slice of o_proj's input (route_1
+  replaced o_proj's output with every head recomputed). A host head may appear once per spec. A pair is one of:
+  - `[hl, hh, fl, fh]`: one F head;
+  - `[hl, hh, fl, fh, s]`: one F head with its own scale;
+  - `[hl, hh, [[fl, fh, c], ...]]`: a mixture, with A_F = Σ c · A_F(fl, fh) (c non-negative, summing to 1, each F head once);
+  - `[hl, hh, [[fl, fh, c], ...], s]`: a mixture with its own scale.
+
+  A pair's own scale wins over the part's. The head's output becomes its own plus s times (A_F v − its own). Its own output is
+  A_host v, so this is ((1 − s) · A_host + s · A_F) · v: at s between 0 and 1 it mixes the head's weights with F's, and at s = 1 it
+  replaces them. Known answer 6 checks this directly: the scaled pair and the scaled mixture against the host's own softmax
+  recomputed from its attention input. Mixtures and per-pair scales take the batched path like single pairs.
 - `heads` (main only): select's carry of F's head outputs.
 - `out`, `direct`, `rot` (H only): dF_U / dF_proc at chosen layers, P1H / P1H_proc, dR_l, with the maps fitted as diff_1 to diff_3h
   fitted them (U from held question prompts; proc and the 16 residual rotations from 300 question prompts plus 25 dev prompts per task).
@@ -55,11 +63,14 @@ n largest pairs overall (`--top`). `greedy` stops with a message when the run's 
    a tiny random OLMo-2 from transformers' own code, where the estimate and the difference agree to 4 to 5 digits (0.99029 against
    0.99011). Beside it, both hosts print the estimate and the true score of 20 single pairs (the 10 largest estimates, then 10 at evenly
    spaced ranks) with their rank correlation; that is a readout, with no threshold.
-6. The crossed pair [13, 2, 12, 6] on the first fit item with deciding rows: host head (13, 2)'s slice of o_proj's input as o_proj
+6. The crossed pair [13, 2, 12, 6], the same with scale 0.3, and the mixture [13, 2, [[12, 6, 0.7], [11, 3, 0.3]], 0.5], on the first
+   fit item with deciding rows: host head (13, 2)'s slice of o_proj's input as o_proj
    receives it equals an independent recomputation within 1e-4 relative. The recomputation is F layer 12 head 6's softmax from F's own
    attention input, placed on the host's rows by a loop over the key map, times host layer 13 head 2's values. Identity pairs cannot
    catch a pair read in the wrong order; this can.
-7. The decode items are outside this host's fit items.
+7. The decode items (both lists) are outside this host's fit items.
+10. A mixture with one weight of 1 gives exactly the single pair's log-odds, for host 10 7 from F 12 8, host 13 2 from F 12 6 and host
+    10 3 from F 12 6.
 8. On the real models only: on 20 specs (the empty spec, 9 weights specs, then 10 more weights specs on main, or out, direct and rot
    alone and stacked on H), each item's gold log-odds with the host's prefix cache equals the full forward's within 1e-4. The fakes take
    no key-value cache. The dry run runs it on the tiny random OLMo-2 with transformers' own cache, on four made-up items deciding at
