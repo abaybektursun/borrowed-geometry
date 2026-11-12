@@ -3,6 +3,8 @@
   attention weights, moved onto the host's rows by route_1's rule (`bytegraft_route.key_map`), over the host's own values and o_proj
   (`WeightsSwap`); with a scale other than 1 the head's output is its own plus s times (that output minus its own); the weights parts of
   a spec are merged and no host head may appear twice;
+  The controls: "donor": "S" takes S's weights (the donor without the skill) in place of F's; "other": true (decode only, every part of
+  a weights-only spec) has the donors read another item of the task, rows matched from the end of the last line (route_1's w_other);
 - {"part": "heads", "set": [[l, h], ...]}: select's carry of F's head outputs (`LandedHybrid`; on main only, for known answers);
 - for stacking: {"part": "out", "map": "U"|"proc", "layers": [...], "scale": s}, the difference form of dF_U / dF_proc (F minus S through
   the map, added after the host's post-attention norm at the deciding rows) at those layers (`DiffHybrid`); {"part": "direct", "map":
@@ -52,6 +54,9 @@ from infra.aws_pg.jobs import bytegraft_tails as T
 from infra.pg import bytegraft_bench_client as BC
 
 MAPS = ("U", "proc")
+# Join.decode passes another item only for conditions whose DIFFS mode ends in "other"; WireJoin.host takes "wire_other" before any DIFFS
+# dispatch, so this entry only lets decode pass the other item through (as bytegraft_route's "w_other").
+BJ.DIFFS["wire_other"] = (None, "all", "wire_other")
 DEC_ITEMS = 40                  # the decode list "check": the last 10 per task of select's order
 SELECT_ITEMS = 120              # the decode list "select": the 30 per task before them
 KA_ITEMS = 10
@@ -98,23 +103,29 @@ def pair_terms(q, scale: float) -> tuple:
     return q[0], q[1], [(q[2], q[3], 1.0)], float(q[4]) if len(q) == 5 else scale
 
 
-def pair_weights(vec: dict, terms: list):
-    """Σ c · F's moved weights over the pair's F heads (one term with c = 1: those weights exactly)."""
-    return sum(c * vec["fw"][fl][fh] for fl, fh, c in terms)
+def pair_weights(vec: dict, terms: list, donor: str = "F"):
+    """Σ c · the donor's moved weights over the pair's donor heads (one term with c = 1: those weights exactly); F's, or S's (`sw`)."""
+    key = {"F": "fw", "S": "sw"}[donor]
+    return sum(c * vec[key][fl][fh] for fl, fh, c in terms)
 
 
-def spec_reason(spec, host_is_main: bool):
-    """None for a valid spec, else the reason."""
+def spec_reason(spec, host_is_main: bool, kind: str = "score"):
+    """None for a valid spec for a request of `kind`, else the reason."""
     if not isinstance(spec, list):
         return "a spec is a list of parts"
+    others = [isinstance(p, dict) and p.get("other", False) is True for p in spec]
+    if any(others) and (kind != "decode" or not all(others) or not all(p.get("part") == "weights" for p in spec)):
+        return "other (the donor reads another item of the task) is for decode only, on every part of a weights-only spec"
     for p in spec:
         if not isinstance(p, dict) or p.get("part") not in ("out", "direct", "rot", "heads", "weights"):
             return "each part is a dict with part out, direct, rot, heads or weights"
         if p["part"] == "weights":
             if not (isinstance(p.get("pairs"), list) and p["pairs"]):
                 return "pairs is a non-empty list of pairs"
-            if not isinstance(p.get("add", False), bool):
-                return "add is true or false"
+            if not isinstance(p.get("add", False), bool) or not isinstance(p.get("other", False), bool):
+                return "add and other are true or false"
+            if p.get("donor", "F") not in ("F", "S"):
+                return "donor is F or S"
             why = next((w_ for w_ in map(pair_reason, p["pairs"]) if w_ is not None), None)
             if why is not None:
                 return why
@@ -221,13 +232,16 @@ class WireJoin(BJ.Join):
         return out
 
     @torch.no_grad()
-    def vectors(self, ids: list, states: dict, n_prompt: int, f_layers=None) -> dict:
+    def vectors(self, ids: list, states: dict, n_prompt: int, f_layers=None, s_layers=(), template=None) -> dict:
         """What a spec adds at this step, from the donors' states: the deciding rows (`row_set`), per map and layer the mapped difference
         n_S(F_out) − n_S(S_out) · T (row form, as `diff_step`), per layer the rotated residual difference (as `resid_step`), F's head
-        outputs at the deciding rows only (`placed`; `run` rebuilds `H.at_rows`'s full-length placement from them), and F's weights moved
-        onto the host's rows for the layers `f_layers` (all when None)."""
+        outputs at the deciding rows only (`placed`; `run` rebuilds `H.at_rows`'s full-length placement from them), F's weights moved
+        onto the host's rows for the layers `f_layers` (all when None) and S's for `s_layers`. With `template` (the donors read another
+        item's text) rows are matched by `align` and keys moved with route_1's shift, counted from the end of the last line."""
         spans = H.token_spans(ids, self.to_bytes)
-        maps = {n: H.row_map(spans, H.patch_spans(states[n]["mask"])) for n in ("F", "S")}
+        n_d = {n: states[n]["x"].shape[1] - 1 for n in ("F", "S")}
+        maps = {n: H.row_map(spans, H.patch_spans(states[n]["mask"])) if template is None
+                else self.align(spans, H.patch_spans(states[n]["mask"]), template, spans[-1][1], n_d[n]) for n in ("F", "S")}
         shared = sorted(set(maps["F"]) & set(maps["S"]))
         rows = sorted(self.row_set("deciding", shared, n_prompt))
         fr, sr = [maps["F"][r] for r in rows], [maps["S"][r] for r in rows]
@@ -244,11 +258,11 @@ class WireJoin(BJ.Join):
             if f"rot{L}" in self.diff_maps:
                 out["rot"][L] = (states["F"]["hs"][L][fr] - states["S"]["hs"][L][sr]).double() @ self.diff_maps[f"rot{L}"][L]
         out["placed"] = {L: z[fr] for L, z in states["F"]["z"].items()}                      # H.at_rows's rows, kept alone
-        fsp = H.patch_spans(states["F"]["mask"])
-        f2h, _ = R.key_map(fsp, spans, max(fr) + 1)
         nh = self.geo[1]
-        out["fw"] = {fl: moved_weights(T.body(self.models["F"])[fl].self_attn, states["F"]["attn"][fl], nh, rows, fr, f2h, len(ids))
-                     for fl in (range(self.geo[0]) if f_layers is None else f_layers)}
+        for n, key, layers, dr in (("F", "fw", range(self.geo[0]) if f_layers is None else f_layers, fr), ("S", "sw", s_layers, sr)):
+            if layers:
+                d2h, _ = R.key_map(H.patch_spans(states[n]["mask"]), spans, max(dr) + 1, None if template is None else (template, n_d[n], spans[-1][1]))
+                out[key] = {L: moved_weights(T.body(self.models[n])[L].self_attn, states[n]["attn"][L], nh, rows, dr, d2h, len(ids)) for L in layers}
         out["maps"], out["spans"] = maps, spans
         return out
 
@@ -280,7 +294,7 @@ class WireJoin(BJ.Join):
         for p in spec if rows else []:
             for q in (p["pairs"] if p["part"] == "weights" else []):
                 hl, hh, terms, s_ = pair_terms(q, float(p.get("scale", 1.0)))
-                by[hl].append((hh, pair_weights(vec, terms), s_, bool(p.get("add", False))))
+                by[hl].append((hh, pair_weights(vec, terms, p.get("donor", "F")), s_, bool(p.get("add", False))))
         if by:
             hooks.append(WeightsSwap(O, rows, [dict(by)], cache))
         if adds:
@@ -300,10 +314,11 @@ class WireJoin(BJ.Join):
         return logits[0] if last == 1 else logits
 
     def host(self, ids: list, states: dict, kind: str, write, template=None, n_prompt=None) -> tuple:
-        if kind != "wire":
+        if kind not in ("wire", "wire_other"):
             return super().host(ids, states, kind, write, template, n_prompt)
-        fl = sorted({t[0] for p in self.spec if p["part"] == "weights" for q in p["pairs"] for t in pair_terms(q, 1.0)[2]})
-        vec = self.vectors(ids, states, n_prompt, fl)
+        layers = {d: sorted({t[0] for p in self.spec if p["part"] == "weights" and p.get("donor", "F") == d for q in p["pairs"] for t in pair_terms(q, 1.0)[2]})
+                  for d in ("F", "S")}
+        vec = self.vectors(ids, states, n_prompt, layers["F"], layers["S"], template)
         self.last_record = {"rows": vec["rows"]}
         n_shared = len(vec["rows"])
         return self.run(ids, vec, self.spec), n_shared / len(ids), len(ids) - 1 in vec["rows"]
@@ -323,24 +338,22 @@ def fit_states(J, fit: list, checks: list = None) -> list:
         it.pop("states")
         prefix = b"".join(J.to_bytes[t] for t in it["ids"][it["n_prompt"]:])
         st = {n_: SEL.parse(J, n_, it["item"], prefix) for n_ in ("F", "S")}
-        v = it["vec"] = J.vectors(it["ids"], st, it["n_prompt"])
+        v = it["vec"] = J.vectors(it["ids"], st, it["n_prompt"], None, range(J.geo[0]))
         if v["rows"]:
             held = SEL.capture_attention(O, lambda: O(torch.tensor([it["ids"]], device=O.device), use_cache=False))
             T_len = len(it["ids"])
             v["hw"] = {L: moved_weights(T.body(O)[L].self_attn, (held[L]["h"][0], tuple(t[0] for t in held[L]["pe"])), nh, v["rows"], v["rows"], list(range(T_len)), T_len)
                        for L in range(J.geo[0])}
-            sr = [v["maps"]["S"][r] for r in v["rows"]]
-            s2h, _ = R.key_map(H.patch_spans(st["S"]["mask"]), v["spans"], max(sr) + 1)
-            v["sw"] = {L: moved_weights(T.body(J.models["S"])[L].self_attn, st["S"]["attn"][L], nh, v["rows"], sr, s2h, T_len) for L in range(J.geo[0])}
             del held
             if checks is not None and not done:          # known answer 6 on the first item with deciding rows, while its parses are held
-                done = [crossed_check(J, it, st["F"], *c) for c in checks]
+                done = [crossed_check(J, it, st, *c) for c in checks]
         del st
         g = J.otok.encode(it["item"]["gold"], add_special_tokens=False)      # the seq view: the prompt and the whole gold but its last token
         assert it["ids"][it["n_prompt"]:] == g[:len(it["ids"]) - it["n_prompt"]], it["id"]
         it["gold_ids"], it["ids_seq"] = g, it["ids"][:it["n_prompt"]] + g[:-1]
         st = {n_: SEL.parse(J, n_, it["item"], b"".join(J.to_bytes[t] for t in g[:-1])) for n_ in ("F", "S")}
-        it["vseq"] = {k: v_ for k, v_ in J.vectors(it["ids_seq"], st, it["n_prompt"]).items() if k in ("rows", "td", "rot", "placed", "fw", "maps", "spans")}
+        it["vseq"] = {k: v_ for k, v_ in J.vectors(it["ids_seq"], st, it["n_prompt"], None, range(J.geo[0])).items()
+                      if k in ("rows", "td", "rot", "placed", "fw", "sw", "maps", "spans")}
         del st
     return done
 
@@ -358,7 +371,7 @@ def cache_layout(nL: int, nh: int, hd: int, hidden: int, rows: int, T_len: int, 
                 "fw": (nL, (nh, rows, T_len), 4), "hw": (nL, (nh, rows, T_len), 4), "sw": (nL, (nh, rows, T_len), 4)}
     if rows_seq:
         out |= {"seq_td": (n_maps * nL, (rows_seq, hidden), 8), "seq_rot": (nL if rot else 0, (rows_seq, hidden), 8),
-                "seq_placed": (nL, (rows_seq, nh * hd), 4), "seq_fw": (nL, (nh, rows_seq, T_seq), 4)}
+                "seq_placed": (nL, (rows_seq, nh * hd), 4), "seq_fw": (nL, (nh, rows_seq, T_seq), 4), "seq_sw": (nL, (nh, rows_seq, T_seq), 4)}
     return out | {"kv": (2 * nL, (P, nh * hd), 4)}
 
 
@@ -406,14 +419,14 @@ def gpu_memory():
             "total_gib": torch.cuda.get_device_properties(0).total_memory / 2 ** 30}
 
 
-def crossed_check(J, it: dict, st_f: dict, applied: list, expected: list, add: bool = False, expect_add: bool = None) -> dict:
-    """Known answer 6: run the one-pair spec `applied` on fit item `it` (F's full parse `st_f`) and compare host head (hl, hh)'s slice
-    of o_proj's input at the deciding rows, as o_proj received it, with an independent recomputation for `expected` (any pair form): for
-    each of its F heads (fl, fh, c), F layer fl head fh's softmax at each matching F row from F's own attention input, placed on the
-    host's rows by a loop over route_1's key map; their c-weighted sum mixed with the host head's own softmax, recomputed from its
-    attention input, as (1 − s) · A_host + s · A_F (`expect_add`, which is `add` unless given: A_host + s · A_F); times host layer hl
-    head hh's values in the same forward. `applied` runs in add mode when `add`."""
-    expect_add = add if expect_add is None else expect_add
+def crossed_check(J, it: dict, st: dict, applied: list, expected: list, add: bool = False, expect_add: bool = None, donor: str = "F") -> dict:
+    """Known answer 6: run the one-pair spec `applied` (weights from `donor`) on fit item `it` (the donors' full parses `st`) and compare
+    host head (hl, hh)'s slice of o_proj's input at the deciding rows, as o_proj received it, with an independent recomputation for
+    `expected` (any pair form): for each of its donor heads (fl, fh, c), the donor's layer fl head fh softmax at each matching donor row
+    from the donor's own attention input, placed on the host's rows by a loop over route_1's key map; their c-weighted sum mixed with the
+    host head's own softmax, recomputed from its attention input, as (1 − s) · A_host + s · A_d (`expect_add`, which is `add` unless
+    given: A_host + s · A_d); times host layer hl head hh's values in the same forward. `applied` runs in add mode when `add`."""
+    expect_add, st_f = add if expect_add is None else expect_add, st[donor]
     hl, hh, terms, s_ = pair_terms(expected, 1.0)
     vec, O = it["vec"], J.models["O"]
     rows, attn = vec["rows"], T.body(O)[hl].self_attn
@@ -421,10 +434,10 @@ def crossed_check(J, it: dict, st_f: dict, applied: list, expected: list, add: b
     hs = [attn.register_forward_pre_hook(lambda m, a, kw: got.update(h=kw["hidden_states"][0].detach(), pe=tuple(t[0].detach() for t in kw["position_embeddings"])),
                                          with_kwargs=True),
           attn.o_proj.register_forward_hook(lambda m, a, o: got.__setitem__("z", a[0][0].detach()))]
-    J.run(it["ids"], vec, [{"part": "weights", "pairs": [applied], "add": add}])
+    J.run(it["ids"], vec, [{"part": "weights", "pairs": [applied], "add": add, "donor": donor}])
     for h_ in hs:
         h_.remove()
-    fr = [vec["maps"]["F"][r] for r in rows]
+    fr = [vec["maps"][donor][r] for r in rows]
     f2h, _ = R.key_map(H.patch_spans(st_f["mask"]), vec["spans"], max(fr) + 1)
     with torch.no_grad():
         qo, ko, vo = R.qkv(attn, got["h"].float(), got["pe"], nh)
@@ -433,7 +446,7 @@ def crossed_check(J, it: dict, st_f: dict, applied: list, expected: list, add: b
         for i, (qh, qd) in enumerate(zip(rows, fr)):
             w = (1.0 if expect_add else 1.0 - s_) * torch.cat([R.weights(qo, ko, qh, d)[hh], torch.zeros(len(it["ids"]) - qh - 1, device=v.device)])
             for fl, fh, c in terms:
-                fa, (fh_in, fpe) = T.body(J.models["F"])[fl].self_attn, st_f["attn"][fl]
+                fa, (fh_in, fpe) = T.body(J.models[donor])[fl].self_attn, st_f["attn"][fl]
                 q, k, _ = R.qkv(fa, fh_in.float(), fpe, nh)
                 A = R.weights(q, k, qd, fa.head_dim)[fh]
                 for j in range(qd + 1):
@@ -442,7 +455,7 @@ def crossed_check(J, it: dict, st_f: dict, applied: list, expected: list, add: b
             want[i] = w @ v
     mine = got["z"][rows, hh * d:(hh + 1) * d].float()
     rel = float((mine - want).abs().max()) / max(float(want.abs().max()), 1e-12)
-    return {"applied": applied, "expected": expected, "add": add, "item": it["id"], "relative_gap": rel, "passed": rel <= CROSS_TOL}
+    return {"applied": applied, "expected": expected, "add": add, "donor": donor, "item": it["id"], "relative_gap": rel, "passed": rel <= CROSS_TOL}
 
 
 def no_bos(it: dict):
@@ -702,7 +715,7 @@ def score_batch(J, fit: list, specs: list, base, seq: bool = True) -> list:
                         for p in spec:
                             for q in p["pairs"]:
                                 hl, hh, terms, s_ = pair_terms(q, float(p.get("scale", 1.0)))
-                                by[hl].append((hh, pair_weights(vec, terms), s_, bool(p.get("add", False))))
+                                by[hl].append((hh, pair_weights(vec, terms, p.get("donor", "F")), s_, bool(p.get("add", False))))
                         per_b.append(dict(by))
                     cache.batch_repeat_interleave(len(chunk))
                     with WeightsSwap(O, rows, per_b, cache):
@@ -726,6 +739,28 @@ def batch_check(J, fit: list, specs: list) -> tuple:
         one = score(J, fit, spec, None, "kv")
         out.append({"spec": spec, "largest_gap": max(abs(x - y) for k in ("logodds", "seq_lp") for x, y in zip(g[k], one[k]))})
     return all(r["largest_gap"] <= KV_TOL for r in out), out
+
+
+def rest_of(pool: dict, xs: list) -> dict:
+    """`pick_others`' fallback for a decode list: per task, the pool's other items of that task ({task: [ids]})."""
+    ids, out = {x["id"] for x in xs}, collections.defaultdict(list)
+    for i, y in pool.items():
+        if i not in ids:
+            out[y["task"]].append(i)
+    return out
+
+
+def others_ok(lists: dict, others: dict) -> bool:
+    """Known answer 12 (route_1's gate 4): every decode item's other item is another item of the same task, never the item itself."""
+    return all(others[k][x["id"]]["id"] != x["id"] and others[k][x["id"]]["task"] == x["task"] for k, xs in lists.items() for x in xs)
+
+
+def s_identity(J, fit: list, base) -> tuple:
+    """Known answer 11: S's weights on every head's identity pair, scored (first and seq). On main S's body is the host's, so it leaves
+    both at 0 within KV_TOL. (passed, the two scores)."""
+    spec = [{"part": "weights", "pairs": [[L, h_, L, h_] for L, h_ in J.heads], "donor": "S"}]
+    r = score_batch(J, fit, [spec], base)[0] if J.use_kv else score(J, fit, spec, base)
+    return max(abs(r["score"]), abs(r["seq"])) <= KV_TOL, {"first": r["score"], "seq": r["seq"], "exact": r["exact"]}
 
 
 def kv_specs(J, on_main: bool) -> list:
@@ -820,7 +855,7 @@ def main() -> None:
     J.keep_resid = ()
     fit, counts = SEL.fit_items(J, dev, {x["word_or_sentence"] for x in test})
     J.full, J.keep_resid = True, keep
-    c6s = fit_states(J, fit, [(q, q) for q in CROSS_ALL] + [(CROSS_ADD, CROSS_ADD, True)])
+    c6s = fit_states(J, fit, [(q, q) for q in CROSS_ALL] + [(CROSS_ADD, CROSS_ADD, True), (CROSS_ALL[1], CROSS_ALL[1], False, None, "S")])
     c6 = {"checks": c6s, "passed": all(c["passed"] for c in c6s)}
     J.use_kv = a.core == "real"                     # the stand-in hosts take no key-value cache; the dry run checks it on a tiny OLMo-2
     for it in fit if J.use_kv else []:
@@ -830,7 +865,7 @@ def main() -> None:
     memory["cache"] = gpu_memory()
     print(f"[wire] fit items' cache: {cb['total'] / 2 ** 20:.1f} MiB; GPU memory after it: {memory['cache']}", flush=True)
     fit_ids = {it["id"] for it in fit}
-    gates["6 a crossed weights pair (alone, scaled, a scaled mixture, added) writes into that head exactly the weights recomputed independently, (1 − s) · own + s · Σ c · F's (added: own + s · F's), times its values"] = c6["passed"]
+    gates["6 a crossed weights pair (alone, scaled, a scaled mixture, added, from S) writes into that head exactly the weights recomputed independently, (1 − s) · own + s · Σ c · the donor's (added: own + s · the donor's), times its values"] = c6["passed"]
     out.save("known_answer_6", c6, t0)
     if not c6["passed"]:
         stop("known answer 6")
@@ -842,6 +877,12 @@ def main() -> None:
         lists["fresh"] = [BJ.strictify(published[i], Z) for i in json.loads(read_bytes(a.fresh_from))["steps"]["items"]["ids"]
                           if published.get(i, {}).get("task") in BJ.EDIT_TASKS]
     gold = {x["id"]: x["gold"] for x in dev} | {x["id"]: x["gold"] for k in ("test", "fresh") for x in lists.get(k, [])}
+    devd = {x["id"]: x for x in dev}
+    pools = {"check": devd, "select": devd, "test": published, "fresh": published}
+    others = {k: {i: pools[k][v["id"]] for i, v in BJ.pick_others(xs, rest_of(pools[k], xs), pools[k], Z.YES_NO).items()} for k, xs in lists.items()}
+    gates["12 every decode item's other item is another item of its task"] = others_ok(lists, others)
+    if not gates["12 every decode item's other item is another item of its task"]:
+        stop("known answer 12")
     gates["7 the decode items (check and select) are outside this host's fit items"] = not inside
     out.save("fit", {"counts": counts, "fit_ids": sorted(fit_ids), "decode_ids": {k: [x["id"] for x in v] for k, v in lists.items()}, "decode_inside_fit": inside,
                      "cache_bytes": cb, "memory": dict(memory), "items_rows_tokens": [[len(it["vec"]["rows"]), len(it["ids"]), it["kv"].get_seq_length() if "kv" in it else 0,
@@ -871,13 +912,20 @@ def main() -> None:
         if not ok8:
             stop("known answer 8")
         many = [sp for sp in kv_specs(J, on_main) if weights_only(sp)] + [[{"part": "weights", "pairs": [q]}] for q in CROSS_ALL[1:]] + \
-            [[{"part": "weights", "pairs": [CROSS_ADD], "add": True}], [{"part": "weights", "pairs": [[10, 7, 12, 8], [10, 4, 12, 6, 0.3]], "add": True}]]
+            [[{"part": "weights", "pairs": [CROSS_ADD], "add": True}], [{"part": "weights", "pairs": [[10, 7, 12, 8], [10, 4, 12, 6, 0.3]], "add": True}],
+             [{"part": "weights", "pairs": [[10, 7, 12, 8], [13, 2, [[12, 6, 0.5], [11, 3, 0.5]]]], "donor": "S"}]]
         many += [one_pair(k, (37 * k + 11) % len(J.heads), J.geo[1]) for k in range(BATCH + 8 - len(many))]     # past one batch
         ok9, rows9 = batch_check(J, fit, many)
         gates["9 weights-only specs scored several to a forward equal the same specs scored alone"] = ok9
         out.save("known_answer_9", {"rows": rows9, "tolerance": KV_TOL, "batch": BATCH}, t0)
         if not ok9:
             stop("known answer 9")
+    if J.use_kv and on_main:                         # the stand-in models' S is not main's body
+        ok11, r11 = s_identity(J, fit, base)
+        gates["11 on main, S's weights on every head's identity pair leave first and seq at 0"] = ok11
+        out.save("known_answer_11", r11 | {"tolerance": KV_TOL}, t0)
+        if not ok11:
+            stop("known answer 11")
     mixed = [(score(J, fit, [{"part": "weights", "pairs": [q]}], base)["logodds"], score(J, fit, [{"part": "weights", "pairs": [[q[0], q[1], [[q[2], q[3], 1.0]]]]}], base)["logodds"])
              for q in MIX_ONE]
     gates["10 a mixture with one weight of 1 equals the single pair"] = all(a_ == b_ for a_, b_ in mixed)
@@ -1011,7 +1059,7 @@ def main() -> None:
         else:
             results, todo = [], []
             for spec in specs:                       # reasons and the cap first, in order; then the batched weights-only specs together
-                why = spec_reason(spec, on_main)
+                why = spec_reason(spec, on_main, kind)
                 if why is not None:
                     results.append({"spec": spec, "error": why})
                 elif n_scored + len(todo) >= a.cap:
@@ -1029,10 +1077,17 @@ def main() -> None:
                 else:
                     J.spec = spec
                     recs = {}
+                    other = any(p.get("other", False) for p in spec)
                     for x in lists[which]:
-                        recs[x["id"]] = {k: v for k, v in J.decode(x, "wire").items() if k not in ("states", "logits")}
+                        rec = J.decode(x, "wire_other", other=others[which][x["id"]]) if other else J.decode(x, "wire")
+                        recs[x["id"]] = {k: v for k, v in rec.items() if k not in ("states", "logits")}
                         J.memo.clear()
+                    per_task = collections.defaultdict(lambda: [0, 0])
+                    for x in lists[which]:
+                        per_task[x["task"]][0] += int(recs[x["id"]]["correct"])
+                        per_task[x["task"]][1] += 1
                     r = {"decode": {"list": which, "items": len(lists[which]), "strict": float(np.mean([v["correct"] for v in recs.values()])),
+                                    "right_per_task": dict(sorted(per_task.items())),
                                     "lenient": float(np.mean([BJ.Q.answer_of(recs[x["id"]]["generated"]).strip() == gold[x["id"]].strip() for x in lists[which]]))}}
                 results[i] = {"spec": spec, **r, "n": n_scored}
                 final = kind == "decode" and which in ("test", "fresh")

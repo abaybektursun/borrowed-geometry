@@ -21,6 +21,21 @@ an F row and an S row):
   replaces them. Known answer 6 checks this directly: the scaled pair and the scaled mixture against the host's own softmax
   recomputed from its attention input. Mixtures and per-pair scales take the batched path like single pairs.
 
+  The two matched controls of a weights wiring:
+  - `"donor": "S"` uses S's moved weights (the donor without the skill) in place of F's, for the same pairs, batched like F's. Both
+    views keep S's moved weights per fit item, and the decode path computes them per step. Known answer 6 checks a scaled crossed pair
+    from S against the independent recomputation from S's own attention input. Known answer 11, on main and the real models only, asks
+    S's weights on every identity pair to leave first and seq within 1e-4 of 0. That holds only if S's body sees the host's inputs: S's
+    body weights are main's, but its inputs come from its byte-level encoder. A failure there measures how far S's attention is from
+    main's; it does not mean the plumbing is wrong, which known answer 6 checks.
+  - `"other": true` (decode only, on every part of a weights-only spec) has the donors read another item of the same task, rows matched
+    from the end of the last line with route_1's fallback (`Join.align`, `key_map` with the shift). The other items come from
+    `pick_others` (seeded, `other_ok`) within each decode list, falling back to the pool's other items of the task (dev for check and
+    select, published for test and fresh); for test they are drawn afresh, not join_3's pairs that route_1 used.
+    Known answer 12 (route_1's gate 4): every item's other item is another item of its task, never the item itself. A decode with other
+    costs what a decode costs; nothing is precomputed for it.
+  - Decode responses give `right_per_task` ({task: [right, items]}) beside the overall share.
+
   Add mode, `"add": true` on the part, applies to every pair of that part. The head keeps its own output and gets F's routing on top:
   own + s · (A_F · v), that is (A_host + s · A_F) · v, instead of replacing its weights. It gives an extra routed copy of the head's own
   values. Known answer 6 checks the crossed pair added at s = 0.5 against the independent recomputation, and the same output checked as a

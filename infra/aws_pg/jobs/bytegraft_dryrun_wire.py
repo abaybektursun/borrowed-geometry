@@ -34,6 +34,7 @@ from infra.aws_pg.jobs import bytegraft_jeopardy as JQ
 from infra.aws_pg.jobs import bytegraft_join as BJ
 from infra.aws_pg.jobs import bytegraft_route as R
 from infra.aws_pg.jobs import bytegraft_select as SEL
+from infra.aws_pg.jobs import bytegraft_tails as T
 from infra.aws_pg.jobs import bytegraft_wire as W
 from infra.aws_pg.jobs.bytegraft_dryrun_core import COUNT, check
 from infra.pg import bytegraft_bench_client as BC
@@ -149,9 +150,11 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
              [wp, {"part": "out", "map": "U", "layers": [15], "scale": 1.0}],
              [{"part": "weights", "pairs": [[10, 3, [[12, 6, 0.25], [4, 1, 0.75]], 0.5], [12, 6, 12, 6, 0.3]]}],
              [{"part": "weights", "pairs": [[10, 3, [[12, 6, 1.0]]]]}],
+             [{"part": "weights", "pairs": [[10, 3, 12, 6], [13, 2, 12, 6, 0.5]], "donor": "S"}],
              [{"part": "nope"}], [wp, {"part": "weights", "pairs": [[12, 6, 0, 0]]}], [{"part": "heads", "set": [[12, 6]]}],
-             [{"part": "weights", "pairs": [[10, 3, [[12, 6, 0.5], [4, 1, 0.4]]]]}], [{"part": "weights", "pairs": [[10, 3, [[12, 6, 0.5], [12, 6, 0.5]]]]}]]
-    n_ok = 8
+             [{"part": "weights", "pairs": [[10, 3, [[12, 6, 0.5], [4, 1, 0.4]]]]}], [{"part": "weights", "pairs": [[10, 3, [[12, 6, 0.5], [12, 6, 0.5]]]]}],
+             [{"part": "weights", "pairs": [[10, 3, 12, 6]], "donor": "X"}], [{"part": "weights", "pairs": [[10, 3, 12, 6]], "other": True}]]
+    n_ok = 9
     sw = WC.request(store, run, "laptop", "score", specs)
     sp_path = tmp / "sweep.jsonl"
     WC.sweep(store, run, specs[:5], str(sp_path), "laptop", 2)                     # three requests
@@ -163,6 +166,8 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
     ap = WC.all_pairs()
     dec = WC.request(store, run, "laptop", "decode", [specs[1], [wp]])
     dec_s = WC.request(store, run, "laptop", "decode", [specs[1]], "select")
+    dec_o = WC.request(store, run, "laptop", "decode", [[{"part": "weights", "pairs": [[10, 3, 12, 6]], "other": True}],
+                                                     [{"part": "weights", "pairs": [[10, 3, 12, 6]], "other": True}, {"part": "out", "map": "U", "layers": [15]}]], "check")
     dec_t = WC.request(store, run, "final", "decode", [specs[1]], "test")
     dec_f = WC.request(store, run, "final", "decode", [specs[1]], "fresh")
     fid, fresp = WC.ask(store, run, "laptop", {"kind": "score", "specs": [[]]})
@@ -198,12 +203,14 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           "index once and the same scores; pairs lists all 65,536 single pairs; responses carry first, seq and exact, the empty spec's seq 0 "
           "and exact the host's teacher-forced rate; the start-up readout scores the readout file's specs with all three and their rank "
           "correlation with the decoded numbers; greedy by seq (ties by exact) never falls; decode runs on the check list (4 here) or the select list "
-          "(8 here) by name, and greedy by decoded accuracy on the select list never falls; decode on test and fresh (route_1's final-read "
+          "(8 here) by name with the right count per task, and greedy by decoded accuracy on the select list never falls; a decode with "
+          "the donors on another item of the task (other) runs, and other beside another part, other in a score request, and a donor that "
+          "is not F or S are answered with a reason; S's weights score (a different number from F's); decode on test and fresh (route_1's final-read "
           "lists) runs and the board marks exactly those two uses with their requester; fetch writes a submitted request's response and "
           "refuses one never submitted; a first start fits the maps and the screen and stores "
           "them, this start loads both under the same key and its known answers 2a to 2c pass on the loaded maps",
           proc.returncode == 0 and "BYTEGRAFT_WIRE_OK stopped: stop.json" in so
-          and set(k.split()[0] for k in g) == {"1", "2a", "2b", "2c", "6", "7", "10", "17", "18"} and all(g.values())
+          and set(k.split()[0] for k in g) == {"1", "2a", "2b", "2c", "6", "7", "10", "12", "17", "18"} and all(g.values())
           and (sw[0]["first"], sw[0]["seq"]) == (0.0, 0.0) and sw[0]["exact"] == m["steps"]["known_answer_1"]["host_exact_teacher_forced"]
           and all({"first", "seq", "exact", "share"} <= set(r) for r in sw[:n_ok]) and sw[4]["first"] != 0.0 and sw[4]["seq"] != 0.0
           and all("error" in r for r in sw[n_ok:])
@@ -211,6 +218,9 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           and all(isinstance(r_["seq"], float) for r_ in m["steps"]["seq_readout"]["specs"])
           and all(d["decode"]["items"] == 4 and d["decode"]["list"] == "check" and 0.0 <= d["decode"]["strict"] <= 1.0 for d in dec)
           and dec_s[0]["decode"]["items"] == 8 and dec_s[0]["decode"]["list"] == "select"
+          and sum(v[0] for v in dec_s[0]["decode"]["right_per_task"].values()) == round(dec_s[0]["decode"]["strict"] * 8)
+          and sorted(dec_s[0]["decode"]["right_per_task"]) == sorted(SEL.EDIT) and all(v[1] == 2 for v in dec_s[0]["decode"]["right_per_task"].values())
+          and dec_o[0]["decode"]["items"] == 4 and "error" in dec_o[1] and sw[8]["first"] != sw[4]["first"]
           and dec_t[0]["decode"]["items"] == len(m["steps"]["fit"]["decode_ids"]["test"]) > 0 and dec_f[0]["decode"]["items"] == len(fx["fresh"])
           and [(b_["requester"], b_["final_read"]) for b_ in board if "final_read" in b_] == [("final", "test"), ("final", "fresh")]
           and fetched == fresp and json.loads((tmp / "fetched.json").read_text()) == fresp and missing is not None and "no response yet" in missing
@@ -242,7 +252,7 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           "weights pairs for every head reproduce route_1's w_only texts); both decode lists (check 4, select 8, disjoint) are the same as on H "
           "though the fit items differ; "
           "out, direct and rot are refused there", ra.returncode == 0 and all(mm["steps"]["summary"]["gates"].values())
-          and {k.split()[0] for k in mm["steps"]["summary"]["gates"]} == {"1", "3", "4", "6", "7", "10"} and dm == dh and two
+          and {k.split()[0] for k in mm["steps"]["summary"]["gates"]} == {"1", "3", "4", "6", "7", "10", "12"} and dm == dh and two
           and len(mm["steps"]["seq_readout"]["specs"]) == 1 and isinstance(mm["steps"]["seq_readout"]["specs"][0]["exact"], float)
           and all(W.spec_reason([p_], True) is not None for p_ in ({"part": "out", "map": "U", "layers": [1]}, {"part": "direct", "map": "U"}, {"part": "rot", "layer": 3})),
           ra.stderr[-2000:])
@@ -310,11 +320,16 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
     J.keep_resid = tuple(range(16))
     pub = {x["id"]: x for x in I.load_set(root / "published.jsonl")}
     fit = SEL.fit_items(J, I.load_set(root / "dev.jsonl"), {x["word_or_sentence"] for x in fx["test"]})[0][:4]
-    c_ok, c_bad, c_s, c_m, c_sbad, c_add, c_addbad = W.fit_states(J, fit, [(W.CROSS, W.CROSS), (W.CROSS[2:] + W.CROSS[:2], W.CROSS), (W.CROSS_ALL[1], W.CROSS_ALL[1]),
-                                                                       (W.CROSS_ALL[2], W.CROSS_ALL[2]), (W.CROSS_ALL[1], W.CROSS), (W.CROSS_ADD, W.CROSS_ADD, True),
-                                                                       (W.CROSS_ADD, W.CROSS_ADD, True, False)])
+    c_ok, c_bad, c_s, c_m, c_sbad, c_add, c_addbad, c_sd = W.fit_states(J, fit, [(W.CROSS, W.CROSS), (W.CROSS[2:] + W.CROSS[:2], W.CROSS), (W.CROSS_ALL[1], W.CROSS_ALL[1]),
+                                                                             (W.CROSS_ALL[2], W.CROSS_ALL[2]), (W.CROSS_ALL[1], W.CROSS), (W.CROSS_ADD, W.CROSS_ADD, True),
+                                                                             (W.CROSS_ADD, W.CROSS_ADD, True, False), (W.CROSS_ALL[1], W.CROSS_ALL[1], False, None, "S")])
     add_bad = W.spec_reason([{"part": "weights", "pairs": [W.CROSS], "add": "yes"}], False)
+    devd = {x["id"]: x for x in I.load_set(root / "dev.jsonl")}
+    lists = {"check": [x for x in devd.values() if x["task"] in SEL.EDIT]}
+    oth = {"check": {i: devd[v["id"]] for i, v in BJ.pick_others(lists["check"], {}, devd, Z.YES_NO).items()}}
+    selfish = {"check": dict(oth["check"], **{lists["check"][0]["id"]: lists["check"][0]})}
     base = W.baselines(J, fit)
+    s_f, s_s = (W.score(J, fit, [{"part": "weights", "pairs": [[10, 3, 13, 11]], "donor": d_}], base)["score"] for d_ in ("F", "S"))   # the fakes' F and S differ from layer 13
     mix1, single, other = (W.score(J, fit, [{"part": "weights", "pairs": [q]}], base)["logodds"] for q in
                            ([10, 3, [[12, 6, 1.0]]], [10, 3, 12, 6], [10, 3, [[12, 7, 1.0]]]))
     reasons = [W.pair_reason(q) for q in ([10, 3, [[12, 6, 0.5], [4, 1, 0.4]]], [10, 3, [[12, 6, -0.5], [4, 1, 1.5]]], [10, 3, [[12, 6, 0.5], [12, 6, 0.5]]],
@@ -342,10 +357,12 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
     dec_all = W.decode_items(dev_all, units, Z, per)
     check("wire mixtures and scales: a crossed pair with scale 0.3, and a mixture of two F heads with scale 0.5, write into the host head "
           "(1 − s) times its own weights, recomputed from its attention input, plus s times the c-weighted F weights, times its values "
-          "(known answer 6); in add mode (s 0.5) it writes its own weights plus s times F's, and checked as a replacement it fails; an add "
+          "(known answer 6), from S's weights too (which score differently from F's); every decode item's other item is another item of its task and an item given itself "
+          "fails the rule (known answer 12); in add mode (s 0.5) it writes its own weights plus s times F's, and checked as a replacement it fails; an add "
           "flag that is not true or false is answered with a reason; the scaled pair checked as if unscaled fails; a mixture with one weight of 1 gives exactly the single pair's "
           "log-odds and one on another F head does not (known answer 10); invalid mixtures and forms are answered with a reason, valid ones not",
           c_s["passed"] and c_m["passed"] and not c_sbad["passed"] and c_add["passed"] and not c_addbad["passed"] and add_bad is not None
+          and c_sd["passed"] and s_f != s_s and W.others_ok(lists, oth) and not W.others_ok(lists, selfish)
           and mix1 == single and mix1 != other
           and all(r_ is not None for r_ in reasons) and all(r_ is None for r_ in fine), (c_s, c_m, c_sbad, c_add, c_addbad, add_bad, mix1 == single, mix1 != other, reasons, fine))
     check("wire indices: a crossed weights pair (host 13 2 from F 12 6) writes F's moved weights times the host head's values into that "
@@ -378,7 +395,7 @@ def tiny_olmo2(use_kv: bool):
     O = Olmo2ForCausalLM(Olmo2Config(vocab_size=64, hidden_size=32, intermediate_size=64, num_hidden_layers=3, num_attention_heads=4,
                                      num_key_value_heads=4, max_position_embeddings=64, initializer_range=0.1, eos_token_id=None)).eval()
     O.requires_grad_(False)
-    J = SimpleNamespace(models={"O": O}, geo=(3, 4, 8), forwards=collections.Counter(), use_kv=use_kv)
+    J = SimpleNamespace(models={"O": O}, geo=(3, 4, 8), forwards=collections.Counter(), use_kv=use_kv, heads=[(L, h) for L in range(3) for h in range(4)])
     J.run = lambda ids, vec, spec, cache=None, last=1: W.WireJoin.run(J, ids, vec, spec, cache, last)
     return J
 
@@ -398,7 +415,8 @@ def tiny_items(n: int, T_len: int, rows: list, seed: int) -> list:
         rot = {L: 0.3 * torch.randn(len(rows), 32, generator=g, dtype=torch.float64) for L in range(3)}
         ids, target = torch.randint(0, 64, (T_len,), generator=g).tolist(), int(torch.randint(0, 64, (1,), generator=g))
         n_prompt = rows[0] + 1 if rows else T_len                   # the seq view: the same tokens and rows, read at every gold row
-        vec = {"rows": rows, "fw": fw, "td": td, "rot": rot}
+        sw = {L: fw[(L + 1) % 3].flip(0) for L in range(3)}         # S's weights: other made-up rows of the same shape
+        vec = {"rows": rows, "fw": fw, "sw": sw, "td": td, "rot": rot}
         fit.append({"ids": ids, "target": target, "n_prompt": n_prompt, "vec": vec, "ids_seq": ids, "gold_ids": ids[n_prompt:] + [target], "vseq": vec})
     return fit
 
@@ -483,14 +501,26 @@ def test_batch_olmo2() -> None:
             f1, f2 = pick(), pick()
             f2 = f2 if f2 != f1 else [(f1[0] + 1) % 3, f1[1]]
             q = [q[0][:2] + [[f1 + [0.6], f2 + [0.4]], 0.7]]
-        specs.append([{"part": "weights", "pairs": q, "scale": [1.0, 0.5, -1.0, 2.0][k % 4]} | ({"add": True} if k % 3 == 2 else {})])
+        specs.append([{"part": "weights", "pairs": q, "scale": [1.0, 0.5, -1.0, 2.0][k % 4]} | ({"add": True} if k % 3 == 2 else {})
+                      | ({"donor": "S"} if k % 4 == 1 else {})])
     assert all(W.spec_reason(sp, False) is None for sp in specs)
     ok9, rows9 = W.batch_check(J, fit, specs)
     got = W.score_batch(J, fit, specs, None)
     rev = [W.score(J, fit, sp, None, "kv")["logodds"] for sp in reversed(specs)]
     bad9 = all(max(abs(x - y) for x, y in zip(a_["logodds"], b_)) <= W.KV_TOL for a_, b_ in zip(got, rev))
     kept = all(it["kv"].get_seq_length() == 10 and it["kv"].layers[0].keys.shape[0] == 1 for it in fit if "kv" in it)
-    check("wire batch on a tiny OLMo-2: 40 weights-only specs (scales per part and per pair, scaled mixtures, add mode) scored 32 to a forward give each item's gold log-odds within 1e-4 of the "
+    own = [dict(it) for it in fit]                   # known answer 11's rule: S's weights equal to the host's own leave the scores at 0
+    for it in own:
+        if it["vec"]["rows"]:
+            held = SEL.capture_attention(J.models["O"], lambda: J.models["O"](torch.tensor([it["ids"]]), use_cache=False))
+            hw = {L: W.moved_weights(T.body(J.models["O"])[L].self_attn, (held[L]["h"][0], tuple(t[0] for t in held[L]["pe"])), 4, it["vec"]["rows"],
+                                     it["vec"]["rows"], list(range(len(it["ids"]))), len(it["ids"])) for L in range(3)}
+            it["vec"] = it["vseq"] = dict(it["vec"], sw=hw)
+    ok11, r11 = W.s_identity(J, own, W.baselines(J, own))
+    bad11, _ = W.s_identity(J, fit, W.baselines(J, fit))
+    check("wire S-identity rule on a tiny OLMo-2: S's weights on every identity pair, when they are the host's own weights, leave first "
+          "and seq within 1e-4 of 0; with other weights they do not (known answer 11's rule; the real check runs on main)", ok11 and not bad11, (r11,))
+    check("wire batch on a tiny OLMo-2: 40 weights-only specs (scales per part and per pair, scaled mixtures, add mode, S's weights) scored 32 to a forward give each item's gold log-odds within 1e-4 of the "
           "same specs scored alone on the prefix cache; the caches are back at batch 1 and their prefix; against the specs in reverse "
           "order the rule fails (known answer 9)", ok9 and not bad9 and kept, rows9[:3])
 
