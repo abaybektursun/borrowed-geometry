@@ -4,6 +4,56 @@ Not what was found (each study's journal) and not incidents (`infra/**/operation
 the research is done, then how the infrastructure is used. One short dated entry per review, newest first: what was observed, the
 cause, the one change, how the next entry checks it. Written by the `meta-review` skill.
 
+## 2026-11-12 (night) · direction · the tie was not a ceiling; the mission's own control was never run
+
+- **Start** (`studies/bytegraft/MISSION.md`): join two networks so the joined system does what the host could not get by re-routing
+  what it carries, with the connections found, built and verified by LLM agents working locally, and no end-to-end training.
+- **Path since the last entry** (one run, 1.58 instance-hours): `select_3`. Greedy selection with 1,048 scored sets reads 0.469 and
+  0.475 on the unseen item sets; the agents' mean with 60 scored sets 0.378 and 0.344 (+0.091, +0.131; the sentence holds in 50 of
+  50 reseedings). The agents are narrowly above a script without the attention-change rankings (+0.059, +0.081, lower ends 0.006);
+  a script with those rankings matches them (AUDIT h, h2).
+- **Where the mission's sentence stands:** "found by LLM agents": three tests. With a cheap score that orders unseen results, a
+  plain search with more scored sets is above agents, script and gradient ranking; no accuracy from the language model beyond the
+  evidence table is shown. What has support is narrower: the agents found which column of the evidence mattered. "Does what the
+  host could not get by re-routing": the sentence names a control, the host's own values moved along the donor's attention
+  weights, and no run took it. Every join carried attention weights and values together.
+- **Is another agents-against-search run the next best step?** No. Equal-budget comparisons of agents and classical search are
+  published (research pass 9, C), our three runs point the same way, and the score here has a gradient.
+- **Next best step:** `route_1` (`GRAFT.md` step 30), about one instance-hour: on `main`, the donor's attention weights with the
+  host's values, and the reverse, against the join. If weights alone reach the join, the study's one internal join is re-routing
+  by the mission's own wording, and attention weights, which are indexed by row and need no map between coordinate systems,
+  become a way into a separately trained network. If they give nothing, the join adds content and the criterion is met more
+  sharply than shown.
+- **Alternatives not chosen:** the 7B pair (a larger copy of the same published form); agents against greedy at equal budgets.
+- **Next entry checks:** what `route_1` printed, and what was changed in "State of the evidence" (1) because of it.
+
+## 2026-11-12 (night) · research · a recount that differed was explained away; an independent method found the defect
+
+- **Observed:** every interval since `join_1` resampled `ins_word` and `sub_word` at the same positions (the seed was the byte
+  sum of the task's name; both give 869). Four pre-launch reviews, seven audits and every recomputation script passed over it,
+  because each reproduced the job's intervals with the job's method. The coordinator's own recount of `select_3` gave a lower end
+  of 0.006 where the job gave 0.000, and the coordinator put the gap down to a different seed. AUDIT h used independent draws,
+  saw the same gap and traced it. AUDIT h2: of 93 quoted intervals, 1 printed sentence changes, 11 intervals move, 80 are
+  unchanged.
+- **Cause:** a reproduction with the same method confirms the code ran, not that the method is right; and a number that differs
+  between two computations was treated as noise without measuring how large seed noise is.
+- **Change (code):** a seed distinct for every task, with a local check that fails under the old rule. The audit's driver
+  recomputes any run's intervals from its stored rows with independent draws (`results/audit_2026-11-12h2/`).
+- **Next entry checks:** whether any later recount by the coordinator differed from a job's number, and what was done about it.
+
+## 2026-11-12 (night) · infrastructure · the local test run and the two agent slots set the pace (`select_3`)
+
+- **Observed:** plan entry written 00:47Z, first commit 01:30Z, launchable commit 02:18Z, launch 02:19Z: 92 minutes from decision
+  to GPU, of which about 60 were three waits on a 20-minute local test run. Service: 71.5 minutes, 53 of them greedy's 1,048 sets
+  at 3.0 s each, mean GPU utilization 54%. Final read: job start 5.6 minutes after launch, 24 minutes in all, utilization 45%.
+  Audit, corrections and literature queue behind two agent slots; the GPU sat unused for the three hours after the read.
+- **Cause:** every scored set and every decode is one forward at a time; the local test run rebuilds earlier runs' products;
+  work that could overlap waits for a slot.
+- **Change:** the local test run now runs one part alone (`5909c35ba`; `route_1`'s checks alone take 73 s). Not yet changed:
+  scoring several sets in one batch (it changes the numerics, so it needs its own identity check), and the two-slot limit, which
+  is the owner's rule for the laptop.
+- **Next entry checks:** minutes from decision to GPU for `route_1`, and its utilization.
+
 ## 2026-11-12 (later) · direction · the stop was premature: the tie had no measured ceiling
 
 - **Observed:** the entry below stopped the study on a tie: agents, a script and the gradient ranking all at 0.36 to 0.39 with 16
