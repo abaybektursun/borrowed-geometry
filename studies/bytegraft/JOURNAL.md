@@ -3605,3 +3605,44 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   ridge-surrogate sampler" for "black-box search"; 6, step 27's outcome names the table-only search as needed.
 - **Advice** (§7): one more arm at 60 scored sets with the same table and no language model, plus CMA-ES or TPE without the table,
   read beside both agents and the gradient top 16 on `pair_1`'s 80 fresh items. The table-only arm is step 28 (`select_2`).
+
+## 2026-11-11 to 12, `select_2`: a scripted search holding the same evidence table, with 60 scored sets and no language model, matches the agents on the 160 test items (A − S +0.003) and on 80 fresh edit items (−0.031); the gradient ranking matches them too; "agents add something beyond the table" is not printed
+
+- **Runs:** code `3593dde11` on the tails branch (`out/args.json` `PG_GIT_SHA` `3593dde1106e` in both). Plan and rule: `GRAFT.md` step
+  28 (`41af9fe68`, 23:10:14Z, before the launch). Review `review_2026-11-11_select2.md` (0 W, 1 C, 4 N). The scoring service
+  `results/bytegraft/bench/select_2`, started from `select_1`'s files: `i-0a6db67b69ce3a16f`, g6e.4xlarge, launched 23:35:19Z (EC2),
+  first heartbeat 23:36:00Z, first request 23:46:22Z, `stop.json` 23:53:28Z, STATUS `exit=0` 23:53:34Z (S3 times); requests under
+  `results/bytegraft/bench/select_2_requests/`. Final sets `results/bytegraft/select/select_2_final_sets.json`. The final read
+  `results/bytegraft/select/select_2_final`: `i-04a790c3065857abc`, g6e.2xlarge, launched 23:53:34Z, first heartbeat 23:54:11Z, STATUS
+  `exit=0` 00:26:19Z on 2026-11-12. The scripts' output is copied to `results/select_2/scripts.json` (its sets and scores equal the
+  service's log in order). Recomputation: `results/select_2/recompute.json`.
+- **Gates:** the service's 1 to 3 and 6 to 8 true (`fit_items.json` and `evidence.csv` byte-equal to `select_1`'s; ten reference sets
+  scored again equal `select_1`'s stored scores); the final read's 7 true (3 to 5 on the log; 9, the agents' and the gradient sets are
+  `select_1`'s; 10 and 11, agent_a's and the gradient set's stored test texts reproduced on 20 items each; 12, `main` alone reproduces
+  `pair_1`'s stored texts on 20 fresh items). Each script used 60 distinct scored sets; reference 10.
+- **agent_b's stored rows** (no gate re-decodes them; review N1): A on the test items uses `select_1_final_a`'s `decodes.jsonl`, the
+  path in `out/args.json`, whose S3 ETag equals the copy read for the `select_1` entry. From those rows agent_b's right counts per
+  task (6, 19, 24, 9) equal the job's, and the recomputed A − S equals the job's mean to 1e-12.
+- **Fit scores of the final sets** (60 scored sets each): `script_direct` 1.689 (its 51st scored set), `script_columns` 1.804 (its
+  30th); from `select_1`: agent_a 1.960, agent_b 1.798. S is `script_columns`.
+- **Test** (160 published edit items, free-running, strict equals lenient; `steps.results.select2.strict.test`): none 16;
+  `script_direct` 49 (0.306); gradient top 16 57 (0.356); agent_b 58 (0.363); `script_columns` 60 (0.375; 7, 20, 21, 12); agent_a 63
+  (0.394); all 256 heads 95. A − S +0.003 (−0.059 to +0.066); 23 items favour the agents' mean, 20 the script.
+- **Fresh** (`pair_1`'s 80 edit items; `steps.results.select2.strict.fresh`): none 7 (0.0875); `script_direct` 22 (0.275); agent_b 24
+  (0.300); `script_columns` 30 (0.375); agent_a 31 (0.3875); gradient top 16 31 (0.3875). A − S −0.031 (−0.125 to +0.0625); A −
+  gradient −0.044 (−0.1125 to +0.0375).
+- **Printed (frozen;** `steps.summary.sentences`**):** test and fresh both "a scripted search with the same table matches the agents";
+  "agents add something beyond the table" is not printed; against the gradient set on the fresh items "level". Heads in common:
+  `script_columns` with agent_a 7, agent_b 9, the gradient set 8; `script_direct` 7, 5, 6.
+- **What was known when step 28 was written** (review C1): `select_1`'s results on the 160 test items, the agents' chosen heads among
+  them, were in hand, so the script's design could lean on them. That can only favour the script, and only on the test-item sentence;
+  the 80 fresh items had not been decoded with any of these sets. The script's procedure (try each table ranking, fit an additive
+  model, swap single heads) is of the same kind the agents used in `select_1`, so the comparison is agents against a fixed script of
+  their own kind of method, written by the coordinator after seeing what the agents did.
+- **Reading:** a fixed script holding the same table, with the same number of scored sets and no language model, reads the same as the
+  agents on both item sets, and so does the gradient ranking. By step 28's rule the advantage reported in `select_1` belongs to the
+  evidence table and a fitted additive model, not to the language model. What the agents did do is reach that level from the table
+  without the procedure being written for them, and without gradients. No accuracy advantage of an agent over a script or over the
+  gradient ranking is shown in this study.
+- **Limits:** two agents, one task, one model pair, one run each; 80 fresh items; the script written with hindsight; the agents'
+  tokens and time not recorded.
