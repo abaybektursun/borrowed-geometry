@@ -3960,3 +3960,47 @@ decoding step and works out where to look; the host writes the token from its ow
   tasks. This host does more of the task alone than H or Pythia (28 of 160 against 12 and 10), and single pairs move it
   less (+0.096 against +0.264 on Pythia). Nothing here is above the donor alone.
 
+## 2026-11-12, `wire` on SmolLM2-1.7B, a third model family: the first 15 pairs read 86 of 160 test and 42 of 80 fresh items; the host alone 38 and 25; S's weights 43 and 20; another item's weights 12 and 6; the donor alone 101 and 59
+
+Engineering stage; counts; not yet read by an independent reader. At inference the whole donor F runs beside the host at every
+decoding step and works out where to look; the host writes the token from its own content; no training, no map.
+
+- **Host:** `HuggingFaceTB/SmolLM2-1.7B@effd688a`, `LlamaForCausalLM`, 24 layers of 32 heads, through `LlamaHost`.
+- **Start:** `wire_4_smollm2` (from `af94c9a4a`) stopped at known answers 8 and 9 on a float32 allowance taken from 8 items
+  (gap 0.0017 against 0.0002; float64 agreed to 1e-13). `wire_4b_smollm2` (`i-01e6c0342d8f97b7c`, from `55b416c84`, where the
+  float32 gates hold a fixed ceiling of 0.01): all 21 gates true, known answer 8's gap 0.0005. Alone the host decodes 9 of 40
+  check and 36 of 120 select items.
+- **Search:** 9,216 single pairs (12 F heads against 768 host heads), best `seq` +0.063; greedy by `seq` over the 300 best; the
+  first 15 pairs by the rule of `GRAFT.md` step 38 (`results/wire_smollm2/chosen_pairs.json`); `seq` 0.272, `exact` 0.5875.
+- **Read** by count (`results/wire_smollm2/final_count_*.json`), per task in del, ins, sub, swap order:
+
+  | wiring | select 120 | test 160 | fresh 80 |
+  |---|---|---|---|
+  | the host alone | 36 (9, 5, 19, 3) | 38 (7, 10, 19, 2) | 25 (7, 5, 11, 2) |
+  | 15 pairs, F's weights | 58 (13, 15, 23, 7) | 86 (20, 23, 32, 11) | 42 (12, 7, 17, 6) |
+  | 15 pairs, S's weights | 27 | 43 | 20 |
+  | 15 pairs, F's weights from another item | 8 | 12 | 6 |
+
+  One decode of the 15 pairs on the test list: 86 of 160, the same per task (`final_decode_test.json`).
+- **Reading:** a fourth network uses the donor's attention weights on the same four copying tasks: H 12 to 76, Pythia 10 to 70,
+  DeepSeek-Coder 28 to 70, SmolLM2 38 to 86 of 160. The hosts that do more alone are moved less by a single pair (best `seq`
+  +0.264, +0.096, +0.063) and end higher. Nothing is above the donor alone.
+
+## 2026-11-12, parts of the donor switched off under Pythia's wiring: no small part of F is enough
+
+Counts by bytes on 40 check items (a change under about 3 items is not resolved); not yet read by an independent reader. The
+whole donor F runs beside Pythia with named parts of its body replaced; Pythia's 15 pairs read their weights from that forward
+(`wire_3h_pythia`, from `604df2046`; `results/wire_pythia/step40_*`; `GRAFT.md` step 40 holds every number).
+
+- Clean: 14 of 40 check, 50 of 120 select (the stored count).
+- The heads of one layer that the wiring does not read, replaced by their mean over the prompt's rows: layers 0 to 10 give
+  0 to 9; layers 11 and 12 give 12 and 13; layers 13 to 15 give 14. One MLP replaced by its mean: layers 0 to 10 give 3 to 10;
+  layer 11 12; layers 12 to 15 14.
+- The same parts replaced by S's value at the same row: heads 7 to 14, MLPs 9 to 14, with something lost at almost every layer
+  below 12.
+- Single heads in six layers: most leave 13 to 15; the largest fall is head 4.1 (7).
+- The pass that switched off "everything that did not matter" at once did not follow its rule (the coordinator's script
+  treated five layers that mattered as not mattering); it gives no number.
+- **Reading:** the compute that produces the pointer runs through the donor's first eleven layers, heads and MLPs both, and
+  the fine-tuning's changes are spread over them. Nothing small can be cut out and attached for this skill.
+

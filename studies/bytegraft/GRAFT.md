@@ -508,6 +508,23 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     to 70), but it already did a sixth of the edits alone, so "alone almost none" was wrong. F alone 101 and 59.
     SmolLM2 (`wire_4_smollm2`) stopped at known answers 8 and 9 on a float32 allowance (alone: 9 of 40 check, 36 of 120
     select); relaunched as `wire_4b_smollm2` from `55b416c84`.
+    Outcome on SmolLM2 (2026-11-12, 22:26Z; `wire_4b_smollm2`, `i-01e6c0342d8f97b7c`, from `55b416c84`;
+    `results/wire_smollm2/`; not yet read by an independent reader). At inference the whole donor F runs beside the host
+    and works out where to look; the host writes the token. All 21 gates true (known answer 8: gap 0.0005 under the fixed
+    ceiling). Single pairs (12 F heads against 768 host heads): best `seq` +0.063; 77 above 0.02. The first 15 pairs of
+    the greedy (`seq` 0.272, `exact` 0.5875 on the fit items; five F heads: (12, 6), (12, 8), (12, 3), (12, 11),
+    (13, 12)), by count:
+
+    | wiring | select 120 | test 160 | fresh 80 |
+    |---|---|---|---|
+    | SmolLM2-1.7B alone | 36 | 38 | 25 |
+    | 15 pairs, F's weights | 58 | 86 | 42 |
+    | 15 pairs, S's weights | 27 | 43 | 20 |
+    | 15 pairs, F's weights from another item | 8 | 12 | 6 |
+
+    The decode of the 15 pairs on the test list gives 86 of 160, the same per task as the count (20, 23, 32, 11). Of the
+    four hosts this one does the most alone (38 of 160) and reads the most with the wiring (86); F alone 101.
+    The step's surprise line, as it came out: both new hosts take the wiring; neither does "almost none" alone.
 39. **The swarm on the `wire` service** (added 2026-11-12, 18:25Z; a build; the product, by the owner's words above).
     Many agents, each with a small territory, act on one shared wiring through the service; no agent and no coordinator
     plans the join.
