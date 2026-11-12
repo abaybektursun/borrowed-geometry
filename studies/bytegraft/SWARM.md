@@ -28,9 +28,22 @@ need to coordinate."
   - Algorithm: a named recipe built from the tools, with parameters: lists to combine into changes, a request to send them
     to, a rule for what to keep (for example: every donor head against the heads of one host layer, keep the five largest
     gains). Any agent can run it as one tool call.
-  - Use is counted by the service: an entry is used when an accepted change names it in its reason, or when a recipe is run
-    and a change from its result is accepted. An agent's context shows the entries with the most use by other agents; an
-    entry with none after a set number of accepted changes leaves the view (it stays stored).
+  - Ranking by votes tied to wins (the owner, 19:13Z, `HANDOFF.md` §2 item 32: "we need some kind of filtering and ranking
+    system. When an agent likes a certain skill or piece of knowledge, it can upvote it using a simple upvote system whenever
+    it leads to a win ... they can use this library as they want"). How the vote is cast, with the measured failure each
+    rule answers (research pass 11, Q2 and Q4):
+    - Before an attempt an agent names the entries it relies on. When the service measures a win (an accepted change), each
+      named entry gets one upvote; when the attempt is refused, one miss. The agent does not vote after seeing the result
+      (agents credit entries they did not use; wrong notes spread: a wrong peer flipped a correct answer in 62.9% of cases).
+    - An entry's rank is its smoothed win rate, (wins + 1) / (wins + misses + 2), once it has a minimum number of uses; a
+      raw count would favour whatever was written first.
+    - An agent's wins do not count for its own entries.
+    - Each agent's view holds a fixed small number of entries for its task: the highest ranked, and a few new ones with no
+      votes yet so they can earn some. The rest stay stored. (Adding every experience lowered success from 67.53 to 55.48;
+      skills agents wrote for themselves with no curation scored 8 to 11.5 points below no skills.)
+    - Entries are added one at a time and never rewritten as a whole (a memory rewritten whole shrank and fell below no
+      memory).
+    - Every swarm run has a twin with the library off, at the same budget. Without it nothing says the library helps.
   - Between pairs: skills and algorithms are carried to the next pair; knowledge is tagged with its pair and is not.
     The count reached on a new pair with the carried library, against the same swarm with an empty one, is the measure of
     what the swarm collected.
