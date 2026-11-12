@@ -47,13 +47,16 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
 
 ## State of the evidence, 2026-11-12 (through `chain_2`, `diff_3` Run H, `diff_4`, `select_1`, `select_2` and `select_3`)
 
-(0) Engineering stage, 2026-11-12, not yet audited (`JOURNAL.md`, the two `wire` entries): attention weights cross into the
-separately trained host with no map. Fifteen heads of H, each given one F head's attention weights over its own values, take H
-from 12 to 76 of 160 test items and from 6 to 44 of 80 fresh items; with the output-level part (`out` U) 98 and 50; F alone 101 of
-160. On `main` the donor's weights alone give 77 of 160 (`route_1`). The pairs were found by greedy search on a whole-answer
-score; the published attention-map match finds pairs worth 17 to 27 of 120 where the search's are worth 57. Owed before this is a
-result: the two matched controls, stored decoded texts with an independent recount, and the published output-level method in
-its byte-level form.
+(0) Engineering stage, 2026-11-12; recounted from stored rows by AUDIT i (`JOURNAL.md`, the `wire` entries): attention weights
+cross into the separately trained host with no map. Fifteen heads of H, each given one F head's attention weights over its own
+values, take H from 12 to 76 of 160 test items and from 6 to 44 of 80 fresh items; S's weights on the same pairs give 10 and 8,
+another item's weights 0 and 0. Adding the output-level part (`out` U, F's attention-output differences through the fitted map U)
+gives 98 and 50. F alone reads 101 of 160 and 59 of 80 (`pair_1`'s F rows): the joined system is level with F alone on the test
+items and below it on the fresh items (−0.1125, −0.2125 to −0.0125; AUDIT i). On `main` the donor's weights alone give 77 of 160
+(`route_1`). The pairs were found by a greedy search on a whole-answer score over 80 labelled dev items; nothing fixed the
+length 15. Given the search's 15 host heads, or its eight F heads, the published attention-map match picks partners worth 17 to
+27 of 120 select items; applied to every host head it gives 0; the search's pairs 57 (pairs alone, counts only). Still owed: the
+published output-level method in its byte-level form.
 
 (1) Holds: on shared coordinates the internal join brings the token model to the donor's level, about two thirds of its gain through
 the host's own MLP blocks.
@@ -557,8 +560,9 @@ close papers' experiments. No replications.
     moves H: the host's heads do not hold the roles F's weights need, and the next build is the pair that shares more.
     Outcome (2026-11-12; `JOURNAL.md`, the two `wire` entries; engineering stage, not audited): on H, 15 `weights` pairs found
     by greedy search on the whole-answer score read 76 of 160 test and 44 of 80 fresh items alone, 98 and 50 with `out` U; H
-    alone 12 and 6; F alone 101 of 160. The published attention-map match finds pairs worth 17 to 27 of 120 select items where
-    the search's are worth 57. The first-departure score misled on H and was replaced by `seq`.
+    alone 12 and 6; F alone 101 of 160 and 59 of 80 (the joined system with `out` U is below F alone on the fresh items; AUDIT
+    i). Given the search's host heads or F heads, the published attention-map match picks partners worth 17 to 27 of 120 select
+    items, and 0 when applied to every host head; the search's pairs 57. The first-departure score misled on H and was replaced by `seq`.
 32. **`wire` on a host of another model family** (added 2026-11-12; a build). The same `weights` wiring into Pythia 1.4B (GPT-NeoX,
     its own tokenizer, other training data; the repository name is verified at seeding), then a second family.
     Conventional version: a trained adapter between two models (stitching layers; CALM 2401.02412 trains cross-attention

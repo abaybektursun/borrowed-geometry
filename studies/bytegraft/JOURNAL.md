@@ -3815,8 +3815,10 @@ artifacts; decoded texts were not stored (the service is being changed to store 
   attention weights at the deciding rows over its own values and o_proj. No map, no training.
 - **How it was chosen:** greedy forward selection by the whole-answer score `seq` on the 80 fit items of H, over the 335 single
   pairs that scored above 0.08 on the first-departure score and have an F head at layer 8 or later (`wire_2e_h`,
-  `results/wire/seq_greedy.json`; 27 steps, these are the first 15). Decoded on the 120 select items before the held-out read:
-  57 alone, 71 with `out` U (`results/wire/pairs_15_select.json`); the full 27 pairs 60 and 73; 15 pairs + `rot` 12 69.
+  `results/wire/seq_greedy.json`; 27 steps, these are the first 15). Decoded on the 120 select items before the held-out read
+  (response 11:08:33Z; the held-out read was requested at 11:20:06Z): 57 alone, 71 with `out` U
+  (`results/wire/pairs_15_select.json`). After the held-out request: the full 27 pairs 60 and 73 (11:26:05Z) and 15 pairs +
+  `rot` 12 69 (11:35:41Z). No rule fixed the length 15: it was the greedy's length when the select decode was sent [AUDIT i §8.4].
 - **The read** (`wire_2g_h` from `780f2de15`; strict; `results/wire/final1_test.json`, `final1_fresh.json`; board rows marked
   `final_read` in `results/bytegraft/bench/wire_2g_h/out/board.jsonl`):
 
@@ -3829,12 +3831,14 @@ artifacts; decoded texts were not stored (the service is being changed to store 
   | 15 pairs + `out` U | 98 | 50 |
 
   H alone, `out` U and `direct` proc equal the stored counts of `diff_1`, `diff_2` and `diff_3h` (12, 45, 52 on the test items;
-  6 and 21 on the fresh items). F alone reads 101 of 160 on the test items (`join_3`); the join on `main` 95.
+  6 and 21 on the fresh items). F alone reads 101 of 160 on the test items (`join_3`) and 59 of 80 on the fresh items (`pair_1`'s F rows); with `out` U the
+  joined system is below F alone on the fresh items (−0.1125, −0.2125 to −0.0125; AUDIT i). The join on `main` 95.
 - **The published head match** (attention-map cosine, 2507.11953 §3.4; `results/wire/cosine_rule_select.json`; 120 select
   items, pairs alone): on the same 15 host heads 22 (17 on the last line only); each of the eight F heads to its best-matching
   host head 27; every host head 0; the search's pairs 57. The rule and the search agree on 2 of the 15 host heads.
 - **Not shown:** above the donor (98 against 101); the two matched controls (S's weights; another item's weights), running on
-  `wire_2h_h`; an independent recount (no decoded texts stored); the published byte-level form of proxy tuning (not run).
+  `wire_2h_h`; an independent recount (no decoded texts stored) [done 2026-11-12: `wire_2i_h` stored the rows; AUDIT i recounts every
+  count, per task, from text and gold, equal to the first read]; the published byte-level form of proxy tuning (not run).
   `lenient` printed 0.0 on the two held-out lists (a defect; strict is the scored number).
 
 ## 2026-11-12, `wire`, the two matched controls of the 15-pair wiring on H: S's weights 8 of 120, 10 of 160, 8 of 80; another item's weights 0 on all three lists
@@ -3846,6 +3850,8 @@ Engineering stage; counts only (this session stored no decoded texts; the repeat
 - **Right, strict** (select 120; test 160; fresh 80): F's weights 57, 76, 44 (earlier reads). S's weights (the donor without
   the skill) 8, 10, 8. F's weights from another item of the same task 0, 0, 0. H alone 8, 12, 6.
 - **Reading:** the gain needs the fine-tuned donor's attention weights on the item's own text. S's weights leave H at its own
-  level; another item's weights destroy the output. Known answer 6 checked a scaled crossed pair from S against an
+  level; with another item's weights the 15 heads read the host's own text at that item's positions: 0 of 160 and 0 of 80, below H
+  alone's 12 and 6; the texts are the item's own words in the wrong places or in loops, never the other item's answer (AUDIT i
+  §4). Known answer 6 checked a scaled crossed pair from S against an
   independent recomputation, and known answer 12 that no item is given itself as its other item.
 

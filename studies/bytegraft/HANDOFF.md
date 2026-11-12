@@ -7,16 +7,18 @@ Read `MISSION.md` first. Its words table governs this file.
 Before anything else: `MISSION.md`, section 'Read this first: an instruction to the model doing this work', then to its end. The
 owner's words in §2 govern where any text differs.
 
-Running (2026-11-12, about 12:05Z): one session of the `wire` scoring service on H, `wire_2h_h` (`i-0b0e4a5ea09b7911e`, launched
-11:30Z from `3f31fee34`): the two controls of the 15-pair wiring (S's weights; another item's weights) on the select, test and
-fresh lists; outputs in the session scratch folder `wire_2h_h/`. Stopped: `wire_2e_h`, `wire_2f_h`, `wire_2g_h`. The builder is
-changing the service to store decoded texts per request and fixing `lenient` on the held-out lists (launch script `wire_2i_h`).
-State: the engineering stage (`GRAFT.md`, "How we work"; the owner's words 14 to 18 in §2). `JOURNAL.md`'s last two entries
-(`wire`) and `GRAFT.md` "State of the evidence" (0): on H, 15 `weights` pairs alone read 76 of 160 test and 44 of 80 fresh items;
-with `out` U 98 and 50; H alone 12 and 6; F alone 101 of 160. The wiring: `results/wire/chosen_pairs_15.json`.
-Next: read the controls; repeat the held-out read with decoded texts stored (it must reproduce the counts); an independent
-reader of the stored rows; then the next build: the same wiring method into a host of another model family (rows are matched by
-byte span, so the host's tokenizer and architecture need not match the donor's).
+Running (checked 13:50Z, 2026-11-12): one session of the `wire` service, `wire_3b_pythia` (`i-050bdbafb1b205cc4`, launched
+13:35Z from `b38decffa`; host Pythia 1.4B, `EleutherAI/pythia-1.4b@fedc38a1`), with a queued pipeline in the session scratch
+folder `wire_3b_pythia/run_p1.sh` (start-up readout, 4,608 single pairs, greedy by `seq`, decodes on the select list). Ended:
+every session on H (`wire_2h_h` and `wire_2i_h` STATUS `exit=0`); `wire_3_pythia` stopped at start on known answer 13 (an
+identity gap of 7.5e-4 against a fixed 1e-4; the gate now measures its own float32 error per layer).
+State: the engineering stage (`GRAFT.md`, "How we work"; the owner's words 14 to 18 in §2). The result on H is recounted
+(`AUDIT_2026-11-12i.md`; `GRAFT.md` "State of the evidence" (0); `JOURNAL.md`, the `wire` entries): 15 `weights` pairs alone 76 of
+160 test and 44 of 80 fresh items; S's weights 10 and 8; another item's weights 0 and 0; with `out` U 98 and 50; H alone 12 and 6;
+F alone 101 and 59. The wiring: `results/wire/chosen_pairs_15.json`; the decoded rows:
+`results/bytegraft/bench/wire_2i_h/out/decodes/`.
+Next: Pythia alone against Pythia with F's weights (`GRAFT.md` step 32); a start-up check on H that decodes a `weights` spec
+against the independent `route_1` code path (AUDIT i §7); the published output-level method in its byte-level form is still owed.
 For the owner when convenient (nothing waits on these): rotating the Hugging Face token (`meta/FAILURES.md`), a choice for
 matching the local test environment to the instance's library versions, and the staged context files.
 Leads left open, each with its one run: `WRITEUP_2026-11-12.md` §6.

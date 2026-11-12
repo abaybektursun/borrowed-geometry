@@ -10,11 +10,13 @@ cause, the one change, how the next entry checks it. Written by the `meta-review
   re-routing what it carries, with the connections found, built and verified by LLM agents, and no end-to-end training.
 - **Path since the last entry** (about 5.5 hours; one service, nine sessions): `route_1` said the join's gain on `main` is
   mostly the donor's attention weights (77 of 160 against the join's 95). `wire` made a candidate join a JSON spec. On H, 15
-  host heads given F's attention weights read 76 of 160 test and 44 of 80 fresh items with no map and no training; with the
-  output-level part 98 and 50; H alone 12 and 6 (`studies/bytegraft/JOURNAL.md`, the `wire` entries).
+  host heads given F's attention weights read 76 of 160 test and 44 of 80 fresh items with no map and no training (the pairs
+  chosen by a greedy search scored on 80 labelled dev items); adding `out` U, F's attention-output differences through the
+  fitted map U, gives 98 and 50; H alone 12 and 6 (`studies/bytegraft/JOURNAL.md`, the `wire` entries).
 - **Where the mission's sentence stands:** by its wording this is re-routing what the host carries; the routes come from
   another network at run time. It is the first internal effect of ours in a separately trained network. The joined system
-  matches the donor alone and is not above it. The connections were found by a scripted greedy search that the coordinator and
+  is level with the donor alone on the 160 test items (98 against 101; −0.019, −0.094 to +0.056) and below it on the 80 fresh
+  items (50 against 59; −0.1125, −0.2125 to −0.0125; AUDIT i). The connections were found by a scripted greedy search that the coordinator and
   the builder set up; no agent chose a connection.
 - **What the loop did:** about 30,000 scored specs and 100 decoded specs in 5.5 hours, against one question per 90 minutes
   before. Three things cost time: a start-up cache that filled the GPU, a cap of 10,000 specs, and 32 minutes of search on a
