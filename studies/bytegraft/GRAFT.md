@@ -200,8 +200,16 @@ a positive signal was a wiring clearly above the best output-only wiring on unse
 pairs take H from 12 to 76 of 160 test items (the best output-only wiring 52), and Pythia 1.4B, another model family, from 10
 to 70 (state (0); step 32).
 
-**What we are building now.** The joined system at the donor's own level on both hosts, then on a second model family and
-for a second skill. Scoreboard: strict right count on the 160 test items, per host; the bar on each host is F alone, 101.
+**What we are building (the owner, 2026-11-12, 18:17Z; `HANDOFF.md` §2 item 24).** "Our engineering goal is not to create a
+universal method for doing it directly but rather universal methods for coordinating swarms of agents to figure it out. For
+example we're not trying to create a glue layer. Or some kind of algorithm. No we are going to a meta layer above. We're
+finding a way of coordinating swarms of agents to do it, just like cells."
+So the product is the coordination of many agents that find, build and verify a join. The attention-weight wiring of steps 31
+to 35 was chosen by the coordinator and searched by a script: it is one join, and it is the first thing a swarm can act on (a
+candidate join is data, scored in a quarter of a second, with a shared board). It is not the product.
+Scoreboard: a pair of models and a skill the swarm has not seen; the swarm, unchanged, is pointed at it; read: the strict
+right count of the join it reaches on the test list, beside the scripted greedy's on the same number of scored specs and the
+host alone. Hand-tuning of a join by the coordinator (scales, layer ranges, longer wirings) stops.
 
 **The build loop (the default).**
 - A candidate join is data: a wiring spec sent to the `wire` service, scored in about a second. No plan entry, review, journal
@@ -415,6 +423,31 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     Known answers: the adapter against a small in-process Llama model in float64 (recomputed attention outputs equal the
     module's at every layer; an identity pair leaves the logits unchanged; rotary left out or two heads exchanged must
     fail), and the service's own start-up checks on the real models (1, 6, 13, 14, 15, 8, 9, 16, 22).
+39. **The swarm on the `wire` service** (added 2026-11-12, 18:25Z; a build; the product, by the owner's words above).
+    Many agents, each with a small territory, act on one shared wiring through the service; no agent and no coordinator
+    plans the join.
+    - Territory: the failing items of one task, or one layer of the host, or one donor head. An agent reads the decoded
+      texts of its items, asks for local readouts (step 37), scores candidate changes, and proposes one small change to
+      the shared wiring (add, remove or rescale a part).
+    - The rule for a change, enforced by the service: it raises the proposing agent's own count and does not lower the
+      count on a shared guard list. A change that passes becomes the shared wiring for everyone.
+    - Signals: every agent sees the board and can leave a short note for the others (what it found on its territory).
+    - Verification: a different agent re-reads each accepted change on items the proposer did not hold.
+    - Where: agents run through the API from an instance, not on the laptop; each has a budget of tool calls.
+    Conventional version: one optimiser over the whole wiring (the greedy search we have; or a learned controller).
+    Doing it: only as the comparison, on the same number of scored specs.
+    Intention: a way of coordinating agents that reaches a working join on a pair it was not designed for. Surprise: on
+    Pythia, with no choice made by the coordinator, the swarm reaches the greedy's 76 of 160 or more, and its notes name
+    something the script could not see (as the closing quote and the newline token were seen today, by reading rows).
+    Then the same swarm, unchanged, is pointed at the unseen pairs of step 38, which is the scoreboard. If it stays below
+    the greedy at equal scored specs, as agents did three times as plain searchers (`select_1` to `select_3`): read which
+    part failed (territories too small to see the cause; the acceptance rule; no agent able to add a new kind of part) and
+    change the coordination, not the join.
+    Already measured that bears on this: agents choosing head sets from an evidence table tied a script and lost to a
+    greedy with more scored sets (`GRAFT_closed.md`, steps 27 to 29). So the swarm is built around what a script cannot
+    do: reading outputs, stating a cause, changing what is searched.
+    Known answers: with one agent whose only move is "add the candidate the greedy would add", the swarm's path equals the
+    greedy's; a proposal that lowers the guard count is refused; the verifying agent never holds the proposer's items.
 
 ## What is already published, and what is not (research passes 5 to 10)
 
