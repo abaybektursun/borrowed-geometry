@@ -8,7 +8,7 @@ cause, the one change, how the next entry checks it. Written by the `meta-review
 
 - **Start** (`studies/bytegraft/MISSION.md`): join two networks so the joined system does what the host could not get by re-routing
   what it carries, with the connections found, built and verified by LLM agents working locally, and no end-to-end training.
-- **Path since the last entry** (one run, 1.58 instance-hours): `select_3`. Greedy selection with 1,048 scored sets reads 0.469 and
+- **Path since the last entry** (one run, 1.57 instance-hours by the compute record's seventeenth read): `select_3`. Greedy selection with 1,048 scored sets reads 0.469 and
   0.475 on the unseen item sets; the agents' mean with 60 scored sets 0.378 and 0.344 (+0.091, +0.131; the sentence holds in 50 of
   50 reseedings). The agents are narrowly above a script without the attention-change rankings (+0.059, +0.081, lower ends 0.006);
   a script with those rankings matches them (AUDIT h, h2).
@@ -49,7 +49,7 @@ cause, the one change, how the next entry checks it. Written by the `meta-review
   Audit, corrections and literature queue behind two agent slots; the GPU sat unused for the three hours after the read.
 - **Cause:** every scored set and every decode is one forward at a time; the local test run rebuilds earlier runs' products;
   work that could overlap waits for a slot.
-- **Change:** the local test run now runs one part alone (`5909c35ba`; `route_1`'s checks alone take 73 s). Not yet changed:
+- **Change:** the local test run now runs one part alone (`5909c35ba`; `select_1`'s part alone 440 s, `select_3`'s still about 1,100 s). Not yet changed:
   scoring several sets in one batch (it changes the numerics, so it needs its own identity check), and the two-slot limit, which
   is the owner's rule for the laptop.
 - **Next entry checks:** minutes from decision to GPU for `route_1`, and its utilization.
