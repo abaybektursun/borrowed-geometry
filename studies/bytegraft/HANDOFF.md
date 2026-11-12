@@ -96,6 +96,7 @@ These are binding on the spec, the editor prompt, notes and reports.
   14. (2026-11-12, during `route_1`, after a day of audits and interval recomputation) "Just to remind you of our mission, We are not trying to statistically study and carefully analyze all of the possible ways. We are engineering a novel solution. Does it make sense? We are less like researchers and more like engineers."
   15. (2026-11-12, the next message) "We are not testing and validating. We are inventing And building"
   16. (2026-11-12, the next message; the strategy) "Again our strategy is to engineer aggressively until we have some positive signal. After that we can do more engineering and exploration around that area and only then can we do research like studies"
+  17. (2026-11-12, the next message) "We can break this rule when doing genuine studies, which gives us an insane amount of leverage in the form of mechanistic understanding. If it does not then we aggressively iterate our engineering. And all of our engineering has to be a well-oiled machine. As we iterate and build, everything about our process has to be optimized on a meta level."
 
 ## 3. Standing rules, from CLAUDE.md and the user
 
