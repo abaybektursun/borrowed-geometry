@@ -160,3 +160,49 @@ exception inside the F forward leaves hooks on the shared F, and the next reques
 `try`/`finally` there; it removes hooks, it does not hide the error.
 
 Verdict: fix B1 before the read in GRAFT step 40 (or measure its size first). Everything else may launch.
+
+---
+
+## Re-check of 604df2046 (diff from 55b416c84)
+
+Read at 604df2046, checked out detached in this worktree. Line numbers are in `bytegraft_wire.py` there. The one blocking defect (B1) is
+closed. No new blocking item.
+
+1. **B1 is closed.** "mean" is now the mean over `prow` = F's rows whose span ends within the prompt's bytes (`b_ <= n_bytes`, :1716),
+   written at every row (:1731 heads, :1740 MLPs). `n_bytes` is the item's context in bytes in `score_off` (:1882), `count_items`
+   (:1932) and `off_checks`.
+   - The prompt rows are the BOS row and every patch closed inside the prompt. A patch that crosses into the answer has `b_ > n_bytes`
+     and is left out.
+   - F's prompt boundaries are causal, so they are the same in score's first view, its seq view and count. The rows are therefore the
+     same for every deciding row of an item and every view.
+   - Their values in the ablated forward depend only on prompt bytes, including earlier replacements, which are also prompt means.
+   - So no answer byte reaches any row through "mean". "S" was already causal.
+2. **Dropped pairs.** `kept_wiring` (:1845-1854) drops a pair only when one of its F terms is in the spec's `donor_off` heads, for
+   "mean" and "S" alike. A mixture pair goes whole if one term is off. A part left with no pair goes. The host head then has no
+   `WeightsSwap` entry and keeps its own weights, not zero and not uniform. It is used in `score_off` (:1885) and in `count_items`
+   (:1933).
+3. **No response reports how many pairs were dropped.** Neither the score nor the count result, nor the board row, says how many pairs
+   `kept_wiring` dropped. Only known answer 24b's record does.
+   - In read (A), "the 16 heads of a layer off" for a layer the wiring reads (12 or 13 on Pythia) removes those pairs too.
+   - So a fall there mixes "the pairs are gone" with "this layer's compute was needed".
+   - Add `pairs_kept`/`pairs_dropped` to each `donor_off` result and its board row. Read (A) and (B) on read layers against the wiring
+     without those pairs, not against the clean wiring. This is the note that matters for the read.
+4. **The clean recheck cannot detect a hook left on F.** It (:2633, :2696) re-scores `wiring_of(off0)` with `score`, which reads the
+   stored fit vectors and never runs F. A hook left on F's modules would not change it, so it would pass with such a hook on.
+   - It would catch only a hook left on the host.
+   - What makes a stuck hook unlikely now is the `ExitStack` in `ablated_state` and `mlp_blocks`, which removes the hooks whatever
+     happens. That closes N6.
+   - To make the recheck test F, score `wiring + [donor_off with nothing off]` through `score_off`, which parses and runs F, before and
+     after the request.
+5. **Nothing new gives a false number.**
+   - 24b: switching off a read head of the top layer must give exactly the wiring without its pairs, because that head's output reaches
+     no read head. It can fail, and its input (pairs dropped > 0) is real.
+   - 24c is now true by construction: every pair is dropped, so the spec is the host alone. It checks the drop plumbing only, and no
+     longer tests "S" at all. "S" for parts that are not read rests on 24d's float64 value check.
+   - 24d now checks the prompt-rows mean. Its input, the mean with the first answer row added, must exceed OFF_TOL (1e-5), down from
+     100 × OFF_TOL. On the fakes the margin is 6.2e-5 against 1e-5. On the real model, with one answer row against a few hundred prompt
+     rows, it should be larger, but it is not shown.
+   - The float64 probe now includes cached `out` U and `direct` (H) and the two map specs (other families). That closes N3 for those
+     parts; `rot` is not probed.
+
+Verdict: B1 is closed. The read may launch. Add the dropped-pair count (3) before reading any layer the wiring reads.

@@ -564,6 +564,10 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     forward, and in a count that forward holds the gold tokens after the one being predicted, so later answer bytes
     reached the deciding rows; the read would lean toward "not needed". Not launched. Fix asked: the mean over the prompt
     rows only; a wired head that is switched off is dropped from the wiring for that spec. The read waits for it.
+    Fixed in `604df2046` and re-checked (the review file's last section, 21:05Z): closed. Amendment to the rule, 21:06Z,
+    before launch: the F heads the wiring reads (seven on Pythia) are never switched off, in any pass, because a pair that
+    reads a switched-off head is dropped and a fall in the count would then mix "the pairs are gone" with "this part was
+    needed". So the read is: which other parts of F do those seven heads need.
 41. **The boring explanation, tested: a hand-made pointer with no donor** (added 2026-11-12, 20:45Z; a control; the owner,
     `HANDOFF.md` §2 item 40: "how isnt this mind boggling? Is there boring explanation?"). The likely explanation of the
     whole result: the tasks are copying with one change; every host has heads that copy from where they look; the hosts
