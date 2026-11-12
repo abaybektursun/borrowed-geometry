@@ -45,7 +45,7 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
 - Bolmo's rows line up with tokens: Stage 1 trained the byte encoder so that O's first four layers give the same states on its pooled
   bytes as on O's embeddings, and boundaries reach over 99% of O's token ends (Bolmo §3.2.1). The two are aligned row by row.
 
-## State of the evidence, 2026-11-12 (through `chain_2`, `diff_3` Run H, `diff_4`, `select_1` and `select_2`)
+## State of the evidence, 2026-11-12 (through `chain_2`, `diff_3` Run H, `diff_4`, `select_1`, `select_2` and `select_3`)
 
 (1) Holds: on shared coordinates the internal join brings the token model to the donor's level, about two thirds of its gain through
 the host's own MLP blocks.
@@ -71,7 +71,13 @@ item sets (`select_2`: A − S +0.003, −0.059 to +0.066, on the 160 test items
 `results/bytegraft/select/select_2_final/out/metrics.json` `steps.results.select2.strict`): no part of the advantage is shown to come
 from the language model (the agents up to 0.066 above on the test items and 0.056 above on the fresh items are not excluded; AUDIT g
 §3). The script was designed with hindsight of the agents' work (its best first-round set is agent_b's), which favours it on both item
-sets; two agents, one task, one run each.
+sets. The tie was not a ceiling for 16 heads: greedy forward selection with 1,048 scored sets reads 75 of 160 and 38 of 80, above the
+agents' mean by +0.091 (0.034 to 0.147) and +0.131 (0.050 to 0.2125) (`select_3`;
+`results/bytegraft/select/select_3_final/out/metrics.json` `steps.results.select3.strict`). No accuracy advantage of the language
+model is shown: at 60 scored sets the agents, the table-holding script and the gradient ranking are together, and the search with more
+scored sets is above all three. What the agents did show: with the table they reached in 60 scored sets a fit score greedy passes only
+after 810 scored sets, and both chose (13, 9), a head useless alone (193rd of 256) that greedy took at step 9; a script with the same
+table also reaches 1.80 in 60 sets, so the first point is about the table. Two agents, one task, one run each.
 
 (2) Published: the output-level part, proxy tuning (2401.08565; across tokenizers through a byte interface, 2506.14123 §4.4), all that
 crosses into separately trained networks so far.
@@ -447,6 +453,10 @@ Short on purpose. A rule that code can enforce is in the code, not here; a rule'
     above the agents" (both intervals above 0); "greedy found no room above the agents" (both hold 0); "greedy is below the
     agents: not a reference for the ceiling" (both below 0); else "mixed". The earlier wording would have printed "at the
     ceiling" when greedy merely fell short.
+    Run 2026-11-12 (`JOURNAL.md`, "`select_3`"; `results/bytegraft/select/select_3_final/out/metrics.json`): greedy (1,048 scored
+    sets, fit 2.218) reads 75 of 160 and 38 of 80; A 0.378 and 0.344; printed "there was room above the agents" (+0.091, 0.034 to
+    0.147; +0.131, 0.050 to 0.2125). script_raw (fit 1.725) reads 51 and 21; printed "mixed" (A − raw +0.059 and +0.081), on lower
+    interval ends of 1.7e-18 and 0.0: with both read as 0 the rule prints "a script without them matches the agents".
 ## What is already published, and what is not (research passes 5 to 9)
 
 How this section is used (owner's words 13, `HANDOFF.md` §2, 2026-11-10): a published method is a part to use, not a reason to drop

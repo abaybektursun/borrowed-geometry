@@ -3648,3 +3648,67 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   over a script or over the gradient ranking is shown in this study.
 - **Limits:** two agents, one task, one model pair, one run each; 80 fresh items; the script written with hindsight; the agents'
   tokens and time not recorded.
+
+## 2026-11-12, `select_3`: greedy forward selection with 1,048 scored sets chooses 16 heads that read 75 of 160 test items and 38 of 80 fresh items, above the agents' mean on both (+0.091, +0.131): the earlier tie was not a ceiling for 16 heads; a script without the attention-change rankings prints "mixed" on a lower interval end of 1.7e-18
+
+- **Runs:** plan and rule `GRAFT.md` step 29 (`3a05a5f03`, 00:47:33Z) with its two amendments before launch (`7d4bc58ee`, 01:31:13Z;
+  `630f732ab`, 01:35:56Z). Review `review_2026-11-12_select3.md` (first look: W1, C1, C2; second look: one C, two N), copied from
+  `research/bytegraft-tails` at `3ba7f8f93`. The scoring service `results/bytegraft/bench/select_3`, started from `select_1`'s files,
+  code `3e006e5c5` (`out/args.json` `PG_GIT_SHA` `3e006e5c56ca`): `i-05120182675201042`, g6e.2xlarge, launched 02:19:32Z (EC2), first
+  heartbeat 02:20:20Z, 19 requests from 02:31:18Z, `stop.json` 03:30:52Z, STATUS `exit=0` 03:30:59Z (S3 times). The final read
+  `results/bytegraft/select/select_3_final`, code `3ba7f8f93` (`3ba7f8f93f2c`): `i-09e5d12e9bd122225`, g6e.2xlarge, launched
+  03:31:12Z, first heartbeat 03:31:51Z, STATUS `exit=0` 03:55:20Z. The client's output and the final sets are copied to
+  `results/select_3/` (`select3.json`: its sets and scores equal the service's log in order). Recomputation:
+  `results/select_3/recompute.json`; its intervals use the job's method and seed and equal the job's to 1e-12.
+- **Gates:** the service's 1 to 3 and 6 to 8 true (fit items and evidence table byte-equal to `select_1`'s; ten reference sets scored
+  again equal); the final read's 7 true (3, 4: only greedy, script_raw and reference in the log, greedy's 1,048 rows match its pool
+  and its step-1 heads are that pool, script_raw within 60; 14: greedy's step 1 is (12, 6) with its stored score; 15: greedy's final
+  set is its best prefix; 16: script_raw's final set is its own, logged fit score; 10: agent_b's stored test texts reproduced on 20
+  items; 12: script_columns' stored fresh texts reproduced on 20 items).
+- **Budgets are unequal.** greedy used 1,048 scored sets (73, 72, … 58 per step), script_raw 60 (all distinct), every arm of
+  `select_1` and `select_2` 60. Greedy is a reference for room, not an equal-budget comparison of methods: with 60 scored sets it has
+  not finished its first step (73).
+- **Greedy's path** (`steps.checks.greedy_path`; head added, fit score, scored sets so far): (12, 6) 0.562, 73; (12, 8) 0.918, 145;
+  (12, 3) 1.152, 216; (11, 8) 1.295, 286; (12, 4) 1.412, 355; (14, 0) 1.511, 423; (15, 0) 1.609, 490; (12, 11) 1.693, 556; (13, 9)
+  1.767, 621; (12, 1) 1.842, 685; (13, 2) 1.910, 748; (14, 7) 1.980, 810; (15, 8) 2.044, 871; (9, 2) 2.107, 931; (12, 15) 2.164, 990;
+  (13, 13) 2.218, 1,048. The kept score rose at every step (`greedy_falls` empty); the chosen prefix is all 16 steps (fit 2.218). It
+  passes agent_b's 1.798 and script_columns' 1.804 at step 10 (1.842, 685 sets) and agent_a's 1.960 at step 12 (1.980, 810 sets).
+  script_raw's final set is its 45th scored set and its best, fit 1.725.
+- **Two heads from the widened pool.** Greedy took two of the nine heads the second amendment added: (13, 9) at step 9 and (15, 8) at
+  step 13. Alone (`bench/select_1/out/references.json` `singles`) (13, 9) ranks 193rd of 256 (−0.004) and is in both agents' sets;
+  (15, 8) ranks 218th (−0.009) and is in both `select_2` scripts' sets and the direct-effect top 16. Neither is in the original
+  64-head pool.
+- **Test** (160 published edit items; strict; right per task del, ins, sub, swap): greedy 75 (10, 22, 28, 15; 0.469); script_raw 51
+  (4, 15, 25, 7; 0.319); from the stored rows agent_a 63, script_columns 60, agent_b 58, gradient top 16 57, script_direct 49, none
+  16, all 256 heads 95. greedy − A +0.091 (0.034 to 0.147); A − script_raw +0.059 (lower end 1.7e-18, upper 0.119). Lenient: greedy −
+  A +0.097 (0.041 to 0.153); A − script_raw the same as strict.
+- **Fresh** (`pair_1`'s 80 edit items; strict): greedy 38 (9, 12, 11, 6; 0.475); script_raw 21 (3, 6, 12, 0; 0.2625); agent_a 31,
+  gradient top 16 31, script_columns 30, agent_b 24, script_direct 22, none 7. greedy − A +0.131 (0.050 to 0.2125); A − script_raw
+  +0.081 (0.000 to 0.175). Lenient equals strict on both differences.
+- **Printed (frozen;** `steps.summary.sentences`**):** room "there was room above the agents"; raw script "mixed". The raw sentence
+  turns on float rounding at zero: the test interval's lower end is 1.7e-18, read as above 0, and the fresh one is 0.0, read as
+  holding 0. In exact arithmetic the test lower end is 0 (the 50th and 51st of the 2,000 sorted draws are both 0, in units of 1/320).
+  With both lower ends read as 0.000 the rule prints "a script without them matches the agents" (the interval holds 0 on both). The
+  result sits on the rule's boundary.
+- **Fit score orders the unseen reads.** Over the nine 16-head sets with both numbers (greedy 2.218, agent_a 1.960, script_columns
+  1.804, agent_b 1.798, script_raw 1.725, script_direct 1.689, direct-effect top 16 1.264, surrogate 1.218, random 0.782) test items
+  right are 75, 63, 60, 58, 51, 49, 35, 23, 22: the same order, Spearman 1.0. Over the six with fresh reads: 38, 31, 30, 24, 21, 22,
+  Spearman 0.943. No overfitting to the 80 fit items is visible at 1,048 scored sets.
+- **Overlaps and items.** Heads in common with greedy's set: agent_a 8, agent_b 9, gradient top 16 9, script_columns 9, script_direct
+  8, script_raw 7, direct-effect top 16 8, surrogate 4, random 2. At least one of the five earlier sets (agents, gradient, two
+  `select_2` scripts) solves 85 of 160 test items and 41 of 80 fresh items; greedy solves 5 and 5 that none of them does.
+- **Exploratory differences** (strict, the job's method; not in the frozen rule): test greedy − gradient +0.1125 (0.050 to 0.175),
+  greedy − script_columns +0.094 (0.031 to 0.156), greedy − agent_a +0.075 (0.025 to 0.131), gradient − script_raw +0.0375 (−0.019 to
+  +0.094), script_columns − script_raw +0.056 (−0.006 to +0.119); fresh +0.0875 (0.012 to 0.175), +0.100 (0.000 to 0.1875), +0.0875
+  (0.000 to 0.175), +0.125 (0.050 to 0.200), +0.1125 (0.0375 to 0.1875).
+- **Not measured:** the gradient ranking's set has no fit score (it was never sent to the service). All 256 heads (95 of 160) and none
+  (16) stay the outer references.
+- **Reading:** the tie of `select_1` and `select_2` (agents, a script and the gradient ranking at 0.36 to 0.39) was not a ceiling for
+  16 heads: a plain greedy search reaches 0.47 on both unseen item sets. Nothing here shows the language model adding accuracy: at 60
+  scored sets the agents, the table-holding script and the gradient ranking are together, and a search with more scored sets is above
+  all three. What the agents did show: with the table they reached in 60 scored sets a fit score that table-free greedy passes only
+  after about 810, and a head that is useless alone and useful in combination, (13, 9), was in both agents' sets before greedy
+  confirmed it. A script given the same table also reaches 1.80 in 60 sets, so the first point is about the table and is not shown to
+  be about the language model.
+- **Limits:** one task family (the four word-edit tasks), one host (`main`, shared coordinates), 16 heads, one greedy run, 80 fit
+  items; the agents ran once each; "room" is shown against a search with 17 times the scored sets.
