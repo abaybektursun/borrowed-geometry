@@ -95,6 +95,7 @@ These are binding on the spec, the editor prompt, notes and reports.
   13. (2026-11-10, after research pass 6) "We don't necessarily have to create something novel and ignore what already exists. We have to take advantage of everything we can to do something that was never done before."
   14. (2026-11-12, during `route_1`, after a day of audits and interval recomputation) "Just to remind you of our mission, We are not trying to statistically study and carefully analyze all of the possible ways. We are engineering a novel solution. Does it make sense? We are less like researchers and more like engineers."
   15. (2026-11-12, the next message) "We are not testing and validating. We are inventing And building"
+  16. (2026-11-12, the next message; the strategy) "Again our strategy is to engineer aggressively until we have some positive signal. After that we can do more engineering and exploration around that area and only then can we do research like studies"
 
 ## 3. Standing rules, from CLAUDE.md and the user
 
