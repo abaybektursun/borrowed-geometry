@@ -52,7 +52,8 @@ from infra.aws_pg.jobs import bytegraft_tails as T
 from infra.pg import bytegraft_bench_client as BC
 
 MAPS = ("U", "proc")
-DEC_ITEMS = 40
+DEC_ITEMS = 40                  # the decode list "check": the last 10 per task of select's order
+SELECT_ITEMS = 120              # the decode list "select": the 30 per task before them
 KA_ITEMS = 10
 KA3_TOL = 1e-4                  # on select_1's reference scores (3.904 and 0.562), four orders below them
 CACHE_BUDGET = 10 * 2 ** 30     # bytes the fit items' cache (vectors and the host's prefix keys and values) may take at the real shapes
@@ -415,13 +416,15 @@ def match(J, fit: list) -> dict:
     return out
 
 
-def decode_items(dev: list, test_units: set, Z, per_task: int) -> list:
-    """`per_task` per edit task: the last of select's seeded order for the task (the order `fit_items` reads, whose first qualifying items
-    are the fit items), strictified. The same on every host."""
+def decode_items(dev: list, test_units: set, Z, per_task: int, skip: int = 0) -> list:
+    """`per_task` per edit task from the end of select's seeded order for the task (the order `fit_items` reads, whose first qualifying
+    items are the fit items), after leaving out its last `skip`; strictified. The same on every host."""
     out = []
     for t in SEL.EDIT:
         xs = [x for x in dev if x["task"] == t and x["word_or_sentence"] not in test_units]
-        out += [BJ.strictify(x, Z) for x in random.Random(f"{SEL.SEED}:select:{t}").sample(xs, len(xs))[-per_task:]]
+        order = random.Random(f"{SEL.SEED}:select:{t}").sample(xs, len(xs))
+        assert len(order) >= skip + per_task, (t, len(order), skip, per_task)
+        out += [BJ.strictify(x, Z) for x in order[len(order) - skip - per_task:len(order) - skip]]
     return out
 
 
@@ -644,7 +647,8 @@ def main() -> None:
                   ("--store", {"required": True}), ("--control", {"required": True}),
                   ("--idle-s", {"type": float, "default": 1200.0}), ("--cap", {"type": int, "default": 2000000}),
                   ("--fit-per-task", {"type": int, "default": SEL.FIT_PER_TASK}),
-                  ("--cache-root", {"default": "s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache"}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4})):
+                  ("--cache-root", {"default": "s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache"}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4}),
+                  ("--select-per-task", {"type": int, "default": SELECT_ITEMS // 4})):
         ap.add_argument(k, **kw)
     a = ap.parse_args()
     on_main = a.host == "main"
@@ -722,11 +726,12 @@ def main() -> None:
     out.save("known_answer_6", c6, t0)
     if not c6["passed"]:
         stop("known answer 6")
-    dec_items = decode_items(dev, {x["word_or_sentence"] for x in test}, Z, a.decode_per_task)
+    units = {x["word_or_sentence"] for x in test}
+    lists = {"check": decode_items(dev, units, Z, a.decode_per_task), "select": decode_items(dev, units, Z, a.select_per_task, a.decode_per_task)}
     gold = {x["id"]: x["gold"] for x in dev}
-    inside = sorted({x["id"] for x in dec_items} & fit_ids)
+    inside = sorted({x["id"] for xs in lists.values() for x in xs} & fit_ids)
     gates["7 the decode items are outside this host's fit items"] = not inside
-    out.save("fit", {"counts": counts, "fit_ids": sorted(fit_ids), "decode_ids": [x["id"] for x in dec_items], "decode_inside_fit": inside,
+    out.save("fit", {"counts": counts, "fit_ids": sorted(fit_ids), "decode_ids": {k: [x["id"] for x in v] for k, v in lists.items()}, "decode_inside_fit": inside,
                      "cache_bytes": cb, "memory": dict(memory), "items_rows_tokens": [[len(it["vec"]["rows"]), len(it["ids"]), it["kv"].get_seq_length() if "kv" in it else 0] for it in fit],
                      "layout": {"n_maps": sum(M_ in J.diff_maps for M_ in MAPS), "rot": any(k.startswith("rot") for k in J.diff_maps),
                                 "hidden": T.body(J.models["O"])[0].self_attn.o_proj.out_features, "geo": list(J.geo)}}, t0)
@@ -763,9 +768,11 @@ def main() -> None:
         for x in wd:
             bt[x["task"]].append(x)
         ten = [x for t in sorted(bt) for x in bt[t][:2]]
+        t1 = time.time()
         for k, (name, spec) in zip("abc", KA2.items()):
             J.spec = spec
             BJ.decode_against(J, ten, stored[name], "wire", f"2{k} the {spec[0]['part']} part reproduces {name}'s stored texts", out, stop, gates, near=True)
+        per_item = (time.time() - t1) / (3 * len(ten))
     else:                                            # known answer 3: the heads part reproduces select_1's reference scores
         refs = json.loads(read_bytes(a.references_from))
         s_all = score(J, fit, [{"part": "heads", "set": [list(h_) for h_ in J.heads]}], base)["score"]
@@ -783,7 +790,9 @@ def main() -> None:
                 bt[published[i]["task"]].append(BJ.strictify(published[i], Z))
         ten = [x for k in range(KA_ITEMS) for t in sorted(bt) for x in bt[t][k:k + 1]][:KA_ITEMS]
         J.spec = [{"part": "weights", "pairs": [[L, h_, L, h_] for L, h_ in J.heads]}]
+        t1 = time.time()
         BJ.decode_against(J, ten, stored4, "wire", "4 weights with identity pairs for all 256 heads on main reproduce route_1's w_only texts", out, stop, gates, near=True)
+        per_item = (time.time() - t1) / len(ten)
     t1 = time.time()
     rev = BJ.HOST_REVISIONS[BJ.MAP_HOST][0] if not on_main else M.PINS["token_1b"]["revision"]
     skey = f"screen/{rev}/" + code_key(BJ, H, T, R, SEL, screen, moved_weights, WireJoin, sorted(fit_ids))
@@ -825,7 +834,9 @@ def main() -> None:
     print(f"[wire] seconds per scored spec: {json.dumps({k: round(v, 4) for k, v in per_spec.items()})}", flush=True)
     memory["known_answers"] = gpu_memory()
     print(f"[wire] GPU memory after the known answers: {memory['known_answers']}", flush=True)
-    out.save("known_answers", {"gates": dict(gates), "seconds_per_scored_spec": per_spec, "fit_items": len(fit), "memory": memory}, t0)
+    per_spec["decoded item (the known answers' decodes), per item"] = per_item
+    out.save("known_answers", {"gates": dict(gates), "seconds_per_scored_spec": per_spec, "fit_items": len(fit), "memory": memory,
+                               "seconds_per_decoded_spec": {k: per_item * len(v) for k, v in lists.items()}}, t0)
     store, control, board, n_scored = BC.open_store(a.store, None), BC.open_store(a.control, None), out.path / "board.jsonl", 0
     served, last, polls, t0 = set(), time.time(), 0, time.time()
     while True:
@@ -845,8 +856,11 @@ def main() -> None:
         served.add(name)
         body, m_ = json.loads(store.get(f"requests/{name}.json")), SEL.REQ.match(name)
         kind, specs = (body.get("kind"), body.get("specs")) if isinstance(body, dict) else (None, None)
-        if not m_ or kind not in ("score", "decode", "match", "screen") or (kind in ("score", "decode") and not isinstance(specs, list)):
-            resp = {"refused": "requests/<requester>--<id>.json holding {kind: score|decode, specs: [spec, ...]} or {kind: match|screen}"}
+        which = body.get("items", "check") if isinstance(body, dict) else None
+        if not m_ or kind not in ("score", "decode", "match", "screen") or (kind in ("score", "decode") and not isinstance(specs, list)) \
+                or (kind == "decode" and which not in lists):
+            resp = {"refused": "requests/<requester>--<id>.json holding {kind: score|decode, specs: [spec, ...]} (decode: items check|select) "
+                               "or {kind: match|screen}"}
         elif kind == "screen":
             resp = {"requester": m_.group(1), "kind": kind, "results": [scr]}
         elif kind == "match":
@@ -873,11 +887,11 @@ def main() -> None:
                 else:
                     J.spec = spec
                     recs = {}
-                    for x in dec_items:
+                    for x in lists[which]:
                         recs[x["id"]] = {k: v for k, v in J.decode(x, "wire").items() if k not in ("states", "logits")}
                         J.memo.clear()
-                    r = {"decode": {"items": len(dec_items), "strict": float(np.mean([v["correct"] for v in recs.values()])),
-                                    "lenient": float(np.mean([BJ.Q.answer_of(recs[x["id"]]["generated"]).strip() == gold[x["id"]].strip() for x in dec_items]))}}
+                    r = {"decode": {"list": which, "items": len(lists[which]), "strict": float(np.mean([v["correct"] for v in recs.values()])),
+                                    "lenient": float(np.mean([BJ.Q.answer_of(recs[x["id"]]["generated"]).strip() == gold[x["id"]].strip() for x in lists[which]]))}}
                 results[i] = {"spec": spec, **r, "n": n_scored}
                 with board.open("a") as fh:
                     fh.write(json.dumps({"requester": m_.group(1), "request": name, "kind": kind, "spec": spec, **r, "n": n_scored}) + "\n")

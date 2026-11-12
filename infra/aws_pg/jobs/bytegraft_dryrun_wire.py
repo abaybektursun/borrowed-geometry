@@ -49,7 +49,8 @@ REPO = pathlib.Path(__file__).resolve().parents[3]
 REAL = {"nL": 16, "nh": 16, "hd": 128, "hidden": 2048, "rows": 26, "T_len": 256, "n_maps": 2, "rot": True, "P": 256}      # P: the prefix cache's rows, bounded by the tokens
 REAL_ITEMS = 80
 CORE = "infra.aws_pg.jobs.bytegraft_dryrun_join:wire_core"
-FIT = ["--fit-prompts", "8", "--heldout-prompts", "4", "--dev-per-task", "2", "--fit-per-task", "2", "--decode-per-task", "1"]
+FIT = ["--fit-prompts", "8", "--heldout-prompts", "4", "--dev-per-task", "2", "--fit-per-task", "2", "--decode-per-task", "1", "--select-per-task", "2"]
+EXTRA = ("The sun is warm today.", "Kids play ball outside.", "Rain fell all day long.")      # more dev items per task, for two decode lists
 
 
 def fixture(tmp: pathlib.Path) -> dict:
@@ -57,6 +58,7 @@ def fixture(tmp: pathlib.Path) -> dict:
     the maps fitted as the service fits them), main's reference scores (select's scorer) and route_1's w_only rows on main."""
     fx = SD.files(tmp)
     root = fx["root"]
+    I.write_set(root / "dev.jsonl", SD.edit_items("dev", SD.DEV + EXTRA))
     I.write_set(root / "questions.jsonl", JQ.build(D.fake_jeopardy(root / "jeopardy.parquet"), 12)[0][5])
     lib = D.boot(tmp / "boot", "wire_core", D.dev_items())
     s = lib.model("S")
@@ -148,6 +150,9 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
         and [r["score"] for r in sorted(again, key=lambda r: r["i"])] == [r["score"] for r in sw[:5]]
     ap = WC.all_pairs()
     dec = WC.request(store, run, "laptop", "decode", [specs[1], [wp]])
+    dec_s = WC.request(store, run, "laptop", "decode", [specs[1]], "select")
+    path_d = WC.greedy(store, run, [{"part": "out", "map": "U", "layers": [L], "scale": 1.0} for L in (13, 15)] + [{"part": "rot", "layer": 11, "scale": 2.0}],
+                       [], "laptop", "decode", "select")
     mt = SC.ask(store, "laptop", {"kind": "match"}, run)["results"][0]
     scr = SC.ask(store, "laptop", {"kind": "screen"}, run)["results"][0]
     cands = WC.candidates(mt, "S", 2)
@@ -168,12 +173,15 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           "with cosines in [0, 1]; candidates gives k one-pair parts per donor head, or the top n of any matrix; greedy's path, candidates of "
           "every kind, never falls; every scored or decoded spec is on the board; exit 0 on stop.json; known answers 6 and 7 true; a sweep "
           "in chunks writes each result as it arrives and, rerun after losing the last chunk, sends only that chunk and ends with every "
-          "index once and the same scores; pairs lists all 65,536 single pairs; a first start fits the maps and the screen and stores "
+          "index once and the same scores; pairs lists all 65,536 single pairs; decode runs on the check list (4 here) or the select list "
+          "(8 here) by name, and greedy by decoded accuracy on the select list never falls; a first start fits the maps and the screen and stores "
           "them, this start loads both under the same key and its known answers 2a to 2c pass on the loaded maps",
           proc.returncode == 0 and "BYTEGRAFT_WIRE_OK stopped: stop.json" in so
           and set(k.split()[0] for k in g) == {"1", "2a", "2b", "2c", "6", "7", "17", "18"} and all(g.values()) and sw[0]["score"] == 0.0
           and all("score" in r for r in sw[:6]) and sw[4]["score"] != 0.0 and all("error" in r for r in sw[6:])
-          and all(d["decode"]["items"] > 0 and 0.0 <= d["decode"]["strict"] <= 1.0 for d in dec)
+          and all(d["decode"]["items"] == 4 and d["decode"]["list"] == "check" and 0.0 <= d["decode"]["strict"] <= 1.0 for d in dec)
+          and dec_s[0]["decode"]["items"] == 8 and dec_s[0]["decode"]["list"] == "select"
+          and all(path_d[k]["score"] > path_d[k - 1]["score"] for k in range(1, len(path_d)))
           and all(len(mt[k]) == n_h and all(len(r) == n_h and all(-1e-9 <= v <= 1 + 1e-9 for v in r) for r in mt[k])
                   for k in ("F", "S", "F_no_bos", "S_no_bos", "F_last_line", "S_last_line")) and mt["rows"] > 0 and mt["F"] != mt["F_no_bos"]
           and len(last3) == 3
@@ -196,10 +204,12 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           "H with the maps and rotations, on main without), by kind, and nothing else; a saved count with one more key fails the rule",
           layout_ok(mm) and kept_h and not layout_ok(extra), (mm["steps"]["fit"]["cache_bytes"], m["steps"]["fit"]["cache_bytes"]))
     dm, dh = mm["steps"]["fit"]["decode_ids"], m["steps"]["fit"]["decode_ids"]
+    two = len(dm["check"]) == 4 and len(dm["select"]) == 8 and not set(dm["check"]) & set(dm["select"])
     check("wire on main: known answers 1, 3, 4, 6 and 7 true (heads all 256 and head 12 6 reproduce select's reference scores; identity "
-          "weights pairs for every head reproduce route_1's w_only texts); the decode ids are the same as on H though the fit items differ; "
+          "weights pairs for every head reproduce route_1's w_only texts); both decode lists (check 4, select 8, disjoint) are the same as on H "
+          "though the fit items differ; "
           "out, direct and rot are refused there", ra.returncode == 0 and all(mm["steps"]["summary"]["gates"].values())
-          and {k.split()[0] for k in mm["steps"]["summary"]["gates"]} == {"1", "3", "4", "6", "7"} and dm == dh and len(dm) == 4
+          and {k.split()[0] for k in mm["steps"]["summary"]["gates"]} == {"1", "3", "4", "6", "7"} and dm == dh and two
           and all(W.spec_reason([p_], True) is not None for p_ in ({"part": "out", "map": "U", "layers": [1]}, {"part": "direct", "map": "U"}, {"part": "rot", "layer": 3})),
           ra.stderr[-2000:])
 
@@ -283,7 +293,10 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
     asym = [[0, 9, 1, 2], [3, 0, 8, 1], [2, 7, 0, 5], [6, 1, 4, 0]]          # rows host heads, columns donor heads, two heads per layer
     k1, t2 = WC.candidates({"M": asym}, "M", k=1), WC.candidates({"M": asym}, "M", top=2)
     k1t = WC.candidates({"M": [list(r) for r in zip(*asym)]}, "M", k=1)
-    dec_all = W.decode_items(I.load_set(root / "dev.jsonl"), {x["word_or_sentence"] for x in fx["test"]}, Z, 1000)
+    units = {x["word_or_sentence"] for x in fx["test"]}
+    dev_all = I.load_set(root / "dev.jsonl")
+    per = min(collections.Counter(x["task"] for x in dev_all if x["task"] in SEL.EDIT and x["word_or_sentence"] not in units).values())
+    dec_all = W.decode_items(dev_all, units, Z, per)
     check("wire indices: a crossed weights pair (host 13 2 from F 12 6) writes F's moved weights times the host head's values into that "
           "head, recomputed independently, and read in the wrong order it does not (known answer 6); one off-diagonal cosine (host 13 2 "
           "against F 12 6) equals its direct computation and the transposed matrix's entry does not; the cosine of F's weights against the "

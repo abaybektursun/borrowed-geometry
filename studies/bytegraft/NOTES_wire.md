@@ -19,9 +19,17 @@ an F row and an S row):
 Requests:
 - `score`: the mean gain in the gold token's log-odds over the host alone on the fit items (select's rule: dev word-edit items where
   the host departs from the gold and F writes the departing token; 20 per task), teacher-forced at the departure.
-- `decode`: strict and lenient accuracy over 40 dev edit items. They are the same on every host: per task, the last 10 of select's
-  seeded order, which known answer 7 checks are outside this host's fit items (the ids are in `metrics.json`, step `fit`). They may share
-  a word with fit items (review N2, not addressed).
+- `decode`: strict and lenient accuracy on a named list of dev edit items, the same on every host.
+  - `check` (the default) is the 40 every decode used so far: per task, the last 10 of select's seeded order.
+  - `select` is 120 more: per task, the 30 before those 10. It is for choosing among stacked wirings: on H the fit score ranked
+    pairs + rot 12 x 1.5 + rot 11 (fit 3.87, decoded 0.275) above out U + rot 11 (fit 2.78, decoded 0.475).
+  - Known answer 7 checks that both lists are outside this host's fit items. The ids are in `metrics.json`, step `fit`. They may share
+    a word with fit items (review N2, not addressed).
+  - `greedy --by decode --items select` chooses each step by strict accuracy on the select list.
+  - Decodes are not batched across items. Every decoding step re-parses the byte-level donors F and S for one item, and batching would
+    need their parses batched across items with different patch boundaries.
+  - Seconds per decoded item are measured at start from the known answers' decodes (`known_answers`). With route_1's 2.7 s per item,
+    a spec takes about 1.8 minutes on check and 5.4 minutes on select.
 - `match`: the mean cosine, over fit items and deciding rows, between each host head's weight row and each F head's (and each S head's)
   row moved onto the host's rows. 256 x 256 matrices, rows host heads, columns donor heads, index layer * 16 + head. There are six: F and
   S, over every key, without key row 0 (BOS, which dominates whole rows), and over the keys of the item's last line (the task line).
