@@ -621,6 +621,25 @@ close papers' experiments. No replications.
     select list: the greedy prefix with the highest `exact` (the shortest at a tie) and the whole path. The one with the
     higher select count is read once on the test and fresh lists with its two controls, and only if its select count is above
     the present one (50 on Pythia; 71 on H).
+    Seen before the new search (`wire_3c_pythia`, prefixes of the old path on the select list, strict; texts that begin with
+    the gold; of those, followed by a newline): 15 pairs 50, 51, 0; 18 pairs 48, 54, 6; 21 pairs 21, 58, 37; 24 pairs 15, 61,
+    46; 27 pairs 12, 60, 48; 31 pairs 4, 58, 54 (119 rows fetched). More pairs add about ten right answer texts of 120 and
+    lose the closing from the 19th pair on. So the room for a longer wiring on Pythia is about 60 of 120, not the donor's level.
+34. **The output-level part on a host of another family** (added 2026-11-12, 16:35Z; a build). On H the `out` part (F minus
+    S attention-output differences through the map U, a closed-form map between the two models' vocabulary matrices) took
+    the 15 pairs from 76 to 98 of 160. On Pythia no map exists: the tokenizers differ, and the layer counts differ (16, 24).
+    Conventional version: a trained linear stitching layer or an adapter between the two models (comparison 4; CALM), fitted
+    end to end on task data. Doing it: no. The map is fitted in closed form on the tokens whose byte strings both
+    vocabularies hold, with no forward pass and no task data.
+    Intention: a host of another family at the donor's level with no training: attention weights for the routing, a
+    vocabulary-level map for what the donor writes. Surprise: `out` through a map fitted across two tokenizers adds on
+    Pythia about what it added on H (22 of 160). Then the same map is the first route for information the host lacks
+    (character-level tasks), which is the build after. If it adds nothing: the two residual spaces are not related
+    linearly through shared tokens as H's and `main`'s were, and the values are carried per paired head instead (each pair
+    gives matched head outputs under the same attention weights, a paired set to fit from in closed form).
+    Known answers: on H the stored texts of `dF_U` and `P1H_proc` still reproduce; on Pythia the map's held-out error on
+    shared tokens is below the mean predictor's and the shuffled pairing's; an `out` spec with S as both donors leaves the
+    host's logits unchanged, and with the map replaced by the shuffled one the check fails.
 
 ## What is already published, and what is not (research passes 5 to 10)
 
