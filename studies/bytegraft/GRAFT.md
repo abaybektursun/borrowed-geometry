@@ -500,9 +500,14 @@ Short on purpose. A rule that code can enforce is in the code, not here; a rule'
     criterion is met on shared coordinates more sharply than shown so far, and an internal join into a separately trained network
     stays closed, because that content needs the coordinate map that failed. If each gives part: the four cells and their
     interaction are reported, and the route in (ii) is tried only if `weights_only` is above `none` on both item sets.
-    Fourth line: owed before launch (literature pass 10: the closest published experiment that patches attention weights and
-    values separately from a fine-tune into its base, and any transfer of attention weights between different models without
-    training). The step does not launch without it.
+    Fourth line (pass 10, `research_pass_2026-11-12a.md`): not published. Closest: 2604.08524 §6.3 Table 1, the same procedure
+    for a steering vector (at every decoding step the steered run is given the unsteered run's attention weights, or its values;
+    refusal attack success 0.80/0.85/0.83 steered, 0.74/0.70/0.70 with unsteered weights, 0.06/0.25/0.33 with unsteered values,
+    three 2B to 8B models), and 2503.01896 Fig. 6 (one head's attention pattern at a time from an IOI fine-tune of GPT-2 small
+    into the original, one-token logit difference, no values-only cell). CMAP (2402.14811) patches whole head outputs only. This
+    run adds: a fine-tune's head outputs split into weights and values, all heads, over free-running decoding, on task accuracy,
+    with an other-item control. The published prior is `values_only` above `weights_only`; the surprise named above runs against
+    it.
     Rule (frozen before launch; strict, lenient beside; paired intervals over task means; both item sets). With d1 =
     `weights_only` − `none` and d2 = `join` − `weights_only`: "re-routing alone reaches the join" when d2's interval holds 0 or
     lies below 0 on both item sets; "re-routing alone gives nothing" when d1's interval holds 0 or lies below 0 on both;
@@ -521,7 +526,7 @@ Short on purpose. A rule that code can enforce is in the code, not here; a rule'
     unmatched row. No run holds `join` on the fresh items in this form, so the job decodes it.
     Cost: about 44 GPU-minutes with start-up, 0.75 instance-hours (840 decodes at about 2.7 s).
 
-## What is already published, and what is not (research passes 5 to 9)
+## What is already published, and what is not (research passes 5 to 10)
 
 How this section is used (owner's words 13, `HANDOFF.md` §2, 2026-11-10): a published method is a part to use, not a reason to drop
 a step. The test of a step is whether the assembled system does something that was never done, not whether each part is new. So the
@@ -560,10 +565,13 @@ one model per task, or adding their logits).
 | a training-free join above both parts | published at the logit level (2401.08565; 2506.14123); as an activation join only with the information split over two prompts (2501.14082) | pass 9 (B) |
 | an agent matching a gradient baseline at installing a skill | not found; agents won choosing units with a refit (MAIA 2404.14394 Table 2, 0.837 against 0.757); CMA-ES and TPE ahead of pure LLM agents (2603.24647 Table 3) | pass 9 (C) |
 | runs whose answer is published (not run): letters held yet edits failed (BLT Table 3); a fine-tune on about 500 examples per subtask (Toppling Table 6); a large-data SFT or LoRA on O (CWUM Table 4); a random donor or equal-size LoRA as a finding (CALM Table 5); proxy tuning as new where the expert has the skill | published | pass 9 (A) to (C) |
+| a fine-tune's head outputs split into attention weights and values, each given alone to its base over free-running decoding | not found; nearest: the same split for a steering vector (2604.08524 Table 1: values carry it), one head's pattern on one token (2503.01896 Fig. 6), Q, K, V inputs inside a 2-layer toy (2607.04846 Table 3), weight matrices (2506.20746 §3.3) | pass 10 (A) |
+| a donor's attention weights given to a separately trained host to add a skill, no training | not found; IAM (2507.11953 §3.4, Table 1) gives a smaller same-family model's attention matrices to a larger model's heads, matched per head by cosine, to save compute (log perplexity 2.136 to 2.414 or 2.577); Attention Copy trains the receiver (2411.09702 Table 1) | pass 10 (B) |
+| matching heads between separately trained transformers | published: attention-map cosine between training runs (2602.16740 §3.2; about 0.70 at layer 5 of 8, 124M models), activation correlation with linear assignment (2403.00986 Alg. 1), weight spectra with Hungarian assignment (TransFusion 2505.22697 §3, the one match that moved a behaviour without training, as a permuted task vector) | pass 10 (C) |
 
 Pass files: 5 `research_pass_2026-11-10b.md`, 6 `research_pass_2026-11-10c.md` (42 queries), 7 `research_pass_2026-11-11a.md` (63
 searches), 8 `research_pass_2026-11-11b.md` (48 web searches, 16 arXiv listing queries), 9 `research_pass_2026-11-11c.md` (33 web
-searches, 3 arXiv API queries). The comparisons each pass names as owed are in pass 7 (end), pass 8 §6 and pass 9 (D).
+searches, 3 arXiv API queries), 10 `research_pass_2026-11-12a.md` (33 web searches, 20 PDFs). The comparisons each pass names as owed are in pass 7 (end), pass 8 §6 and pass 9 (D).
 
 ## The work this stands on
 
