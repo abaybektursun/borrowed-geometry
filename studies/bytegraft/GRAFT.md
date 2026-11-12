@@ -539,6 +539,27 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     whose removal cost at most 1 item. The answer read from (C) on the select list: how many of F's 256 heads and 16 MLPs
     can be off at once while the host keeps its count (clean: 50 of 120), and the count it keeps. Forty items resolve a
     change of about 3 items and no less, so (A) and (B) only choose what (C) tests; (C) is the number.
+41. **The boring explanation, tested: a hand-made pointer with no donor** (added 2026-11-12, 20:45Z; a control; the owner,
+    `HANDOFF.md` §2 item 40: "how isnt this mind boggling? Is there boring explanation?"). The likely explanation of the
+    whole result: the tasks are copying with one change; every host has heads that copy from where they look; the hosts
+    fail because those heads look at the next word of the unedited sentence; an attention pattern is a list of positions,
+    which any model reading the same text shares; so the donor's pattern points the host's own copy heads at the right
+    word. If that is all, no donor network is needed: a script that knows the answer can write the pattern.
+    The build: a donor named `oracle` for the `weights` part. At each deciding row its pattern for every wired head puts
+    all weight on the host row of the source token that equals the next gold token (the row found by aligning the gold
+    answer with the prompt's sentence and instruction; where the next gold token is not in the prompt, the head keeps its
+    own weights). It uses the gold, so it is a control and never a method.
+    Conventional version: steering a model's attention by hand to test a copy mechanism (attention knock-out and
+    attention patching in circuit work). Doing it: yes, once; it is the comparison this result must be read against.
+    Intention: which of two stories holds. If the hand-made pointer on the same 15 heads reads about what F's weights
+    read (Pythia 50 of 120 select) or more, the finding is that a host's copy heads can be pointed, and F is one way to
+    compute the pointer: reuse of a position, not of anything abstract. Surprise: the hand-made pointer reads clearly
+    less than F's weights. Then F's patterns carry more than the answer's position (how weight is spread, which heads
+    get which pattern), and step 37's readout says what. Either way the next read that matters is a skill that is not
+    copying (step 36).
+    Known answers: on an item where the next gold token is absent from the prompt at every row, the spec equals the host
+    alone; the pointer's row holds the next gold token at every row it sets (checked on the tokens); with the gold
+    shifted by one item the count falls to the other-item control's (the failing input).
 
 ## What is already published, and what is not (research passes 5 to 10)
 
