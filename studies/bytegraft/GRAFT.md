@@ -600,6 +600,15 @@ close papers' experiments. No replications.
     past them: the longer wiring is read once on the held-out lists with its two controls, on both hosts.
     Known answer for the new score: on fit items, `exact` per item equals the strict flag of a decode of the same item under
     the same spec; with the gold without the closing it must disagree on a case built for that.
+    Built: `540a58da8` (known answer 16; `score_gold` in every board row; `wire_3e_pythia.sh`, `wire_2l_h.sh`). Read by the
+    coordinator before launch; one note for the next commit: assert that the gold's own tokens are a prefix of the tokens of
+    gold + closing (the present assert sees a merged closing only when the departure is at the last token; not possible for the
+    four edit tasks, whose closing begins with a space).
+    Rule for the held-out read, written 16:30Z before either session starts. Search: greedy by the new `seq`, from the 15
+    pairs on Pythia and from the 15 pairs with `out` U on H, over the earlier candidate files. Two wirings are decoded on the
+    select list: the greedy prefix with the highest `exact` (the shortest at a tie) and the whole path. The one with the
+    higher select count is read once on the test and fresh lists with its two controls, and only if its select count is above
+    the present one (50 on Pythia; 71 on H).
 
 ## What is already published, and what is not (research passes 5 to 10)
 
