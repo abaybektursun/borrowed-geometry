@@ -121,6 +121,23 @@ to the run's prefix as it happens. Simple workers are called from the supervisor
 whose reason names another agent's entry. The share of experiments that repeat one already on the board. The share of
 agent-built parts that pass both gates. On a new pair: the count reached with the carried library against an empty one.
 
+**From published practice** (a quick search, 18:45Z; figures from search summaries, not from full texts; research pass 11 reads
+the papers and may correct this).
+- The working designs without a lead agent share two things: one artifact every agent edits and an automatic test that
+  decides (a shared repository with lock files and a test suite; a program database with an evaluator). The shared wiring
+  with the service's rule is that pair. A lock on claimed work with a time limit is the published way to share out tasks.
+- A flat setup where every agent does everything is reported to churn, with no agent taking the hard problems. So roles
+  from stage 1, and an owner for each hard problem: the board's largest open problem always has one agent whose only task
+  it is.
+- Agents that work independently with nothing checking them are reported to multiply errors (17 times against 4 with a
+  check). So a second agent's re-read is part of every stage, not a later addition.
+- A memory rewritten as a whole is reported to lose detail; one that grows by small entries is not. The library only adds
+  entries and changes their place in view.
+- More agents are reported to hurt on work that is sequential. The shared wiring is the sequential part here, so it must
+  stay the small part: most of an agent's calls are local experiments, few are proposals. An option taken from the
+  evolutionary systems, not yet decided: several wirings kept side by side (one per group of agents), with parts moving
+  between them under the same rule, so that the swarm is not held at one wiring that no single change improves.
+
 **Not yet thought through.** How many agents one GPU can feed (a standard experiment takes 0.25 to 3 s; an agent turn 10
 to 30 s). What keeps the rule from stopping at a wiring no single change improves. How credit is split when a change
 rests on three agents' entries. What a simple worker's wrong description costs when agents build on it, and how it is
@@ -167,6 +184,20 @@ guard list and the verifier's list are drawn at start by a fixed seed from the d
 by task, and stored in `metrics.json`. The test and fresh lists are never served to an agent.
 
 ## The runner (agent side; a new module, `infra/pg/bytegraft_swarm.py`)
+
+Built for stage 0: `9d1d67684` on `research/bytegraft-hosts` (new files; its local test of 10 checks passes, each with a
+failing input). Choices it fixed, which the service side follows:
+- Requests go through `bytegraft_wire_client.ask`. A response is the table's `out` object at top level; lists sit under
+  `results`, `items` and `entries`; a failure carries `error`.
+- A library entry's kind is `entry_kind` (`kind` is the request's kind).
+- The runner fills in `agent`, `territory` and `library` in every body; an agent cannot choose its territory. The
+  verifier's list is a named territory (`verifier_territory`). `swarm_state.guard` includes `alone`.
+- Item agents take the first territories of each task, sorted by name. An agent is done after two replies in a row with no
+  tool call. Each tool result starts with its request id (so it can be cited as evidence) and ends with the calls left.
+- One dollar stop for the run; no dollar budget per agent.
+- Its estimate for 8 agents of 30 calls each: about $12 on the Sonnet-class model, $23 on the Opus-class, under $1 on the
+  Haiku-class (from the repository's price table; up to twice that with longer replies). About 30 to 50 agents before the
+  service, the store's polling or the API's rate limits bind.
 
 - N agents, each a tool loop through the API (the backend classes of `infra/pg/bytegraft_loop.py`), each with a system
   text (its job, its territory, the tools, the rule, the budget; nothing about which part works), a budget of tool calls
