@@ -68,8 +68,10 @@ test edit items, level with the gradient ranking (0.356; +0.022, −0.031 to +0.
 search and a ridge-surrogate sampler, which had no table (0.144; +0.234, 0.175 to 0.294) (`results/select_1/combined_metrics.json`
 `steps.results.select.strict`). A scripted search with the same table and the same number of scored sets matches the agents on both
 item sets (`select_2`: A − S +0.003, −0.059 to +0.066, on the 160 test items; −0.031, −0.125 to +0.0625, on 80 fresh edit items;
-`results/bytegraft/select/select_2_final/out/metrics.json` `steps.results.select2.strict`), so the advantage belongs to the table and
-a fitted additive model, not to the language model; two agents, one task, one run each.
+`results/bytegraft/select/select_2_final/out/metrics.json` `steps.results.select2.strict`): no part of the advantage is shown to come
+from the language model (the agents up to 0.066 above on the test items and 0.056 above on the fresh items are not excluded; AUDIT g
+§3). The script was designed with hindsight of the agents' work (its best first-round set is agent_b's), which favours it on both item
+sets; two agents, one task, one run each.
 
 (2) Published: the output-level part, proxy tuning (2401.08565; across tokenizers through a byte interface, 2506.14123 §4.4), all that
 crosses into separately trained networks so far.
