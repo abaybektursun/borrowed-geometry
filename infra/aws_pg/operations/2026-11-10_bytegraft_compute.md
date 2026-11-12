@@ -16,12 +16,12 @@ worth it only if it does what AWS cannot; quota increases are hard to get and ti
 ## Instance-hours by run
 
 Method (`2026-11-10_bytegraft_tally.py`, inputs and command in its docstring): one row per S3 prefix under
-`s3://pg-lineage-769063704696/results/bytegraft/` that holds a `heartbeat.jsonl` (133 prefixes, every one, read 2026-11-12 04:05Z;
-the reads of 2026-11-12 00:31Z, 2026-11-11 23:00Z, 20:45Z, 19:55Z, 19:31Z, 18:36Z, 17:24Z, 15:27Z, 13:08Z, 11:00Z, 08:44Z, 07:32Z,
-05:59Z, 04:58Z,
+`s3://pg-lineage-769063704696/results/bytegraft/` that holds a `heartbeat.jsonl` (150 prefixes, every one, read 2026-11-12 16:06Z;
+the reads of 2026-11-12 04:05Z, 00:31Z, 2026-11-11 23:00Z, 20:45Z, 19:55Z, 19:31Z, 18:36Z, 17:24Z, 15:27Z, 13:08Z, 11:00Z, 08:44Z,
+07:32Z, 05:59Z, 04:58Z,
 02:45Z and
 2026-11-10
-19:55Z had 131, 129, 126, 125, 125, 123,
+19:55Z had 133, 131, 129, 126, 125, 125, 123,
 121, 119, 118, 117, 115, 114, 112, 111, 110 and 97). Start: the first heartbeat line. End: the S3 time of STATUS, or the last
 heartbeat line
 where there is no STATUS. Not counted: boot before the first heartbeat and shutdown after STATUS (about a minute each per run,
@@ -35,16 +35,20 @@ same on the eighth, the eighth read's 118 rows the same on the ninth, the ninth 
 the twelfth read's 125 rows the
 same on the thirteenth except `join/diff_3h`, which ended in between, and the thirteenth read's 125 rows the same on the fourteenth,
 and the fourteenth read's 126 rows the same on the fifteenth, and the fifteenth read's 129 rows the same on the sixteenth, and the
-sixteenth read's 131 rows the same on the seventeenth
+sixteenth read's 131 rows the same on the seventeenth, and the seventeenth read's 133 rows the same on the eighteenth
 (the "All runs" table below, compared line by line).
 
-**Total: 92.20 instance-hours over 133 runs.** **Phase 2 (runs that started on or after 2026-11-10 19:00Z): 20.51 instance-hours
-over 38 runs**: `probe/letters_1` 0.35
-(finished at the first read), `pointer/pointer_1` 0.85 (running at the first read, 0.32 then) and the 36 new runs 19.32 (the parts are
-rounded separately). Since 2026-11-09 UTC: 74.12 over 87 runs; before: 18.09.
-By first path part: smoke 32.20, explore 28.55, join 9.93, gpu_smoke 5.21, bench 4.24, select 1.77, o_transfer 1.55, pointer 1.29,
-lease 1.26, look2 1.11, bake 1.10, connector 0.75, olora 0.70, r1 0.70, pair 0.50, probe 0.35, tails 0.31, heads 0.21, rand 0.19,
-chain 0.19, bank 0.08.
+**Total: 108.77 instance-hours over 150 runs** (two running at the eighteenth read: `bench/wire_3c_pythia`, 2.00 h to its last
+heartbeat at 16:05:58Z, and `bench/wire_3d_pythia`, 1.00 h to its last heartbeat at 16:06:12Z). The 150 rows rounded to two places
+sum to 108.72; unrounded they sum to 108.7675, which the script prints as 108.77. **Phase 2 (runs that started on or after
+2026-11-10 19:00Z): 37.08 instance-hours over 55 runs**: `probe/letters_1` 0.35
+(finished at the first read), `pointer/pointer_1` 0.85 (running at the first read, 0.32 then) and the 53 new runs 35.88 (the parts are
+rounded separately). Since 2026-11-09 UTC: 90.68 over 104 runs; before: 18.09.
+By first path part: smoke 32.20, explore 28.55, bench 19.85, join 9.93, gpu_smoke 5.21, select 1.77, o_transfer 1.55, pointer 1.29,
+lease 1.26, look2 1.11, bake 1.10, route 0.96, connector 0.75, olora 0.70, r1 0.70, pair 0.50, probe 0.35, tails 0.31, heads 0.21,
+rand 0.19, chain 0.19, bank 0.08.
+The seventeen runs since the seventeenth read add 16.56 (unrounded sum of their rows; 92.20 plus 16.56 is 108.76 against the
+script's 108.77 because the parts are rounded separately).
 `bank/jeopardy_1` ran on a CPU instance (m7i.large); it is counted as one instance-hour per hour like the GPU runs.
 
 Outside the tally: the CPU seeding job for `dist_1` (`infra/aws_pg/seed_launch_cpu.sh`, `SEED_TAG=dist_1`; instance
@@ -52,7 +56,19 @@ Outside the tally: the CPU seeding job for `dist_1` (`infra/aws_pg/seed_launch_c
 `results/bytegraft/`, and has no heartbeat. Launched about 09:36:35Z (its reaper `pg-reap-i-0b90df3db146d55c2`, which the launcher
 sets at launch plus 6 h 10 min, is at 15:46:35Z and was created 09:36:35Z; `aws scheduler get-schedule`, read-only, 11:00Z; EC2 no
 longer lists the instance at 11:00Z); DONE written 09:40:28Z (S3 time); then the instance shuts itself down
-(`seed_weights_cpu.sh:20`, shutdown behaviour terminate). Launch to DONE: 0.06 instance-hours. With it: 92.26 over 134 runs
+(`seed_weights_cpu.sh:20`, shutdown behaviour terminate). Launch to DONE: 0.06 instance-hours.
+A second CPU seeding job copied the public model `EleutherAI/pythia-1.4b` into the weight cache
+(`weights/hf/hub/models--EleutherAI--pythia-1.4b/`, `model.safetensors` 2,930,002,184 bytes, S3 times 12:19:12Z to 12:19:13Z,
+2026-11-12; `aws s3 ls`, 16:07Z). It writes to `s3://pg-lineage-769063704696/seed/pythia_1b4/{seed.log,DONE}`, so its `SEED_TAG`
+was `pythia_1b4` (`seed_launch_cpu.sh:17`), and it is counted the same way. Times from `aws s3api list-object-versions` on
+`seed/pythia_1b4/` (metadata only, 16:07Z; the log was not opened): a delete marker on DONE at 12:18:10Z, which the launcher writes
+before `run-instances` (`seed_launch_cpu.sh:29`); the first of five stored versions of `seed.log` at 12:18:24Z; DONE at 12:19:29Z;
+the last version of `seed.log` at 12:19:30Z (the exit trap's upload). The reaper `pg-reap-i-0d79bc125380077f3` was created 12:18:12Z
+and is set for 18:28:11Z, launch plus 6 h 10 min as the CPU launcher sets it (`aws scheduler get-schedule`, read-only, 16:07Z); it is
+taken to be this job's reaper from those two times. EC2 no longer lists `i-0d79bc125380077f3` at 16:07Z, so its type is not
+recorded by EC2; the launcher starts only m7g.medium (`seed_launch_cpu.sh:32`). Launch to DONE: 77 seconds from the reaper's
+creation, 79 from the delete marker; 0.02 instance-hours either way. With both seeding jobs: 108.85 over 152 runs (eighteenth read).
+With the first only: 92.26 over 134 runs
 (seventeenth read; 90.69 over 132 at the sixteenth; 89.87 over 130 at the fifteenth; 88.34 over 127 at the fourteenth; 87.95 over 126
 at the thirteenth; 87.65 over 126
 at the twelfth; 86.53 over 124 at
@@ -64,7 +80,8 @@ The weight cache now holds four snapshots of `allenai/OLMo-2-0425-1B` (23.8 GB: 
 5,949,374,037; `aws s3 ls --summarize`, 11:00Z); a job needing `main` alone names its snapshot path in `--weights`
 (`studies/bytegraft/NOTES_join.md` on `research/bytegraft-tails`, "Which snapshots a job syncs").
 
-**Ceilings** (`HANDOFF.md` §2): 92.26 of 200 billed instance-hours (92.20 in the tally plus the seeding job) (approved 2026-11-05
+**Ceilings** (`HANDOFF.md` §2): 108.85 of 200 billed instance-hours (108.77 in the tally plus the two seeding jobs, 0.06 and 0.02;
+the tally holds 3.00 h so far of the two runs running at the eighteenth read) (approved 2026-11-05
 for the first set of rounds), before boot
 and shutdown; API $4.36 against the soft ceiling of $400 and the hard ceiling of $600 (2026-11-08).
 
@@ -109,6 +126,23 @@ and shutdown; API $4.36 against the soft ceiling of $400 and the hard ceiling of
 | `select/select_2_final` | g6e.2xlarge | 11-11 23:54:11 | 11-12 00:26:15 | 11-12 00:26:19 | `exit=0` | 0.54 |
 | `bench/select_3` | g6e.2xlarge | 11-12 02:20:20 | 11-12 03:30:55 | 11-12 03:30:59 | `exit=0` | 1.18 |
 | `select/select_3_final` | g6e.2xlarge | 11-12 03:31:51 | 11-12 03:55:16 | 11-12 03:55:20 | `exit=0` | 0.39 |
+| `route/route_1` | not recorded | 11-12 05:43:29 | 11-12 06:41:14 | 11-12 06:41:18 | `exit=0` | 0.96 |
+| `bench/wire_1_main` | not recorded | 11-12 07:06:30 | 11-12 07:16:20 | 11-12 07:16:24 | `exit=1` | 0.17 |
+| `bench/wire_1b_main` | not recorded | 11-12 07:26:13 | 11-12 08:11:52 | 11-12 08:11:56 | `exit=0` | 0.76 |
+| `bench/wire_2_h` | not recorded | 11-12 07:32:30 | 11-12 09:00:45 | 11-12 09:00:49 | `exit=0` | 1.47 |
+| `bench/wire_2b_h` | not recorded | 11-12 07:49:31 | 11-12 08:29:36 | 11-12 08:29:40 | `exit=0` | 0.67 |
+| `bench/wire_2c_h` | not recorded | 11-12 08:30:13 | 11-12 10:12:42 | 11-12 10:12:46 | `exit=0` | 1.71 |
+| `bench/wire_2d_h` | not recorded | 11-12 09:00:44 | 11-12 09:43:44 | 11-12 09:43:48 | `exit=0` | 0.72 |
+| `bench/wire_2f_h` | not recorded | 11-12 09:52:26 | 11-12 11:39:55 | 11-12 11:39:59 | `exit=0` | 1.79 |
+| `bench/wire_2e_h` | not recorded | 11-12 10:14:36 | 11-12 11:36:00 | 11-12 11:36:04 | `exit=0` | 1.36 |
+| `bench/wire_2g_h` | not recorded | 11-12 10:59:06 | 11-12 12:02:21 | 11-12 12:02:25 | `exit=0` | 1.06 |
+| `bench/wire_2h_h` | not recorded | 11-12 11:32:01 | 11-12 12:19:56 | 11-12 12:20:00 | `exit=0` | 0.80 |
+| `bench/wire_2i_h` | not recorded | 11-12 12:12:39 | 11-12 13:33:01 | 11-12 13:33:05 | `exit=0` | 1.34 |
+| `bench/wire_3_pythia` | not recorded | 11-12 13:08:29 | 11-12 13:19:21 | 11-12 13:19:25 | `exit=1` | 0.18 |
+| `bench/wire_3b_pythia` | not recorded | 11-12 13:36:42 | 11-12 13:51:42 | 11-12 13:51:46 | `exit=1` | 0.25 |
+| `bench/wire_3c_pythia` | g6e.2xlarge | 11-12 14:05:55 | 11-12 16:05:58 | running at the read | none | 2.00 |
+| `bench/wire_2j_h` | not recorded | 11-12 14:17:51 | 11-12 14:37:18 | 11-12 14:37:22 | `exit=1` | 0.33 |
+| `bench/wire_3d_pythia` | g6e.4xlarge | 11-12 15:06:10 | 11-12 16:06:12 | running at the read | none | 1.00 |
 
 `join_3`'s type and launch time come from EC2 (`aws ec2 describe-instances --instance-ids i-05568604a2740d75b`, read-only, 04:59Z:
 g6e.2xlarge, launched 04:03:11Z, terminated); `join_4`'s likewise (`--instance-ids i-0b6db3fb6a1cfb3e9`, 06:00Z: g6e.2xlarge,
@@ -140,6 +174,14 @@ the tally 0.29 and 0.54; `select_3`'s scoring service (`i-05120182675201042`, g6
 (`i-09e5d12e9bd122225`, g6e.2xlarge, launched 03:31:12Z), both terminated by 04:07Z: launch to STATUS 71.5 and 24.1 minutes (1.19 and
 0.40 instance-hours), the tally 1.18 and 0.39. The EC2 record holds no termination time (`StateTransitionReason` "User initiated");
 each instance shuts itself down after its STATUS.
+The eighteenth read's types come from EC2 alone (`aws ec2 describe-instances --filters "Name=tag:Name,Values=pg-bytegraft*"`,
+read-only, 16:07Z), which lists two instances, both running and both named `pg-bytegraft_wire`: `i-02dc98307bcbe65da`, g6e.2xlarge,
+launched 14:05:17Z, tag `s3prefix` `results/bytegraft/bench/wire_3c_pythia`; and `i-02b2965a546fd18b2`, g6e.4xlarge, launched
+15:05:35Z, tag `s3prefix` `results/bytegraft/bench/wire_3d_pythia`. Launch to last heartbeat: 2.01 and 1.01 instance-hours, the tally
+2.00 and 1.00. EC2 no longer lists the instances of the other fifteen new runs, so their types are not recorded; `JOURNAL.md` was not
+read for this read. The request stores of eleven new runs (`bench/wire_1b_main_requests`, `bench/wire_2_h_requests`, and the same for
+`wire_2b_h`, `wire_2c_h`, `wire_2e_h`, `wire_2f_h`, `wire_2g_h`, `wire_2h_h`, `wire_2i_h`, `wire_3c_pythia` and `wire_3d_pythia`)
+and `bench/wire_cache` hold no heartbeat and are not rows. Every prefix with a `job.log` has a heartbeat (150 of 150 in the listing).
 Types of the other
 runs: each run's line in `JOURNAL.md` (branch
 `research/bytegraft` at `d87c1dee1`). `tails_1` and `tails_2` share one line that
@@ -284,6 +326,23 @@ they do not settle the type; `pointer_1`'s offered g6e.4xlarge only. No `args.js
 | `select/select_2_final` | 11-11 23:54 | 11-12 00:26 | STATUS | `exit=0` | 0.54 |
 | `bench/select_3` | 11-12 02:20 | 11-12 03:30 | STATUS | `exit=0` | 1.18 |
 | `select/select_3_final` | 11-12 03:31 | 11-12 03:55 | STATUS | `exit=0` | 0.39 |
+| `route/route_1` | 11-12 05:43 | 11-12 06:41 | STATUS | `exit=0` | 0.96 |
+| `bench/wire_1_main` | 11-12 07:06 | 11-12 07:16 | STATUS | `exit=1` | 0.17 |
+| `bench/wire_1b_main` | 11-12 07:26 | 11-12 08:11 | STATUS | `exit=0` | 0.76 |
+| `bench/wire_2_h` | 11-12 07:32 | 11-12 09:00 | STATUS | `exit=0` | 1.47 |
+| `bench/wire_2b_h` | 11-12 07:49 | 11-12 08:29 | STATUS | `exit=0` | 0.67 |
+| `bench/wire_2c_h` | 11-12 08:30 | 11-12 10:12 | STATUS | `exit=0` | 1.71 |
+| `bench/wire_2d_h` | 11-12 09:00 | 11-12 09:43 | STATUS | `exit=0` | 0.72 |
+| `bench/wire_2f_h` | 11-12 09:52 | 11-12 11:39 | STATUS | `exit=0` | 1.79 |
+| `bench/wire_2e_h` | 11-12 10:14 | 11-12 11:36 | STATUS | `exit=0` | 1.36 |
+| `bench/wire_2g_h` | 11-12 10:59 | 11-12 12:02 | STATUS | `exit=0` | 1.06 |
+| `bench/wire_2h_h` | 11-12 11:32 | 11-12 12:20 | STATUS | `exit=0` | 0.80 |
+| `bench/wire_2i_h` | 11-12 12:12 | 11-12 13:33 | STATUS | `exit=0` | 1.34 |
+| `bench/wire_3_pythia` | 11-12 13:08 | 11-12 13:19 | STATUS | `exit=1` | 0.18 |
+| `bench/wire_3b_pythia` | 11-12 13:36 | 11-12 13:51 | STATUS | `exit=1` | 0.25 |
+| `bench/wire_3c_pythia` | 11-12 14:05 | 11-12 16:05 | last heartbeat | `none` | 2.00 |
+| `bench/wire_2j_h` | 11-12 14:17 | 11-12 14:37 | STATUS | `exit=1` | 0.33 |
+| `bench/wire_3d_pythia` | 11-12 15:06 | 11-12 16:06 | last heartbeat | `none` | 1.00 |
 
 ## API dollars by run
 
@@ -355,7 +414,13 @@ editor model. The BYTEGRAFT API figure stays $4.3646574.
 Seventeenth read, 2026-11-12 04:05Z: no new cost record; `select_3`'s two runs wrote none, and their `args.json` name no API key or
 editor model. The BYTEGRAFT API figure stays $4.3646574.
 
-Running at 04:07Z, 2026-11-12: none (`aws ec2 describe-instances`; `select_3`'s two instances terminated); the last STATUS is
+Eighteenth read, 2026-11-12 16:06Z: no new cost record; the listing holds 27 `meter.json` objects, the newest still
+`explore/components_3b`'s (2026-11-10 16:38:53Z). The seventeen new runs' `args.json` were not read. The BYTEGRAFT API figure stays
+$4.3646574.
+
+Running at 16:07Z, 2026-11-12: two instances (`aws ec2 describe-instances`, Name `pg-bytegraft*`): `i-02dc98307bcbe65da`
+(`bench/wire_3c_pythia`, last heartbeat 16:05:58Z, no STATUS) and `i-02b2965a546fd18b2` (`bench/wire_3d_pythia`, last heartbeat
+16:06:12Z, no STATUS); the last STATUS is `bench/wire_2j_h`'s at 14:37:22Z. Running at 04:07Z, 2026-11-12: none (`aws ec2 describe-instances`; `select_3`'s two instances terminated); the last STATUS is
 `select/select_3_final`'s at 03:55:20Z. Running at 00:32Z, 2026-11-12: none (`aws ec2 describe-instances`; `select_2`'s two instances
 terminated); the last STATUS is
 `select/select_2_final`'s at 00:26:19Z. Running at 23:02Z: none (`aws ec2 describe-instances`;
@@ -397,15 +462,19 @@ at 16:16:39Z (EC2) and
   after its STATUS; EC2's record read at 08:44Z holds no time (`StateTransitionReason` "User initiated"). At the assumed minute at
   each end, the 125 runs add about 4.2 instance-hours. `NOTES_olora.md` puts `olora_1` at about 8
   instance-minutes; the tally has 4.7 (01:55:58Z to 02:00:40Z). These inputs cannot say how much of the 3.3 minutes is boot.
+  At the eighteenth read nineteen launch times are on record, not seventeen: `wire_3c_pythia` launched at 14:05:17Z (EC2) and wrote
+  its first heartbeat at 14:05:55Z; `wire_3d_pythia` launched at 15:05:35Z (EC2) and wrote its first at 15:06:10Z.
 - An instance that never wrote a heartbeat, or ran without a prefix under `results/bytegraft/`. The launch registry and EC2 were not
   read (EC2 was read for `join_3`, `join_4`, `jeopardy_1`, `pair_1`, `bench_3`, `dist_1`, `srows_1`, `map_1`, `diff_1`, `diff_2a` and
   `diff_2b`, `diff_3m`, `diff_3h`, `chain_1` and `chain_2` only). Every prefix with a `job.log` has a heartbeat (125 of 125), so no
   job that started its
   log is missing. Jobs outside `results/bytegraft/`, such as
-  the seeding job above, are added by hand.
+  the seeding job above, are added by hand. At the eighteenth read the count is 150 of 150, two seeding jobs are added by hand, and
+  EC2, read with the `pg-bytegraft*` name filter, lists only the two running instances.
 - A launch whose first heartbeat had not reached S3 by 19:55Z.
 - The instance type, which is in none of the S3 inputs; three phase-2 runs (`probe/letters_1`, `olora/olora_1`, `bench/bench_2`)
-  have no type on record.
+  have no type on record. At the eighteenth read eighteen have none: those three and the fifteen new runs other than
+  `wire_3c_pythia` and `wire_3d_pythia`.
 - vCPU-hours: the count is per instance, so an hour on a g6e.4xlarge (16 vCPUs) counts the same as an hour on a g6e.2xlarge (8),
   and an hour on the CPU instance m7i.large (2 vCPUs, no GPU) the same again.
 
