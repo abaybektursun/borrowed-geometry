@@ -45,7 +45,7 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
 - Bolmo's rows line up with tokens: Stage 1 trained the byte encoder so that O's first four layers give the same states on its pooled
   bytes as on O's embeddings, and boundaries reach over 99% of O's token ends (Bolmo §3.2.1). The two are aligned row by row.
 
-## State of the evidence, 2026-11-11 (through `chain_2`, `diff_3` Run H, `diff_4` and `select_1`)
+## State of the evidence, 2026-11-12 (through `chain_2`, `diff_3` Run H, `diff_4`, `select_1` and `select_2`)
 
 (1) Holds: on shared coordinates the internal join brings the token model to the donor's level, about two thirds of its gain through
 the host's own MLP blocks.
@@ -66,9 +66,10 @@ where the untrained join lands: 0.444 against 0.390 over the 12 tasks (`olora_2`
 (n) Connections chosen by agents given the evidence table and 60 scored sets (`select_1`): their sets read 0.394 and 0.363 on the 160
 test edit items, level with the gradient ranking (0.356; +0.022, −0.031 to +0.078, so +0.08 or −0.03 is not excluded) and above random
 search and a ridge-surrogate sampler, which had no table (0.144; +0.234, 0.175 to 0.294) (`results/select_1/combined_metrics.json`
-`steps.results.select.strict`). The table alone gives a set that scores 1.450 on the fit items, above the surrogate's best of 60, and
-its direct-effect ranking reads 0.219 on the test items; whether the language model adds anything beyond the table and a fitted
-additive model is not tested (step 28); two agents, one task, one run.
+`steps.results.select.strict`). A scripted search with the same table and the same number of scored sets matches the agents on both
+item sets (`select_2`: A − S +0.003, −0.059 to +0.066, on the 160 test items; −0.031, −0.125 to +0.0625, on 80 fresh edit items;
+`results/bytegraft/select/select_2_final/out/metrics.json` `steps.results.select2.strict`), so the advantage belongs to the table and
+a fitted additive model, not to the language model; two agents, one task, one run each.
 
 (2) Published: the output-level part, proxy tuning (2401.08565; across tokenizers through a byte interface, 2506.14123 §4.4), all that
 crosses into separately trained networks so far.
@@ -117,9 +118,7 @@ Against the plan's premise at this size: information a host lacks can be handed 
   character edits is above 0.25, and the LoRA trained on O lands where the join lands.
 - **G3.** Connectors found by local tests, one channel per agent, reach a stated share of what the same connector reaches when trained
   end to end, with less data. Refuted if far below; the share is fixed before the run.
-  Outcome so far: not tested as stated (no connector trained end to end was run). In `select_1` agents given the evidence table and 60
-  scored sets chose heads level with the gradient ranking and above search that had no table; what the language model adds beyond the
-  table is not tested ("State of the evidence", (n)).
+  Outcome so far: not tested as stated; agents' head choices match a fixed script with the same table ("State of the evidence", (n)).
 - **G4.** The stored numbers and examples a graft needs per point of ability carried grow with the distance between the two networks
   (same body; S against F; another lineage). Refuted if flat.
   Outcome so far: not measured. The earlier public checkpoints tried as hosts are separately trained networks by their weights, not
@@ -399,6 +398,10 @@ Short on purpose. A rule that code can enforce is in the code, not here; a rule'
     with the same table is above the agents" when it lies below 0. "Agents add something beyond the table" needs the first sentence on
     both item sets. Beside them: A against the gradient top 16 on the fresh items. Known answers as `select_1`'s. Cost: about one
     instance-hour.
+    Run 2026-11-11 to 12 (`JOURNAL.md`, "`select_2`"; `results/bytegraft/select/select_2_final/out/metrics.json`): S `script_columns`
+    (fit 1.804) reads 0.375 on the test items and 0.375 on the fresh items, A 0.378 and 0.344; printed "a scripted search with the
+    same table matches the agents" on both (+0.003, −0.059 to +0.066; −0.031, −0.125 to +0.0625); "agents add something beyond the
+    table" not printed; A against the gradient set "level".
 ## What is already published, and what is not (research passes 5 to 9)
 
 How this section is used (owner's words 13, `HANDOFF.md` §2, 2026-11-10): a published method is a part to use, not a reason to drop
