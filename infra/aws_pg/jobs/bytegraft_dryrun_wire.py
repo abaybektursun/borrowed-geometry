@@ -401,7 +401,10 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
     torch.save(items_, fk)
     r25 = serve(fx, tmp, "bad25", h_args(fx) + ["--idle-s", "1"], wait=True, cache="cache_stale")
     r_task = serve(fx, tmp, "bad_task", h_args(fx) + ["--idle-s", "1", "--tasks", "del_word,nope"], wait=True)
-    r_none = serve(fx, tmp, "no_fit", h_args(fx) + ["--idle-s", "1", "--tasks", "contains_word"], wait=True)      # the fake dev set has no such item
+    hf = h_args(fx)
+    hf = hf[:hf.index("--fresh-from")] + hf[hf.index("--fresh-from") + 2:]      # the fakes' fresh items are word edits only, which stops the start first
+    r_none = serve(fx, tmp, "no_fit", hf + ["--idle-s", "1", "--tasks", "spell"], wait=True)      # the fake dev set holds only the four word edits
+    r_yn = serve(fx, tmp, "no_yes_no", hf + ["--idle-s", "1", "--tasks", "contains_word"], wait=True)      # no contains_word item: nothing to balance
     st2, st3, st4, stm, st22, stf, st16, st25 = (json.loads((tmp / n_ / "out" / "metrics.json").read_text())["status"]
                                                  for n_ in ("bad2", "bad3", "bad4", "bad_maps", "bad22", "bad_fit", "bad16", "bad25"))
     lib = D.boot(tmp / "k1", "wire_core", D.dev_items())
@@ -484,7 +487,8 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
           "stop at 25); stored fit states with one item's moved weights scaled by 0.9 (loaded, not "
           "made) at 14, with the seq view's mapped vectors negated on every item but one at 16 (the teacher-forced flags then disagree with "
           "the decodes), and on that one item at 25 (recomputed at start, it no longer equals the stored states: a stale load); a task name "
-          "not in the bank stops the start, and so does a task with no dev item that qualifies as a fit item; "
+          "not in the bank stops the start, and so does a task with no dev item that qualifies as a fit item, and a Yes or No task whose "
+          "dev items cannot give a balanced fit set (here none); "
           "known answer 1's rule (score 0 for the empty spec) reads a non-empty spec as failing, the heads of "
           "select and every head's identity weights pair on main alike (so known answer 4 compares a join that moves main's logits); the cosine "
           "of the host's weights with themselves is 1 on the diagonal, and with F's it is not",
@@ -494,6 +498,7 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
           and r16.returncode != 0 and st16 == "stopped: known answer 16" and r25.returncode != 0 and st25 == "stopped: known answer 25"
           and r_task.returncode != 0 and "--tasks names the bank's tasks" in r_task.stderr
           and r_none.returncode != 0 and "qualifies as a fit item" in r_none.stderr
+          and r_yn.returncode != 0 and "to balance the fit items" in r_yn.stderr
           and W.score(J, fit, [], base)["score"] == 0.0 and W.score(J, fit, [{"part": "heads", "set": [list(h_) for h_ in J.heads]}], base)["score"] != 0.0
           and W.score(J, fit, [{"part": "weights", "pairs": [[L, h_, L, h_] for L, h_ in J.heads]}], base)["score"] != 0.0
           and n_ > 0 and float((hh.diagonal() - 1).abs().max()) <= 1e-6 and float((hf.diagonal() - 1).abs().max()) > 1e-3, (st2, st3, st4, stm, st22, stf, st16, st25))
@@ -964,19 +969,84 @@ def test_oracle_pointer() -> None:
 
 
 def test_yes_no() -> None:
-    """A count on a Yes or No task stores the Yes golds and the Yes answers written beside its right count (`count_result`); the oracle
-    is refused on a service of contains_word and served on the word edits (`task_reason`)."""
+    """A count on a Yes or No task stores the Yes golds, the Yes answers written and the right count on Yes golds and on No golds beside
+    its right count (`count_result`, `yes_no_marks`); the oracle is refused on a service of contains_word, spell or spell_inverse and
+    served on the word edits (`task_reason`)."""
     rows = [{"task": "contains_word", "right": r, "other_tokens": False, "gold_yes": g, "wrote_yes": w} for r, g, w in
             ((True, True, True), (False, False, True), (True, True, True), (False, False, True))]
     c = W.count_result(rows, "check")["count"]
+    flip = W.count_result([dict(r_, right=not r_["right"], wrote_yes=False) for r_ in rows], "check")["count"]      # the default flipped to No
     edit = W.count_result([{"task": "del_word", "right": True, "other_tokens": False}], "check")["count"]
     orc = [{"part": "weights", "pairs": [[4, 3, 0, 0]], "donor": "oracle"}]
-    check("wire Yes or No counts: on contains_word the count stores the Yes golds and the Yes answers beside the right count (a host that "
-          "says Yes to everything: 2 right of 4, 2 Yes golds, 4 Yes written); an edit task's count has no such fields; the oracle is refused "
-          "on a service of contains_word and served on the word edits",
-          (c["right"], c["yes_no_items"], c["yes_golds"], c["yes_written"]) == (2, 4, 2, 4) and "yes_golds" not in edit
-          and W.task_reason(orc, ("contains_word",)) is not None and W.task_reason(orc, ("del_word", "ins_word")) is None
-          and W.task_reason([{"part": "weights", "pairs": [[4, 3, 12, 6]]}], ("contains_word",)) is None, (c, edit))
+    check("wire Yes or No counts: on contains_word the count stores the Yes golds, the Yes answers and the right count per answer beside the "
+          "right count (a host that says Yes to everything: 2 right of 4, 2 Yes golds, 4 Yes written, right on Yes 2 and on No 0; flipped to "
+          "No: the same 2 right, now 0 on Yes and 2 on No); an edit task's count has no such fields; the oracle is refused on a service of "
+          "contains_word, spell or spell_inverse and served on the word edits",
+          (c["right"], c["yes_no_items"], c["yes_golds"], c["yes_written"], c["right_on_yes_golds"], c["right_on_no_golds"]) == (2, 4, 2, 4, 2, 0)
+          and (flip["right"], flip["yes_written"], flip["right_on_yes_golds"], flip["right_on_no_golds"]) == (2, 0, 0, 2) and "yes_golds" not in edit
+          and all(W.task_reason(orc, (t_,)) is not None for t_ in ("contains_word", "spell", "spell_inverse"))
+          and W.task_reason(orc, ("del_word", "ins_word")) is None
+          and W.task_reason([{"part": "weights", "pairs": [[4, 3, 12, 6]]}], ("contains_word",)) is None, (c, flip, edit))
+
+
+def failure(fn):
+    """The message of the AssertionError `fn()` raises, or None (a registered input that must stop)."""
+    try:
+        fn()
+    except AssertionError as e:
+        return str(e)
+    return None
+
+
+def test_yes_no_fit(tmp: pathlib.Path) -> None:
+    """The fit items of a Yes or No task (`yes_no_fit`; the review of 2828f39cb, B1) on the fake models, with six contains_word items, the
+    golds alternating Yes, No in select's seeded order. The fake F writes only Q, so it writes no gold: the start stops with the counts.
+    With F's greedy check replaced by a rule (F writes every Yes gold and every No gold but the first), FIT_PER_TASK 4 keeps 2 Yes and 2
+    No golds, the first F-right ones of each answer in select's order; the host alone's teacher-forced right count stored beside them
+    equals the share an empty spec reads on them through the service's own path (`fit_states`, `baselines`, `score`; the gain is 0); a
+    count on them as a strictified list carries the per-answer marks. The registered inputs: the last item left to the decode lists
+    (`reserved` 1) leaves F right on 1 No item and stops; F right on Yes golds only stops."""
+    lib = D.boot(tmp / "yn", "wire_core", D.dev_items())
+    s = lib.model("S")
+    lib.tokenizer(s)
+    o = lib.model("O")
+    J = W.WireJoin(lib, {"S": s, "F": lib.model("F"), "O": o}, o.tok, D.order())
+    J.full, J.keep_resid = False, ()
+    mt, md = I.moses()
+    items = [x for x in I.word_items("dev", list(SD.DEV + EXTRA), "dry", "dev", ["apple", "river"], mt, md) if x["task"] == "contains_word"]
+    seeded = lambda xs: W.random.Random(f"{SEL.SEED}:select:contains_word").sample(xs, len(xs))      # noqa: E731  select's order
+    gold_at = {x["id"]: ("Yes", "No")[k % 2] for k, x in enumerate(seeded(items))}      # positions 0 2 4 Yes, 1 3 5 No
+    items = [dict(x, gold=gold_at[x["id"]]) for x in items]
+    order = seeded(items)
+    per_task, real = SEL.FIT_PER_TASK, SEL.f_writes
+    SEL.FIT_PER_TASK = 4
+    stop_q = failure(lambda: W.yes_no_fit(J, items, set(), "contains_word", 0))     # the fake F writes only Q
+    rule = lambda yes_only: (lambda J_, x, prefix, want: (x["gold"] == "Yes" or (not yes_only and x["id"] != order[1]["id"]), SEL.parse(J_, "F", x, prefix)))  # noqa: E731
+    SEL.f_writes = rule(False)
+    fit, counts = W.yes_no_fit(J, items, set(), "contains_word", 0)
+    stop_r = failure(lambda: W.yes_no_fit(J, items, set(), "contains_word", 1))
+    SEL.f_writes = rule(True)
+    stop_y = failure(lambda: W.yes_no_fit(J, items, set(), "contains_word", 0))
+    SEL.f_writes, SEL.FIT_PER_TASK = real, per_task
+    c = counts["contains_word"]
+    J.full, J.keep_resid = True, tuple(range(16))
+    W.fit_states(J, fit)
+    base = W.baselines(J, fit)
+    empty = W.score(J, fit, [], base)
+    rows = W.count_items(J, [BJ.strictify(it["item"], Z) for it in fit], [[]])[0]
+    cnt = W.count_result(rows, "check")["count"]
+    want = [order[k]["id"] for k in (0, 2, 3, 5)]
+    check("wire Yes or No fit items: balanced, 2 Yes and 2 No golds on which F writes the gold, the first of each answer in select's "
+          "order, the host alone right or not; its teacher-forced right count equals the share an empty spec reads on them (gain 0); a "
+          "count carries the marks per answer; stops with the counts when the fake F writes no gold, when the decode lists' item is left "
+          "out and F is right on 1 No item, and when F is right on Yes golds only",
+          [it["id"] for it in fit] == want and c["fit_golds"] == {"Yes": 2, "No": 2} and c["f_right"] == {"Yes": 3, "No": 2}
+          and c["candidates"] == 6 and all(it["ids"] == it["ids"][:it["n_prompt"]] and len(it["ids"]) == it["n_prompt"] for it in fit)
+          and empty["score"] == 0.0 and empty["seq"] == 0.0 and empty["share"] == sum(c["host_right_teacher_forced"].values()) / 4
+          and cnt["yes_no_items"] == 4 and cnt["yes_golds"] == 2 and cnt["right_on_yes_golds"] + cnt["right_on_no_golds"] == cnt["right"]
+          and stop_q is not None and "{'Yes': 0, 'No': 0}" in stop_q and "to balance" in stop_q
+          and stop_r is not None and "{'Yes': 3, 'No': 1}" in stop_r and stop_y is not None and "{'Yes': 3, 'No': 0}" in stop_y,
+          (c, [it["id"] for it in fit], want, empty, cnt, stop_q, stop_r, stop_y))
 
 
 def test_off_lists() -> None:
@@ -1218,6 +1288,7 @@ def main():
     test_off_lists()
     test_oracle_pointer()
     test_yes_no()
+    test_yes_no_fit(tmp)
     test_llama_adapter()
     test_neox()
     test_screen_olmo2()

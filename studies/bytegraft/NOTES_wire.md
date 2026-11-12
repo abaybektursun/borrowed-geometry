@@ -452,10 +452,16 @@ It also runs the whole service with an 18-layer tiny GPT-NeoX as the host (`wire
 
 `--tasks` names the tasks of the fit items and of every list, from the bank's twelve (`bytegraft_items.TASKS`). The default is the four
 word edits. A name not in the bank stops the start, and so does a task set with no qualifying dev item. Where each list comes from:
-- **Fit items, and the check and select lists:** the bank's dev set, which holds 100 items per task. They are chosen by select's rule
-  per task (`SEL.EDIT` is set to the tasks).
+- **Fit items, and the check and select lists:** the bank's dev set, which holds 100 items per task. The fit items are chosen task by
+  task in the order named: select's rule on a task with a written answer, the balanced rule on a Yes or No task (below).
 - **test:** join_3's items, which hold 40 per task for all twelve tasks (the same file as for the edits).
 - **fresh:** pair_1's fresh ids, which hold 20 published items per task for all twelve.
+- **Kept out of the dev lists:** the sentences or words of the test items and, since the review of 2828f39cb (N4), of the fresh items.
+  On the bank's files, 0 of the 20 fresh items of each of contains_word, spell, spell_inverse and the four word edits shares its
+  sentence or word with a dev item of its task, or of any task (for the three new tasks also compared in lower case). So no
+  list changes; the start prints and
+  stores the count left out (`dev_left_out_for_fresh`). 4 of the 20 fresh contains_word items ask about a word that a dev item also
+  asks about, in another sentence; the unit of the bank's split is the sentence.
 
 With the default tasks named, the fit items and every list are the default start's, id for id (the dry run's second H start). The tasks
 are part of the fit states' key. Without `--exact-spec` on a non-default task set, there is no known wiring, so:
@@ -466,24 +472,44 @@ are part of the fit states' key. Without `--exact-spec` on a non-default task se
 Facts per task, from the bank and from a probe on the fakes:
 - **contains_word.**
   - The answer is Yes or No, with a closing `"` and no space before it. `strictify` gives `Yes"`.
-  - The fit rule selects the items where the host's first answer token is not the gold's and F writes the gold's. A host that is right
-    at the first token has no departure inside the gold, so such an item does not qualify.
-  - The published Yes share is 505 of 1000. A count on such a task stores beside it the Yes golds and the Yes answers written (count:
-    the first argmax token; decode: the text), so a host that says Yes to everything is visible in the result.
+  - **The fit rule is balanced** (`yes_no_fit`, the review of 2828f39cb, B1). Select's rule (the host departs, F writes the gold) took
+    the host's bias: a host that says Yes to everything departs only on No items, so every fit item would have gold No, and a wiring
+    that only flips the host's default would gain on seq, first and exact while netting about zero on a balanced list. Now:
+    - in select's seeded order for the task, leaving out its last decode-per-task + select-per-task items (the check and select lists'),
+      every item on which F writes the gold (Yes or No) greedily from the prompt, whether or not the host is right;
+    - then the first FIT_PER_TASK / 2 of each answer (10 and 10 by default), kept in that order;
+    - each is read at the first answer token, the prompt's last row; there is no departure;
+    - the start stops with the counts when F writes fewer than that of an answer.
+    The start prints and stores the balance, F's right count per answer among the candidates, and the host alone's teacher-forced right
+    count on the fit items per answer. seq is then the mean gain over a balanced set, and a wiring that flips the default loses on the
+    items the host had right, so seq can fall.
+  - **Where the service had assumed the host alone scores 0 on its fit items.** first and seq are gains over the host alone on the same
+    items, so they hold. share and exact on fit items are absolute: on the edit tasks the host alone's share is 0 by construction, so
+    they read as gains; on a Yes or No task they do not. Every score result now carries `host_alone: {share, exact}` beside them, the
+    start prints the host alone's share at the first token, and `host_alone` in metrics stores it. Both greedies start from the start
+    spec's scored value, not from 0, so they hold. The docstrings that said "at the host's first departure" name the Yes or No case.
+  - The published Yes share is 505 of 1000. A count or decode on such a task stores beside it the Yes golds, the Yes answers written
+    (count: the first argmax token; decode: the text), and the right count on Yes golds and on No golds (`yes_no_marks`). A host that
+    says Yes to everything, or a wiring that flips the default, shows in one line.
   - The oracle is refused there (`task_reason`): nothing is copied.
-  - On the fakes, a probe built 6 items with the bank's generators on toy sentences; 0 of 6 qualify (the fake F writes only Q). The
-    service dry run's fake dev set (10 del_word, 8 sub_word, 5 spell, 4 contains_char) holds no contains_word item, and its start with
-    `--tasks contains_word` stops at "no dev item qualifies".
+  - On the fakes: the service dry run's dev set holds only the four word edits (6 each, golds "QQ"; the earlier note here gave the
+    boot's items by mistake), so its start with `--tasks contains_word` stops with "F writes the gold on {'Yes': 0, 'No': 0} of 0".
+    The in-process test builds 6 contains_word items, golds alternating in select's order. The fake F writes only Q, so it writes no
+    gold and the rule stops with the counts. With F's check replaced by a rule (every Yes and every No but the first), FIT_PER_TASK 4
+    gives 2 Yes and 2 No, the first F-right of each in order. The fake host is right on 0 of the 4, which equals the share an empty
+    spec reads on them (a check only at 0 on the fakes). The registered inputs that stop: the last item left to the decode lists (F
+    right on 1 No), and F right on Yes only.
 - **spell** (`Spell out the word " cat ".` → ` c a t`) and **spell_inverse** (` c a t` → ` cat`).
   - The fit rule selects the items where the host departs at some letter and F writes that letter.
-  - On the fakes, the same probe built 6 items per task on six toy words; 0 of 6 qualify for each.
-  - The oracle runs, but its pointer has a source for about half the gold tokens: 44% on spell and 50% on spell_inverse (a word-level
-    estimate on the published items). A spelled-out " h" has no source in "the".
+  - On the fakes, a probe built 6 items per task on six toy words; 0 of 6 qualify for each (the fake F writes only Q).
+  - The oracle is refused there (the review of 2828f39cb, N1), and known answers 26 do not run. The letters (spell) or the word
+    (spell_inverse) are not whole host tokens of the prompt, so the pointer is unset almost everywhere and the oracle reads as the host
+    alone; 26c's count margin would then stop the start.
 - **What assumes an edit task:**
   - The deciding rows (from the last prompt row on, where F's, S's and the host's spans meet) do not.
   - The other-item control's row matching "from the end of the last line" (`align`) is defined for any task. On contains_word the other
     item's sentence and word differ, so only the answer's rows and the shared template meet.
-  - The oracle assumes copying (above).
+  - The oracle assumes copying whole tokens (above): refused on the Yes or No and the spell tasks.
   - H's known answer 2 reads the word items of join_3 whatever the tasks, as before.
 - **Launch scripts:**
   - `wire_2q_h.sh` and `wire_3j_pythia.sh`: contains_word.
@@ -519,6 +545,9 @@ At rows it does not set, the head keeps its own weights (`WeightsSwap` writes on
 - **26b** now checks the pointed token itself: it ends exactly where the source ends, and the source starts at a token's start.
 - **26c** on a real start also gates the check list's count. Under the next item's golds it must be at least 3 below the count under
   the true golds (20 items). That part runs when the true golds' count reaches 3; the fakes cannot run it (all golds are "QQ").
+  The margin was set against `wire_3i_pythia` (from f2cb45be1, where the pair was recorded and not gated; all 26 gates true): 12 right
+  under the true golds and 2 under the next item's, of 20 check items, with the 15 host heads of `wire_exact_pythia_15.json`; the
+  pointer set at 38 of 38 deciding rows. The gate's record stores this (`count_margin.set_against`).
 - The pointer toy holds a swap: both exchanged words and a middle " a" (a prefix of the instruction's " and") point into the sentence.
 - The client's `top` leaves rows that use the gold out: they are controls, not wirings.
 

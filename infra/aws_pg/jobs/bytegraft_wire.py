@@ -14,7 +14,9 @@
   out names its layers as [F layer, host layer] pairs ({"part": "out", "map": "U", "layers": [[fl, hl], ...], "scale": s}; the default
   map is `proportional_layers`, F layer l to host layer floor(l * 24 / 16 + 1/2) on Pythia); out writes at the host's attention output
   (`NeoXWrites`), direct at its final norm's input; rot is refused there.
-Request kinds: `score` (select's scorer on this host's fit items, teacher-forced at the host's first departure), `decode` (free-running
+Request kinds: `score` (select's scorer on this host's fit items, teacher-forced at the host's first departure; on a Yes or No task at
+the first answer token of a balanced set on which F is right, `yes_no_fit`, where the host alone is right on some: `share` and `exact`
+are not gains, and every score result carries the host alone's beside them), `decode` (free-running
 strict accuracy on 40 dev edit items, the same on every host: per task the last 10 of select's seeded order, checked at start to be
 outside this host's fit items; ids saved), `match` (the published matching rule: on the fit items at the deciding rows, the cosine
 between each host head's attention-weight row and each donor head's row moved onto the host's rows, averaged over items and rows, for F
@@ -313,11 +315,22 @@ def oracle_checks(J, fit: list, heads: list) -> tuple:
                     "d": {"one_hot": onehot, "written_against_the_pointed_value": d_gap, "against_the_value_one_row_earlier": d_bad}}
 
 
+SPELL_TASKS = ("spell", "spell_inverse")
+
+
+def oracle_refused(tasks: tuple):
+    """None, or why the oracle (a control for copying whole tokens) is not defined on a service of `tasks`: a Yes or No answer copies
+    nothing; on the spell tasks the gold's letters (spell) or word (spell_inverse) are not whole host tokens of the prompt, so the pointer
+    is unset almost everywhere and the oracle reads as the host alone (the review of 2828f39cb, N1)."""
+    yn, sp = sorted(set(tasks) & set(ZS.YES_NO)), sorted(set(tasks) & set(SPELL_TASKS))
+    why = ([f"on {', '.join(yn)} (a Yes or No answer) nothing is copied"] if yn else []) + \
+        ([f"on {', '.join(sp)} the gold's letters or word are not whole host tokens of the prompt, so the pointer is unset almost everywhere"] if sp else [])
+    return "the oracle is a control for copying whole tokens: " + "; ".join(why) if why else None
+
+
 def task_reason(spec: list, tasks: tuple):
-    """None, or why `spec` is refused on a service of `tasks`: the oracle points at what is copied, and a Yes or No answer copies nothing."""
-    if uses_oracle(spec) and set(tasks) & set(ZS.YES_NO):
-        return f"the oracle is a copying control: on {', '.join(sorted(set(tasks) & set(ZS.YES_NO)))} (a Yes or No answer) nothing is copied"
-    return None
+    """None, or why `spec` is refused on a service of `tasks` (`oracle_refused`)."""
+    return oracle_refused(tasks) if uses_oracle(spec) else None
 
 
 def uses_oracle(spec: list) -> bool:
@@ -848,12 +861,54 @@ def spread(xs: list, n: int) -> list:
     return xs[::max(1, len(xs) // n)][:n]
 
 
-def fit_key(rev: str, dev: bytes, units: set, per_task: int, maps_key: str, adapter, lib, tasks: tuple) -> str:
+def fit_key(rev: str, dev: bytes, units: set, per_task: int, maps_key: str, adapter, lib, tasks: tuple, reserved: int) -> str:
     """The cache store's key of the fit items and their vectors: the host's revision, and the code and inputs that make them (the
-    modules that choose and parse the items, the wire functions that build the vectors, the dev set, the test units, the items per task,
-    the maps' key, as td reads the maps)."""
-    return f"fit/{rev}/" + code_key(BJ, H, T, R, SEL, ZS, MS, IT, lib, WireJoin, OlmoHost, NeoXHost, adapter, fit_states, item_states, moved_weights, host_inputs, dev, sorted(units),
-                                    per_task, maps_key, SCORE_GOLD, tasks)
+    modules that choose and parse the items, the wire functions that build the vectors, the dev set, the units kept out (test and
+    fresh), the items per task, the maps' key, as td reads the maps, the tasks, and the decode lists' items a Yes or No task's fit
+    leaves out)."""
+    return f"fit/{rev}/" + code_key(BJ, H, T, R, SEL, ZS, MS, IT, lib, WireJoin, OlmoHost, NeoXHost, adapter, fit_states, item_states, moved_weights, host_inputs, yes_no_fit,
+                                    dev, sorted(units), per_task, maps_key, SCORE_GOLD, tasks, reserved)
+
+
+def yes_no_fit(J, dev: list, units: set, t: str, reserved: int) -> tuple:
+    """The fit items of a Yes or No task. Select's rule (the host departs from the gold and F writes the departing token) takes the host's
+    bias: a host that says Yes to everything departs only on No items, and a wiring that flips its default answer would gain on every fit
+    item (the review of 2828f39cb, B1). Here: in select's seeded order for the task, leaving out its last `reserved` items (the check and
+    select lists'), every item on which F writes the gold (Yes or No) greedily from the prompt, whether or not the host is right; then the
+    first FIT_PER_TASK / 2 of each answer, kept in that order, so a wiring that flips the host's default loses on the items the host had
+    right. Each is read at the first answer token, the prompt's last row (no departure). Stops when F writes fewer than that of an answer.
+    Beside the counts, the host alone's teacher-forced right count on the chosen items (its argmax at that row is the gold's first token),
+    per answer. ([fit item], {t: counts})."""
+    tok, tb, O = J.otok, J.to_bytes, J.models["O"]
+    need = SEL.FIT_PER_TASK // 2
+    assert SEL.FIT_PER_TASK % 2 == 0 and need >= 1, f"{t}: a Yes or No task takes an even number of fit items per task, at least 2 ({SEL.FIT_PER_TASK})"
+    xs = [x for x in dev if x["task"] == t and x["word_or_sentence"] not in units]
+    order = random.Random(f"{SEL.SEED}:select:{t}").sample(xs, len(xs))
+    cands = order[:max(0, len(order) - reserved)]
+    golds = collections.Counter(x["gold"] for x in cands)
+    assert set(golds) <= {"Yes", "No"}, f"{t}: golds other than Yes and No: {dict(golds)}"
+    right, st_of = {"Yes": 0, "No": 0}, {}
+    for x in cands:
+        ok, st_f = SEL.f_writes(J, x, b"", x["gold"].encode())
+        right[x["gold"]] += ok
+        if ok and right[x["gold"]] <= need:
+            st_of[x["id"]] = st_f
+    assert min(right.values()) >= need, (f"{t}: F writes the gold on {right} of {len(cands)} dev items (golds {dict(golds)}; {len(order)} in select's "
+                                         f"order, the last {reserved} left to the check and select lists); {need} of each answer are needed to balance the fit items")
+    keep, host_right = [], {"Yes": 0, "No": 0}
+    for x in [x for x in cands if x["id"] in st_of]:
+        ctx, gold = tok.encode(x["context"], add_special_tokens=False), tok.encode(x["gold"], add_special_tokens=False)
+        assert b"".join(tb[i] for i in ctx) == x["context"].encode() and b"".join(tb[i] for i in gold) == x["gold"].encode(), x["id"]
+        ids = [tok.bos_token_id] + ctx
+        with torch.no_grad():
+            host_right[x["gold"]] += int(O(torch.tensor([ids], device=O.device), use_cache=False).logits[0, -1].argmax()) == gold[0]
+        st_s = SEL.parse(J, "S", x, b"")
+        keep.append({"id": x["id"], "task": t, "item": x, "ids": ids, "target": gold[0], "n_prompt": len(ids),
+                     "states": {"F": st_of[x["id"]], "S": {"x": st_s["x"], "mask": st_s["mask"]}}})
+    fit_golds = collections.Counter(it["item"]["gold"] for it in keep)
+    assert fit_golds["Yes"] == fit_golds["No"] == need, (t, dict(fit_golds))
+    return keep, {t: {"rule": "balanced: F writes the gold, the host right or not", "candidates": len(cands), "candidate_golds": dict(golds),
+                      "qualify": sum(right.values()), "f_right": right, "fit_golds": dict(fit_golds), "host_right_teacher_forced": host_right}}
 
 
 CACHE_KINDS = ("td", "rot", "placed", "fw", "hw", "sw")
@@ -861,6 +916,8 @@ SCORE_GOLD = "gold+closing by bytes"     # what seq and exact read: the strictif
 EXACT_ITEMS = 20                # known answer 16: fit items whose exact flag is set against a strict decode
 ORACLE_MARGIN = 3               # known answer 26c: the check list's count under the next item's golds must be at least this many below the
                                 # count under the true golds (20 items; run when the true golds' count reaches it)
+ORACLE_MARGIN_FROM = ("wire_3i_pythia (f2cb45be1, where the pair was recorded, not gated), the 15 host heads of wire_exact_pythia_15.json: "
+                      "12 right under the true golds, 2 under the next item's, of 20 check items; pointer set at 38 of 38 deciding rows")
 COUNT_ITEMS = 20                # known answer 22: check items whose count flag is set against a strict decode
 
 
@@ -1434,7 +1491,7 @@ def path_of(J, spec: list) -> str:
 
 def views(it: dict, seq: bool) -> list:
     """An item's scored views, (name, token ids, vectors, gold tokens read): "first", the prompt and the gold up to the host's first
-    departure, read at the last row (the departing token); "seq", the prompt and the whole gold answer but its last token, teacher-forced,
+    departure, read at the last row (the departing token; on a Yes or No task the prompt, read at its last row, `yes_no_fit`); "seq", the prompt and the whole gold answer but its last token, teacher-forced,
     read at every row that predicts a gold token."""
     return [("first", it["ids"], it["vec"], [it["target"]])] + ([("seq", it["ids_seq"], it["vseq"], it["gold_ids"])] if seq else [])
 
@@ -1510,7 +1567,8 @@ def score(J, fit: list, spec: list, base, path: str = None, seq: bool = True) ->
 def baselines(J, fit: list) -> dict:
     full = score(J, fit, [], None, "full")
     kv = score(J, fit, [], None, "kv") if J.use_kv else full
-    return {"first": {"full": full["logodds"], "kv": kv["logodds"]}, "seq": {"full": full["seq_lp"], "kv": kv["seq_lp"]}, "exact": {"full": full["exact"], "kv": kv["exact"]}}
+    return {"first": {"full": full["logodds"], "kv": kv["logodds"]}, "seq": {"full": full["seq_lp"], "kv": kv["seq_lp"]}, "exact": {"full": full["exact"], "kv": kv["exact"]},
+            "share": {"full": full["share"], "kv": kv["share"]}}
 
 
 def kv_check(J, fit: list, specs: list) -> tuple:
@@ -1769,20 +1827,30 @@ def score_results(J, fit: list, base, specs: list, halted=None) -> list:
             continue
         sc = got[i] if i in got else score(J, fit, sp, base)
         out.append({"first": sc["score"], "share": sc["share"], "seq": sc["seq"], "exact": sc["exact"], "other_tokens": sc["other_tokens"],
-                    "path": sc["path"], "score_gold": SCORE_GOLD})
+                    "path": sc["path"], "score_gold": SCORE_GOLD,
+                    "host_alone": {"share": base["share"][sc["path"]], "exact": base["exact"][sc["path"]]}})      # share and exact are not gains
     return out
 
 
+def yes_no_marks(rows: list, right: str) -> dict:
+    """Beside a count or decode on a Yes or No task (rows marked `gold_yes`, `wrote_yes`; `right` the row's flag): the items, the Yes
+    golds, the Yes answers written, and the right count on Yes golds and on No golds, so a host that says Yes to everything, or a wiring
+    that flips the host's default answer, shows in one line; {} when no row is on such a task."""
+    yn = [row for row in rows if "gold_yes" in row]
+    return {"yes_no_items": len(yn), "yes_golds": sum(row["gold_yes"] for row in yn), "yes_written": sum(row["wrote_yes"] for row in yn),
+            "right_on_yes_golds": sum(bool(row[right]) for row in yn if row["gold_yes"]),
+            "right_on_no_golds": sum(bool(row[right]) for row in yn if not row["gold_yes"])} if yn else {}
+
+
 def count_result(rows: list, which: str, path=None) -> dict:
-    """A count request's result for one spec from its rows (`count_items`): right, share, other tokens, per task."""
+    """A count request's result for one spec from its rows (`count_items`): right, share, other tokens, per task (`yes_no_marks`)."""
     per_task = collections.defaultdict(lambda: [0, 0])
     for row in rows:
         per_task[row["task"]][0] += int(row["right"])
         per_task[row["task"]][1] += 1
-    right, yn = sum(row["right"] for row in rows), [row for row in rows if "gold_yes" in row]
+    right = sum(row["right"] for row in rows)
     return {"count": {"list": which, "items": len(rows), "right": right, "share": right / len(rows), "other_tokens": sum(row["other_tokens"] for row in rows),
-                      "right_per_task": dict(sorted(per_task.items()))}
-            | ({"yes_no_items": len(yn), "yes_golds": sum(row["gold_yes"] for row in yn), "yes_written": sum(row["wrote_yes"] for row in yn)} if yn else {}),
+                      "right_per_task": dict(sorted(per_task.items()))} | yes_no_marks(rows, "right"),
             "rows": path, "score_gold": SCORE_GOLD}
 
 
@@ -2398,21 +2466,38 @@ def main() -> None:
         if not gates[k19]:
             stop("known answer 19")
     test = [published[i] for i in ids if published[i]["task"] in tasks]       # join_3's items: 40 per task, for every task of the bank
+    fresh = [published[i] for i in json.loads(read_bytes(a.fresh_from))["steps"]["items"]["ids"]
+             if published.get(i, {}).get("task") in tasks] if a.fresh_from else []      # pair_1's fresh items: 20 per task, for every task of the bank
+    assert fresh or not a.fresh_from, f"--fresh-from holds no item of {', '.join(tasks)}"
+    units = {x["word_or_sentence"] for x in test + fresh}           # sentences or words kept out of the fit items and the check and select lists
+    fresh_out = sum(x["task"] in tasks and x["word_or_sentence"] in units - {y["word_or_sentence"] for y in test} for x in dev)
     t0 = time.time()
     rev = BJ.HOST_REVISIONS[BJ.MAP_HOST][0] if a.host == "H" else M.HOST_PINS[hkey]["revision"] if other else M.PINS["token_1b"]["revision"]
-    fkey = fit_key(rev, read_bytes(a.dev), {x["word_or_sentence"] for x in test}, a.fit_per_task, "" if on_main else mkey, type(J.hostA), lib, tasks)
+    reserved = a.decode_per_task + a.select_per_task                 # the check and select lists' items, which a Yes or No task's fit leaves out
+    fkey = fit_key(rev, read_bytes(a.dev), units, a.fit_per_task, "" if on_main else mkey, type(J.hostA), lib, tasks, reserved)
 
     def make_fit():
         J.full, keep_ = False, J.keep_resid          # select's parses during the choice keep no attention inputs or residuals
         J.keep_resid = ()
-        fit_, counts_ = SEL.fit_items(J, dev, {x["word_or_sentence"] for x in test})
+        fit_, counts_ = [], {}
+        for t_ in tasks:                             # task by task, in the order named: select's rule, or the balanced rule on a Yes or No task
+            SEL.EDIT = (t_,)
+            f_, c_ = yes_no_fit(J, dev, units, t_, reserved) if t_ in ZS.YES_NO else SEL.fit_items(J, dev, units)
+            fit_, counts_ = fit_ + f_, counts_ | c_
+        SEL.EDIT = tasks
         J.full, J.keep_resid = True, keep_
         fit_states(J, fit_)
         return fit_, {"counts": counts_}
     fit, frec, fhow = from_cache(cache, fkey, make_fit, J.models["O"].device)      # the fit items and their vectors, made or loaded
     assert fit, f"no dev item of {', '.join(tasks)} qualifies as a fit item (the host departs from the gold and F writes the departing token)"
     counts = frec["counts"]
-    print(f"[wire] fit items' states {fhow} ({fkey}): {len(fit)} items, {time.time() - t0:.0f} s", flush=True)
+    print(f"[wire] fit items' states {fhow} ({fkey}): {len(fit)} items, {time.time() - t0:.0f} s; dev items of the tasks left out as sharing their "
+          f"sentence or word with a fresh item (not a test item) {fresh_out}", flush=True)
+    for t_, c_ in counts.items():
+        if t_ in ZS.YES_NO:                          # the balance: F writes the gold on these, the host right or not
+            print(f"[wire] fit items of {t_} (balanced): golds {c_['fit_golds']}; F writes the gold on {c_['f_right']} of {c_['candidates']} "
+                  f"candidates (golds {c_['candidate_golds']}); the host alone right, teacher-forced at the first answer token, on "
+                  f"{c_['host_right_teacher_forced']} of the fit items", flush=True)
     k_ = next(i for i, x in enumerate(fit) if x["vec"]["rows"])      # known answer 25: one item recomputed now against the states held (a stale load stops)
     v25, vs25, g25, ids25 = item_states(J, {k: fit[k_][k] for k in ("id", "item", "ids", "n_prompt")})
     gap25 = max(states_gap(v25, fit[k_]["vec"]), states_gap(vs25, fit[k_]["vseq"]), 0.0 if (g25, ids25) == (fit[k_]["gold_ids"], fit[k_]["ids_seq"]) else float("inf"))
@@ -2438,14 +2523,11 @@ def main() -> None:
     out.save("known_answer_6", c6, t0)
     if not c6["passed"]:
         stop("known answer 6")
-    units = {x["word_or_sentence"] for x in test}
     lists = {"check": decode_items(dev, units, Z, a.decode_per_task), "select": decode_items(dev, units, Z, a.select_per_task, a.decode_per_task)}
     inside = sorted({x["id"] for k in ("check", "select") for x in lists[k]} & fit_ids)
     lists["test"] = [BJ.strictify(x, Z) for x in test]                 # route_1's final-read lists: the published and fresh edit items
-    if a.fresh_from:                                 # pair_1's fresh items: 20 per task, for every task of the bank
-        lists["fresh"] = [BJ.strictify(published[i], Z) for i in json.loads(read_bytes(a.fresh_from))["steps"]["items"]["ids"]
-                          if published.get(i, {}).get("task") in tasks]
-        assert lists["fresh"], f"--fresh-from holds no item of {', '.join(tasks)}"
+    if a.fresh_from:
+        lists["fresh"] = [BJ.strictify(x, Z) for x in fresh]
     gold = {x["id"]: x["gold"] for x in dev} | {x["id"]: published[x["id"]]["gold"] for k in ("test", "fresh") for x in lists.get(k, [])}   # unstrictified, for lenient
     devd = {x["id"]: x for x in dev}
     pools = {"check": devd, "select": devd, "test": published, "fresh": published}
@@ -2455,7 +2537,7 @@ def main() -> None:
         stop("known answer 12")
     gates["7 the decode items (check and select) are outside this host's fit items"] = not inside
     bare = {vw: sum(not it[vw]["rows"] for it in fit) for vw in ("vec", "vseq")}       # items that score 0 for every spec (review N4)
-    out.save("fit", {"counts": counts, "fit_ids": sorted(fit_ids), "states": fhow, "key": fkey, "no_deciding_row": {"first": bare["vec"], "seq": bare["vseq"]}, "score_gold": SCORE_GOLD, "decode_ids": {k: [x["id"] for x in v] for k, v in lists.items()}, "decode_inside_fit": inside,
+    out.save("fit", {"counts": counts, "fit_ids": sorted(fit_ids), "states": fhow, "key": fkey, "dev_left_out_for_fresh": fresh_out, "no_deciding_row": {"first": bare["vec"], "seq": bare["vseq"]}, "score_gold": SCORE_GOLD, "decode_ids": {k: [x["id"] for x in v] for k, v in lists.items()}, "decode_inside_fit": inside,
                      "cache_bytes": cb, "memory": dict(memory), "items_rows_tokens": [[len(it["vec"]["rows"]), len(it["ids"]), it["kv"].get_seq_length() if "kv" in it else 0,
                                                                                    len(it["vseq"]["rows"]), len(it["ids_seq"])] for it in fit],
                      "layout": {"n_maps": sum(M_ in J.diff_maps for M_ in MAPS), "rot": any(k.startswith("rot") for k in J.diff_maps),
@@ -2611,9 +2693,10 @@ def main() -> None:
         alone[k] = {"right": sum(bool(r_["correct"]) for r_ in recs), "items": len(recs)}
     host_counts = {"fit_items": len(fit), "per_task": counts, "dev_edit_items": sum(c["candidates"] for c in counts.values()),
                    "qualifying": sum(c["qualify"] for c in counts.values())}
-    out.save("host_alone", {"decoded": alone, "teacher_forced_exact": base["exact"]["full"], "fit_counts": host_counts}, t0)
+    out.save("host_alone", {"decoded": alone, "teacher_forced_exact": base["exact"]["full"], "teacher_forced_share_first": base["share"]["full"], "fit_counts": host_counts}, t0)
     print(f"[wire] host alone ({a.host}): check {alone['check']['right']}/{alone['check']['items']}, select {alone['select']['right']}/{alone['select']['items']}, "
-          f"teacher-forced exact {base['exact']['full']:.3f}; dev edit items qualifying as fit items {host_counts['qualifying']} of "
+          f"teacher-forced exact {base['exact']['full']:.3f}, share at the first token {base['share']['full']:.3f}; dev items qualifying as fit items (an "
+          f"edit task: the host departs and F writes the departing token; a Yes or No task: F writes the gold) {host_counts['qualifying']} of "
           f"{host_counts['dev_edit_items']} ({json.dumps(counts)}), fit items {len(fit)}, of which without a deciding row: first view "
           f"{bare['vec']}, seq view {bare['vseq']} (they score 0 for every spec)", flush=True)
     if J.use_kv:
@@ -2693,8 +2776,8 @@ def main() -> None:
     if not all(ok24.values()):
         stop("known answers 24")
     heads26 = sorted({(q[0], q[1]) for p in w24 for q in p["pairs"]})      # known answers 26a to 26d: the oracle (step 41), at the wiring's host heads
-    if set(tasks) & set(ZS.YES_NO):
-        print(f"[wire] known answers 26 not run: the oracle is refused on {', '.join(sorted(set(tasks) & set(ZS.YES_NO)))}", flush=True)
+    if oracle_refused(tasks):
+        print(f"[wire] known answers 26 not run: {oracle_refused(tasks)}", flush=True)
         ok26, r26 = {}, None
     else:
         ok26, r26 = oracle_checks(J, fit, heads26)
@@ -2710,7 +2793,7 @@ def main() -> None:
         differ_g = any(shift_g[x["id"]] != x["gold"] for x in lists["check"][:COUNT_ITEMS])
         if differ_g and cnt26["true golds"] >= ORACLE_MARGIN:            # the count beside 26c, its failing input: the next item's golds must lose
             ok26["c"] = ok26.get("c", True) and cnt26["the next item's golds"] <= cnt26["true golds"] - ORACLE_MARGIN
-        r26["count_margin"] = {"margin": ORACLE_MARGIN, "run": bool(differ_g and cnt26["true golds"] >= ORACLE_MARGIN)}
+        r26["count_margin"] = {"margin": ORACLE_MARGIN, "run": bool(differ_g and cnt26["true golds"] >= ORACLE_MARGIN), "set_against": ORACLE_MARGIN_FROM}
         for k_, why_ in (("a", "the oracle's pointer emptied gives the host alone exactly, and the real pointer does not"),
                          ("b", "at every row it sets, the pointed row's token holds the end of the next gold piece's source, whose bytes are the piece's"),
                          ("c", "the oracle's pointer depends on the item: another item's gold gives another pointer, and its count on the check list falls by the margin"),
@@ -2932,10 +3015,9 @@ def main() -> None:
                         per_task[row["task"]][0] += int(row["strict"])
                         per_task[row["task"]][1] += 1
                     right = sum(row["strict"] for row in rows)
-                    yn = [row for row in rows if "gold_yes" in row]       # a Yes or No task: a host that says Yes to everything shows here
                     r = {"decode": {"list": which, "items": len(rows), "right": right, "strict": right / len(rows),
                                     "lenient": float(np.mean([row["lenient"] for row in rows])), "right_per_task": dict(sorted(per_task.items()))}
-                         | ({"yes_no_items": len(yn), "yes_golds": sum(row["gold_yes"] for row in yn), "yes_written": sum(row["wrote_yes"] for row in yn)} if yn else {}),
+                         | yes_no_marks(rows, "strict"),
                          "rows": f"out/decodes/{name}.jsonl"}
                     if earlier is not None:
                         e = earlier.get(json.dumps(spec, sort_keys=True))
