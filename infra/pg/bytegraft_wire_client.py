@@ -6,13 +6,16 @@ Requests go through `bytegraft_select_client.ask`.
     python -m infra.pg.bytegraft_wire_client decode <store> <specs.json> --run <run prefix> [--requester <name>] [--out <json>]
     python -m infra.pg.bytegraft_wire_client greedy <store> <candidates.json> --run <run prefix> [--start <spec.json>] [--requester <name>]
     python -m infra.pg.bytegraft_wire_client match <store> --run <run prefix> --out <match.json> [--requester <name>]
-    python -m infra.pg.bytegraft_wire_client candidates <match.json> --of F|S --k <k> --out <candidates.json>
+    python -m infra.pg.bytegraft_wire_client screen <store> --run <run prefix> --out <screen.json> [--requester <name>]
+    python -m infra.pg.bytegraft_wire_client candidates <match.json|screen.json> --of <matrix> (--k <k> | --top <n>) --out <candidates.json>
     python -m infra.pg.bytegraft_wire_client top <run prefix> [N]
     python -m infra.pg.bytegraft_wire_client stop <run prefix>
 
 A spec is a JSON list of parts (`bytegraft_wire`'s docstring); specs.json is a list of specs; candidates.json is a list of parts of any
-kind (greedy adds one per step). `candidates` turns a match matrix into weights parts: for every donor head, the k host heads whose rows
-match it best, each a one-pair part [host layer, host head, F layer, F head] (with --of S, S's head j stands for F's head j).
+kind (greedy adds one per step). `candidates` turns a match or screen matrix (rows host heads, columns donor heads) into one-pair weights
+parts [host layer, host head, F layer, F head]: with --k, for every donor head the k host heads of largest value; with --top, the n
+pairs of largest value overall. <matrix> is a key of the file: a match file has F, S, F_no_bos, S_no_bos, F_last_line, S_last_line
+(an S matrix's head j stands for F's head j); a screen file has F.
 """
 from __future__ import annotations
 
@@ -36,6 +39,7 @@ def greedy(store, run, candidates: list, start: list, requester: str) -> list:
     path, left = [{"added": None, "score": base}], list(candidates)
     while left:
         res = request(store, run, requester, "score", [cur + [c] for c in left])
+        assert not any("refused" in r for r in res), f"greedy stops at step {len(path)}: the run's cap refused specs ({next(r['refused'] for r in res if 'refused' in r)})"
         k = max(range(len(left)), key=lambda i: (res[i].get("score", float("-inf")), -i))
         if "score" not in res[k] or res[k]["score"] <= path[-1]["score"]:
             break
@@ -45,14 +49,16 @@ def greedy(store, run, candidates: list, start: list, requester: str) -> list:
     return path
 
 
-def candidates(mt: dict, of: str, k: int) -> list:
-    """For each donor head j (column), the k host heads i (rows) with the largest mean cosine, as one-pair weights parts."""
+def candidates(mt: dict, of: str, k: int = None, top: int = None) -> list:
+    """One-pair weights parts from a matrix (rows host heads i, columns donor heads j): for each j the k i of largest value, or the
+    `top` (i, j) of largest value overall."""
+    assert of in mt and isinstance(mt[of], list), f"{of}: not a matrix of this file ({sorted(k_ for k_, v in mt.items() if isinstance(v, list))})"
     m, nh = mt[of], int(len(mt[of]) ** 0.5)
-    out = []
-    for j in range(len(m)):
-        for i in sorted(range(len(m)), key=lambda i: (-m[i][j], i))[:k]:
-            out.append({"part": "weights", "pairs": [[i // nh, i % nh, j // nh, j % nh]]})
-    return out
+    assert (k is None) != (top is None), "give k or top"
+    part = lambda i, j: {"part": "weights", "pairs": [[i // nh, i % nh, j // nh, j % nh]]}      # noqa: E731
+    if top is not None:
+        return [part(i, j) for i, j in sorted(((i, j) for i in range(len(m)) for j in range(len(m))), key=lambda q: (-m[q[0]][q[1]], q))[:top]]
+    return [part(i, j) for j in range(len(m)) for i in sorted(range(len(m)), key=lambda i: (-m[i][j], i))[:k]]
 
 
 def main() -> None:
@@ -67,15 +73,17 @@ def main() -> None:
         p.add_argument("--out")
         if name == "greedy":
             p.add_argument("--start")
-    mp = sub.add_parser("match")
-    mp.add_argument("store")
-    mp.add_argument("--run", required=True)
-    mp.add_argument("--out", required=True)
-    mp.add_argument("--requester", default="laptop")
+    for name in ("match", "screen"):
+        mp = sub.add_parser(name)
+        mp.add_argument("store")
+        mp.add_argument("--run", required=True)
+        mp.add_argument("--out", required=True)
+        mp.add_argument("--requester", default="laptop")
     cp = sub.add_parser("candidates")
     cp.add_argument("file")
-    cp.add_argument("--of", required=True, choices=("F", "S"))
-    cp.add_argument("--k", type=int, required=True)
+    cp.add_argument("--of", required=True)
+    cp.add_argument("--k", type=int)
+    cp.add_argument("--top", type=int)
     cp.add_argument("--out", required=True)
     t = sub.add_parser("top")
     t.add_argument("run")
@@ -91,13 +99,13 @@ def main() -> None:
             res = request(store, run, a.requester, "score" if a.cmd == "sweep" else "decode", items)
         text = json.dumps(res, indent=1)
         print(text) if not a.out else open(a.out, "w").write(text)
-    elif a.cmd == "match":
-        resp = SC.ask(SC.store_of(a.store), a.requester, {"kind": "match"}, SC.store_of(a.run))
+    elif a.cmd in ("match", "screen"):
+        resp = SC.ask(SC.store_of(a.store), a.requester, {"kind": a.cmd}, SC.store_of(a.run))
         assert "results" in resp, resp
         open(a.out, "w").write(json.dumps(resp["results"][0]))
-        print(f"match: {resp['results'][0]['rows']} deciding rows; written to {a.out}")
+        print(f"{a.cmd}: written to {a.out}")
     elif a.cmd == "candidates":
-        c = candidates(json.loads(open(a.file).read()), a.of, a.k)
+        c = candidates(json.loads(open(a.file).read()), a.of, a.k, a.top)
         open(a.out, "w").write(json.dumps(c))
         print(f"{len(c)} candidate parts written to {a.out}")
     elif a.cmd == "top":

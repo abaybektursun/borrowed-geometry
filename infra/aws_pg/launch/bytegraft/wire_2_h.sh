@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# wire_2: the wire scoring service on H (studies/bytegraft/NOTES_wire.md): known answers 17, 18 (the host), 1 and 2a to 2c (diff_1 and
-# diff_3h stored texts; the maps fitted as there), then score, decode and match requests until stop.json or 20 idle minutes. The run's exact launch.
+# wire_2: the wire scoring service on H (studies/bytegraft/NOTES_wire.md): known answers 17, 18 (the host), 1, 2a to 2c and 5 to 7 (diff_1 and
+# diff_3h stored texts; the maps fitted as there), then score, decode, match and screen requests until stop.json or 20 idle minutes. The run's exact launch.
 # Usage: BG_LOG=<launcher log path> infra/aws_pg/launch/bytegraft/wire_2_h.sh      (BG_DRY=1 checks every argument, launches nothing)
 set -euo pipefail
 cd "$(dirname "$0")/../../../.."
@@ -17,7 +17,8 @@ echo "ready when $PREFIX/out/metrics.json has the step known_answers (its second
 echo "  sweep:      python -m infra.pg.bytegraft_wire_client sweep $U/${PREFIX}_requests <specs.json> $R --out <scores.json>"
 echo "  decode:     python -m infra.pg.bytegraft_wire_client decode $U/${PREFIX}_requests <specs.json> $R --out <decodes.json>"
 echo "  match:      python -m infra.pg.bytegraft_wire_client match $U/${PREFIX}_requests $R --out <match.json>"
-echo "  candidates: python -m infra.pg.bytegraft_wire_client candidates <match.json> --of S --k 3 --out <candidates.json>"
+echo "  screen:     python -m infra.pg.bytegraft_wire_client screen $U/${PREFIX}_requests $R --out <screen.json>"
+echo "  candidates: python -m infra.pg.bytegraft_wire_client candidates <match.json|screen.json> --of <F|S|F_no_bos|S_no_bos|F_last_line|S_last_line> (--k 3 | --top 50) --out <candidates.json>"
 echo "  greedy:     python -m infra.pg.bytegraft_wire_client greedy $U/${PREFIX}_requests <candidates.json> $R [--start <spec.json>]"
 echo "  top:        python -m infra.pg.bytegraft_wire_client top $U/$PREFIX 20"
 echo "  stop:       python -m infra.pg.bytegraft_wire_client stop $U/$PREFIX ; wait: bash infra/aws_pg/bg_wait.sh $PREFIX 360"

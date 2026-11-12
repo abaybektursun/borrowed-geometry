@@ -8,18 +8,30 @@ Code: `infra/aws_pg/jobs/bytegraft_wire.py` (service), `infra/pg/bytegraft_wire_
 A spec is a list of parts composed in one host forward at the deciding rows (the host's last prompt row and every generated row that has
 an F row and an S row):
 
-- `weights` `[[hl, hh, fl, fh], ...]`: host head (hl, hh) uses F head (fl, fh)'s attention weights, moved onto the host's rows by
-  route_1's last-byte rule, over the host's own values and o_proj. The hook replaces that head's slice of o_proj's input (route_1
-  replaced o_proj's output with every head recomputed). A host head may take one F head per spec.
+- `weights` `[[hl, hh, fl, fh], ...]`, optional `scale` s: host head (hl, hh) uses F head (fl, fh)'s attention weights, moved onto
+  the host's rows by route_1's last-byte rule, over the host's own values and o_proj. The hook replaces that head's slice of o_proj's
+  input (route_1 replaced o_proj's output with every head recomputed); with s other than 1 the slice is its own plus s times the
+  difference. A host head may take one F head per spec.
 - `heads` (main only): select's carry of F's head outputs.
 - `out`, `direct`, `rot` (H only): dF_U / dF_proc at chosen layers, P1H / P1H_proc, dR_l, with the maps fitted as diff_1 to diff_3h
   fitted them (U from held question prompts; proc and the 16 residual rotations from 300 question prompts plus 25 dev prompts per task).
 
-Requests: `score` is the mean gain in the gold token's log-odds over the host alone on the fit items (select's rule: dev word-edit items
-where the host departs from the gold and F writes the departing token; 20 per task), teacher-forced at the departure. `decode` is strict
-and lenient accuracy over 40 dev edit items that are not fit items and share no word with the test items. `match` is the mean cosine,
-over fit items and deciding rows, between each host head's weight row and each F head's (and each S head's) row moved onto the host's
-rows: two 256 x 256 matrices, rows host heads, columns donor heads, index layer * 16 + head.
+Requests:
+- `score`: the mean gain in the gold token's log-odds over the host alone on the fit items (select's rule: dev word-edit items where
+  the host departs from the gold and F writes the departing token; 20 per task), teacher-forced at the departure.
+- `decode`: strict and lenient accuracy over 40 dev edit items. They are the same on every host: per task, the last 10 of select's
+  seeded order, which known answer 7 checks are outside this host's fit items (the ids are in `metrics.json`, step `fit`). They may share
+  a word with fit items (review N2, not addressed).
+- `match`: the mean cosine, over fit items and deciding rows, between each host head's weight row and each F head's (and each S head's)
+  row moved onto the host's rows. 256 x 256 matrices, rows host heads, columns donor heads, index layer * 16 + head. There are six: F and
+  S, over every key, without key row 0 (BOS, which dominates whole rows), and over the keys of the item's last line (the task line).
+- `screen`: one 256 x 256 matrix, host head by F head. Each entry is the first-order gain in the fit score from giving that host head
+  that F head's weights: the mean over fit items of the sum over deciding rows of g · (A_F v − z). Here g is the gradient of the gold
+  log-odds with respect to the head's slice of o_proj's input (through every later layer), v the head's values and z its own output.
+  It takes one backward pass per item, is computed once at start, and is in `out/screen.json`.
+
+`candidates` turns any of these matrices into one-pair weights parts: the k host heads of largest value per donor head (`--k`), or the
+n largest pairs overall (`--top`). `greedy` stops with a message when the run's cap refuses a spec.
 
 ## Known answers at start (each stops the service when it fails)
 
@@ -29,9 +41,24 @@ rows: two 256 x 256 matrices, rows host heads, columns donor heads, index layer 
 3. On main: `heads` all 256 and head (12, 6) reproduce select_1's reference scores (3.904, 0.562) within 1e-4.
 4. On main: `weights` with identity pairs for all 256 heads reproduces route_1's `w_only` texts on 10 test items (round-robin over the
    four edit tasks), near-tie rule as in 2.
+5. On the real models only: at the screen's 3 pairs of largest |estimate| the estimate equals the central difference of the score in
+   the weights scale (±0.01) within 5% + 2e-4, and the largest |estimate| is at least 2e-3 so the rule can fail. The fakes cannot run
+   it: their readout's softplus sits at KEY ≈ −6, so their largest estimate is about 1e-5, at float32 resolution. The dry run runs it on
+   a tiny random OLMo-2 from transformers' own code, where the estimate and the difference agree to 4 to 5 digits (0.99029 against
+   0.99011). Beside it, both hosts print the estimate and the true score of 20 single pairs (the 10 largest estimates, then 10 at evenly
+   spaced ranks) with their rank correlation; that is a readout, with no threshold.
+6. The crossed pair [13, 2, 12, 6] on the first fit item with deciding rows: host head (13, 2)'s slice of o_proj's input as o_proj
+   receives it equals an independent recomputation within 1e-4 relative. The recomputation is F layer 12 head 6's softmax from F's own
+   attention input, placed on the host's rows by a loop over the key map, times host layer 13 head 2's values. Identity pairs cannot
+   catch a pair read in the wrong order; this can.
+7. The decode items are outside this host's fit items.
 
-Registered failing inputs (dry run): an altered stored row for 2 and for 4, an altered reference for 3, a non-empty spec for 1's rule,
-and F's weights under the cosine's self-identity rule (the host's weights against themselves give 1 on the diagonal).
+Registered failing inputs (dry run):
+- an altered stored row for 2 and for 4, an altered reference for 3, a non-empty spec for 1's rule;
+- the screen with its sign flipped for 5, the pair read in the wrong order for 6, a decode list of every dev item for 7;
+- F's weights under the cosine's self-identity rule;
+- a transposed cosine matrix: one off-diagonal entry, host 13 2 against F 12 6, is computed directly;
+- a transposed 4 x 4 matrix given to `candidates`.
 
 The fakes (`wire_core` in `bytegraft_dryrun_join.py`) add a head to main and the fake H whose output reaches the answer through its
 attention weights; without it every weights spec scored exactly 0 on the fakes and known answer 4 would have compared nothing.
