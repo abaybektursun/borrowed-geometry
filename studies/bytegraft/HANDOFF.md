@@ -7,16 +7,21 @@ Read `MISSION.md` first. Its words table governs this file.
 Before anything else: `MISSION.md`, section 'Read this first: an instruction to the model doing this work', then to its end. The
 owner's words in §2 govern where any text differs.
 
-Running: two sessions of the `wire` scoring service (client lines in `NOTES_wire.md`; each stops after 20 idle minutes or on the
-client's `stop`). `wire_1b_main` (host `main`): `i-07948fde1fe76eaa5`, g6e.2xlarge, launched 07:25Z on 2026-11-12 from `6e961d3d3`,
-prefix `results/bytegraft/bench/wire_1b_main`. `wire_2_h` (host H, the scoreboard): `i-08c7a37721badb537`, g6e.4xlarge, launched
-07:31Z from `c6428257c`, prefix `results/bytegraft/bench/wire_2_h`. The first start (`wire_1_main`) ran out of GPU memory; fixed in
-`6e961d3d3`. The coordinator's candidate files and outputs: the session scratch folders `wire_1_main/` and `wire_2_h/`. In progress: the builder on `wire` (B) (the first-order screen, the key-value cache); a narrow review
-of (A). State: the engineering stage (`GRAFT.md`, "How we work"; the owner's words 14 to 18 in §2). `route_1` says go: on `main` the
-donor's attention weights alone, over the host's own values, give 77 of 160 and 38 of 80 (join 95 and 42, host alone 16 and 7).
-Next: on `main`, which F heads' weights matter (single pairs, then greedy); then session `wire_2_h` on H
-(`infra/aws_pg/launch/bytegraft/wire_2_h.sh`): the attention-map match, candidate pairs, greedy search, and the best wiring's edit
-accuracy on the board against 0.325.
+Running (2026-11-12, about 08:40Z): two sessions of the `wire` scoring service on H (client lines in `NOTES_wire.md`; each stops
+after 20 idle minutes or on the client's `stop`). `wire_2_h`: `i-08c7a37721badb537`, g6e.4xlarge, from `c6428257c`, about 2.3 s per
+scored spec, prefix `results/bytegraft/bench/wire_2_h`. `wire_2c_h`: `i-0ae5b84f05b1d8ff8`, g6e.2xlarge, launched 08:29Z from
+`65388281e` (batched scoring, 0.09 s per spec; cap 2,000,000), prefix `results/bytegraft/bench/wire_2c_h`, ready about 08:52Z.
+Ended: `wire_1_main` (out of GPU memory at start), `wire_1b_main` (stopped, done), `wire_2b_h` (used its 10,000-spec cap; 10,000
+pair scores saved). The coordinator's candidate files and outputs are in the session scratch folders `wire_1_main/`, `wire_2_h/`,
+`wire_2b_h/`. In progress: the builder on the cap, a faster start, a 120-item decode list for selection, mixtures and scales for
+`weights` pairs.
+State: the engineering stage (`GRAFT.md`, "How we work"; the owner's words 14 to 18 in §2). On `main`, the donor's attention
+weights alone give 77 of 160 (`route_1`). On H, decoded on 40 dev items (board `results/bytegraft/bench/wire_2_h/out/board.jsonl`):
+H alone 0.075; six `weights` pairs alone 0.275; `out` U 0.325; `out` U + `rot` 11 0.475; six pairs + `out` U 0.425. The fit score
+misleads for stacked `rot` parts (fit 3.87, decode 0.275), so stacks are chosen on decoded accuracy. Single pairs score up to +0.56
+on the fit items; good receiver heads on H: (10, 7), (10, 4), (12, 7), (12, 0), (10, 15), (12, 6), (11, 6).
+Next: greedy search over the pair map on the fast session; decode the best routing-only wiring and its stacks on the larger list;
+then one read on the 160 test and 80 fresh items for the best wiring, with the output-only wirings beside it.
 For the owner when convenient (nothing waits on these): rotating the Hugging Face token (`meta/FAILURES.md`), a choice for
 matching the local test environment to the instance's library versions, and the staged context files.
 Leads left open, each with its one run: `WRITEUP_2026-11-12.md` §6.
