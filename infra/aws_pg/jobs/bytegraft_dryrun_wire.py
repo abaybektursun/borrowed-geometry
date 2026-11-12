@@ -258,7 +258,7 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           "the client's sweep and top stop on rows whose score_gold is not the run's, "
           "and top reads this run's board",
           proc.returncode == 0 and "BYTEGRAFT_WIRE_OK stopped: stop.json" in so
-          and set(k.split()[0] for k in g) == {"1", "1b", "2a", "2b", "2c", "6", "7", "10", "12", "13", "14", "15a", "15b", "16", "17", "18", "22", "23", "24a", "24b", "24c", "24d", "25"} and all(g.values())
+          and set(k.split()[0] for k in g) == {"1", "1b", "2a", "2b", "2c", "6", "7", "10", "12", "13", "14", "15a", "15b", "16", "17", "18", "22", "23", "24a", "24b", "24c", "24d", "25", "26a", "26b", "26d"} and all(g.values())
           and m["steps"]["fit"]["score_gold"] == W.SCORE_GOLD and all(b_.get("score_gold") == W.SCORE_GOLD for b_ in board)
           and (sw[0]["first"], sw[0]["seq"]) == (0.0, 0.0) and sw[0]["exact"] == m["steps"]["known_answer_1"]["host_exact_teacher_forced"]
           and all({"first", "seq", "exact", "share"} <= set(r) for r in sw[:n_ok]) and sw[4]["first"] != 0.0 and sw[4]["seq"] != 0.0
@@ -312,7 +312,7 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           "weights pairs for every head reproduce route_1's w_only texts); both decode lists (check 4, select 8, disjoint) are the same as on H "
           "though the fit items differ; "
           "out, direct and rot are refused there", ra.returncode == 0 and all(mm["steps"]["summary"]["gates"].values())
-          and {k.split()[0] for k in mm["steps"]["summary"]["gates"]} == {"1", "1b", "3", "4", "6", "7", "10", "12", "13", "14", "15a", "15b", "16", "22", "23", "24a", "24b", "24c", "24d", "25"} and dm == dh and two
+          and {k.split()[0] for k in mm["steps"]["summary"]["gates"]} == {"1", "1b", "3", "4", "6", "7", "10", "12", "13", "14", "15a", "15b", "16", "22", "23", "24a", "24b", "24c", "24d", "25", "26a", "26b", "26d"} and dm == dh and two
           and len(mm["steps"]["seq_readout"]["specs"]) == 1 and isinstance(mm["steps"]["seq_readout"]["specs"][0]["exact"], float)
           and all(W.spec_reason([p_], True) is not None for p_ in ({"part": "out", "map": "U", "layers": [1]}, {"part": "direct", "map": "U"}, {"part": "rot", "layer": 3})),
           ra.stderr[-2000:])
@@ -908,6 +908,44 @@ def test_greedy() -> None:
           (full, client, lead, n_full, n_lead, stop_rule, halted))
 
 
+def test_oracle_pointer() -> None:
+    """The oracle's pointer (`oracle_pointer`) on a toy with word tokens: a copied word points at its row in the sentence, an inserted
+    word at its row in the instruction, the closing at the sentence's closing quote; a piece found nowhere leaves the row unset; another
+    item's gold gives another pointer (26c's rule); a host that has left the gold gets no pointer."""
+    vocab = ["x", "\n", "Insert", ' "', " apple", " after", " cat", " in", " A", " sat", ".", " Answer", ":", " dog", " the"]
+    to_bytes = {i + 1: w.encode("utf-8") for i, w in enumerate(vocab)}
+    ids_of = {w: i + 1 for i, w in enumerate(vocab)}
+
+    def encode(text: str, add_special_tokens: bool = False) -> list:
+        out = []
+        while text:
+            w = max((w for w in vocab if text.startswith(w)), key=len)
+            out.append(ids_of[w])
+            text = text[len(w):]
+        return out
+    J = SimpleNamespace(to_bytes=to_bytes, otok=SimpleNamespace(encode=encode))
+    context = 'x\nInsert " apple " after " cat " in " A cat sat. ". Answer: "'
+    prompt = [0] + encode(context)
+    to_bytes[0] = b""
+    gold = ' A cat apple sat. "'
+    g = encode(gold)
+    ids = prompt + g[:-1]
+    rows = list(range(len(prompt) - 1, len(ids)))
+    o = W.oracle_pointer(J, ids, len(prompt), context, gold.encode(), rows)
+    row_of = lambda k, w: [r for r, t in enumerate(prompt) if t == ids_of[w]][k]      # noqa: E731
+    want = [row_of(1, " A") if False else [r for r, t in enumerate(prompt) if t == ids_of[" A"]][0], row_of(1, " cat"), row_of(0, " apple"), row_of(0, " sat"),
+            [r for r, t in enumerate(prompt) if t == ids_of["."]][0], [r for r, t in enumerate(prompt) if t == ids_of[' "']][-2]]
+    other = W.oracle_pointer(J, ids, len(prompt), context, ' A dog sat. "'.encode(), rows)
+    left = W.oracle_pointer(J, prompt + encode(" A the"), len(prompt), context, gold.encode(), list(range(len(prompt) - 1, len(prompt) + 2)))
+    check("wire oracle pointer on a toy with word tokens: the copied words ' A', ' cat', ' sat' and '.' point at their rows in the sentence, "
+          "the inserted ' apple' at its row in the instruction, the closing ' \"' at the sentence's closing quote; another item's gold gives "
+          "another pointer and leaves unset the row whose piece (' dog') is nowhere in the prompt; a host that has left the gold gets no "
+          "pointer after it leaves",
+          o["set"] == list(range(len(rows))) and o["to"] == want and o["piece"] == [" A", " cat", " apple", " sat", ".", ' "']
+          and (other["set"], other["to"]) != (o["set"], o["to"]) and 1 not in other["set"] and left["set"] == [0, 1],
+          (o, want, other, left))
+
+
 def test_off_lists() -> None:
     """The client's standard list of F's parts switched off (`off_list`: 273 specs, each valid for the service) and its cumulative specs
     (`off_steps`) on made-up results: the parts ordered by how little their removal changed the value, in growing sets."""
@@ -972,7 +1010,7 @@ def test_llama_service(tmp: pathlib.Path, fx: dict) -> None:
           "and head 32 is refused, out onto host layer 19 scores and onto 20 is refused, rot is refused; the host step records the adapter, "
           "the geometry and row 0's token; a stop.json written while a decode request runs ends it after the spec under way, whose rows are "
           "whole, the rest answered as stopped, and the service then ends",
-          proc.returncode == 0 and set(k.split()[0] for k in g) == {"1", "1b", "6", "7", "12", "13", "14", "15a", "15b", "16", "19", "20", "21", "22", "24a", "24b", "24c", "24d", "25"}
+          proc.returncode == 0 and set(k.split()[0] for k in g) == {"1", "1b", "6", "7", "12", "13", "14", "15a", "15b", "16", "19", "20", "21", "22", "24a", "24b", "24c", "24d", "25", "26a", "26b", "26d"}
           and all(g.values()) and m["steps"]["counts_tied"]["tied_to_decodes"] is False and "NOT YET TIED" in m["steps"]["counts_tied"]["why"]
           and "known_answer_23" not in m["steps"] and "map_readout" not in m["steps"] and set(m["steps"]["known_answer_16"]["specs"]) == {"the host alone"}
           and m["steps"]["host"]["adapter"] == "llama" and m["steps"]["host"]["geometry"] == [20, 32, 2] and m["steps"]["host"]["row0_token"] == "<|endoftext|>"
@@ -1064,6 +1102,11 @@ def test_pythia_service(tmp: pathlib.Path, fx: dict) -> None:
     ospecs = [wiring + [{"part": "donor_off", "heads": [], "mlps": [], "with": "mean"}], wiring + [{"part": "donor_off", "heads": [[12, 6]], "mlps": [], "with": "mean"}],
               wiring + [{"part": "donor_off", "heads": [[3, 1]], "mlps": [11], "with": "S"}]]
     osc, ocnt = WC.request(store, run, "laptop", "score", [wiring] + ospecs), WC.request(store, run, "laptop", "count", [wiring] + ospecs, "check")
+    orc = [{"part": "weights", "pairs": [[4, 3, 0, 0], [10, 7, 0, 0]], "donor": "oracle"}]                 # the oracle (step 41)
+    o_sc, o_cnt, o_dec = (WC.request(store, run, "laptop", k_, [orc], *(["check"] if k_ != "score" else [])) for k_ in ("score", "count", "decode"))
+    o_bad = WC.request(store, run, "laptop", "score", [[{"part": "weights", "pairs": [[4, 3, 12, 6]], "donor": "oracle"}],
+                                                       [{"part": "weights", "pairs": [[4, 3, 0, 0]], "donor": "oracle", "add": True}]])
+    o_greedy = WC.ask(store, run, "laptop", {"kind": "greedy", "candidates": orc, "by": "seq"})[1]
     obad = WC.request(store, run, "laptop", "decode", ospecs[:1], "check") + WC.request(store, run, "laptop", "score", [
         wiring + [{"part": "donor_off", "heads": [[16, 0]], "with": "mean"}], [{"part": "out", "map": "U", "layers": [[3, 4]]}, {"part": "donor_off", "with": "S"}],
         wiring + [{"part": "donor_off", "with": "zero"}]])
@@ -1093,17 +1136,21 @@ def test_pythia_service(tmp: pathlib.Path, fx: dict) -> None:
           "a decode of the same specs gives, with rows stored and the other item recorded; donor_off (24a to 24d true): a wiring with nothing "
           "of F switched off scores and counts as the wiring itself, one of its own heads switched off scores differently, a head and an MLP "
           "given S's run; donor_off in a decode, on F layer 16, beside out, or with a replacement that is not mean or S is refused; the board "
-          "records the donor_off part; a decode stores its rows; match and screen are "
+          "records the donor_off part; the oracle (26a, 26b, 26d true) scores, counts and decodes with uses_gold marked, refuses donor head "
+          "fields and add, and is refused as a greedy's candidate; a decode stores its rows; match and screen are "
           "refused; the host alone's decoded counts and the fit counts are saved, with the fit items that have no deciding row; the cache "
           "holds what cache_layout says for the host's geometry; the client's pairs, from the run's geometry, list all 18 x 16 host heads "
           "against F's 256 (review C1)",
-          proc.returncode == 0 and set(k.split()[0] for k in g) == {"1", "1b", "6", "7", "12", "13", "14", "15a", "15b", "16", "19", "20", "21", "22", "23", "24a", "24b", "24c", "24d", "25"} and all(g.values())
+          proc.returncode == 0 and set(k.split()[0] for k in g) == {"1", "1b", "6", "7", "12", "13", "14", "15a", "15b", "16", "19", "20", "21", "22", "23", "24a", "24b", "24c", "24d", "25", "26a", "26b", "26d"} and all(g.values())
           and m["steps"]["known_answer_16"]["specs"]["the exact-spec file"]["right"] > 0 and m["steps"]["known_answer_22"]["specs"]["the exact-spec file"]["right"] > 0
           and all(len(r_["tokens"]) > 0 for r_ in m["steps"]["known_answer_16"]["specs"]["the exact-spec file"]["rows"])
           and cnt_flags == dec_flags and [c_["count"]["items"] for c_ in cnt] == [4] * len(cnt) and sum(c_["count"]["right"] for c_ in cnt) > 0
           and all(r_["other"] not in (None, r_["id"]) for r_ in cnt_rows if r_["spec_index"] == 3) and m["steps"]["fit"]["score_gold"] == "gold+closing by bytes"
           and (osc[1]["first"], osc[1]["seq"]) == (osc[0]["first"], osc[0]["seq"]) and osc[2]["first"] != osc[0]["first"] and all({"first", "seq"} <= set(r_) for r_ in osc)
           and ocnt[1]["count"]["right"] == ocnt[0]["count"]["right"] and all("count" in r_ for r_ in ocnt) and all("error" in r_ for r_ in obad)
+          and o_sc[0]["uses_gold"] is True and o_cnt[0]["uses_gold"] is True and o_dec[0]["uses_gold"] is True and "seq" in o_sc[0]
+          and o_dec[0]["decode"]["items"] == 4 and all("error" in r_ for r_ in o_bad) and "refused" in o_greedy
+          and m["steps"]["known_answer_26"]["share_set"] > 0
           and any(any(p_.get("part") == "donor_off" for p_ in b_["spec"]) for b_ in (json.loads(z) for z in (out / "board.jsonl").read_text().splitlines()))
           and m["steps"]["maps"]["u_map"]["shared_tokens"] == 257 and m["steps"]["maps"]["how"] == "made"
           and m["steps"]["known_answer_20"]["largest_s_minus_s"] == 0.0 and m["steps"]["known_answer_21"]["largest_relative_gap"] <= W.EXACT64
@@ -1136,6 +1183,7 @@ def main():
     test_retry(tmp)
     test_greedy()
     test_off_lists()
+    test_oracle_pointer()
     test_llama_adapter()
     test_neox()
     test_screen_olmo2()

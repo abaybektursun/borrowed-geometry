@@ -448,6 +448,50 @@ The dry run checks the adapter on a tiny random GPT-NeoX from transformers' own 
 
 It also runs the whole service with an 18-layer tiny GPT-NeoX as the host (`wire_neox_core`).
 
+## The boring explanation, tested: the oracle donor (GRAFT step 41)
+
+`{"part": "weights", "pairs": [[hl, hh, 0, 0], ...], "donor": "oracle"}` is a hand-made pointer with no donor network. It uses the gold,
+so it is a control, never a method:
+- every result and board row with it carries `uses_gold: true`;
+- a greedy refuses it as a candidate or start;
+- it takes no add, no other and no mixtures, and the donor head fields must be 0.
+
+It works in score, count and decode. At each deciding row it sets, every wired host head's weights become all weight on one host row.
+At rows it does not set, the head keeps its own weights (`WeightsSwap` writes only the set rows).
+
+**The pointer** (`oracle_pointer`, the object under test):
+- The source is the prompt's last line (instruction and sentence), as bytes. It is aligned with the gold through its closing, token by
+  token in the host tokenizer's tokens, by `token_sources`:
+  - a cursor starts at the opening quote of the quoted segment that holds the longest block the line and the gold share (the sentence);
+  - each gold token takes its next occurrence at or after the cursor, which moves past it;
+  - a token not found there takes its first occurrence in the line (an inserted or substituted word, in the instruction), and the
+    cursor stays;
+  - else it has no source.
+- At deciding row r, the bytes written so far are those of the answer's tokens through r. When they are not a prefix of the gold (the
+  host has left the gold), or the gold is all written, the pointer is not set. In decode this is the host's own text.
+- The piece about to be written runs to the end of the gold token that holds the offset. Its source is that token's source, moved by
+  the offset within the token.
+- The pointed row is the host row whose token holds the source span's last byte.
+- **Two alignments were tried first and failed** on a toy in the dry run, with an inserted word before copied ones:
+  - difflib's Ratcliff/Obershelp matched the inserted " apple" to the instruction first, which left " cat" to its first occurrence,
+    also in the instruction;
+  - a byte-level longest common subsequence taken as late as possible scattered single bytes onto the text after the sentence.
+
+Known answers 26 (on 3 fit items, at the host heads of the exact-spec file's weights parts, or `OFF_PAIRS`'s):
+- **26a:** the pointer emptied on a view where it sets a row gives exactly the host alone; the registered input is the real pointer,
+  which does not.
+- **26b:** at every set row, the line's bytes at the source equal the piece, and the pointed row's token holds the source's last byte,
+  found a second way from the tokens' byte ends; the registered input is every pointed row moved one back.
+- **26c:** the pointer depends on the item: another fit item's gold of the task gives another pointer. It runs only where some gold
+  differs from its replacement. The start-up stores, beside it, the count on the check list with the true golds and with the next
+  item's golds.
+- **26d:** the weights are one-hot and sum to 1, and a single wired head writes exactly the host's value at the pointed row; the
+  registered input is the value one row earlier.
+- **On the fakes** every gold is "QQ", which is nowhere in a fake prompt. The pointer is set only at the row that writes the closing
+  quote, 26c cannot run, and the dry run's toy with word tokens checks the pointer's rules and its dependence on the gold.
+
+Launch scripts: `wire_2p_h.sh` and `wire_3i_pythia.sh`.
+
 ## How much of F a wiring needs: donor_off (GRAFT step 40)
 
 Every join so far runs the whole donor beside the host. A spec may now switch off named parts of F's body:

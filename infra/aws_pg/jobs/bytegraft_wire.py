@@ -43,6 +43,7 @@ from __future__ import annotations
 import argparse
 import collections
 import contextlib
+import difflib
 import hashlib
 import inspect
 import io
@@ -133,9 +134,180 @@ def pair_terms(q, scale: float) -> tuple:
 
 
 def pair_weights(vec: dict, terms: list, donor: str = "F"):
-    """Σ c · the donor's moved weights over the pair's donor heads (one term with c = 1: those weights exactly); F's, or S's (`sw`)."""
+    """Σ c · the donor's moved weights over the pair's donor heads (one term with c = 1: those weights exactly); F's, or S's (`sw`); or
+    the oracle's one-hot weights (`oracle_weights`; its rows not set are left to the head's own, by `pair_rows`)."""
+    if donor == "oracle":
+        return oracle_weights(vec)
     key = {"F": "fw", "S": "sw"}[donor]
     return sum(c * vec[key][fl][fh] for fl, fh, c in terms)
+
+
+def pair_rows(vec: dict, donor: str = "F"):
+    """The deciding rows (indices into vec["rows"]) a pair writes: all of them (None), or for the oracle the rows its pointer sets."""
+    return vec["oracle"]["set"] if donor == "oracle" else None
+
+
+def token_sources(line: bytes, target: bytes, ends: list) -> list:
+    """The oracle's alignment of `target` (the gold through its closing, its tokens ending at the byte offsets `ends`) with `line` (the
+    prompt's last line), token by token in order: a cursor starts at the opening quote of the quoted segment that holds the longest block
+    the line and the target share (the sentence to edit; the line's start if no quote precedes it); each target token takes its next
+    occurrence at or after the cursor, which then moves past it; a token not found there takes its first occurrence in the line (an
+    inserted or substituted word sits in the instruction, which comes first) and the cursor stays; else it has no source. [line offset of
+    each token's source, or None]."""
+    m = difflib.SequenceMatcher(None, line, target, autojunk=False).find_longest_match(0, len(line), 0, len(target))
+    q = line.rfind(b'"', 0, m.a)
+    cur, out, at = (q + 1 if q >= 0 else max(0, m.a - m.b)), [], 0
+    for e in ends:
+        piece = target[at:e]
+        k = line.find(piece, cur)
+        if k >= 0:
+            out.append(k)
+            cur = k + len(piece)
+        else:
+            k = line.find(piece)
+            out.append(k if k >= 0 else None)
+        at = e
+    return out
+
+
+def oracle_pointer(J, ids: list, n_prompt: int, context: str, target: bytes, rows: list) -> dict:
+    """The oracle's pointer, the object step 41 tests (it uses the gold: a control, never a method). `target` is the gold through its
+    closing (the strictified gold); `ids` the prompt and the answer's tokens so far; `rows` the deciding rows. The source is the prompt's
+    last line (the instruction and the sentence to edit), as bytes, aligned with `target` token by token by `token_sources` (the host
+    tokenizer's tokens of `target`). At deciding row r the bytes written so far are those of ids[n_prompt:r + 1]; if they are not a prefix
+    of `target` (the host has left the gold), or the whole target is written, the pointer is not set. Otherwise the piece about to be
+    written runs from that offset to the end of the target token that holds it, and its source span is that token's source moved by the
+    offset within the token (the whole token when the host writes the gold's own tokens); a token with no source leaves the pointer
+    unset. The pointed host row is the row whose token holds the span's last byte (the last-byte rule that moves F's weights). ({"set":
+    [indices into rows], "to": [pointed host row for each], "src": [the span in the line], "piece": [its bytes], "T": len(ids)})."""
+    ctx = context.encode("utf-8")
+    start = ctx.rindex(b"\n") + 1 if b"\n" in ctx else 0
+    line, spans = ctx[start:], H.token_spans(ids, J.to_bytes)
+    ends, at = [], 0
+    for t in J.otok.encode(target.decode("utf-8"), add_special_tokens=False):
+        at += len(J.to_bytes[t])
+        ends.append(at)
+    assert at == len(target), "the target's tokens do not rebuild its bytes"
+    srcs = token_sources(line, target, ends)
+    out = {"set": [], "to": [], "src": [], "piece": [], "T": len(ids)}
+    for i, r in enumerate(rows):
+        written = b"".join(J.to_bytes[t] for t in ids[n_prompt:r + 1])
+        if not target.startswith(written) or len(written) >= len(target):
+            continue
+        off = len(written)
+        k = next(x for x, e in enumerate(ends) if e > off)
+        if srcs[k] is None:
+            continue
+        s0 = srcs[k] + off - (ends[k - 1] if k else 0)
+        piece = target[off:ends[k]]
+        last = start + s0 + len(piece) - 1
+        p = next(j for j, (a_, b_) in enumerate(spans) if a_ <= last < b_)
+        assert p <= r, (p, r)
+        out["set"].append(i)
+        out["to"].append(p)
+        out["src"].append((s0, s0 + len(piece)))
+        out["piece"].append(piece.decode("latin-1"))
+    return out
+
+
+def oracle_weights(vec: dict):
+    """[rows, T]: one-hot at the pointed host row for each deciding row the oracle's pointer sets (`oracle_pointer`), zeros elsewhere."""
+    o = vec["oracle"]
+    A = torch.zeros(len(vec["rows"]), o["T"])
+    A[o["set"], o["to"]] = 1.0
+    return A
+
+
+def oracle_reason(p: dict):
+    """None for a valid weights part with "donor": "oracle", else the reason: single pairs [hl, hh, 0, 0] or [hl, hh, 0, 0, s] (the
+    donor head fields are zero: the oracle has no head), no add, no other."""
+    if not all(isinstance(q, list) and len(q) in (4, 5) and q[2] == 0 and q[3] == 0 and not isinstance(q[2], bool) for q in p.get("pairs", [])):
+        return "an oracle pair is [hl, hh, 0, 0] or [hl, hh, 0, 0, s]: the oracle has no donor head"
+    if p.get("add", False) or p.get("other", False):
+        return "the oracle takes no add and no other"
+    return None
+
+
+@torch.no_grad()
+def oracle_checks(J, fit: list, heads: list) -> tuple:
+    """Known answers 26a to 26d for the oracle (`oracle_pointer`) on OFF_ITEMS fit items with deciding rows, wired at the host heads
+    `heads`, each with its registered input:
+    (a) on a view whose pointer sets a row, the pointer emptied gives exactly the host alone (the input: the real pointer does not);
+    (b) on the tokens, in both views: at every row the pointer sets, the line's bytes at the source span are the piece's, and the pointed
+    row's token holds the span's last byte, found a second way from the tokens' byte ends (the input: every pointed row moved one back);
+    (c) the pointer depends on the item: with each item's gold replaced by the next fit item's of the same task, it differs (run only
+    where some gold differs from its replacement; the count readout beside it is in the start-up);
+    (d) the written weights are one-hot and sum to 1, and a single wired head writes, at each set row, exactly the host's value vector at
+    the pointed row (the input: the value one row earlier).
+    Also the share of deciding rows at which the pointer is set. (passed per answer, the record)."""
+    items = [it for it in fit if it["vec"]["rows"]][:OFF_ITEMS]
+    for it in items:
+        attach_oracle(J, it)
+    spec = [{"part": "weights", "pairs": [[hl, hh, 0, 0] for hl, hh in heads], "donor": "oracle"}]
+    views_ = [(it, vk, ids, golds) for it in items for vk, ids, golds in (("vec", it["ids"], [it["target"]]), ("vseq", it["ids_seq"], it["gold_ids"]))]
+
+    def b_bad(shift: int) -> int:
+        bad = 0
+        for it, vk, ids, _ in views_:
+            o, ctx = it[vk]["oracle"], it["item"]["context"].encode("utf-8")
+            start = ctx.rindex(b"\n") + 1 if b"\n" in ctx else 0
+            ends, at = [0], 0
+            for t in ids[1:]:
+                at += len(J.to_bytes[t])
+                ends.append(at)                      # row k's token ends at ends[k] (row 0 is the beginning-of-text row)
+            for (s0, s1), piece, to in zip(o["src"], o["piece"], o["to"]):
+                k = to + shift
+                bad += not (ctx[start + s0:start + s1] == piece.encode("latin-1") and 1 <= k and ends[k - 1] <= start + s1 - 1 < ends[k])
+        return bad
+    it_a, vk_a, ids_a, g_a = next((v for v in views_ if v[0][v[1]]["oracle"]["set"]), (None,) * 4)
+    assert it_a is not None, "known answer 26a: the pointer sets no row on these items"
+    vec = it_a[vk_a]
+    alone = J.run(ids_a, {"rows": []}, [], None, len(g_a))
+    emptied = J.run(ids_a, dict(vec, oracle=dict(vec["oracle"], set=[], to=[])), spec, None, len(g_a))
+    real = J.run(ids_a, vec, spec, None, len(g_a))
+    W_, set_ = oracle_weights(vec), vec["oracle"]["set"]
+    onehot = bool(((W_[set_] == 1).sum(-1) == 1).all() and ((W_[set_] == 0).sum(-1) == W_.shape[1] - 1).all() and torch.equal(W_[set_].sum(-1), torch.ones(len(set_))))
+    hl, hh = heads[0]                                # (d) one wired head: its layer's input is untouched by the write, so the values are the plain forward's
+    A_, O, dd = J.hostA, J.models["O"], J.hgeo[2]
+    got = {}
+    hk = A_.out_proj(A_.attn(A_.layers(O)[hl])).register_forward_hook(lambda m, a, o: got.__setitem__("z", a[0][0].detach().clone()))
+    with contextlib.ExitStack() as es:
+        es.callback(hk.remove)
+        J.run(ids_a, vec, [{"part": "weights", "pairs": [[hl, hh, 0, 0]], "donor": "oracle"}], None, len(g_a))
+    held = host_inputs(J, ids_a)[0]
+    v = A_.values(A_.attn(A_.layers(O)[hl]), held[hl][0], J.hgeo[1])[:, hh].float()
+    rows_ = [vec["rows"][j] for j in set_]
+    written = got["z"][rows_][:, hh * dd:(hh + 1) * dd].float()
+    d_gap, d_bad = rel(written, v[vec["oracle"]["to"]]), rel(written, v[[max(t - 1, 0) for t in vec["oracle"]["to"]]])
+    shifted, differ = {}, []
+    for it in items:
+        at_ = next(i for i, x in enumerate(fit) if x is it)
+        nxt = next((x for x in fit[at_ + 1:] + fit[:at_] if x["task"] == it["task"]), None)
+        if nxt is not None and nxt["item"]["gold"] != it["item"]["gold"]:
+            o2 = oracle_pointer(J, it["ids_seq"], it["n_prompt"], it["item"]["context"], (nxt["item"]["gold"] + J.Z.closing(nxt["item"])).encode("utf-8"), it["vseq"]["rows"])
+            differ.append((o2["set"], o2["to"]) != (it["vseq"]["oracle"]["set"], it["vseq"]["oracle"]["to"]))
+    n_rows = sum(len(it[vk]["rows"]) for it, vk, _, _ in views_)
+    n_set = sum(len(it[vk]["oracle"]["set"]) for it, vk, _, _ in views_)
+    passed = {"a": torch.equal(emptied, alone) and not torch.equal(real, alone), "b": b_bad(0) == 0 and b_bad(-1) > 0,
+              "d": onehot and d_gap <= 1e-6 and d_bad > 1e-3}
+    if differ:
+        passed["c"] = any(differ)
+    return passed, {"items": len(items), "heads": heads, "rows_set": n_set, "deciding_rows": n_rows, "share_set": n_set / max(n_rows, 1),
+                    "a": {"view": f"{it_a['id']} {vk_a}", "rows_set": len(set_)}, "b": {"rows_failing": b_bad(0), "moved_one_back_failing": b_bad(-1)},
+                    "c": {"items_with_another_gold": len(differ), "pointers_that_differ": sum(differ)},
+                    "d": {"one_hot": onehot, "written_against_the_pointed_value": d_gap, "against_the_value_one_row_earlier": d_bad}}
+
+
+def uses_oracle(spec: list) -> bool:
+    return any(isinstance(p, dict) and p.get("donor") == "oracle" for p in spec)
+
+
+def attach_oracle(J, it: dict) -> None:
+    """A fit item's oracle pointer in both views (`oracle_pointer`, the gold through its closing), kept beside the vectors."""
+    target = (it["item"]["gold"] + J.Z.closing(it["item"])).encode("utf-8")
+    for vk, ids in (("vec", it["ids"]), ("vseq", it["ids_seq"])):
+        if "oracle" not in it[vk]:
+            it[vk]["oracle"] = oracle_pointer(J, ids, it["n_prompt"], it["item"]["context"], target, it[vk]["rows"])
 
 
 OTHER_FAMILY = {"pythia": ("pythia_1b4", "neox"), "smollm2": ("smollm2", "llama"), "dscoder": ("dscoder", "llama")}   # host: (model key, adapter)
@@ -177,8 +349,10 @@ def spec_reason(spec, host, kind: str = "score", host_layers: int = 16, host_hea
                 continue
             if set(p) - {"part", "pairs", "scale", "donor", "other"}:
                 return f"on {host} a weights part has pairs, scale, donor and other only (mixtures and add come later)"
-            if p.get("donor", "F") not in ("F", "S") or not isinstance(p.get("other", False), bool):
-                return "donor is F or S; other is true or false"
+            if p.get("donor", "F") not in ("F", "S", "oracle") or not isinstance(p.get("other", False), bool):
+                return "donor is F, S or oracle; other is true or false"
+            if p.get("donor") == "oracle" and oracle_reason(p) is not None:
+                return oracle_reason(p)
             if not (isinstance(p.get("pairs"), list) and p["pairs"]):
                 return "pairs is a non-empty list of pairs"
             why = next((w_ for w_ in (pair_reason(q, host_layers, host_heads) for q in p["pairs"]) if w_ is not None), None)
@@ -198,8 +372,10 @@ def spec_reason(spec, host, kind: str = "score", host_layers: int = 16, host_hea
                 return "pairs is a non-empty list of pairs"
             if not isinstance(p.get("add", False), bool) or not isinstance(p.get("other", False), bool):
                 return "add and other are true or false"
-            if p.get("donor", "F") not in ("F", "S"):
-                return "donor is F or S"
+            if p.get("donor", "F") not in ("F", "S", "oracle"):
+                return "donor is F, S or oracle"
+            if p.get("donor") == "oracle" and oracle_reason(p) is not None:
+                return oracle_reason(p)
             why = next((w_ for w_ in map(pair_reason, p["pairs"]) if w_ is not None), None)
             if why is not None:
                 return why
@@ -401,13 +577,18 @@ class WeightsSwap:
         else:
             v = self.cache.layers[L].values.transpose(1, 2).to(z.dtype)           # [batch, keys, heads, dim], this forward's rows included
         for b, by in enumerate(self.per_b):
-            for h_, A, s_, add in by.get(L, ()):
+            for h_, A, s_, add, *keep in by.get(L, ()):
                 sl = slice(h_ * d, (h_ + 1) * d)
-                new = (A[:, :v.shape[1]].to(v.dtype) @ v[b, :, h_]).to(z.dtype)
+                new = (A[:, :v.shape[1]].to(v.dtype).to(v.device) @ v[b, :, h_]).to(z.dtype)
+                rows = self.rows
+                if keep and keep[0] is not None:          # only the rows this pair writes (the oracle's set rows); the rest keep their own
+                    rows, new = [self.rows[j] for j in keep[0]], new[keep[0]]
+                    if not rows:
+                        continue
                 if add:
-                    z[b, self.rows, sl] = z[b, self.rows, sl] + s_ * new
+                    z[b, rows, sl] = z[b, rows, sl] + s_ * new
                 else:
-                    z[b, self.rows, sl] = new if s_ == 1.0 else z[b, self.rows, sl] + s_ * (new - z[b, self.rows, sl])
+                    z[b, rows, sl] = new if s_ == 1.0 else z[b, rows, sl] + s_ * (new - z[b, rows, sl])
         return (z,) + tuple(args[1:])
 
 
@@ -519,7 +700,7 @@ class WireJoin(BJ.Join):
         for p in spec if rows else []:
             for q in (p["pairs"] if p["part"] == "weights" else []):
                 hl, hh, terms, s_ = pair_terms(q, float(p.get("scale", 1.0)))
-                by[hl].append((hh, pair_weights(vec, terms, p.get("donor", "F")), s_, bool(p.get("add", False))))
+                by[hl].append((hh, pair_weights(vec, terms, p.get("donor", "F")), s_, bool(p.get("add", False)), pair_rows(vec, p.get("donor", "F"))))
         if by:
             hooks.append(WeightsSwap(O, rows, [dict(by)], cache, self.hostA, self.hgeo))
         if adds or not isinstance(total, float):
@@ -557,6 +738,10 @@ class WireJoin(BJ.Join):
         self.last_record = {"rows": rows}
         return logits, len(rows) / len(ids), len(ids) - 1 in rows
 
+    def decode(self, item: dict, cond: str, *args, **kwargs) -> dict:
+        self.item_now = item                         # the oracle's pointer reads its gold (strictified, as the lists hold it)
+        return super().decode(item, cond, *args, **kwargs)
+
     def host(self, ids: list, states: dict, kind: str, write, template=None, n_prompt=None) -> tuple:
         if kind == "wire_ref":
             return self.reference_step(ids, states, n_prompt)
@@ -565,6 +750,8 @@ class WireJoin(BJ.Join):
         layers = {d: sorted({t[0] for p in self.spec if p["part"] == "weights" and p.get("donor", "F") == d for q in p["pairs"] for t in pair_terms(q, 1.0)[2]})
                   for d in ("F", "S")}
         vec = self.vectors(ids, states, n_prompt, layers["F"], layers["S"], template)
+        if uses_oracle(self.spec):
+            vec["oracle"] = oracle_pointer(self, ids, n_prompt, self.item_now["context"], self.item_now["gold"].encode("utf-8"), vec["rows"])
         self.last_record = {"rows": vec["rows"]}
         n_shared = len(vec["rows"])
         return self.run(ids, vec, self.spec), n_shared / len(ids), len(ids) - 1 in vec["rows"]
@@ -1339,7 +1526,7 @@ def score_batch(J, fit: list, specs: list, base, seq: bool = True) -> list:
                         for p in spec:
                             for q in p["pairs"]:
                                 hl, hh, terms, s_ = pair_terms(q, float(p.get("scale", 1.0)))
-                                by[hl].append((hh, pair_weights(vec, terms, p.get("donor", "F")), s_, bool(p.get("add", False))))
+                                by[hl].append((hh, pair_weights(vec, terms, p.get("donor", "F")), s_, bool(p.get("add", False)), pair_rows(vec, p.get("donor", "F"))))
                         per_b.append(dict(by))
                     cache.batch_repeat_interleave(len(chunk))
                     with WeightsSwap(O, rows, per_b, cache, J.hostA, J.hgeo):
@@ -1544,6 +1731,9 @@ STOPPED = "stop.json was read during this request"
 def score_results(J, fit: list, base, specs: list, halted=None) -> list:
     """Score results for `specs`, as a score request answers them: the weights-only specs on the cached path scored together, in order
     (`score_batch`), the rest one at a time (`score`). `halted()` true before a spec scored alone: it and the rest are {"stopped"}."""
+    if any(uses_oracle(sp) for sp in specs):           # the oracle's pointer, beside each fit item's vectors
+        for it in fit:
+            attach_oracle(J, it)
     off_i = [i for i, sp in enumerate(specs) if off_part(sp) is not None]          # donor_off specs: items outer (`score_off`)
     got = dict(zip(off_i, score_off(J, fit, base, [specs[i] for i in off_i], halted))) if off_i else {}
     batched = [i for i, sp in enumerate(specs) if i not in got and J.use_kv and weights_only(sp)]
@@ -1620,6 +1810,8 @@ def greedy_reason(body: dict, lists: dict, n_scored: int, cap: int):
         return "candidates is a non-empty list of parts; start is a spec"
     if by not in WC.KEYS or by == "decode":
         return "by is seq, exact, first or count"
+    if uses_oracle(cands) or uses_oracle(body.get("start", [])):
+        return "the oracle uses the gold: a control, never a greedy's candidate or start"
     if by == "count" and body.get("items") not in ("check", "select"):
         return "by count needs items check or select: a greedy selects, and test and fresh are the final-read lists"
     if not (lead is None or count_(lead)) or not count_(every):
@@ -1899,7 +2091,7 @@ def spec_layers(specs: list, donor: str) -> list:
 
 
 @torch.no_grad()
-def count_items(J, items: list, specs: list, others: dict = None, index: list = None, write=None, halted=None) -> list:
+def count_items(J, items: list, specs: list, others: dict = None, index: list = None, write=None, halted=None, pointer_golds=None) -> list:
     """`count`: per item of a decode list (strictified, so its gold runs through the closing), one teacher-forced pass per spec over the
     prompt and the target's tokens but its last. The donors parse the item's prompt (a spec with "other": its other item's, rows matched
     as the decode matches them) plus the target's bytes before its last token; the vectors are built once per item for every spec's
@@ -1927,6 +2119,9 @@ def count_items(J, items: list, specs: list, others: dict = None, index: list = 
                 clean = st
             del st
         blocks = mlp_blocks(J, "S", clean["S"], s_mlps) if s_mlps else None
+        if any(uses_oracle(sp) for sp in specs):
+            ptr = (x["gold"] if pointer_golds is None else pointer_golds[x["id"]]).encode("utf-8")
+            vecs[False]["oracle"] = oracle_pointer(J, ids, len(prompt), x["context"], ptr, vecs[False]["rows"])
         rows = []
         for k, (sp, uo) in enumerate(zip(specs, uses)):
             vec = vecs[uo] if offs[k] is None else off_vectors(J, ids, len(prompt), clean, offs[k], reads_of(sp), len(x["context"].encode("utf-8")), blocks)
@@ -2464,6 +2659,28 @@ def main() -> None:
           f"{json.dumps({k: round(v) for k, v in r24['estimate_s'].items()})}", flush=True)
     if not all(ok24.values()):
         stop("known answers 24")
+    heads26 = sorted({(q[0], q[1]) for p in w24 for q in p["pairs"]})      # known answers 26a to 26d: the oracle (step 41), at the wiring's host heads
+    ok26, r26 = oracle_checks(J, fit, heads26)
+    for k_, why_ in (("a", "the oracle's pointer emptied gives the host alone exactly, and the real pointer does not"),
+                     ("b", "at every row it sets, the pointed row's token holds the end of the next gold piece's source, whose bytes are the piece's"),
+                     ("c", "the oracle's pointer depends on the item: another item's gold gives another pointer"),
+                     ("d", "the oracle writes one-hot weights summing to 1, and a wired head writes exactly the value at the pointed row")):
+        if k_ in ok26:
+            gates[f"26{k_} oracle: {why_}"] = ok26[k_]
+    t1 = time.time()                                 # the count beside 26c: the check list with the true golds and with the next item's in the task
+    by_task = collections.defaultdict(list)
+    for x in lists["check"]:
+        by_task[x["task"]].append(x)
+    shift_g = {x["id"]: xs[(i + 1) % len(xs)]["gold"] for xs in by_task.values() for i, x in enumerate(xs)}
+    spec26 = [{"part": "weights", "pairs": [[hl, hh, 0, 0] for hl, hh in heads26], "donor": "oracle"}]
+    cnt26 = {k_: sum(r_["right"] for r_ in count_items(J, lists["check"][:COUNT_ITEMS], [spec26], pointer_golds=pg)[0]) for k_, pg in (("true golds", None), ("the next item's golds", shift_g))}
+    r26["count_on_check"] = cnt26 | {"items": len(lists["check"][:COUNT_ITEMS]), "seconds": time.time() - t1}
+    out.save("known_answer_26", r26 | {"passed": ok26}, t0)
+    print(f"[wire] known answers 26 (the oracle, {len(heads26)} host heads): {json.dumps(ok26)}; pointer set at {r26['rows_set']} of {r26['deciding_rows']} deciding rows; "
+          f"b {json.dumps(r26['b'])}; c {json.dumps(r26['c'])}; d {json.dumps({k: (f'{v:.1e}' if isinstance(v, float) else v) for k, v in r26['d'].items()})}; "
+          f"count on the check list {json.dumps(cnt26)}" + ("" if "c" in ok26 else " (26c not run: no item's gold differs from the next item's)"), flush=True)
+    if not all(ok26.values()):
+        stop("known answers 26")
     if J.use_kv and on_main:                         # the stand-in models' S is not main's body
         ok11, r11 = s_identity(J, fit, base)
         gates["11 on main, S's weights on every head's identity pair leave first and seq at 0"] = ok11
@@ -2680,6 +2897,8 @@ def main() -> None:
                         r["compare"] = {"found": False} if e is None else \
                             {"found": True, "earlier_list": e["list"], "earlier_right": round(e["strict"] * e["items"]), "right": right,
                              "equal": e["list"] == which and round(e["strict"] * e["items"]) == right}
+                if uses_oracle(spec):                       # the oracle uses the gold: a control
+                    r = r | {"uses_gold": True}
                 if "stopped" in r:
                     results[i] = {"spec": spec, **r}
                     continue
