@@ -1134,11 +1134,13 @@ class Join:
 
 # ------------------------------------------------------------------------------------------------ tables
 def task_draws(items: list) -> dict:
-    """Per task, DRAWS bootstrap draws of its items' positions (seeded by the task), shared by every condition so differences pair."""
+    """Per task, DRAWS bootstrap draws of its items' positions, shared by every condition so differences pair. Seeded by the task name's
+    bytes (2026-11-12): the earlier seed, the sum of those bytes, is equal for ins_word and sub_word (869) and for ins_char and sub_char
+    (839), so those tasks were resampled at identical positions whenever they held the same number of items."""
     by = collections.defaultdict(list)
     for k, x in enumerate(items):
         by[x["task"]].append(k)
-    return {t: (np.array(v), np.random.default_rng([SEED, sum(t.encode())]).integers(0, len(v), (DRAWS, len(v)))) for t, v in sorted(by.items())}
+    return {t: (np.array(v), np.random.default_rng([SEED, *t.encode()]).integers(0, len(v), (DRAWS, len(v)))) for t, v in sorted(by.items())}
 
 
 def summarize(draws: dict, v, tasks) -> dict:
@@ -2347,10 +2349,10 @@ def decode_against(J, xs: list, stored: dict, cond: str, gate: str, out, stop, g
         recs[x["id"]] = {k_: v for k_, v in r.items() if k_ not in ("states", "logits")}
         if bad:
             gates[gate] = False
-            out.save("diff_reproduction", {"gate": gate, "differ": {"id": x["id"], "mine": r["generated"], "stored": stored[x["id"]]["generated"]}}, time.time())
+            out.save(f"diff_reproduction_{gate.split()[0]}", {"gate": gate, "differ": {"id": x["id"], "mine": r["generated"], "stored": stored[x["id"]]["generated"]}}, time.time())
             stop("known answer " + gate.split()[0])
     gates[gate] = True
-    out.save("diff_reproduction", {"gate": gate, "items": len(xs), "near_ties": ties}, time.time())
+    out.save(f"diff_reproduction_{gate.split()[0]}", {"gate": gate, "items": len(xs), "near_ties": ties}, time.time())
     return recs
 
 

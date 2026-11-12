@@ -534,8 +534,14 @@ def serve(a) -> None:
     print("BYTEGRAFT_SELECT_SERVE_OK", why, flush=True)
 
 
+def ends(d: dict) -> tuple:
+    """An interval's (lo, hi) rounded to 9 decimals. Every sentence compares these, so a bootstrap end of 1.7e-18 reads as 0."""
+    return round(d["lo"], 9), round(d["hi"], 9)
+
+
 def three(d: dict, above: str, below: str) -> str:
-    return above if d["lo"] > 0 else below if d["hi"] < 0 else LEVEL
+    lo, hi = ends(d)
+    return above if lo > 0 else below if hi < 0 else LEVEL
 
 
 def scored_gates(sets: dict, log: list) -> tuple:
@@ -662,7 +668,8 @@ def combine(a) -> None:
 
 
 def t_word(d: dict) -> str:
-    return T_ABOVE if d["lo"] > 0 else T_BELOW if d["hi"] < 0 else T_MATCH
+    lo, hi = ends(d)
+    return T_ABOVE if lo > 0 else T_BELOW if hi < 0 else T_MATCH
 
 
 def overlap(x: list, y: list) -> int:
@@ -771,20 +778,20 @@ def final2(a) -> None:
 def room_word(d_test: dict, d_fresh: dict) -> str:
     """select_3's room sentence from (greedy − A) on both item sets (review W1): above 0 on both, room; holding 0 on both, no room found;
     below 0 on both, greedy is not a reference for the ceiling; else mixed."""
-    holds = lambda d: d["lo"] <= 0 <= d["hi"]      # noqa: E731
-    if d_test["lo"] > 0 and d_fresh["lo"] > 0:
+    (lt, ht), (lf, hf) = ends(d_test), ends(d_fresh)
+    if lt > 0 and lf > 0:
         return ROOM_YES
-    if holds(d_test) and holds(d_fresh):
+    if lt <= 0 <= ht and lf <= 0 <= hf:
         return ROOM_NONE
-    return ROOM_BELOW if d_test["hi"] < 0 and d_fresh["hi"] < 0 else MIXED
+    return ROOM_BELOW if ht < 0 and hf < 0 else MIXED
 
 
 def raw_word(d_test: dict, d_fresh: dict) -> str:
     """select_3's raw-script sentence from (A − script_raw) on both item sets."""
-    if d_test["lo"] > 0 and d_fresh["lo"] > 0:
+    (lt, ht), (lf, hf) = ends(d_test), ends(d_fresh)
+    if lt > 0 and lf > 0:
         return RAW_ABOVE
-    holds = lambda d: d["lo"] <= 0 <= d["hi"]      # noqa: E731
-    return RAW_MATCH if holds(d_test) and holds(d_fresh) else MIXED
+    return RAW_MATCH if lt <= 0 <= ht and lf <= 0 <= hf else MIXED
 
 
 def greedy_path(log: list) -> list:

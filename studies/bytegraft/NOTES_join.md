@@ -2,6 +2,15 @@
 
 diff_4, PT (not built), diff_3, diff_2, diff_1, map_1, then dist_1 and srows_1 (2026-11-11) are first, then pair_1, join_4, join_3, join_2 and join_1 as they were reviewed (status and test counts updated).
 
+# The bootstrap seed (2026-11-12, audit h)
+
+`task_draws` seeded each task with the sum of its name's bytes. That sum is equal for ins_word and sub_word (869) and for ins_char and
+sub_char (839), so whenever two of those tasks held the same number of items they were resampled at identical positions; every interval
+from `task_draws` since join_1 has this. The seed is now the name's bytes themselves, distinct for every task. `test_draws` checks every
+pair of tasks with equal counts, with the old rule as its registered failing input. Intervals computed from now on differ from stored ones
+for this reason; the stored results are being recomputed by the auditor. `decode_against` now saves each reproduction gate under its own
+key (`diff_reproduction_<gate number>`), so a later gate no longer replaces an earlier one's record.
+
 # diff_4 (2026-11-11)
 
 Same job file, `--diff4` (GRAFT step 23's one read for diff_3 run H's `dR_11` branch; the coordinator's brief with its frozen rules).
