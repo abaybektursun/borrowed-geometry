@@ -438,7 +438,12 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     37's text and step 41's outcome): what crosses is a position, and a Yes or No is not a position, so the pairs do not
     carry this skill. It counts as moved only if, on the test list (40 items, 20 Yes), the pairs are at least 8 items above
     H alone and neither right-on-Yes nor right-on-No is more than 2 below H alone's. Anything less is read as not moved.
-    What is at stake: the donor alone reads 0.97 here on `main`'s test items and the token model 0.47 (`join_3`). So far one
+    What is at stake: the donor alone reads 0.97 here on `main`'s test items and the token model 0.47 (`join_3`).
+    First start (`wire_2q_h`, from `1c0af8c3c`, 22:52Z to 23:06Z): every gate true, then the service exited on its first
+    batched sweep (`KeyError: 'kv_batch'` in the new `host_alone` field of a score result); no read. What the start itself
+    recorded: H alone decodes 8 of 10 check and 19 of 30 select items (the lists hold 7 and 18 Yes golds, so a host that
+    always says Yes would read 7 and 18); F writes the gold on 26 of 30 Yes and 30 of 30 No candidates; H alone is right on
+    11 of the 20 balanced fit items. Relaunch after the fix. So far one
     skill: the four word edits. F is also above the token model on other tasks (`join_3`, `main`, 40 items each: contains_word
     0.97 against 0.47, spell 0.78 against 0.62, spell_inverse 0.78 against 0.57), and nothing has been read on what a wiring
     does to the host's answers outside the skill.
