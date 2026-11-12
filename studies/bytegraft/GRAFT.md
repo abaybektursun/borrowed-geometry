@@ -396,6 +396,25 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     do look, and the mechanism is read from that.
     Known answers: on an item where the wiring is the identity (the host's own weights), the host heads' top rows equal a
     plain forward's attention argmax; a shuffled gold makes the pointer share fall to the share expected by chance.
+38. **Hosts as different from the donor as the method allows** (added 2026-11-12, 18:20Z; a build; the owner, `HANDOFF.md`
+    §2 item 23: "What would surprise me: we can graft 2 completetly differnt models and they/it still works"). A host
+    adapter for Llama-type models, then two hosts through it: `HuggingFaceTB/SmolLM2-1.7B` (a third family; in the weight
+    cache at `effd688a`) and `deepseek-ai/deepseek-coder-1.3b-base` (a model trained on code; 24 layers of 16 heads, width
+    2048; the name and config are verified at seeding).
+    Conventional version: stitching two architectures with a trained adapter; or one more English model as a replication.
+    Doing it: the third family, yes, once: it is the breadth of the claim. The code model because its training data is of
+    another kind.
+    Intention: the donor's attention weights carrying its skill into models that share nothing with it but reading text
+    with attention. Surprise: the code model, which alone should decode almost none of the edits, decodes a third or more
+    of them with the wiring. Then the claim is about attention models in general, and the next host is a much larger one.
+    If SmolLM2 takes the wiring and the code model does not: a host needs its own machinery for copying English text, and
+    step 37's readout on it says whether its heads follow the pointer. If neither takes it: Pythia and H share something
+    these two lack, and the adapter's differences are read first (rotary on all dimensions, 32 heads of 64 dimensions).
+    The limit of the method, stated: the host must be an attention model reading the same text; positions are what the
+    two share.
+    Known answers: the adapter against a small in-process Llama model in float64 (recomputed attention outputs equal the
+    module's at every layer; an identity pair leaves the logits unchanged; rotary left out or two heads exchanged must
+    fail), and the service's own start-up checks on the real models (1, 6, 13, 14, 15, 8, 9, 16, 22).
 
 ## What is already published, and what is not (research passes 5 to 10)
 
