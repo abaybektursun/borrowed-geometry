@@ -4,8 +4,9 @@ Requests go through `bytegraft_select_client.ask`.
 
     python -m infra.pg.bytegraft_wire_client sweep <store> <specs.json> --run <run prefix> --out <results.jsonl> [--chunk 2048] [--requester <name>]
     python -m infra.pg.bytegraft_wire_client pairs --out <specs.json> [--host-layers N --host-heads N | --run <run prefix>]
+    python -m infra.pg.bytegraft_wire_client count <store> <specs.json> --run <run prefix> [--items check|select|test|fresh] [--requester <name>] [--out <file>]
     python -m infra.pg.bytegraft_wire_client decode <store> <specs.json> --run <run prefix> [--items check|select|test|fresh] [--compare <request id | store/responses/id.json>] [--requester <name>] [--out <json>]
-    python -m infra.pg.bytegraft_wire_client greedy <store> <candidates.json> --run <run prefix> [--start <spec.json>] [--by seq|exact|first|decode] [--items check|select] [--requester <name>]
+    python -m infra.pg.bytegraft_wire_client greedy <store> <candidates.json> --run <run prefix> [--start <spec.json>] [--by seq|exact|first|decode|count] [--items check|select] [--requester <name>]
     python -m infra.pg.bytegraft_wire_client match <store> --run <run prefix> --out <match.json> [--requester <name>]
     python -m infra.pg.bytegraft_wire_client screen <store> --run <run prefix> --out <screen.json> [--requester <name>]
     python -m infra.pg.bytegraft_wire_client candidates <match.json|screen.json> --of <matrix> (--k <k> | --top <n>) --out <candidates.json>
@@ -13,7 +14,11 @@ Requests go through `bytegraft_select_client.ask`.
     python -m infra.pg.bytegraft_wire_client top <run prefix> [N]
     python -m infra.pg.bytegraft_wire_client stop <run prefix>
 
-A spec is a JSON list of parts (`bytegraft_wire`'s docstring); specs.json is a list of specs. `sweep` sends the list --chunk specs per
+A spec is a JSON list of parts (`bytegraft_wire`'s docstring); specs.json is a list of specs. `count` reads a decode list by one
+teacher-forced pass per item and spec, the target's bytes read as `bytegraft_wire.by_bytes` reads them (right counts per spec and task,
+one row per item at the run's out/counts/<request id>.jsonl); it takes "donor": "S" and "other": true, and replaces most list decodes. On Pythia, out and direct take map U, and out
+names its layers as [F layer, host layer] pairs; the default is `bytegraft_wire.proportional_layers`, F layer l to host layer
+floor(l * 24 / 16 + 1/2) (0 to 0, 1 to 2, ..., 15 to 23), and the run's metrics.json step `map_readout` holds that spec. `sweep` sends the list --chunk specs per
 request and appends each result, with its index i in the list, to results.jsonl as each response arrives; indices already in the file
 are not sent again, so the same command after a lost connection resumes. `pairs` writes every single-pair weights spec (256 x 256). The
 service scores weights-only specs several to a forward, so a sweep or a greedy step over weights parts takes that path. `pairs` lists
@@ -22,7 +27,7 @@ every host head against every F head: the host's geometry from --host-layers and
 kind (greedy adds one per step, choosing by seq, the whole teacher-forced answer's mean gold log-probability over the host alone's,
 ties by exact, the share of fit items with every gold token the argmax (the default); by exact, ties by seq; by first, the gain in gold
 log-odds at the host's first departure (the score so far, named first in responses and on the board); or by strict decoded accuracy on
-the named list). Decode
+the named list, or by count on it). Decode
 lists: check, the 40 dev items every decode used so far; select, 120 more (30 per task), outside both hosts' fit items and the 40;
 test and fresh, route_1's 160 published and 80 fresh edit items, for the final read of a chosen wiring (the board marks each use with
 the requester). A decode writes its per-item rows to the run's out/decodes/<request id>.jsonl as each item finishes (the response gives the path);
@@ -92,14 +97,14 @@ def host_geometry(run) -> tuple:
 
 
 KEYS = {"seq": lambda r: (r["seq"], r["exact"]), "exact": lambda r: (r["exact"], r["seq"]), "first": lambda r: (r["first"],),
-        "decode": lambda r: (r["decode"]["strict"],)}
+        "decode": lambda r: (r["decode"]["strict"],), "count": lambda r: (r["count"]["share"],)}
 
 
 def greedy(store, run, candidates: list, start: list, requester: str, by: str = "seq", items: str = None) -> list:
     """Forward selection: from `start`, value (`KEYS[by]`, compared in order) every remaining candidate added to the current spec in one
     request (score, or decode on the list `items`); keep the best (ties to the earlier candidate) while it raises the value; the path
     [(added part, value)]."""
-    value, kind = KEYS[by], "decode" if by == "decode" else "score"
+    value, kind = KEYS[by], by if by in ("decode", "count") else "score"
     cur = list(start)
     base = list(value(request(store, run, requester, kind, [cur], items)[0]))
     path, left = [{"added": None, "value": base}], list(candidates)
@@ -131,7 +136,7 @@ def candidates(mt: dict, of: str, k: int = None, top: int = None) -> list:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("sweep", "decode", "greedy"):
+    for name in ("sweep", "decode", "count", "greedy"):
         p = sub.add_parser(name)
         p.add_argument("store")
         p.add_argument("file")
@@ -141,7 +146,7 @@ def main() -> None:
         if name == "greedy":
             p.add_argument("--start")
             p.add_argument("--by", choices=tuple(KEYS), default="seq")
-        if name in ("greedy", "decode"):
+        if name in ("greedy", "decode", "count"):
             p.add_argument("--items", choices=("check", "select", "test", "fresh"))
         if name == "decode":
             p.add_argument("--compare")
@@ -174,7 +179,7 @@ def main() -> None:
     s = sub.add_parser("stop")
     s.add_argument("run")
     a = ap.parse_args()
-    if a.cmd in ("sweep", "decode", "greedy"):
+    if a.cmd in ("sweep", "decode", "count", "greedy"):
         store, run, items = SC.store_of(a.store), SC.store_of(a.run), json.loads(open(a.file).read())
         if a.cmd == "sweep":
             res = sweep(store, run, items, a.out, a.requester, a.chunk)
@@ -182,6 +187,8 @@ def main() -> None:
             return
         if a.cmd == "greedy":
             res = greedy(store, run, items, json.loads(open(a.start).read()) if a.start else [], a.requester, a.by, a.items)
+        elif a.cmd == "count":
+            res = request(store, run, a.requester, "count", items, a.items)
         else:
             res = request(store, run, a.requester, "decode", items, a.items, a.compare)
         text = json.dumps(res, indent=1)

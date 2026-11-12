@@ -508,17 +508,30 @@ def diff_core():
                                                     BJ.HOST_REVISIONS[BJ.DIFF2_HOSTS[1]][0]: type("NearHost5", (NearHost,), {"LAYER": 5, "SCALE": 1.03})})
 
 
-class WriterToken(DiffToken):
+class QQQuote:
+    """wire's quote rule: the closing quote wins after two Q's in a row (the fakes' golds are "QQ"), not after one, so a decode that writes
+    Q twice is right by the strict rule. Under the one-Q rule every wire decode was wrong, and known answer 16 needs a right item."""
+
+    def forward(self, input_ids, use_cache=False, attention_mask=None):
+        logits = self.read(input_ids)
+        q = input_ids == ord("Q")
+        qq = q & torch.cat([torch.zeros_like(q[:, :1]), q[:, :-1]], 1)
+        logits[..., ord('"')] = torch.where(qq, torch.full_like(logits[..., 0], 2000.0), logits[..., ord('"')])
+        return SimpleNamespace(logits=logits)
+
+
+class WriterToken(QQQuote, DiffToken):
     """wire's main: `DiffToken` with `add_writer` reading coordinate 1, so head WRITER's output at the planted layers reaches the answer
-    (KEY) and depends on its attention weights: a host head given F's weights there changes the score (`bytegraft_dryrun_wire`)."""
+    (KEY) and depends on its attention weights: a host head given F's weights there changes the score (`bytegraft_dryrun_wire`); the
+    quote rule `QQQuote`."""
 
     def __init__(self):
         super().__init__()
         add_writer(self.model.layers, 1)
 
 
-class WriterNear(NearHost):
-    """wire's stage-1-end host: `NearHost` with the same writer."""
+class WriterNear(QQQuote, NearHost):
+    """wire's stage-1-end host: `NearHost` with the same writer and quote rule."""
 
     def __init__(self):
         super().__init__()
@@ -540,13 +553,44 @@ def tiny_neox(vocab: int = 304, layers: int = 18):
     return GPTNeoXForCausalLM(cfg)
 
 
+SHARED_FAKE_IDS = list(range(256)) + [300]       # the ids both fake vocabularies spell alike (FakeTokenTok, FakeNeoXTok): the bytes and " the"
+
+
+def related_neox(main):
+    """`tiny_neox` whose output rows for SHARED_FAKE_IDS are main's U′ rows times a fixed random matrix (the host's final norm gain is 1
+    at its initialization): a host whose vocabulary matrix is a linear image of main's on the shared tokens, the positive control of
+    wire's U map between tokenizers (`bytegraft_wire.other_u_map`)."""
+    up = BJ.unembed(main).detach().float()
+    h = tiny_neox()
+    B = torch.randn(up.shape[1], h.config.hidden_size, generator=torch.Generator().manual_seed(11))
+    with torch.no_grad():
+        h.get_output_embeddings().weight[SHARED_FAKE_IDS] = up[SHARED_FAKE_IDS] @ B
+    return h
+
+
+def qq_quote(model):
+    """`QQQuote`'s rule on a transformers causal LM's logits, by a forward hook (the whole token list: wire's fakes run without a cache)."""
+    def put(mod, args, kwargs, out):
+        assert kwargs.get("past_key_values") is None, "the quote rule reads the whole token list"
+        ids = args[0] if args else kwargs["input_ids"]
+        q = ids == ord("Q")
+        qq = q & torch.cat([torch.zeros_like(q[:, :1]), q[:, :-1]], 1)
+        lg = out.logits.clone()
+        lg[..., ord('"')] = torch.where(qq, torch.full_like(lg[..., 0], 2000.0), lg[..., ord('"')])
+        out.logits = lg
+        return out
+    model.register_forward_hook(put, with_kwargs=True)
+    return model
+
+
 def wire_neox_core():
-    """wire_core with key pythia_1b4 loading `tiny_neox` and its tokenizer `FakeNeoXTok` (row 0 its BOS, 301)."""
+    """wire_core with key pythia_1b4 loading `related_neox` (built from a fresh main, which seeds itself, so it equals the session's)
+    with the quote rule `qq_quote`, and its tokenizer `FakeNeoXTok` (row 0 its BOS, 301)."""
     c = wire_core()
     base_load, base_tok = c.models.load, c.models.tokenizer_for
 
     def load(key, device="cpu", dtype=torch.float32, revision=None):
-        return tiny_neox().to(device=device, dtype=dtype).eval() if key == "pythia_1b4" else base_load(key, device, dtype, revision)
+        return qq_quote(related_neox(base_load("token_1b")).to(device=device, dtype=dtype).eval()) if key == "pythia_1b4" else base_load(key, device, dtype, revision)
     c.models.load = load
     c.models.tokenizer_for = lambda key, model: FakeNeoXTok() if key == "pythia_1b4" else base_tok(key, model)
     return c

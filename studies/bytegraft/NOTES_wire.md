@@ -63,6 +63,39 @@ Requests:
     every deciding row. The number is the mean log-probability of the gold tokens (averaged over tokens, then over items) minus the
     host alone's.
   - `exact`: the share of items on which every gold token is the argmax.
+  - Since the build after 36cde99db, the seq view reads gold + closing, the strictified gold that the decode lists' strict rule
+    needs. Before, it read the gold alone. On Pythia, greedy by seq then traded the closing quote away: 35 pairs scored seq 0.925 and
+    exact 0.5625, but decoded 3 of 120 select items strict, while 61 of the 120 began with the gold and wrote a newline in place of
+    the closing. `first`, the fit items, the decode rule and the lists are unchanged.
+  - Every board row, every score result and the step `fit` carry `score_gold: "gold+closing"`, so boards from before and after
+    cannot be mixed.
+  - Since the build after 28ea438aa (GRAFT step 35), `exact` and `seq` read the target by bytes, and `score_gold` is
+    "gold+closing by bytes".
+    - Why: on H every wiring read `exact` 0.0, including those that decode 57 to 73 of 120 select items. H writes the closing and a
+      newline as one dolma2 token (` "\n`), so the gold's last token ` "` is never the argmax although the bytes are right.
+    - The rule (`by_bytes`), position by position: the argmax is right when it is the gold token. It ends the target when the
+      remaining target bytes are a prefix of its bytes, and the item is then right. An argmax whose bytes are a prefix of the remaining
+      target but which is not the gold token spells the same bytes in other tokens. Teacher forcing cannot follow it, so the item is
+      scored wrong and counted (`other_tokens`, in every score result and on the board).
+    - `seq`: at the target's last position, the log-probability of every token whose bytes begin with the last token's bytes, a
+      log-sum-exp over that set, which is built once per ending. Other positions are unchanged.
+
+`count` (a request kind, also in the client) reads a decode list by one teacher-forced pass per item and spec, under the by-bytes
+rule. It returns right counts and the per-task counts, and writes one row per item to out/counts/<id>.jsonl: id, right, the first
+failing position, the argmax token's bytes there, the other-tokens flag and the other item. It takes `"donor": "S"` and `"other":
+true`; for other, the donors parse the other item, and rows are matched as the decode matches them. Per item the donors are parsed
+once for every spec of the request, so a count costs one parse per item plus one forward per spec, where a decode cost 2.3 s per item
+per wiring. It replaces most list decodes; a decode is still served.
+
+The idle stop's default is 300 s. Launch scripts from wire_2m_h and wire_3g_pythia on leave `--idle-s` at the default.
+
+`infra/aws_pg/bg_session.sh <session> <commit> <launch folder> <launch script> <work folder>` launches one session. It needs a clean
+launch folder, checks out the commit detached, verifies HEAD, checks that the script's PREFIX is the session's, and checks that both
+prefixes are empty. It then launches, waits for the step known_answers (or stops at STATUS), and prints the gates. A wrong session
+name, a prefix in use, a dirty folder and an unknown commit each stop it before any launch.
+  - Three loud asserts guard the boundary. The tokens of gold + closing must rebuild its bytes; the gold's own tokens must be a
+    prefix of them; and the departure prefix must be a prefix of them. A closing that merged across the boundary stops the start with
+    the item id. The second assert catches a merge that the third sees only when the departure reaches the gold's last token.
 
   The donors F and S parse the prompt and the whole gold once for the seq view. The decode join re-parses them at every step, so a donor
   row whose patch boundary depends on later bytes can differ between the two. The start-up readout measures how faithful seq and exact
@@ -118,6 +151,22 @@ n largest pairs overall (`--top`). `greedy` stops with a message when the run's 
    attention input, placed on the host's rows by a loop over the key map, times host layer 13 head 2's values. Identity pairs cannot
    catch a pair read in the wrong order; this can.
 7. The decode items (both lists) are outside this host's fit items.
+19 to 21. On Pythia only: the U map between the tokenizers, zero and moving writes, and the writes against the layer's definition (see
+    "out and direct on Pythia" below).
+16. On the first 20 fit items, for the host alone and for the spec in `--exact-spec`: each item's exact flag by bytes over gold +
+    closing, teacher-forced through the full forward, equals the strict flag of a decode of the same item under the same spec, by the
+    decode code the lists use. Its rows keep the decoded token ids. A disagreement where the teacher-forced pass spelled the target in
+    other tokens is counted apart and printed. The gate also stops the service when the spec file decodes no right item among its items:
+    a comparison of two flags that never sees a true one proves nothing (on H in wire_2l_h, ten false-and-false agreements under the
+    host alone). `--exact-spec` is required on H and on a host of another family. H's file is `wire_exact_h.json`, final1's 15 weights
+    pairs with out U (98 of 160 test items). Pythia's is `wire_exact_pythia_15.json`, the 15-pair prefix of wire_3c's greedy path (50
+    of 120 select items). The 35-pair path (`wire_exact_pythia.json`, wire_3e and 3f) decoded 3 of 120, too few for 22's right item.
+    Registered inputs, in the dry run's toy hosts: the gold and then a newline agree over gold + closing and disagree over the gold
+    alone; a wiring whose items are all wrong fails the right-item rule.
+22. On the first 20 check items under the spec in `--exact-spec` (the host alone on main without one): the `count` request's flags
+    equal a strict decode's flags, apart from the counted other-tokens cases, and the spec decodes a right item there. Its registered
+    input is the toy closing written together with a newline: the token-equality rule disagrees with the strict decode there, and the
+    by-bytes rule agrees.
 15. On H and main (audit i §7: twelve of thirteen start-up checks on H would pass a consistent but wrong `weights`, and known answer 6
     shares helpers with the code it checks). A crossed weights spec, `[[10, 7, 12, 6], [12, 0, 12, 8], [13, 2, 13, 12]]`, runs two ways
     on 5 check items:
@@ -214,6 +263,63 @@ transformers 4.57.3's `modeling_gpt_neox.py`:
 On this host only `weights` single pairs `[hl, hh, fl, fh]` (hl 0..23) with a scale per part or per pair are served, with
 `"donor": "S"` (score and decode) and `"other": true` (decode) since the sweep found that F's weights move Pythia. Known answer 6
 checks the scaled crossed pair from S too, and 12 runs as on H.
+
+### out and direct on Pythia (wire_3f_pythia.sh, GRAFT step 34)
+
+On H, `out` U took the 15 `weights` pairs from 76 to 98 of 160 test items. On Pythia there was no output-level part, because U was
+fitted between two models with one tokenizer and one layer count. Since the build after 540a58da8, Pythia serves `out` and `direct`
+with map U; `proc` and `rot` are refused there with a reason.
+- **The map** (`other_u_map`): `vocab_maps`' U fit, U′_H T ≈ U′_main, with U′ the output matrix times the final norm's gain. The rows
+  are the token pairs whose byte strings are identical in dolma2's and Pythia's vocabularies (`shared_tokens`). Pythia's added
+  space-run tokens count as text. A string held twice in one vocabulary is left out, and the record counts those. The split is
+  the same: a seeded 90% fitted and the rest held out, with the same ridge. R = ρ Tᵀ. No task item enters the fit.
+- **ρ:** main's RMS rule from H, on the same held question prompts (`--questions`, H's file). Pythia's final norm is a layer norm,
+  which divides by the centered standard deviation, so ρ uses that. The record keeps the RMS ratio beside it.
+- **Failing loud:** the fit stops when the shared tokens give fewer than 2 fit rows per host coordinate.
+- **Cached** in wire_cache under the Pythia revision and a code key, like H's maps (step `maps`, `how` made or loaded).
+- **Spec form on Pythia:** `{"part": "out", "map": "U", "layers": [[fl, hl], ...], "scale": s}`. OLMo hosts keep `"layers": [l, ...]`,
+  which Pythia refuses. The documented default is `proportional_layers`: F layer l goes to host layer floor(l · 24/16 + 1/2), so
+  0→0, 1→2, 2→3, 3→5 and so on to 15→23. Halves round up, so F's last layer lands on Pythia's last; Python's `round` would send 15
+  to 22. The run's step `map_readout` holds the full spec.
+- **Where out writes:** at the host's attention output (`dense`'s output, `NeoXWrites`). GPTNeoXLayer adds that output straight into
+  the residual, x + attn(ln1 x) + mlp(ln2 x), so the layer's own MLP does not see the write. This is the place H's `out` writes:
+  after OLMo-2's post-attention norm, the residual write of the attention. GPT-NeoX's `post_attention_layernorm` is the MLP's input
+  norm, not a norm on the attention output, so diff_1's `DiffHybrid` must not be used there.
+- **Where direct writes:** at `final_layer_norm`'s input.
+- **On OLMo hosts** `out` and `direct` go through `OlmoHost.writes`, which builds the same `DiffHybrid` and `FinalAdd` as before.
+
+Known answers on Pythia, each stopping the service:
+- **19** The map's held-out error is below the mean predictor's and below the shuffled fit's. The shuffled fit is `token_fit`'s: fitted
+  on the fit rows in a fixed shuffled order, tested on the true pairs. The same rule must reject a map fitted and tested with every
+  shared token's host row given to another token at random (`paired_at_random`, the registered input).
+  - Why not the shuffled fit itself as the failing input: the rule compares against it, so it fails by construction.
+  - Why the rule has no clause "the shuffled fit is not below the mean predictor": on the fakes the shuffled fit read 0.987 against
+    the mean predictor's 1.021 while the map read 2e-8. When the target's mean is near zero, the mean predictor is about as weak as a
+    fit to noise.
+  - On H the same three numbers for U read 0.561 (map), 0.665 (mean predictor) and 0.673 (shuffled fit), over 90,316 fit rows
+    (wire_2j_h). That is the reference for a working map between two checkpoints with one tokenizer.
+- **20** On 3 fit items with deciding rows, parsed again: out U (every F layer, in proportion) and direct U with S as both donors
+  (`vectors(..., donors=("S", "S"))`, an exact zero) leave the gold log-odds at the first departure within the float32 allowance of
+  known answer 8. From F minus S they must move it by 10 times that allowance on some item, so a write that does nothing fails.
+- **21** With the whole host in float64, the logits at every row from `run` equal a reference written from GPT-NeoX's layer definition
+  within 1e-9 (`write_reference`). The reference adds each out vector to layer hl's output, and the direct total to the last layer's
+  output, by hooks on the layers, and reads nothing of `writes` or `NeoXWrites`. The registered input is the reference one layer
+  earlier, which must miss by 100 times the tolerance.
+- **8** gains four specs on Pythia: out U, direct U, direct U at scale 2, and a weights pair beside out U from F layer 15 onto the
+  last host layer.
+- **The map readout** after them: strict decoded counts on the check list (40 items) for out U alone and direct U alone at scale 1,
+  beside the host alone's (step `map_readout`).
+
+Only a real run can show:
+- the number of shared tokens (expected 25,000 to 40,000: dolma2 has about 100,000 tokens and Pythia's tokenizer about 50,000, both
+  byte-level BPE in the GPT-2 byte table);
+- the held-out errors and ρ;
+- whether the map carries anything (known answer 19's margin and the readout).
+
+The fakes show:
+- the fit recovering a host whose output rows are a linear image of main's (held-out error 2e-8);
+- the rule failing for a random host;
+- known answers 20 and 21 on a tiny GPT-NeoX of 18 layers.
 
 Known answer 15 on this host compares a crossed spec, `[[10, 9, 12, 8], [12, 15, 12, 6], [13, 2, 13, 12]]`, on 5 check items: through
 `WeightsSwap`, and through a reference written from the definition (`reference_step`, decode kind `wire_ref`). The reference reads

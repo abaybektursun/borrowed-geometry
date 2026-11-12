@@ -9,7 +9,11 @@
 - for stacking: {"part": "out", "map": "U"|"proc", "layers": [...], "scale": s}, the difference form of dF_U / dF_proc (F minus S through
   the map, added after the host's post-attention norm at the deciding rows) at those layers (`DiffHybrid`); {"part": "direct", "map":
   "U"|"proc", "scale": s}, the same vectors over all layers written once at the final norm's input (`FinalAdd`); {"part": "rot",
-  "layer": l, "scale": s}, the residual rotation dR_l (`ResidAdd`). These three need a separately trained host (H).
+  "layer": l, "scale": s}, the residual rotation dR_l (`ResidAdd`). These three need a separately trained host (H). On a host of another
+  family (Pythia) out and direct take map U only, fitted over the tokens both vocabularies spell with the same bytes (`other_u_map`), and
+  out names its layers as [F layer, host layer] pairs ({"part": "out", "map": "U", "layers": [[fl, hl], ...], "scale": s}; the default
+  map is `proportional_layers`, F layer l to host layer floor(l * 24 / 16 + 1/2) on Pythia); out writes at the host's attention output
+  (`NeoXWrites`), direct at its final norm's input; rot is refused there.
 Request kinds: `score` (select's scorer on this host's fit items, teacher-forced at the host's first departure), `decode` (free-running
 strict accuracy on 40 dev edit items, the same on every host: per task the last 10 of select's seeded order, checked at start to be
 outside this host's fit items; ids saved), `match` (the published matching rule: on the fit items at the deciding rows, the cosine
@@ -18,6 +22,10 @@ and for S; also with key row 0 (BOS) removed from both rows, and with only the k
 heads, columns donor heads, index layer * 16 + head; in the response and out/match.json),
 `screen` (the first-order gain in the fit score from giving host head i F head j's weights, `screen`, computed once at start; the same
 layout under "F"; in the response and out/screen.json).
+`count` (right counts on a decode list, check, select, test or fresh, from one teacher-forced pass per item and spec read by bytes,
+`count_items`; per task; one row per item at out/counts/<id>.jsonl; "donor": "S" and "other": true taken).
+`seq` and `exact` read the target (gold + closing) by bytes (`measure`, `by_bytes`): a closing written together with what follows
+counts, and a target spelled in other tokens is scored wrong and counted (`other_tokens`).
 Everything on F's and S's side of a fit item is computed once at start (F's moved weights for every head, the mapped differences for
 every map and layer, the rotated residual differences, F's head placement), so a scored spec is one host forward per fit item with hooks
 that write stored tensors. Every scored or decoded spec is appended to `out/board.jsonl`. Requests and responses go through select's
@@ -68,6 +76,8 @@ FD_EPS, FD_REL, FD_ABS = 1e-2, 0.05, 2e-4      # known answer 5: the scale step,
 FD_ROOM = 10 * FD_ABS           # known answer 5 needs a largest |estimate| at least this, or the rule could not fail
 FD_PAIRS, READ_PAIRS = 3, 20
 CROSS, CROSS_TOL = [13, 2, 12, 6], 1e-4         # known answers 6 and 13: the crossed pair and the relative gap allowed
+SHARED_PER_DIM = 2              # the U map of a host of another family: fit rows (shared tokens) per host coordinate, at least
+ZERO_ITEMS = 3                  # known answers 20 and 21: fit items with deciding rows
 SUM_TOL = 1e-5                  # known answer 14: |the moved weights' row sum − 1|
 IDENT_K, IDENT_ABS, IDENT_CEIL, RULE_ROOM = 4.0, 1e-6, 1e-2, 100.0    # known answer 13: the multiple of the float32 error, its floor, the ceiling, the failing readings' room
 IDENT64_TOL = 1e-9              # known answer 13: the adapter's float64 recomputation against the module's own float64 re-run
@@ -133,12 +143,25 @@ def spec_reason(spec, host, kind: str = "score", host_layers: int = 16):
     if not isinstance(spec, list):
         return "a spec is a list of parts"
     others = [isinstance(p, dict) and p.get("other", False) is True for p in spec]
-    if any(others) and (kind != "decode" or not all(others) or not all(p.get("part") == "weights" for p in spec)):
-        return "other (the donor reads another item of the task) is for decode only, on every part of a weights-only spec"
-    if host in OTHER_FAMILY:                         # weights single pairs (scale; donor; other) only, on a host of another family
+    if any(others) and (kind not in ("decode", "count") or not all(others) or not all(p.get("part") == "weights" for p in spec)):
+        return "other (the donor reads another item of the task) is for decode and count only, on every part of a weights-only spec"
+    if host in OTHER_FAMILY:                         # weights single pairs (scale; donor; other), and out and direct through U
+        integer = lambda v, n: isinstance(v, int) and not isinstance(v, bool) and 0 <= v < n      # noqa: E731
         for p in spec:
-            if not isinstance(p, dict) or p.get("part") != "weights":
-                return f"on {host} only weights parts: out, direct, rot and heads need a map or coordinates shared with F"
+            if not isinstance(p, dict) or p.get("part") not in ("weights", "out", "direct"):
+                return (f"on {host} the parts are weights, out and direct: rot needs a residual rotation fitted between hosts of one layer "
+                        f"layout, and heads carries F's head outputs unmapped (main only)")
+            if p["part"] in ("out", "direct"):
+                if set(p) - {"part", "map", "scale"} - ({"layers"} if p["part"] == "out" else set()):
+                    return "an out part has part, map, layers and scale; a direct part has part, map and scale"
+                if p.get("map") != "U":
+                    return f"on {host} map is U (proc is fitted from landed outputs between hosts of one layer layout)"
+                if p["part"] == "out" and not (isinstance(p.get("layers"), list) and p["layers"] and all(
+                        isinstance(q, list) and len(q) == 2 and integer(q[0], 16) and integer(q[1], host_layers) for q in p["layers"])):
+                    return f"on {host} layers is a non-empty list of [F layer 0..15, host layer 0..{host_layers - 1}] pairs"
+                if not isinstance(p.get("scale", 1.0), (int, float)) or isinstance(p.get("scale"), bool):
+                    return "scale is a number"
+                continue
             if set(p) - {"part", "pairs", "scale", "donor", "other"}:
                 return f"on {host} a weights part has pairs, scale, donor and other only (mixtures and add come later)"
             if p.get("donor", "F") not in ("F", "S") or not isinstance(p.get("other", False), bool):
@@ -152,7 +175,7 @@ def spec_reason(spec, host, kind: str = "score", host_layers: int = 16):
                 return f"on {host} a pair is [hl, hh, fl, fh] or [hl, hh, fl, fh, s] (mixtures come later)"
             if not isinstance(p.get("scale", 1.0), (int, float)) or isinstance(p.get("scale"), bool):
                 return "scale is a number"
-        taken = [(q[0], q[1]) for p in spec for q in p["pairs"]]
+        taken = [(q[0], q[1]) for p in spec if p["part"] == "weights" for q in p["pairs"]]
         return None if len(set(taken)) == len(taken) else "a host head takes weights from one F head only (over all weights parts of the spec)"
     for p in spec:
         if not isinstance(p, dict) or p.get("part") not in ("out", "direct", "rot", "heads", "weights"):
@@ -220,6 +243,16 @@ class OlmoHost:
     def qkv_plain(self, attn, h, nh: int) -> tuple:
         return R.qkv(attn, h, None, nh, "no_rotary")
 
+    def final_norm(self, m):
+        return m.model.norm
+
+    def unembed(self, m):
+        return BJ.unembed(m)
+
+    def writes(self, O, rows: list, adds: dict, total) -> list:
+        """out and direct: diff_1's hook after each layer's post_attention_layernorm (`DiffHybrid`), diff_2's at the final norm's input."""
+        return ([BJ.DiffHybrid(O, rows, adds, {})] if adds else []) + ([BJ.FinalAdd(O, rows, total)] if total is not None else [])
+
 
 class NeoXHost(OlmoHost):
     """The host adapter for GPT-NeoX (Pythia), against transformers 4.57.3's modeling_gpt_neox.py. Layers at model.gpt_neox.layers; the
@@ -267,6 +300,44 @@ class NeoXHost(OlmoHost):
 
     def qkv_plain(self, attn, h, nh: int) -> tuple:
         return self.split(attn, h, nh)
+
+    def final_norm(self, m):
+        return m.gpt_neox.final_layer_norm
+
+    def unembed(self, m):
+        """U′: the output matrix (embed_out in transformers 4.57.3, lm_head in 5) times the final layer norm's gain (its bias adds the same
+        logits to every row and is left out)."""
+        return m.get_output_embeddings().weight * m.gpt_neox.final_layer_norm.weight[None, :]
+
+    def writes(self, O, rows: list, adds: dict, total) -> list:
+        return [NeoXWrites(O, self, rows, adds, total)]
+
+
+class NeoXWrites:
+    """out and direct on a GPT-NeoX host: + adds[L] (one row each) at `rows` of layer L's attention output (dense's output, which
+    GPTNeoXLayer adds straight into the residual, x + attn(ln1 x) + mlp(ln2 x), so this layer's MLP, reading x, does not see it; GPT-NeoX's
+    `post_attention_layernorm` is the MLP's input norm, not a norm on the attention output), and + total at `rows` of the final norm's
+    input (final_layer_norm, after the last layer). Rows as `run` counts them."""
+
+    def __init__(self, O, A, rows: list, adds: dict, total=None):
+        self.O, self.A, self.rows, self.adds, self.total, self.handles = O, A, rows, adds, total, []
+
+    def put(self, x, v):
+        x = x.clone()
+        x[0, self.rows] += v.to(x.dtype)
+        return x
+
+    def __enter__(self):
+        lay = self.A.layers(self.O)
+        for L, v in self.adds.items():
+            self.handles.append(self.A.out_proj(self.A.attn(lay[L])).register_forward_hook(lambda m, a, o, v=v: self.put(o, v)))
+        if self.total is not None:
+            self.handles.append(self.A.final_norm(self.O).register_forward_pre_hook(lambda m, a: (self.put(a[0], self.total),) + tuple(a[1:])))
+        return self
+
+    def __exit__(self, *exc):
+        for h_ in self.handles:
+            h_.remove()
 
 
 def host_dim(J) -> int:
@@ -360,12 +431,13 @@ class WireJoin(BJ.Join):
         return out
 
     @torch.no_grad()
-    def vectors(self, ids: list, states: dict, n_prompt: int, f_layers=None, s_layers=(), template=None) -> dict:
+    def vectors(self, ids: list, states: dict, n_prompt: int, f_layers=None, s_layers=(), template=None, donors=("F", "S")) -> dict:
         """What a spec adds at this step, from the donors' states: the deciding rows (`row_set`), per map and layer the mapped difference
         n_S(F_out) − n_S(S_out) · T (row form, as `diff_step`), per layer the rotated residual difference (as `resid_step`), F's head
         outputs at the deciding rows only (`placed`; `run` rebuilds `H.at_rows`'s full-length placement from them), F's weights moved
         onto the host's rows for the layers `f_layers` (all when None) and S's for `s_layers`. With `template` (the donors read another
-        item's text) rows are matched by `align` and keys moved with route_1's shift, counted from the end of the last line."""
+        item's text) rows are matched by `align` and keys moved with route_1's shift, counted from the end of the last line. `donors`: the
+        difference's two sides (("S", "S"): exactly zero, known answer 20)."""
         spans = H.token_spans(ids, self.to_bytes)
         n_d = {n: states[n]["x"].shape[1] - 1 for n in ("F", "S")}
         maps = {n: H.row_map(spans, H.patch_spans(states[n]["mask"])) if template is None
@@ -376,8 +448,9 @@ class WireJoin(BJ.Join):
         out = {"rows": rows, "td": {}, "rot": {}}
         if not rows:
             return out
+        at, (a_, b_) = {"F": fr, "S": sr}, donors
         for L in range(self.geo[0]):
-            f, g = states["F"]["z"][L][fr] @ self.w["F"][L].T, states["S"]["z"][L][sr] @ self.w["S"][L].T
+            f, g = states[a_]["z"][L][at[a_]] @ self.w[a_][L].T, states[b_]["z"][L][at[b_]] @ self.w[b_][L].T
             nS = T.body(self.models["S"])[L].post_attention_layernorm
             d = (nS.forward(f) - nS.forward(g)).double()
             for M in self.diff_maps:
@@ -409,8 +482,9 @@ class WireJoin(BJ.Join):
         for p in spec if rows else []:
             s_ = float(p.get("scale", 1.0))
             if p["part"] == "out":
-                for L in p["layers"]:
-                    adds[L] = adds[L] + s_ * vec["td"][(p["map"], L)]
+                for q in p["layers"]:                    # an F layer onto the same host layer, or [F layer, host layer]
+                    fl, hl = (q, q) if isinstance(q, int) else q
+                    adds[hl] = adds[hl] + s_ * vec["td"][(p["map"], fl)]
             elif p["part"] == "direct":
                 total = total + s_ * sum(vec["td"][(p["map"], L)] for L in range(self.geo[0]))
             elif p["part"] == "rot":
@@ -425,10 +499,8 @@ class WireJoin(BJ.Join):
                 by[hl].append((hh, pair_weights(vec, terms, p.get("donor", "F")), s_, bool(p.get("add", False))))
         if by:
             hooks.append(WeightsSwap(O, rows, [dict(by)], cache, self.hostA, self.hgeo))
-        if adds:
-            hooks.append(BJ.DiffHybrid(O, rows, dict(adds), {}))
-        if not isinstance(total, float):
-            hooks.append(BJ.FinalAdd(O, rows, total))
+        if adds or not isinstance(total, float):
+            hooks += self.hostA.writes(O, rows, dict(adds), None if isinstance(total, float) else total)
         with contextlib.ExitStack() as st, torch.no_grad():
             for h_ in hooks:
                 st.enter_context(h_)
@@ -498,8 +570,13 @@ def fit_states(J, fit: list, checks: list = None) -> list:
             if checks is not None and not done:          # known answer 6 on the first item with deciding rows, while its parses are held
                 done = [crossed_check(J, it, st, *c) for c in checks]
         del st
-        g = J.otok.encode(it["item"]["gold"], add_special_tokens=False)      # the seq view: the prompt and the whole gold but its last token
-        assert it["ids"][it["n_prompt"]:] == g[:len(it["ids"]) - it["n_prompt"]], it["id"]
+        target = it["item"]["gold"] + J.Z.closing(it["item"])                    # the seq view: the prompt and gold + closing but its last token
+        g = J.otok.encode(target, add_special_tokens=False)
+        assert b"".join(J.to_bytes[t] for t in g) == target.encode("utf-8"), f"{it['id']}: gold + closing does not rebuild from its tokens"
+        gg = J.otok.encode(it["item"]["gold"], add_special_tokens=False)
+        assert g[:len(gg)] == gg, f"{it['id']}: the gold's own tokens are not a prefix of the tokens of gold + closing (the closing merged across the boundary)"
+        assert it["ids"][it["n_prompt"]:] == g[:len(it["ids"]) - it["n_prompt"]], \
+            f"{it['id']}: the departure prefix is not a prefix of the tokens of gold + closing (the closing merged across the boundary)"
         it["gold_ids"], it["ids_seq"] = g, it["ids"][:it["n_prompt"]] + g[:-1]
         st = {n_: SEL.parse(J, n_, it["item"], b"".join(J.to_bytes[t] for t in g[:-1])) for n_ in ("F", "S")}
         it["vseq"] = {k: v_ for k, v_ in J.vectors(it["ids_seq"], st, it["n_prompt"], None, range(J.geo[0])).items()
@@ -509,6 +586,9 @@ def fit_states(J, fit: list, checks: list = None) -> list:
 
 
 CACHE_KINDS = ("td", "rot", "placed", "fw", "hw", "sw")
+SCORE_GOLD = "gold+closing by bytes"     # what seq and exact read: the strictified gold, the decode lists' target, read by bytes (`measure`)
+EXACT_ITEMS = 20                # known answer 16: fit items whose exact flag is set against a strict decode
+COUNT_ITEMS = 20                # known answer 22: check items whose count flag is set against a strict decode
 
 
 def cache_layout(nL: int, nh: int, hd: int, hidden: int, rows: int, T_len: int, n_maps: int, rot: bool, P: int, rows_seq: int, T_seq: int,
@@ -757,6 +837,150 @@ def as_other_host(J, model, tok, host) -> None:
     J.memo.clear()
 
 
+def shared_tokens(a: dict, b: dict) -> tuple:
+    """The token pairs of two byte maps (id to bytes, `token_byte_map`) whose byte strings are identical and not empty, [(id in a, id in
+    b)] sorted by a's id, over the strings each map holds once; and how many shared strings were left out because a map holds one twice."""
+    ca, cb = collections.Counter(a.values()), collections.Counter(b.values())
+    inv = {v: i for i, v in b.items() if cb[v] == 1}
+    pairs = sorted((i, inv[v]) for i, v in a.items() if v and ca[v] == 1 and v in inv)
+    return pairs, sum(1 for v in set(a.values()) & set(b.values()) if v and (ca[v] > 1 or cb[v] > 1))
+
+
+def final_scale(model, A, prompts: list, tok) -> dict:
+    """The final norm's input at the last prompt row (row 0 the tokenizer's beginning-of-text id, as `BJ.final_rms`), over `prompts`:
+    its mean RMS and its mean centered standard deviation (what a layer norm divides by; an RMS norm divides by the RMS)."""
+    got = []
+
+    def keep(mod, args):
+        x = args[0][0, -1].double()
+        got.append((float(x.pow(2).mean().sqrt()), float((x - x.mean()).pow(2).mean().sqrt())))
+    h_ = A.final_norm(model).register_forward_pre_hook(keep)
+    with torch.no_grad():
+        for x in prompts:
+            model(torch.tensor([[tok.bos_token_id] + tok.encode(x["context"], add_special_tokens=False)], device=model.device), use_cache=False)
+    h_.remove()
+    return {"rms": float(np.mean([r_ for r_, _ in got])), "std": float(np.mean([s_ for _, s_ in got]))}
+
+
+def other_u_map(o, otok, host, htok, A, held: list, Z, n_layers: int) -> tuple:
+    """U for a host of another family (another tokenizer and layer count): `vocab_maps`' U fit, U′_H T ≈ U′_main (U′ the output matrix
+    times the final norm's gain), over the token pairs both vocabularies spell with the same bytes (`shared_tokens`; the host's added
+    tokens that are not special count as text), the same seeded 90% of them fitted (`BJ.token_fit`, the same ridge) and the rest held out;
+    R = ρ Tᵀ. ρ is the host's final-norm divisor over main's at the last prompt row of the held question prompts (`BJ.final_rms` for main's
+    RMS norm); the host's final norm is a layer norm, which divides by the centered standard deviation, so ρ uses that and the record keeps
+    the RMS ratio beside it. No task item enters the fit. Fails when the shared tokens give fewer than SHARED_PER_DIM fit rows per host
+    coordinate. The record's errors (relative, on the held-out tokens): the map's; the mean predictor's; `shuffled`, a map fitted on the
+    fit tokens' rows in a fixed shuffled order, tested on the true pairs (`token_fit`'s); `paired_at_random`, a map fitted and tested with
+    every shared token's host row given to another token at random (known answer 19's registered input). ({"U": {F layer: R}}, the record)."""
+    pairs, dup = shared_tokens(Z.token_byte_map(otok), Z.token_byte_map(htok, added_text=True))
+    Uo, Uh = BJ.unembed(o).detach(), A.unembed(host).detach()
+    n = len(pairs)
+    order = np.random.default_rng(BJ.MAP_SEED).permutation(n)
+    fit, hold = [torch.as_tensor(np.sort(v), device=Uo.device) for v in (order[:int(BJ.TOKEN_FIT_SHARE * n)], order[int(BJ.TOKEN_FIT_SHARE * n):])]
+    assert len(fit) >= SHARED_PER_DIM * Uh.shape[1], \
+        f"{n} shared tokens give {len(fit)} fit rows, fewer than {SHARED_PER_DIM} per host coordinate ({Uh.shape[1]})"
+    X = Uh[torch.as_tensor([j for _, j in pairs], device=Uh.device)].to(Uo.device)
+    Y = Uo[torch.as_tensor([i for i, _ in pairs], device=Uo.device)]
+    T_, err, mean_err, shuf_err = BJ.token_fit(X, Y, fit, hold)
+    paired_at_random = BJ.token_fit(X[torch.as_tensor(np.random.default_rng(BJ.MAP_SEED + 1).permutation(n), device=X.device)], Y, fit, hold)[1]
+    hs, rm = final_scale(host, A, held, htok), BJ.final_rms(o, held, otok)
+    layer_norm = isinstance(A.final_norm(host), torch.nn.LayerNorm)
+    rho = (hs["std"] if layer_norm else hs["rms"]) / rm
+    R = rho * T_.T
+    return {"U": {L: R for L in range(n_layers)}}, {
+        "shared_tokens": n, "shared_left_out_twice_in_a_vocabulary": dup, "token_fit_rows": len(fit), "token_heldout_rows": len(hold),
+        "heldout_error": err, "mean_predictor": mean_err, "shuffled": shuf_err, "paired_at_random": paired_at_random, "rho": rho, "rho_from_rms": hs["rms"] / rm,
+        "rho_from": "the host's centered standard deviation (a layer norm)" if layer_norm else "the host's RMS", "host_final_input": hs,
+        "main_final_rms": rm, "rows": {"main": Uo.shape[0], "host": Uh.shape[0]}, "held_prompts": len(held)}
+
+
+def map_gate(rec: dict) -> bool:
+    """Known answer 19: the map's held-out error is below the mean predictor's and below the shuffled fit's, and the same rule rejects the
+    map fitted and tested with the tokens paired at random (the registered input)."""
+    rule = lambda e: e < rec["mean_predictor"] and e < rec["shuffled"]      # noqa: E731
+    return rule(rec["heldout_error"]) and not rule(rec["paired_at_random"])
+
+
+def proportional_layers(n_donor: int, n_host: int) -> list:
+    """The default layer map of an out part on a host with another layer count: [[F layer l, host layer floor(l * n_host / n_donor + 1/2)]
+    for every F layer] (Pythia: 0 to 0, 1 to 2, 2 to 3, 3 to 5, ..., 15 to 23; halves rounded up, so F's last layer lands on the host's last)."""
+    return [[l_, int(l_ * n_host / n_donor + 0.5)] for l_ in range(n_donor)]
+
+
+def map_specs(J) -> dict:
+    """The map's two specs at scale 1 on a host of another family: out U from every F layer onto the host's layers in proportion, direct U."""
+    return {"out U": [{"part": "out", "map": "U", "layers": proportional_layers(J.geo[0], J.hgeo[0]), "scale": 1.0}],
+            "direct U": [{"part": "direct", "map": "U", "scale": 1.0}]}
+
+
+@torch.no_grad()
+def zero_check(J, fit: list, allowance: float) -> tuple:
+    """Known answer 20 (a host of another family): on ZERO_ITEMS fit items with deciding rows, the donors parsed again, out U and direct U
+    (`map_specs`) with S as both donors (`vectors` with donors S, S: the difference is exactly zero) must leave the gold log-odds at the
+    first departure within `allowance` of the host alone's, and the same specs from F minus S must move it by NOISE_ROOM times `allowance`
+    on some item (a write that does nothing fails). (passed, the record)."""
+    rows = []
+    for it in [x for x in fit if x["vec"]["rows"]][:ZERO_ITEMS]:
+        prefix = b"".join(J.to_bytes[t] for t in it["ids"][it["n_prompt"]:])
+        st = {n_: SEL.parse(J, n_, it["item"], prefix) for n_ in ("F", "S")}
+        vz, vf = J.vectors(it["ids"], st, it["n_prompt"], [], (), donors=("S", "S")), J.vectors(it["ids"], st, it["n_prompt"], [], ())
+        del st
+        alone = SEL.logodds(J.run(it["ids"], {"rows": []}, []), it["target"])
+        for name, sp in map_specs(J).items():
+            rows.append({"item": it["id"], "spec": name, "s_minus_s": abs(SEL.logodds(J.run(it["ids"], vz, sp), it["target"]) - alone),
+                         "f_minus_s": abs(SEL.logodds(J.run(it["ids"], vf, sp), it["target"]) - alone)})
+    zero = max(r_["s_minus_s"] for r_ in rows)
+    moved = {k_: max(r_["f_minus_s"] for r_ in rows if r_["spec"] == k_) for k_ in map_specs(J)}
+    return zero <= allowance and min(moved.values()) >= NOISE_ROOM * allowance, {"rows": rows, "largest_s_minus_s": zero, "largest_f_minus_s": moved,
+                                                                                  "allowance": allowance, "room": NOISE_ROOM}
+
+
+def write_reference(J, ids: list, vec: dict, spec: list, shift: int = 0):
+    """Known answer 21's reference, from the definition of GPT-NeoX's parallel-residual layer (layer L's output is its input plus its
+    attention output plus its MLP output; the final norm reads the last layer's output): s · td[(U, fl)] for each [fl, hl] of an out part
+    added to layer hl's output, and the direct total added to the last layer's output, at the deciding rows, by forward hooks on the
+    layers; nothing of `run`, `writes` or `NeoXWrites` is read. `shift` −1 writes each one layer earlier (the registered input). The
+    logits at every row."""
+    O, A_ = J.models["O"], J.hostA
+    assert O.config.use_parallel_residual, "the reference is GPT-NeoX's parallel-residual layer"
+    lay = A_.layers(O)
+    at = collections.defaultdict(float)
+    for p in spec:
+        s_ = float(p.get("scale", 1.0))
+        if p["part"] == "out":
+            for fl, hl in p["layers"]:
+                at[hl + shift] = at[hl + shift] + s_ * vec["td"][(p["map"], fl)]
+        else:
+            assert p["part"] == "direct", p
+            at[len(lay) - 1 + shift] = at[len(lay) - 1 + shift] + s_ * sum(vec["td"][(p["map"], L)] for L in range(J.geo[0]))
+
+    def put(out, v):
+        h_ = (out[0] if isinstance(out, tuple) else out).clone()
+        h_[0, vec["rows"]] += v.to(h_.dtype)
+        return (h_,) + tuple(out[1:]) if isinstance(out, tuple) else h_
+    hs = [lay[L].register_forward_hook(lambda m, a, o, v=v: put(o, v)) for L, v in at.items()]
+    with torch.no_grad():
+        logits = O(torch.tensor([ids], device=O.device), use_cache=False).logits[0]
+    for h_ in hs:
+        h_.remove()
+    return logits
+
+
+def write_check(J, fit: list, spec: list) -> dict:
+    """Known answer 21 (a host of another family): with the whole host in float64, on ZERO_ITEMS fit items with deciding rows, the logits
+    at every row of `run` (out and direct through `NeoXWrites`) against `write_reference`, and against the reference one layer earlier
+    (the registered input); the largest relative gaps (`rel`) over the items."""
+    O, gap, bad = J.models["O"], 0.0, 0.0
+    O.double()
+    for it in [x for x in fit if x["vec"]["rows"]][:ZERO_ITEMS]:
+        a_ = J.run(it["ids"], it["vec"], spec, None, len(it["ids"]))
+        gap = max(gap, rel(a_, write_reference(J, it["ids"], it["vec"], spec)))
+        bad = max(bad, rel(a_, write_reference(J, it["ids"], it["vec"], spec, -1)))
+    O.float()
+    assert all(p_.dtype == torch.float32 for p_ in O.parameters()), "the host did not return to float32"
+    return {"largest_relative_gap": gap, "one_layer_earlier": bad, "tolerance": EXACT64, "room": RULE_ROOM, "spec": spec}
+
+
 def no_bos(it: dict):
     return torch.arange(len(it["ids"])) > 0
 
@@ -936,27 +1160,60 @@ def views(it: dict, seq: bool) -> list:
     return [("first", it["ids"], it["vec"], [it["target"]])] + ([("seq", it["ids_seq"], it["vseq"], it["gold_ids"])] if seq else [])
 
 
-def measure(name: str, logits, golds: list) -> tuple:
-    """"first": (the gold token's log-odds, whether it is the argmax) at the last row; "seq": (the mean log-probability of the gold
-    tokens, whether every gold token is the argmax) over the rows that predict them ([len(golds), vocab])."""
+_ENDINGS = {}
+
+
+def ending_ids(J, rem: bytes, device):
+    """The token ids whose bytes begin with `rem`, built once per byte map, ending and device."""
+    key = (id(J.to_bytes), rem, str(device))
+    if key not in _ENDINGS:
+        _ENDINGS[key] = torch.tensor(sorted(i for i, b in J.to_bytes.items() if b.startswith(rem)), device=device)
+    return _ENDINGS[key]
+
+
+def by_bytes(J, top: list, golds: list) -> dict:
+    """The by-bytes rule over one teacher-forced target (`golds`, the tokens of gold + closing; `top`, the argmax token at each row that
+    predicts one). Position by position: the argmax is right when it is the gold token; it ends the target when the remaining target
+    bytes are a prefix of its bytes (a closing written together with what follows, as dolma2's ` "\n`), and the item is right. An argmax
+    whose bytes are a prefix of the remaining target bytes but which is not the gold token spells the same bytes in other tokens, which
+    teacher forcing cannot follow: the item is scored wrong and flagged `other_tokens`. Anything else is wrong. ({right, other_tokens,
+    fail: the first failing position or None, argmax_bytes: that argmax token's bytes (latin-1) or None})."""
+    tb = J.to_bytes
+    for k, (a, g) in enumerate(zip(top, golds)):
+        if a == g:
+            continue
+        rem, ab = b"".join(tb[t] for t in golds[k:]), tb.get(a)
+        if ab is not None and ab.startswith(rem):
+            return {"right": True, "other_tokens": False, "fail": None, "argmax_bytes": None}
+        return {"right": False, "other_tokens": bool(ab) and rem.startswith(ab), "fail": k, "argmax_bytes": None if ab is None else ab.decode("latin-1")}
+    return {"right": True, "other_tokens": False, "fail": None, "argmax_bytes": None}
+
+
+def measure(J, name: str, logits, golds: list) -> tuple:
+    """"first": (the gold token's log-odds, whether it is the argmax) at the last row. "seq", over the rows that predict the target's
+    tokens ([len(golds), vocab]; the target is gold + closing): (the mean log-probability of the target's tokens, where the last
+    position's is the log-probability of every token whose bytes begin with the last token's bytes, a closing written together with what
+    follows, as a log-sum-exp over that set; the by-bytes exact flag; its record, `by_bytes`)."""
     if name == "first":
         return SEL.logodds(logits, golds[0]), int(logits.argmax()) == golds[0]
-    logits = logits.reshape(len(golds), -1).double()
-    g = torch.tensor(golds, device=logits.device)
-    lp = torch.log_softmax(logits, -1)[torch.arange(len(golds), device=logits.device), g]
-    return float(lp.mean()), bool((logits.argmax(-1) == g).all())
+    lsm = torch.log_softmax(logits.reshape(len(golds), -1).double(), -1)
+    lp = lsm[torch.arange(len(golds), device=lsm.device), torch.tensor(golds, device=lsm.device)]
+    lp[-1] = torch.logsumexp(lsm[-1, ending_ids(J, J.to_bytes[golds[-1]], lsm.device)], 0)
+    info = by_bytes(J, lsm.argmax(-1).tolist(), golds)
+    return float(lp.mean()), info["right"], info
 
 
 def summary(vals: dict, base, path: str) -> dict:
     """`score` (first: the mean gain in gold log-odds over the host alone on the same path), `share`, and with the seq view `seq` (the
-    mean gain in mean gold log-probability) and `exact` (the share of items with every gold token the argmax)."""
+    mean gain in mean gold log-probability) and `exact` (the share of items right by bytes, `by_bytes`), with `other_tokens` (the items
+    whose argmax spelled the target's bytes in other tokens, scored wrong)."""
     lo, top = zip(*vals["first"])
     r = {"score": float(np.mean(np.asarray(lo) - np.asarray(base["first"][path]))) if base is not None else None, "share": float(np.mean(top)),
          "path": path, "logodds": list(lo)}
     if "seq" in vals:
-        lp, ex = zip(*vals["seq"])
+        lp, ex, info = zip(*vals["seq"])
         r |= {"seq": float(np.mean(np.asarray(lp) - np.asarray(base["seq"][path]))) if base is not None else None, "exact": float(np.mean(ex)),
-              "seq_lp": list(lp)}
+              "other_tokens": sum(i_["other_tokens"] for i_ in info), "seq_lp": list(lp)}
     return r
 
 
@@ -967,7 +1224,7 @@ def score(J, fit: list, spec: list, base, path: str = None, seq: bool = True) ->
     vals = collections.defaultdict(list)
     for it in fit:
         for name, ids, vec, golds in views(it, seq):
-            vals[name].append(measure(name, J.run(ids, vec, spec, it.get("kv") if path == "kv" else None, len(golds)), golds))
+            vals[name].append(measure(J, name, J.run(ids, vec, spec, it.get("kv") if path == "kv" else None, len(golds)), golds))
     return summary(vals, base, path)
 
 
@@ -1002,7 +1259,7 @@ def score_batch(J, fit: list, specs: list, base, seq: bool = True) -> list:
     for it in fit:
         for name, ids, vec, golds in views(it, seq):
             if not vec["rows"]:
-                got = [measure(name, J.run(ids, vec, [], None, len(golds)), golds)] * len(specs)
+                got = [measure(J, name, J.run(ids, vec, [], None, len(golds)), golds)] * len(specs)
             else:
                 cache, got = it["kv"], []
                 P = cache.get_seq_length()
@@ -1023,7 +1280,7 @@ def score_batch(J, fit: list, specs: list, base, seq: bool = True) -> list:
                     cache.batch_select_indices(torch.tensor([0], device=O.device))
                     assert cache.get_seq_length() == P and cache.layers[0].keys.shape[0] == 1, (cache.get_seq_length(), P)
                     J.forwards["O"] += 1
-                    got += [measure(name, logits[b, -1] if name == "first" else logits[b], golds) for b in range(len(chunk))]
+                    got += [measure(J, name, logits[b, -1] if name == "first" else logits[b], golds) for b in range(len(chunk))]
             for k in range(len(specs)):
                 vals[k][name].append(got[k])
     return [summary(v, base, "kv") | {"path": "kv_batch"} for v in vals]
@@ -1188,6 +1445,74 @@ def neox_outputs(J, items: list, pairs: list, allow: dict, swap: bool = False) -
     return worst
 
 
+def flags_against_decode(J, items: list, flags: list, spec: list) -> dict:
+    """Known answers 16 and 22: per item (strictified, as the decode lists are), a teacher-forced flag and its `by_bytes` record against
+    the strict flag of a decode of the same item under the same spec by the decode code the lists use (`Join.decode`, kind "wire"), the
+    decoded token ids kept. A disagreement where the teacher-forced pass spelled the target in other tokens is counted apart. ({"rows",
+    "disagree", "apart", "right": the strict-right items})."""
+    rows = []
+    for x, (flag, info) in zip(items, flags):
+        J.spec = spec
+        rec = J.decode(x, "wire")
+        J.memo.clear()
+        strict = bool(rec["correct"])
+        kind = "agree" if flag == strict else "other_tokens" if info["other_tokens"] else "disagree"
+        rows.append({"id": x["id"], "exact": flag, "strict": strict, "kind": kind, "generated": rec["generated"], "tokens": rec["tokens"],
+                     "fail": info["fail"], "argmax_bytes": info["argmax_bytes"]})
+    return {"rows": rows, "disagree": sum(r_["kind"] == "disagree" for r_ in rows), "apart": sum(r_["kind"] == "other_tokens" for r_ in rows),
+            "right": sum(r_["strict"] for r_ in rows)}
+
+
+def exact_against_decode(J, entries: list, spec: list) -> dict:
+    """Known answer 16: per fit-item entry (`decode_item` strictified, `ids_seq`, `gold_ids`, `vseq`), the seq view's exact flag by bytes
+    (teacher-forced through the full forward) against a strict decode (`flags_against_decode`)."""
+    flags = [measure(J, "seq", J.run(e["ids_seq"], e["vseq"], spec, None, len(e["gold_ids"])), e["gold_ids"])[1:] for e in entries]
+    return flags_against_decode(J, [e["decode_item"] for e in entries], flags, spec)
+
+
+def seen_right(r16: dict) -> bool:
+    """Known answers 16 and 22: no disagreement, and every spec but the host alone has a strict-right item among its items (a comparison
+    of two flags that never sees a true one proves nothing)."""
+    return all(r_["disagree"] == 0 for r_ in r16.values()) and all(r_["right"] > 0 for k_, r_ in r16.items() if k_ != "the host alone")
+
+
+def spec_layers(specs: list, donor: str) -> list:
+    """The donor layers the weights parts of `specs` read from `donor` (F or S)."""
+    return sorted({t[0] for sp in specs for p in sp if p["part"] == "weights" and p.get("donor", "F") == donor for q in p["pairs"] for t in pair_terms(q, 1.0)[2]})
+
+
+@torch.no_grad()
+def count_items(J, items: list, specs: list, others: dict = None, index: list = None, write=None) -> list:
+    """`count`: per item of a decode list (strictified, so its gold runs through the closing), one teacher-forced pass per spec over the
+    prompt and the target's tokens but its last. The donors parse the item's prompt (a spec with "other": its other item's, rows matched
+    as the decode matches them) plus the target's bytes before its last token; the vectors are built once per item for every spec's
+    layers; each spec's argmax tokens are read by the by-bytes rule (`by_bytes`). `write` gets each item's rows as it finishes. Per spec
+    (`index` its index in the request), the rows {spec_index, id, task, right, other_tokens, fail (the first failing position),
+    argmax_bytes (that argmax token's bytes), other (the other item's id)}."""
+    index = list(range(len(specs))) if index is None else index
+    uses = [any(p.get("other", False) for p in sp) for sp in specs]
+    fl, sl, out = spec_layers(specs, "F"), spec_layers(specs, "S"), [[] for _ in specs]
+    for x in items:
+        prompt = [J.otok.bos_token_id] + J.otok.encode(x["context"], add_special_tokens=False)
+        g = J.otok.encode(x["gold"], add_special_tokens=False)
+        assert b"".join(J.to_bytes[t] for t in g) == x["gold"].encode("utf-8"), f"{x['id']}: the target does not rebuild from its tokens"
+        ids, prefix, vecs = prompt + g[:-1], b"".join(J.to_bytes[t] for t in g[:-1]), {}
+        for uo in sorted(set(uses)):
+            src = others[x["id"]] if uo else x
+            st = {n_: SEL.parse(J, n_, src, prefix) for n_ in ("F", "S")}
+            vecs[uo] = J.vectors(ids, st, len(prompt), fl, sl, BJ.template_bytes(x) if uo else None)
+            del st
+        rows = []
+        for k, (sp, uo) in enumerate(zip(specs, uses)):
+            info = by_bytes(J, J.run(ids, vecs[uo], sp, None, len(g)).reshape(len(g), -1).argmax(-1).tolist(), g)
+            rows.append({"spec_index": index[k], "id": x["id"], "task": x["task"], "right": info["right"], "other_tokens": info["other_tokens"],
+                         "fail": info["fail"], "argmax_bytes": info["argmax_bytes"], "other": others[x["id"]]["id"] if uo else None})
+            out[k].append(rows[-1])
+        if write is not None:
+            write(rows)
+    return out
+
+
 def s_identity(J, fit: list, base) -> tuple:
     """Known answer 11: S's weights on every head's identity pair, scored (first and seq). On main S's body is the host's, so it leaves
     both at 0 within KV_TOL. (passed, the two scores)."""
@@ -1320,17 +1645,18 @@ def main() -> None:
                   ("--heldout-prompts", {"type": int, "default": 50}), ("--dev-per-task", {"type": int, "default": 25}),
                   ("--diff1-from", {}), ("--diff3h-from", {}), ("--references-from", {}), ("--route1-from", {}),
                   ("--store", {"required": True}), ("--control", {"required": True}),
-                  ("--idle-s", {"type": float, "default": 1200.0}), ("--cap", {"type": int, "default": 2000000}),
+                  ("--idle-s", {"type": float, "default": 300.0}), ("--cap", {"type": int, "default": 2000000}),
                   ("--fit-per-task", {"type": int, "default": SEL.FIT_PER_TASK}),
-                  ("--cache-root", {"default": "s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache"}), ("--readout-specs", {}), ("--fresh-from", {}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4}),
+                  ("--cache-root", {"default": "s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache"}), ("--readout-specs", {}), ("--fresh-from", {}), ("--exact-spec", {}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4}),
                   ("--select-per-task", {"type": int, "default": SELECT_ITEMS // 4})):
         ap.add_argument(k, **kw)
     a = ap.parse_args()
     on_main, other = a.host == "main", a.host in OTHER_FAMILY
     SEL.FIT_PER_TASK = a.fit_per_task                # select's rule; 20 per task unless a dry run asks for fewer
+    assert on_main or a.exact_spec, "--exact-spec (a wiring for known answers 16 and 22) is required on H and on a host of another family"
     assert (on_main and a.references_from and a.route1_from) or (a.host == "H" and a.questions and a.diff1_from and a.diff3h_from) \
-        or (other and not a.readout_specs), \
-        "--host main takes --references-from and --route1-from; --host H takes --questions, --diff1-from and --diff3h-from; another family takes no readout specs yet"
+        or (other and a.questions and not a.readout_specs), \
+        "--host main takes --references-from and --route1-from; --host H takes --questions, --diff1-from and --diff3h-from; another family takes --questions (its U map's prompts) and no readout specs yet"
     a.mode = "wire"
     a.row0 = ("id 0, <|endoftext|>, prepended as row 0: Pythia has no beginning-of-text token, and id 0 is the separator before each "
               "document in its training data") if a.host == "pythia" else "the host tokenizer's beginning-of-text token"
@@ -1364,6 +1690,7 @@ def main() -> None:
         ph.requires_grad_(False)
         ptok = M.tokenizer_for("pythia_1b4", ph)
         assert a.core != "real" or (ptok.bos_token_id == 0 and ptok.convert_ids_to_tokens(0) == "<|endoftext|>"), "row 0 is not id 0, <|endoftext|>"
+        otok_main = J.otok                            # main's tokenizer, for the U map
         as_other_host(J, ph, ptok, NeoXHost())
         out.save("host", {"host": a.host, "pin": M.HOST_PINS["pythia_1b4"], "geometry": list(J.hgeo), "row0": a.row0, "row0_id": ptok.bos_token_id}, t0)
     memory = {"models": gpu_memory()}
@@ -1392,6 +1719,23 @@ def main() -> None:
         maps, u, how = from_cache(cache, mkey, lambda: fit_maps(J, o, host, qs, dev, word, a), o.device)
         J.diff_maps = maps                           # known answers 2a to 2c check them, made or loaded
         out.save("maps", {"u_map": u, "maps": sorted(maps), "how": how, "key": mkey}, t0)
+    if other:                                        # U between main and a host of another family, over the tokens both spell alike
+        (work / "questions.jsonl").write_bytes(read_bytes(a.questions))
+        held = BJ.I_load(work)[a.fit_prompts:a.fit_prompts + a.heldout_prompts]
+        mkey = "maps/" + M.HOST_PINS["pythia_1b4"]["revision"] + "/" + code_key(BJ, other_u_map, shared_tokens, final_scale, NeoXHost, read_bytes(a.questions),
+                                                                                a.fit_prompts, a.heldout_prompts)
+        maps, u, how = from_cache(cache, mkey, lambda: other_u_map(o, otok_main, ph, ptok, J.hostA, held, Z, J.geo[0]), o.device)
+        J.diff_maps = maps
+        out.save("maps", {"u_map": u, "maps": sorted(maps), "how": how, "key": mkey}, t0)
+        k19 = ("19 the U map's held-out error is below the mean predictor's and the shuffled fit's, and the same rule rejects the map fitted "
+               "and tested with the tokens paired at random")
+        gates[k19] = map_gate(u)
+        print(f"[wire] U map ({a.host}, {how}): {u['shared_tokens']} shared tokens ({u['token_fit_rows']} fitted, {u['token_heldout_rows']} held out, "
+              f"{u['shared_left_out_twice_in_a_vocabulary']} left out as spelled twice in a vocabulary); held-out error {u['heldout_error']:.4f}, mean "
+              f"predictor {u['mean_predictor']:.4f}, shuffled fit {u['shuffled']:.4f}, tokens paired at random {u['paired_at_random']:.4f}; rho {u['rho']:.4f} ({u['rho_from']}; from the RMS "
+              f"{u['rho_from_rms']:.4f})", flush=True)
+        if not gates[k19]:
+            stop("known answer 19")
     test = [published[i] for i in ids if published[i]["task"] in BJ.EDIT_TASKS]
     t0 = time.time()
     J.full, keep = False, J.keep_resid                # select's parses during the choice keep no attention inputs or residuals
@@ -1429,7 +1773,7 @@ def main() -> None:
         stop("known answer 12")
     gates["7 the decode items (check and select) are outside this host's fit items"] = not inside
     bare = {vw: sum(not it[vw]["rows"] for it in fit) for vw in ("vec", "vseq")}       # items that score 0 for every spec (review N4)
-    out.save("fit", {"counts": counts, "fit_ids": sorted(fit_ids), "no_deciding_row": {"first": bare["vec"], "seq": bare["vseq"]}, "decode_ids": {k: [x["id"] for x in v] for k, v in lists.items()}, "decode_inside_fit": inside,
+    out.save("fit", {"counts": counts, "fit_ids": sorted(fit_ids), "no_deciding_row": {"first": bare["vec"], "seq": bare["vseq"]}, "score_gold": SCORE_GOLD, "decode_ids": {k: [x["id"] for x in v] for k, v in lists.items()}, "decode_inside_fit": inside,
                      "cache_bytes": cb, "memory": dict(memory), "items_rows_tokens": [[len(it["vec"]["rows"]), len(it["ids"]), it["kv"].get_seq_length() if "kv" in it else 0,
                                                                                    len(it["vseq"]["rows"]), len(it["ids_seq"])] for it in fit],
                      "layout": {"n_maps": sum(M_ in J.diff_maps for M_ in MAPS), "rot": any(k.startswith("rot") for k in J.diff_maps),
@@ -1443,11 +1787,11 @@ def main() -> None:
         with torch.no_grad():
             plain.append(SEL.logodds(J.models["O"](torch.tensor([it["ids"]], device=J.models["O"].device), use_cache=False).logits[0, -1], it["target"]))
             g = it["gold_ids"]
-            plain_seq.append(measure("seq", J.models["O"](torch.tensor([it["ids_seq"]], device=J.models["O"].device), use_cache=False).logits[0, -len(g):], g))
+            plain_seq.append(measure(J, "seq", J.models["O"](torch.tensor([it["ids_seq"]], device=J.models["O"].device), use_cache=False).logits[0, -len(g):], g))
     empty = score(J, fit, [], base)
     k1 = "1 the empty spec is the host alone: first and seq 0, the forward's own log-odds and log-probabilities, the host's teacher-forced exact rate"
-    gates[k1] = empty["score"] == 0.0 and empty["seq"] == 0.0 and plain == base["first"]["full"] and [m_ for m_, _ in plain_seq] == base["seq"]["full"] \
-        and float(np.mean([e_ for _, e_ in plain_seq])) == base["exact"]["full"]
+    gates[k1] = empty["score"] == 0.0 and empty["seq"] == 0.0 and plain == base["first"]["full"] and [m_[0] for m_ in plain_seq] == base["seq"]["full"] \
+        and float(np.mean([m_[1] for m_ in plain_seq])) == base["exact"]["full"]
     out.save("known_answer_1", {"host_exact_teacher_forced": base["exact"]["full"], "host_mean_gold_logprob": float(np.mean(base["seq"]["full"]))}, t0)
     if not gates[k1]:
         stop("known answer 1")
@@ -1508,6 +1852,34 @@ def main() -> None:
         J.spec = [{"part": "weights", "pairs": ROUTE_PAIRS}]
         BJ.decode_against(J, items15, stored15, "wire", "15b a crossed weights spec decodes the same texts through WeightsSwap as through route_1's path",
                           out, stop, gates, near=True)
+    specs16 = {"the host alone": []}                 # known answer 16: exact (gold + closing) against a strict decode, on the first fit items
+    if a.exact_spec:
+        specs16["the exact-spec file"] = json.loads(read_bytes(str(repo_path(a.exact_spec))))
+        assert spec_reason(specs16["the exact-spec file"], a.host, "score", J.hgeo[0]) is None, spec_reason(specs16["the exact-spec file"], a.host, "score", J.hgeo[0])
+    entries16 = [{"decode_item": BJ.strictify(it["item"], Z), "ids_seq": it["ids_seq"], "gold_ids": it["gold_ids"], "vseq": it["vseq"]} for it in fit[:EXACT_ITEMS]]
+    r16 = {k_: exact_against_decode(J, entries16, sp) for k_, sp in specs16.items()}
+    k16 = ("16 the exact flag by bytes (gold + closing) equals a strict decode's flag on the first fit items, for the host alone and the "
+           "exact-spec file, and the exact-spec file decodes a right item there")
+    gates[k16] = seen_right(r16)
+    out.save("known_answer_16", {"score_gold": SCORE_GOLD, "items": len(entries16), "specs": r16}, t0)
+    spec22 = specs16.get("the exact-spec file", [])      # known answer 22: the count's flags against a strict decode, on the first check items
+    r22 = {"the exact-spec file" if a.exact_spec else "the host alone": flags_against_decode(
+        J, lists["check"][:COUNT_ITEMS], [(r_["right"], r_) for r_ in count_items(J, lists["check"][:COUNT_ITEMS], [spec22])[0]], spec22)}
+    k22 = "22 the count's flags (by bytes, one teacher-forced pass) equal a strict decode's flags on the first check items under the exact-spec file, which decodes a right item there"
+    gates[k22] = seen_right(r22)
+    out.save("known_answer_22", {"score_gold": SCORE_GOLD, "items": COUNT_ITEMS, "specs": r22}, t0)
+    for n_, rr in (("16", r16), ("22", r22)):
+        for k_, r_ in rr.items():
+            print(f"[wire] known answer {n_}, {k_}: {sum(x['kind'] == 'agree' for x in r_['rows'])} agree, {r_['apart']} spelled the target in other "
+                  f"tokens, {r_['disagree']} disagree; by bytes {sum(x['exact'] for x in r_['rows'])}, strict {r_['right']} of {len(r_['rows'])}", flush=True)
+            for x in r_["rows"]:
+                if x["kind"] != "agree":
+                    print(f"[wire]   {x['kind']}: {x['id']} by bytes {x['exact']} strict {x['strict']} generated {x['generated']!r}, first failing position "
+                          f"{x['fail']}, argmax there {x['argmax_bytes']!r}", flush=True)
+    if not gates[k16]:
+        stop("known answer 16")
+    if not gates[k22]:
+        stop("known answer 22")
     alone = {}                                       # the host alone on the decode lists, and its teacher-forced exact on the fit items
     for k in ("check", "select"):
         recs = [J.decode(x, "O") for x in lists[k]]
@@ -1520,7 +1892,9 @@ def main() -> None:
           f"{host_counts['dev_edit_items']} ({json.dumps(counts)}), fit items {len(fit)}, of which without a deciding row: first view "
           f"{bare['vec']}, seq view {bare['vseq']} (they score 0 for every spec)", flush=True)
     if J.use_kv:
-        specs8 = kv_specs(J, on_main or other)
+        specs8 = kv_specs(J, on_main or other) + (list(map_specs(J).values()) + [
+            [{"part": "direct", "map": "U", "scale": 2.0}], [{"part": "weights", "pairs": [[12, 6, 12, 6]]}, {"part": "out", "map": "U", "layers": [[15, J.hgeo[0] - 1]], "scale": 0.5}]]
+            if other else [])
         many = [sp for sp in kv_specs(J, on_main) if weights_only(sp)] + [[{"part": "weights", "pairs": [q]}] for q in CROSS_ALL[1:]] + \
             [[{"part": "weights", "pairs": [CROSS_ADD], "add": True}], [{"part": "weights", "pairs": [[10, 7, 12, 8], [10, 4, 12, 6, 0.3]], "add": True}],
              [{"part": "weights", "pairs": [[10, 7, 12, 8], [13, 2, [[12, 6, 0.5], [11, 3, 0.5]]]], "donor": "S"}],
@@ -1536,12 +1910,41 @@ def main() -> None:
               f"full {fl_['exact_cached']:.1e}, batched against alone {fl_['exact_batched']:.1e} ({fl_['seconds']:.0f} s, {fl_['memory_float64']}); allowance "
               f"{r89['allowance']:.2e}; cached against full {r89['kv']['largest_gap']:.2e} (another item's cache {r89['kv']['another_items_cache']:.2e}); batched "
               f"against alone {r89['batch']['largest_gap']:.2e} (reverse order {r89['batch']['specs_in_reverse_order']:.2e})", flush=True)
-        gates["8 scores with the host's prefix cache equal scores without it on 20 specs, within the host's own float32 error (exact in float64)"] = ok8
+        gates["8 scores with the host's prefix cache equal scores without it on 20 specs (24 with out and direct on a host of another family), within the host's own float32 error (exact in float64)"] = ok8
         if not ok8:
             stop("known answer 8")
         gates["9 weights-only specs scored several to a forward equal the same specs scored alone, within the host's own float32 error (exact in float64)"] = ok9
         if not ok9:
             stop("known answer 9")
+    if other:                                        # known answers 20 and 21: the map's writes on a host of another family
+        allow20 = r89["allowance"] if J.use_kv else NOISE_ABS
+        ok20, r20 = zero_check(J, fit, allow20)
+        gates["20 out U and direct U with S as both donors leave the host's gold log-odds within the float32 allowance, and from F minus S they move it"] = ok20
+        out.save("known_answer_20", r20, t0)
+        spec21 = [{"part": "out", "map": "U", "layers": [q for q in proportional_layers(J.geo[0], J.hgeo[0]) if q[1] >= 1], "scale": 0.7},
+                  {"part": "direct", "map": "U", "scale": 1.3}]
+        r21 = write_check(J, fit, spec21)
+        ok21 = r21["largest_relative_gap"] <= EXACT64 and r21["one_layer_earlier"] >= RULE_ROOM * EXACT64
+        gates["21 out and direct write at the layers and rows the spec names: equal in float64 to the reference from the layer's definition, and not to it one layer earlier"] = ok21
+        out.save("known_answer_21", r21, t0)
+        print(f"[wire] known answer 20: S minus S moves the gold log-odds by {r20['largest_s_minus_s']:.2e} at most (allowance {allow20:.2e}); F minus S "
+              f"by up to {json.dumps({k_: round(v_, 4) for k_, v_ in r20['largest_f_minus_s'].items()})}; known answer 21: against the reference "
+              f"{r21['largest_relative_gap']:.1e}, one layer earlier {r21['one_layer_earlier']:.1e}", flush=True)
+        if not ok20:
+            stop("known answer 20")
+        if not ok21:
+            stop("known answer 21")
+        t1, mr = time.time(), {"host_alone": alone["check"]["right"], "items": len(lists["check"])}     # the map's readout: decoded on the check list
+        for k_, sp in map_specs(J).items():
+            right = 0
+            for x in lists["check"]:
+                J.spec = sp
+                right += bool(J.decode(x, "wire")["correct"])
+                J.memo.clear()
+            mr[k_] = {"spec": sp, "right": right}
+        out.save("map_readout", mr | {"seconds": time.time() - t1}, t0)
+        print(f"[wire] map readout ({a.host}), strict on the check list: host alone {mr['host_alone']}/{mr['items']}, out U {mr['out U']['right']}/{mr['items']}, "
+              f"direct U {mr['direct U']['right']}/{mr['items']} ({time.time() - t1:.0f} s)", flush=True)
     if J.use_kv and on_main:                         # the stand-in models' S is not main's body
         ok11, r11 = s_identity(J, fit, base)
         gates["11 on main, S's weights on every head's identity pair leave first and seq at 0"] = ok11
@@ -1610,6 +2013,8 @@ def main() -> None:
              "every head's identity weights pair": [{"part": "weights", "pairs": [[L, h_, L, h_] for L, h_ in J.heads]}]}
     if a.host == "H":
         timed["out U on every layer"] = KA2["dF_U"]
+    if other:
+        timed["out U on every F layer, in proportion"] = map_specs(J)["out U"]
     per_spec = {}
     for k, spec in timed.items():
         for path in ("kv", "full") if J.use_kv else ("full",):
@@ -1652,10 +2057,10 @@ def main() -> None:
         earlier, cmp_why = (earlier_decodes(store, cmp) if kind == "decode" and cmp is not None else (None, None))
         if cmp_why is not None:
             resp = {"refused": cmp_why}
-        elif not m_ or kind not in ("score", "decode", "match", "screen") or (kind in ("score", "decode") and not isinstance(specs, list)) \
-                or (kind == "decode" and which not in lists):
-            resp = {"refused": f"requests/<requester>--<id>.json holding {{kind: score|decode, specs: [spec, ...]}} (decode: items {'|'.join(lists)}) "
-                               "or {kind: match|screen}"}
+        elif not m_ or kind not in ("score", "decode", "count", "match", "screen") or (kind in ("score", "decode", "count") and not isinstance(specs, list)) \
+                or (kind in ("decode", "count") and which not in lists):
+            resp = {"refused": f"requests/<requester>--<id>.json holding {{kind: score|decode|count, specs: [spec, ...]}} (decode and count: items "
+                               f"{'|'.join(lists)}) or {{kind: match|screen}}"}
         elif kind in ("match", "screen") and other:
             resp = {"refused": f"{kind} is not served on {a.host} yet"}
         elif kind == "screen":
@@ -1677,11 +2082,29 @@ def main() -> None:
                     todo.append((len(results) - 1, spec))
             batched = [(i, sp) for i, sp in todo if kind == "score" and J.use_kv and weights_only(sp)]
             got = dict(zip([i for i, _ in batched], score_batch(J, fit, [sp for _, sp in batched], base))) if batched else {}
+            counted = {}
+            if kind == "count" and todo:                 # one teacher-forced pass per item for every spec of the request
+                count_path = out.path / "counts" / f"{name}.jsonl"
+                count_path.parent.mkdir(exist_ok=True)
+
+                def keep_rows(rows_):
+                    with count_path.open("a") as fh:
+                        fh.write("".join(json.dumps(r_ | {"list": which}) + "\n" for r_ in rows_))
+                counted = dict(zip([i for i, _ in todo], count_items(J, lists[which], [sp for _, sp in todo], others[which], [i for i, _ in todo], keep_rows)))
             for i, spec in todo:
                 n_scored += 1
                 if kind == "score":
                     sc = got[i] if i in got else score(J, fit, spec, base)
-                    r = {"first": sc["score"], "share": sc["share"], "seq": sc["seq"], "exact": sc["exact"], "path": sc["path"]}
+                    r = {"first": sc["score"], "share": sc["share"], "seq": sc["seq"], "exact": sc["exact"], "other_tokens": sc["other_tokens"], "path": sc["path"],
+                         "score_gold": SCORE_GOLD}
+                elif kind == "count":
+                    rows, per_task = counted[i], collections.defaultdict(lambda: [0, 0])
+                    for row in rows:
+                        per_task[row["task"]][0] += int(row["right"])
+                        per_task[row["task"]][1] += 1
+                    right = sum(row["right"] for row in rows)
+                    r = {"count": {"list": which, "items": len(rows), "right": right, "share": right / len(rows), "other_tokens": sum(row["other_tokens"] for row in rows),
+                                   "right_per_task": dict(sorted(per_task.items()))}, "rows": f"out/counts/{name}.jsonl", "score_gold": SCORE_GOLD}
                 else:
                     J.spec, rows = spec, []
                     rows_path = out.path / "decodes" / f"{name}.jsonl"
@@ -1711,11 +2134,12 @@ def main() -> None:
                             {"found": True, "earlier_list": e["list"], "earlier_right": round(e["strict"] * e["items"]), "right": right,
                              "equal": e["list"] == which and round(e["strict"] * e["items"]) == right}
                 results[i] = {"spec": spec, **r, "n": n_scored}
-                final = kind == "decode" and which in ("test", "fresh")
+                final = kind in ("decode", "count") and which in ("test", "fresh")
                 if final:
-                    print(f"[wire] final read on {which} by {m_.group(1)}: {json.dumps(spec)} -> strict {r['decode']['strict']:.3f}", flush=True)
+                    print(f"[wire] final read ({kind}) on {which} by {m_.group(1)}: {json.dumps(spec)} -> "
+                          f"{r['decode']['strict'] if kind == 'decode' else r['count']['share']:.3f}", flush=True)
                 with board.open("a") as fh:
-                    fh.write(json.dumps({"requester": m_.group(1), "request": name, "kind": kind, "spec": spec, **r, "n": n_scored}
+                    fh.write(json.dumps({"requester": m_.group(1), "request": name, "kind": kind, "spec": spec, **r, "n": n_scored, "score_gold": SCORE_GOLD}
                                         | ({"final_read": which} if final else {})) + "\n")
             resp = {"requester": m_.group(1), "kind": kind, "results": results, "scored": n_scored, "cap": a.cap}
         store.put(f"responses/{name}.json", json.dumps(resp).encode())
