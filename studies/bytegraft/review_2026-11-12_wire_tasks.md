@@ -136,3 +136,54 @@ fit items do not. A Yes/No base-rate shift should be read from a count, never fr
 
 Verdict: (A) is closed. (B) may launch for counts and decodes on the lists. Fix B1 before any contains_word search driven by fit
 scores. Consider N1 before starting the spell sessions.
+
+---
+
+## Re-check of 1c0af8c3c (diff from e43117b69)
+
+Read at 1c0af8c3c, checked out detached in this worktree. Line numbers are in `bytegraft_wire.py` there. B1 is closed. No new blocking
+item, but one condition on step 41's comparison (5).
+
+1. **B1 is closed.** `yes_no_fit` (:873-911) takes, in select's seeded order with the last `reserved` items left out (:887), every item
+   on which F writes the gold (:892), whether or not the host is right. It keeps the first 10 of each answer.
+   - For a host that says Yes to everything, 10 fit items are ones it has right.
+   - `first` and `seq` are mean gains over the host alone over all 20 items, so a uniform flip to No gains about Δ on the 10 No items
+     and loses about Δ on the 10 Yes items: about 0.
+   - `share` and `exact` are levels, not gains: 10 of 20 before and after the flip. Every score result now carries the host alone's
+     `share` and `exact` beside them (:1831).
+   - Counts and decodes add `right_on_yes_golds` and `right_on_no_golds` (`yes_no_marks` :1835-1842).
+   - The losses on items the host had right are counted.
+2. **`first` on a one-token answer** is `SEL.logodds(row, gold[0])` (select.py:159-163, target :906). It is the gold's first token
+   (`Yes` or `No`) against the log-sum-exp of every other token, not against the other answer alone, minus the host alone's value.
+   - On an item the host already has right a wiring can still raise it by making the host surer, or by moving mass from other spellings
+     (` Yes`, `yes`) to the gold's.
+   - So when the host is right on more than half of the fit items (its count is printed, `host_right_teacher_forced`), a wiring that
+     only sharpens the host's own answers gains on `first` and `seq` with no answer changed.
+   - It is not the old bias, and the count on balanced lists shows it. A greedy by `first` or `seq` could climb it; by `share`,
+     `exact` or count it cannot.
+   - Note: for Yes/No, a log-odds of the gold against the other answer only would leave sharpening at zero when the host's right and
+     wrong items balance. Otherwise climb by count.
+3. **The 20 fit items are disjoint from check and select by id**, not by sentence.
+   - Disjoint by id from check and select: the same task, the same `units`, the same seeded order as `decode_items` (:1361). The fit
+     leaves out exactly the last decode-per-task + select-per-task items, and known answer 7 checks it.
+   - Disjoint by id from test and fresh: those come from `published.jsonl`, and fit from `dev.jsonl`.
+   - By sentence, test and fresh sentences are now kept out of fit and the lists (`units` :2472).
+   - A fit item and a check or select item of the same task can still share a sentence with another queried word. Minor.
+4. **F's "writes the gold" is judged on its own bytes.** It is `SEL.f_writes(J, x, b"", gold)`: F's own greedy output, byte by byte,
+   each byte the argmax of its 520 classes. It is the rule select's fit uses for the departing token, applied to the whole one-token
+   answer.
+5. **The edit tasks: two changes, one of which needs checking before step 41's comparison.**
+   - Their fit items still come from `SEL.fit_items` (:2485), task by task in the order named, the same per task.
+   - **Change 1: `units` now also holds the fresh items' sentences** (:2472). If any dev item of the edit tasks shares a sentence with
+     a fresh item, it leaves the fit pool and the lists. Then select's seeded order is over another set, and the check and select lists
+     change from the earlier runs'. The start prints and saves that number (`fresh_out` :2473, `dev_left_out_for_fresh`).
+     - If it is above 0 on the edit tasks, the stored counts that step 41 compares with (Pythia 50/120, H 57 on select) are on the old
+       lists.
+     - Then F's wiring must be counted again in the same session before the oracle is read against it.
+   - **Change 2: the fit key changed** (`reserved`, fresh units, `yes_no_fit`'s source). A first start rebuilds the fit states for every
+     task set, the edit four included; with `fresh_out` = 0 they have the same values.
+   - Also changed: the oracle is refused on spell (`oracle_refused` :321-330), and 26c's margin is now recorded against a real pair
+     (12 against 2 of 20 on wire_3i_pythia), far from the margin of 3.
+
+Verdict: B1 is closed. Before step 41's oracle read, check `dev_left_out_for_fresh` on the edit tasks. If it is above 0, compare the
+oracle with F's wiring counted in the same session, not with the stored 50 and 57.
