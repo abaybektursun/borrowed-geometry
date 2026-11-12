@@ -7,12 +7,14 @@ Read `MISSION.md` first. Its words table governs this file.
 Before anything else: `MISSION.md`, section 'Read this first: an instruction to the model doing this work', then to its end. The
 owner's words in §2 govern where any text differs.
 
-Running: nothing on a GPU (checked 04:07Z, 2026-11-12, `aws ec2 describe-instances`; `select_3`'s two instances terminated). In
-progress: the build of `route_1` (the builder's working copy `interp_research-bytegraft-tails`). State: `select_3` read and audited
-(AUDIT h, h2); corrections applied. Next: `GRAFT.md` first steps, 30 (`route_1`): whether the join's gain is re-routing, by separating
-F's attention weights from F's values on `main`; it launches only after literature pass 10 fills its fourth line and the pre-launch
-review is in. Then the direction review in `meta/META.md`. The short write-up `WRITEUP_2026-11-12.md` has one paragraph added after
-`select_3`.
+Running: `route_1` (`GRAFT.md` first steps, 30), instance `i-0325c1e42f1ad3af7`, g6e.2xlarge, launched 05:42:54Z on 2026-11-12 from
+`d52840a29`, prefix `results/bytegraft/route/route_1`; about 45 to 60 GPU-minutes; wait with `bash infra/aws_pg/bg_wait.sh
+results/bytegraft/route/route_1 110`. The time the launcher prints as `deadline_utc` is its first lease, renewed while the job
+makes progress. State: `select_3` read and audited (AUDIT h, h2), corrections applied; `route_1` reviewed twice
+(`review_2026-11-12_route1.md`), literature pass 10 in (`research_pass_2026-11-12a.md`). Next: read `route_1` by its frozen rule,
+journal, audit, then the direction review in `meta/META.md`; the conditional follow-up (the donor's attention weights given to a
+separately trained host, against the published per-head match of 2507.11953 §3.4) is planned only if `weights_only` is above
+`none` on both item sets.
 For the owner when convenient (nothing waits on these): rotating the Hugging Face token (`meta/FAILURES.md`), a choice for
 matching the local test environment to the instance's library versions, and the staged context files.
 Leads left open, each with its one run: `WRITEUP_2026-11-12.md` §6.
