@@ -7,9 +7,12 @@ Read `MISSION.md` first. Its words table governs this file.
 Before anything else: `MISSION.md`, section 'Read this first: an instruction to the model doing this work', then to its end. The
 owner's words in §2 govern where any text differs.
 
-Running: nothing (checked 04:07Z, 2026-11-12, `aws ec2 describe-instances`; `select_3`'s two instances terminated). State: `select_3`
-read (`JOURNAL.md`, last entry), audit pending. Next: the audit, then the direction review in `meta/META.md`. The short write-up
-`WRITEUP_2026-11-12.md` has one paragraph added after `select_3`.
+Running: nothing on a GPU (checked 04:07Z, 2026-11-12, `aws ec2 describe-instances`; `select_3`'s two instances terminated). In
+progress: the audit of `select_3` (audit h, working copy `interp_research-bytegraft-audit`) and the build of `route_1` (the builder's
+working copy `interp_research-bytegraft-tails`). State: `select_3` read (`JOURNAL.md`, last entry), audit pending. Next: `GRAFT.md`
+first steps, 30 (`route_1`): whether the join's gain is re-routing, by separating F's attention weights from F's values on `main`;
+it launches only after literature pass 10 fills its fourth line and the pre-launch review is in. Then the direction review in
+`meta/META.md`. The short write-up `WRITEUP_2026-11-12.md` has one paragraph added after `select_3`.
 For the owner when convenient (nothing waits on these): rotating the Hugging Face token (`meta/FAILURES.md`), a choice for
 matching the local test environment to the instance's library versions, and the staged context files.
 Leads left open, each with its one run: `WRITEUP_2026-11-12.md` §6.

@@ -457,6 +457,44 @@ Short on purpose. A rule that code can enforce is in the code, not here; a rule'
     sets, fit 2.218) reads 75 of 160 and 38 of 80; A 0.378 and 0.344; printed "there was room above the agents" (+0.091, 0.034 to
     0.147; +0.131, 0.050 to 0.2125). script_raw (fit 1.725) reads 51 and 21; printed "mixed" (A − raw +0.059 and +0.081), on lower
     interval ends of 1.7e-18 and 0.0: with both read as 0 the rule prints "a script without them matches the agents".
+30. **`route_1`** (added 2026-11-12; written before its launch). Is the join's gain re-routing?
+    Part of the mission's sentence tested: "does something the host could not get by re-routing what it already carries". The
+    sentence names its own control and no run has taken it: every join carried F's attention outputs whole, F's attention weights
+    times F's values. `route_1` separates the two.
+    Already measured on these cells: on weights, not activations (`NOTES_attention.md`, O17, exploratory, 1,200 published items): S
+    23.83, S with F's body attention tensors 21.50, with F's MLP tensors 29.00, with F's whole body 42.33. On activations: none.
+    Conventional version: the standard split of an attention head's effect into its attention weights and its value output, each
+    patched alone. Doing it: yes; it is the control the mission's sentence names for the one join that works.
+    What runs: on `main`, all 256 heads, at the deciding rows, at every decoding step, a 2×2. For each head the contribution is
+    W_O · Σ_k A[q, k] · v[k]; the attention weights A are F's or `main`'s, and the values v with their output projection are F's or
+    `main`'s. `join` = F's weights and F's values (stored: 95 of 160). `none` = `main`'s and `main`'s (16 of 160). New:
+    `weights_only` = F's weights, `main`'s values (`main`'s heads move `main`'s own vectors along F's attention weights);
+    `values_only` = `main`'s weights, F's values; `weights_other` = `weights_only` with F's weights from another item of the same
+    task (the matched control). Read on the 160 test items and the 80 fresh edit items.
+    Intention: whether the one internal join that works is, by the mission's own wording, re-routing. Surprise: `weights_only`
+    reaches the join. Then (i) "State of the evidence" (1) is rewritten: the join on shared coordinates is re-routing; (ii) a route
+    opens that needs no map between two coordinate systems, because attention weights are indexed by row, not by residual
+    coordinates: F's attention weights given to the heads of a separately trained host, where every closed-form map failed; the
+    connection to find is then which host head takes which of F's heads' weights, a discrete choice with a local test per pair.
+    If `weights_only` gives nothing and `values_only` reaches the join: the join adds what F's heads write, the mission's
+    criterion is met on shared coordinates more sharply than shown so far, and an internal join into a separately trained network
+    stays closed, because that content needs the coordinate map that failed. If each gives part: the four cells and their
+    interaction are reported, and the route in (ii) is tried only if `weights_only` is above `none` on both item sets.
+    Fourth line: owed before launch (literature pass 10: the closest published experiment that patches attention weights and
+    values separately from a fine-tune into its base, and any transfer of attention weights between different models without
+    training). The step does not launch without it.
+    Rule (frozen before launch; strict, lenient beside; paired intervals over task means; both item sets). With d1 =
+    `weights_only` − `none` and d2 = `join` − `weights_only`: "re-routing alone reaches the join" when d2's interval holds 0 or
+    lies below 0 on both item sets; "re-routing alone gives nothing" when d1's interval holds 0 or lies below 0 on both;
+    "re-routing alone gives part of the join's gain" when d1 and d2 are above 0 on both; else "mixed", differences printed. The
+    same four for `values_only`, with the words "F's values alone". Control: (`weights_only` − `weights_other`) on both item sets;
+    when its interval holds 0 on both, the re-routing sentence gains "and the same from another item's weights". Room: `none`
+    0.100 and `join` 0.594 on the test items leave 0.49 between the two outer cells. Known answers (each a stop): the new code
+    path with `main`'s weights and `main`'s values reproduces `main` alone (the head outputs within tolerance at every step and
+    the stored texts, 20 items); with F's weights and F's values it reproduces F's own output and the stored `join` texts (20
+    items); recomputed attention weights sum to 1. Interval ends are rounded to 9 decimals before any comparison with 0.
+    Cost: owed before launch, from the builder's measured estimate.
+
 ## What is already published, and what is not (research passes 5 to 9)
 
 How this section is used (owner's words 13, `HANDOFF.md` §2, 2026-11-10): a published method is a part to use, not a reason to drop
