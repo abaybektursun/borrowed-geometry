@@ -7,7 +7,9 @@ Requests go through `bytegraft_select_client.ask`.
     python -m infra.pg.bytegraft_wire_client count <store> <specs.json> --run <run prefix> [--items check|select|test|fresh] [--requester <name>] [--out <file>]
     python -m infra.pg.bytegraft_wire_client decode <store> <specs.json> --run <run prefix> [--items check|select|test|fresh] [--compare <request id | store/responses/id.json>] [--requester <name>] [--out <json>]
     python -m infra.pg.bytegraft_wire_client greedy <store> <candidates.json> --run <run prefix> [--start <spec.json>] [--by seq|exact|first|decode|count] [--items check|select] [--requester <name>]
-    python -m infra.pg.bytegraft_wire_client sgreedy <store> <candidates.json> --run <run prefix> [--start <spec.json>] [--by seq|exact|first|count] [--items check|select|test|fresh] [--lead N|all] [--every N] [--requester <name>] [--out <file>]
+    python -m infra.pg.bytegraft_wire_client sgreedy <store> <candidates.json> --run <run prefix> [--start <spec.json>] [--by seq|exact|first|count] [--items check|select] [--lead N|all] [--every N] [--requester <name>] [--out <file>]
+    python -m infra.pg.bytegraft_wire_client offlist --wiring <spec.json> --with mean|S --out <specs.json>
+    python -m infra.pg.bytegraft_wire_client offsteps <specs.json> <results.json|results.jsonl> --by count|seq [--sizes 1,2,4,...] --out <specs.json>
     python -m infra.pg.bytegraft_wire_client progress <run prefix> <request id>
     python -m infra.pg.bytegraft_wire_client match <store> --run <run prefix> --out <match.json> [--requester <name>]
     python -m infra.pg.bytegraft_wire_client screen <store> --run <run prefix> --out <screen.json> [--requester <name>]
@@ -19,7 +21,12 @@ Requests go through `bytegraft_select_client.ask`.
 A spec is a JSON list of parts (`bytegraft_wire`'s docstring); specs.json is a list of specs. `count` reads a decode list by one
 teacher-forced pass per item and spec, the target's bytes read as `bytegraft_wire.by_bytes` reads them (right counts per spec and task,
 one row per item at the run's out/counts/<request id>.jsonl); it takes "donor": "S" and "other": true, and replaces most list decodes.
-`sgreedy` runs the greedy inside the service (`bytegraft_wire.greedy_path`): each step rescores the --lead candidates of largest value
+`offlist` writes the standard list of F's parts switched off for a wiring (weights parts from F): the wiring with nothing switched off,
+then each of F's 256 body heads alone and each of its 16 body MLPs alone (273 specs, each with a donor_off part; `bytegraft_wire.
+off_reason`). `offsteps` reads that list's results (a score or count response's results in the list's order, or a sweep's JSONL) and
+writes the cumulative specs: the parts ordered by how little switching each off alone changed the value (|value − the wiring's with
+nothing off|, count's share or seq; ties in list order), switched off together in growing sets of --sizes parts (default 1, 2, 4, ...
+and all). `sgreedy` runs the greedy inside the service (`bytegraft_wire.greedy_path`): each step rescores the --lead candidates of largest value
 at their last scoring (default 40), and all of them at the first step, every --every steps (default 5) and before it stops; --lead all
 rescores every candidate at every step, as `greedy` here does. Each step goes to the board and to the run's out/greedy/<request id>.json,
 which `progress` prints while the request runs. On Pythia, out and direct take map U, and out
@@ -150,6 +157,29 @@ def greedy(store, run, candidates: list, start: list, requester: str, by: str = 
     return path
 
 
+def off_list(wiring: list, with_: str) -> list:
+    """The standard list: `wiring` with nothing of F switched off, then each of F's 256 body heads alone and each of its 16 body MLPs alone
+    switched off (`with_`: mean or S), 273 specs."""
+    assert with_ in ("mean", "S") and wiring and all(p["part"] == "weights" for p in wiring), "a wiring of weights parts; with is mean or S"
+    off = lambda heads, mlps: wiring + [{"part": "donor_off", "heads": heads, "mlps": mlps, "with": with_}]      # noqa: E731
+    return [off([], [])] + [off([[L, h]], []) for L in range(16) for h in range(16)] + [off([], [L]) for L in range(16)]
+
+
+def off_steps(specs: list, results: list, by: str, sizes: list) -> list:
+    """The cumulative specs from the standard list (`off_list`) and its results in the same order: the parts ordered by how little switching
+    each off alone changed the value (|value − the wiring's with nothing off|; count's share or seq; ties in list order), switched off
+    together in sets of the first k parts for each k in `sizes`."""
+    assert len(specs) == len(results) == 273, (len(specs), len(results))
+    assert not [r for r in results if "error" in r or "refused" in r or "stopped" in r], "every spec of the list needs a result"
+    value = (lambda r: r["count"]["share"]) if by == "count" else (lambda r: r["seq"])      # noqa: E731
+    offs = [next(p for p in sp if p["part"] == "donor_off") for sp in specs]
+    assert offs[0]["heads"] == [] and offs[0]["mlps"] == [] and len({o["with"] for o in offs}) == 1, "the standard list: nothing off first, one replacement"
+    clean, wiring = value(results[0]), [p for p in specs[0] if p["part"] != "donor_off"]
+    order = sorted(range(1, 273), key=lambda i: (abs(value(results[i]) - clean), i))
+    return [wiring + [{"part": "donor_off", "heads": [h for i in order[:k] for h in offs[i]["heads"]], "mlps": [m for i in order[:k] for m in offs[i]["mlps"]],
+                       "with": offs[0]["with"]}] for k in sizes]
+
+
 def candidates(mt: dict, of: str, k: int = None, top: int = None) -> list:
     """One-pair weights parts from a matrix (rows host heads i, columns donor heads j): for each j the k i of largest value, or the
     `top` (i, j) of largest value overall."""
@@ -194,9 +224,19 @@ def main() -> None:
     gp.add_argument("--out")
     gp.add_argument("--start")
     gp.add_argument("--by", choices=("seq", "exact", "first", "count"), default="seq")
-    gp.add_argument("--items", choices=("check", "select", "test", "fresh"))
+    gp.add_argument("--items", choices=("check", "select"))         # a greedy selects: never on the final-read lists test and fresh
     gp.add_argument("--lead", default="40")
     gp.add_argument("--every", type=int, default=5)
+    ol = sub.add_parser("offlist")
+    ol.add_argument("--wiring", required=True)
+    ol.add_argument("--with", dest="with_", choices=("mean", "S"), required=True)
+    ol.add_argument("--out", required=True)
+    os_ = sub.add_parser("offsteps")
+    os_.add_argument("specs")
+    os_.add_argument("results")
+    os_.add_argument("--by", choices=("count", "seq"), required=True)
+    os_.add_argument("--sizes", default="1,2,4,8,16,32,64,128,256,272")
+    os_.add_argument("--out", required=True)
     pg_ = sub.add_parser("progress")
     pg_.add_argument("run")
     pg_.add_argument("name")
@@ -250,6 +290,16 @@ def main() -> None:
         assert "path" in resp, resp
         text = json.dumps(resp, indent=1)
         print(text) if not a.out else open(a.out, "w").write(text)
+    elif a.cmd == "offlist":
+        specs = off_list(json.loads(open(a.wiring).read()), a.with_)
+        open(a.out, "w").write(json.dumps(specs))
+        print(f"{len(specs)} specs written to {a.out}")
+    elif a.cmd == "offsteps":
+        specs, text = json.loads(open(a.specs).read()), open(a.results).read()
+        results = [r for r in sorted((json.loads(x) for x in text.splitlines() if x.strip()), key=lambda r: r["i"])] if a.results.endswith(".jsonl") else json.loads(text)
+        steps = off_steps(specs, results, a.by, [int(k) for k in a.sizes.split(",")])
+        open(a.out, "w").write(json.dumps(steps))
+        print(f"{len(steps)} cumulative specs written to {a.out}")
     elif a.cmd == "progress":
         pr = json.loads(SC.store_of(a.run).get(f"out/greedy/{a.name}.json"))
         print(f"step {pr['step']} ({'done' if pr['done'] else 'running'}), {pr['scored']} specs scored in {pr['seconds']:.0f} s; value {pr['path'][-1]['value']}; "

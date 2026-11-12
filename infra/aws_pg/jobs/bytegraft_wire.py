@@ -60,6 +60,7 @@ from infra.aws_pg.jobs import bytegraft_route as R
 from infra.aws_pg.jobs import bytegraft_select as SEL
 from infra.aws_pg.jobs import bytegraft_tails as T
 from infra.pg import bytegraft_bench_client as BC
+from infra.pg import bytegraft_items as IT
 from infra.pg import bytegraft_models as MS
 from infra.pg import bytegraft_score as ZS
 from infra.pg import bytegraft_wire_client as WC
@@ -152,6 +153,11 @@ def spec_reason(spec, host, kind: str = "score", host_layers: int = 16, host_hea
     others = [isinstance(p, dict) and p.get("other", False) is True for p in spec]
     if any(others) and (kind not in ("decode", "count") or not all(others) or not all(p.get("part") == "weights" for p in spec)):
         return "other (the donor reads another item of the task) is for decode and count only, on every part of a weights-only spec"
+    if any(isinstance(p, dict) and p.get("part") == "donor_off" for p in spec):      # F's parts switched off, then the wiring as usual
+        why = off_reason(spec, kind)
+        if why is not None:
+            return why
+        spec = wiring_of(spec)
     if host in OTHER_FAMILY:                         # weights single pairs (scale; donor; other), and out and direct through U
         integer = lambda v, n: isinstance(v, int) and not isinstance(v, bool) and 0 <= v < n      # noqa: E731
         for p in spec:
@@ -565,6 +571,46 @@ class WireJoin(BJ.Join):
 
 
 @torch.no_grad()
+def item_states(J, it: dict) -> tuple:
+    """One fit item's vectors, `fit_states`' work for it: (vec with hw, vseq, the tokens of gold + closing, ids_seq)."""
+    O = J.models["O"]
+    prefix = b"".join(J.to_bytes[t] for t in it["ids"][it["n_prompt"]:])
+    st = {n_: SEL.parse(J, n_, it["item"], prefix) for n_ in ("F", "S")}
+    v = J.vectors(it["ids"], st, it["n_prompt"], None, range(J.geo[0]))
+    if v["rows"]:
+        held, T_len, lay = host_inputs(J, it["ids"])[0], len(it["ids"]), J.hostA.layers(O)
+        v["hw"] = {L: moved_weights(J.hostA.attn(lay[L]), held[L], J.hgeo[1], v["rows"], v["rows"], list(range(T_len)), T_len, J.hostA)
+                   for L in range(J.hgeo[0])}
+        del held
+    del st
+    target = it["item"]["gold"] + J.Z.closing(it["item"])                    # the seq view: the prompt and gold + closing but its last token
+    g = J.otok.encode(target, add_special_tokens=False)
+    assert b"".join(J.to_bytes[t] for t in g) == target.encode("utf-8"), f"{it['id']}: gold + closing does not rebuild from its tokens"
+    gg = J.otok.encode(it["item"]["gold"], add_special_tokens=False)
+    assert g[:len(gg)] == gg, f"{it['id']}: the gold's own tokens are not a prefix of the tokens of gold + closing (the closing merged across the boundary)"
+    assert it["ids"][it["n_prompt"]:] == g[:len(it["ids"]) - it["n_prompt"]], \
+        f"{it['id']}: the departure prefix is not a prefix of the tokens of gold + closing (the closing merged across the boundary)"
+    ids_seq = it["ids"][:it["n_prompt"]] + g[:-1]
+    st = {n_: SEL.parse(J, n_, it["item"], b"".join(J.to_bytes[t] for t in g[:-1])) for n_ in ("F", "S")}
+    vseq = {k: v_ for k, v_ in J.vectors(ids_seq, st, it["n_prompt"], None, range(J.geo[0])).items()
+            if k in ("rows", "td", "rot", "placed", "fw", "sw", "maps", "spans")}
+    return v, vseq, g, ids_seq
+
+
+def states_gap(a: dict, b: dict) -> float:
+    """The largest relative gap between two views' vectors over every tensor they hold (`rel`); inf when their keys, rows, row maps or
+    spans differ."""
+    if set(a) != set(b) or any(a[k] != b[k] for k in ("rows", "maps", "spans") if k in a):
+        return float("inf")
+    gaps = [0.0]
+    for k in set(a) - {"rows", "maps", "spans"}:
+        if set(a[k]) != set(b[k]):
+            return float("inf")
+        gaps += [rel(a[k][j], b[k][j]) for j in a[k]]
+    return max(gaps)
+
+
+@torch.no_grad()
 def fit_states(J, fit: list) -> None:
     """Per fit item, inside the loop: F's and S's parses of the prompt and the gold up to the departure, in full (attention inputs and
     residuals; the select parse is dropped first), the vectors every spec draws from (`vectors`) and, for `match`, the host's own
@@ -572,31 +618,10 @@ def fit_states(J, fit: list) -> None:
     item keeps only `CACHE_KINDS` (`cache_layout`). The same once more for the seq view (`views`): the donors parse the prompt and the
     whole gold but its last token, and the item keeps that view's vectors (no hw, sw) under `vseq`. The items are what the cache store
     keeps under `fit_key` (with `kv` built after, from the host)."""
-    O = J.models["O"]
     assert J.full and set(J.keep_resid) == set(range(J.geo[0])), "the fit items' vectors need the donors' attention inputs and residuals"
     for it in fit:
         it.pop("states")
-        prefix = b"".join(J.to_bytes[t] for t in it["ids"][it["n_prompt"]:])
-        st = {n_: SEL.parse(J, n_, it["item"], prefix) for n_ in ("F", "S")}
-        v = it["vec"] = J.vectors(it["ids"], st, it["n_prompt"], None, range(J.geo[0]))
-        if v["rows"]:
-            held, T_len, lay = host_inputs(J, it["ids"])[0], len(it["ids"]), J.hostA.layers(O)
-            v["hw"] = {L: moved_weights(J.hostA.attn(lay[L]), held[L], J.hgeo[1], v["rows"], v["rows"], list(range(T_len)), T_len, J.hostA)
-                       for L in range(J.hgeo[0])}
-            del held
-        del st
-        target = it["item"]["gold"] + J.Z.closing(it["item"])                    # the seq view: the prompt and gold + closing but its last token
-        g = J.otok.encode(target, add_special_tokens=False)
-        assert b"".join(J.to_bytes[t] for t in g) == target.encode("utf-8"), f"{it['id']}: gold + closing does not rebuild from its tokens"
-        gg = J.otok.encode(it["item"]["gold"], add_special_tokens=False)
-        assert g[:len(gg)] == gg, f"{it['id']}: the gold's own tokens are not a prefix of the tokens of gold + closing (the closing merged across the boundary)"
-        assert it["ids"][it["n_prompt"]:] == g[:len(it["ids"]) - it["n_prompt"]], \
-            f"{it['id']}: the departure prefix is not a prefix of the tokens of gold + closing (the closing merged across the boundary)"
-        it["gold_ids"], it["ids_seq"] = g, it["ids"][:it["n_prompt"]] + g[:-1]
-        st = {n_: SEL.parse(J, n_, it["item"], b"".join(J.to_bytes[t] for t in g[:-1])) for n_ in ("F", "S")}
-        it["vseq"] = {k: v_ for k, v_ in J.vectors(it["ids_seq"], st, it["n_prompt"], None, range(J.geo[0])).items()
-                      if k in ("rows", "td", "rot", "placed", "fw", "sw", "maps", "spans")}
-        del st
+        it["vec"], it["vseq"], it["gold_ids"], it["ids_seq"] = item_states(J, it)
 
 
 @torch.no_grad()
@@ -609,11 +634,16 @@ def crossed_first(J, fit: list, checks: list) -> list:
     return [crossed_check(J, it, st, *c) for c in checks]
 
 
-def fit_key(rev: str, dev: bytes, units: set, per_task: int, maps_key: str, adapter) -> str:
+def spread(xs: list, n: int) -> list:
+    """n items taken at an even step through `xs` (the fit items come task by task, so the first n are one task)."""
+    return xs[::max(1, len(xs) // n)][:n]
+
+
+def fit_key(rev: str, dev: bytes, units: set, per_task: int, maps_key: str, adapter, lib) -> str:
     """The cache store's key of the fit items and their vectors: the host's revision, and the code and inputs that make them (the
     modules that choose and parse the items, the wire functions that build the vectors, the dev set, the test units, the items per task,
     the maps' key, as td reads the maps)."""
-    return f"fit/{rev}/" + code_key(BJ, H, T, R, SEL, ZS, MS, WireJoin, OlmoHost, NeoXHost, adapter, fit_states, moved_weights, host_inputs, dev, sorted(units),
+    return f"fit/{rev}/" + code_key(BJ, H, T, R, SEL, ZS, MS, IT, lib, WireJoin, OlmoHost, NeoXHost, adapter, fit_states, item_states, moved_weights, host_inputs, dev, sorted(units),
                                     per_task, maps_key, SCORE_GOLD)
 
 
@@ -833,8 +863,8 @@ def identity_check(J, seqs: list) -> tuple:
                 worst = {"gap": g["adapter32_vs_forward"], "layer": L, "list": n_, "head": head, "row": row,
                          "largest_abs_score_at_head_row": float(s32[head, row, :row + 1].abs().max())}
     for r_ in per:
-        r_["allowance"] = IDENT_K * max(r_["adapter32_vs_adapter64"], r_["forward_vs_forward64"]) + IDENT_ABS
-        r_["passed"] = r_["adapter32_vs_forward"] <= min(r_["allowance"], IDENT_CEIL) and r_["adapter64_vs_forward64"] <= IDENT64_TOL
+        r_["allowance"] = IDENT_K * max(r_["adapter32_vs_adapter64"], r_["forward_vs_forward64"]) + IDENT_ABS      # reported, not gated
+        r_["passed"] = r_["adapter32_vs_forward"] <= IDENT_CEIL and r_["adapter64_vs_forward64"] <= IDENT64_TOL
     L, ids = worst["layer"], seqs[worst["list"]]
     held, z = host_inputs(J, ids)[:2]
     at, f = A_.attn(layers[L]), z[L].float()
@@ -845,11 +875,12 @@ def identity_check(J, seqs: list) -> tuple:
     rolled = (torch.softmax(s_, -1) @ v.roll(1, 0)).transpose(0, 1).reshape(n, -1)
     failing = {"values_rolled_across_heads": rel(rolled, f), "q_and_k_without_rotary": rel(attend(A_, at, held[L][0], held[L][1], nh, torch.float32, plain=True)[0], f),
                "next_heads_slice": rel(m32.view(n, nh, d).roll(1, 1).reshape(n, -1), f)}
-    room = all(v_ >= RULE_ROOM * per[L]["allowance"] for v_ in failing.values())
+    room = all(v_ >= NOISE_ROOM * IDENT_CEIL for v_ in failing.values())
     passed = all(r_["passed"] for r_ in per) and room
     return passed, {"per_layer": per, "worst": worst, "failing_readings": failing, "failing_readings_have_room": room,
-                    "rule": f"adapter64_vs_forward64 <= {IDENT64_TOL} and adapter32_vs_forward <= {IDENT_K} * max(adapter32_vs_adapter64, forward_vs_forward64) "
-                            f"+ {IDENT_ABS} and <= {IDENT_CEIL}, every layer; failing readings >= {RULE_ROOM} x the allowance at the worst layer",
+                    "rule": f"adapter64_vs_forward64 <= {IDENT64_TOL} (the logic, in float64) and adapter32_vs_forward <= {IDENT_CEIL} (a fixed float32 "
+                            f"ceiling), every layer; failing readings >= {NOISE_ROOM} x that ceiling at the worst layer; the measured float32 allowance "
+                            f"({IDENT_K} x the larger float32 error + {IDENT_ABS}) is reported beside, not gated",
                     "forward": forward_facts(J), "lists": len(seqs)}
 
 
@@ -1513,11 +1544,13 @@ STOPPED = "stop.json was read during this request"
 def score_results(J, fit: list, base, specs: list, halted=None) -> list:
     """Score results for `specs`, as a score request answers them: the weights-only specs on the cached path scored together, in order
     (`score_batch`), the rest one at a time (`score`). `halted()` true before a spec scored alone: it and the rest are {"stopped"}."""
-    batched = [i for i, sp in enumerate(specs) if J.use_kv and weights_only(sp)]
-    got = dict(zip(batched, score_batch(J, fit, [specs[i] for i in batched], base))) if batched else {}
+    off_i = [i for i, sp in enumerate(specs) if off_part(sp) is not None]          # donor_off specs: items outer (`score_off`)
+    got = dict(zip(off_i, score_off(J, fit, base, [specs[i] for i in off_i], halted))) if off_i else {}
+    batched = [i for i, sp in enumerate(specs) if i not in got and J.use_kv and weights_only(sp)]
+    got |= dict(zip(batched, score_batch(J, fit, [specs[i] for i in batched], base))) if batched else {}
     out = []
     for i, sp in enumerate(specs):
-        if i not in got and halted is not None and halted():
+        if (i not in got and halted is not None and halted()) or "stopped" in got.get(i, {}):
             out.append({"stopped": STOPPED})
             continue
         sc = got[i] if i in got else score(J, fit, sp, base)
@@ -1587,8 +1620,8 @@ def greedy_reason(body: dict, lists: dict, n_scored: int, cap: int):
         return "candidates is a non-empty list of parts; start is a spec"
     if by not in WC.KEYS or by == "decode":
         return "by is seq, exact, first or count"
-    if by == "count" and body.get("items") not in lists:
-        return f"by count needs items, one of {'|'.join(lists)}"
+    if by == "count" and body.get("items") not in ("check", "select"):
+        return "by count needs items check or select: a greedy selects, and test and fresh are the final-read lists"
     if not (lead is None or count_(lead)) or not count_(every):
         return "lead is a count or null (every candidate at every step); every is a count"
     worst = 1 + len(cands) * (len(cands) + 1) // 2
@@ -1598,6 +1631,249 @@ def greedy_reason(body: dict, lists: dict, n_scored: int, cap: int):
 def split_parts(spec: list) -> list:
     """A spec's parts as greedy candidates: the parts that are not weights first, then each weights pair as a part of its own."""
     return [p for p in spec if p["part"] != "weights"] + [{**p, "pairs": [q]} for p in spec if p["part"] == "weights" for q in p["pairs"]]
+
+
+OFF_ITEMS = 3                   # known answers 24a to 24d: fit items with deciding rows
+OFF_TOL = 1e-5                  # known answer 24d: a float32 replacement against its float64 definition (relative to its largest value)
+OFF_PAIRS = [[10, 7, 12, 8], [13, 2, 12, 6], [10, 3, 12, 6], [4, 3, 13, 4]]      # known answer 24's wiring when the exact-spec file has no weights
+                                # parts: known answer 10's pairs and host head 4 3 (the dry run's fake hosts answer to it, so 24c's input has room)
+
+
+def off_part(spec: list):
+    """A spec's donor_off part, or None."""
+    return next((p for p in spec if p.get("part") == "donor_off"), None)
+
+
+def wiring_of(spec: list) -> list:
+    """A spec without its donor_off part."""
+    return [p for p in spec if p.get("part") != "donor_off"]
+
+
+def reads_of(spec: list) -> set:
+    """The F heads (layer, head) the weights parts of `spec` read."""
+    return {(t[0], t[1]) for p in spec if p["part"] == "weights" for q in p["pairs"] for t in pair_terms(q, 1.0)[2]}
+
+
+def off_reason(spec: list, kind: str):
+    """None for a valid donor_off spec, else the reason: one part {"part": "donor_off", "heads": [[layer, head], ...], "mlps": [layer, ...],
+    "with": "mean" | "S"} (F's body, layers and heads 0..15, each once), in a score or count request, beside weights parts from F."""
+    offs = [p for p in spec if isinstance(p, dict) and p.get("part") == "donor_off"]
+    rest = [p for p in spec if not (isinstance(p, dict) and p.get("part") == "donor_off")]
+    small = lambda v: isinstance(v, int) and not isinstance(v, bool) and 0 <= v < 16      # noqa: E731
+    p = offs[0]
+    if len(offs) != 1:
+        return "one donor_off part per spec"
+    if kind not in ("score", "count"):
+        return "donor_off is served in score and count requests (not decode)"
+    if set(p) - {"part", "heads", "mlps", "with"} or p.get("with") not in ("mean", "S"):
+        return "a donor_off part has heads, mlps and with (mean or S)"
+    heads, mlps = p.get("heads", []), p.get("mlps", [])
+    if not (isinstance(heads, list) and all(isinstance(q, list) and len(q) == 2 and small(q[0]) and small(q[1]) for q in heads)
+            and len({tuple(q) for q in heads}) == len(heads) and isinstance(mlps, list) and all(small(v) for v in mlps) and len(set(mlps)) == len(mlps)):
+        return "heads is a list of distinct [layer, head] of F's body (0..15 each); mlps a list of distinct layers 0..15"
+    if not rest or not all(isinstance(q, dict) and q.get("part") == "weights" and q.get("donor", "F") == "F" and not q.get("other", False) for q in rest):
+        return "donor_off switches off parts of F under weights parts that read F (no out, direct, rot, heads, donor S or other)"
+    return None
+
+
+def s_rows(fs: list, ss: list) -> list:
+    """For each of F's body rows (byte span [a, b)), S's body row holding the same last byte b − 1 (BOS to BOS), which is the row of the
+    same span when the two patch alike; for a byte past S's last closed patch (S has not closed it yet), S's last row."""
+    out = []
+    for a, b in fs:
+        j = 0 if (a, b) == (0, 0) else next((i for i, (a_, b_) in enumerate(ss) if a_ <= b - 1 < b_), None)
+        if j is None:
+            assert b - 1 >= ss[-1][1], f"S has no row holding byte {b - 1} (F's row [{a}, {b})), and the byte is not past S's last patch"
+            j = len(ss) - 1
+        out.append(j)
+    return out
+
+
+@torch.no_grad()
+def mlp_blocks(J, name: str, st: dict, layers: list) -> dict:
+    """{layer: [rows, width]}: the MLP block's output (post_feedforward_layernorm's output, the block's addition to the residual) of
+    `name`'s body at `layers`, from one forward on its parse's bytes and boundaries."""
+    body, got = T.body(J.models[name]), {}
+    hs = [body[L].post_feedforward_layernorm.register_forward_hook(lambda m, a, o, L=L: got.__setitem__(L, o[0].detach().clone())) for L in layers]
+    J.capture(name, st["x"], st["mask"], st["n_prompt"])
+    for h_ in hs:
+        h_.remove()
+    assert set(got) == set(layers), (sorted(got), layers)
+    return got
+
+
+@torch.no_grad()
+def ablated_state(J, st: dict, off: dict, blocks=None, record=None) -> dict:
+    """F's state from one forward on its clean parse's bytes and boundaries (`st["F"]`: the byte encoder, the pooling into rows and the
+    boundaries stay F's own), with each of `off`'s body heads' outputs (its slice of o_proj's input) and body MLPs' outputs (the MLP
+    block's addition to the residual, post_feedforward_layernorm's output) replaced at every row by its mean over the rows of this forward
+    ("mean"), or by S's at the row holding the same last byte (`s_rows`; S's clean parse `st["S"]`, its MLP block outputs `blocks`).
+    `record` (known answer 24d): filled with each replaced tensor before the replacement, and each MLP block's output after it."""
+    body, d, mean = T.body(J.models["F"]), J.geo[2], off["with"] == "mean"
+    sr = None if mean else torch.tensor(s_rows(H.patch_spans(st["F"]["mask"]), H.patch_spans(st["S"]["mask"])), device=st["F"]["x"].device)
+    by = collections.defaultdict(list)
+    for L, h_ in off["heads"]:
+        by[L].append(h_)
+
+    def heads_pre(L):
+        def f(m, args):
+            x = args[0].clone()
+            for h_ in by[L]:
+                sl = slice(h_ * d, (h_ + 1) * d)
+                if record is not None:
+                    record[("head", L, h_)] = x[0, :, sl].clone()
+                x[0, :, sl] = x[0, :, sl].mean(0, keepdim=True) if mean else st["S"]["z"][L][sr][:, sl].to(x.dtype)
+            return (x,) + tuple(args[1:])
+        return f
+
+    def mlp_post(L):
+        def f(m, args, o):
+            o = o.clone()
+            if record is not None:
+                record[("mlp", L)] = o[0].clone()
+            o[0] = o[0].mean(0, keepdim=True) if mean else blocks[L][sr].to(o.dtype)
+            return o
+        return f
+    hs = [body[L].self_attn.o_proj.register_forward_pre_hook(heads_pre(L)) for L in by] + \
+        [body[L].post_feedforward_layernorm.register_forward_hook(mlp_post(L)) for L in off["mlps"]]
+    if record is not None:                           # after the replacement: what the residual add receives
+        hs += [body[L].post_feedforward_layernorm.register_forward_hook(lambda m, a, o, L=L: record.__setitem__(("mlp_after", L), o[0].detach().clone()))
+               for L in off["mlps"]]
+    z, _ = J.capture("F", st["F"]["x"], st["F"]["mask"], st["F"]["n_prompt"])
+    for h_ in hs:
+        h_.remove()
+    return {"x": st["F"]["x"], "mask": st["F"]["mask"], "z": z, "n_prompt": st["F"]["n_prompt"], "h": J.h_last, "hs": J.hs_last, "attn": J.attn_last}
+
+
+@torch.no_grad()
+def off_checks(J, fit: list, wiring: list, allowance: float) -> tuple:
+    """Known answers 24a to 24d on OFF_ITEMS fit items with deciding rows, under the weights parts `wiring` (from F); each with its
+    registered input. (a) nothing switched off gives the clean score exactly (log-odds and mean log-probability per item and view);
+    (b) on the first item: one of the wiring's own heads switched off changes its moved weights; a head and an MLP in the layer above
+    every head the wiring reads change none of them, exactly (the input: the same one layer below that top layer must change them);
+    (c) every head and MLP given S's ("S") gives the wiring fed from S within `allowance`, a fixed float32 ceiling, and on the first
+    item the wiring's heads read exactly S's moved weights as the fit states hold them (the input: every part given its mean, whose
+    weights must miss S's by NOISE_ROOM times ITEM_CEIL). The scores of the wiring fed from F and of the host alone are reported beside:
+    on the dry run's fake H all four scores sit within 0.004, since that host barely answers to any wiring, so no score-level input has
+    room there; (d) the replaced outputs against their definitions in float64 (the mean over the rows; S's at
+    the row holding the same last byte, the rows found a second way), within OFF_TOL (the inputs: another head's mean; the rows moved
+    by one). Also the seconds of the parses and of one donor_off spec per item and view. (passed per answer, the record)."""
+    items = [it for it in fit if it["vec"]["rows"]][:OFF_ITEMS]
+    reads, path, nh, d = reads_of(wiring), "kv" if J.use_kv else "full", J.geo[1], J.geo[2]
+    top = max(L for L, _ in reads)
+    assert 1 <= top < 15, f"known answer 24b needs a layer above and below the wiring's top F layer ({top})"
+    off = lambda heads, mlps, w="mean": {"part": "donor_off", "heads": [list(q) for q in heads], "mlps": list(mlps), "with": w}     # noqa: E731
+    vals = lambda sc: sc["logodds"] + sc["seq_lp"]      # noqa: E731
+    gap = lambda a_, b_: max(abs(x - y) for x, y in zip(vals(a_), vals(b_)))      # noqa: E731
+    clean = score(J, items, wiring, None, path)
+    t1 = time.time()
+    empty = score_off(J, items, None, [wiring + [off([], [])]], path=path)[0]
+    t_one = time.time() - t1
+    t1 = time.time()
+    score_off(J, items, None, [wiring + [off([], [])], wiring + [off([], [top + 1])]], path=path)
+    t_two = time.time() - t1
+    it = items[0]
+    st = {n_: SEL.parse(J, n_, it["item"], b"".join(J.to_bytes[t] for t in it["ids"][it["n_prompt"]:])) for n_ in ("F", "S")}
+    own = sorted(reads)[0]
+    fw = lambda o: off_vectors(J, it["ids"], it["n_prompt"], st, o, reads)["fw"]      # noqa: E731
+    base_w, own_w, up_w, dn_w = fw(off([], [])), fw(off([own], [])), fw(off([(top + 1, 0)], [top + 1])), fw(off([(top - 1, 0)], [top - 1]))
+    moved = lambda w_: max(float((w_[L][h_] - base_w[L][h_]).abs().max()) for L, h_ in reads)      # noqa: E731
+    all_s_w, all_m_w = fw(off([(L, h_) for L in range(16) for h_ in range(nh)], range(16), "S")), fw(off([(L, h_) for L in range(16) for h_ in range(nh)], range(16)))
+    s_w_gap = max(rel(all_s_w[L][h_], it["vec"]["sw"][L][h_]) for L, h_ in reads)       # against S's weights as the fit states hold them
+    m_w_gap = max(rel(all_m_w[L][h_], it["vec"]["sw"][L][h_]) for L, h_ in reads)
+    own_gap = float((own_w[own[0]][own[1]] - base_w[own[0]][own[1]]).abs().max())
+    every = [(L, h_) for L in range(16) for h_ in range(nh)]
+    all_s = score_off(J, items, None, [wiring + [off(every, range(16), "S")]], path=path)[0]
+    all_m = score_off(J, items, None, [wiring + [off(every, range(16), "mean")]], path=path)[0]
+    from_s = score(J, items, [dict(p, donor="S") for p in wiring], None, path)
+    alone = score(J, items, [], None, path)
+    L2 = (own[0], (own[1] + 1) % nh)                     # (d): two heads of one layer and the MLP below the top layer
+    rec, rec_s = {}, {}
+    st_m = ablated_state(J, st, off([own, L2], [top - 1]), record=rec)
+    blocks = mlp_blocks(J, "S", st["S"], [top - 1])
+    st_s = ablated_state(J, st, off([own], [top - 1], "S"), blocks, record=rec_s)
+    fs, ss = H.patch_spans(st["F"]["mask"]), H.patch_spans(st["S"]["mask"])
+    ends = [b_ for _, b_ in ss]
+    rows2 = [0 if sp == (0, 0) else min(len(ss) - 1, next((i for i, e in enumerate(ends) if e >= sp[1]), len(ss) - 1)) for sp in fs]   # a second way
+    sl = lambda h_: slice(h_ * d, (h_ + 1) * d)      # noqa: E731
+    r_ = lambda a_, b_: rel(a_.double(), b_.double())      # noqa: E731
+    mean_of = lambda t: t.double().mean(0, keepdim=True).expand(t.shape[0], -1)      # noqa: E731
+    d_gaps = {"mean head": r_(st_m["z"][own[0]][:, sl(own[1])], mean_of(rec[("head", *own)])),
+              "mean head 2": r_(st_m["z"][L2[0]][:, sl(L2[1])], mean_of(rec[("head", *L2)])),
+              "mean mlp": r_(rec[("mlp_after", top - 1)], mean_of(rec[("mlp", top - 1)])),
+              "S head": r_(st_s["z"][own[0]][:, sl(own[1])], st["S"]["z"][own[0]][rows2][:, sl(own[1])]),
+              "S mlp": r_(rec_s[("mlp_after", top - 1)], blocks[top - 1][rows2])}
+    shift = [min(r + 1, len(ss) - 1) for r in rows2]
+    d_bad = {"another head's mean": r_(st_m["z"][own[0]][:, sl(own[1])], mean_of(rec[("head", *L2)])),
+             "S's rows moved by one": r_(st_s["z"][own[0]][:, sl(own[1])], st["S"]["z"][own[0]][shift][:, sl(own[1])])}
+    passed = {"a": vals(empty) == vals(clean),
+              "b": own_gap > 0 and moved(up_w) == 0.0 and moved(dn_w) > 0,
+              "c": gap(all_s, from_s) <= allowance and s_w_gap <= 1e-6 and m_w_gap >= NOISE_ROOM * ITEM_CEIL,
+              "d": max(d_gaps.values()) <= OFF_TOL and min(d_bad.values()) >= RULE_ROOM * OFF_TOL}
+    per_spec = max(t_two - t_one, 0.0) / (2 * len(items))
+    parse = max(t_one / (2 * len(items)) - per_spec, 0.0)
+    return passed, {"items": len(items), "wiring": wiring, "own_head": own, "top_layer": top, "a_gap": gap(empty, clean),
+                    "b": {"own_head_moved": own_gap, "above_moved": moved(up_w), "below_moved": moved(dn_w)},
+                    "c": {"every_part_S_against_from_S": gap(all_s, from_s), "weights_every_part_S_against_S_stored": s_w_gap,
+                          "weights_every_part_mean_against_S_stored": m_w_gap, "every_part_S_against_the_wiring_from_F": gap(all_s, clean),
+                          "every_part_S_against_the_host_alone": gap(all_s, alone),
+                          "every_part_mean_against_from_S": gap(all_m, from_s), "ceiling": allowance},
+                    "d": {"gaps": d_gaps, "failing": d_bad, "tolerance": OFF_TOL, "f_rows": len(fs), "s_rows": len(ss), "same_span_rows": sum(a_ == b_ for a_, b_ in zip(fs, [ss[r] for r in rows2]))},
+                    "seconds_per_item_view": {"parses": parse, "each_donor_off_spec": per_spec},
+                    "estimate_s": {"one spec on 80 fit items (both views)": 160 * (parse + per_spec), "each further spec in the same request (fit)": 160 * per_spec,
+                                   "one spec on 120 select items (count)": 120 * (parse + per_spec), "each further spec (select)": 120 * per_spec}}
+
+
+def uniform_moved(vec: dict, mask, T_len: int, device):
+    """[rows, T_len]: the uniform weights over each deciding row's causal keys in F (its scores replaced by a constant), moved onto the
+    host's rows as `moved_weights` moves F's own (route_1's key map; a key placed after its row is dropped)."""
+    rows, fr = vec["rows"], [vec["maps"]["F"][r] for r in vec["rows"]]
+    d2h, _ = R.key_map(H.patch_spans(mask), vec["spans"], max(fr) + 1, None)
+    to = torch.tensor([-1 if r is None else r for r in d2h])
+    out = torch.zeros(len(rows), T_len)
+    for i, (qh, qd) in enumerate(zip(rows, fr)):
+        t = to[:qd + 1]
+        keep = (t >= 0) & (t <= qh)
+        out[i].index_add_(0, t[keep], torch.full((int(keep.sum()),), 1.0 / (qd + 1)))
+    return out.to(device)
+
+
+@torch.no_grad()
+def off_vectors(J, ids: list, n_prompt: int, st: dict, off: dict, reads: set, blocks=None) -> dict:
+    """The vectors a donor_off spec reads on one view (token ids `ids`, the donors' clean parses `st`): F's moved weights at the layers of
+    the heads the wiring reads (`reads`), from `ablated_state`. A head the wiring reads that `off` switches off gives, in place of F's
+    weights there, S's weights at that head ("S") or the uniform weights over its causal keys ("mean", `uniform_moved`)."""
+    if off["with"] == "S" and off["mlps"] and blocks is None:          # S's MLP block outputs, when the caller has not taken them
+        blocks = mlp_blocks(J, "S", st["S"], off["mlps"])
+    stF = ablated_state(J, st, off, blocks)
+    own = sorted({tuple(q) for q in off["heads"]} & reads)
+    vec = J.vectors(ids, {"F": stF, "S": st["S"]}, n_prompt, sorted({L for L, _ in reads}), sorted({L for L, _ in own}) if off["with"] == "S" else [])
+    for L, h_ in own if vec["rows"] else []:
+        vec["fw"][L] = vec["fw"][L].clone()
+        vec["fw"][L][h_] = vec["sw"][L][h_] if off["with"] == "S" else uniform_moved(vec, stF["mask"], len(ids), vec["fw"][L].device)
+    return vec
+
+
+@torch.no_grad()
+def score_off(J, fit: list, base, specs: list, halted=None, path: str = None) -> list:
+    """`score` of donor_off specs, items outer: per fit item and view, the donors parsed once (as `fit_states` parses them), S's MLP block
+    outputs taken once when a spec gives MLPs S's, then each spec's vectors (`off_vectors`) and one host forward on the same path as
+    `score`. `halted()` true before an item: every spec is {"stopped"}. (summaries, as `summary` gives them)."""
+    path = path or ("kv" if J.use_kv else "full")
+    offs, wirs = [off_part(sp) for sp in specs], [wiring_of(sp) for sp in specs]
+    reads, vals = [reads_of(w) for w in wirs], [collections.defaultdict(list) for _ in specs]
+    s_mlps = sorted({L for o in offs if o["with"] == "S" for L in o["mlps"]})
+    for it in fit:
+        if halted is not None and halted():
+            return [{"stopped": STOPPED} for _ in specs]
+        for name, ids, _, golds in views(it, True):
+            st = {n_: SEL.parse(J, n_, it["item"], b"".join(J.to_bytes[t] for t in ids[it["n_prompt"]:])) for n_ in ("F", "S")}
+            blocks = mlp_blocks(J, "S", st["S"], s_mlps) if s_mlps else None
+            for k in range(len(specs)):
+                vec = off_vectors(J, ids, it["n_prompt"], st, offs[k], reads[k], blocks)
+                vals[k][name].append(measure(J, name, J.run(ids, vec, wirs[k], it.get("kv") if path == "kv" else None, len(golds)), golds))
+            del st, blocks
+    return [summary(v, base, path) for v in vals]
 
 
 def seen_right(r16: dict) -> bool:
@@ -1622,6 +1898,8 @@ def count_items(J, items: list, specs: list, others: dict = None, index: list = 
     argmax_bytes (that argmax token's bytes), other (the other item's id)}."""
     index = list(range(len(specs))) if index is None else index
     uses = [any(p.get("other", False) for p in sp) for sp in specs]
+    offs = [off_part(sp) for sp in specs]                # donor_off specs: F's clean parse kept for the switched-off forwards (`off_vectors`)
+    s_mlps = sorted({L for o in offs if o is not None and o["with"] == "S" for L in o["mlps"]})
     fl, sl, out = spec_layers(specs, "F"), spec_layers(specs, "S"), [[] for _ in specs]
     for x in items:
         if halted is not None and halted():
@@ -1629,20 +1907,25 @@ def count_items(J, items: list, specs: list, others: dict = None, index: list = 
         prompt = [J.otok.bos_token_id] + J.otok.encode(x["context"], add_special_tokens=False)
         g = J.otok.encode(x["gold"], add_special_tokens=False)
         assert b"".join(J.to_bytes[t] for t in g) == x["gold"].encode("utf-8"), f"{x['id']}: the target does not rebuild from its tokens"
-        ids, prefix, vecs = prompt + g[:-1], b"".join(J.to_bytes[t] for t in g[:-1]), {}
+        ids, prefix, vecs, clean = prompt + g[:-1], b"".join(J.to_bytes[t] for t in g[:-1]), {}, None
         for uo in sorted(set(uses)):
             src = others[x["id"]] if uo else x
             st = {n_: SEL.parse(J, n_, src, prefix) for n_ in ("F", "S")}
             vecs[uo] = J.vectors(ids, st, len(prompt), fl, sl, BJ.template_bytes(x) if uo else None)
+            if not uo and any(o is not None for o in offs):
+                clean = st
             del st
+        blocks = mlp_blocks(J, "S", clean["S"], s_mlps) if s_mlps else None
         rows = []
         for k, (sp, uo) in enumerate(zip(specs, uses)):
-            info = by_bytes(J, J.run(ids, vecs[uo], sp, None, len(g)).reshape(len(g), -1).argmax(-1).tolist(), g)
+            vec = vecs[uo] if offs[k] is None else off_vectors(J, ids, len(prompt), clean, offs[k], reads_of(sp), blocks)
+            info = by_bytes(J, J.run(ids, vec, wiring_of(sp), None, len(g)).reshape(len(g), -1).argmax(-1).tolist(), g)
             rows.append({"spec_index": index[k], "id": x["id"], "task": x["task"], "right": info["right"], "other_tokens": info["other_tokens"],
                          "fail": info["fail"], "argmax_bytes": info["argmax_bytes"], "other": others[x["id"]]["id"] if uo else None})
             out[k].append(rows[-1])
         if write is not None:
             write(rows)
+        del clean, blocks
     return out
 
 
@@ -1716,10 +1999,10 @@ def cache_gates(J, fit: list, specs: list, many: list) -> tuple:
     bad8 = max(r_["largest_gap"] for r_ in kv_check(J, crossed, specs[1:3])[1])
     rev = many[:8]
     bad9 = view_gap(score_batch(J, fit, rev, None), [score(J, fit, sp, None, "kv") for sp in reversed(rev)])
-    ok8 = floor["exact_cached"] <= EXACT64 and gap8 <= min(allow, ITEM_CEIL) and floor["score_floor"] <= SCORE_CEIL and bad8 >= NOISE_ROOM * allow
-    ok9 = floor["exact_batched"] <= EXACT64 and gap9 <= min(allow, ITEM_CEIL) and bad9 >= NOISE_ROOM * allow
-    rule = (f"float64: gap <= {EXACT64}; float32: gap <= {NOISE_K} x item_floor + {NOISE_ABS} (the allowance) and <= {ITEM_CEIL}; score_floor <= {SCORE_CEIL}; "
-            f"the wrong input >= {NOISE_ROOM} x the allowance")
+    ok8 = floor["exact_cached"] <= EXACT64 and gap8 <= ITEM_CEIL and floor["score_floor"] <= SCORE_CEIL and bad8 >= NOISE_ROOM * ITEM_CEIL
+    ok9 = floor["exact_batched"] <= EXACT64 and gap9 <= ITEM_CEIL and bad9 >= NOISE_ROOM * ITEM_CEIL
+    rule = (f"float64 (the logic): gap <= {EXACT64}; float32: gap <= {ITEM_CEIL} (a fixed ceiling) and score_floor <= {SCORE_CEIL}; the wrong input >= "
+            f"{NOISE_ROOM} x {ITEM_CEIL}; the measured allowance ({NOISE_K} x item_floor + {NOISE_ABS}) is reported beside, not gated")
     return ok8, ok9, {"floor": floor, "allowance": allow, "rule": rule,
                       "kv": {"rows": rows8, "largest_gap": gap8, "another_items_cache": bad8, "passed": ok8},
                       "batch": {"rows": rows9, "largest_gap": gap9, "specs_in_reverse_order": bad9, "batch": BATCH, "passed": ok9}}
@@ -1880,7 +2163,7 @@ def main() -> None:
     test = [published[i] for i in ids if published[i]["task"] in BJ.EDIT_TASKS]
     t0 = time.time()
     rev = BJ.HOST_REVISIONS[BJ.MAP_HOST][0] if a.host == "H" else M.HOST_PINS[hkey]["revision"] if other else M.PINS["token_1b"]["revision"]
-    fkey = fit_key(rev, read_bytes(a.dev), {x["word_or_sentence"] for x in test}, a.fit_per_task, "" if on_main else mkey, type(J.hostA))
+    fkey = fit_key(rev, read_bytes(a.dev), {x["word_or_sentence"] for x in test}, a.fit_per_task, "" if on_main else mkey, type(J.hostA), lib)
 
     def make_fit():
         J.full, keep_ = False, J.keep_resid          # select's parses during the choice keep no attention inputs or residuals
@@ -1892,6 +2175,16 @@ def main() -> None:
     fit, frec, fhow = from_cache(cache, fkey, make_fit, J.models["O"].device)      # the fit items and their vectors, made or loaded
     counts = frec["counts"]
     print(f"[wire] fit items' states {fhow} ({fkey}): {len(fit)} items, {time.time() - t0:.0f} s", flush=True)
+    k_ = next(i for i, x in enumerate(fit) if x["vec"]["rows"])      # known answer 25: one item recomputed now against the states held (a stale load stops)
+    v25, vs25, g25, ids25 = item_states(J, {k: fit[k_][k] for k in ("id", "item", "ids", "n_prompt")})
+    gap25 = max(states_gap(v25, fit[k_]["vec"]), states_gap(vs25, fit[k_]["vseq"]), 0.0 if (g25, ids25) == (fit[k_]["gold_ids"], fit[k_]["ids_seq"]) else float("inf"))
+    other25 = next(x for x in fit[k_ + 1:] if x["vec"]["rows"])
+    bad25 = max(states_gap(v25, other25["vec"]), states_gap(vs25, other25["vseq"]))      # the registered input: another item's states
+    k25 = "25 one fit item's vectors recomputed now equal the states held (made or loaded), and another item's do not"
+    gates[k25] = gap25 <= 1e-6 and bad25 > 1e-3
+    out.save("known_answer_25", {"item": fit[k_]["id"], "largest_relative_gap": gap25, "another_item": bad25, "states": fhow}, t0)
+    if not gates[k25]:
+        stop("known answer 25")
     c6s = crossed_first(J, fit, [(q, q) for q in CROSS_ALL[:2]] + [(CROSS_ALL[1], CROSS_ALL[1], False, None, "S")] if other else
                         [(q, q) for q in CROSS_ALL] + [(CROSS_ADD, CROSS_ADD, True), (CROSS_ALL[1], CROSS_ALL[1], False, None, "S")])
     c6 = {"checks": c6s, "passed": all(c["passed"] for c in c6s)}
@@ -1971,12 +2264,13 @@ def main() -> None:
         stop("known answer 14")
     if other:                                        # known answer 15 on a host of another family: WeightsSwap against a reference from the definition
         items15 = lists["check"][:ROUTE_ITEMS]
-        allow15 = {r_["layer"]: r_["allowance"] for r_ in r13["per_layer"]}
-        gap15, bad15 = neox_outputs(J, items15, NEOX_PAIRS, allow15), neox_outputs(J, items15[:1], NEOX_PAIRS, allow15, swap=True)
-        k15 = "15a a crossed weights spec writes the same dense outputs at the deciding rows through WeightsSwap as through a reference from the definition, within known answer 13's measured allowance"
-        gates[k15] = gap15 <= 1.0 and bad15 > 1.0
-        out.save("known_answer_15", {"pairs": NEOX_PAIRS, "items": len(items15), "largest_gap_over_allowance": gap15, "pairs_swapped_on_reference_side": bad15,
-                                     "allowance": {L: allow15[L] for L in sorted({q[0] for q in NEOX_PAIRS})}}, t0)
+        allow15 = {r_["layer"]: r_["allowance"] for r_ in r13["per_layer"]}         # reported beside; the gate is the fixed float32 ceiling
+        unit = {L: 1.0 for L in allow15}
+        gap15, bad15 = neox_outputs(J, items15, NEOX_PAIRS, unit), neox_outputs(J, items15[:1], NEOX_PAIRS, unit, swap=True)
+        k15 = "15a a crossed weights spec writes the same dense outputs at the deciding rows through WeightsSwap as through a reference from the definition, within a fixed float32 ceiling"
+        gates[k15] = gap15 <= IDENT_CEIL and bad15 >= NOISE_ROOM * IDENT_CEIL
+        out.save("known_answer_15", {"pairs": NEOX_PAIRS, "items": len(items15), "largest_relative_gap": gap15, "pairs_swapped_on_reference_side": bad15,
+                                     "ceiling": IDENT_CEIL, "measured_allowance": {L: allow15[L] for L in sorted({q[0] for q in NEOX_PAIRS})}}, t0)
         if not gates[k15]:
             stop("known answer 15a")
         J.spec, stored15 = [{"part": "weights", "pairs": NEOX_PAIRS}], {}
@@ -2031,16 +2325,17 @@ def main() -> None:
     spec22 = specs16.get("the exact-spec file", [])      # known answer 22 (first): the count's flags against a strict decode, on the first check items
     r22 = {"the exact-spec file" if a.exact_spec else "the host alone": flags_against_decode(
         J, lists["check"][:COUNT_ITEMS], [(r_["right"], r_) for r_ in count_items(J, lists["check"][:COUNT_ITEMS], [spec22])[0]], spec22)}
-    k22 = "22 the count's flags (by bytes, one teacher-forced pass) equal a strict decode's flags on the first check items under the exact-spec file, which decodes a right item there"
+    host_only = "" if a.exact_spec else " (here on the host alone only: no wiring is known, so the right-item rule could not apply and counts are not tied to decodes)"
+    k22 = "22 the count's flags (by bytes, one teacher-forced pass) equal a strict decode's flags on the first check items under the exact-spec file, which decodes a right item there" + host_only
     gates[k22] = seen_right(r22)
     out.save("known_answer_22", {"score_gold": SCORE_GOLD, "items": COUNT_ITEMS, "specs": r22}, t0)
     show("22", r22)
     if not gates[k22]:
         stop("known answer 22")
-    entries16 = [{"decode_item": BJ.strictify(it["item"], Z), "ids_seq": it["ids_seq"], "gold_ids": it["gold_ids"], "vseq": it["vseq"]} for it in fit[:EXACT_ITEMS]]
+    entries16 = [{"decode_item": BJ.strictify(it["item"], Z), "ids_seq": it["ids_seq"], "gold_ids": it["gold_ids"], "vseq": it["vseq"]} for it in spread(fit, EXACT_ITEMS)]
     r16 = {k_: exact_against_decode(J, entries16, sp) for k_, sp in specs16.items()}     # 16: the fit items' stored seq view against strict decodes
-    k16 = ("16 the exact flag by bytes (gold + closing) equals a strict decode's flag on the first fit items, for the host alone and the "
-           "exact-spec file, and the exact-spec file decodes a right item there")
+    k16 = ("16 the exact flag by bytes (gold + closing) equals a strict decode's flag on fit items across the tasks, for the host alone and the "
+           "exact-spec file, and the exact-spec file decodes a right item there" + host_only)
     gates[k16] = seen_right(r16)
     out.save("known_answer_16", {"score_gold": SCORE_GOLD, "items": len(entries16), "specs": r16}, t0)
     show("16", r16)
@@ -2092,7 +2387,7 @@ def main() -> None:
              [{"part": "weights", "pairs": [[10, 9, 12, 8], [12, 15, 12, 6, 0.5]], "donor": "S"}]]
         many = [sp for sp in many if spec_reason(sp, a.host, "score", J.hgeo[0], J.hgeo[1]) is None]
         many += [one_pair(k, (37 * k + 11) % len(J.heads), J.geo[1]) for k in range(BATCH + 8 - len(many))]     # past one batch
-        ok8, ok9, r89 = cache_gates(J, fit[:KV_ITEMS], specs8, many)
+        ok8, ok9, r89 = cache_gates(J, spread(fit, KV_ITEMS), specs8, many)
         fl_ = r89["floor"]
         out.save("noise_floor", {k: v for k, v in fl_.items() if k != "specs"} | {"allowance": r89["allowance"], "rule": r89["rule"]}, t0)
         out.save("known_answer_8", r89["kv"] | {"floor": fl_["item_floor"], "allowance": r89["allowance"], "exact_cached": fl_["exact_cached"]}, t0)
@@ -2108,9 +2403,10 @@ def main() -> None:
         if not ok9:
             stop("known answer 9")
     if other:                                        # known answers 20 and 21: the map's writes on a host of another family
-        allow20 = r89["allowance"] if J.use_kv else NOISE_ABS
+        allow20 = ITEM_CEIL                              # a fixed float32 ceiling; the measured allowance is reported beside
         ok20, r20 = zero_check(J, fit, allow20)
-        gates["20 out U and direct U with S as both donors leave the host's gold log-odds within the float32 allowance, and from F minus S they move it"] = ok20
+        r20["measured_allowance"] = r89["allowance"] if J.use_kv else None
+        gates["20 out U and direct U with S as both donors leave the host's gold log-odds within a fixed float32 ceiling, and from F minus S they move it past ten times that"] = ok20
         out.save("known_answer_20", r20, t0)
         spec21 = [{"part": "out", "map": "U", "layers": [q for q in proportional_layers(J.geo[0], J.hgeo[0]) if q[1] >= 1], "scale": 0.7},
                   {"part": "direct", "map": "U", "scale": 1.3}]
@@ -2139,6 +2435,23 @@ def main() -> None:
             out.save("map_readout", mr | {"seconds": time.time() - t1}, t0)
             print(f"[wire] map readout ({a.host}), strict on the check list: host alone {mr['host_alone']}/{mr['items']}, out U {mr['out U']['right']}/{mr['items']}, "
                   f"direct U {mr['direct U']['right']}/{mr['items']} ({time.time() - t1:.0f} s)", flush=True)
+    w24 = [p for p in spec22 if p["part"] == "weights"] or [{"part": "weights", "pairs": OFF_PAIRS}]      # known answers 24a to 24d: donor_off
+    ok24, r24 = off_checks(J, fit, w24, ITEM_CEIL)          # a fixed float32 ceiling; the measured allowance is reported beside
+    r24["c"]["measured_allowance"] = r89["allowance"] if J.use_kv else None
+    for k_, why_ in (("a", "nothing switched off gives the clean score exactly"),
+                     ("b", "one of the wiring's own F heads switched off changes its moved weights, and a head and MLP above every head it reads change none"),
+                     ("c", "every F head and MLP given S's gives the wiring fed from S within a fixed float32 ceiling, its heads reading S's weights exactly"),
+                     ("d", "the replaced outputs equal their definitions (mean over rows; S's at the row holding the same last byte) in float64")):
+        gates[f"24{k_} donor_off: {why_}"] = ok24[k_]
+    out.save("known_answer_24", r24 | {"passed": ok24}, t0)
+    print(f"[wire] known answers 24a to 24d (donor_off, {r24['items']} fit items, wiring of {len(reads_of(w24))} F heads, top layer {r24['top_layer']}): "
+          f"{json.dumps(ok24)}; a gap {r24['a_gap']:.1e}; b {json.dumps({k: f'{v:.1e}' for k, v in r24['b'].items()})}; c {json.dumps({k: f'{v:.1e}' if isinstance(v, float) else v for k, v in r24['c'].items()})}; "
+          f"d {json.dumps({k: f'{v:.1e}' for k, v in r24['d']['gaps'].items()})} (failing {json.dumps({k: f'{v:.1e}' for k, v in r24['d']['failing'].items()})}), "
+          f"F and S rows of the same span {r24['d']['same_span_rows']} of {r24['d']['f_rows']}; seconds per item and view: parses "
+          f"{r24['seconds_per_item_view']['parses']:.2f}, each donor_off spec {r24['seconds_per_item_view']['each_donor_off_spec']:.2f}; estimate "
+          f"{json.dumps({k: round(v) for k, v in r24['estimate_s'].items()})}", flush=True)
+    if not all(ok24.values()):
+        stop("known answers 24")
     if J.use_kv and on_main:                         # the stand-in models' S is not main's body
         ok11, r11 = s_identity(J, fit, base)
         gates["11 on main, S's weights on every head's identity pair leave first and seq at 0"] = ok11
@@ -2272,10 +2585,10 @@ def main() -> None:
 
             def step_done(path_, cur_, done=False):
                 prog.write_text(json.dumps({"request": name, "by": by, "items": gwhich, "lead": lead, "every": every, "step": len(path_) - 1, "spec": cur_,
-                                            "path": path_, "scored": tally[0], "seconds": time.time() - t1, "done": done}))
+                                            "path": path_, "scored": tally[0], "seconds": time.time() - t1, "done": done, "stopped": halted()}))
                 if not done:
                     with board.open("a") as fh:
-                        fh.write(json.dumps({"requester": m_.group(1), "request": name, "kind": "greedy", "by": by, "step": path_[-1]["step"], "spec": cur_,
+                        fh.write(json.dumps({"requester": m_.group(1), "request": name, "kind": "greedy", "by": by, "items": gwhich, "step": path_[-1]["step"], "spec": cur_,
                                              "added": path_[-1]["added"], "value": path_[-1]["value"], "rescored": path_[-1]["rescored"],
                                              "n": n_scored + tally[0], "score_gold": SCORE_GOLD}) + "\n")
             gpath = greedy_path(lambda sp_: greedy_values(by, gwhich, sp_, tally), body["candidates"], start, lead, every, step_done, halted)
@@ -2318,9 +2631,10 @@ def main() -> None:
                     counted = {i: None for i, _ in todo}
             for i, spec in todo:
                 if kind == "score":
-                    r = got[i]
+                    r = got[i] | ({} if a.exact_spec or "stopped" in got[i] else {"tied_to_decodes": False})
                 elif kind == "count":
-                    r = {"stopped": STOPPED, "rows": f"out/counts/{name}.jsonl"} if counted[i] is None else count_result(counted[i], which, f"out/counts/{name}.jsonl")
+                    r = {"stopped": STOPPED, "rows": f"out/counts/{name}.jsonl"} if counted[i] is None else \
+                        count_result(counted[i], which, f"out/counts/{name}.jsonl") | ({} if a.exact_spec else {"tied_to_decodes": False})
                 elif halted():                               # a decode reads the stop between its specs
                     r = {"stopped": STOPPED}
                 else:

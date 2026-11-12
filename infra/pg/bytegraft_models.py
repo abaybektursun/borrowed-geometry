@@ -106,6 +106,8 @@ def load(key: str, device: str = "cuda", dtype=torch.float32, revision: str | No
                                                            output_loading_info=True)
         assert type(model) is getattr(transformers, cls), f"{key}: loaded as {type(model).__module__}.{type(model).__name__}, not transformers' own {cls}"
         assert not [k for k in info["unexpected_keys"] if k.endswith(".bias")], f"{key}: the checkpoint holds biases the config leaves out: {info['unexpected_keys']}"
+        tied = {"lm_head.weight"} if want.get("tie_word_embeddings") else set()      # a tied output matrix is the embedding's own
+        assert set(info["missing_keys"]) <= tied, f"{key}: weights missing from the checkpoint would load at random: {info['missing_keys']}"
         print(f"[models] {key}: loaded as transformers' {cls}; unexpected keys {info['unexpected_keys']}, missing keys {info['missing_keys']}", flush=True)
     return model.to(device).eval()
 

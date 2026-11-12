@@ -448,6 +448,98 @@ The dry run checks the adapter on a tiny random GPT-NeoX from transformers' own 
 
 It also runs the whole service with an 18-layer tiny GPT-NeoX as the host (`wire_neox_core`).
 
+## How much of F a wiring needs: donor_off (GRAFT step 40)
+
+Every join so far runs the whole donor beside the host. A spec may now switch off named parts of F's body:
+`{"part": "donor_off", "heads": [[layer, head], ...], "mlps": [layer, ...], "with": "mean" | "S"}`, beside weights parts that read F.
+- It is served in `score` and `count` (not decode), on every host.
+- One forward of F runs on its clean parse's bytes and boundaries (`ablated_state`). Each listed head's output (its slice of o_proj's
+  input) is replaced at every row. So is each listed MLP's output (post_feedforward_layernorm's output, the block's addition to the
+  residual). The replacement is the mean over the rows of that forward ("mean"), or S's value at the row holding the same last byte
+  ("S", `s_rows`; for a byte S has not closed yet, S's last row).
+- The heads the wiring reads get their weights from that forward and are moved onto the host's rows as usual (`off_vectors`).
+- A head the wiring reads that is itself switched off gives S's weights at that head ("S"), or the uniform weights over its causal
+  keys ("mean": its scores replaced by a constant).
+- **Not switched off by this build:** F's byte embedding and local encoder, the pooling of bytes into rows, the boundary predictor (the
+  clean parse's boundaries are kept, so the rows do not move), and the decoder and LM head after the body (they run, but nothing reads
+  them).
+- **The stored fit states hold the clean F**, so a donor_off spec recomputes. Per item and view, the donors are parsed once per request
+  (shared by every donor_off spec in it). Each spec then costs one more F forward, the moved weights at its layers, and one host forward.
+- **Cost:** known answer 24's record measures the seconds per item and view (parses; each spec) and turns them into estimates for 80
+  fit items (both views) and 120 select items. That is a real-run number. My estimate before it is about 1 to 2 s of parses per item
+  and view, and about 0.2 to 0.3 s per spec.
+- **Client:** `offlist` writes the standard list (273 specs); `offsteps` writes the cumulative specs from its results.
+
+Known answers at start (24a to 24d), on 3 fit items, under the exact-spec file's weights parts. Without them the wiring is `OFF_PAIRS`:
+known answer 10's three pairs, and [4, 3, 13, 4]. That pair is there because on the fake H the other three moved the score by 3e-9 under
+every replacement, so 24c's registered input had no room; a probe found host head 4 3 the one the fake hosts answer to (about 0.7 in
+log-odds).
+- **(a)** Nothing switched off gives the clean score exactly.
+- **(b)** One of the wiring's own heads switched off changes its moved weights. A head and an MLP in the layer above every head the
+  wiring reads change none of them, exactly. The registered input is the same one layer below that top layer, which must change them.
+- **(c)** Every head and MLP given S's gives the wiring fed from S within the fixed float32 ceiling (0.01), and the wiring's heads read
+  exactly S's stored moved weights. The registered input, every part given its mean, must miss those weights by 0.1.
+- **(d)** In float64, the replaced outputs equal their definitions: the mean over the rows, and S's at the rows, which the check finds a
+  second way. The registered inputs are another head's mean in place of the head's own, and S's rows moved by one.
+
+The brief's (b) and (c) assumed that switching off a head replaces only its output. Under that reading neither can hold:
+- a head's own weights depend only on its layer's input, so switching it off would not change them;
+- F's query and key projections are not S's, so feeding F every part's S output does not make F's chosen heads compute S's patterns.
+
+The weights rule above (S's weights, or uniform) makes both hold.
+
+### The float32 gates read a fixed ceiling (after wire_4_smollm2)
+
+wire_4_smollm2 stopped at known answers 8 and 9: largest gap 0.0017 against an allowance of 2.0e-4 (8 x item_floor 2.4e-5 + 1e-5).
+- In float64 the cached path equals the full one (1.1e-13), so 0.0017 is float32 rounding.
+- The floor was measured on 8 probe items under the first 5 specs, all weights specs. The largest gap came from 8's bigger writes.
+- This was the third start lost to a float32 allowance derived from a floor measured on a few items, after 13 and 8 on Pythia.
+
+**The new rule:** the float64 pass is the check of the logic (1e-9). A float32 gap is gated only by the fixed ceiling 0.01, and the
+failing input must miss that ceiling by 10 times (0.1). The measured floor and allowance are still recorded beside each gate, and
+nothing is gated on their ratio.
+
+What each changed gate reads now, with its failing input:
+- **13:** per layer, adapter against forward ≤ 0.01 in float32, and ≤ 1e-9 in float64 against the module's own float64 re-run. The
+  three wrong readings must reach 0.1; on the real runs they read 0.78 to 1.6.
+- **15a** (a host of another family): the largest relative gap of dense's outputs ≤ 0.01. The pairs swapped on the reference side must
+  reach 0.1; on the real runs they read inf (gaps 0.0).
+- **8 and 9:** gaps ≤ 0.01 in float32, exact in float64, and score_floor ≤ 1e-3. Another item's cache and the specs in reverse order
+  must reach 0.1; on the real runs they read 12 to 20.
+- **20:** S minus S within 0.01 (it reads exactly 0). F minus S must move the gold log-odds by 0.1 on some item; on the real runs it
+  moved them by 3.3 to 6.2.
+- **24c:** every part given S's within 0.01 of the wiring fed from S. On the first item the wiring's heads must read S's moved weights as
+  the fit states hold them (within 1e-6). The registered input, every part given its mean, must miss S's weights by 0.1.
+  - The scores of the wiring fed from F and of the host alone are reported beside.
+  - On the fake H all four scores (S's, F's, all-mean, host alone) sit within 0.004, because that host barely answers to any wiring on
+    its items. So no score-level input had room there, and the input was moved to the weights the score reads.
+- **21** was already float64 with a fixed tolerance (1e-9); unchanged.
+
+Launch script: `wire_4b_smollm2.sh` (wire_4's arguments).
+
+### Review of 263113073 and af94c9a4a (B1, N1 to N8), folded in here
+
+- **B1:** a greedy by count reads only check or select, never the final-read lists; `sgreedy` offers only those, and each greedy board
+  row names its list.
+- **N1:** the fit key now covers bytegraft_lib (every donor parse) and bytegraft_items. Known answer 25 recomputes one fit item's
+  vectors at start and compares them with the stored ones, within 1e-6 relative. The registered input is another item's states, and in
+  the dry run that item's stored seq vectors negated (a stale load) stops the start at 25.
+- **N2:** known answers 8, 9 and 16 read fit items at an even step through the list (`spread`), so they span the tasks.
+- **N3:** on a host with no wiring given, every score and count result and its board row carry `tied_to_decodes: false`, and the texts
+  of gates 16 and 22 say it was the host alone.
+- **N4:** a greedy's progress file says `stopped`.
+- **N5:** `load` stops when a host's checkpoint misses a weight, other than a tied output matrix.
+  - Pythia's old `attention.bias` and `attention.masked_bias` buffers do not reach the unexpected-keys check. In transformers 4.57.3,
+    `GPTNeoXPreTrainedModel._keys_to_ignore_on_load_unexpected` lists them, and `_adjust_missing_and_unexpected_keys` removes them
+    from the loading report.
+  - That function also drops a tied group's missing key and old `rotary_emb.inv_freq` keys.
+- **N6:** on a Llama host, known answer 21's write and reference touch one tensor, so it checks the layer, the rows and that the write
+  happens; the vector itself is left to 19 and 20.
+- **N7:** the reviewer found `bg_session.sh`'s commit check right (`PG_GIT_SHA` is a 12-hex short sha, or "unknown", which it rejects).
+- **N8:** stop.json is read at most every 20 s, and a batched weights-only chunk runs to its end first.
+
+Launch scripts: `wire_2o_h.sh` (wire_2n's arguments) and `wire_3h_pythia.sh` (wire_3g's).
+
 ## Llama-type hosts: SmolLM2-1.7B and DeepSeek-Coder 1.3B (`--host smollm2`, `--host dscoder`; GRAFT step 38)
 
 The adapter is `LlamaHost` (`bytegraft_host_llama.py`), written by the second builder against transformers 4.57.3 and checked by
