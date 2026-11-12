@@ -187,3 +187,26 @@ item, but one condition on step 41's comparison (5).
 
 Verdict: B1 is closed. Before step 41's oracle read, check `dev_left_out_for_fresh` on the edit tasks. If it is above 0, compare the
 oracle with F's wiring counted in the same session, not with the stored 50 and 57.
+
+---
+
+## Check of a0724b3f8 (diff from 1c0af8c3c)
+
+Read at a0724b3f8, checked out detached. Line numbers are in `bytegraft_wire.py` there. Clear.
+
+1. **The batched path's baseline is right.** `score_batch` returns `summary(v, base, "kv") | {"path": "kv_batch"}` (:1625).
+   - `summary` takes `first`, `seq` and now `host_alone` from `base[...]["kv"]` (:1547-1554), before the path is renamed.
+     `score_results` copies `sc["host_alone"]` (:1832), so the batched path's baseline is the host alone on the cached path.
+   - Per item and view the order is the same as `baselines`: fit items in order, first then seq. Items with no deciding row run the
+     host alone in full on both sides (`run` drops the cache when there are no rows).
+   - So each spec's gains, and the host alone's share and exact, are against the same items, views and path.
+   - `score_results` is always called with a baseline (:2628, :2635, :2978), so `sc["host_alone"]` exists.
+2. **`--kv` does not change a real start.** It is asserted only for a stand-in host of another family (:2515), and a real core keeps
+   `J.use_kv = True`. The only other change is that `host_alone` is read on the gains' own path, with the same values a real start meant
+   to print.
+3. **No other lookup by name can fail on a real request.**
+   - Baseline lookups use `path` only as "kv" or "full".
+   - `lists[...]` and `others[...]` are indexed only by a list the request check has validated, or by a greedy's `items`, which
+     `greedy_reason` limits to check or select.
+   - Task-keyed tables are built from the rows.
+   - The dry run now sends every request kind on H and main, unbatched, and on Pythia and a Llama host with `--kv`, batched.
