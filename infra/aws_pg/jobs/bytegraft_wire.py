@@ -603,7 +603,7 @@ def main() -> None:
                   ("--heldout-prompts", {"type": int, "default": 50}), ("--dev-per-task", {"type": int, "default": 25}),
                   ("--diff1-from", {}), ("--diff3h-from", {}), ("--references-from", {}), ("--route1-from", {}),
                   ("--store", {"required": True}), ("--control", {"required": True}),
-                  ("--idle-s", {"type": float, "default": 1200.0}), ("--cap", {"type": int, "default": 100000}),
+                  ("--idle-s", {"type": float, "default": 1200.0}), ("--cap", {"type": int, "default": 2000000}),
                   ("--fit-per-task", {"type": int, "default": SEL.FIT_PER_TASK}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4})):
         ap.add_argument(k, **kw)
     a = ap.parse_args()

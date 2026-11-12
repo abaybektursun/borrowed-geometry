@@ -11,7 +11,7 @@ B=$U/results/bytegraft
 bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_wire --type g6e.2xlarge,g6e.4xlarge --budget-min 180 \
   --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B/snapshots/a1847dff35000b4271fa70afc5db10fd29fedbdf,models--allenai--dolma2-tokenizer \
   --s3-prefix "$PREFIX" \
-  --args " --out /work/out --host main --store $U/${PREFIX}_requests --control $U/$PREFIX --dev $B/bank/smoke_7/season_1/dev.jsonl --published $B/bank/smoke_7/season_1/published.jsonl --items-from $B/join/join_3/out/decodes.jsonl --ids-from $B/join/join_3/out/metrics.json --per-task 40 --references-from $B/bench/select_1/out/references.json --route1-from $B/route/route_1/out/decodes.jsonl --cap 10000 --idle-s 1200"
+  --args " --out /work/out --host main --store $U/${PREFIX}_requests --control $U/$PREFIX --dev $B/bank/smoke_7/season_1/dev.jsonl --published $B/bank/smoke_7/season_1/published.jsonl --items-from $B/join/join_3/out/decodes.jsonl --ids-from $B/join/join_3/out/metrics.json --per-task 40 --references-from $B/bench/select_1/out/references.json --route1-from $B/route/route_1/out/decodes.jsonl --cap 2000000 --idle-s 1200"
 R="--run $U/$PREFIX"
 echo "ready when $PREFIX/out/metrics.json has the step known_answers (its seconds_per_scored_spec); then, from the laptop:"
 echo "  sweep:      python -m infra.pg.bytegraft_wire_client sweep $U/${PREFIX}_requests <specs.json> $R --out <results.jsonl> [--chunk 2048]   (rerun the same line to resume)"
