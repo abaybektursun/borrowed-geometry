@@ -2,7 +2,7 @@
 
 GRAFT step 27 (its rule frozen there; the coordinator's brief). Built, not launched. Its own module, `infra/aws_pg/jobs/bytegraft_select.py`,
 with two modes: `serve`, the scoring service, and `final`, the free-running read. Laptop side: `infra/pg/bytegraft_select_client.py`, with
-`ask`, `used`, `baselines` and `stop`. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_select.py`: 21 checks, all pass (select_1 9, select_2 6, select_3 6).
+`ask`, `used`, `baselines` and `stop`. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_select.py`: 22 checks, all pass (select_1 9, select_2 6, select_3 7).
 
 ## The carry
 
@@ -265,15 +265,22 @@ The read is one job: two halves would save about 13 minutes of wall clock at abo
 
 The same service, scorer, fit items and table, started from select_1's files with known answers 6 to 8. Built on 3593dde11, not launched.
 
-**Budgets per requester** (`BUDGETS`): the six earlier names keep 60, `greedy` gets 904 and `script_raw` 60. Nothing else is accepted.
+**Budgets per requester** (`BUDGETS`): the six earlier names keep 60, `greedy` gets 1,048 (passed at start as `--greedy-budget`, the
+count its pool gives) and `script_raw` 60. Nothing else is accepted.
 
-## The arms (`client select3 <store> --run <run prefix> --evidence <evidence.csv> --references <select_1's references.json> --out <json>`)
+## The arms (`client select3 <store> --run <run prefix> --evidence <evidence.csv> --references <select_1's references.json>
+   --select1-sets <select_1_final_sets.json> --select2-sets <select_2_final_sets.json> --out <json>`)
 
 **`greedy`.**
-- Candidates are the 64 heads with the largest single-head scores in select_1's stored references, ties by (layer, head).
-- From the empty set, step k (1 to 16) scores every remaining candidate added to the current set, in one request per step (64, 63, …, 49
-  sets; 904 in all), and keeps the one with the highest fit score. Ties go to the lower (layer, head) added.
-- Its final set is the last step's set. Its path, the head added and the kept score at each step, goes in the JSON.
+- The pool (review C1): the 64 heads with the largest single-head scores in select_1's stored references (ties by (layer, head)),
+  plus every head of agent_a, agent_b and gradient_top16 (select_1's final sets) and of script_columns and script_direct (select_2's)
+  that is not among them. Measured on the real files: nine heads are added, (10, 11), (11, 3), (11, 7), (12, 2), (13, 9), (13, 10),
+  (14, 10), (14, 12), (15, 8), for a pool of 73. The client prints the pool and asserts those nine.
+- From the empty set, step k (1 to 16) scores every remaining candidate added to the current set, in one request per step (73, 72, …, 58
+  sets; 1,048 in all), and keeps the one with the highest fit score. Ties go to the lower (layer, head) added.
+- Its final set is the shortest prefix of its path with the highest fit score, at most 16 heads (changed by the coordinator after the
+  review, C2). The JSON states the full 16-step path (the head added and the kept score at each step)
+  and the chosen prefix (its number of steps, set and fit score).
 
 **`script_raw`.**
 - Round 1 is the four raw-column rankings (direct_effect, diff_norm, F_out_norm, main_out_norm), the ten whole layers 6 to 15, and six
@@ -283,10 +290,11 @@ The same service, scorer, fit items and table, started from select_1's files wit
 - Candidates are the union of its five best round-1 sets. Then two rounds of select_2's `next_round`.
 - Final = its best scored set.
 
-**Cost and the idle limit.** At select_1's measured 3.02 s per scored set, greedy's 904 sets take about 45.5 minutes and script_raw's 60
+**Cost and the idle limit.** At select_1's measured 3.02 s per scored set, greedy's 1,048 sets take about 53 minutes and script_raw's 60
 about 3. The client submits each greedy step as soon as the previous answer arrives, so the service waits only the client's few seconds of
 polling between steps, far inside the 20-minute idle limit. Its liveness check reads run_job.sh's 30-second heartbeat, so a 64-set step
-(about 3.2 minutes) does not trip its 5-minute quiet limit. The client runs on the laptop for about 50 minutes.
+(73 sets, about 3.7 minutes) does not trip its 5-minute quiet limit. The client runs on the laptop for about 56 minutes. It cannot resume
+(review N1): a restart after a crash asks for step 1 again, so a restart needs a fresh requester budget (a new service).
 
 **Greedy is not made cheaper.** Two ways would cut its cost, and both were set aside:
 - Caching the layers below the lowest carried head would need a forward started from a middle layer, which is new machinery.
@@ -296,12 +304,16 @@ polling between steps, far inside the 20-minute idle limit. Its liveness check r
 ## The read (`--mode final3`, one job)
 
 **Checks first**, each a stop:
-- 3: only registered requesters and reference in select_3's log;
-- 4: no requester above its budget (greedy 904);
-- 13: greedy's kept score never decreases from one step to the next;
+- 3: only greedy, script_raw and reference in select_3's log (review N2);
+- 4: greedy's logged sets equal the count its pool gives (1,048 for 73 heads; the pool rebuilt from the same three files), and
+  script_raw within its 60;
 - 14: greedy's step 1 is select_1's best single head with its stored score;
-- 15: greedy's final set is its last step's set, with its fit score;
+- 15: greedy's final set is the shortest best-scoring prefix of its path as rebuilt from the log, and its stated fit score is the logged
+  score of that prefix's last step;
 - 16: script_raw's final set is one of its own scored sets, with the logged fit score.
+
+Whether greedy's kept score fell at any step is printed, not a stop: the job prints the path and the steps, if any, at which the kept
+score fell.
 
 Greedy's path is read back from the log (`greedy_path`), not taken from the client's JSON.
 
@@ -317,28 +329,29 @@ Greedy's path is read back from the log (`greedy_path`), not taken from the clie
 - 12: script_columns re-decoded on 5 per task of the fresh items reproduces select_2's (near-tie rule).
 
 **Sentences** (frozen; strict, lenient beside, paired intervals; A is the per-item mean of the agents):
-- room: "there was room above the agents" when (greedy − A) has its interval above 0 on both item sets; "the methods were at the ceiling for
-  16 heads" when it holds 0 or lies below 0 on both; else "mixed", with both differences printed;
+- room (review W1): with (greedy − A) on both item sets, "there was room above the agents" when both intervals are above 0; "greedy found
+  no room above the agents" when both hold 0; "greedy is below the agents: not a reference for the ceiling" when both lie below 0; else
+  "mixed", with both differences printed;
 - raw script: "the agents are above a script without the attention-change rankings" when (A − script_raw) has its interval above 0 on both;
   "a script without them matches the agents" when it holds 0 on both; else "mixed".
 - Printed: every arm's fit score, its test and fresh accuracy with right counts per task, greedy's path, and the heads greedy's set shares
   with each agent's, the gradient set and script_columns'.
 
-## Not built as written, flagged
+## The non-decrease check (changed after the build)
 
-Known answer 13 ("the kept fit score never decreases") is built as a stop, as the brief asks. But a decrease is possible without a defect.
-Every step-k set has k heads, so none of them is the step k − 1 set. If every remaining candidate lowers the score when added, the best
-step-k score is below step k − 1's. On the real model this is unlikely, since F's heads mostly add (all 256 read 0.594), but it is not
-excluded. If it happens, the read stops on a correct log. Making it a printed check instead is the coordinator's decision.
+The brief's known answer 13 ("the kept fit score never decreases") was a stop. A decrease is possible without a defect: every step-k set
+has k heads, so none of them is the step k − 1 set, and all of them can score below it. The coordinator changed it to a printed check
+and changed greedy's final set to the best-scoring prefix of its path. The earlier commit's `select3` client output holds the full path,
+so the final-sets file can be assembled under the new rule from it.
 
 ## Sizing (select_1's measured 3.02 s per scored set, about 2.0 s per decode)
 
 | piece | about |
 |---|---|
 | service start | 11 GPU-minutes |
-| greedy | 45.5 minutes |
+| greedy, 1,048 sets | 53 minutes |
 | script_raw | 3 minutes |
-| the service in all, until stop.json | 61 GPU-minutes (`--budget-min 150` leaves room for the idle limit) |
+| the service in all, until stop.json | 67 GPU-minutes (`--budget-min 150` leaves room for the idle limit) |
 | the read: 2 × 240 decodes + 40 known-answer decodes = 520 × 2.0 s | 17 minutes; 23 GPU-minutes with start-up |
 
 ## Launch (each checked with `BG_DRY=1`; nothing launched)
@@ -351,16 +364,22 @@ excluded. If it happens, the read stops on a correct log. Making it a printed ch
 - **Read:** `BG_LOG=<log> infra/aws_pg/launch/bytegraft/select_3_final.sh`, after `select_3_final_sets.json` is put. It holds greedy's
   set, fit_score and path and script_raw's set and fit_score from the select3 JSON.
 
-## Tests (added to `bytegraft_dryrun_select.py`)
+## Tests (added to `bytegraft_dryrun_select.py`: 7 checks)
 
 - `test_select3_pure`:
-  - every branch of both sentences;
+  - every branch of both sentences (room: all four outcomes);
   - greedy on a synthetic additive scorer: 904 sets, none twice; the heads added in weight order with a tie to the lower (layer, head);
-    the kept score not decreasing; the final set the last step's; `greedy_path` from the log giving the same path;
+    the kept score not decreasing; the chosen prefix all 16 steps; `greedy_path` from the log giving the same path;
+  - greedy with ten positive heads, one at zero and the rest negative: the path rises for ten steps, holds at step 11 and falls after;
+    the chosen prefix is the shorter of the tie, 10 heads; the path keeps all 16; a pool widened by three compared heads outside the 64
+    has 67 heads and 952 scored sets (73 heads give 1,048);
   - script_raw: its round-1 composition and its 60 sets, none twice.
 - `test_select3`:
-  - the service from select_1's files with greedy's 904 and script_raw's 60 through it;
-  - the read: known answers 3, 4, 10, 12 and 13 to 16 true, the sentences in their words, the path and overlaps printed, rows with set
-    labels;
-  - its registered inputs: a greedy final set unlike its last step's stops at 15; a log whose step-2 sets all score below step 1's winner
-    stops at 13.
+  - the service from select_1's files with greedy's sets (the count its pool gives, passed as its budget) and script_raw's 60 through it;
+  - the read: known answers 3, 4, 10, 12 and 14 to 16 true, the sentences in their words, the path, its falls, its prefix and the
+    overlaps printed, rows with set labels;
+  - a greedy final set unlike the shortest best-scoring prefix stops at 15;
+  - a log whose step-2 sets all score below step 1's winner is not a stop: the read runs and prints that the score fell at step 2.
+
+**N3 (review).** script_raw's first round keeps the direct_effect top 16, which is select_1's direct_top16 set. That is right for "a script
+of the agents' kind of method" and is named beside its read.

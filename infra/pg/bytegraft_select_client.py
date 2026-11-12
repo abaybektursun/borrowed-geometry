@@ -6,7 +6,8 @@ through `bytegraft_bench_client`'s transport (aws CLI, profile and region explic
     python -m infra.pg.bytegraft_select_client used <store> <requester>
     python -m infra.pg.bytegraft_select_client baselines <store> --run <run prefix> --out <baselines.json>
     python -m infra.pg.bytegraft_select_client scripts <store> --run <run prefix> --evidence <evidence.csv> --out <scripts.json>
-    python -m infra.pg.bytegraft_select_client select3 <store> --run <run prefix> --evidence <evidence.csv> --references <references.json> --out <select3.json>
+    python -m infra.pg.bytegraft_select_client select3 <store> --run <run prefix> --evidence <evidence.csv> --references <references.json>
+        --select1-sets <select_1_final_sets.json> --select2-sets <select_2_final_sets.json> --out <select3.json>
     python -m infra.pg.bytegraft_select_client stop <run prefix>
 
 <store> is the service's public prefix (requests/ and responses/ only); <run prefix> is the run's own (private) prefix, read only for
@@ -212,11 +213,28 @@ def script_columns(rows: list, ask_fn, seed: int = SEED) -> dict:
     return {"sets": log, "final": best_of(log), "candidates": cands, "round1_duplicates": ROUND - len(first)}
 
 
-def greedy(singles: list, ask_fn) -> dict:
-    """Forward selection on the fit score over the 64 heads with the largest single-head scores (select_1's stored references, ties by
-    (layer, head)): from the empty set, step k (1 to 16) scores every remaining candidate added to the current set in one request and
-    keeps the one with the highest fit score (ties: the lower (layer, head) added); 904 scored sets. The final set is the last step's."""
-    cands = [r["set"][0] for r in sorted(singles, key=lambda r: (-r["score"], tuple(r["set"][0])))[:64]]
+EXPECTED_ADDED = [[10, 11], [11, 3], [11, 7], [12, 2], [13, 9], [13, 10], [14, 10], [14, 12], [15, 8]]    # measured by the coordinator (review C1)
+
+
+def greedy_pool(singles: list, extra_sets: list) -> tuple:
+    """greedy's candidates: the 64 heads with the largest single-head scores (ties by (layer, head)), then every head of the compared
+    sets (`extra_sets`) not among them, in (layer, head) order; (pool, the added heads)."""
+    top = [r["set"][0] for r in sorted(singles, key=lambda r: (-r["score"], tuple(r["set"][0])))[:64]]
+    added = sorted({tuple(p) for s_ in extra_sets for p in s_} - {tuple(p) for p in top})
+    return top + [list(p) for p in added], [list(p) for p in added]
+
+
+def greedy_count(n_pool: int) -> int:
+    """Scored sets over 16 steps from a pool of n_pool: n_pool + (n_pool − 1) + … + (n_pool − 15)."""
+    return sum(n_pool - k for k in range(16))
+
+
+def greedy(singles: list, ask_fn, extra_sets: list = ()) -> dict:
+    """Forward selection on the fit score over `greedy_pool` (the 64 best single heads of select_1's stored references and every head of
+    the compared sets outside them): from the empty set, step k (1 to 16) scores every remaining candidate added to the current set in one
+    request and keeps the one with the highest fit score (ties: the lower (layer, head) added); `greedy_count(len(pool))` scored sets. The
+    output states the 16-step path and the chosen prefix: the final set is the shortest prefix of the path with the highest fit score."""
+    cands, added = greedy_pool(singles, list(extra_sets))
     cur, path, log = [], [], []
     for k in range(1, 17):
         left = [c for c in cands if c not in cur]
@@ -225,7 +243,9 @@ def greedy(singles: list, ask_fn) -> dict:
         win = max(range(len(left)), key=lambda i: (res[i]["score"], tuple(-v for v in left[i])))
         cur = res[win]["set"]
         path.append({"step": k, "added": left[win], "set": cur, "score": res[win]["score"], "scored": len(left)})
-    return {"sets": log, "path": path, "set": cur, "fit_score": path[-1]["score"], "scored": len(log), "candidates": cands}
+    best = path[max(range(len(path)), key=lambda k: (path[k]["score"], -k))]       # the shortest prefix with the highest fit score
+    return {"sets": log, "path": path, "prefix": {"steps": best["step"], "set": best["set"], "fit_score": best["score"]},
+            "set": best["set"], "fit_score": best["score"], "scored": len(log), "candidates": cands, "added": added}
 
 
 def script_raw(rows: list, ask_fn, seed: int = SEED) -> dict:
@@ -288,6 +308,8 @@ def main() -> None:
     a6.add_argument("--run", required=True)
     a6.add_argument("--evidence", required=True)
     a6.add_argument("--references", required=True)
+    a6.add_argument("--select1-sets", required=True)
+    a6.add_argument("--select2-sets", required=True)
     a6.add_argument("--out", required=True)
     a4 = sub.add_parser("used")
     a4.add_argument("store")
@@ -308,7 +330,12 @@ def main() -> None:
         ask_fn = lambda req, sets: scored(ask(st, req, sets, rn))      # noqa: E731
         rows = read_table(BC.read_uri(a.evidence, BC.PROFILE).decode())
         singles = json.loads(BC.read_uri(a.references, BC.PROFILE))["singles"]
-        open(a.out, "w").write(json.dumps({"greedy": greedy(singles, ask_fn), "script_raw": script_raw(rows, ask_fn)}, indent=1))
+        s1, s2 = (json.loads(BC.read_uri(x, BC.PROFILE)) for x in (a.select1_sets, a.select2_sets))
+        extra = [s1[n]["set"] for n in ("agent_a", "agent_b", "gradient_top16")] + [s2[n]["set"] for n in ("script_columns", "script_direct")]
+        pool, added = greedy_pool(singles, extra)
+        print(f"greedy's pool: {len(pool)} heads ({greedy_count(len(pool))} scored sets); added to the 64 best single heads: {added}", flush=True)
+        assert added == EXPECTED_ADDED and len(pool) == 73, f"the pool is not the measured one: {added}"
+        open(a.out, "w").write(json.dumps({"greedy": greedy(singles, ask_fn, extra), "script_raw": script_raw(rows, ask_fn)}, indent=1))
     elif a.cmd == "used":
         print(f"{a.requester}: {used(store_of(a.store), a.requester)} of 60 scored sets used")
     else:

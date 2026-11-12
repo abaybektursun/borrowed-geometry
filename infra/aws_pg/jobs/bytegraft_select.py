@@ -48,17 +48,19 @@ from infra.aws_pg.jobs import bytegraft_join as BJ
 from infra.aws_pg.jobs import bytegraft_tails as T
 from infra.pg import bytegraft_bench_client as BC
 from infra.pg import bytegraft_items as BI
+from infra.pg import bytegraft_select_client as SC
 
 EDIT = BJ.EDIT_TASKS
 FIT_PER_TASK, BUDGET, MAX_SET = 20, 60, 16
-BUDGETS = {"agent_a": 60, "agent_b": 60, "random": 60, "surrogate": 60, "script_direct": 60, "script_columns": 60, "greedy": 904, "script_raw": 60}
+BUDGETS = {"agent_a": 60, "agent_b": 60, "random": 60, "surrogate": 60, "script_direct": 60, "script_columns": 60, "greedy": 1048, "script_raw": 60}
 REGISTERED = tuple(BUDGETS)                     # the only requesters the store accepts, each with its own budget of scored sets
 S2_ARMS, S2_FROM1 = ("script_direct", "script_columns"), ("agent_a", "agent_b", "gradient_top16")   # select_2's scripted arms; from select_1
 REF_CHECK = (0, 1, 2, 39, 76, 113, 150, 187, 224, 257)          # select_2: the reference sets re-scored against select_1's stored values
 T_ABOVE = "the agents are above a scripted search with the same table"
 T_MATCH, T_BELOW = "a scripted search with the same table matches the agents", "a scripted search with the same table is above the agents"
 T_JOINED = "agents add something beyond the table"
-ROOM_YES, ROOM_NO = "there was room above the agents", "the methods were at the ceiling for 16 heads"
+ROOM_YES, ROOM_NONE = "there was room above the agents", "greedy found no room above the agents"
+ROOM_BELOW = "greedy is below the agents: not a reference for the ceiling"
 RAW_ABOVE, RAW_MATCH = "the agents are above a script without the attention-change rankings", "a script without them matches the agents"
 MIXED = "mixed"
 S3_STORED = ("agent_a", "agent_b", "gradient_top16", "script_columns", "script_direct")
@@ -494,6 +496,7 @@ def serve(a) -> None:
     (out.path / "references.json").write_text(json.dumps({"all_256": ref["results"][0], "none": ref["results"][1], "singles": ref["results"][2:]}, indent=1))
     out.save("references", {"all_256": ref["results"][0]["score"], "none": ref["results"][1]["score"], "single_top16": ranks["single_head"]["top16"],
                             "seconds_per_set": (time.time() - t0) / (len(REF_CHECK) if a.from_run else len(ref["results"])), "gates": dict(gates)}, t0)
+    BUDGETS["greedy"] = a.greedy_budget
     store, control = BC.open_store(a.store, None), BC.open_store(a.control, None)
     ev_store = BC.open_store(a.evidence_to, None)
     for name in ("evidence.csv", "evidence_README.md"):
@@ -766,10 +769,14 @@ def final2(a) -> None:
 
 
 def room_word(d_test: dict, d_fresh: dict) -> str:
-    """select_3's room sentence from (greedy − A) on both item sets."""
+    """select_3's room sentence from (greedy − A) on both item sets (review W1): above 0 on both, room; holding 0 on both, no room found;
+    below 0 on both, greedy is not a reference for the ceiling; else mixed."""
+    holds = lambda d: d["lo"] <= 0 <= d["hi"]      # noqa: E731
     if d_test["lo"] > 0 and d_fresh["lo"] > 0:
         return ROOM_YES
-    return ROOM_NO if d_test["lo"] <= 0 and d_fresh["lo"] <= 0 else MIXED
+    if holds(d_test) and holds(d_fresh):
+        return ROOM_NONE
+    return ROOM_BELOW if d_test["hi"] < 0 and d_fresh["hi"] < 0 else MIXED
 
 
 def raw_word(d_test: dict, d_fresh: dict) -> str:
@@ -800,21 +807,27 @@ def final3(a) -> None:
     items; the rest read from stored rows: on the test items agent_a, agent_b, gradient_top16 (select_1's parts), script_columns and
     script_direct (select_2's read), none and all_256 (join_3, join_4); on the fresh items those five (select_2's read) and none (pair_1).
     Known answers 10, re-decoded agent_b on the test items, and 12, re-decoded script_columns on the fresh items (5 per task, near-tie
-    rule). Checks first: 3, 4 (per-requester budgets), 13 greedy's kept score never decreases, 14 its step 1 is select_1's best single head
-    with its stored score, 15 its final set is its last step's, 16 script_raw's final set among its own with the logged fit score."""
+    rule). Checks first: 3 (only greedy, script_raw, reference), 4 (greedy's count from its pool, script_raw's budget), 14 greedy's step 1 is select_1's best single head with its stored score, 15 its final
+    set is the shortest best-scoring prefix of its path rebuilt from the log, with that step's logged score, 16 script_raw's final
+    set among its own with the logged fit score. Whether greedy's kept score fell at any step is printed, not a stop (a fall needs no
+    defect: every step-k set has k heads, and all of them can score below the step k − 1 set)."""
     out, work, lib, I, J, read_bytes, published, test, stored3 = boot(a)
     sets, s1, s2 = (json.loads(read_bytes(x)) for x in (a.final_sets, a.select1_sets, a.select2_sets))
     log = [json.loads(x) for x in read_bytes(a.scored_from).decode().splitlines() if x.strip()]
     refs = json.loads(read_bytes(a.references_from))["singles"]
     who = collections.Counter(r["requester"] for r in log)
     path = greedy_path(log)
+    falls = [q["step"] for k, q in enumerate(path) if k and q["score"] < path[k - 1]["score"]]
+    prefix = path[max(range(len(path)), key=lambda k: (path[k]["score"], -k))]      # the shortest prefix with the highest fit score (review C2)
+    pool, added = SC.greedy_pool(refs, [s1[n]["set"] for n in S2_FROM1] + [s2[n]["set"] for n in S2_ARMS])
+    want = SC.greedy_count(len(pool))
     best1 = max(refs, key=lambda r: (r["score"], tuple(-v for v in r["set"][0])))
     raw_hit = next((r for r in log if r["requester"] == "script_raw" and r["set"] == sorted([list(p) for p in sets["script_raw"]["set"]])), None)
-    gates = {"3 the scored log holds only registered requesters and reference": set(who) <= set(REGISTERED) | {"reference"},
-             "4 no requester has more than its budget of scored sets": all(who[n] <= BUDGETS[n] for n in REGISTERED),
-             "13 greedy's kept fit score never decreases from one step to the next": all(path[k]["score"] >= path[k - 1]["score"] for k in range(1, 16)),
+    gates = {"3 the scored log holds only greedy, script_raw and reference": set(who) <= {"greedy", "script_raw", "reference"},
+             "4 greedy's logged sets equal the count its pool gives, script_raw within its budget": who["greedy"] == want and who["script_raw"] <= BUDGETS["script_raw"],
              "14 greedy's step 1 is select_1's best single head, with its stored score": path[0]["set"] == best1["set"] and path[0]["score"] == best1["score"],
-             "15 greedy's final set is its last step's set, with its fit score": sorted(sets["greedy"]["set"]) == path[-1]["set"] and sets["greedy"]["fit_score"] == path[-1]["score"],
+             "15 greedy's final set is the shortest best-scoring prefix of its path, with that step's logged score":
+                 sorted([list(p) for p in sets["greedy"]["set"]]) == prefix["set"] and sets["greedy"]["fit_score"] == prefix["score"],
              "16 script_raw's final set is one of its own scored sets, with the logged fit score": raw_hit is not None and raw_hit["score"] == sets["script_raw"]["fit_score"]}
     t0 = time.time()
 
@@ -822,7 +835,8 @@ def final3(a) -> None:
         out.m["status"] = "stopped: " + why
         out.save("summary", {"stopped": out.m["status"], "gates": gates}, time.time())
         raise RuntimeError(out.m["status"])
-    out.save("checks", {"gates": dict(gates), "greedy_path": path}, t0)
+    out.save("checks", {"gates": dict(gates), "greedy_path": path, "greedy_falls": falls, "greedy_prefix_steps": prefix["step"],
+                        "greedy_pool": len(pool), "greedy_pool_added": added, "greedy_count": want}, t0)
     if not all(gates.values()):
         stop("known answer " + next(k for k, v in gates.items() if not v).split()[0])
     rows1, rows2 = collections.defaultdict(dict), collections.defaultdict(dict)
@@ -881,14 +895,17 @@ def final3(a) -> None:
         acc = lambda w: res["strict"][w]["accuracy"].get(n, {}).get("mean")      # noqa: E731,B023
         print(f"[select3] {n}: fit score {fit.get(n)}; test {acc('test')}; fresh {acc('fresh')}; right per task, test {json.dumps(res['strict']['test']['right'].get(n))}, "
               f"fresh {json.dumps(res['strict']['fresh']['right'].get(n))}", flush=True)
-    print("[select3] greedy's path: " + "; ".join(f"{q['step']}: +{q['added']} {q['score']:.4f}" for q in path), flush=True)
+    print("[select3] greedy's path: " + "; ".join(f"{q['step']}: +{q['added']} {q['score']:.4f}" for q in path)
+          + (f"; the kept score fell at steps {falls}" if falls else "; the kept score never fell")
+          + f"; final set the best prefix, {prefix['step']} heads, fit score {prefix['score']:.4f}", flush=True)
     print(f"[select3] greedy's set {json.dumps(sets['greedy']['set'])}; heads in common with agent_a {ov['agent_a']}, agent_b {ov['agent_b']}, "
           f"gradient_top16 {ov['gradient_top16']}, script_columns {ov['script_columns']}", flush=True)
     r = res["strict"]
     print(f"[select3] room: {r['room']} (greedy − A, test {json.dumps(r['test']['greedy_minus_A'])}, fresh {json.dumps(r['fresh']['greedy_minus_A'])}); raw script: "
           f"{r['raw']} (A − script_raw, test {json.dumps(r['test']['A_minus_raw'])}, fresh {json.dumps(r['fresh']['A_minus_raw'])}); lenient: {res['lenient']['room']}; "
           f"{res['lenient']['raw']}", flush=True)
-    out.save("results", {"select3": res, "sets": all_sets, "fit_scores": fit, "overlap": ov, "greedy_path": path}, time.time())
+    out.save("results", {"select3": res, "sets": all_sets, "fit_scores": fit, "overlap": ov, "greedy_path": path, "greedy_falls": falls,
+                         "greedy_prefix_steps": prefix["step"]}, time.time())
     out.m["status"] = "ok"
     out.save("summary", {"sentences": {"room": r["room"], "raw": r["raw"]}, "gates": gates}, time.time())
     print("BYTEGRAFT_SELECT_FINAL3_OK", flush=True)
@@ -909,6 +926,7 @@ def main() -> None:
     ap.add_argument("--control", help="serve: the private prefix where stop.json is read (the run's own prefix)")
     ap.add_argument("--evidence-to", help="serve: a third prefix that gets evidence.csv and evidence_README.md, to hand over as files")
     ap.add_argument("--idle-s", type=float, default=IDLE_S)
+    ap.add_argument("--greedy-budget", type=int, default=BUDGETS["greedy"], help="serve: greedy's budget, the count its pool gives (1,048 for 73 heads)")
     ap.add_argument("--final-sets", help="final, combine: a JSON of the named final sets {name: {set, fit_score}}")
     ap.add_argument("--scored-from", help="final, combine: the service's out/scored.jsonl")
     ap.add_argument("--join4-from", help="final, combine: join_4's decodes.jsonl (all 256 heads)")
