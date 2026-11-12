@@ -1047,6 +1047,44 @@ def others_ok(lists: dict, others: dict) -> bool:
     return all(others[k][x["id"]]["id"] != x["id"] and others[k][x["id"]]["task"] == x["task"] for k, xs in lists.items() for x in xs)
 
 
+ROUTE_PAIRS = [[10, 7, 12, 6], [12, 0, 12, 8], [13, 2, 13, 12]]      # known answer 15: a crossed weights spec of three chosen pairs
+ROUTE_ITEMS = 5                 # known answer 15: check items decoded both ways
+
+
+def route_pairs(pairs: list, swap: bool = False) -> dict:
+    """PAIR_CELL's pairs, {(host layer, head): (F layer, head)}; `swap` reads each pair in the wrong order (the registered input)."""
+    return {((q[2], q[3]) if swap else (q[0], q[1])): ((q[0], q[1]) if swap else (q[2], q[3])) for q in pairs}
+
+
+@torch.no_grad()
+def route_outputs(J, Jr, items: list, pairs: list, swap: bool = False) -> float:
+    """Known answer 15, the outputs: on each item's prompt (the first decoding step), o_proj's output at the deciding rows of every host
+    layer with a listed head, written by WeightsSwap (o_proj's input replaced, through the adapter; J) and by route_1's path (`Jr`, a
+    `bytegraft_route.RouteJoin` on the same models: PAIR_CELL recomputes every head of the layer with route_1's own q, k, softmax and
+    0/1 placement matrix, a listed head taking its F head's weights, and replaces o_proj's output). The largest relative gap; inf where
+    one side writes a layer or row the other does not."""
+    O, layers, worst = J.models["O"], sorted({q[0] for q in pairs}), 0.0
+    Jr.pairs = route_pairs(pairs, swap)
+    for x in items:
+        J.memo.clear()
+        Jr.memo.clear()
+        ids = [J.otok.bos_token_id] + J.otok.encode(x["context"], add_special_tokens=False)
+        st_w, st_r = {n_: J.start(n_, x, False) for n_ in ("F", "S")}, {n_: Jr.start(n_, x, False) for n_ in ("F", "S")}
+        vec = J.vectors(ids, st_w, len(ids), sorted({q[2] for q in pairs}))
+        got, lay = {}, J.hostA.layers(O)
+        hs = [J.hostA.out_proj(J.hostA.attn(lay[L])).register_forward_hook(lambda m, a, o, L=L: got.__setitem__(L, o[0].detach())) for L in layers]
+        J.run(ids, vec, [{"part": "weights", "pairs": pairs}])
+        for h_ in hs:
+            h_.remove()
+        Jr.diff_item = x["id"]
+        Jr.host(ids, st_r, R.PAIR_CELL, contextlib.nullcontext(), None, len(ids))
+        written = Jr.last_record["written"]
+        if set(written) != set(layers) or any(set(written[L]) != set(vec["rows"]) for L in layers):
+            return float("inf")
+        worst = max([worst] + [rel(got[L][q_], written[L][q_]) for L in layers for q_ in vec["rows"]])
+    return worst
+
+
 def s_identity(J, fit: list, base) -> tuple:
     """Known answer 11: S's weights on every head's identity pair, scored (first and seq). On main S's body is the host's, so it leaves
     both at 0 within KV_TOL. (passed, the two scores)."""
@@ -1315,6 +1353,24 @@ def main() -> None:
     out.save("known_answer_14", {"largest_gap": gap14, "tolerance": SUM_TOL}, t0)
     if not ok14:
         stop("known answer 14")
+    if not other:                                    # known answer 15: WeightsSwap against route_1's own path, on a crossed spec
+        Jr = R.RouteJoin(lib, {n_: J.models[n_] for n_ in ("S", "F", "O")}, J.otok, J.order)
+        items15 = lists["check"][:ROUTE_ITEMS]
+        Jr.templates = {x["id"]: BJ.template_bytes(x) for x in items15}
+        gap15, bad15 = route_outputs(J, Jr, items15, ROUTE_PAIRS), route_outputs(J, Jr, items15[:1], ROUTE_PAIRS, swap=True)
+        k15 = "15a a crossed weights spec writes the same o_proj outputs at the deciding rows through WeightsSwap as through route_1's path"
+        gates[k15] = gap15 <= R.TOL and bad15 > R.TOL
+        out.save("known_answer_15", {"pairs": ROUTE_PAIRS, "items": len(items15), "largest_relative_gap": gap15, "tolerance": R.TOL,
+                                     "pairs_swapped_on_route_side": bad15}, t0)
+        if not gates[k15]:
+            stop("known answer 15a")
+        Jr.pairs, stored15 = route_pairs(ROUTE_PAIRS), {}
+        for x in items15:
+            stored15[x["id"]] = Jr.decode(x, R.PAIR_CELL)
+            Jr.memo.clear()
+        J.spec = [{"part": "weights", "pairs": ROUTE_PAIRS}]
+        BJ.decode_against(J, items15, stored15, "wire", "15b a crossed weights spec decodes the same texts through WeightsSwap as through route_1's path",
+                          out, stop, gates, near=True)
     alone = {}                                       # the host alone on the decode lists, and its teacher-forced exact on the fit items
     for k in ("check", "select"):
         recs = [J.decode(x, "O") for x in lists[k]]

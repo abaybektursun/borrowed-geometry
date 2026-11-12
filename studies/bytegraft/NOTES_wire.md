@@ -118,6 +118,23 @@ n largest pairs overall (`--top`). `greedy` stops with a message when the run's 
    attention input, placed on the host's rows by a loop over the key map, times host layer 13 head 2's values. Identity pairs cannot
    catch a pair read in the wrong order; this can.
 7. The decode items (both lists) are outside this host's fit items.
+15. On H and main (audit i §7: twelve of thirteen start-up checks on H would pass a consistent but wrong `weights`, and known answer 6
+    shares helpers with the code it checks). A crossed weights spec, `[[10, 7, 12, 6], [12, 0, 12, 8], [13, 2, 13, 12]]`, runs two ways
+    on 5 check items:
+    - through `WeightsSwap`: o_proj's input replaced through the adapter, F's weights from `moved_weights`;
+    - through route_1's path: `bytegraft_route.RouteJoin` on the same models, with the new cell `PAIR_CELL`. It recomputes every head of
+      a listed layer from the layer's own input, with route_1's q, k, softmax and the same 0/1 placement matrix `cell_row` uses; a
+      listed host head takes its F head's weights, and o_proj's output is replaced.
+
+    The two paths share route_1's primitives `qkv`, `weights` and `key_map`, which known answer 4 ties to route_1's stored texts on main
+    and route_1's dry run ties to the definition. They share none of wire's own code: the adapter, `pair_terms`, `pair_weights`,
+    `moved_weights`' placement, `WeightsSwap`. Checks:
+    - 15a: o_proj's outputs at the deciding rows of the first step are within route_1's identity tolerance (1e-3 relative). With the
+      pairs read in the wrong order on route_1's side, they are not.
+    - 15b: the decoded texts are equal, under the near-tie rule of known answers 2 and 4. Each stops the start.
+
+    The dry run adds a pair on the fakes' writer head, and the swapped order as the failing input. On Pythia, the same idea comes once
+    there is a number to protect.
 10. A mixture with one weight of 1 gives exactly the single pair's log-odds, for host 10 7 from F 12 8, host 13 2 from F 12 6 and host
     10 3 from F 12 6.
 8 and 9, measured (after wire_3b_pythia stopped at 8 with cached-against-full gaps of 1.8e-4 to 7.1e-4 on log-odds against a fixed 1e-4).

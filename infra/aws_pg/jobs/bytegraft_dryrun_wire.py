@@ -228,7 +228,7 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           "refuses one never submitted; a first start fits the maps and the screen and stores "
           "them, this start loads both under the same key and its known answers 2a to 2c pass on the loaded maps",
           proc.returncode == 0 and "BYTEGRAFT_WIRE_OK stopped: stop.json" in so
-          and set(k.split()[0] for k in g) == {"1", "1b", "2a", "2b", "2c", "6", "7", "10", "12", "13", "14", "17", "18"} and all(g.values())
+          and set(k.split()[0] for k in g) == {"1", "1b", "2a", "2b", "2c", "6", "7", "10", "12", "13", "14", "15a", "15b", "17", "18"} and all(g.values())
           and (sw[0]["first"], sw[0]["seq"]) == (0.0, 0.0) and sw[0]["exact"] == m["steps"]["known_answer_1"]["host_exact_teacher_forced"]
           and all({"first", "seq", "exact", "share"} <= set(r) for r in sw[:n_ok]) and sw[4]["first"] != 0.0 and sw[4]["seq"] != 0.0
           and all("error" in r for r in sw[n_ok:])
@@ -273,7 +273,7 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           "weights pairs for every head reproduce route_1's w_only texts); both decode lists (check 4, select 8, disjoint) are the same as on H "
           "though the fit items differ; "
           "out, direct and rot are refused there", ra.returncode == 0 and all(mm["steps"]["summary"]["gates"].values())
-          and {k.split()[0] for k in mm["steps"]["summary"]["gates"]} == {"1", "1b", "3", "4", "6", "7", "10", "12", "13", "14"} and dm == dh and two
+          and {k.split()[0] for k in mm["steps"]["summary"]["gates"]} == {"1", "1b", "3", "4", "6", "7", "10", "12", "13", "14", "15a", "15b"} and dm == dh and two
           and len(mm["steps"]["seq_readout"]["specs"]) == 1 and isinstance(mm["steps"]["seq_readout"]["specs"][0]["exact"], float)
           and all(W.spec_reason([p_], True) is not None for p_ in ({"part": "out", "map": "U", "layers": [1]}, {"part": "direct", "map": "U"}, {"part": "rot", "layer": 3})),
           ra.stderr[-2000:])
@@ -375,6 +375,12 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
     asym = [[0, 9, 1, 2], [3, 0, 8, 1], [2, 7, 0, 5], [6, 1, 4, 0]]          # rows host heads, columns donor heads, two heads per layer
     k1, t2 = WC.candidates({"M": asym}, "M", k=1), WC.candidates({"M": asym}, "M", top=2)
     k1t = WC.candidates({"M": [list(r) for r in zip(*asym)]}, "M", k=1)
+    Jr = R.RouteJoin(lib, {n_: J.models[n_] for n_ in ("S", "F", "O")}, J.otok, D.order())
+    items15 = [BJ.strictify(x, Z) for x in I.load_set(root / "dev.jsonl") if x["task"] in SEL.EDIT][:2]
+    Jr.templates = {x["id"]: BJ.template_bytes(x) for x in items15}
+    g15, b15 = W.route_outputs(J, Jr, items15, W.ROUTE_PAIRS), W.route_outputs(J, Jr, items15, W.ROUTE_PAIRS, swap=True)
+    Jr.pairs = W.route_pairs([[10, 3, 13, 11]], swap=False)
+    w15 = W.route_outputs(J, Jr, items15, [[10, 3, 13, 11]])
     units = {x["word_or_sentence"] for x in fx["test"]}
     dev_all = I.load_set(root / "dev.jsonl")
     per = min(collections.Counter(x["task"] for x in dev_all if x["task"] in SEL.EDIT and x["word_or_sentence"] not in units).values())
@@ -394,12 +400,14 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
           "against F 12 6) equals its direct computation and the transposed matrix's entry does not; the cosine of F's weights against the "
           "host's is the transpose; candidates on an asymmetric 4 x 4 matrix gives the known pairs, and on its transpose others; a decode "
           "list of every dev item reaches into the fit items (known answer 7's rule); scale 1 is the part without a scale and scale 0 "
-          "scores exactly 0", c_ok["passed"] and not c_bad["passed"] and abs(float(hf[ci, cj]) - direct) <= 1e-6 and abs(float(hf[cj, ci]) - direct) > 1e-4
+          "scores exactly 0; a crossed weights spec (and one on the writer head) writes the same o_proj outputs at the deciding rows through "
+          "WeightsSwap as through route_1's path, and with the pairs read in the wrong order on route_1's side it does not (known answer 15)", c_ok["passed"] and not c_bad["passed"] and abs(float(hf[ci, cj]) - direct) <= 1e-6 and abs(float(hf[cj, ci]) - direct) > 1e-4
           and float((fh - hf.T).abs().max()) <= 1e-9
           and [c["pairs"][0] for c in k1] == [[1, 1, 0, 0], [0, 0, 0, 1], [0, 1, 1, 0], [1, 0, 1, 1]] and [c["pairs"][0] for c in t2] == [[0, 0, 0, 1], [0, 1, 1, 0]]
           and [c["pairs"][0] for c in k1t] != [c["pairs"][0] for c in k1]
-          and bool({x["id"] for x in dec_all} & {x["id"] for x in fit}) and s1 == s1x and s0 == 0.0 and s1 != 0.0,
-          (c_ok, c_bad, float(hf[ci, cj]), float(hf[cj, ci]), direct, s1, s1x, s0))
+          and bool({x["id"] for x in dec_all} & {x["id"] for x in fit}) and s1 == s1x and s0 == 0.0 and s1 != 0.0
+          and g15 <= R.TOL and b15 > 1e-2 and w15 <= R.TOL,
+          (c_ok, c_bad, float(hf[ci, cj]), float(hf[cj, ci]), direct, s1, s1x, s0, g15, b15, w15))
     check("wire registered inputs: an altered stored dF_U row stops the service at known answer 2a, an altered reference score at 3, an "
           "altered route_1 w_only row at 4, stored maps with the U map's sign flipped (loaded, not refitted) at 2a; known answer 1's rule (score 0 for the empty spec) reads a non-empty spec as failing, the heads of "
           "select and every head's identity weights pair on main alike (so known answer 4 compares a join that moves main's logits); the cosine "
