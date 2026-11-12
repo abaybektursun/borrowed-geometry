@@ -5,7 +5,7 @@ Requests go through `bytegraft_select_client.ask`.
     python -m infra.pg.bytegraft_wire_client sweep <store> <specs.json> --run <run prefix> --out <results.jsonl> [--chunk 2048] [--requester <name>]
     python -m infra.pg.bytegraft_wire_client pairs --out <specs.json>
     python -m infra.pg.bytegraft_wire_client decode <store> <specs.json> --run <run prefix> [--items check|select] [--requester <name>] [--out <json>]
-    python -m infra.pg.bytegraft_wire_client greedy <store> <candidates.json> --run <run prefix> [--start <spec.json>] [--by score|decode] [--items check|select] [--requester <name>]
+    python -m infra.pg.bytegraft_wire_client greedy <store> <candidates.json> --run <run prefix> [--start <spec.json>] [--by seq|exact|first|decode] [--items check|select] [--requester <name>]
     python -m infra.pg.bytegraft_wire_client match <store> --run <run prefix> --out <match.json> [--requester <name>]
     python -m infra.pg.bytegraft_wire_client screen <store> --run <run prefix> --out <screen.json> [--requester <name>]
     python -m infra.pg.bytegraft_wire_client candidates <match.json|screen.json> --of <matrix> (--k <k> | --top <n>) --out <candidates.json>
@@ -16,7 +16,10 @@ A spec is a JSON list of parts (`bytegraft_wire`'s docstring); specs.json is a l
 request and appends each result, with its index i in the list, to results.jsonl as each response arrives; indices already in the file
 are not sent again, so the same command after a lost connection resumes. `pairs` writes every single-pair weights spec (256 x 256). The
 service scores weights-only specs several to a forward, so a sweep or a greedy step over weights parts takes that path; candidates.json is a list of parts of any
-kind (greedy adds one per step, choosing by fit score or, with --by decode, by strict decoded accuracy on the named list). Decode
+kind (greedy adds one per step, choosing by seq, the whole teacher-forced answer's mean gold log-probability over the host alone's,
+ties by exact, the share of fit items with every gold token the argmax (the default); by exact, ties by seq; by first, the gain in gold
+log-odds at the host's first departure (the score so far, named first in responses and on the board); or by strict decoded accuracy on
+the named list). Decode
 lists: check, the 40 dev items every decode used so far; select, 120 more (30 per task), outside both hosts' fit items and the 40. `candidates` turns a match or screen matrix (rows host heads, columns donor heads) into one-pair weights
 parts [host layer, host head, F layer, F head]: with --k, for every donor head the k host heads of largest value; with --top, the n
 pairs of largest value overall. <matrix> is a key of the file: a match file has F, S, F_no_bos, S_no_bos, F_last_line, S_last_line
@@ -59,24 +62,28 @@ def all_pairs(nh: int = 16, nL: int = 16) -> list:
     return [[{"part": "weights", "pairs": [[i // nh, i % nh, j // nh, j % nh]]}] for i in range(n) for j in range(n)]
 
 
-def greedy(store, run, candidates: list, start: list, requester: str, by: str = "score", items: str = None) -> list:
-    """Forward selection: from `start`, score (`by` score: the fit score; decode: strict accuracy on the decode list `items`) every
-    remaining candidate added to the current spec in one request; keep the best (ties to the earlier candidate) while it raises the value;
-    the path [(added part, value)]."""
-    value = (lambda r: r["score"]) if by == "score" else (lambda r: r["decode"]["strict"])      # noqa: E731
+KEYS = {"seq": lambda r: (r["seq"], r["exact"]), "exact": lambda r: (r["exact"], r["seq"]), "first": lambda r: (r["first"],),
+        "decode": lambda r: (r["decode"]["strict"],)}
+
+
+def greedy(store, run, candidates: list, start: list, requester: str, by: str = "seq", items: str = None) -> list:
+    """Forward selection: from `start`, value (`KEYS[by]`, compared in order) every remaining candidate added to the current spec in one
+    request (score, or decode on the list `items`); keep the best (ties to the earlier candidate) while it raises the value; the path
+    [(added part, value)]."""
+    value, kind = KEYS[by], "decode" if by == "decode" else "score"
     cur = list(start)
-    base = value(request(store, run, requester, by, [cur], items)[0])
-    path, left = [{"added": None, "score": base}], list(candidates)
+    base = list(value(request(store, run, requester, kind, [cur], items)[0]))
+    path, left = [{"added": None, "value": base}], list(candidates)
     while left:
-        res = request(store, run, requester, by, [cur + [c] for c in left], items)
+        res = request(store, run, requester, kind, [cur + [c] for c in left], items)
         assert not any("refused" in r for r in res), f"greedy stops at step {len(path)}: the run's cap refused specs ({next(r['refused'] for r in res if 'refused' in r)})"
-        vals = [value(r) if "error" not in r else float("-inf") for r in res]
+        vals = [list(value(r)) if "error" not in r else [float("-inf")] for r in res]
         k = max(range(len(left)), key=lambda i: (vals[i], -i))
-        if vals[k] <= path[-1]["score"]:
+        if vals[k] <= path[-1]["value"]:
             break
         cur.append(left.pop(k))
-        path.append({"added": cur[-1], "score": vals[k]})
-        print(f"step {len(path) - 1}: +{json.dumps(cur[-1])} -> {vals[k]:.4f} ({by})", flush=True)
+        path.append({"added": cur[-1], "value": vals[k]})
+        print(f"step {len(path) - 1}: +{json.dumps(cur[-1])} -> {by} {vals[k]}", flush=True)
     return path
 
 
@@ -104,7 +111,7 @@ def main() -> None:
         p.add_argument("--out", required=name == "sweep")
         if name == "greedy":
             p.add_argument("--start")
-            p.add_argument("--by", choices=("score", "decode"), default="score")
+            p.add_argument("--by", choices=tuple(KEYS), default="seq")
         if name in ("greedy", "decode"):
             p.add_argument("--items", choices=("check", "select"))
         if name == "sweep":
@@ -156,8 +163,8 @@ def main() -> None:
         print(f"{len(c)} candidate parts written to {a.out}")
     elif a.cmd == "top":
         rows = [json.loads(x) for x in SC.store_of(a.run).get("out/board.jsonl").decode().splitlines() if x.strip()]
-        for r in sorted([r for r in rows if r.get("score") is not None], key=lambda r: -r["score"])[:a.n]:
-            print(f"{r['score']:.4f} share {r['share']:.3f}  {json.dumps(r['spec'])}")
+        for r in sorted([r for r in rows if r.get("seq") is not None], key=lambda r: (-r["seq"], -r["exact"]))[:a.n]:
+            print(f"seq {r['seq']:+.4f} exact {r['exact']:.3f} first {r['first']:+.4f}  {json.dumps(r['spec'])}")
     else:
         SC.store_of(a.run).put("stop.json", b"{}")
 

@@ -56,7 +56,7 @@ DEC_ITEMS = 40                  # the decode list "check": the last 10 per task 
 SELECT_ITEMS = 120              # the decode list "select": the 30 per task before them
 KA_ITEMS = 10
 KA3_TOL = 1e-4                  # on select_1's reference scores (3.904 and 0.562), four orders below them
-CACHE_BUDGET = 10 * 2 ** 30     # bytes the fit items' cache (vectors and the host's prefix keys and values) may take at the real shapes
+CACHE_BUDGET = 12 * 2 ** 30     # bytes the fit items' cache (both views' vectors, the host's prefix keys and values) may take at the real shapes
 KV_TOL = 1e-4                   # known answers 8 and 9: the largest gap in an item's gold log-odds between two ways of computing it
 BATCH = 32                      # weights-only specs scored in one forward per item (`score_batch`)
 FD_EPS, FD_REL, FD_ABS = 1e-2, 0.05, 2e-4      # known answer 5: the scale step, and |difference − estimate| ≤ FD_REL |estimate| + FD_ABS
@@ -247,10 +247,12 @@ class WireJoin(BJ.Join):
 
     use_kv = False
 
-    def run(self, ids: list, vec: dict, spec: list, cache=None):
-        """The host's logits at the last row with the spec's parts added (no part: the host alone). With `cache`, the host's keys and
-        values over the rows before P (`kv_prefix`), the forward runs only rows P onward and every hook's rows are counted from P; the
-        cache is cut back to P after it (`heads` runs without one)."""
+    def run(self, ids: list, vec: dict, spec: list, cache=None, last: int = 1):
+        """The host's logits at the last row ([vocab]; with `last` > 1, at the last `last` rows, [last, vocab]) with the spec's parts added
+        (no part, or no deciding row: the host alone, without a cache). With `cache`, the host's keys and values over the rows before P
+        (`kv_prefix`), the forward runs only rows P onward and every hook's rows are counted from P; the cache is cut back to P after it
+        (`heads` runs without one)."""
+        cache = cache if vec["rows"] else None
         O, P = self.models["O"], 0 if cache is None else cache.get_seq_length()
         rows = [r - P for r in vec["rows"]]
         assert all(r >= 0 for r in rows) and not (cache is not None and any(p["part"] == "heads" for p in spec)), (P, vec["rows"])
@@ -282,13 +284,13 @@ class WireJoin(BJ.Join):
             for h_ in hooks:
                 st.enter_context(h_)
             if cache is None:
-                logits = O(torch.tensor([ids], device=O.device), use_cache=False).logits[0, -1]
+                logits = O(torch.tensor([ids], device=O.device), use_cache=False).logits[0, -last:]
             else:
-                logits = O(torch.tensor([ids[P:]], device=O.device), past_key_values=cache, use_cache=True).logits[0, -1]
+                logits = O(torch.tensor([ids[P:]], device=O.device), past_key_values=cache, use_cache=True).logits[0, -last:]
                 cache.crop(-(len(ids) - P))                   # remove this forward's rows (a negative count works in transformers 4.57 and 5)
                 assert cache.get_seq_length() == P, (cache.get_seq_length(), P)
         self.forwards["O"] += 1
-        return logits
+        return logits[0] if last == 1 else logits
 
     def host(self, ids: list, states: dict, kind: str, write, template=None, n_prompt=None) -> tuple:
         if kind != "wire":
@@ -305,8 +307,9 @@ def fit_states(J, fit: list, checks: list = None) -> list:
     """Per fit item, inside the loop: F's and S's parses of the prompt and the gold up to the departure, in full (attention inputs and
     residuals; the select parse is dropped first), the vectors every spec draws from (`vectors`) and, for `match`, the host's own
     attention weights and S's moved onto the host's rows at the deciding rows; then the parses and the host's capture are dropped, so an
-    item keeps only `CACHE_KINDS` (`cache_layout`). `checks`: (applied, expected) pairs for `crossed_check`, run on the first item with
-    deciding rows; their results are returned."""
+    item keeps only `CACHE_KINDS` (`cache_layout`). The same once more for the seq view (`views`): the donors parse the prompt and the
+    whole gold but its last token, and the item keeps that view's vectors (no hw, sw) under `vseq`. `checks`: (applied, expected) pairs
+    for `crossed_check`, run on the first item with deciding rows; their results are returned."""
     O, nh, done = J.models["O"], J.geo[1], []
     assert J.full and set(J.keep_resid) == set(range(J.geo[0])), "the fit items' vectors need the donors' attention inputs and residuals"
     for it in fit:
@@ -326,27 +329,39 @@ def fit_states(J, fit: list, checks: list = None) -> list:
             if checks is not None and not done:          # known answer 6 on the first item with deciding rows, while its parses are held
                 done = [crossed_check(J, it, st["F"], applied, expected) for applied, expected in checks]
         del st
+        g = J.otok.encode(it["item"]["gold"], add_special_tokens=False)      # the seq view: the prompt and the whole gold but its last token
+        assert it["ids"][it["n_prompt"]:] == g[:len(it["ids"]) - it["n_prompt"]], it["id"]
+        it["gold_ids"], it["ids_seq"] = g, it["ids"][:it["n_prompt"]] + g[:-1]
+        st = {n_: SEL.parse(J, n_, it["item"], b"".join(J.to_bytes[t] for t in g[:-1])) for n_ in ("F", "S")}
+        it["vseq"] = {k: v_ for k, v_ in J.vectors(it["ids_seq"], st, it["n_prompt"]).items() if k in ("rows", "td", "rot", "placed", "fw", "maps", "spans")}
+        del st
     return done
 
 
 CACHE_KINDS = ("td", "rot", "placed", "fw", "hw", "sw")
 
 
-def cache_layout(nL: int, nh: int, hd: int, hidden: int, rows: int, T_len: int, n_maps: int, rot: bool, P: int) -> dict:
-    """The tensors one fit item with `rows` deciding rows, `T_len` tokens and a prefix cache over P rows (0 without one) keeps, by kind:
-    (count, shape, bytes per element), as `vectors`, `fit_states` and `kv_prefix` build them (an item without deciding rows keeps none)."""
-    if not rows:
-        return {}
-    return {"td": (n_maps * nL, (rows, hidden), 8), "rot": (nL if rot else 0, (rows, hidden), 8), "placed": (nL, (rows, nh * hd), 4),
-            "fw": (nL, (nh, rows, T_len), 4), "hw": (nL, (nh, rows, T_len), 4), "sw": (nL, (nh, rows, T_len), 4),
-            "kv": (2 * nL, (P, nh * hd), 4)}
+def cache_layout(nL: int, nh: int, hd: int, hidden: int, rows: int, T_len: int, n_maps: int, rot: bool, P: int, rows_seq: int, T_seq: int) -> dict:
+    """The tensors one fit item keeps, by kind: (count, shape, bytes per element), as `vectors`, `fit_states` and `kv_prefix` build them.
+    The first view has `rows` deciding rows over `T_len` tokens (none: no tensors), the seq view `rows_seq` over `T_seq`, the prefix cache
+    P rows (0 without one)."""
+    out = {}
+    if rows:
+        out |= {"td": (n_maps * nL, (rows, hidden), 8), "rot": (nL if rot else 0, (rows, hidden), 8), "placed": (nL, (rows, nh * hd), 4),
+                "fw": (nL, (nh, rows, T_len), 4), "hw": (nL, (nh, rows, T_len), 4), "sw": (nL, (nh, rows, T_len), 4)}
+    if rows_seq:
+        out |= {"seq_td": (n_maps * nL, (rows_seq, hidden), 8), "seq_rot": (nL if rot else 0, (rows_seq, hidden), 8),
+                "seq_placed": (nL, (rows_seq, nh * hd), 4), "seq_fw": (nL, (nh, rows_seq, T_seq), 4)}
+    return out | {"kv": (2 * nL, (P, nh * hd), 4)}
 
 
 @torch.no_grad()
 def kv_prefix(J, it: dict):
-    """The host's keys and values over item `it`'s rows before its first deciding row (no spec changes them)."""
-    O = J.models["O"]
-    return O(torch.tensor([it["ids"][:it["vec"]["rows"][0]]], device=O.device), use_cache=True).past_key_values
+    """The host's keys and values over item `it`'s rows before the first deciding row of either view (`views`; no spec changes them;
+    the two views' token lists agree there)."""
+    O, P = J.models["O"], min(v[2]["rows"][0] for v in views(it, True) if v[2]["rows"])
+    assert it["ids"][:P] == it["ids_seq"][:P]
+    return O(torch.tensor([it["ids"][:P]], device=O.device), use_cache=True).past_key_values
 
 
 def kv_bytes(cache) -> int:
@@ -369,6 +384,8 @@ def cache_bytes(fit: list) -> dict:
     for it in fit:
         for k, x in it["vec"].items():
             walk(k, x)
+        for k, x in it["vseq"].items():
+            walk("seq_" + k, x)
         if "kv" in it:
             out[f"kv {it['kv'].layers[0].keys.device.type}"] += kv_bytes(it["kv"])
     return dict(out) | {"total": sum(out.values())}
@@ -558,6 +575,11 @@ def fit_maps(J, o, host, qs: list, dev: list, word: list, a) -> tuple:
     return maps, u
 
 
+def repo_path(p: str):
+    """An s3:// URI or absolute path as given; a relative path from the repository's root (launch scripts name repository files)."""
+    return p if p.startswith("s3://") or p.startswith("/") else pathlib.Path(__file__).resolve().parents[3] / p
+
+
 def code_key(*parts) -> str:
     """16 hex digits of the sha256 of the parts: module files' bytes, function sources, the arguments that decide a result."""
     h = hashlib.sha256()
@@ -586,29 +608,62 @@ def path_of(J, spec: list) -> str:
     return "kv" if J.use_kv and not any(p["part"] == "heads" for p in spec) else "full"
 
 
-def score(J, fit: list, spec: list, base, path: str = None) -> dict:
-    """The mean over fit items of the gold log-odds with the spec minus the host alone's on the same path (`base`, `baselines`)."""
+def views(it: dict, seq: bool) -> list:
+    """An item's scored views, (name, token ids, vectors, gold tokens read): "first", the prompt and the gold up to the host's first
+    departure, read at the last row (the departing token); "seq", the prompt and the whole gold answer but its last token, teacher-forced,
+    read at every row that predicts a gold token."""
+    return [("first", it["ids"], it["vec"], [it["target"]])] + ([("seq", it["ids_seq"], it["vseq"], it["gold_ids"])] if seq else [])
+
+
+def measure(name: str, logits, golds: list) -> tuple:
+    """"first": (the gold token's log-odds, whether it is the argmax) at the last row; "seq": (the mean log-probability of the gold
+    tokens, whether every gold token is the argmax) over the rows that predict them ([len(golds), vocab])."""
+    if name == "first":
+        return SEL.logodds(logits, golds[0]), int(logits.argmax()) == golds[0]
+    logits = logits.reshape(len(golds), -1).double()
+    g = torch.tensor(golds, device=logits.device)
+    lp = torch.log_softmax(logits, -1)[torch.arange(len(golds), device=logits.device), g]
+    return float(lp.mean()), bool((logits.argmax(-1) == g).all())
+
+
+def summary(vals: dict, base, path: str) -> dict:
+    """`score` (first: the mean gain in gold log-odds over the host alone on the same path), `share`, and with the seq view `seq` (the
+    mean gain in mean gold log-probability) and `exact` (the share of items with every gold token the argmax)."""
+    lo, top = zip(*vals["first"])
+    r = {"score": float(np.mean(np.asarray(lo) - np.asarray(base["first"][path]))) if base is not None else None, "share": float(np.mean(top)),
+         "path": path, "logodds": list(lo)}
+    if "seq" in vals:
+        lp, ex = zip(*vals["seq"])
+        r |= {"seq": float(np.mean(np.asarray(lp) - np.asarray(base["seq"][path]))) if base is not None else None, "exact": float(np.mean(ex)),
+              "seq_lp": list(lp)}
+    return r
+
+
+def score(J, fit: list, spec: list, base, path: str = None, seq: bool = True) -> dict:
+    """One spec on the fit items, one forward per view per item (`views`, `measure`, `summary`), against the host alone on the same path
+    (`base`, `baselines`)."""
     path = path or path_of(J, spec)
-    lo, top = [], []
+    vals = collections.defaultdict(list)
     for it in fit:
-        row = J.run(it["ids"], it["vec"], spec, it.get("kv") if path == "kv" else None)
-        lo.append(SEL.logodds(row, it["target"]))
-        top.append(int(row.argmax()) == it["target"])
-    return {"score": float(np.mean(np.asarray(lo) - np.asarray(base[path]))) if base is not None else None, "share": float(np.mean(top)),
-            "path": path, "logodds": lo}
+        for name, ids, vec, golds in views(it, seq):
+            vals[name].append(measure(name, J.run(ids, vec, spec, it.get("kv") if path == "kv" else None, len(golds)), golds))
+    return summary(vals, base, path)
 
 
 def baselines(J, fit: list) -> dict:
-    full = score(J, fit, [], None, "full")["logodds"]
-    return {"full": full, "kv": score(J, fit, [], None, "kv")["logodds"] if J.use_kv else full}
+    full = score(J, fit, [], None, "full")
+    kv = score(J, fit, [], None, "kv") if J.use_kv else full
+    return {"first": {"full": full["logodds"], "kv": kv["logodds"]}, "seq": {"full": full["seq_lp"], "kv": kv["seq_lp"]}, "exact": {"full": full["exact"], "kv": kv["exact"]}}
 
 
 def kv_check(J, fit: list, specs: list) -> tuple:
-    """Known answer 8: per spec, the largest |gold log-odds with the prefix cache − without| over the fit items. (passed, rows)."""
+    """Known answer 8: per spec, the largest gap over the fit items between the prefix cache and the full forward, in the gold log-odds
+    (first) and in the mean gold log-probability (seq). (passed, rows)."""
     out = []
     for spec in specs:
-        a_, b_ = score(J, fit, spec, None, "kv")["logodds"], score(J, fit, spec, None, "full")["logodds"]
-        out.append({"spec": spec, "largest_gap": max(abs(x - y) for x, y in zip(a_, b_)), "spread": float(np.ptp(np.asarray(b_)))})
+        a_, b_ = score(J, fit, spec, None, "kv"), score(J, fit, spec, None, "full")
+        out.append({"spec": spec, "largest_gap": max(abs(x - y) for k in ("logodds", "seq_lp") for x, y in zip(a_[k], b_[k])),
+                    "spread": float(np.ptp(np.asarray(b_["logodds"])))})
     return all(r["largest_gap"] <= KV_TOL for r in out), out
 
 
@@ -617,52 +672,50 @@ def weights_only(spec: list) -> bool:
 
 
 @torch.no_grad()
-def score_batch(J, fit: list, specs: list, base) -> list:
-    """`score` of each weights-only spec in `specs` on the prefix-cache path, BATCH specs per forward per item: the item's cache expanded
-    to the batch in place, every element's pairs written by one `WeightsSwap`, then the cache cut back to its prefix and returned to batch
-    1. An item without deciding rows is the host alone for every spec."""
+def score_batch(J, fit: list, specs: list, base, seq: bool = True) -> list:
+    """`score` of each weights-only spec in `specs` on the prefix-cache path, BATCH specs per forward per item and view: the item's cache
+    expanded to the batch in place, every element's pairs written by one `WeightsSwap`, then the cache cut back to its prefix and returned
+    to batch 1. A view without deciding rows is the host alone for every spec."""
     assert J.use_kv and all(weights_only(sp) for sp in specs)
-    O, lo, top = J.models["O"], [[] for _ in specs], [[] for _ in specs]
+    O, vals = J.models["O"], [collections.defaultdict(list) for _ in specs]
     for it in fit:
-        vec, ids = it["vec"], it["ids"]
-        if "kv" not in it:
-            row = J.run(ids, vec, [], None)
+        for name, ids, vec, golds in views(it, seq):
+            if not vec["rows"]:
+                got = [measure(name, J.run(ids, vec, [], None, len(golds)), golds)] * len(specs)
+            else:
+                cache, got = it["kv"], []
+                P = cache.get_seq_length()
+                rows, n = [r - P for r in vec["rows"]], len(ids) - P
+                for c0 in range(0, len(specs), BATCH):
+                    chunk, per_b = specs[c0:c0 + BATCH], []
+                    for spec in chunk:
+                        by = collections.defaultdict(list)
+                        for p in spec:
+                            for q in p["pairs"]:
+                                hl, hh, terms, s_ = pair_terms(q, float(p.get("scale", 1.0)))
+                                by[hl].append((hh, pair_weights(vec, terms), s_))
+                        per_b.append(dict(by))
+                    cache.batch_repeat_interleave(len(chunk))
+                    with WeightsSwap(O, rows, per_b, cache):
+                        logits = O(torch.tensor([ids[P:]] * len(chunk), device=O.device), past_key_values=cache, use_cache=True).logits[:, -len(golds):]
+                    cache.crop(-n)
+                    cache.batch_select_indices(torch.tensor([0], device=O.device))
+                    assert cache.get_seq_length() == P and cache.layers[0].keys.shape[0] == 1, (cache.get_seq_length(), P)
+                    J.forwards["O"] += 1
+                    got += [measure(name, logits[b, -1] if name == "first" else logits[b], golds) for b in range(len(chunk))]
             for k in range(len(specs)):
-                lo[k].append(SEL.logodds(row, it["target"]))
-                top[k].append(int(row.argmax()) == it["target"])
-            continue
-        cache = it["kv"]
-        P = cache.get_seq_length()
-        rows, n = [r - P for r in vec["rows"]], len(ids) - P
-        for c0 in range(0, len(specs), BATCH):
-            chunk, per_b = specs[c0:c0 + BATCH], []
-            for spec in chunk:
-                by = collections.defaultdict(list)
-                for p in spec:
-                    for q in p["pairs"]:
-                        hl, hh, terms, s_ = pair_terms(q, float(p.get("scale", 1.0)))
-                        by[hl].append((hh, pair_weights(vec, terms), s_))
-                per_b.append(dict(by))
-            cache.batch_repeat_interleave(len(chunk))
-            with WeightsSwap(O, rows, per_b, cache):
-                logits = O(torch.tensor([ids[P:]] * len(chunk), device=O.device), past_key_values=cache, use_cache=True).logits[:, -1]
-            cache.crop(-n)
-            cache.batch_select_indices(torch.tensor([0], device=O.device))
-            assert cache.get_seq_length() == P and cache.layers[0].keys.shape[0] == 1, (cache.get_seq_length(), P)
-            J.forwards["O"] += 1
-            for b in range(len(chunk)):
-                lo[c0 + b].append(SEL.logodds(logits[b], it["target"]))
-                top[c0 + b].append(int(logits[b].argmax()) == it["target"])
-    return [{"score": float(np.mean(np.asarray(l_) - np.asarray(base["kv"]))) if base is not None else None, "share": float(np.mean(t_)),
-             "path": "kv_batch", "logodds": l_} for l_, t_ in zip(lo, top)]
+                vals[k][name].append(got[k])
+    return [summary(v, base, "kv") | {"path": "kv_batch"} for v in vals]
 
 
 def batch_check(J, fit: list, specs: list) -> tuple:
-    """Known answer 9: per weights-only spec, the largest |gold log-odds scored in a batch − scored alone on the prefix cache| over the
-    fit items. (passed, rows)."""
+    """Known answer 9: per weights-only spec, the largest gap over the fit items between scoring in a batch and scoring alone on the
+    prefix cache, in the gold log-odds (first) and the mean gold log-probability (seq). (passed, rows)."""
     got = score_batch(J, fit, specs, None)
-    out = [{"spec": spec, "largest_gap": max(abs(x - y) for x, y in zip(g["logodds"], score(J, fit, spec, None, "kv")["logodds"]))}
-           for spec, g in zip(specs, got)]
+    out = []
+    for spec, g in zip(specs, got):
+        one = score(J, fit, spec, None, "kv")
+        out.append({"spec": spec, "largest_gap": max(abs(x - y) for k in ("logodds", "seq_lp") for x, y in zip(g[k], one[k]))})
     return all(r["largest_gap"] <= KV_TOL for r in out), out
 
 
@@ -692,7 +745,7 @@ def main() -> None:
                   ("--store", {"required": True}), ("--control", {"required": True}),
                   ("--idle-s", {"type": float, "default": 1200.0}), ("--cap", {"type": int, "default": 2000000}),
                   ("--fit-per-task", {"type": int, "default": SEL.FIT_PER_TASK}),
-                  ("--cache-root", {"default": "s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache"}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4}),
+                  ("--cache-root", {"default": "s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache"}), ("--readout-specs", {}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4}),
                   ("--select-per-task", {"type": int, "default": SELECT_ITEMS // 4})):
         ap.add_argument(k, **kw)
     a = ap.parse_args()
@@ -762,7 +815,7 @@ def main() -> None:
     c6 = {"checks": c6s, "passed": all(c["passed"] for c in c6s)}
     J.use_kv = a.core == "real"                     # the stand-in hosts take no key-value cache; the dry run checks it on a tiny OLMo-2
     for it in fit if J.use_kv else []:
-        if it["vec"]["rows"]:
+        if it["vec"]["rows"] or it["vseq"]["rows"]:
             it["kv"] = kv_prefix(J, it)
     cb = cache_bytes(fit)
     memory["cache"] = gpu_memory()
@@ -778,18 +831,25 @@ def main() -> None:
     inside = sorted({x["id"] for xs in lists.values() for x in xs} & fit_ids)
     gates["7 the decode items are outside this host's fit items"] = not inside
     out.save("fit", {"counts": counts, "fit_ids": sorted(fit_ids), "decode_ids": {k: [x["id"] for x in v] for k, v in lists.items()}, "decode_inside_fit": inside,
-                     "cache_bytes": cb, "memory": dict(memory), "items_rows_tokens": [[len(it["vec"]["rows"]), len(it["ids"]), it["kv"].get_seq_length() if "kv" in it else 0] for it in fit],
+                     "cache_bytes": cb, "memory": dict(memory), "items_rows_tokens": [[len(it["vec"]["rows"]), len(it["ids"]), it["kv"].get_seq_length() if "kv" in it else 0,
+                                                                                   len(it["vseq"]["rows"]), len(it["ids_seq"])] for it in fit],
                      "layout": {"n_maps": sum(M_ in J.diff_maps for M_ in MAPS), "rot": any(k.startswith("rot") for k in J.diff_maps),
                                 "hidden": T.body(J.models["O"])[0].self_attn.o_proj.out_features, "geo": list(J.geo)}}, t0)
     if inside:
         stop("known answer 7")
     base = baselines(J, fit)
-    plain = []
+    plain, plain_seq = [], []
     for it in fit:
         with torch.no_grad():
             plain.append(SEL.logodds(J.models["O"](torch.tensor([it["ids"]], device=J.models["O"].device), use_cache=False).logits[0, -1], it["target"]))
-    gates["1 the empty spec is the host alone: score 0 and the forward's own logits"] = score(J, fit, [], base)["score"] == 0.0 and plain == base["full"]
-    if not gates["1 the empty spec is the host alone: score 0 and the forward's own logits"]:
+            g = it["gold_ids"]
+            plain_seq.append(measure("seq", J.models["O"](torch.tensor([it["ids_seq"]], device=J.models["O"].device), use_cache=False).logits[0, -len(g):], g))
+    empty = score(J, fit, [], base)
+    k1 = "1 the empty spec is the host alone: first and seq 0, the forward's own log-odds and log-probabilities, the host's teacher-forced exact rate"
+    gates[k1] = empty["score"] == 0.0 and empty["seq"] == 0.0 and plain == base["first"]["full"] and [m_ for m_, _ in plain_seq] == base["seq"]["full"] \
+        and float(np.mean([e_ for _, e_ in plain_seq])) == base["exact"]["full"]
+    out.save("known_answer_1", {"host_exact_teacher_forced": base["exact"]["full"], "host_mean_gold_logprob": float(np.mean(base["seq"]["full"]))}, t0)
+    if not gates[k1]:
         stop("known answer 1")
     if J.use_kv:
         ok8, rows8 = kv_check(J, fit, kv_specs(J, on_main))
@@ -852,9 +912,9 @@ def main() -> None:
     t_screen = time.time() - t1
     out.save("screen", {"how": s_how, "key": skey, "seconds": t_screen}, t0)
     if J.use_kv:
-        many = lambda specs: [r["score"] for r in score_batch(J, fit, specs, base)]      # noqa: E731
+        many = lambda specs: [r["score"] for r in score_batch(J, fit, specs, base, seq=False)]      # noqa: E731
     else:
-        many = lambda specs: [score(J, fit, sp, base)["score"] for sp in specs]      # noqa: E731
+        many = lambda specs: [score(J, fit, sp, base, seq=False)["score"] for sp in specs]      # noqa: E731
     if a.core == "real":                             # the stand-in models' scores sit at float32 resolution for this rule (NOTES_wire.md)
         ok5, fd_rows = fd_check(J, est, many)
         gates["5 the screen equals the central difference of the score in the weights scale at its pairs of largest estimate"] = ok5
@@ -868,6 +928,20 @@ def main() -> None:
     print(f"[wire screen] rank correlation over {len(readout['pairs'])} pairs: {readout['spearman']:.3f}", flush=True)
     scr = {"F": est.tolist(), "items": len(fit), "index": "layer * heads + head; rows host heads, columns F heads"}
     (out.path / "screen.json").write_text(json.dumps(scr))
+    readout = [dict(r) for r in json.loads(read_bytes(str(repo_path(a.readout_specs))))] if a.readout_specs else []
+    if on_main:
+        readout.append({"name": "every head's identity weights pair (decoded 0.45 to 0.48 on main)", "spec": [{"part": "weights", "pairs": [[L, h_, L, h_] for L, h_ in J.heads]}]})
+    for r in readout:
+        why = spec_reason(r["spec"], on_main)
+        assert why is None, (r["name"], why)
+        got = (score_batch(J, fit, [r["spec"]], base)[0] if J.use_kv and weights_only(r["spec"]) else score(J, fit, r["spec"], base))
+        r |= {"first": got["score"], "seq": got["seq"], "exact": got["exact"]}
+        print(f"[wire seq readout] {r['name']}: first {r['first']:+.3f}, seq {r['seq']:+.4f}, exact {r['exact']:.3f}, decoded {r.get('decoded')}", flush=True)
+    known = [r for r in readout if isinstance(r.get("decoded"), (int, float))]
+    rank = lambda xs: np.argsort(np.argsort(xs))      # noqa: E731
+    corr = {k: float(np.corrcoef(rank([r[k] for r in known]), rank([r["decoded"] for r in known]))[0, 1]) for k in ("first", "seq", "exact")} if len(known) >= 3 else None
+    print(f"[wire seq readout] rank correlation with the decoded accuracy over {len(known)} specs: {corr}", flush=True)
+    out.save("seq_readout", {"specs": readout, "rank_correlation_with_decoded": corr}, t0)
     timed = {"one weights pair": [{"part": "weights", "pairs": [[12, 6, 12, 6]]}],
              "every head's identity weights pair": [{"part": "weights", "pairs": [[L, h_, L, h_] for L, h_ in J.heads]}]}
     if not on_main:
@@ -877,12 +951,13 @@ def main() -> None:
         for path in ("kv", "full") if J.use_kv else ("full",):
             t1 = time.time()
             score(J, fit, spec, base, path)
-            per_spec[f"{k} ({path})"] = time.time() - t1
+            per_spec[f"{k} ({path}, first and seq)"] = time.time() - t1
     if J.use_kv:
         pairs = [one_pair(k, (101 * k + 7) % len(J.heads), J.geo[1]) for k in range(4 * BATCH)]
-        t1 = time.time()
-        score_batch(J, fit, pairs, base)
-        per_spec[f"{len(pairs)} single pairs in batches of {BATCH} (kv_batch), per spec"] = (time.time() - t1) / len(pairs)
+        for seq_ in (False, True):
+            t1 = time.time()
+            score_batch(J, fit, pairs, base, seq=seq_)
+            per_spec[f"{len(pairs)} single pairs in batches of {BATCH} (kv_batch, {'first and seq' if seq_ else 'first only'}), per spec"] = (time.time() - t1) / len(pairs)
     print(f"[wire] seconds per scored spec: {json.dumps({k: round(v, 4) for k, v in per_spec.items()})}", flush=True)
     memory["known_answers"] = gpu_memory()
     print(f"[wire] GPU memory after the known answers: {memory['known_answers']}", flush=True)
@@ -935,7 +1010,8 @@ def main() -> None:
             for i, spec in todo:
                 n_scored += 1
                 if kind == "score":
-                    r = {k: v for k, v in (got[i] if i in got else score(J, fit, spec, base)).items() if k != "logodds"}
+                    sc = got[i] if i in got else score(J, fit, spec, base)
+                    r = {"first": sc["score"], "share": sc["share"], "seq": sc["seq"], "exact": sc["exact"], "path": sc["path"]}
                 else:
                     J.spec = spec
                     recs = {}

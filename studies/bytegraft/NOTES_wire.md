@@ -27,6 +27,23 @@ an F row and an S row):
 Requests:
 - `score`: the mean gain in the gold token's log-odds over the host alone on the fit items (select's rule: dev word-edit items where
   the host departs from the gold and F writes the departing token; 20 per task), teacher-forced at the departure.
+- `score` gives three numbers, on the same 80 fit items. Responses and the board carry `first`, `seq`, `exact` (and `share`); the key
+  that was `score` is now `first`.
+  - `first`: the mean gain in the gold token's log-odds at the host's first departure from the gold, as before.
+  - `seq`: the whole answer, teacher-forced. The host reads the prompt and the gold answer but its last token, with the spec's hooks at
+    every deciding row. The number is the mean log-probability of the gold tokens (averaged over tokens, then over items) minus the
+    host alone's.
+  - `exact`: the share of items on which every gold token is the argmax.
+
+  The donors F and S parse the prompt and the whole gold once for the seq view. The decode join re-parses them at every step, so a donor
+  row whose patch boundary depends on later bytes can differ between the two. The start-up readout measures how faithful seq and exact
+  are: it scores the specs of `--readout-specs` (on H, `infra/aws_pg/launch/bytegraft/wire_readout_h.json`, the seven specs with
+  decoded accuracies on the 40 check items) and, on main, every head's identity weights pair (decoded 0.45 to 0.48). It prints first,
+  seq and exact beside the decoded accuracy, with their rank correlations. It is not a gate.
+
+  On H, greedy over 461 single pairs raised `first` at every step, to 3.40 with 32 pairs, while decoded accuracy on the check list went
+  0.225 (4 pairs), 0.025 (8), 0.05 (12), 0.125 (16) and 0.05 (32). `first` reads one position and cannot see a head broken at the other
+  rows. `greedy --by seq` (the default, ties by exact), `--by exact`, `--by first` or `--by decode`.
 - `decode`: strict and lenient accuracy on a named list of dev edit items, the same on every host.
   - `check` (the default) is the 40 every decode used so far: per task, the last 10 of select's seeded order.
   - `select` is 120 more: per task, the 30 before those 10. It is for choosing among stacked wirings: on H the fit score ranked
@@ -51,7 +68,8 @@ n largest pairs overall (`--top`). `greedy` stops with a message when the run's 
 
 ## Known answers at start (each stops the service when it fails)
 
-1. The empty spec scores exactly 0, and its log-odds equal a plain host forward's.
+1. The empty spec gives first and seq exactly 0. Its log-odds and mean gold log-probabilities equal a plain host forward's, and its
+   exact equals the host's own teacher-forced exact rate (recorded in step `known_answer_1`).
 2. On H: `out` U on all 16 layers, `direct` proc and `rot` 11 reproduce diff_1's dF_U and diff_3h's P1H_proc and dR_11 texts on 10 items
    (2 per word task), with the near-tie rule of `decode_against`. Also 17 and 18 (the host's tensor names and its state root).
 3. On main: `heads` all 256 and head (12, 6) reproduce select_1's reference scores (3.904, 0.562) within 1e-4.
@@ -71,7 +89,7 @@ n largest pairs overall (`--top`). `greedy` stops with a message when the run's 
 7. The decode items (both lists) are outside this host's fit items.
 10. A mixture with one weight of 1 gives exactly the single pair's log-odds, for host 10 7 from F 12 8, host 13 2 from F 12 6 and host
     10 3 from F 12 6.
-8. On the real models only: on 20 specs (the empty spec, 9 weights specs, then 10 more weights specs on main, or out, direct and rot
+8. On the real models only (now in both views, first's log-odds and seq's mean log-probabilities): on 20 specs (the empty spec, 9 weights specs, then 10 more weights specs on main, or out, direct and rot
    alone and stacked on H), each item's gold log-odds with the host's prefix cache equals the full forward's within 1e-4. The fakes take
    no key-value cache. The dry run runs it on the tiny random OLMo-2 with transformers' own cache, on four made-up items deciding at
    rows 10, 12 and 13 of 14, so the rows counted from the prefix have a gap. It uses ten specs of every part except heads and passes; given
@@ -157,5 +175,10 @@ The estimate for single pairs is 25 to 40 specs per second (25 to 40 ms per spec
 - overhead: launch and Python cost per forward, shared by 32 specs, and copying the cache 32 times;
 - result: a full single-pair map of 65,536 specs takes about 30 to 45 minutes.
 
-The service measures it at start (`known_answers`: 128 single pairs in batches of 32, per spec). `sweep` sends 2,048 specs per request
+The service measures it at start (`known_answers`: 128 single pairs in batches of 32, per spec). On H it measured 0.09 s per spec
+batched and 1.35 s singly with the cache.
+
+The seq view adds a second forward per item and view batch, over the whole answer's rows (about 5 to 25) instead of the first view's 1
+to 6. The estimate is 0.2 to 0.3 s per spec batched and about 2.7 s singly. The start measures batched scoring both with and without
+the seq view. `fd_check`'s and the screen readout's specs read first only. `sweep` sends 2,048 specs per request
 and appends each result to a local JSONL as it arrives; rerunning the same line resumes. `pairs` writes all 65,536 single-pair specs.
