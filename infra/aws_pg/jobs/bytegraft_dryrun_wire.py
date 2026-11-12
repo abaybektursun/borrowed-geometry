@@ -142,7 +142,7 @@ def main_args(fx: dict, refs: str = "references.json", route1: str = "route1.jso
 def test_service(tmp: pathlib.Path, fx: dict) -> None:
     r0 = serve(fx, tmp, "h0", h_args(fx) + ["--idle-s", "1"], wait=True)          # fits the maps and the screen and stores them
     m0 = json.loads((tmp / "h0" / "out" / "metrics.json").read_text())
-    proc = serve(fx, tmp, "h", h_args(fx) + ["--idle-s", "120"], wait=False)      # loads them
+    proc = serve(fx, tmp, "h", h_args(fx) + ["--idle-s", "120", "--tasks", "del_word,ins_word,sub_word,swap_word"], wait=False)      # loads them; the default tasks named
     out, t0 = tmp / "h" / "out", time.time()
     while "serving" not in (json.loads((out / "metrics.json").read_text())["steps"] if (out / "metrics.json").exists() else {}) and not (out / "alive").exists():
         assert proc.poll() is None, proc.communicate()[1][-3000:]
@@ -256,7 +256,8 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           "rescored (all every third step) it writes each step to the board and its progress file; a greedy by decode, by count without a "
           "list, with no candidates or a lead of 0, or by count on the final-read list test, is refused, and greedy board rows name their list; "
           "the client's sweep and top stop on rows whose score_gold is not the run's, "
-          "and top reads this run's board",
+          "and top reads this run's board; this start names the four word edits as --tasks and holds the default start's fit items and "
+          "every list, id for id",
           proc.returncode == 0 and "BYTEGRAFT_WIRE_OK stopped: stop.json" in so
           and set(k.split()[0] for k in g) == {"1", "1b", "2a", "2b", "2c", "6", "7", "10", "12", "13", "14", "15a", "15b", "16", "17", "18", "22", "23", "24a", "24b", "24c", "24d", "25", "26a", "26b", "26d"} and all(g.values())
           and m["steps"]["fit"]["score_gold"] == W.SCORE_GOLD and all(b_.get("score_gold") == W.SCORE_GOLD for b_ in board)
@@ -292,6 +293,7 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           and len([b_ for b_ in board if b_.get("request") == gid2 and b_["kind"] == "greedy"]) == len(sg2["path"]) - 1 and all("refused" in r_ for r_ in g_bad)
           and m0["steps"]["fit"]["states"] == "made" and m["steps"]["fit"]["states"] == "loaded" and m0["steps"]["fit"]["key"] == m["steps"]["fit"]["key"]
           and len(mixed) == 2 and all("cannot be mixed" in e for e in mixed) and len(tops) == 3
+          and m0["steps"]["fit"]["fit_ids"] == m["steps"]["fit"]["fit_ids"] and m0["steps"]["fit"]["decode_ids"] == m["steps"]["fit"]["decode_ids"]
           and [r_["seq"] for r_ in m0["steps"]["seq_readout"]["specs"]] == [r_["seq"] for r_ in m["steps"]["seq_readout"]["specs"]]
           and kept_h and "memory" in m["steps"]["known_answers"]
           and r0.returncode == 0 and (m0["steps"]["maps"]["how"], m0["steps"]["screen"]["how"]) == ("made", "made")
@@ -398,6 +400,8 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
     items_[k25]["vseq"]["td"] = {k: -v for k, v in items_[k25]["vseq"]["td"].items()}
     torch.save(items_, fk)
     r25 = serve(fx, tmp, "bad25", h_args(fx) + ["--idle-s", "1"], wait=True, cache="cache_stale")
+    r_task = serve(fx, tmp, "bad_task", h_args(fx) + ["--idle-s", "1", "--tasks", "del_word,nope"], wait=True)
+    r_none = serve(fx, tmp, "no_fit", h_args(fx) + ["--idle-s", "1", "--tasks", "contains_word"], wait=True)      # the fake dev set has no such item
     st2, st3, st4, stm, st22, stf, st16, st25 = (json.loads((tmp / n_ / "out" / "metrics.json").read_text())["status"]
                                                  for n_ in ("bad2", "bad3", "bad4", "bad_maps", "bad22", "bad_fit", "bad16", "bad25"))
     lib = D.boot(tmp / "k1", "wire_core", D.dev_items())
@@ -479,7 +483,8 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
           "right-item rule's registered input; 22 runs before 16; the fit states are made under the flipped map, since stored ones would "
           "stop at 25); stored fit states with one item's moved weights scaled by 0.9 (loaded, not "
           "made) at 14, with the seq view's mapped vectors negated on every item but one at 16 (the teacher-forced flags then disagree with "
-          "the decodes), and on that one item at 25 (recomputed at start, it no longer equals the stored states: a stale load); "
+          "the decodes), and on that one item at 25 (recomputed at start, it no longer equals the stored states: a stale load); a task name "
+          "not in the bank stops the start, and so does a task with no dev item that qualifies as a fit item; "
           "known answer 1's rule (score 0 for the empty spec) reads a non-empty spec as failing, the heads of "
           "select and every head's identity weights pair on main alike (so known answer 4 compares a join that moves main's logits); the cosine "
           "of the host's weights with themselves is 1 on the diagonal, and with F's it is not",
@@ -487,6 +492,8 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
           and r4.returncode != 0 and st4 == "stopped: known answer 4" and rm.returncode != 0 and stm == "stopped: known answer 2a"
           and r22.returncode != 0 and st22 == "stopped: known answer 22" and rf.returncode != 0 and stf == "stopped: known answer 14"
           and r16.returncode != 0 and st16 == "stopped: known answer 16" and r25.returncode != 0 and st25 == "stopped: known answer 25"
+          and r_task.returncode != 0 and "--tasks names the bank's tasks" in r_task.stderr
+          and r_none.returncode != 0 and "qualifies as a fit item" in r_none.stderr
           and W.score(J, fit, [], base)["score"] == 0.0 and W.score(J, fit, [{"part": "heads", "set": [list(h_) for h_ in J.heads]}], base)["score"] != 0.0
           and W.score(J, fit, [{"part": "weights", "pairs": [[L, h_, L, h_] for L, h_ in J.heads]}], base)["score"] != 0.0
           and n_ > 0 and float((hh.diagonal() - 1).abs().max()) <= 1e-6 and float((hf.diagonal() - 1).abs().max()) > 1e-3, (st2, st3, st4, stm, st22, stf, st16, st25))
@@ -912,7 +919,8 @@ def test_oracle_pointer() -> None:
     """The oracle's pointer (`oracle_pointer`) on a toy with word tokens: a copied word points at its row in the sentence, an inserted
     word at its row in the instruction, the closing at the sentence's closing quote; a piece found nowhere leaves the row unset; another
     item's gold gives another pointer (26c's rule); a host that has left the gold gets no pointer."""
-    vocab = ["x", "\n", "Insert", ' "', " apple", " after", " cat", " in", " A", " sat", ".", " Answer", ":", " dog", " the"]
+    vocab = ["x", "\n", "Insert", ' "', " apple", " after", " cat", " in", " A", " sat", ".", " Answer", ":", " dog", " the", "Swap", " big", " and",
+             " a", " fat"]
     to_bytes = {i + 1: w.encode("utf-8") for i, w in enumerate(vocab)}
     ids_of = {w: i + 1 for i, w in enumerate(vocab)}
 
@@ -937,13 +945,38 @@ def test_oracle_pointer() -> None:
             [r for r, t in enumerate(prompt) if t == ids_of["."]][0], [r for r, t in enumerate(prompt) if t == ids_of[' "']][-2]]
     other = W.oracle_pointer(J, ids, len(prompt), context, ' A dog sat. "'.encode(), rows)
     left = W.oracle_pointer(J, prompt + encode(" A the"), len(prompt), context, gold.encode(), list(range(len(prompt) - 1, len(prompt) + 2)))
+    sw_ctx = 'x\nSwap " big " and " dog " in " the big a fat dog. ". Answer: "'     # a swap: the cursor passes " big"; " a" is a prefix of " and"
+    sw_prompt = [0] + encode(sw_ctx)
+    sw_gold = ' the dog a fat big. "'
+    sw_ids = sw_prompt + encode(sw_gold)[:-1]
+    sw = W.oracle_pointer(J, sw_ids, len(sw_prompt), sw_ctx, sw_gold.encode(), list(range(len(sw_prompt) - 1, len(sw_ids))))
+    sent = len(sw_prompt) - 1 - list(reversed(sw_prompt)).index(ids_of[" the"])        # the sentence's first row
+    sw_want = [sent, sent + 4, sent + 2, sent + 3, sent + 1, sent + 5, sent + 6]           # the, dog, a, fat, big, ., closing: all in the sentence
     check("wire oracle pointer on a toy with word tokens: the copied words ' A', ' cat', ' sat' and '.' point at their rows in the sentence, "
           "the inserted ' apple' at its row in the instruction, the closing ' \"' at the sentence's closing quote; another item's gold gives "
           "another pointer and leaves unset the row whose piece (' dog') is nowhere in the prompt; a host that has left the gold gets no "
-          "pointer after it leaves",
+          "pointer after it leaves; on a swap both exchanged words and the middle words point into the sentence, the middle ' a' not into "
+          "the instruction's ' and' (the review of f2cb45be1)",
           o["set"] == list(range(len(rows))) and o["to"] == want and o["piece"] == [" A", " cat", " apple", " sat", ".", ' "']
-          and (other["set"], other["to"]) != (o["set"], o["to"]) and 1 not in other["set"] and left["set"] == [0, 1],
-          (o, want, other, left))
+          and (other["set"], other["to"]) != (o["set"], o["to"]) and 1 not in other["set"] and left["set"] == [0, 1]
+          and sw["to"] == sw_want and sw["set"] == list(range(7)),
+          (o, want, other, left, sw, sw_want))
+
+
+def test_yes_no() -> None:
+    """A count on a Yes or No task stores the Yes golds and the Yes answers written beside its right count (`count_result`); the oracle
+    is refused on a service of contains_word and served on the word edits (`task_reason`)."""
+    rows = [{"task": "contains_word", "right": r, "other_tokens": False, "gold_yes": g, "wrote_yes": w} for r, g, w in
+            ((True, True, True), (False, False, True), (True, True, True), (False, False, True))]
+    c = W.count_result(rows, "check")["count"]
+    edit = W.count_result([{"task": "del_word", "right": True, "other_tokens": False}], "check")["count"]
+    orc = [{"part": "weights", "pairs": [[4, 3, 0, 0]], "donor": "oracle"}]
+    check("wire Yes or No counts: on contains_word the count stores the Yes golds and the Yes answers beside the right count (a host that "
+          "says Yes to everything: 2 right of 4, 2 Yes golds, 4 Yes written); an edit task's count has no such fields; the oracle is refused "
+          "on a service of contains_word and served on the word edits",
+          (c["right"], c["yes_no_items"], c["yes_golds"], c["yes_written"]) == (2, 4, 2, 4) and "yes_golds" not in edit
+          and W.task_reason(orc, ("contains_word",)) is not None and W.task_reason(orc, ("del_word", "ins_word")) is None
+          and W.task_reason([{"part": "weights", "pairs": [[4, 3, 12, 6]]}], ("contains_word",)) is None, (c, edit))
 
 
 def test_off_lists() -> None:
@@ -1184,6 +1217,7 @@ def main():
     test_greedy()
     test_off_lists()
     test_oracle_pointer()
+    test_yes_no()
     test_llama_adapter()
     test_neox()
     test_screen_olmo2()

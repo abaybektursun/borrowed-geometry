@@ -147,25 +147,37 @@ def pair_rows(vec: dict, donor: str = "F"):
     return vec["oracle"]["set"] if donor == "oracle" else None
 
 
-def token_sources(line: bytes, target: bytes, ends: list) -> list:
+def token_sources(line: bytes, target: bytes, ends: list, t_starts: set, t_ends: set) -> list:
     """The oracle's alignment of `target` (the gold through its closing, its tokens ending at the byte offsets `ends`) with `line` (the
-    prompt's last line), token by token in order: a cursor starts at the opening quote of the quoted segment that holds the longest block
-    the line and the target share (the sentence to edit; the line's start if no quote precedes it); each target token takes its next
-    occurrence at or after the cursor, which then moves past it; a token not found there takes its first occurrence in the line (an
-    inserted or substituted word sits in the instruction, which comes first) and the cursor stays; else it has no source. [line offset of
-    each token's source, or None]."""
-    m = difflib.SequenceMatcher(None, line, target, autojunk=False).find_longest_match(0, len(line), 0, len(target))
-    q = line.rfind(b'"', 0, m.a)
-    cur, out, at = (q + 1 if q >= 0 else max(0, m.a - m.b)), [], 0
+    prompt's last line, whose host tokens start at the offsets `t_starts` and end at `t_ends`), token by token in order. A source is an
+    occurrence of the gold token's bytes that starts at a host token's start and ends at a host token's end (whole tokens: " a" cannot
+    land inside " and", nor a piece inside a word). The sentence segment is the quoted segment of the line (quotes paired from the line's
+    start) whose matching blocks with the target hold the most bytes, ties to the later (on a swap the longest single block can be a
+    swapped word in the instruction's quotes: ' mouth "' shares 7 bytes as one block, the sentence 6). A cursor starts at the segment's start; each gold token
+    takes its next source at or after the cursor, which then moves past it; else a source inside the sentence segment (a swapped word the
+    cursor has passed) and the cursor stays; else its first source in the line (an inserted or substituted word sits in the instruction);
+    else none. The review of f2cb45be1 found the earlier rule, bytes with no token boundary and first matches anywhere, wrong on swaps.
+    [line offset of each token's source, or None]."""
+    quotes = [i for i, c in enumerate(line) if c == ord('"')]
+    segs = [(quotes[i] + 1, quotes[i + 1] + 1) for i in range(0, len(quotes) - 1, 2)] or [(0, len(line))]      # quoted segments, closing quote kept
+    share = lambda g: sum(b_.size for b_ in difflib.SequenceMatcher(None, line[g[0]:g[1]], target, autojunk=False).get_matching_blocks())      # noqa: E731
+    s0, s1 = max(reversed(segs), key=share)          # the sentence: the quoted segment matching the most target bytes (ties: the later)
+
+    def aligned(piece: bytes, lo: int, hi: int) -> int:
+        k = line.find(piece, lo, hi)
+        while k >= 0 and not (k in t_starts and k + len(piece) in t_ends):
+            k = line.find(piece, k + 1, hi)
+        return k
+    cur, out, at = s0, [], 0
     for e in ends:
         piece = target[at:e]
-        k = line.find(piece, cur)
+        k = aligned(piece, cur, len(line))
         if k >= 0:
-            out.append(k)
             cur = k + len(piece)
         else:
-            k = line.find(piece)
-            out.append(k if k >= 0 else None)
+            k = aligned(piece, s0, s1)
+            k = k if k >= 0 else aligned(piece, 0, len(line))
+        out.append(k if k >= 0 else None)
         at = e
     return out
 
@@ -174,7 +186,7 @@ def oracle_pointer(J, ids: list, n_prompt: int, context: str, target: bytes, row
     """The oracle's pointer, the object step 41 tests (it uses the gold: a control, never a method). `target` is the gold through its
     closing (the strictified gold); `ids` the prompt and the answer's tokens so far; `rows` the deciding rows. The source is the prompt's
     last line (the instruction and the sentence to edit), as bytes, aligned with `target` token by token by `token_sources` (the host
-    tokenizer's tokens of `target`). At deciding row r the bytes written so far are those of ids[n_prompt:r + 1]; if they are not a prefix
+    tokenizer's tokens of `target`; a source runs over whole host tokens of the line). At deciding row r the bytes written so far are those of ids[n_prompt:r + 1]; if they are not a prefix
     of `target` (the host has left the gold), or the whole target is written, the pointer is not set. Otherwise the piece about to be
     written runs from that offset to the end of the target token that holds it, and its source span is that token's source moved by the
     offset within the token (the whole token when the host writes the gold's own tokens); a token with no source leaves the pointer
@@ -188,7 +200,8 @@ def oracle_pointer(J, ids: list, n_prompt: int, context: str, target: bytes, row
         at += len(J.to_bytes[t])
         ends.append(at)
     assert at == len(target), "the target's tokens do not rebuild its bytes"
-    srcs = token_sources(line, target, ends)
+    line_tokens = [(a_ - start, b_ - start) for a_, b_ in spans[1:n_prompt] if a_ >= start]      # the host's tokens of the last line
+    srcs = token_sources(line, target, ends, {a_ for a_, _ in line_tokens}, {b_ for _, b_ in line_tokens})
     out = {"set": [], "to": [], "src": [], "piece": [], "T": len(ids)}
     for i, r in enumerate(rows):
         written = b"".join(J.to_bytes[t] for t in ids[n_prompt:r + 1])
@@ -233,8 +246,9 @@ def oracle_checks(J, fit: list, heads: list) -> tuple:
     """Known answers 26a to 26d for the oracle (`oracle_pointer`) on OFF_ITEMS fit items with deciding rows, wired at the host heads
     `heads`, each with its registered input:
     (a) on a view whose pointer sets a row, the pointer emptied gives exactly the host alone (the input: the real pointer does not);
-    (b) on the tokens, in both views: at every row the pointer sets, the line's bytes at the source span are the piece's, and the pointed
-    row's token holds the span's last byte, found a second way from the tokens' byte ends (the input: every pointed row moved one back);
+    (b) on the tokens, in both views: at every row the pointer sets, the line's bytes at the source span are the piece's, the pointed
+    row's token ends exactly where the source ends, and the source starts at a token's start, found a second way from the tokens' byte
+    ends (the input: every pointed row moved one back);
     (c) the pointer depends on the item: with each item's gold replaced by the next fit item's of the same task, it differs (run only
     where some gold differs from its replacement; the count readout beside it is in the start-up);
     (d) the written weights are one-hot and sum to 1, and a single wired head writes, at each set row, exactly the host's value vector at
@@ -255,9 +269,10 @@ def oracle_checks(J, fit: list, heads: list) -> tuple:
             for t in ids[1:]:
                 at += len(J.to_bytes[t])
                 ends.append(at)                      # row k's token ends at ends[k] (row 0 is the beginning-of-text row)
+            starts = set(ends[:-1])                  # each token starts where the one before it ends
             for (s0, s1), piece, to in zip(o["src"], o["piece"], o["to"]):
-                k = to + shift
-                bad += not (ctx[start + s0:start + s1] == piece.encode("latin-1") and 1 <= k and ends[k - 1] <= start + s1 - 1 < ends[k])
+                k = to + shift                       # the pointed token ends exactly at the source's end, and the source starts at a token's start
+                bad += not (ctx[start + s0:start + s1] == piece.encode("latin-1") and 1 <= k < len(ends) and ends[k] == start + s1 and start + s0 in starts)
         return bad
     it_a, vk_a, ids_a, g_a = next((v for v in views_ if v[0][v[1]]["oracle"]["set"]), (None,) * 4)
     assert it_a is not None, "known answer 26a: the pointer sets no row on these items"
@@ -296,6 +311,13 @@ def oracle_checks(J, fit: list, heads: list) -> tuple:
                     "a": {"view": f"{it_a['id']} {vk_a}", "rows_set": len(set_)}, "b": {"rows_failing": b_bad(0), "moved_one_back_failing": b_bad(-1)},
                     "c": {"items_with_another_gold": len(differ), "pointers_that_differ": sum(differ)},
                     "d": {"one_hot": onehot, "written_against_the_pointed_value": d_gap, "against_the_value_one_row_earlier": d_bad}}
+
+
+def task_reason(spec: list, tasks: tuple):
+    """None, or why `spec` is refused on a service of `tasks`: the oracle points at what is copied, and a Yes or No answer copies nothing."""
+    if uses_oracle(spec) and set(tasks) & set(ZS.YES_NO):
+        return f"the oracle is a copying control: on {', '.join(sorted(set(tasks) & set(ZS.YES_NO)))} (a Yes or No answer) nothing is copied"
+    return None
 
 
 def uses_oracle(spec: list) -> bool:
@@ -826,17 +848,19 @@ def spread(xs: list, n: int) -> list:
     return xs[::max(1, len(xs) // n)][:n]
 
 
-def fit_key(rev: str, dev: bytes, units: set, per_task: int, maps_key: str, adapter, lib) -> str:
+def fit_key(rev: str, dev: bytes, units: set, per_task: int, maps_key: str, adapter, lib, tasks: tuple) -> str:
     """The cache store's key of the fit items and their vectors: the host's revision, and the code and inputs that make them (the
     modules that choose and parse the items, the wire functions that build the vectors, the dev set, the test units, the items per task,
     the maps' key, as td reads the maps)."""
     return f"fit/{rev}/" + code_key(BJ, H, T, R, SEL, ZS, MS, IT, lib, WireJoin, OlmoHost, NeoXHost, adapter, fit_states, item_states, moved_weights, host_inputs, dev, sorted(units),
-                                    per_task, maps_key, SCORE_GOLD)
+                                    per_task, maps_key, SCORE_GOLD, tasks)
 
 
 CACHE_KINDS = ("td", "rot", "placed", "fw", "hw", "sw")
 SCORE_GOLD = "gold+closing by bytes"     # what seq and exact read: the strictified gold, the decode lists' target, read by bytes (`measure`)
 EXACT_ITEMS = 20                # known answer 16: fit items whose exact flag is set against a strict decode
+ORACLE_MARGIN = 3               # known answer 26c: the check list's count under the next item's golds must be at least this many below the
+                                # count under the true golds (20 items; run when the true golds' count reaches it)
 COUNT_ITEMS = 20                # known answer 22: check items whose count flag is set against a strict decode
 
 
@@ -1755,9 +1779,11 @@ def count_result(rows: list, which: str, path=None) -> dict:
     for row in rows:
         per_task[row["task"]][0] += int(row["right"])
         per_task[row["task"]][1] += 1
-    right = sum(row["right"] for row in rows)
+    right, yn = sum(row["right"] for row in rows), [row for row in rows if "gold_yes" in row]
     return {"count": {"list": which, "items": len(rows), "right": right, "share": right / len(rows), "other_tokens": sum(row["other_tokens"] for row in rows),
-                      "right_per_task": dict(sorted(per_task.items()))}, "rows": path, "score_gold": SCORE_GOLD}
+                      "right_per_task": dict(sorted(per_task.items()))}
+            | ({"yes_no_items": len(yn), "yes_golds": sum(row["gold_yes"] for row in yn), "yes_written": sum(row["wrote_yes"] for row in yn)} if yn else {}),
+            "rows": path, "score_gold": SCORE_GOLD}
 
 
 GREEDY_LEAD, GREEDY_EVERY = 40, 5   # the greedy request's defaults: candidates rescored per step, and every how many steps all of them
@@ -2125,9 +2151,11 @@ def count_items(J, items: list, specs: list, others: dict = None, index: list = 
         rows = []
         for k, (sp, uo) in enumerate(zip(specs, uses)):
             vec = vecs[uo] if offs[k] is None else off_vectors(J, ids, len(prompt), clean, offs[k], reads_of(sp), len(x["context"].encode("utf-8")), blocks)
-            info = by_bytes(J, J.run(ids, vec, wiring_of(sp) if offs[k] is None else kept_wiring(wiring_of(sp), offs[k]), None, len(g)).reshape(len(g), -1).argmax(-1).tolist(), g)
+            top = J.run(ids, vec, wiring_of(sp) if offs[k] is None else kept_wiring(wiring_of(sp), offs[k]), None, len(g)).reshape(len(g), -1).argmax(-1).tolist()
+            info = by_bytes(J, top, g)
             rows.append({"spec_index": index[k], "id": x["id"], "task": x["task"], "right": info["right"], "other_tokens": info["other_tokens"],
-                         "fail": info["fail"], "argmax_bytes": info["argmax_bytes"], "other": others[x["id"]]["id"] if uo else None})
+                         "fail": info["fail"], "argmax_bytes": info["argmax_bytes"], "other": others[x["id"]]["id"] if uo else None}
+                        | ({"gold_yes": x["gold"].startswith("Yes"), "wrote_yes": J.to_bytes.get(top[0], b"").startswith(b"Yes")} if x["task"] in ZS.YES_NO else {}))
             out[k].append(rows[-1])
         if write is not None:
             write(rows)
@@ -2269,14 +2297,17 @@ def main() -> None:
                   ("--store", {"required": True}), ("--control", {"required": True}),
                   ("--idle-s", {"type": float, "default": 300.0}), ("--cap", {"type": int, "default": 2000000}),
                   ("--fit-per-task", {"type": int, "default": SEL.FIT_PER_TASK}),
-                  ("--cache-root", {"default": "s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache"}), ("--readout-specs", {}), ("--fresh-from", {}), ("--exact-spec", {}), ("--stop-every-s", {"type": float, "default": STOP_EVERY_S}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4}),
+                  ("--cache-root", {"default": "s3://pg-lineage-769063704696/results/bytegraft/bench/wire_cache"}), ("--readout-specs", {}), ("--fresh-from", {}), ("--exact-spec", {}), ("--stop-every-s", {"type": float, "default": STOP_EVERY_S}), ("--tasks", {"default": ",".join(BJ.EDIT_TASKS)}), ("--decode-per-task", {"type": int, "default": DEC_ITEMS // 4}),
                   ("--select-per-task", {"type": int, "default": SELECT_ITEMS // 4})):
         ap.add_argument(k, **kw)
     a = ap.parse_args()
     on_main, other = a.host == "main", a.host in OTHER_FAMILY
     SEL.FIT_PER_TASK = a.fit_per_task                # select's rule; 20 per task unless a dry run asks for fewer
-    assert on_main or a.exact_spec or a.host in UNSEEN, \
-        f"--exact-spec (a wiring for known answers 16 and 22) is required on H and Pythia; optional on {', '.join(UNSEEN)} (no known wiring)"
+    tasks = tuple(a.tasks.split(","))                  # the tasks of the fit items and every list (the four word edits by default)
+    assert tasks and all(t in IT.TASKS for t in tasks) and len(set(tasks)) == len(tasks), f"--tasks names the bank's tasks once each ({', '.join(IT.TASKS)}): {a.tasks}"
+    SEL.EDIT = tasks
+    assert on_main or a.exact_spec or a.host in UNSEEN or tasks != BJ.EDIT_TASKS, \
+        f"--exact-spec (a wiring for known answers 16 and 22) is required on H and Pythia on the word edits; optional on {', '.join(UNSEEN)} and on other tasks (no known wiring)"
     assert (on_main and a.references_from and a.route1_from) or (a.host == "H" and a.questions and a.diff1_from and a.diff3h_from) \
         or (other and a.questions and not a.readout_specs), \
         "--host main takes --references-from and --route1-from; --host H takes --questions, --diff1-from and --diff3h-from; another family takes --questions (its U map's prompts) and no readout specs yet"
@@ -2366,10 +2397,10 @@ def main() -> None:
               f"{u['rho_from_rms']:.4f})", flush=True)
         if not gates[k19]:
             stop("known answer 19")
-    test = [published[i] for i in ids if published[i]["task"] in BJ.EDIT_TASKS]
+    test = [published[i] for i in ids if published[i]["task"] in tasks]       # join_3's items: 40 per task, for every task of the bank
     t0 = time.time()
     rev = BJ.HOST_REVISIONS[BJ.MAP_HOST][0] if a.host == "H" else M.HOST_PINS[hkey]["revision"] if other else M.PINS["token_1b"]["revision"]
-    fkey = fit_key(rev, read_bytes(a.dev), {x["word_or_sentence"] for x in test}, a.fit_per_task, "" if on_main else mkey, type(J.hostA), lib)
+    fkey = fit_key(rev, read_bytes(a.dev), {x["word_or_sentence"] for x in test}, a.fit_per_task, "" if on_main else mkey, type(J.hostA), lib, tasks)
 
     def make_fit():
         J.full, keep_ = False, J.keep_resid          # select's parses during the choice keep no attention inputs or residuals
@@ -2379,6 +2410,7 @@ def main() -> None:
         fit_states(J, fit_)
         return fit_, {"counts": counts_}
     fit, frec, fhow = from_cache(cache, fkey, make_fit, J.models["O"].device)      # the fit items and their vectors, made or loaded
+    assert fit, f"no dev item of {', '.join(tasks)} qualifies as a fit item (the host departs from the gold and F writes the departing token)"
     counts = frec["counts"]
     print(f"[wire] fit items' states {fhow} ({fkey}): {len(fit)} items, {time.time() - t0:.0f} s", flush=True)
     k_ = next(i for i, x in enumerate(fit) if x["vec"]["rows"])      # known answer 25: one item recomputed now against the states held (a stale load stops)
@@ -2410,9 +2442,10 @@ def main() -> None:
     lists = {"check": decode_items(dev, units, Z, a.decode_per_task), "select": decode_items(dev, units, Z, a.select_per_task, a.decode_per_task)}
     inside = sorted({x["id"] for k in ("check", "select") for x in lists[k]} & fit_ids)
     lists["test"] = [BJ.strictify(x, Z) for x in test]                 # route_1's final-read lists: the published and fresh edit items
-    if a.fresh_from:
+    if a.fresh_from:                                 # pair_1's fresh items: 20 per task, for every task of the bank
         lists["fresh"] = [BJ.strictify(published[i], Z) for i in json.loads(read_bytes(a.fresh_from))["steps"]["items"]["ids"]
-                          if published.get(i, {}).get("task") in BJ.EDIT_TASKS]
+                          if published.get(i, {}).get("task") in tasks]
+        assert lists["fresh"], f"--fresh-from holds no item of {', '.join(tasks)}"
     gold = {x["id"]: x["gold"] for x in dev} | {x["id"]: published[x["id"]]["gold"] for k in ("test", "fresh") for x in lists.get(k, [])}   # unstrictified, for lenient
     devd = {x["id"]: x for x in dev}
     pools = {"check": devd, "select": devd, "test": published, "fresh": published}
@@ -2660,27 +2693,36 @@ def main() -> None:
     if not all(ok24.values()):
         stop("known answers 24")
     heads26 = sorted({(q[0], q[1]) for p in w24 for q in p["pairs"]})      # known answers 26a to 26d: the oracle (step 41), at the wiring's host heads
-    ok26, r26 = oracle_checks(J, fit, heads26)
-    for k_, why_ in (("a", "the oracle's pointer emptied gives the host alone exactly, and the real pointer does not"),
-                     ("b", "at every row it sets, the pointed row's token holds the end of the next gold piece's source, whose bytes are the piece's"),
-                     ("c", "the oracle's pointer depends on the item: another item's gold gives another pointer"),
-                     ("d", "the oracle writes one-hot weights summing to 1, and a wired head writes exactly the value at the pointed row")):
-        if k_ in ok26:
-            gates[f"26{k_} oracle: {why_}"] = ok26[k_]
-    t1 = time.time()                                 # the count beside 26c: the check list with the true golds and with the next item's in the task
-    by_task = collections.defaultdict(list)
-    for x in lists["check"]:
-        by_task[x["task"]].append(x)
-    shift_g = {x["id"]: xs[(i + 1) % len(xs)]["gold"] for xs in by_task.values() for i, x in enumerate(xs)}
-    spec26 = [{"part": "weights", "pairs": [[hl, hh, 0, 0] for hl, hh in heads26], "donor": "oracle"}]
-    cnt26 = {k_: sum(r_["right"] for r_ in count_items(J, lists["check"][:COUNT_ITEMS], [spec26], pointer_golds=pg)[0]) for k_, pg in (("true golds", None), ("the next item's golds", shift_g))}
-    r26["count_on_check"] = cnt26 | {"items": len(lists["check"][:COUNT_ITEMS]), "seconds": time.time() - t1}
-    out.save("known_answer_26", r26 | {"passed": ok26}, t0)
-    print(f"[wire] known answers 26 (the oracle, {len(heads26)} host heads): {json.dumps(ok26)}; pointer set at {r26['rows_set']} of {r26['deciding_rows']} deciding rows; "
-          f"b {json.dumps(r26['b'])}; c {json.dumps(r26['c'])}; d {json.dumps({k: (f'{v:.1e}' if isinstance(v, float) else v) for k, v in r26['d'].items()})}; "
-          f"count on the check list {json.dumps(cnt26)}" + ("" if "c" in ok26 else " (26c not run: no item's gold differs from the next item's)"), flush=True)
-    if not all(ok26.values()):
-        stop("known answers 26")
+    if set(tasks) & set(ZS.YES_NO):
+        print(f"[wire] known answers 26 not run: the oracle is refused on {', '.join(sorted(set(tasks) & set(ZS.YES_NO)))}", flush=True)
+        ok26, r26 = {}, None
+    else:
+        ok26, r26 = oracle_checks(J, fit, heads26)
+    if r26 is not None:
+        t1 = time.time()                                 # the count beside 26c: the check list with the true golds and with the next item's in the task
+        by_task = collections.defaultdict(list)
+        for x in lists["check"]:
+            by_task[x["task"]].append(x)
+        shift_g = {x["id"]: xs[(i + 1) % len(xs)]["gold"] for xs in by_task.values() for i, x in enumerate(xs)}
+        spec26 = [{"part": "weights", "pairs": [[hl, hh, 0, 0] for hl, hh in heads26], "donor": "oracle"}]
+        cnt26 = {k_: sum(r_["right"] for r_ in count_items(J, lists["check"][:COUNT_ITEMS], [spec26], pointer_golds=pg)[0]) for k_, pg in (("true golds", None), ("the next item's golds", shift_g))}
+        r26["count_on_check"] = cnt26 | {"items": len(lists["check"][:COUNT_ITEMS]), "seconds": time.time() - t1}
+        differ_g = any(shift_g[x["id"]] != x["gold"] for x in lists["check"][:COUNT_ITEMS])
+        if differ_g and cnt26["true golds"] >= ORACLE_MARGIN:            # the count beside 26c, its failing input: the next item's golds must lose
+            ok26["c"] = ok26.get("c", True) and cnt26["the next item's golds"] <= cnt26["true golds"] - ORACLE_MARGIN
+        r26["count_margin"] = {"margin": ORACLE_MARGIN, "run": bool(differ_g and cnt26["true golds"] >= ORACLE_MARGIN)}
+        for k_, why_ in (("a", "the oracle's pointer emptied gives the host alone exactly, and the real pointer does not"),
+                         ("b", "at every row it sets, the pointed row's token holds the end of the next gold piece's source, whose bytes are the piece's"),
+                         ("c", "the oracle's pointer depends on the item: another item's gold gives another pointer, and its count on the check list falls by the margin"),
+                         ("d", "the oracle writes one-hot weights summing to 1, and a wired head writes exactly the value at the pointed row")):
+            if k_ in ok26:
+                gates[f"26{k_} oracle: {why_}"] = ok26[k_]
+        out.save("known_answer_26", r26 | {"passed": ok26}, t0)
+        print(f"[wire] known answers 26 (the oracle, {len(heads26)} host heads): {json.dumps(ok26)}; pointer set at {r26['rows_set']} of {r26['deciding_rows']} deciding rows; "
+              f"b {json.dumps(r26['b'])}; c {json.dumps(r26['c'])}; d {json.dumps({k: (f'{v:.1e}' if isinstance(v, float) else v) for k, v in r26['d'].items()})}; "
+              f"count on the check list {json.dumps(cnt26)}" + ("" if "c" in ok26 else " (26c not run: no item's gold differs from the next item's)"), flush=True)
+        if not all(ok26.values()):
+            stop("known answers 26")
     if J.use_kv and on_main:                         # the stand-in models' S is not main's body
         ok11, r11 = s_identity(J, fit, base)
         gates["11 on main, S's weights on every head's identity pair leave first and seq at 0"] = ok11
@@ -2837,7 +2879,7 @@ def main() -> None:
         else:
             results, todo = [], []
             for spec in specs:                       # reasons and the cap first, in order; then the batched weights-only specs together
-                why = spec_reason(spec, a.host, kind, J.hgeo[0], J.hgeo[1])
+                why = spec_reason(spec, a.host, kind, J.hgeo[0], J.hgeo[1]) or task_reason(spec, tasks)
                 if why is not None:
                     results.append({"spec": spec, "error": why})
                 elif n_scored + len(todo) >= a.cap:
@@ -2880,7 +2922,8 @@ def main() -> None:
                         J.memo.clear()
                         row = {"spec_index": i, "list": which, "id": x["id"], "task": x["task"], "generated": rec["generated"], "gold": gold[x["id"]],
                                "strict": bool(rec["correct"]), "lenient": BJ.Q.answer_of(rec["generated"]).strip() == gold[x["id"]].strip(),
-                               "n_steps": rec["n_steps"], "other": o_["id"] if o_ is not None else None}
+                               "n_steps": rec["n_steps"], "other": o_["id"] if o_ is not None else None} \
+                            | ({"gold_yes": x["gold"].startswith("Yes"), "wrote_yes": rec["generated"].startswith("Yes")} if x["task"] in ZS.YES_NO else {})
                         rows.append(row)
                         with rows_path.open("a") as fh:
                             fh.write(json.dumps(row) + "\n")
@@ -2889,8 +2932,10 @@ def main() -> None:
                         per_task[row["task"]][0] += int(row["strict"])
                         per_task[row["task"]][1] += 1
                     right = sum(row["strict"] for row in rows)
+                    yn = [row for row in rows if "gold_yes" in row]       # a Yes or No task: a host that says Yes to everything shows here
                     r = {"decode": {"list": which, "items": len(rows), "right": right, "strict": right / len(rows),
-                                    "lenient": float(np.mean([row["lenient"] for row in rows])), "right_per_task": dict(sorted(per_task.items()))},
+                                    "lenient": float(np.mean([row["lenient"] for row in rows])), "right_per_task": dict(sorted(per_task.items()))}
+                         | ({"yes_no_items": len(yn), "yes_golds": sum(row["gold_yes"] for row in yn), "yes_written": sum(row["wrote_yes"] for row in yn)} if yn else {}),
                          "rows": f"out/decodes/{name}.jsonl"}
                     if earlier is not None:
                         e = earlier.get(json.dumps(spec, sort_keys=True))

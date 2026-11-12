@@ -95,8 +95,10 @@ def same_gold(rows: list, gold, what: str) -> list:
 
 
 def top(run, n: int) -> list:
-    """The board's n best scored rows by seq (ties by exact); every board row must carry the run's score_gold."""
+    """The board's n best scored rows by seq (ties by exact); every board row must carry the run's score_gold. Rows that use the gold (the
+    oracle, a control) are left out: they are not wirings."""
     rows = same_gold([json.loads(x) for x in run.get("out/board.jsonl").decode().splitlines() if x.strip()], run_score_gold(run), "the board")
+    rows = [r for r in rows if not r.get("uses_gold")]
     return sorted([r for r in rows if r.get("seq") is not None], key=lambda r: (-r["seq"], -r["exact"]))[:n]
 
 

@@ -448,6 +448,47 @@ The dry run checks the adapter on a tiny random GPT-NeoX from transformers' own 
 
 It also runs the whole service with an 18-layer tiny GPT-NeoX as the host (`wire_neox_core`).
 
+## Tasks beyond the four word edits (`--tasks`; GRAFT step 36, first half)
+
+`--tasks` names the tasks of the fit items and of every list, from the bank's twelve (`bytegraft_items.TASKS`). The default is the four
+word edits. A name not in the bank stops the start, and so does a task set with no qualifying dev item. Where each list comes from:
+- **Fit items, and the check and select lists:** the bank's dev set, which holds 100 items per task. They are chosen by select's rule
+  per task (`SEL.EDIT` is set to the tasks).
+- **test:** join_3's items, which hold 40 per task for all twelve tasks (the same file as for the edits).
+- **fresh:** pair_1's fresh ids, which hold 20 published items per task for all twelve.
+
+With the default tasks named, the fit items and every list are the default start's, id for id (the dry run's second H start). The tasks
+are part of the fit states' key. Without `--exact-spec` on a non-default task set, there is no known wiring, so:
+- known answers 16 and 22 run on the host alone, and counts are marked not tied to decodes;
+- known answer 23 does not run;
+- known answers 24 and 26 use `OFF_PAIRS`.
+
+Facts per task, from the bank and from a probe on the fakes:
+- **contains_word.**
+  - The answer is Yes or No, with a closing `"` and no space before it. `strictify` gives `Yes"`.
+  - The fit rule selects the items where the host's first answer token is not the gold's and F writes the gold's. A host that is right
+    at the first token has no departure inside the gold, so such an item does not qualify.
+  - The published Yes share is 505 of 1000. A count on such a task stores beside it the Yes golds and the Yes answers written (count:
+    the first argmax token; decode: the text), so a host that says Yes to everything is visible in the result.
+  - The oracle is refused there (`task_reason`): nothing is copied.
+  - On the fakes, 0 of 6 dev items qualify (the fake F writes only Q). The fake dev set holds no such item at all, and the dry run's
+    start with `--tasks contains_word` stops at "no dev item qualifies".
+- **spell** (`Spell out the word " cat ".` → ` c a t`) and **spell_inverse** (` c a t` → ` cat`).
+  - The fit rule selects the items where the host departs at some letter and F writes that letter.
+  - On the fakes, 0 of 6 qualify for each.
+  - The oracle runs, but its pointer has a source for about half the gold tokens: 44% on spell and 50% on spell_inverse (a word-level
+    estimate on the published items). A spelled-out " h" has no source in "the".
+- **What assumes an edit task:**
+  - The deciding rows (from the last prompt row on, where F's, S's and the host's spans meet) do not.
+  - The other-item control's row matching "from the end of the last line" (`align`) is defined for any task. On contains_word the other
+    item's sentence and word differ, so only the answer's rows and the shared template meet.
+  - The oracle assumes copying (above).
+  - H's known answer 2 reads the word items of join_3 whatever the tasks, as before.
+- **Launch scripts:**
+  - `wire_2q_h.sh` and `wire_3j_pythia.sh`: contains_word.
+  - `wire_2r_h.sh` and `wire_3k_pythia.sh`: spell and spell_inverse.
+  - All four run without `--exact-spec`.
+
 ## The boring explanation, tested: the oracle donor (GRAFT step 41)
 
 `{"part": "weights", "pairs": [[hl, hh, 0, 0], ...], "donor": "oracle"}` is a hand-made pointer with no donor network. It uses the gold,
@@ -459,7 +500,28 @@ so it is a control, never a method:
 It works in score, count and decode. At each deciding row it sets, every wired host head's weights become all weight on one host row.
 At rows it does not set, the head keeps its own weights (`WeightsSwap` writes only the set rows).
 
-**The pointer** (`oracle_pointer`, the object under test):
+**Changed after the review of f2cb45be1** (blocking, swap items):
+- The earlier rule matched bytes with no token boundary and took the first match anywhere. On a swap, the middle words landed on
+  instruction bytes (" a" inside " and"); the reviewer found 3 of 25 smoke swap items wrong.
+- **Whole tokens:** a source is now an occurrence that starts at a host token's start and ends at a host token's end, in the host's
+  tokenization of the last line.
+- **Search order:** a token not found at or after the cursor is looked for inside the sentence segment, then anywhere in the line.
+- **The sentence segment:** the quoted segment (quotes paired from the line's start) whose matching blocks with the gold hold the most
+  bytes. By the longest single block, ' mouth "' in a swap instruction beat the sentence, 7 bytes to 6.
+- **Simulated** with word-level tokens on the bank's published items, 1000 per task: no item sends a sentence word outside the sentence
+  on any edit task.
+  - Words pointed into the instruction: 1007 on ins_word and 1016 on sub_word (the inserted and substituted words), none on del_word or
+    swap_word.
+  - About 6 words per task have no whole-token source.
+  - Where a tokenizer merges the sentence's closing quote with the period (` ".`), the gold's closing ` "` takes the answer marker's
+    ` "`, a token with the same bytes.
+- **26b** now checks the pointed token itself: it ends exactly where the source ends, and the source starts at a token's start.
+- **26c** on a real start also gates the check list's count. Under the next item's golds it must be at least 3 below the count under
+  the true golds (20 items). That part runs when the true golds' count reaches 3; the fakes cannot run it (all golds are "QQ").
+- The pointer toy holds a swap: both exchanged words and a middle " a" (a prefix of the instruction's " and") point into the sentence.
+- The client's `top` leaves rows that use the gold out: they are controls, not wirings.
+
+**The pointer** (`oracle_pointer`, the object under test; the alignment as first committed, now changed as above):
 - The source is the prompt's last line (instruction and sentence), as bytes. It is aligned with the gold through its closing, token by
   token in the host tokenizer's tokens, by `token_sources`:
   - a cursor starts at the opening quote of the quoted segment that holds the longest block the line and the gold share (the sentence);
