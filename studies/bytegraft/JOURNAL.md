@@ -3770,3 +3770,37 @@ Short entry, engineering stage (`GRAFT.md`, "How we work"): read as a go or no-g
   moved 0.19 of its key weight by the last-byte rule against 0.003 (`steps.results.control_matched_on`, `moved_by_rule`), so it
   is a rough control; 85 of 160 test items have a row matched by the rule.
 
+## 2026-11-12, `wire`: the donor's attention weights given to heads of the separately trained host H; six pairs alone decode at 35 of 120, with the output-level part 49 of 120 (H alone 8, the output-level part alone 34)
+
+Short entry, engineering stage (`GRAFT.md`, "How we work"; step 31). Not audited; nothing here has been read on the held-out
+test or fresh items. Numbers are on dev items; the boards are the artifacts.
+
+- **The service** (`NOTES_wire.md`): a candidate join is a JSON spec; parts `weights` (host head takes an F head's attention
+  weights over its own values), `out`, `direct`, `rot`; requests `score`, `decode`, `match`, `screen`; one board per session at
+  `results/bytegraft/bench/<session>/out/board.jsonl`. Sessions: `wire_1_main` (out of GPU memory at start), `wire_1b_main`
+  (`6e961d3d3`), `wire_2_h` (`c6428257c`), `wire_2b_h` (`65388281e`; used its 10,000-spec cap), `wire_2c_h` (`65388281e`),
+  `wire_2d_h` (`4857386c5`; idled out unused), `wire_2f_h` (`4857386c5`), `wire_2e_h` (`8aae4b314`), `wire_2g_h` (`780f2de15`).
+  Known answers at every start: the empty spec is the host alone; on `main` `select_1`'s reference scores and `route_1`'s
+  `w_only` texts; on H `diff_1`'s and `diff_3h`'s stored texts; a crossed pair against an independent recomputation.
+- **On `main`** (`wire_1b_main`; 40 check items): F's weights on every head 0.45, on layers 12 to 15 only 0.45, on the 4, 8,
+  16, 32 heads with the largest single scores 0.275, 0.35, 0.375, 0.475. Single heads: (12, 6) 0.653, (12, 8) 0.477, (12, 3)
+  0.329 on the fit score; layers 0 to 7 together 0.126 of 2.409.
+- **On H, single pairs** (`wire_2b_h`, `wire_2c_h`; 13,000 of 65,536 pairs scored on the first-departure score): host (10, 7)
+  taking F (13, 12) +0.560, (12, 8) +0.555, (12, 6) +0.517; (12, 7) taking (13, 12) +0.502; (10, 4) taking (12, 6) +0.488. The
+  same-numbered heads give 0 of 40.
+- **On H, decoded** (strict; 120 select items, `wire_2f_h`): H alone 8; `direct` proc 33; `out` U 34; `out` U + `rot` 11 41;
+  five pairs 29; six pairs 35; five pairs + `out` U 49; six pairs + `out` U 49. The six pairs: (10, 7)←(13, 12), (12, 7)←(13, 12),
+  (10, 4)←(12, 6), (12, 0)←(13, 12), (12, 6)←(12, 8), (14, 2)←(13, 12) (host head ← F head). On the 40 check items: H alone 3,
+  five pairs 12, five pairs + `out` U 20, `out` U 13, `out` U + `rot` 11 19. Half strength, mixtures of F heads and one distinct
+  F head per receiver gave 7 to 12 of 40 for pairs alone: no better than the plain form.
+- **The first-departure score is not the target on H.** Greedy on it reached 3.40 with 32 pairs; decoded on the 40 check
+  items: 4 pairs 9, 5 pairs 12, 6 pairs 3, 8 pairs 1, 32 pairs 2. The sixth pair, (13, 5)←(8, 1), breaks decoding. The scorer
+  now also reads the whole gold answer under teacher forcing (`seq`, `exact`; `8aae4b314`). On seven specs with known decoded
+  accuracy the rank correlation with decoding is 0.107 for the first-departure score, 0.964 for `seq`, 0.893 for `exact`
+  (`results/bytegraft/bench/wire_2e_h/out/metrics.json` `steps.seq_readout`).
+- **Speed:** 2.2 s per scored spec at first; 0.09 s batched with the prefix cache; 0.26 s with the whole-answer score; a
+  decoded item 1.8 s; a start on H 22 minutes, 15 to 17 with stored maps.
+- **Reading for the build:** attention weights cross into a separately trained network with no map: six host heads given the
+  donor's weights take H from 8 to 35 of 120, level with the output-level wiring, and the two together give 49. The published
+  comparison for the head assignment (attention-map cosine, 2507.11953 §3.4) and the read on the held-out items are still owed.
+

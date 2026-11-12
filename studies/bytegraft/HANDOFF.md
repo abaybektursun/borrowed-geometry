@@ -7,21 +7,17 @@ Read `MISSION.md` first. Its words table governs this file.
 Before anything else: `MISSION.md`, section 'Read this first: an instruction to the model doing this work', then to its end. The
 owner's words in §2 govern where any text differs.
 
-Running (2026-11-12, about 08:40Z): two sessions of the `wire` scoring service on H (client lines in `NOTES_wire.md`; each stops
-after 20 idle minutes or on the client's `stop`). `wire_2_h`: `i-08c7a37721badb537`, g6e.4xlarge, from `c6428257c`, about 2.3 s per
-scored spec, prefix `results/bytegraft/bench/wire_2_h`. `wire_2c_h`: `i-0ae5b84f05b1d8ff8`, g6e.2xlarge, launched 08:29Z from
-`65388281e` (batched scoring, 0.09 s per spec; cap 2,000,000), prefix `results/bytegraft/bench/wire_2c_h`, ready about 08:52Z.
-Ended: `wire_1_main` (out of GPU memory at start), `wire_1b_main` (stopped, done), `wire_2b_h` (used its 10,000-spec cap; 10,000
-pair scores saved). The coordinator's candidate files and outputs are in the session scratch folders `wire_1_main/`, `wire_2_h/`,
-`wire_2b_h/`. In progress: the builder on the cap, a faster start, a 120-item decode list for selection, mixtures and scales for
-`weights` pairs.
-State: the engineering stage (`GRAFT.md`, "How we work"; the owner's words 14 to 18 in §2). On `main`, the donor's attention
-weights alone give 77 of 160 (`route_1`). On H, decoded on 40 dev items (board `results/bytegraft/bench/wire_2_h/out/board.jsonl`):
-H alone 0.075; six `weights` pairs alone 0.275; `out` U 0.325; `out` U + `rot` 11 0.475; six pairs + `out` U 0.425. The fit score
-misleads for stacked `rot` parts (fit 3.87, decode 0.275), so stacks are chosen on decoded accuracy. Single pairs score up to +0.56
-on the fit items; good receiver heads on H: (10, 7), (10, 4), (12, 7), (12, 0), (10, 15), (12, 6), (11, 6).
-Next: greedy search over the pair map on the fast session; decode the best routing-only wiring and its stacks on the larger list;
-then one read on the 160 test and 80 fresh items for the best wiring, with the output-only wirings beside it.
+Running (2026-11-12, about 11:00Z): three sessions of the `wire` scoring service on H (client lines in `NOTES_wire.md`; each
+stops after 20 idle minutes or on the client's `stop`). `wire_2e_h` (`i-0c379dcc7b3abd29c`, from `8aae4b314`, the whole-answer
+score): greedy by `seq` over 335 single pairs, log in the session scratch folder `wire_2e_h/greedy_seq_log.txt`. `wire_2f_h`
+(`i-0454a3106822ec1ad`, from `4857386c5`): decodes on the 120 select items. `wire_2g_h` (`i-03327153d1d95a583`, launched 10:58Z
+from `780f2de15`; add mode, `decode --items test|fresh`): starting. The builder is idle.
+State: the engineering stage (`GRAFT.md`, "How we work"; the owner's words 14 to 18 in §2). `JOURNAL.md`, last entry (`wire`), has
+the numbers: on H, six `weights` pairs alone decode at 35 of 120 select items, with `out` U 49; H alone 8; `out` U alone 34. The
+first-departure score misleads on H; `seq` and `exact` follow decoding (rank correlation 0.96, 0.89 on seven specs).
+Next: decode the `seq` search's routing-only wiring on the select items; then ONE read of the chosen wiring on the 160 test and 80
+fresh items (`decode --items test`, `--items fresh` on `wire_2g_h`) with H alone, `out` U and `direct` proc beside it; then the
+published head match (attention-map cosine) as the comparison for the assignment, and an independent reader of the boards.
 For the owner when convenient (nothing waits on these): rotating the Hugging Face token (`meta/FAILURES.md`), a choice for
 matching the local test environment to the instance's library versions, and the staged context files.
 Leads left open, each with its one run: `WRITEUP_2026-11-12.md` §6.
