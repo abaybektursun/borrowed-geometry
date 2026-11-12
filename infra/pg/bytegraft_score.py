@@ -238,14 +238,19 @@ def unicode_to_byte() -> dict:
     return table
 
 
-def token_byte_map(tok) -> dict:
+def token_byte_map(tok, added_text: bool = False) -> dict:
     """Token id to bytes, from the vocabulary's token strings. Special and added tokens and unused rows are left out, so
-    they read as a stop."""
-    if id(tok) not in _BYTE_MAPS:
+    they read as a stop. `added_text` (wire's hosts of another family): an added token that is not special is ordinary text and maps to
+    the UTF-8 bytes of its content (Pythia's runs of 2 to 24 spaces, ids 50254 to 50276); only the special ids stay out."""
+    key = (id(tok), added_text)
+    if key not in _BYTE_MAPS:
         table = unicode_to_byte()
-        special = set(tok.all_special_ids) | set(tok.added_tokens_decoder)
-        _BYTE_MAPS[id(tok)] = {i: bytes(table[c] for c in t) for t, i in tok.get_vocab().items() if i not in special}
-    return _BYTE_MAPS[id(tok)]
+        special, added = set(tok.all_special_ids), set(tok.added_tokens_decoder)
+        out = {i: bytes(table[c] for c in t) for t, i in tok.get_vocab().items() if i not in special | added}
+        if added_text:
+            out |= {i: a.content.encode("utf-8") for i, a in tok.added_tokens_decoder.items() if i not in special}
+        _BYTE_MAPS[key] = out
+    return _BYTE_MAPS[key]
 
 
 class TokenStop:

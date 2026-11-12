@@ -604,7 +604,7 @@ def test_neox() -> None:
     class NoRotary(W.NeoXHost):                      # and q, k without rotary
         def qkv(self, attn, h, pe, nh):
             return self.split(attn, h, nh)
-    ok13, gap13 = W.identity_check(J, [it["ids"] for it in fit])
+    ok13, r13 = W.identity_check(J, [it["ids"] for it in fit])
     bad13 = []
     for wrong in (RolledValues(), NoRotary()):
         Jw = SimpleNamespace(**{**vars(J), "hostA": wrong})
@@ -628,12 +628,55 @@ def test_neox() -> None:
     reasons = [W.spec_reason(sp, "pythia", "score", 5) for sp in ([{"part": "out", "map": "U", "layers": [1]}], [{"part": "weights", "pairs": [[4, 1, [[2, 3, 1.0]]]]}],
                                                                   [{"part": "weights", "pairs": [[4, 1, 2, 3]], "donor": "S"}], [{"part": "weights", "pairs": [[5, 1, 2, 3]]}])]
     check("wire GPT-NeoX adapter on a tiny random GPT-NeoX: the host's own weights and values through the adapter equal its attention "
-          "output at every layer (known answer 13), and with values rolled across heads or q and k without rotary they do not; a crossed "
+          "output at every layer (known answer 13: in float64 against the module's own float64 re-run within 1e-9, in float32 within 4 times "
+          "the float32 error measured at that layer, and the three wrong readings miss by 100 times the allowance), and with values rolled "
+          "across heads or q and k without rotary they do not; a crossed "
           "pair at scale 0.3 writes (1 − s) own + s F's weights times the head's values into that head's slice of dense's input, and another "
           "head's slice does not hold it; cached and full forwards agree, and not with another item's cache; 40 specs batched agree with "
           "alone; moved weights sum to 1, and scaled by 0.9 they do not; out, mixtures, donor S and host layer 5 (of 5) are refused on pythia",
-          ok13 and not any(bad13) and pair_gap <= W.CROSS_TOL and pair_bad > 1e-3 and ok8 and not bad8 and ok9 and ok14 and not bad14
-          and all(r_ is not None for r_ in reasons), (gap13, bad13, pair_gap, pair_bad, rows8[:2], rows9[:2], gap14, reasons))
+          ok13 and not any(bad13) and r13["failing_readings_have_room"] and len(r13["per_layer"]) == 5
+          and all(r_["adapter64_vs_forward64"] <= W.IDENT64_TOL for r_ in r13["per_layer"]) and pair_gap <= W.CROSS_TOL and pair_bad > 1e-3 and ok8 and not bad8 and ok9 and ok14 and not bad14
+          and all(r_ is not None for r_ in reasons), (r13["per_layer"][:2], r13["failing_readings"], bad13, pair_gap, pair_bad, rows8[:2], rows9[:2], gap14, reasons))
+
+
+class SpacesFirst(torch.nn.Module):
+    """A host that writes the added run-of-spaces token (303) as the first answer token of a prompt of `n` rows, else as `m` does."""
+
+    def __init__(self, m, n: int):
+        super().__init__()
+        self.m, self.n = m, n
+
+    @property
+    def device(self):
+        return self.m.device
+
+    def forward(self, input_ids, **kw):
+        out = self.m(input_ids, **kw)
+        if input_ids.shape[1] == self.n:
+            out.logits[:, -1, 303] += 1e4
+        return out
+
+
+def test_spaces(tmp: pathlib.Path, fx: dict) -> None:
+    """Review N1: on a host of another family a generated run of spaces (an added token that is not special) is text, not a stop; with
+    the old byte map, which left every added token out, the same decode stops at it."""
+    lib = D.boot(tmp / "sp", "wire_neox_core", D.dev_items())
+    s = lib.model("S")
+    lib.tokenizer(s)
+    o = lib.model("O")
+    J = W.WireJoin(lib, {"S": s, "F": lib.model("F"), "O": o}, o.tok, D.order())
+    ph = lib.core.models.load("pythia_1b4")
+    tok = lib.core.models.tokenizer_for("pythia_1b4", ph)
+    W.as_other_host(J, ph, tok, W.NeoXHost())
+    x = BJ.strictify(next(y for y in I.load_set(fx["root"] / "dev.jsonl") if y["task"] in SEL.EDIT), Z)
+    J.models["O"] = SpacesFirst(ph, 1 + len(tok.encode(x["context"])))
+    rec = J.decode(x, "O")
+    J.to_bytes = lib.core.score.token_byte_map(tok)      # the old map (the registered input): every added token left out
+    old = J.decode(x, "O")
+    check("wire byte map on a host of another family: the added run-of-spaces token maps to its three spaces and the specials stay out; "
+          "a decode whose first token is that run goes on past it; with the old map, which left every added token out, it stops there "
+          "with nothing generated", J.Z.token_byte_map(tok, added_text=True)[303] == b"   " and 301 not in J.Z.token_byte_map(tok, added_text=True)
+          and rec["tokens"][0] == 303 and rec["generated"][:3] == "   " and old["tokens"] == [303] and old["generated"] == "", (rec["generated"], rec["stop"], old["stop"]))
 
 
 def test_pythia_service(tmp: pathlib.Path, fx: dict) -> None:
@@ -657,17 +700,24 @@ def test_pythia_service(tmp: pathlib.Path, fx: dict) -> None:
     m = json.loads((out / "metrics.json").read_text())
     g = m["steps"]["summary"]["gates"]
     rows = [json.loads(z) for z in (tmp / "pythia" / dec[0]["rows"]).read_text().splitlines()]
+    geo = WC.host_geometry(BC.Folder(tmp / "pythia"))
+    ap = WC.all_pairs(geo)
     check("wire on pythia (a tiny GPT-NeoX of 18 layers through NeoXHost, F's fakes of 16 as donors): known answers 1, 1b (the empty spec's "
           "texts are the host's own), 6 (crossed pairs), 7, 12, 13 (the identity pair at every layer) and 14 (moved weights sum to 1) true; the "
           "host step records the geometry and row 0; scores of weights pairs on host layers past F's 16 come back with first, seq and exact, "
           "the empty spec 0; out, a mixture, add and host layer 18 are refused with a reason; a decode stores its rows; match and screen are "
-          "refused; the host alone's decoded counts and the fit counts are saved; the cache holds what cache_layout says for the host's geometry",
+          "refused; the host alone's decoded counts and the fit counts are saved, with the fit items that have no deciding row; the cache "
+          "holds what cache_layout says for the host's geometry; the client's pairs, from the run's geometry, list all 18 x 16 host heads "
+          "against F's 256 (review C1)",
           proc.returncode == 0 and set(k.split()[0] for k in g) == {"1", "1b", "6", "7", "12", "13", "14"} and all(g.values())
           and m["steps"]["host"]["geometry"] == [18, 16, 4] and "row 0" in m["steps"]["host"]["row0"]
           and (sw[0]["first"], sw[0]["seq"]) == (0.0, 0.0) and all({"first", "seq", "exact"} <= set(r_) for r_ in sw[1:3]) and all("error" in r_ for r_ in sw[3:])
           and len(rows) == dec[0]["decode"]["items"] and all("refused" in r_ for r_ in refused)
           and set(m["steps"]["host_alone"]["decoded"]) == {"check", "select"} and m["steps"]["host_alone"]["fit_counts"]["fit_items"] > 0
-          and layout_ok(m), (sw, refused, g, se[-2000:]))
+          and layout_ok(m) and geo == (18, 16) and len(m["steps"]["known_answer_13"]["per_layer"]) == 18
+          and m["steps"]["known_answer_13"]["forward"]["parameter_dtypes"] == ["torch.float32"] and "worst" in m["steps"]["known_answer_13"] and len(ap) == 18 * 16 * 256 and ap[-1][0]["pairs"] == [[17, 15, 15, 15]]
+          and {sp[0]["pairs"][0][0] for sp in ap} == set(range(18)) and set(m["steps"]["fit"]["no_deciding_row"]) == {"first", "seq"},
+          (sw, refused, g, se[-2000:]))
 
 
 def main():
@@ -684,6 +734,7 @@ def main():
     test_kv_olmo2()
     test_batch_olmo2()
     test_service(tmp, fx)
+    test_spaces(tmp, fx)
     test_pythia_service(tmp, fx)
     test_registered(tmp, fx)
     print(f"checks: {COUNT['checks']}; {round(time.time() - t0, 1)} s")

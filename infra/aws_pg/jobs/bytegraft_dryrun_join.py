@@ -541,15 +541,26 @@ def tiny_neox(vocab: int = 304, layers: int = 18):
 
 
 def wire_neox_core():
-    """wire_core with key pythia_1b4 loading `tiny_neox` and its tokenizer the fakes' byte-level one (row 0 its BOS, 301)."""
+    """wire_core with key pythia_1b4 loading `tiny_neox` and its tokenizer `FakeNeoXTok` (row 0 its BOS, 301)."""
     c = wire_core()
     base_load, base_tok = c.models.load, c.models.tokenizer_for
 
     def load(key, device="cpu", dtype=torch.float32, revision=None):
         return tiny_neox().to(device=device, dtype=dtype).eval() if key == "pythia_1b4" else base_load(key, device, dtype, revision)
     c.models.load = load
-    c.models.tokenizer_for = lambda key, model: FakeTokenTok() if key == "pythia_1b4" else base_tok(key, model)
+    c.models.tokenizer_for = lambda key, model: FakeNeoXTok() if key == "pythia_1b4" else base_tok(key, model)
     return c
+
+
+class FakeNeoXTok(FakeTokenTok):
+    """The fakes' byte-level tokenizer with Pythia's kind of added token: id 303 is a run of three spaces, added but not special
+    (Pythia's 50254 to 50276); the specials stay 301 and 302."""
+
+    def __init__(self):
+        super().__init__()
+        del self.vocab["<|im_start|>"]
+        self.vocab["   "] = 303
+        self.added_tokens_decoder = {301: SimpleNamespace(content="<|endoftext|>"), 302: SimpleNamespace(content="<|pad|>"), 303: SimpleNamespace(content="   ")}
 
 
 PERM = [0, 1, 2, HD.KEY, 4, 5, 6, 3]          # new coordinate j holds old coordinate PERM[j]: KEY (7) and 3 swap

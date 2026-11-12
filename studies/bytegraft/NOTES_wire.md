@@ -180,6 +180,19 @@ tokenizer, departs from the gold at some token, and F, parsing the prompt plus t
 bytes greedily, byte by byte (`f_writes`). F is byte-level, so the host's token boundaries need no alignment. The start saves and
 prints how many dev edit items qualify (step `host_alone`).
 
+Review (`review_2026-11-12_wire_neox.md`: W 0, C 1, N 6) and what changed after it:
+- C1: the client's `pairs` takes the host's geometry apart from F's: `--host-layers` and `--host-heads`, or `--run`, which reads
+  `host_geo` from the run's metrics.json. On Pythia that is 24 x 16 host heads x 256 F heads, 98,304 specs. The old list had host
+  layers 0 to 15 only.
+- N1: Pythia's tokenizer has 25 added tokens. Ids 0 and 1 are special; ids 50254 to 50276, runs of 2 to 24 spaces, are not. The
+  byte map on a host of another family now maps those to their spaces (`token_byte_map(tok, added_text=True)`), so a generated run of
+  spaces is text, not a stop. OLMo's byte map is unchanged. The dry run decodes a run of spaces on the tiny GPT-NeoX; with the old map
+  that decode stops there.
+- N4: the step `fit` records how many fit items have no deciding row in each view (`no_deciding_row`), and the start prints it. Such
+  items score 0 for every spec.
+- Not changed: N2 (known answers 6, 8 and 9 use host layers below 16), N3 (1b compares the job's own decode loop, not transformers'
+  `generate`), N5 (the gold tokenized apart from the context, as on OLMo) and N6 (Pythia in float32).
+
 Known answers at start on this host, each a stop:
 - 1: the empty spec is the host alone, first and seq 0.
 - 1b: the empty spec's decoded texts equal the host's own greedy decode on 5 check items.
@@ -188,7 +201,23 @@ Known answers at start on this host, each a stop:
 - 8 and 9: cached and batched scores equal the full forward's.
 - 12: other items, for when `other` comes.
 - 13: the identity pair. On 20 fit items, at every layer, the host's own weights and values through the adapter equal the forward's
-  attention output (the dense input), every head and row, within 1e-4 relative.
+  attention output (the dense input), every head and row. wire_3_pythia stopped here: the largest relative gap was 7.5e-4 against a
+  fixed 1e-4, and everything before it had passed. The gate now measures its own noise floor at every layer, from the captured
+  attention call and the module's weights. It recomputes the output through the adapter in float32 and float64, and re-runs the module
+  itself in float64 (`forward64`). Per layer it records:
+  - a: adapter float32 against the forward;
+  - b: adapter float64 against the forward;
+  - c: adapter float32 against adapter float64 (the adapter's own float32 error);
+  - e: the forward against its float64 re-run (the forward's own float32 error);
+  - d: adapter float64 against the module's float64 re-run;
+  - the largest absolute attention score.
+
+  The rule: d within 1e-9 at every layer (in float64 both compute one quantity), and a within 4 times max(c, e) plus 1e-6, below 1e-2.
+  At the worst layer, three wrong readings (values rolled across heads, q and k without rotary, the next head's slice) must miss by
+  100 times the allowance. The record also holds the worst layer's head and row with the largest score there, and the forward's facts:
+  attention implementation, parameter and buffer dtypes, TF32 flags, SDPA backends. It is saved to `metrics.json` before any stop.
+  If the forward's own float32 output is as far from float64 as the adapter's is, the gap is rounding. Pythia has no q or k norm, so its
+  scores are larger than OLMo's, which amplifies rounding through the softmax.
 - 14: F's moved weights sum to 1 at every deciding row.
 
 Known answers 13, 14 and 1b now also run on H and main. The start prints the host alone's decoded counts on the check and select lists

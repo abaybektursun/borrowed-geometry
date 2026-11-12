@@ -3,7 +3,7 @@ parts, the board's best. The store is the service's public prefix; <run prefix> 
 Requests go through `bytegraft_select_client.ask`.
 
     python -m infra.pg.bytegraft_wire_client sweep <store> <specs.json> --run <run prefix> --out <results.jsonl> [--chunk 2048] [--requester <name>]
-    python -m infra.pg.bytegraft_wire_client pairs --out <specs.json>
+    python -m infra.pg.bytegraft_wire_client pairs --out <specs.json> [--host-layers N --host-heads N | --run <run prefix>]
     python -m infra.pg.bytegraft_wire_client decode <store> <specs.json> --run <run prefix> [--items check|select|test|fresh] [--compare <request id | store/responses/id.json>] [--requester <name>] [--out <json>]
     python -m infra.pg.bytegraft_wire_client greedy <store> <candidates.json> --run <run prefix> [--start <spec.json>] [--by seq|exact|first|decode] [--items check|select] [--requester <name>]
     python -m infra.pg.bytegraft_wire_client match <store> --run <run prefix> --out <match.json> [--requester <name>]
@@ -16,7 +16,9 @@ Requests go through `bytegraft_select_client.ask`.
 A spec is a JSON list of parts (`bytegraft_wire`'s docstring); specs.json is a list of specs. `sweep` sends the list --chunk specs per
 request and appends each result, with its index i in the list, to results.jsonl as each response arrives; indices already in the file
 are not sent again, so the same command after a lost connection resumes. `pairs` writes every single-pair weights spec (256 x 256). The
-service scores weights-only specs several to a forward, so a sweep or a greedy step over weights parts takes that path; candidates.json is a list of parts of any
+service scores weights-only specs several to a forward, so a sweep or a greedy step over weights parts takes that path. `pairs` lists
+every host head against every F head: the host's geometry from --host-layers and --host-heads, or from the run's metrics.json (step
+`fit`, `host_geo`), 16 x 16 when neither is given (Pythia: 24 x 16 host heads x 256 F heads, 98,304 specs); candidates.json is a list of parts of any
 kind (greedy adds one per step, choosing by seq, the whole teacher-forced answer's mean gold log-probability over the host alone's,
 ties by exact, the share of fit items with every gold token the argmax (the default); by exact, ties by seq; by first, the gain in gold
 log-odds at the host's first departure (the score so far, named first in responses and on the board); or by strict decoded accuracy on
@@ -78,9 +80,15 @@ def sweep(store, run, specs: list, out_path: str, requester: str, chunk: int) ->
     return [json.loads(x) for x in open(out_path) if x.strip()]
 
 
-def all_pairs(nh: int = 16, nL: int = 16) -> list:
-    n = nh * nL
-    return [[{"part": "weights", "pairs": [[i // nh, i % nh, j // nh, j % nh]]}] for i in range(n) for j in range(n)]
+def all_pairs(host: tuple = (16, 16), donor: tuple = (16, 16)) -> list:
+    """Every single-pair spec, host heads (layers, heads) `host` against F's heads `donor`: [hl, hh, fl, fh]."""
+    (hL, hnh), (dL, dnh) = host, donor
+    return [[{"part": "weights", "pairs": [[i // hnh, i % hnh, j // dnh, j % dnh]]}] for i in range(hL * hnh) for j in range(dL * dnh)]
+
+
+def host_geometry(run) -> tuple:
+    """(layers, heads) of the run's host, from its metrics.json (step `fit`, `host_geo`)."""
+    return tuple(json.loads(run.get("out/metrics.json"))["steps"]["fit"]["layout"]["host_geo"][:2])
 
 
 KEYS = {"seq": lambda r: (r["seq"], r["exact"]), "exact": lambda r: (r["exact"], r["seq"]), "first": lambda r: (r["first"],),
@@ -141,6 +149,9 @@ def main() -> None:
             p.add_argument("--chunk", type=int, default=2048)
     pp = sub.add_parser("pairs")
     pp.add_argument("--out", required=True)
+    pp.add_argument("--host-layers", type=int)
+    pp.add_argument("--host-heads", type=int)
+    pp.add_argument("--run")
     for name in ("match", "screen"):
         mp = sub.add_parser(name)
         mp.add_argument("store")
@@ -176,7 +187,10 @@ def main() -> None:
         text = json.dumps(res, indent=1)
         print(text) if not a.out else open(a.out, "w").write(text)
     elif a.cmd == "pairs":
-        ps = all_pairs()
+        assert a.run is None or (a.host_layers is None and a.host_heads is None), "give --run or the host's geometry, not both"
+        host = host_geometry(SC.store_of(a.run)) if a.run else (a.host_layers or 16, a.host_heads or 16)
+        ps = all_pairs(host)
+        print(f"host heads {host[0]} x {host[1]} against F's 16 x 16")
         open(a.out, "w").write(json.dumps(ps))
         print(f"{len(ps)} single-pair specs written to {a.out}")
     elif a.cmd in ("match", "screen"):

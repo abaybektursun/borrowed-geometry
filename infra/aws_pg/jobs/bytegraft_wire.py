@@ -69,6 +69,8 @@ FD_ROOM = 10 * FD_ABS           # known answer 5 needs a largest |estimate| at l
 FD_PAIRS, READ_PAIRS = 3, 20
 CROSS, CROSS_TOL = [13, 2, 12, 6], 1e-4         # known answers 6 and 13: the crossed pair and the relative gap allowed
 SUM_TOL = 1e-5                  # known answer 14: |the moved weights' row sum − 1|
+IDENT_K, IDENT_ABS, IDENT_CEIL, RULE_ROOM = 4.0, 1e-6, 1e-2, 100.0    # known answer 13: the multiple of the float32 error, its floor, the ceiling, the failing readings' room
+IDENT64_TOL = 1e-9              # known answer 13: the adapter's float64 recomputation against the module's own float64 re-run
 IDENT_ITEMS = 20                # known answer 13: token lists checked at every layer
 TEXT_ITEMS = 5                  # known answer 1: check items decoded both with the empty spec and plainly
 CROSS_ALL = [CROSS, [13, 2, 12, 6, 0.3], [13, 2, [[12, 6, 0.7], [11, 3, 0.3]], 0.5]]     # also scaled, and a scaled mixture
@@ -207,6 +209,9 @@ class OlmoHost:
     def values(self, attn, h, nh: int):
         return attn.v_proj(h).view(h.shape[0], nh, -1)
 
+    def qkv_plain(self, attn, h, nh: int) -> tuple:
+        return R.qkv(attn, h, None, nh, "no_rotary")
+
 
 class NeoXHost(OlmoHost):
     """The host adapter for GPT-NeoX (Pythia), against transformers 4.57.3's modeling_gpt_neox.py. Layers at model.gpt_neox.layers; the
@@ -251,6 +256,9 @@ class NeoXHost(OlmoHost):
 
     def values(self, attn, h, nh: int):
         return self.split(attn, h, nh)[2].transpose(0, 1)
+
+    def qkv_plain(self, attn, h, nh: int) -> tuple:
+        return self.split(attn, h, nh)
 
 
 def host_dim(J) -> int:
@@ -577,14 +585,17 @@ def crossed_check(J, it: dict, st: dict, applied: list, expected: list, add: boo
 
 
 @torch.no_grad()
-def host_inputs(J, ids: list) -> tuple:
+def host_inputs(J, ids: list, calls: bool = False) -> tuple:
     """One plain host forward: per host layer, the attention's input and rotary terms ([rows, width], ([rows, rot], [rows, rot])) and the
-    output projection's input ([rows, heads · dim]), read through the adapter."""
-    A_, O, held, z = J.hostA, J.models["O"], {}, {}
+    output projection's input ([rows, heads · dim]), read through the adapter; with `calls`, also each attention call's own positional and
+    keyword arguments (for `forward64`)."""
+    A_, O, held, z, call = J.hostA, J.models["O"], {}, {}, {}
 
     def keep(L, a, kw):
         h_, pe_ = A_.attn_input(a, kw)
         held[L] = (h_[0].detach(), tuple(t[0].detach() for t in pe_))
+        if calls:
+            call[L] = (tuple(a), dict(kw))
     hs = []
     for L, layer in enumerate(A_.layers(O)):
         at = A_.attn(layer)
@@ -593,25 +604,110 @@ def host_inputs(J, ids: list) -> tuple:
     O(torch.tensor([ids], device=O.device), use_cache=False)
     for h_ in hs:
         h_.remove()
-    return held, z
+    return (held, z, call) if calls else (held, z)
+
+
+def attend(A_, attn, h, pe, nh: int, dtype, plain: bool = False) -> tuple:
+    """One host layer's attention output ([rows, heads · dim], heads side by side as the output projection reads them) recomputed through
+    the adapter from the captured input: q, k, v (`plain`: q and k without rotary), q kᵀ · head size^-0.5, causal softmax, · v, all in
+    `dtype`. Float64 converts the module's own weights for the call and back (float32 → float64 → float32 is exact). (output, scores)."""
+    if dtype == torch.float64:
+        attn.double()
+        h, pe = h.double(), tuple(t.double() for t in pe)
+    q, k, v = (A_.qkv_plain(attn, h.to(dtype), nh) if plain else A_.qkv(attn, h.to(dtype), pe, nh))
+    if dtype == torch.float64:
+        attn.float()
+        assert all(p_.dtype == torch.float32 for p_ in attn.parameters()), "the module did not return to float32"
+    n = q.shape[1]
+    s_ = torch.einsum("hqd,hkd->hqk", q, k) * float(q.shape[-1]) ** -0.5
+    s_ = s_.masked_fill(~torch.ones(n, n, dtype=torch.bool, device=s_.device).tril(), float("-inf"))
+    return (torch.softmax(s_, -1) @ v).transpose(0, 1).reshape(n, -1), s_
+
+
+def forward64(A_, attn, call: tuple):
+    """The host's own attention module re-run in float64 on its captured call (positional and keyword arguments, floating tensors cast to
+    float64; the module's weights converted for the call and back), its output projection's input ([rows, heads · dim])."""
+    args, kwargs = call
+    cast = lambda t: t.double() if torch.is_tensor(t) and t.is_floating_point() else tuple(cast(x) for x in t) if isinstance(t, tuple) else t      # noqa: E731
+    got = {}
+    hk = A_.out_proj(attn).register_forward_hook(lambda m, a, o: got.__setitem__("z", a[0][0].detach()))
+    attn.double()
+    attn(*[cast(x) for x in args], **{k: cast(v) for k, v in kwargs.items()})
+    attn.float()
+    hk.remove()
+    assert all(p_.dtype == torch.float32 for p_ in attn.parameters()), "the module did not return to float32"
+    return got["z"]
+
+
+def rel(a, b) -> float:
+    return float((a.double() - b.double()).abs().max()) / max(float(b.abs().max()), 1e-30)
+
+
+def forward_facts(J) -> dict:
+    """What the host's forward does that could differ in arithmetic from the adapter's recomputation."""
+    O = J.models["O"]
+    return {"attn_implementation": O.config._attn_implementation if hasattr(O, "config") else "the stand-in host's own (no config)",
+            "parameter_dtypes": sorted({str(p_.dtype) for p_ in O.parameters()}), "buffer_dtypes": sorted({str(b_.dtype) for b_ in O.buffers()}),
+            "matmul_allow_tf32": torch.backends.cuda.matmul.allow_tf32, "cudnn_allow_tf32": torch.backends.cudnn.allow_tf32,
+            "float32_matmul_precision": torch.get_float32_matmul_precision(),
+            "sdp_backends": {k: getattr(torch.backends.cuda, f"{k}_sdp_enabled")() for k in ("flash", "mem_efficient", "math", "cudnn")
+                             if hasattr(torch.backends.cuda, f"{k}_sdp_enabled")}}
 
 
 @torch.no_grad()
 def identity_check(J, seqs: list) -> tuple:
-    """Known answer 13 (the identity pair): on each token list, at every host layer, the host's own attention weights recomputed through
-    the adapter (q and k with rotary, q kᵀ · head size^-0.5, causal softmax in float32) times its own values equal the output projection's
-    input in the forward itself, every head and row. (passed, the largest relative gap)."""
-    worst = 0.0
-    for ids in seqs:
-        held, z = host_inputs(J, ids)
-        for L, layer in enumerate(J.hostA.layers(J.models["O"])):
-            q, k, v = J.hostA.qkv(J.hostA.attn(layer), held[L][0].float(), held[L][1], J.hgeo[1])
-            n = q.shape[1]
-            s_ = torch.einsum("hqd,hkd->hqk", q, k) * float(q.shape[-1]) ** -0.5
-            s_ = s_.masked_fill(~torch.ones(n, n, dtype=torch.bool, device=s_.device).tril(), float("-inf"))
-            mine = (torch.softmax(s_, -1, dtype=torch.float32) @ v).transpose(0, 1).reshape(n, -1)
-            worst = max(worst, float((mine - z[L].float()).abs().max()) / max(float(z[L].abs().max()), 1e-12))
-    return worst <= CROSS_TOL, worst
+    """Known answer 13 (the identity pair), with its own noise floor. On each token list, at every host layer, from the captured attention
+    call and the module's weights: the attention output recomputed through the adapter in float32 and float64, and the module itself re-run
+    in float64 (`forward64`), against the output projection's input in the forward. Per layer (the largest over the lists): a = adapter
+    float32 against the forward; b = adapter float64 against the forward; c = adapter float32 against adapter float64 (the adapter's own
+    float32 error); e = the forward against its own float64 re-run (the forward's float32 error); d = adapter float64 against the
+    forward's float64 re-run. The rule: d within IDENT64_TOL (in float64 the adapter and the forward compute the same quantity), and a
+    within IDENT_K times the larger float32 error (c, e) plus IDENT_ABS, below IDENT_CEIL (a wrong layout gives about 1). At the worst
+    layer three wrong readings (values rolled across heads, q and k without rotary, each head against the next head's slice) must miss
+    by RULE_ROOM times the allowance, so the rule could fail. (passed, the record: per-layer gaps and largest scores, the worst layer's
+    head, row and largest score there, the failing readings, the forward's facts)."""
+    A_, O, (hL, nh, d) = J.hostA, J.models["O"], J.hgeo
+    layers = A_.layers(O)
+    per = [{"layer": L, "adapter32_vs_forward": 0.0, "adapter64_vs_forward": 0.0, "adapter32_vs_adapter64": 0.0, "forward_vs_forward64": 0.0,
+            "adapter64_vs_forward64": 0.0, "largest_abs_score": 0.0} for L in range(hL)]
+    worst = {"gap": -1.0}
+    for n_, ids in enumerate(seqs):
+        held, z, calls = host_inputs(J, ids, True)
+        for L in range(hL):
+            at = A_.attn(layers[L])
+            m32, s32 = attend(A_, at, held[L][0], held[L][1], nh, torch.float32)
+            m64, _ = attend(A_, at, held[L][0], held[L][1], nh, torch.float64)
+            f, f64 = z[L].float(), forward64(A_, at, calls[L])
+            g = {"adapter32_vs_forward": rel(m32, f), "adapter64_vs_forward": rel(f, m64), "adapter32_vs_adapter64": rel(m32, m64),
+                 "forward_vs_forward64": rel(f, f64), "adapter64_vs_forward64": rel(m64, f64)}
+            r_ = per[L]
+            for k_, v_ in g.items():
+                r_[k_] = max(r_[k_], v_)
+            r_["largest_abs_score"] = max(r_["largest_abs_score"], float(s32.masked_fill(torch.isinf(s32), 0).abs().max()))
+            if g["adapter32_vs_forward"] > worst["gap"]:
+                row, col = divmod(int((m32 - f).abs().argmax()), m32.shape[1])
+                head = col // d
+                worst = {"gap": g["adapter32_vs_forward"], "layer": L, "list": n_, "head": head, "row": row,
+                         "largest_abs_score_at_head_row": float(s32[head, row, :row + 1].abs().max())}
+    for r_ in per:
+        r_["allowance"] = IDENT_K * max(r_["adapter32_vs_adapter64"], r_["forward_vs_forward64"]) + IDENT_ABS
+        r_["passed"] = r_["adapter32_vs_forward"] <= min(r_["allowance"], IDENT_CEIL) and r_["adapter64_vs_forward64"] <= IDENT64_TOL
+    L, ids = worst["layer"], seqs[worst["list"]]
+    held, z = host_inputs(J, ids)[:2]
+    at, f = A_.attn(layers[L]), z[L].float()
+    m32, _ = attend(A_, at, held[L][0], held[L][1], nh, torch.float32)
+    q, k, v = A_.qkv(at, held[L][0].float(), held[L][1], nh)
+    n = q.shape[1]
+    s_ = (torch.einsum("hqd,hkd->hqk", q, k) * float(d) ** -0.5).masked_fill(~torch.ones(n, n, dtype=torch.bool, device=q.device).tril(), float("-inf"))
+    rolled = (torch.softmax(s_, -1) @ v.roll(1, 0)).transpose(0, 1).reshape(n, -1)
+    failing = {"values_rolled_across_heads": rel(rolled, f), "q_and_k_without_rotary": rel(attend(A_, at, held[L][0], held[L][1], nh, torch.float32, plain=True)[0], f),
+               "next_heads_slice": rel(m32.view(n, nh, d).roll(1, 1).reshape(n, -1), f)}
+    room = all(v_ >= RULE_ROOM * per[L]["allowance"] for v_ in failing.values())
+    passed = all(r_["passed"] for r_ in per) and room
+    return passed, {"per_layer": per, "worst": worst, "failing_readings": failing, "failing_readings_have_room": room,
+                    "rule": f"adapter64_vs_forward64 <= {IDENT64_TOL} and adapter32_vs_forward <= {IDENT_K} * max(adapter32_vs_adapter64, forward_vs_forward64) "
+                            f"+ {IDENT_ABS} and <= {IDENT_CEIL}, every layer; failing readings >= {RULE_ROOM} x the allowance at the worst layer",
+                    "forward": forward_facts(J), "lists": len(seqs)}
 
 
 def sum_check(fit: list) -> tuple:
@@ -622,9 +718,10 @@ def sum_check(fit: list) -> tuple:
 
 
 def as_other_host(J, model, tok, host) -> None:
-    """A host of another family as J's O: its model, tokenizer and byte map, its adapter and geometry. The donors and `geo` (F's) stay;
+    """A host of another family as J's O: its model, tokenizer and byte map (an added token that is not special maps to its text), its
+    adapter and geometry. The donors and `geo` (F's) stay;
     the host's output-projection weights are not read (the parts that need them are refused on such a host)."""
-    J.models["O"], J.otok, J.to_bytes = model, tok, J.Z.token_byte_map(tok)
+    J.models["O"], J.otok, J.to_bytes = model, tok, J.Z.token_byte_map(tok, added_text=True)      # non-special added tokens are text (review N1)
     J.hostA, J.hgeo, J.w["O"] = host, host.geometry(model), None
     J.memo.clear()
 
@@ -1113,7 +1210,8 @@ def main() -> None:
     if not gates["12 every decode item's other item is another item of its task"]:
         stop("known answer 12")
     gates["7 the decode items (check and select) are outside this host's fit items"] = not inside
-    out.save("fit", {"counts": counts, "fit_ids": sorted(fit_ids), "decode_ids": {k: [x["id"] for x in v] for k, v in lists.items()}, "decode_inside_fit": inside,
+    bare = {vw: sum(not it[vw]["rows"] for it in fit) for vw in ("vec", "vseq")}       # items that score 0 for every spec (review N4)
+    out.save("fit", {"counts": counts, "fit_ids": sorted(fit_ids), "no_deciding_row": {"first": bare["vec"], "seq": bare["vseq"]}, "decode_ids": {k: [x["id"] for x in v] for k, v in lists.items()}, "decode_inside_fit": inside,
                      "cache_bytes": cb, "memory": dict(memory), "items_rows_tokens": [[len(it["vec"]["rows"]), len(it["ids"]), it["kv"].get_seq_length() if "kv" in it else 0,
                                                                                    len(it["vseq"]["rows"]), len(it["ids_seq"])] for it in fit],
                      "layout": {"n_maps": sum(M_ in J.diff_maps for M_ in MAPS), "rot": any(k.startswith("rot") for k in J.diff_maps),
@@ -1145,9 +1243,13 @@ def main() -> None:
     out.save("known_answer_1b", {"items": len(texts), "texts": texts}, t0)
     if not gates["1b the empty spec's decoded texts equal the host's own greedy decode"]:
         stop("known answer 1b")
-    ok13, gap13 = identity_check(J, [it["ids_seq"] for it in fit[:IDENT_ITEMS]])
-    gates["13 the host's own attention weights and values through the adapter equal its attention output at every layer (the identity pair)"] = ok13
-    out.save("known_answer_13", {"items": min(IDENT_ITEMS, len(fit)), "largest_relative_gap": gap13, "tolerance": CROSS_TOL, "adapter": J.hostA.name}, t0)
+    ok13, r13 = identity_check(J, [it["ids_seq"] for it in fit[:IDENT_ITEMS]])
+    gates["13 the host's own attention weights and values through the adapter equal its attention output at every layer within the float32 error measured there (the identity pair)"] = ok13
+    out.save("known_answer_13", r13 | {"adapter": J.hostA.name}, t0)
+    w13 = r13["worst"]
+    print(f"[wire] known answer 13 ({J.hostA.name}): worst layer {w13['layer']} head {w13['head']} row {w13['row']}, gap {w13['gap']:.2e}, largest score "
+          f"there {w13['largest_abs_score_at_head_row']:.1f}; at that layer {json.dumps({k: f'{v:.2e}' for k, v in r13['per_layer'][w13['layer']].items() if k != 'layer' and not isinstance(v, bool)})}; "
+          f"failing readings {json.dumps({k: f'{v:.2e}' for k, v in r13['failing_readings'].items()})}; forward {json.dumps(r13['forward'])}", flush=True)
     if not ok13:
         stop("known answer 13")
     ok14, gap14 = sum_check(fit)
@@ -1164,7 +1266,8 @@ def main() -> None:
     out.save("host_alone", {"decoded": alone, "teacher_forced_exact": base["exact"]["full"], "fit_counts": host_counts}, t0)
     print(f"[wire] host alone ({a.host}): check {alone['check']['right']}/{alone['check']['items']}, select {alone['select']['right']}/{alone['select']['items']}, "
           f"teacher-forced exact {base['exact']['full']:.3f}; dev edit items qualifying as fit items {host_counts['qualifying']} of "
-          f"{host_counts['dev_edit_items']} ({json.dumps(counts)}), fit items {len(fit)}", flush=True)
+          f"{host_counts['dev_edit_items']} ({json.dumps(counts)}), fit items {len(fit)}, of which without a deciding row: first view "
+          f"{bare['vec']}, seq view {bare['vseq']} (they score 0 for every spec)", flush=True)
     if J.use_kv:
         ok8, rows8 = kv_check(J, fit, kv_specs(J, on_main or other))
         gates["8 scores with the host's prefix cache equal scores without it on 20 specs"] = ok8
