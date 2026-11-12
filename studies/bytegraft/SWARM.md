@@ -1,4 +1,4 @@
-# SWARM: many agents acting on one shared join (version 0.2 draft, 2026-11-12)
+# SWARM: many agents mapping two networks, piece by piece (version 0.3, 2026-11-12)
 
 The owner (`HANDOFF.md` §2, items 2, 3 and 24): "let's say we have thousands of LLM agents figuring out different aspects of the
 grafting ... We then need to use them in a way that allows them all to work together to combine their methods and hook these
@@ -57,7 +57,69 @@ need to coordinate."
 - **What the coordinator still supplies:** the operations themselves (move a named quantity from a place in the donor to a
   place in the host, with a scale and, where needed, a map). Agents adding operations is a later version.
 
-## How the swarm is engineered (version 0.2 draft, 18:45Z; the owner, `HANDOFF.md` §2 item 26)
+## The shape (version 0.3, 19:40Z; decided by research pass 11 and the goal of 19:19Z)
+
+The goal: "many agents on independent pieces of the two networks, each piece with its own test, never many agents editing one
+shared result; every swarm run carries two baselines at the same budget (one agent; random candidates) and a twin with the
+library off." The evidence behind it (`research_pass_2026-11-12b.md`): at equal budget, many agents on one shared result do not
+beat one agent or random candidates in any published control; they help where the work splits into independent pieces, each
+with its own test, and they find more distinct things than isolated agents do.
+
+**What the swarm is for.** The owner's aim is to identify generalizable compute. So the swarm's output is a map: for each
+piece of the donor and of a host, what it computes and whether another network can use it, each sentence with its test. A
+join is then put together from the map by a script. The script does the search, because a script wins a search with a cheap
+score; the agents do what a script cannot: read outputs, state what a piece computes, design the experiment that would show
+it wrong, and say what it implies for a case not yet run.
+
+**A piece, and its own test.**
+- A part of the donor (one head or one MLP): what it attends to or writes on the task; whether the hosts lose the skill
+  when it is switched off (`GRAFT.md` step 40); which other parts it needs.
+- A head of a host: which donor head's weights it can use (the single-pair table); what it does in the host alone.
+- A group of parts that only matter together: found by an agent from its pieces' tables, tested by switching the group off.
+An agent owns one piece at a time and takes it from a board of pieces not yet described. Pieces do not depend on each
+other's results, so agents do not wait on each other and no agent can overwrite another's work.
+
+**What an agent can run** (execution; all through the service, no agent code in this version).
+- The tables computed once by scripts (free to read): every single pair's score; every donor part switched off alone.
+- Readouts on its piece: where a head looks, row by row, on chosen items (step 37).
+- Switch-offs and wirings of its own choosing, scored on its items.
+- Its own text: an agent may write a new prompt (with the answer it expects) and run the donor and host on it under a
+  wiring. This is what lets an agent test a cause and not only read a table: "if this head points at the word after the
+  instructed one, then moving that word should move where it looks".
+- Simple workers, as a service: label what went wrong in a set of answers; compare a new entry with the library.
+
+**What counts as a win** (the library ranks by wins; the owner, items 32 to 34).
+- An entry about a piece must carry a prediction for a case the agent has not run: another host, another task, or items
+  it never saw. The service runs that case later, by script. The prediction lands or it does not. That is the win, and it
+  is measured, not judged.
+- A rerun of an entry's own experiment by a different agent is the gate before the entry is shown as trusted.
+- A script's join that uses the map is the last test: the same script given only the scripts' own tables is its
+  comparison.
+
+**The two baselines and the twin** (every run, same dollars and same scored specs).
+- One agent with the whole budget, working through the same pieces in turn.
+- No agent: the prediction for a new case is the table's value from the old case (for a new host, the same donor head's
+  best single-pair score there; for a new task, the old task's switch-off effect).
+- The twin: the same swarm with the library hidden.
+What would count: the swarm's entries predict the new case better than the table does and better than one agent's, at the
+same budget; and on the next pair, the swarm that carries its library predicts better than its twin.
+
+**What is built, and what is needed for the first run.**
+- Built: the service with scores, counts and controls on three host families; the agent runner with budgets, logs, stops
+  and library calls (`9d1d67684`); the calls for simple workers (`infra/pg/neurons_llm.py`).
+- Needed: the two tables (step 40's list, and the single-pair sweeps we hold); the readout (step 37); a request that runs
+  an agent's own text; the board of pieces; the prediction record and its scoring by script; entries with a prediction
+  field; the two baselines in the runner.
+- Not in this version: agents editing a shared wiring (`swarm_propose`), agents' own code in a sandbox, roles beyond
+  mapper and rerunner, life cycle by standing. The sections below marked stage 0 describe the shared-wiring form and are
+  kept as the record of what was first sketched.
+
+**First run, when the pieces above exist.** Donor F, host Pythia, the word-edit tasks. Pieces: the donor parts that step
+40's table shows matter, and the host heads the wiring uses. Held-out cases for the predictions: the same pieces on a host
+of another family (step 38) and on a second task (step 36), run by script after the agents stop. Read: the share of
+predictions that land, for the swarm, for one agent, for the table, and for the twin.
+
+## How the swarm is engineered (the thinking of 18:45Z, kept; the shape above decides where it differs; the owner, `HANDOFF.md` §2 item 26)
 
 "There are workers called via API that are very simple: given text, they output text, like judges or interpretability judges.
 We still need them ... they don't need their own engineering, just the context. When I'm talking about swarms, however, they
