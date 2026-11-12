@@ -93,6 +93,8 @@ These are binding on the spec, the editor prompt, notes and reports.
   11. "We've always requested a quota increase. It's very hard to get. We even have open tickets currently."
   12. (2026-11-10, on how we work) "the way we're working, we switched from slow research thinking to a fast engineering mindset, right? We don't have to have statistical significance or slow methodologies. We have to iterate really fast and search for signal. That doesn't mean being sloppy. We have to be careful with our assumptions and decide on our experiments extremely carefully. We always have to be thinking about the highest-leverage next move. Never tolerate any bugs or sloppy code. We should always be optimizing our entire workflow: looking back at how we're working, identifying our bottlenecks, and solving them. The research becomes this engineering wheelhouse loop that gets faster and faster, more accurate, higher-leverage, and answers increasingly important questions."
   13. (2026-11-10, after research pass 6) "We don't necessarily have to create something novel and ignore what already exists. We have to take advantage of everything we can to do something that was never done before."
+  14. (2026-11-12, during `route_1`, after a day of audits and interval recomputation) "Just to remind you of our mission, We are not trying to statistically study and carefully analyze all of the possible ways. We are engineering a novel solution. Does it make sense? We are less like researchers and more like engineers."
+  15. (2026-11-12, the next message) "We are not testing and validating. We are inventing And building"
 
 ## 3. Standing rules, from CLAUDE.md and the user
 
