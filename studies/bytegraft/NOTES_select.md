@@ -2,7 +2,9 @@
 
 GRAFT step 27 (its rule frozen there; the coordinator's brief). Built, not launched. Its own module, `infra/aws_pg/jobs/bytegraft_select.py`,
 with two modes: `serve`, the scoring service, and `final`, the free-running read. Laptop side: `infra/pg/bytegraft_select_client.py`, with
-`ask`, `used`, `baselines` and `stop`. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_select.py`: 23 checks, all pass (select_1 9, select_2 6, select_3 8).
+`ask`, `used`, `baselines` and `stop`. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_select.py`: 23 checks, all pass (select_1 9, select_2 6, select_3 8). `--part select_1`, `select_2` or
+`select_3` runs one part with only the steps it needs (select_2 needs select_1's service and single final job; select_3 needs those and
+select_2's read, whose files its gates and stored rows check against); the default runs all of them, sharing their files.
 
 ## The carry
 
