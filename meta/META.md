@@ -4,6 +4,24 @@ Not what was found (each study's journal) and not incidents (`infra/**/operation
 the research is done, then how the infrastructure is used. One short dated entry per review, newest first: what was observed, the
 cause, the one change, how the next entry checks it. Written by the `meta-review` skill.
 
+## 2026-11-12 (18:25Z) · direction · the owner's correction: the product is the coordination of agents, not a join method
+
+- **Observed:** from `route_1` on (about 14 hours) every connection was chosen by the coordinator's design and a scripted
+  greedy; the builder, the reviewer and the two auditors were the only agents, and none of them chose a connection. The
+  coordinator then went on tuning the join by hand (scales, layer ranges, a longer wiring, an output part on Pythia). The
+  owner, 18:17Z: "our engineering goal is not to create a universal method for doing it directly but rather universal
+  methods for coordinating swarms of agents to figure it out ... We're finding a way of coordinating swarms of agents to do
+  it, just like cells" (`HANDOFF.md` §2 item 24). The morning entry below had already said "no agent chose a connection" and
+  no step followed from it.
+- **Cause:** the scoreboard named a join's accuracy, so the work climbed the join. `select_1` to `select_3` (agents as plain
+  searchers tie a script, lose to a greedy with more scored sets) were read as "use the script" and not as "give the agents
+  what a script cannot do".
+- **Change:** the scoreboard is the swarm pointed, unchanged, at a pair it has not seen (`GRAFT.md`, "What we are building";
+  step 39). The service stays as what the swarm acts on. Hand-tuning of a join stops. The hosts of step 38 are kept unseen
+  for the swarm; the greedy is the comparison at equal scored specs.
+- **Next entry checks:** how many accepted changes to the shared wiring came from agents; whether an agent's note named a
+  cause that changed what was searched; the swarm's count beside the greedy's on Pythia.
+
 ## 2026-11-12 (16:35Z) · infrastructure and research · the owner's review of the whole flow: where the time goes
 
 Asked by the owner: "let's do a quick review of our entire flow of work. What can be optimized, made more efficient, made more

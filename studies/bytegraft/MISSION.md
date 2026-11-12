@@ -217,3 +217,10 @@ What this changes in how the work is done (the working text is `GRAFT.md`, "How 
 The failure this order answers (2026-11-12): after one result the coordinator spent two audits, a recomputation of 93 intervals
 and thirteen corrections while the GPU stood idle for 1 h 47 min (`meta/META.md`, "the owner's correction").
 
+Added the same day, 18:17Z, the owner on what the product is (`HANDOFF.md` §2 item 24): "Again just to remind you, our
+engineering goal is not to create a universal method for doing it directly but rather universal methods for coordinating swarms
+of agents to figure it out. For example we're not trying to create a glue layer. Or some kind of algorithm. No we are going to a
+meta layer above. We're finding a way of coordinating swarms of agents to do it, just like cells." A join found by the
+coordinator and a script is material for the swarm to act on, not the result. The result is a way of coordinating agents that
+reaches a working join on a pair of models it was not designed for (`GRAFT.md`, "What we are building" and step 39).
+
