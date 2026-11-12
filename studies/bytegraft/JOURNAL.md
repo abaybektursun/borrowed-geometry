@@ -3866,8 +3866,9 @@ output, never the gold.
   head's attention weights, moved onto Pythia's rows by byte span, over Pythia's own values.
 - **Search** (`wire_3c_pythia`, `i-02dc98307bcbe65da`, from `de77897d0`): 4,608 single pairs (12 F heads by 384 Pythia heads)
   scored on 80 fit items; greedy by `seq` over the 300 best (`results/wire_pythia/greedy_seq.json`). The best single pair is
-  (10, 9)←(12, 8), `seq` +0.264. The F heads the search uses are the ones it used on H: (12, 8), (12, 6), (12, 3), (13, 12),
-  (10, 10), (11, 2), (12, 11).
+  (10, 9)←(12, 8), `seq` +0.264. The 15 pairs use seven F heads, (12, 8), (12, 6), (12, 3), (13, 12), (10, 10), (11, 2) and
+  (12, 11), all among the eight the search used on H; the sweep offered only 12 F heads, picked from H's results, so the
+  overlap is partly by construction.
 - **The wiring read** (`results/wire_pythia/chosen_pairs_15.json`): the first 15 pairs of that greedy, by the rule written in
   `GRAFT.md` step 32 at 15:04Z, before any wiring had been decoded on this host.
 - **Read** (`wire_3d_pythia`, `i-02b2965a546fd18b2`, from `36cde99db`; `results/wire_pythia/final_select.json`, `final_test.json`,
