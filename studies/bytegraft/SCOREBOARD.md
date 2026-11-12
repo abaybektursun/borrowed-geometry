@@ -40,6 +40,11 @@ over the donor alone (101 of 160), the whole donor runs, and for this task where
 Distinct cases so far: one donor, one skill (four tasks that are all copying with one change), four hosts. Not shown anywhere: a case where the joined system is above the donor
 alone; the reused part isolated; a second skill; a second donor.
 
+The control that sets how every row above is read (`GRAFT.md` step 41, Pythia, select list, counts): the same 15 host heads
+pointed by a script that knows the answer, with no donor running, read 93 of 120 (76 of 90 on delete, insert and substitute);
+with the donor's weights 50 (43 of 90); alone 8. So what is reused in every row is a position, the host's own copy heads do the
+rest, and the donor is one way, not the best, of computing the position. No row shows reuse of anything but a position.
+
 Measured since (`GRAFT.md` step 40, Pythia, 40 items): the donor's part is not small. The heads of any one layer from 0 to 10,
 or any one MLP from 0 to 10, replaced by a constant, cost the host a third to all of its count; only the layers above the heads
 the wiring reads can be off. So "part isolated" stays no, and for this skill a small part attached alone is not available.

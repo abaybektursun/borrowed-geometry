@@ -47,6 +47,11 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
 
 ## State of the evidence, 2026-11-12 (through `chain_2`, `diff_3` Run H, `diff_4`, `select_1`, `select_2` and `select_3`)
 
+(0, the shortest reading, 22:30Z, step 41's outcome) Every count below is a host's own copy heads being pointed. On Pythia a
+hand-made pointer with no donor (all weight on the word to copy next, in the same 15 heads) reads 93 of 120 select items where
+the donor's attention weights read 50 and Pythia alone 8. The hosts held the skill except for where to look; a position is what
+crosses. And no small part of the donor is enough to compute it (step 40).
+
 (0, read this first; the owner, 2026-11-12, 18:53Z, `HANDOFF.md` §2 item 28: "We did not graft at all ... you pretty much ran two
 models in parallel. Of course the answer is given by the donor.") This is right. In every join below the donor runs beside the
 host at every decoding step, on the same text. No weight is moved; with the donor off the host is unchanged. The donor works
@@ -645,6 +650,27 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     (`wire_3i_pythia`): the same 15 heads and the same 27 heads, with F's weights and with the hand-made pointer, by count
     on the select list; read on delete, insert and substitute only (90 items); swap is printed and not read until the
     pointer is fixed.
+    Outcome (2026-11-12, 22:26Z; `wire_3i_pythia`, `i-00c9484695cf55da6`, from `f2cb45be1`; `results/wire_pythia/step41_*`;
+    counts by bytes; not yet read by an independent reader). What runs: Pythia, with the same host heads either reading
+    F's weights (the donor running beside it) or the hand-made pointer (no donor; it uses the gold). All 26 gates true; the
+    pointer is set at 38 of 38 deciding rows of the start-up items; on 20 check items the pointer from the true golds
+    counts 12 and from the next item's golds 2. Select list, per task in del, ins, sub, swap order:
+
+    | wiring | del, ins, sub (90, the read) | swap (30, printed) | all 120 |
+    |---|---|---|---|
+    | Pythia alone | 8 (1, 4, 3) | 0 | 8 |
+    | 15 heads, F's weights | 43 (9, 20, 14) | 7 | 50 |
+    | 15 heads, hand-made pointer | 76 (21, 28, 27) | 17 | 93 |
+    | 27 heads, F's weights | 49 (12, 19, 18) | 11 | 60 |
+    | 27 heads, hand-made pointer | 73 (18, 28, 27) | 18 | 91 |
+
+    The first story holds, by a wide margin: the hand-made pointer on the same heads reads far more than F's weights (76
+    against 43 of 90), also on swap where the pointer was known to be too weak. So the host already holds what the task
+    needs except where to look; a position is all that crosses; F is one way to compute that position, and a worse one
+    than a script that knows the answer. Everything in state (0) is to be read as: a host's copy heads can be pointed
+    from outside, and another network's attention weights can do the pointing, across four unrelated hosts. Whether
+    anything other than a position can be reused is not touched by any result so far; step 36 (`contains_word`, where
+    nothing is copied) is the next read of it.
 
 ## What is already published, and what is not (research passes 5 to 10)
 

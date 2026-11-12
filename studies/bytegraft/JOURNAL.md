@@ -4004,3 +4004,33 @@ whole donor F runs beside Pythia with named parts of its body replaced; Pythia's
 - **Reading:** the compute that produces the pointer runs through the donor's first eleven layers, heads and MLPs both, and
   the fine-tuning's changes are spread over them. Nothing small can be cut out and attached for this skill.
 
+## 2026-11-12, the boring explanation holds: a hand-made pointer with no donor reads 93 of 120 select items on Pythia's 15 heads, where the donor's attention weights read 50 and Pythia alone 8
+
+Counts by bytes; a control that uses the gold; not yet read by an independent reader. What runs: Pythia, with the same host
+heads either reading F's attention weights (the donor running beside it at every step) or a hand-made pattern with no donor: at
+each answer row, all weight on the host row of the source token the next gold piece is copied from (`GRAFT.md` step 41).
+
+- **Run:** `wire_3i_pythia` (`i-00c9484695cf55da6`, from `f2cb45be1`); `results/wire_pythia/step41_oracle_select.json`. All 26
+  gates true. The pointer is set at every deciding row of the start-up items (38 of 38). On 20 check items the pointer built
+  from the true golds counts 12 and from the next item's golds 2.
+- **The review's defect** (`review_2026-11-12_wire_oracle.md`): on swap items this version's pointer can land on a wrong token
+  (3 of 25 in the reviewer's simulation), which makes it too weak there. By the rule written before launch the read is delete,
+  insert and substitute (90 items); swap is printed.
+- **Read** (select list; per task del, ins, sub, swap):
+
+  | wiring | all 120 | del, ins, sub (90) | swap (30) |
+  |---|---|---|---|
+  | Pythia alone | 8 (1, 4, 3, 0) | 8 | 0 |
+  | 15 heads, F's weights | 50 (9, 20, 14, 7) | 43 | 7 |
+  | 15 heads, hand-made pointer | 93 (21, 28, 27, 17) | 76 | 17 |
+  | 27 heads, F's weights | 60 (12, 19, 18, 11) | 49 | 11 |
+  | 27 heads, hand-made pointer | 91 (18, 28, 27, 18) | 73 | 18 |
+
+- **Reading:** Pythia holds the skill except for where to look: told the position of the next word, 15 of its own heads read
+  78% of the items. What crossed from the donor in every result of this study is a position, and the donor computes it worse
+  than a script that knows the answer. The results on four hosts are a fact about hosts' copy heads being pointable from
+  outside, with another network's attention weights as one way to point them. Nothing here or before shows reuse of anything
+  other than a position.
+- **Not shown:** the same control on H, DeepSeek-Coder and SmolLM2; swap with the fixed pointer (`2828f39cb`); any task that is
+  not copying.
+
