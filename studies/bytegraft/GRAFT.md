@@ -411,7 +411,10 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     items; the greedy inside the service with known answer 23; the launch command prints every step and checks the
     instance's commit). Not yet reviewed or run.
 
-36. **A second skill, and the host's own abilities under the wiring** (added 2026-11-12, 18:00Z; a build). So far one
+36. **A second skill, and the host's own abilities under the wiring** (added 2026-11-12, 18:00Z; a build). Moved up at
+    20:36Z by the owner's question, `HANDOFF.md` §2 item 41 ("Why does our entire research hinge on a single task?"): its
+    first half (the tasks as an argument; `contains_word`, `spell`, `spell_inverse`) is built with step 41 and read right
+    after it. All four tasks so far are copying with one change; `contains_word` has nothing to copy. So far one
     skill: the four word edits. F is also above the token model on other tasks (`join_3`, `main`, 40 items each: contains_word
     0.97 against 0.47, spell 0.78 against 0.62, spell_inverse 0.78 against 0.57), and nothing has been read on what a wiring
     does to the host's answers outside the skill.
