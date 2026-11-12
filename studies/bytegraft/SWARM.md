@@ -1,4 +1,4 @@
-# SWARM: many agents acting on one shared join (version 0.1, 2026-11-12)
+# SWARM: many agents acting on one shared join (version 0.2 draft, 2026-11-12)
 
 The owner (`HANDOFF.md` §2, items 2, 3 and 24): "let's say we have thousands of LLM agents figuring out different aspects of the
 grafting ... We then need to use them in a way that allows them all to work together to combine their methods and hook these
@@ -37,7 +37,96 @@ need to coordinate."
 - **What the coordinator still supplies:** the operations themselves (move a named quantity from a place in the donor to a
   place in the host, with a scale and, where needed, a map). Agents adding operations is a later version.
 
-## What an agent is
+## How the swarm is engineered (version 0.2 draft, 18:45Z; the owner, `HANDOFF.md` §2 item 26)
+
+"There are workers called via API that are very simple: given text, they output text, like judges or interpretability judges.
+We still need them ... they don't need their own engineering, just the context. When I'm talking about swarms, however, they
+need engineering because they need their own context, execution, and coordination. How are we thinking? I don't think we put
+any thought into any of this."
+
+**Two classes, kept apart.**
+- Simple workers: one call, text in, text out, no tools, no memory. Judges ("does this request's result support this
+  sentence"), describers ("what does this head attend to, from these twenty rows"), labelers ("what went wrong in each of
+  these answers"), the keeper of the library (merge two entries that say the same thing). Thousands, cheap. Engineering:
+  the context handed to them and a check of their output's form. Code we hold: `infra/pg/neurons_llm.py` (calls with retry
+  and usage), `infra/pg/neurons_explain.py`.
+- Swarm agents: a loop that acts on the two networks, keeps its own working memory, and coordinates with the others. Tens at
+  first. They call the simple workers as a service.
+
+**Why execution is the centre.** With a fixed set of operations a swarm can only search among them, and where a cheap score
+exists a script wins that search: agents choosing head sets tied a script and lost to a greedy with more scored sets, three
+times (`GRAFT_closed.md`, steps 27 to 29). What a script cannot do is read outputs, state a cause, and build a new
+measurement or a new kind of connection. So agents running their own experiments is the core of the design, not a later
+extra; the fixed operations of stage 0 are there to shake out the plumbing.
+
+**Execution: three tiers, one GPU shared by all.**
+1. Look-ups, free: tables computed once per pair by scripts (every single pair's effect on the fit items, every head's
+   attention readout on a fixed item set) and described in words by simple workers. An agent reads a table row instead of
+   spending the GPU.
+2. Standard experiments, queued: the requests of the table below. One service process holds the models; requests are served
+   in turn by requester with a quota of GPU seconds per agent; identical requests are answered from the board; weights-only
+   scores from several agents are merged into one batched pass.
+3. An agent's own code, sandboxed: a cell of Python run against the loaded models through a narrow interface (read a named
+   quantity at a site on given items; write one at a site; run the host forward), with a time limit, no network, and no
+   access to golds or to the guard, verifier, test and fresh items. One process holds the models; each agent has its own
+   namespace; cells run one at a time; after each cell the process checks that no hook is left and that the weights' hashes
+   are unchanged. Code we hold from phase 1: the kernel (`infra/pg/bytegraft_kernel.py`: a persistent namespace behind JSON
+   lines, time limits, pause between cells), the sandbox (`infra/aws_pg/jobs/bytegraft_sandbox.py`), the single-agent loop
+   (`infra/pg/bytegraft_loop.py`). They serve one agent with one kernel; the new work is many namespaces on one set of
+   loaded models and the queue.
+- A number from an agent's own code is not trusted by itself. A new kind of connection becomes usable by the swarm only as
+  a part the service's own scorer applies, after (a) it reproduces a case with a known answer (at scale 0, or a site given
+  its own quantity, the host's logits do not move) and (b) a different agent has read the code against the model's forward.
+  The acceptance rule then measures it like any other part. These are the gates the coordinator uses with its builder and
+  reviewer today, moved inside the swarm as roles.
+
+**Context: what an agent sees at each turn.**
+- Fixed: mission, goal, its role and task; the tools.
+- Retrieved: library entries for its territory (by task, layer, head; most used by others first), the table rows for its
+  sites, the recent record.
+- Its own working memory: every few turns the agent writes a state note (what I know, what I tried, what next); when its
+  transcript grows past a limit its context is rebuilt from the fixed part, the state note and the last turns (phase 1's
+  handoff rule). It never receives another agent's transcript, only what that agent put in the library or the record.
+- Its budgets, shown every turn: tool calls, GPU seconds, dollars.
+
+**Coordination: no agent and no coordinator plans the join.**
+- One shared wiring and a mechanical rule for a change (below).
+- One shared library kept by measured use (above).
+- A board of open problems that agents take work from: made by rule from the state (the items of a task still wrong, a
+  site no agent has described, an accepted change not yet re-read, a library entry not yet checked by a second agent) and
+  by agents ("I saw this, someone should check that"). A free agent takes the open problem that fits its role and has the
+  fewest agents on it; a claim lapses after a set time. This replaces territories assigned by the coordinator.
+- Roles, chosen when an agent starts by what the board holds most of: mapper (describes sites, fills tables and
+  knowledge), fixer (items of one task), verifier (re-reads on items the proposer did not hold), integrator (looks for
+  parts that work against each other, proposes removals), builder and reviewer of new parts.
+- Changes that only pay together: an agent may propose a change that contains another agent's refused change, read from
+  the record.
+- Life cycle by a rule, not a planner: a fixed number of agents alive; when one ends, the next starts in the role the
+  board needs most; a role's share of the budget follows what it lately yielded per dollar (accepted changes, entries used
+  by others).
+
+**Where it runs.** On the GPU instance: the service (models, scorer, queue, sandbox), and a supervisor process with the
+agent loops (no GPU, no weights; about 150 MB each), talking through a folder on the instance's disk; everything is copied
+to the run's prefix as it happens. Simple workers are called from the supervisor. Nothing runs on the laptop.
+
+**Stages.**
+- 0, plumbing: fixers and one verifier with fixed operations, the shared wiring, the rule, the library. Run on Pythia to
+  see what breaks. (The sections below describe this stage.)
+- 1: the tables and their descriptions; the board of open problems; roles; the queue by requester.
+- 2: agents' own experiments in the sandbox; builder and reviewer roles; new parts through the two gates.
+- 3: life cycle by yield; more than one GPU.
+- 4: the same swarm with its carried library on pairs it has not seen (`GRAFT.md` step 38). This is the scoreboard.
+
+**What is measured about the swarm itself.** Accepted changes per dollar and per GPU hour. The share of accepted changes
+whose reason names another agent's entry. The share of experiments that repeat one already on the board. The share of
+agent-built parts that pass both gates. On a new pair: the count reached with the carried library against an empty one.
+
+**Not yet thought through.** How many agents one GPU can feed (a standard experiment takes 0.25 to 3 s; an agent turn 10
+to 30 s). What keeps the rule from stopping at a wiring no single change improves. How credit is split when a change
+rests on three agents' entries. What a simple worker's wrong description costs when agents build on it, and how it is
+caught. Whether roles should be fixed for an agent's life.
+
+## What an agent is (stage 0)
 
 One language-model loop with tools, a small territory, and a budget. It is not told which kind of connection works.
 - **Item territory:** about 20 dev items of one task. Job: make them right. Read what the host writes, find the cause, try
