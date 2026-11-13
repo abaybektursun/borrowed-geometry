@@ -125,3 +125,56 @@ about one host state at those rows. This is by construction, and the rule's scal
 an F spec "moves" the host: an F − S spec of the same site is the matched comparison.
 
 Verdict: launch.
+
+---
+
+## Check of 3039c1a35 (diff from 1d1f69405)
+
+Read at 3039c1a35, checked out detached. Line numbers are in `bytegraft_wire.py` there. Clear.
+
+1. **(A) My three notes are closed.**
+   - N2: `site_dev_prompts` (:2462-2473) leaves out every dev item whose id is a fit item or an item of any list (check, select, test,
+     fresh), and every dev item whose context equals one of theirs (`out_ids`, `out_ctx` :3196-3197). The question prompts are not task
+     items. So no counted item's prompt can be among the fit prompts, by id or by text.
+     - The site maps' key now holds `out_ids`, so the maps behind the first site read (fitted with list prompts) are not reused: they
+       are fitted again.
+   - N1: known answer 27f (:2584-2599) fits the host's residual to a fixed asymmetric image of itself and applies the fitted map through
+     `site_writes` itself on two held-out question prompts. It must reproduce the image within 0.01. The same map with its linear part
+     transposed must not. That is the check on the map's direction that was missing.
+   - N3: one F − S site spec is in known answer 8's float64 pass (:3253). `score` now passes site specs to `score_site` (:1715), so the
+     cached and full paths of a site write are compared.
+2. **(B) A right item and its scores.** A right item is a candidate whose `departure` is None, so the host's teacher-forced argmax is
+   the gold token at every gold position, and F writes the whole gold greedily (:985-988, :1002-1007).
+   - `first` is the gain over the host alone in the log-odds of the gold's first token, against every other token, at the last prompt
+     row. A wiring can raise it by making the host surer, or lower it.
+   - `seq` and `exact` read the seq view over the gold and the closing.
+     - A wiring that takes away one gold token's argmax makes `exact` false at that position (`by_bytes`), unless the token it writes
+       instead begins with the whole remaining target.
+     - It lowers that position's log-probability in `seq`.
+     - Breaking a right item therefore costs score, as intended.
+   - `first` alone sees only the first answer token of a right item. A wiring that breaks a later token shows in `seq` and `exact`, not
+     in `first`.
+3. **Equal weight per item.** `summary` takes the mean over all fit items of both kinds, each with the same weight.
+   - `host_alone.exact` is the host alone's by-bytes exact over all fit items. That is the share of right items whose closing the host
+     also writes. It is not exactly the share of right items if the host misses some closings, because "right" is judged on the gold
+     without its closing.
+   - Both greedies start from the start spec's own value: the client's `greedy` scores `[start]` first, and the service's `greedy_path`
+     keeps `value_of([start])` as step 0. For the empty start that is 0 on `first` and `seq` and the host alone's level on `exact`.
+4. **Right items and the departing items' ids.**
+   - Right items come from the same candidates before the reserved tail, under the same `units`, so they are disjoint by id from check,
+     select, test and fresh, and by sentence from test and fresh.
+   - The departing items are still `good[:FIT_PER_TASK]` from the same loop. So on the four edit tasks with default arguments they keep
+     their ids, and earlier wirings are now scored on a superset of their items, given `dev_left_out_for_fresh` = 0 as before.
+   - The fit key changed, so the stored fit states are rebuilt once.
+5. **Only known answer 3 needed the old set.** It now scores the departing items only, against their own baseline (:3380-3384).
+   - Nothing else compares with a number stored under the old fit set:
+     - 2a to 2c and 4 compare decoded texts of list or published items;
+     - 5's screen is recomputed per fit set (its key holds the fit ids) and compared within the run;
+     - 10, 11, 16, 23, 24, 25 and 27 are comparisons within the run;
+     - 26c's margin comes from check-list counts.
+   - The seq readout's rank correlation with decoded counts (:3413-3415) is saved, not gated. Its `first`, `seq` and `exact` now
+     include right items, so its values move.
+6. **Counts and decodes use the lists, not the fit items.**
+   - Their only contacts with the fit set are known answer 7 (lists outside fit ids) and now the site prompts' exclusion.
+   - So a count or decode of a spec without a site part is unchanged.
+   - A site spec's count changes because its maps are fitted again without list and fit prompts, which is what (A) asked for.
