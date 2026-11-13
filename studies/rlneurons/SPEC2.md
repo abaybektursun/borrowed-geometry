@@ -50,3 +50,16 @@ labels per list against the controls. No claim about MATH-500 accuracy follows f
 ## 6. Cost
 
 One job, about 1.5 GPU-hours. LLM: about 5,600 requests.
+
+## Amendment 2026-11-12 23:55 PST — two controls, added after the first RLN-2 statistics were read
+
+The first statistics show r near 1 on general text and lower r on the mathematics sets, falling with depth
+(`results/rln2_stats.json`). That contrast could come from the text and not from what RL learned: any small weight
+change might decorrelate activations more on long mathematics solutions. Two runs of the same job, statistics only,
+separate the readings. They were chosen after seeing the result, so they are exploratory controls, not frozen tests.
+
+- **step 100**: y = `Olmo-3.1-7B-RL-Zero-Math` `step_0100` @ `0a45720c`. A much smaller amount of the same training.
+- **code RL**: y = `allenai/Olmo-3.1-7B-RL-Zero-Code` `main` @ `1ca3bb30`. RL from the same base on code, not mathematics.
+
+Reading rule, written before either control is read: if code RL gives a median r on Mrl in layers 24–31 within 0.02 of
+the mathematics RL model's (0.900), the drop on mathematics text is not specific to mathematics training.

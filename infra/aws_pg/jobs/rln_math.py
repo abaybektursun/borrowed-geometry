@@ -152,6 +152,9 @@ def main():
     ap.add_argument("--window", type=int, default=2048)
     ap.add_argument("--max-len", type=int, default=6144)
     ap.add_argument("--limit-docs", type=int, default=0, help="smoke only: first N documents of each math set")
+    ap.add_argument("--rl-repo", default=RL[0], help="the second model (y); default the RL-Zero-Math model")
+    ap.add_argument("--rl-rev", default=RL[1])
+    ap.add_argument("--no-contexts", action="store_true", help="statistics only: skip selection and contexts")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -165,7 +168,8 @@ def main():
     selftest(torch)
     assert torch.cuda.is_available()
     dev = "cuda"
-    rec = {"args": vars(a), "base": BASE, "rl": RL, "started_utc": NH.utc()}
+    RLM = (a.rl_repo, a.rl_rev)
+    rec = {"args": vars(a), "base": BASE, "rl": RLM, "started_utc": NH.utc()}
 
     def status(phase, **kw):
         rec.update(kw); rec["phase"], rec["updated_utc"] = phase, NH.utc()
@@ -185,7 +189,7 @@ def main():
 
     status("download")
     models, toks = {}, {}
-    for key, (repo, rev) in (("base", BASE), ("rl", RL)):
+    for key, (repo, rev) in (("base", BASE), ("rl", RLM)):
         local, sha, rec[f"download_{key}"] = download(repo, rev)
         assert sha == rev, (sha, rev)
         models[key], toks[key] = NH.load_model(local, "O7")
@@ -311,6 +315,11 @@ def main():
     torch.cuda.empty_cache()
 
     # ---- selection and contexts ---------------------------------------------------------------------------
+    if a.no_contexts:
+        rec["complete"] = True
+        status("done")
+        print("RLN_MATH_OK", json.dumps(rec["nll"]), flush=True)
+        return
     status("contexts")
     cnt = {k: sum(np.stack([m.f[k].cpu().numpy() for m in mom[s]]) for s in ("Mrl", "Mbase")).astype(np.float64)
            for k in ("x", "y", "xy")}
