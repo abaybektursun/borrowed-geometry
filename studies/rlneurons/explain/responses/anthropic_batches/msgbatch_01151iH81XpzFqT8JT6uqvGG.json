@@ -1,0 +1,1534 @@
+{
+ "message_batch_id": "msgbatch_01151iH81XpzFqT8JT6uqvGG",
+ "batches": [
+  "pc2"
+ ],
+ "settings": {
+  "backend": "anthropic",
+  "effort": "low",
+  "models": {
+   "explainer": "claude-sonnet-5-5",
+   "second_reader": "claude-sonnet-5-5",
+   "writer": "claude-sonnet-5-5",
+   "writer_job": "claude-sonnet-5-5",
+   "clusterer": "claude-sonnet-5-5",
+   "judge": "claude-sonnet-5-5"
+  },
+  "temperature": 1.0,
+  "notes": "Direct Anthropic API, every role on Sonnet 5.5 (claude-sonnet-5-5, the bare Anthropic id). Key ANTHROPIC_API_KEY in ~/.config/interp_research/keys.env (Console org fuelos), sourced only inside the command that needs it; never in this file. Effort low with adaptive thinking (disabled thinking is a 400 on Sonnet 5.5). run-batch / collect-batch send it through the Message Batches API. No Opus id is ever sent (SPEC_D1 \u00a72.2 amendment 2026-10-20 17:15Z)."
+ },
+ "submitted_utc": "2026-11-13T07:10:33.140148Z",
+ "n": 300,
+ "bytes": 11872166,
+ "requests": [
+  {
+   "custom_id": "q000000",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N7530+~L7N1165-"
+  },
+  {
+   "custom_id": "q000001",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N8867+~L3N6502-"
+  },
+  {
+   "custom_id": "q000002",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N7468+~L6N9027+"
+  },
+  {
+   "custom_id": "q000003",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N9027+~L6N7938-"
+  },
+  {
+   "custom_id": "q000004",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L9N6959+~L3N2639-"
+  },
+  {
+   "custom_id": "q000005",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N4264-~L1N1304+"
+  },
+  {
+   "custom_id": "q000006",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N5065-~L6N9517-"
+  },
+  {
+   "custom_id": "q000007",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N2610-~L4N30-"
+  },
+  {
+   "custom_id": "q000008",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N30-~L7N10101+"
+  },
+  {
+   "custom_id": "q000009",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L8N8472-~L8N3722-"
+  },
+  {
+   "custom_id": "q000010",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N7698-~L2N4457+"
+  },
+  {
+   "custom_id": "q000011",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N6326+~L0N1839-"
+  },
+  {
+   "custom_id": "q000012",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N9638-~L8N10145-"
+  },
+  {
+   "custom_id": "q000013",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L11N3916-~L6N9638-"
+  },
+  {
+   "custom_id": "q000014",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N7673+~L2N653+"
+  },
+  {
+   "custom_id": "q000015",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N7593-~L5N9034-"
+  },
+  {
+   "custom_id": "q000016",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N2867+~L7N7593-"
+  },
+  {
+   "custom_id": "q000017",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N2248-~L2N3136+"
+  },
+  {
+   "custom_id": "q000018",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L10N1583+~L1N2894-"
+  },
+  {
+   "custom_id": "q000019",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N2894-~L10N5921+"
+  },
+  {
+   "custom_id": "q000020",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N9310-~L5N7468+"
+  },
+  {
+   "custom_id": "q000021",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N9427+~L3N9310-"
+  },
+  {
+   "custom_id": "q000022",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N9517-~L10N5730+"
+  },
+  {
+   "custom_id": "q000023",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N10854-~L3N4648-"
+  },
+  {
+   "custom_id": "q000024",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L10N8089-~L5N9763+"
+  },
+  {
+   "custom_id": "q000025",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N3897+~L2N8411+"
+  },
+  {
+   "custom_id": "q000026",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N2639-~L7N1404-"
+  },
+  {
+   "custom_id": "q000027",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N4698+~L6N10055+"
+  },
+  {
+   "custom_id": "q000028",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N10055+~L7N7698-"
+  },
+  {
+   "custom_id": "q000029",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N1728+~L7N3219+"
+  },
+  {
+   "custom_id": "q000030",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N825-~L3N1728+"
+  },
+  {
+   "custom_id": "q000031",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N5225+~L10N10063-"
+  },
+  {
+   "custom_id": "q000032",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N5375-~L1N4698+"
+  },
+  {
+   "custom_id": "q000033",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N965+~L1N2211+"
+  },
+  {
+   "custom_id": "q000034",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L8N5958-~L3N120+"
+  },
+  {
+   "custom_id": "q000035",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N7853-~L2N7185+"
+  },
+  {
+   "custom_id": "q000036",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N8078-~L6N2867+"
+  },
+  {
+   "custom_id": "q000037",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N7938-~L4N8078-"
+  },
+  {
+   "custom_id": "q000038",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N5614+~L6N7359+"
+  },
+  {
+   "custom_id": "q000039",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N9664-~L8N8548-"
+  },
+  {
+   "custom_id": "q000040",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N4036-~L1N9664-"
+  },
+  {
+   "custom_id": "q000041",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N7536+~L4N3929-"
+  },
+  {
+   "custom_id": "q000042",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N1436+~L2N5869+"
+  },
+  {
+   "custom_id": "q000043",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N7442-~L5N4960+"
+  },
+  {
+   "custom_id": "q000044",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N342+~L3N7673+"
+  },
+  {
+   "custom_id": "q000045",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N4813+~L5N8974+"
+  },
+  {
+   "custom_id": "q000046",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N8974+~L6N4813+"
+  },
+  {
+   "custom_id": "q000047",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L9N9129-~L5N9321+"
+  },
+  {
+   "custom_id": "q000048",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N1035-~L8N5958-"
+  },
+  {
+   "custom_id": "q000049",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N7958-~L2N1035-"
+  },
+  {
+   "custom_id": "q000050",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N7514+~L2N9399-"
+  },
+  {
+   "custom_id": "q000051",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N9399-~L5N6663-"
+  },
+  {
+   "custom_id": "q000052",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N10385+~L8N4420+"
+  },
+  {
+   "custom_id": "q000053",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N278+~L0N10137+"
+  },
+  {
+   "custom_id": "q000054",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N2365-~L0N1430+"
+  },
+  {
+   "custom_id": "q000055",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N1430+~L3N2588-"
+  },
+  {
+   "custom_id": "q000056",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N8067-~L0N6179-"
+  },
+  {
+   "custom_id": "q000057",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N3338+~L7N10491+"
+  },
+  {
+   "custom_id": "q000058",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N10491+~L3N9403-"
+  },
+  {
+   "custom_id": "q000059",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N5794-~L1N1832+"
+  },
+  {
+   "custom_id": "q000060",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N10857+~L2N6212-"
+  },
+  {
+   "custom_id": "q000061",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N5433+~L1N7514+"
+  },
+  {
+   "custom_id": "q000062",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L9N8876+~L7N2126-"
+  },
+  {
+   "custom_id": "q000063",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N2588-~L3N8156-"
+  },
+  {
+   "custom_id": "q000064",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N8156-~L8N10625+"
+  },
+  {
+   "custom_id": "q000065",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N581+~L2N7718-"
+  },
+  {
+   "custom_id": "q000066",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N7718-~L1N6394-"
+  },
+  {
+   "custom_id": "q000067",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N3136+~L6N10385+"
+  },
+  {
+   "custom_id": "q000068",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N1224+~L3N4710-"
+  },
+  {
+   "custom_id": "q000069",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N3319-~L7N2262-"
+  },
+  {
+   "custom_id": "q000070",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N4457+~L1N6993-"
+  },
+  {
+   "custom_id": "q000071",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N9034-~L5N4036-"
+  },
+  {
+   "custom_id": "q000072",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N10731+~L8N6707-"
+  },
+  {
+   "custom_id": "q000073",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N6185-~L2N10731+"
+  },
+  {
+   "custom_id": "q000074",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N9228-~L9N8876+"
+  },
+  {
+   "custom_id": "q000075",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L10N1078-~L5N5065-"
+  },
+  {
+   "custom_id": "q000076",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N9321+~L10N1078-"
+  },
+  {
+   "custom_id": "q000077",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N9085-~L6N5375-"
+  },
+  {
+   "custom_id": "q000078",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N1092-~L1N9085-"
+  },
+  {
+   "custom_id": "q000079",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L10N5730+~L1N8004+"
+  },
+  {
+   "custom_id": "q000080",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N120+~L2N2870-"
+  },
+  {
+   "custom_id": "q000081",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N5934-~L0N7530+"
+  },
+  {
+   "custom_id": "q000082",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L11N1059+~L8N1920+"
+  },
+  {
+   "custom_id": "q000083",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N1304+~L11N1059+"
+  },
+  {
+   "custom_id": "q000084",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N2262-~L11N1976+"
+  },
+  {
+   "custom_id": "q000085",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N2758-~L1N7046-"
+  },
+  {
+   "custom_id": "q000086",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L8N3722-~L8N1875+"
+  },
+  {
+   "custom_id": "q000087",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N1832+~L4N342+"
+  },
+  {
+   "custom_id": "q000088",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N5867+~L2N8567+"
+  },
+  {
+   "custom_id": "q000089",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N5830-~L2N7958-"
+  },
+  {
+   "custom_id": "q000090",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N2321-~L2N3338+"
+  },
+  {
+   "custom_id": "q000091",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N58-~L4N10446-"
+  },
+  {
+   "custom_id": "q000092",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N3920+~L5N7428-"
+  },
+  {
+   "custom_id": "q000093",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L8N8548-~L0N407+"
+  },
+  {
+   "custom_id": "q000094",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N2582-~L6N5102-"
+  },
+  {
+   "custom_id": "q000095",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N5102-~L0N3433+"
+  },
+  {
+   "custom_id": "q000096",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N4960+~L2N278+"
+  },
+  {
+   "custom_id": "q000097",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N2215+~L1N10095-"
+  },
+  {
+   "custom_id": "q000098",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N141-~L8N2204+"
+  },
+  {
+   "custom_id": "q000099",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L8N4420+~L2N141-"
+  },
+  {
+   "custom_id": "q000100",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N8142+~L5N2780+"
+  },
+  {
+   "custom_id": "q000101",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N1607-~L9N1612-"
+  },
+  {
+   "custom_id": "q000102",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N9165-~L10N1583+"
+  },
+  {
+   "custom_id": "q000103",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N6663-~L10N3481+"
+  },
+  {
+   "custom_id": "q000104",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L10N3481+~L9N7678-"
+  },
+  {
+   "custom_id": "q000105",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N7825-~L1N448+"
+  },
+  {
+   "custom_id": "q000106",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N8659-~L11N3916-"
+  },
+  {
+   "custom_id": "q000107",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L8N8608+~L6N5888+"
+  },
+  {
+   "custom_id": "q000108",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N1246-~L8N3600+"
+  },
+  {
+   "custom_id": "q000109",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N10858-~L3N4414+"
+  },
+  {
+   "custom_id": "q000110",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N4414+~L3N6487-"
+  },
+  {
+   "custom_id": "q000111",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N4519+~L7N50+"
+  },
+  {
+   "custom_id": "q000112",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N2966+~L4N6236-"
+  },
+  {
+   "custom_id": "q000113",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N10721+~L4N4519+"
+  },
+  {
+   "custom_id": "q000114",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N5975-~L0N10053-"
+  },
+  {
+   "custom_id": "q000115",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N4170-~L6N3920+"
+  },
+  {
+   "custom_id": "q000116",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N576-~L11N5674+"
+  },
+  {
+   "custom_id": "q000117",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N7428-~L1N576-"
+  },
+  {
+   "custom_id": "q000118",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N2066+~L6N8659-"
+  },
+  {
+   "custom_id": "q000119",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N3929-~L6N3018+"
+  },
+  {
+   "custom_id": "q000120",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L8N7929+~L5N5079+"
+  },
+  {
+   "custom_id": "q000121",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N2702+~L8N7929+"
+  },
+  {
+   "custom_id": "q000122",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N6236-~L7N7574-"
+  },
+  {
+   "custom_id": "q000123",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N8943+~L3N9013-"
+  },
+  {
+   "custom_id": "q000124",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N2681-~L5N4170-"
+  },
+  {
+   "custom_id": "q000125",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N10053-~L4N2681-"
+  },
+  {
+   "custom_id": "q000126",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L9N1612-~L3N10854-"
+  },
+  {
+   "custom_id": "q000127",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N9702-~L7N5614+"
+  },
+  {
+   "custom_id": "q000128",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N9403-~L6N6605-"
+  },
+  {
+   "custom_id": "q000129",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N7422-~L9N6959+"
+  },
+  {
+   "custom_id": "q000130",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N9039-~L1N7422-"
+  },
+  {
+   "custom_id": "q000131",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N6015-~L10N2798-"
+  },
+  {
+   "custom_id": "q000132",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L10N2798-~L1N8142+"
+  },
+  {
+   "custom_id": "q000133",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L8N3600+~L1N2284+"
+  },
+  {
+   "custom_id": "q000134",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N8337+~L4N3319-"
+  },
+  {
+   "custom_id": "q000135",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L11N1976+~L8N8472-"
+  },
+  {
+   "custom_id": "q000136",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N2839+~L2N4342-"
+  },
+  {
+   "custom_id": "q000137",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N10095-~L7N2839+"
+  },
+  {
+   "custom_id": "q000138",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L8N2226-~L8N3947-"
+  },
+  {
+   "custom_id": "q000139",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N5888+~L5N7282-"
+  },
+  {
+   "custom_id": "q000140",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N7359+~L2N1246-"
+  },
+  {
+   "custom_id": "q000141",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N653+~L0N6569+"
+  },
+  {
+   "custom_id": "q000142",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N6394-~L11N39-"
+  },
+  {
+   "custom_id": "q000143",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N2819-~L2N10080+"
+  },
+  {
+   "custom_id": "q000144",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L10N5921+~L4N2819-"
+  },
+  {
+   "custom_id": "q000145",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N8021+~L2N9025-"
+  },
+  {
+   "custom_id": "q000146",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N7339-~L6N785-"
+  },
+  {
+   "custom_id": "q000147",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N6475+~L0N7339-"
+  },
+  {
+   "custom_id": "q000148",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L10N5737+~L10N7053+"
+  },
+  {
+   "custom_id": "q000149",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N5869+~L10N5737+"
+  },
+  {
+   "custom_id": "q000150",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N9162+~L7N8336+"
+  },
+  {
+   "custom_id": "q000151",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N8336+~L2N5867+"
+  },
+  {
+   "custom_id": "q000152",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N7574-~L9N2749-"
+  },
+  {
+   "custom_id": "q000153",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N942-~L0N965+"
+  },
+  {
+   "custom_id": "q000154",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N6964+~L2N5822-"
+  },
+  {
+   "custom_id": "q000155",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N4221-~L4N4642-"
+  },
+  {
+   "custom_id": "q000156",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N4642-~L9N9129-"
+  },
+  {
+   "custom_id": "q000157",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L11N2743+~L3N9801+"
+  },
+  {
+   "custom_id": "q000158",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N6569+~L4N6326+"
+  },
+  {
+   "custom_id": "q000159",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N7046-~L3N9702-"
+  },
+  {
+   "custom_id": "q000160",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N9801+~L10N2943-"
+  },
+  {
+   "custom_id": "q000161",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N7139+~L6N5812-"
+  },
+  {
+   "custom_id": "q000162",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L9N7678-~L5N2702+"
+  },
+  {
+   "custom_id": "q000163",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N9763+~L3N6001+"
+  },
+  {
+   "custom_id": "q000164",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N8619-~L10N3464-"
+  },
+  {
+   "custom_id": "q000165",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L9N10680+~L1N8619-"
+  },
+  {
+   "custom_id": "q000166",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N4648-~L5N7867-"
+  },
+  {
+   "custom_id": "q000167",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N10650-~L4N58-"
+  },
+  {
+   "custom_id": "q000168",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N6212-~L7N3182+"
+  },
+  {
+   "custom_id": "q000169",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N8447-~L7N4402+"
+  },
+  {
+   "custom_id": "q000170",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N8546+~L2N8447-"
+  },
+  {
+   "custom_id": "q000171",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N1225+~L3N3897+"
+  },
+  {
+   "custom_id": "q000172",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N1680+~L2N581+"
+  },
+  {
+   "custom_id": "q000173",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N11002+~L9N3777+"
+  },
+  {
+   "custom_id": "q000174",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N7143+~L5N11002+"
+  },
+  {
+   "custom_id": "q000175",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L8N5716+~L3N5433+"
+  },
+  {
+   "custom_id": "q000176",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N10696+~L7N2283-"
+  },
+  {
+   "custom_id": "q000177",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N2283-~L8N5716+"
+  },
+  {
+   "custom_id": "q000178",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L8N1875+~L0N10127-"
+  },
+  {
+   "custom_id": "q000179",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N8022+~L0N2215+"
+  },
+  {
+   "custom_id": "q000180",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N1001-~L6N8022+"
+  },
+  {
+   "custom_id": "q000181",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N6-~L3N3681+"
+  },
+  {
+   "custom_id": "q000182",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N3681+~L0N10836-"
+  },
+  {
+   "custom_id": "q000183",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N1165-~L7N10857+"
+  },
+  {
+   "custom_id": "q000184",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N8059+~L4N2365-"
+  },
+  {
+   "custom_id": "q000185",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L9N163+~L1N1436+"
+  },
+  {
+   "custom_id": "q000186",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N3433+~L2N8546+"
+  },
+  {
+   "custom_id": "q000187",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N8004+~L1N6416-"
+  },
+  {
+   "custom_id": "q000188",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N6416-~L10N8089-"
+  },
+  {
+   "custom_id": "q000189",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L10N4181+~L3N9228-"
+  },
+  {
+   "custom_id": "q000190",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N1839-~L10N4181+"
+  },
+  {
+   "custom_id": "q000191",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N2780+~L2N10650-"
+  },
+  {
+   "custom_id": "q000192",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N10446-~L0N6413-"
+  },
+  {
+   "custom_id": "q000193",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N2211+~L5N4904-"
+  },
+  {
+   "custom_id": "q000194",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N4904-~L0N1001-"
+  },
+  {
+   "custom_id": "q000195",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N407+~L3N825-"
+  },
+  {
+   "custom_id": "q000196",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N3018+~L3N1201+"
+  },
+  {
+   "custom_id": "q000197",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L8N10145-~L1N7825-"
+  },
+  {
+   "custom_id": "q000198",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N6413-~L4N9165-"
+  },
+  {
+   "custom_id": "q000199",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N6198+~L4N2116+"
+  },
+  {
+   "custom_id": "q000200",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N2116+~L1N8067-"
+  },
+  {
+   "custom_id": "q000201",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N185-~L5N2758-"
+  },
+  {
+   "custom_id": "q000202",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N8483-~L1N175-"
+  },
+  {
+   "custom_id": "q000203",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N6179-~L7N8483-"
+  },
+  {
+   "custom_id": "q000204",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N5812-~L6N2610-"
+  },
+  {
+   "custom_id": "q000205",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L8N1831+~L11N3366+"
+  },
+  {
+   "custom_id": "q000206",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N3801-~L1N2248-"
+  },
+  {
+   "custom_id": "q000207",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N4586-~L0N3826+"
+  },
+  {
+   "custom_id": "q000208",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N3826+~L3N1225+"
+  },
+  {
+   "custom_id": "q000209",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L8N3947-~L6N5975-"
+  },
+  {
+   "custom_id": "q000210",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N3182+~L7N6198+"
+  },
+  {
+   "custom_id": "q000211",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N10836-~L2N5934-"
+  },
+  {
+   "custom_id": "q000212",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N5473+~L6N5794-"
+  },
+  {
+   "custom_id": "q000213",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L8N2204+~L4N2066+"
+  },
+  {
+   "custom_id": "q000214",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L10N8057+~L3N5053-"
+  },
+  {
+   "custom_id": "q000215",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N1788-~L5N7143+"
+  },
+  {
+   "custom_id": "q000216",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N9013-~L6N1092-"
+  },
+  {
+   "custom_id": "q000217",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N4402+~L1N8634-"
+  },
+  {
+   "custom_id": "q000218",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N8634-~L6N1607-"
+  },
+  {
+   "custom_id": "q000219",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L10N3464-~L2N4586-"
+  },
+  {
+   "custom_id": "q000220",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L11N5674+~L6N4190-"
+  },
+  {
+   "custom_id": "q000221",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L9N4474-~L10N9161+"
+  },
+  {
+   "custom_id": "q000222",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N5079+~L7N5830-"
+  },
+  {
+   "custom_id": "q000223",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N10080+~L3N6964+"
+  },
+  {
+   "custom_id": "q000224",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N50+~L4N4264-"
+  },
+  {
+   "custom_id": "q000225",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N6502-~L0N4637+"
+  },
+  {
+   "custom_id": "q000226",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N4637+~L5N8021+"
+  },
+  {
+   "custom_id": "q000227",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N10137+~L3N5315+"
+  },
+  {
+   "custom_id": "q000228",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N9991-~L0N10314-"
+  },
+  {
+   "custom_id": "q000229",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L10N2943-~L4N9991-"
+  },
+  {
+   "custom_id": "q000230",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N2284+~L9N10680+"
+  },
+  {
+   "custom_id": "q000231",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N10127-~L3N9162+"
+  },
+  {
+   "custom_id": "q000232",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N8567+~L0N891+"
+  },
+  {
+   "custom_id": "q000233",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N891+~L1N8867+"
+  },
+  {
+   "custom_id": "q000234",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L10N7681-~L8N7128+"
+  },
+  {
+   "custom_id": "q000235",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N4019+~L10N7681-"
+  },
+  {
+   "custom_id": "q000236",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N6709-~L0N942-"
+  },
+  {
+   "custom_id": "q000237",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N4606+~L4N1788-"
+  },
+  {
+   "custom_id": "q000238",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N4190-~L7N4606+"
+  },
+  {
+   "custom_id": "q000239",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N6993-~L3N4757-"
+  },
+  {
+   "custom_id": "q000240",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N4757-~L5N10858-"
+  },
+  {
+   "custom_id": "q000241",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N9025-~L8N2226-"
+  },
+  {
+   "custom_id": "q000242",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N5069+~L8N1831+"
+  },
+  {
+   "custom_id": "q000243",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N1201+~L6N5069+"
+  },
+  {
+   "custom_id": "q000244",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N10101+~L7N8059+"
+  },
+  {
+   "custom_id": "q000245",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N10740-~L4N6658-"
+  },
+  {
+   "custom_id": "q000246",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N6658-~L4N114+"
+  },
+  {
+   "custom_id": "q000247",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L9N2749-~L9N163+"
+  },
+  {
+   "custom_id": "q000248",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L10N7053+~L2N3801-"
+  },
+  {
+   "custom_id": "q000249",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N785-~L7N2070-"
+  },
+  {
+   "custom_id": "q000250",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N6001+~L11N2743+"
+  },
+  {
+   "custom_id": "q000251",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N4710-~L2N4019+"
+  },
+  {
+   "custom_id": "q000252",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L10N1042-~L7N8943+"
+  },
+  {
+   "custom_id": "q000253",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L10N9161+~L7N10696+"
+  },
+  {
+   "custom_id": "q000254",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N2126-~L4N6475+"
+  },
+  {
+   "custom_id": "q000255",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N8759+~L4N2582-"
+  },
+  {
+   "custom_id": "q000256",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L11N3366+~L0N8759+"
+  },
+  {
+   "custom_id": "q000257",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N10596+~L1N6709-"
+  },
+  {
+   "custom_id": "q000258",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N5822-~L1N10596+"
+  },
+  {
+   "custom_id": "q000259",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L9N3777+~L7N2966+"
+  },
+  {
+   "custom_id": "q000260",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N8558-~L10N8057+"
+  },
+  {
+   "custom_id": "q000261",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N10314-~L1N7723+"
+  },
+  {
+   "custom_id": "q000262",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N7723+~L6N7442-"
+  },
+  {
+   "custom_id": "q000263",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L8N10625+~L0N2090+"
+  },
+  {
+   "custom_id": "q000264",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N2090+~L10N1042-"
+  },
+  {
+   "custom_id": "q000265",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N7308+~L1N10740-"
+  },
+  {
+   "custom_id": "q000266",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N2870-~L2N6594+"
+  },
+  {
+   "custom_id": "q000267",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N6594+~L9N4474-"
+  },
+  {
+   "custom_id": "q000268",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N3194-~L5N10721+"
+  },
+  {
+   "custom_id": "q000269",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N3219+~L4N7536+"
+  },
+  {
+   "custom_id": "q000270",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N7185+~L5N7853-"
+  },
+  {
+   "custom_id": "q000271",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N4342-~L3N7139+"
+  },
+  {
+   "custom_id": "q000272",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N2070-~L7N4265-"
+  },
+  {
+   "custom_id": "q000273",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N4265-~L8N8608+"
+  },
+  {
+   "custom_id": "q000274",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L8N1920+~L3N5473+"
+  },
+  {
+   "custom_id": "q000275",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N448+~L3N6015-"
+  },
+  {
+   "custom_id": "q000276",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N6487-~L2N8558-"
+  },
+  {
+   "custom_id": "q000277",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N5315+~L2N9427+"
+  },
+  {
+   "custom_id": "q000278",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N6605-~L0N7214+"
+  },
+  {
+   "custom_id": "q000279",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N7240+~L3N7308+"
+  },
+  {
+   "custom_id": "q000280",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L11N39-~L6N7240+"
+  },
+  {
+   "custom_id": "q000281",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N114+~L1N8729-"
+  },
+  {
+   "custom_id": "q000282",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N8729-~L5N9424-"
+  },
+  {
+   "custom_id": "q000283",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L8N7128+~L5N4732-"
+  },
+  {
+   "custom_id": "q000284",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N4732-~L2N3194-"
+  },
+  {
+   "custom_id": "q000285",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N7214+~L0N5225+"
+  },
+  {
+   "custom_id": "q000286",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L3N5053-~L6N1285-"
+  },
+  {
+   "custom_id": "q000287",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L6N1285-~L2N6-"
+  },
+  {
+   "custom_id": "q000288",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L0N9948+~L2N6185-"
+  },
+  {
+   "custom_id": "q000289",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N7867-~L0N9948+"
+  },
+  {
+   "custom_id": "q000290",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L7N1404-~L3N185-"
+  },
+  {
+   "custom_id": "q000291",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N9424-~L3N9039-"
+  },
+  {
+   "custom_id": "q000292",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L4N7700-~L0N4221-"
+  },
+  {
+   "custom_id": "q000293",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L10N10063-~L4N7700-"
+  },
+  {
+   "custom_id": "q000294",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L8N7571-~L3N8337+"
+  },
+  {
+   "custom_id": "q000295",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N7282-~L8N7571-"
+  },
+  {
+   "custom_id": "q000296",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L2N8411+~L5N1224+"
+  },
+  {
+   "custom_id": "q000297",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L1N175-~L5N10037-"
+  },
+  {
+   "custom_id": "q000298",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L5N10037-~L6N2321-"
+  },
+  {
+   "custom_id": "q000299",
+   "batch": "pc2",
+   "id": "explainer:pc2:pc2:L8N6707-~L1N1680+"
+  }
+ ],
+ "collected_utc": "2026-11-13T07:17:46.167957Z",
+ "ended_at": "2026-11-13 07:17:38.270539+00:00",
+ "counts": {
+  "pc2": {
+   "answers": 300,
+   "failures": 0,
+   "declined": 0
+  }
+ }
+}

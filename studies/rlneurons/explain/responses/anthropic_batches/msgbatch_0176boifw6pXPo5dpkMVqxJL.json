@@ -10716,5 +10716,14 @@
    "batch": "corpus1",
    "id": "explainer:corpus1:mid:L12N2613-"
   }
- ]
+ ],
+ "collected_utc": "2026-11-13T07:10:04.152176Z",
+ "ended_at": "2026-11-13 07:09:27.999750+00:00",
+ "counts": {
+  "corpus1": {
+   "answers": 2139,
+   "failures": 0,
+   "declined": 0
+  }
+ }
 }
