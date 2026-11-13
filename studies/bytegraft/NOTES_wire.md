@@ -448,6 +448,39 @@ The dry run checks the adapter on a tiny random GPT-NeoX from transformers' own 
 
 It also runs the whole service with an 18-layer tiny GPT-NeoX as the host (`wire_neox_core`).
 
+## Right items in every fit set; the review of 1d1f69405 (site)
+
+**Right items** (`edit_fit`, every task with a written answer). The fit items had been items the host gets wrong, so a wiring that
+breaks items the host had right still climbed. On spell (`wire_2u_h`) the greedy reached seq +0.396 on 39 fit items, and its ten pairs
+took H from 46 to 33 of 80 test items, as much as the controls did.
+- **The fit set now holds two kinds** (`kind`):
+  - `departs`: the departing items as before (the host departs, F writes the departing token);
+  - `right`: from the same unreserved candidates in the same seeded order, as many items on which the host is right (teacher-forced,
+    argmax the gold token at every position) and F is right too (F writes the whole gold's bytes greedily). Fewer when fewer exist.
+    Each is read at the first answer token.
+- **Scores:** first, seq and exact are means over both kinds, so breaking a right item costs score. The host alone's exact is then not
+  0; every score result carries `host_alone`.
+- **Records:** per task, `fit_departing`, `fit_right` and `right_available` are printed and stored.
+- **Defaults:** with the default arguments the departing items keep their ids. The fake hosts have no right items.
+- Yes or No tasks were already balanced, the host right or not (`kind` yes_no).
+- **Known answer 3** on main scores the departing items only, the set select_1 scored.
+- **Dry run:**
+  - `test_right_items`: on a toy host, a wiring that mends two departing items and breaks two right ones has seq above 0 on the
+    departing items alone (the old set, the registered input) and below 0 on the set with the right items.
+  - `test_edit_fit`: with a stubbed departure making one item right, it joins the fit set as `right`, and the departing items keep
+    select's order.
+
+**From the review of 1d1f69405:**
+- **N2:** the site maps' dev prompts leave out this run's check, select, test, fresh and fit items, by id and by context
+  (`site_dev_prompts`; fewer per task where fewer remain). The site cache key now holds those ids, so the maps are fitted again once.
+- **N1, known answer 27f:**
+  - the host's residual at R's layer is fitted to a fixed asymmetric linear image of itself (`image_matrix`);
+  - applied through `site_writes` to two held-out prompts' rows, it must reproduce the image within 0.01;
+  - the input: the same map with its linear part transposed must not.
+  - Fake H: error 3.0e-6, transposed 0.91.
+- **N3:** a site spec (R) is in known answer 8's float64 pass (`probe_extra`, scored through `score_site` on the cached and the full
+  path), so a site write on the cached path must equal the full forward exactly. The site block now runs before known answers 8 and 9.
+
 ## A donor site through a fitted map into a host site (`site`; GRAFT step 42)
 
 `{"part": "site", "from": {"layer": l, "kind": "resid"|"attn"|"mlp", "what": "F"|"F-S"}, "to": {"layer": l2, "kind": "resid"|"attn"},

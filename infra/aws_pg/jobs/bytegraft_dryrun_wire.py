@@ -320,7 +320,7 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           "every list, id for id",
           proc.returncode == 0 and "BYTEGRAFT_WIRE_OK stopped: stop.json" in so
           and set(k.split()[0] for k in g) == {"1", "1b", "2a", "2b", "2c", "6", "7", "10", "12", "13", "14", "15a", "15b", "16", "17", "18", "22", "23", "24a", "24b", "24c", "24d", "25", "26a", "26b", "26d",
-                                               "27a", "27b", "27c", "27e"} and all(g.values())
+                                               "27a", "27b", "27c", "27e", "27f"} and all(g.values())
           and m0["steps"]["site_maps"]["records"][0]["how"] == "made" and m["steps"]["site_maps"]["records"][0]["how"] == "loaded"
           and len(m["steps"]["known_answer_27"]["d"]["per_layer"]) == 16
           and m["steps"]["fit"]["score_gold"] == W.SCORE_GOLD and all(b_.get("score_gold") == W.SCORE_GOLD for b_ in board)
@@ -1149,7 +1149,22 @@ def test_edit_fit(tmp: pathlib.Path) -> None:
     new, c = W.edit_fit(J, items, set(), t, reserved)
     W.FIT_MIN = len(q)
     stop = failure(lambda: W.edit_fit(J, items, set(), t, reserved))
+    right_pos = [k for k in range(len(order)) if k not in q][:1] or [q[0]]      # the host made right there (a stubbed departure)
+    dep_pos = [k for k in q if k not in right_pos]
+    real_dep = SEL.departure
+    SEL.departure = lambda J_, x: None if x["id"] in {order[k]["id"] for k in right_pos} else real_dep(J_, x)      # noqa: E731
+    SEL.FIT_PER_TASK = len(dep_pos)
+    both, cb = W.edit_fit(J, items, set(), t, 0)
+    SEL.departure = real_dep
     SEL.FIT_PER_TASK, W.FIT_MIN, SEL.EDIT = per, fmin, edit
+    check("wire fit items with right items: beside the departing items (the host departs, F writes the departing token) as many items on "
+          "which the host is right and F writes the whole gold, from the same candidates in select's order, marked by kind, both counts "
+          "stored; select's rule has none (the registered input)",
+          [it["id"] for it in both if it["kind"] == "departs"] == [order[k]["id"] for k in dep_pos]
+          and [it["id"] for it in both if it["kind"] == "right"] == [order[k]["id"] for k in right_pos]
+          and all(it["ids"] == it["ids"][:it["n_prompt"]] for it in both if it["kind"] == "right")
+          and (cb[t]["fit_departing"], cb[t]["fit_right"], cb[t]["right_available"]) == (len(dep_pos), 1, 1) and "kind" not in old[0],
+          (q, right_pos, [(it["id"], it["kind"]) for it in both], cb))
     held = {x["id"] for x in order[len(order) - reserved:]}
     check("wire fit items outside the check and select lists: with too few qualifying before them, a smaller fit set (every qualifying "
           "item but the reserved one, in select's order) and no overlap, its counts stored; select's rule over the whole order takes the "
@@ -1182,6 +1197,32 @@ def test_site_specs() -> None:
           all(g_ is None for g_ in good) and all(isinstance(b_, str) for b_ in bad) and len(grid) == 2 * 2 * 2 * 3
           and all(W.spec_reason(sp, "pythia", "count", 24, 16) is None for sp in grid) and grid[0] == [w, dict(grid[0][1])] and grid[1][-1]["donor"] == "S"
           and all(q_.get("other") is True for q_ in grid[2]) and grid[3][-1]["scale"] == 1.0, (good, bad, grid[:3]))
+
+
+def test_right_items() -> None:
+    """Why the fit set holds right items (the spell search, wire_2u_h): on a toy host (`score`'s own path; two tokens and the closing), a
+    wiring that turns two departing items right and breaks two items the host had right climbs on the departing items alone (the old fit
+    set: seq above 0, the registered input) and falls on the fit set with the right items (seq below 0, and below the old set's), whose
+    host alone's exact is 0.5, carried as host_alone beside every score result."""
+    tb = {0: b"a", 1: b"b", 2: b'"'}
+    J = SimpleNamespace(to_bytes=tb, use_kv=False)
+    good, bad = torch.tensor([4.0, 0.0, 0.0]), torch.tensor([0.0, 4.0, 0.0])          # a row whose argmax is the gold token "a" or not
+
+    def run(ids, vec, spec, cache=None, last=1):
+        right = (ids[0] == 1) == bool(spec)      # ids[0] 1: a departing item (right only with the wiring); 2: a right item (broken by it)
+        first = (good if right else bad) * (2.0 if ids[0] == 2 else 1.0)              # the wiring breaks a right item harder than it mends a departing one
+        rows = torch.stack([first, torch.tensor([0.0, 0.0, 4.0])])
+        return rows[0] if last == 1 else rows
+    J.run = run
+    item = lambda k: {"ids": [k, 9], "vec": {"rows": [1]}, "target": 0, "ids_seq": [k, 9], "vseq": {"rows": [1]}, "gold_ids": [0, 2]}      # noqa: E731
+    old, new, w = [item(1), item(1)], [item(1), item(1), item(2), item(2)], [{"part": "weights", "pairs": [[0, 0, 0, 0]]}]
+    s_old, s_new = W.score(J, old, w, W.baselines(J, old)), W.score(J, new, w, W.baselines(J, new))
+    b_new = W.baselines(J, new)
+    check("wire fit set with right items: a wiring that breaks items the host had right climbs on the departing items alone (seq above 0, "
+          "the registered input) and falls on the set with the right items (seq below 0 and below the old set's); the host alone's exact "
+          "there is 0.5",
+          s_old["seq"] > 0 and s_new["seq"] < 0 and s_new["seq"] < s_old["seq"] and s_new["host_alone"]["exact"] == 0.5 == b_new["exact"]["full"],
+          (s_old, s_new))
 
 
 def test_off_lists() -> None:
@@ -1254,7 +1295,7 @@ def test_llama_service(tmp: pathlib.Path, fx: dict) -> None:
           "the geometry and row 0's token; a stop.json written while a decode request runs ends it after the spec under way, whose rows are "
           "whole, the rest answered as stopped, and the service then ends",
           proc.returncode == 0 and set(k.split()[0] for k in g) == {"1", "1b", "6", "7", "8", "9", "12", "13", "14", "15a", "15b", "16", "19", "20", "21", "22", "24a", "24b", "24c", "24d", "25", "26a", "26b", "26d",
-                                                                   "27a", "27b", "27c", "27e"}
+                                                                   "27a", "27b", "27c", "27e", "27f"}
           and all(g.values()) and m["steps"]["counts_tied"]["tied_to_decodes"] is False and "NOT YET TIED" in m["steps"]["counts_tied"]["why"]
           and "known_answer_23" not in m["steps"] and "map_readout" not in m["steps"] and set(m["steps"]["known_answer_16"]["specs"]) == {"the host alone"}
           and m["steps"]["host"]["adapter"] == "llama" and m["steps"]["host"]["geometry"] == [20, 32, 2] and m["steps"]["host"]["row0_token"] == "<|endoftext|>"
@@ -1392,7 +1433,7 @@ def test_pythia_service(tmp: pathlib.Path, fx: dict) -> None:
           "holds what cache_layout says for the host's geometry; the client's pairs, from the run's geometry, list all 18 x 16 host heads "
           "against F's 256 (review C1)",
           proc.returncode == 0 and set(k.split()[0] for k in g) == {"1", "1b", "6", "7", "8", "9", "12", "13", "14", "15a", "15b", "16", "19", "20", "21", "22", "23", "24a", "24b", "24c", "24d", "25", "26a", "26b", "26d",
-                                                                   "27a", "27b", "27c", "27e"} and all(g.values())
+                                                                   "27a", "27b", "27c", "27e", "27f"} and all(g.values())
           and m["steps"]["known_answer_16"]["specs"]["the exact-spec file"]["right"] > 0 and m["steps"]["known_answer_22"]["specs"]["the exact-spec file"]["right"] > 0
           and all(len(r_["tokens"]) > 0 for r_ in m["steps"]["known_answer_16"]["specs"]["the exact-spec file"]["rows"])
           and cnt_flags == dec_flags and [c_["count"]["items"] for c_ in cnt] == [4] * len(cnt) and sum(c_["count"]["right"] for c_ in cnt) > 0
@@ -1439,6 +1480,7 @@ def main():
     test_yes_no_fit(tmp)
     test_edit_fit(tmp)
     test_site_specs()
+    test_right_items()
     test_llama_adapter()
     test_neox()
     test_screen_olmo2()

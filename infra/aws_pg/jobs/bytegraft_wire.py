@@ -971,13 +971,21 @@ def edit_fit(J, dev: list, units: set, t: str, reserved: int) -> tuple:
     last `reserved` (the check and select lists' items). wire_2t_h stopped at known answer 7: spell had too few qualifying items before
     them, and select's rule, which reads the whole order, took one of the reserved. The first FIT_PER_TASK that qualify, or every one when
     fewer do; the start stops below min(FIT_MIN, FIT_PER_TASK). Where FIT_PER_TASK qualify before the reserved items these are
-    `SEL.fit_items`' items. ([fit item], {t: counts})."""
+    `SEL.fit_items`' items. Beside them, from the same candidates in the same order, as many items as departing ones kept on which the
+    host is right (teacher-forced, its argmax is the gold token at every position) and F is right too (F writes the whole gold's bytes
+    greedily), fewer when fewer exist; each read at the first answer token (no departure). With only departing items a wiring that
+    breaks items the host had right still climbs (wire_2u_h: seq +0.396 on spell's fit items, and its ten pairs took H from 46 to 33 of
+    80 test items); with them, breaking a right item costs score. Each item is marked `kind` departs or right. ([fit item], {t: counts})."""
+    tok, tb = J.otok, J.to_bytes
     xs = [x for x in dev if x["task"] == t and x["word_or_sentence"] not in units]
     order = random.Random(f"{SEL.SEED}:select:{t}").sample(xs, len(xs))
-    cands, good = order[:max(0, len(order) - reserved)], []
+    cands, good, right = order[:max(0, len(order) - reserved)], [], []
     for x in cands:
         d = SEL.departure(J, x)
-        if d is None:
+        if d is None:                                # the host is right: a right item when F writes the whole gold too
+            ok, st_f = SEL.f_writes(J, x, b"", x["gold"].encode("utf-8"))
+            if ok:
+                right.append((x, st_f))
             continue
         ok, st_f = SEL.f_writes(J, x, d[3], d[4])
         if ok:
@@ -988,10 +996,18 @@ def edit_fit(J, dev: list, units: set, t: str, reserved: int) -> tuple:
     keep = []
     for x, (ids, target, n, prefix, _), st_f in good[:SEL.FIT_PER_TASK]:
         st_s = SEL.parse(J, "S", x, prefix)
-        keep.append({"id": x["id"], "task": t, "item": x, "ids": ids, "target": target, "n_prompt": n,
+        keep.append({"id": x["id"], "task": t, "kind": "departs", "item": x, "ids": ids, "target": target, "n_prompt": n,
                      "states": {"F": st_f, "S": {"x": st_s["x"], "mask": st_s["mask"]}}})
-    return keep, {t: {"rule": "the host departs, F writes the departing token", "candidates": len(cands), "reserved_left_out": len(order) - len(cands),
-                      "qualify": len(good), "fit": len(keep), "asked": SEL.FIT_PER_TASK}}
+    n_dep = len(keep)
+    for x, st_f in right[:n_dep]:
+        ctx, gold = tok.encode(x["context"], add_special_tokens=False), tok.encode(x["gold"], add_special_tokens=False)
+        assert b"".join(tb[i] for i in ctx) == x["context"].encode() and b"".join(tb[i] for i in gold) == x["gold"].encode(), x["id"]
+        st_s = SEL.parse(J, "S", x, b"")
+        keep.append({"id": x["id"], "task": t, "kind": "right", "item": x, "ids": [tok.bos_token_id] + ctx, "target": gold[0], "n_prompt": 1 + len(ctx),
+                     "states": {"F": st_f, "S": {"x": st_s["x"], "mask": st_s["mask"]}}})
+    return keep, {t: {"rule": "the host departs, F writes the departing token; beside them as many on which both are right", "candidates": len(cands),
+                      "reserved_left_out": len(order) - len(cands), "qualify": len(good), "right_available": len(right), "fit": len(keep),
+                      "fit_departing": n_dep, "fit_right": len(keep) - n_dep, "asked": SEL.FIT_PER_TASK}}
 
 
 def yes_no_fit(J, dev: list, units: set, t: str, reserved: int) -> tuple:
@@ -1035,7 +1051,7 @@ def yes_no_fit(J, dev: list, units: set, t: str, reserved: int) -> tuple:
         with torch.no_grad():
             host_right[x["gold"]] += int(O(torch.tensor([ids], device=O.device), use_cache=False).logits[0, -1].argmax()) == gold[0]
         st_s = SEL.parse(J, "S", x, b"")
-        keep.append({"id": x["id"], "task": t, "item": x, "ids": ids, "target": gold[0], "n_prompt": len(ids),
+        keep.append({"id": x["id"], "task": t, "kind": "yes_no", "item": x, "ids": ids, "target": gold[0], "n_prompt": len(ids),
                      "states": {"F": st_of[x["id"]], "S": {"x": st_s["x"], "mask": st_s["mask"]}}})
     fit_golds = collections.Counter(it["item"]["gold"] for it in keep)
     assert fit_golds["Yes"] == fit_golds["No"] == each, (t, dict(fit_golds))
@@ -1695,6 +1711,8 @@ def score(J, fit: list, spec: list, base, path: str = None, seq: bool = True) ->
     """One spec on the fit items, one forward per view per item (`views`, `measure`, `summary`), against the host alone on the same path
     (`base`, `baselines`)."""
     path = path or path_of(J, spec)
+    if site_parts(spec):                             # the donors parsed for the site writes (`score_site`); known answer 8's float64 pass takes one
+        return score_site(J, fit, base, [spec], path=path)[0]
     vals = collections.defaultdict(list)
     for it in fit:
         for name, ids, vec, golds in views(it, seq):
@@ -2385,7 +2403,7 @@ def fit_sites(J, prompts: list, n_fit: int, keys: list, compare: dict = None) ->
     held-out error on the same rows is recorded. No task label and no gold enters. ({key: ({"A", "A_random"}, record)})."""
     tok, t0 = J.otok, time.time()
     train, held, shuf = BJ.Moments(), BJ.Moments(), BJ.Moments()
-    hsites = {(k[3], k[4]) for k in keys} | {(k[1], k[2]) for k in keys if k[0] == "host"}
+    hsites = {(k[3], k[4]) for k in keys if k[3] != "image"} | {(k[1], k[2]) for k in keys if k[0] == "host"}
     rng = np.random.default_rng(BJ.MAP_SEED)
 
     def pair(X, Y):
@@ -2410,7 +2428,10 @@ def fit_sites(J, prompts: list, n_fit: int, keys: list, compare: dict = None) ->
                 X[k], Y[k] = q[(n, k[1], k[2])], hv[(k[3], k[4])][hr]
             del st, q
         for k in keys:
-            if k[0] == "host":
+            if k[0] == "host" and k[3] == "image":  # known answer 27f: the host's site to a fixed linear image of itself
+                X[k] = hv[(k[1], k[2])][1:]
+                Y[k] = X[k] @ image_matrix(X[k].shape[1], X[k].device)
+            elif k[0] == "host":
                 X[k], Y[k] = hv[(k[1], k[2])][1:], hv[(k[3], k[4])][1:]
         J.memo.clear()
         if k_ < n_fit:
@@ -2436,6 +2457,28 @@ def fit_sites(J, prompts: list, n_fit: int, keys: list, compare: dict = None) ->
             rec["compare_heldout_error"] = BJ.map_error(compare[k], held, k)
         out[k] = ({"A": A, "A_random": Ar}, rec)
     return out
+
+
+def site_dev_prompts(dev: list, word: list, per_task: int, out_ids: set, out_ctx: set) -> list:
+    """`BJ.dev_prompts`' task-format fit text for the site maps: per task of the dev file up to `per_task` dev contexts by its seed, none
+    sharing a word, sentence or stem with the test items (its rule), and none of this run's list or fit items (`out_ids`, `out_ctx`: the
+    map is then out of sample at their prompt rows, the first deciding row among them; the review of 1d1f69405, N2); fewer where fewer
+    remain."""
+    units = {x["word_or_sentence"] for x in word}
+    stems = {BJ.stem(u) for u in units if " " not in u}
+    by = collections.defaultdict(list)
+    for x in sorted(dev, key=lambda y: y["id"]):
+        if x["id"] not in out_ids and x["context"] not in out_ctx and x["word_or_sentence"] not in units and (" " in x["word_or_sentence"] or BJ.stem(x["word_or_sentence"]) not in stems):
+            by[x["task"]].append(x)
+    return [x for t in sorted(by) for x in random.Random(f"{BJ.MAP_SEED}:dev:{t}").sample(by[t], min(per_task, len(by[t])))]
+
+
+IMAGE_SEED = 20261113           # known answer 27f: the fixed asymmetric matrix a host site is mapped to
+
+
+def image_matrix(d: int, device):
+    """Known answer 27f's fixed asymmetric matrix [d, d] (Gaussian, seeded; its transpose is another matrix)."""
+    return (torch.randn(d, d, generator=torch.Generator(device="cpu").manual_seed(IMAGE_SEED), dtype=torch.float64) / d ** 0.5).to(device)
 
 
 def need_sites(J, specs: list) -> None:
@@ -2523,18 +2566,38 @@ def site_checks(J, fit: list, base, on_h: bool) -> tuple:
     (c) R with S in F's place scores first and seq exactly 0; the input, R with F, does not.
     (d) on H a readout: per layer, S's attention write into H's (the sites `proc`'s `out` and `direct` read) against `proc`'s Procrustes
     map, their held-out errors on the same rows, and the scores of the 16 site parts against out proc on every layer.
+    (f) the host's residual at R's layer fitted to a fixed asymmetric linear image of itself (`image_matrix`), applied through
+    `site_writes` to two held-out prompts' rows, reproduces the image within SELF_TOL; the input, the same map with its linear part
+    transposed, does not (both widths are 2048 on these hosts, so nothing else would catch a transposed map: the review of 1d1f69405, N1).
     (e) in float64 on ZERO_ITEMS fit items, R, At and Fi through `run` against `site_reference`, and against it one layer earlier (the
     input), each through a fixed random map in place of its fitted one (where a write lands does not depend on the map, and a fitted map
     can be near 0 where the host site barely varies). (passed, the record)."""
     nH = J.hgeo[0]
     pl = {fl: hl for fl, hl in proportional_layers(16, nH)}
     R, At, Fi, Sf = ("S", "resid", 14, "resid", pl[14]), ("S", "attn", 12, "attn", pl[12]), ("S", "resid", 16, "resid", nH), ("host", "resid", pl[14], "resid", pl[14])
+    IM = ("host", "resid", pl[14], "image", pl[14])
     proc = {("S", "attn", L, "attn", L): torch.cat([J.diff_maps["proc"][L], torch.zeros_like(J.diff_maps["proc"][L][:1])]) for L in range(16)} if on_h else {}
     t0 = time.time()
-    got = J.site_fit([R, At, Fi, Sf] + list(proc), proc)
+    got = J.site_fit([R, At, Fi, Sf, IM] + list(proc), proc)
     t_fit = time.time() - t0
     rec = {k_: got[k][1] for k_, k in (("R", R), ("At", At), ("Fi", Fi), ("self", Sf))} | {"fit_seconds": t_fit}
     ok = {"a": got[Sf][1]["heldout_error"] <= SELF_TOL < got[Sf][1]["random_paired"]}
+    tok = J.otok                                     # (f) orientation: the image map applied through `site_writes` to held-out host rows
+    X_h = torch.cat([host_sites(J, [tok.bos_token_id] + tok.encode(x["context"], add_special_tokens=False), {("resid", pl[14])})[("resid", pl[14])][1:]
+                     for x in J.site_held[:2]])
+    probe, A_im = site_part("resid", 1, "F", "resid", 0), got[IM][0]["A"]
+    kp = site_fit_key(probe)
+    kept = J.site_maps.get(kp)
+    errs_f = []
+    for A_ in (A_im, torch.cat([A_im[:-1].T, A_im[-1:]])):                     # the fitted map, and its linear part transposed (the input)
+        J.site_maps[kp] = A_
+        errs_f.append(rel(site_writes(J, [probe], {("F", "resid", 1): X_h})[site_id(probe)], X_h @ image_matrix(X_h.shape[1], X_h.device)))
+    if kept is None:
+        del J.site_maps[kp]
+    else:
+        J.site_maps[kp] = kept
+    ok["f"] = errs_f[0] <= SELF_TOL < errs_f[1]
+    rec["f"] = {"heldout_rows": len(X_h), "error": errs_f[0], "transposed": errs_f[1], "tolerance": SELF_TOL, "fit": got[IM][1]}
     pR, pS = [site_part("resid", 14, "F-S", "resid", pl[14])], [site_part("resid", 14, "F-S", "resid", pl[14], donor="S")]
     t1 = time.time()
     real, zero = score_site(J, fit, base, [pR, pS])
@@ -2918,8 +2981,9 @@ def main() -> None:
           f"sentence or word with a fresh item (not a test item) {fresh_out}", flush=True)
     for t_, c_ in counts.items():
         if t_ not in ZS.YES_NO:
-            print(f"[wire] fit items of {t_}: {c_['fit']} of {c_['asked']} asked; {c_['qualify']} of the {c_['candidates']} dev items before the check and "
-                  f"select lists' {c_['reserved_left_out']} qualify", flush=True)
+            print(f"[wire] fit items of {t_}: {c_['fit_departing']} departing of {c_['asked']} asked ({c_['qualify']} of the {c_['candidates']} dev items "
+                  f"before the check and select lists' {c_['reserved_left_out']} qualify), and {c_['fit_right']} on which the host and F are right "
+                  f"({c_['right_available']} available)", flush=True)
         if t_ in ZS.YES_NO:                          # the balance: F writes the gold on these, the host right or not
             print(f"[wire] fit items of {t_} (balanced): golds {c_['fit_golds']}; F writes the gold on {c_['f_right']} of {c_['candidates']} "
                   f"candidates (golds {c_['candidate_golds']}); the host alone right, teacher-forced at the first answer token, on "
@@ -3126,6 +3190,54 @@ def main() -> None:
           f"edit task: the host departs and F writes the departing token; a Yes or No task: F writes the gold) {host_counts['qualifying']} of "
           f"{host_counts['dev_edit_items']} ({json.dumps(counts)}), fit items {len(fit)}, of which without a deciding row: first view "
           f"{bare['vec']}, seq view {bare['vseq']} (they score 0 for every spec)", flush=True)
+    J.site_maps, J.site_records = {}, {}
+    if not on_main:                                  # step 42: maps fitted on request between a donor site and a host site, kept here and in the cache store
+        qs_site = BJ.I_load(work)
+        out_ids = fit_ids | {x["id"] for xs in lists.values() for x in xs}         # the run's list and fit items stay out of the fit (review of 1d1f69405, N2)
+        out_ctx = {it["item"]["context"] for it in fit} | {x["context"] for xs in lists.values() for x in xs}
+        J.site_held = qs_site[a.fit_prompts:a.fit_prompts + a.heldout_prompts]
+        site_prompts = qs_site[:a.fit_prompts] + site_dev_prompts(dev, word, a.dev_per_task, out_ids, out_ctx) + J.site_held
+        n_site_fit = len(site_prompts) - len(J.site_held)
+        skey = "sitemaps/" + rev + "/" + code_key(fit_sites, host_sites, donor_sites, mlp_blocks, attn_write, image_matrix, IMAGE_SEED, site_dev_prompts, BJ, H, T, MS, lib,
+                                                  type(J.hostA), read_bytes(a.questions), read_bytes(a.dev), a.fit_prompts, a.heldout_prompts, a.dev_per_task,
+                                                  sorted(x["id"] for x in word), sorted(out_ids))
+
+        def site_fit(keys, compare=None):
+            got_ = {}
+            for k_ in keys:
+                kpath = skey + "/" + "_".join(map(str, k_))
+                if any(n_ == "tensors.pt" for _, n_ in cache.list(kpath)):
+                    got_[k_] = (torch.load(io.BytesIO(cache.get(f"{kpath}/tensors.pt")), map_location=J.models["O"].device), json.loads(cache.get(f"{kpath}/record.json")) | {"how": "loaded"})
+            missing = [k_ for k_ in keys if k_ not in got_]
+            if missing:
+                for k_, (t_, r_) in fit_sites(J, site_prompts, n_site_fit, missing, compare).items():
+                    buf = io.BytesIO()
+                    torch.save(t_, buf)
+                    cache.put(skey + "/" + "_".join(map(str, k_)) + "/tensors.pt", buf.getvalue())
+                    cache.put(skey + "/" + "_".join(map(str, k_)) + "/record.json", json.dumps(r_).encode())
+                    got_[k_] = (t_, r_ | {"how": "made"})
+            for k_, (t_, r_) in got_.items():
+                J.site_maps[k_], J.site_records[k_] = t_["A"], r_
+            out.save("site_maps", {"held": len(J.site_maps), "max": SITE_MAX, "bytes": sum(v_.numel() * v_.element_size() for v_ in J.site_maps.values()),
+                                   "key": skey, "records": list(J.site_records.values())}, t0)
+            return got_
+        J.site_fit = site_fit
+        t1 = time.time()
+        ok27, r27 = site_checks(J, fit, base, a.host == "H")
+        for k_, why_ in (("a", "the host's site fitted to itself is the identity within SELF_TOL, and the same fit on rows paired at random is not"),
+                         ("b", "a site map has a held-out error below the mean predictor's, and the same fit on rows paired at random does not"),
+                         ("c", "a site write with S in F's place (F minus S with F replaced by S) moves nothing, exactly, and with F it moves"),
+                         ("e", "a site write lands at the named host site and rows (against the layer's definition in float64), and not one layer earlier"),
+                         ("f", "a site map applied through site_writes reproduces a known asymmetric linear image on held-out rows, and transposed it does not")):
+            gates[f"27{k_} site: {why_}"] = ok27[k_]
+        out.save("known_answer_27", r27 | {"passed": ok27, "seconds": time.time() - t1}, t0)
+        print(f"[wire] known answers 27 (site maps, step 42): {json.dumps(ok27)}; fits {r27['fit_seconds']:.0f} s for {len(J.site_maps)} maps; R held-out error "
+              f"{r27['R']['heldout_error']:.4f} (mean predictor {r27['R']['mean_predictor']:.4f}, rows paired at random {r27['R']['random_paired']:.4f}); self "
+              f"{r27['self']['heldout_error']:.2e}; moves (not gated) real {r27['b']['move_real']:.2e}, random at the real energy {r27['b']['move_random']:.2e}; S in F's place "
+              f"{r27['c']['S_in_F']}; e {r27['e']['largest_relative_gap']:.1e} (one layer earlier {r27['e']['one_layer_earlier']:.1e}); "
+              f"{r27['seconds_per_site_spec']:.1f} s per site spec" + (f"; d {json.dumps(r27['d'])}" if "d" in r27 else ""), flush=True)
+        if not all(ok27.values()):
+            stop("known answers 27")
     if J.use_kv:
         specs8 = kv_specs(J, on_main or other) + (list(map_specs(J).values()) + [
             [{"part": "direct", "map": "U", "scale": 2.0}], [{"part": "weights", "pairs": [[12, 6, 12, 6]]}, {"part": "out", "map": "U", "layers": [[15, J.hgeo[0] - 1]], "scale": 0.5}]]
@@ -3137,6 +3249,8 @@ def main() -> None:
         many = [sp for sp in many if spec_reason(sp, a.host, "score", J.hgeo[0], J.hgeo[1]) is None]
         many += [one_pair(k, (37 * k + 11) % len(J.heads), J.geo[1]) for k in range(BATCH + 8 - len(many))]     # past one batch
         probe_extra = [KA2["dF_U"], [{"part": "direct", "map": "U", "scale": 1.0}]] if a.host == "H" else list(map_specs(J).values()) if other else []
+        if not on_main:                              # a site write on the cached path, in the float64 pass (review of 1d1f69405, N3)
+            probe_extra = probe_extra + [[site_part("resid", 14, "F-S", "resid", dict(map(tuple, proportional_layers(16, J.hgeo[0])))[14])]]
         ok8, ok9, r89 = cache_gates(J, spread(fit, KV_ITEMS), specs8, many, probe_extra)
         fl_ = r89["floor"]
         out.save("noise_floor", {k: v for k, v in fl_.items() if k != "specs"} | {"allowance": r89["allowance"], "rule": r89["rule"]}, t0)
@@ -3233,49 +3347,6 @@ def main() -> None:
               f"count on the check list {json.dumps(cnt26)}" + ("" if "c" in ok26 else " (26c not run: no item's gold differs from the next item's)"), flush=True)
         if not all(ok26.values()):
             stop("known answers 26")
-    J.site_maps, J.site_records = {}, {}
-    if not on_main:                                  # step 42: maps fitted on request between a donor site and a host site, kept here and in the cache store
-        qs_site = BJ.I_load(work)
-        site_prompts = qs_site[:a.fit_prompts] + BJ.dev_prompts({x["id"]: x for x in dev}, word, a.dev_per_task) + qs_site[a.fit_prompts:a.fit_prompts + a.heldout_prompts]
-        n_site_fit = len(site_prompts) - len(qs_site[a.fit_prompts:a.fit_prompts + a.heldout_prompts])
-        skey = "sitemaps/" + rev + "/" + code_key(fit_sites, host_sites, donor_sites, mlp_blocks, attn_write, BJ, H, T, MS, lib, type(J.hostA), read_bytes(a.questions),
-                                                  read_bytes(a.dev), a.fit_prompts, a.heldout_prompts, a.dev_per_task, sorted(x["id"] for x in word))
-
-        def site_fit(keys, compare=None):
-            got_ = {}
-            for k_ in keys:
-                kpath = skey + "/" + "_".join(map(str, k_))
-                if any(n_ == "tensors.pt" for _, n_ in cache.list(kpath)):
-                    got_[k_] = (torch.load(io.BytesIO(cache.get(f"{kpath}/tensors.pt")), map_location=J.models["O"].device), json.loads(cache.get(f"{kpath}/record.json")) | {"how": "loaded"})
-            missing = [k_ for k_ in keys if k_ not in got_]
-            if missing:
-                for k_, (t_, r_) in fit_sites(J, site_prompts, n_site_fit, missing, compare).items():
-                    buf = io.BytesIO()
-                    torch.save(t_, buf)
-                    cache.put(skey + "/" + "_".join(map(str, k_)) + "/tensors.pt", buf.getvalue())
-                    cache.put(skey + "/" + "_".join(map(str, k_)) + "/record.json", json.dumps(r_).encode())
-                    got_[k_] = (t_, r_ | {"how": "made"})
-            for k_, (t_, r_) in got_.items():
-                J.site_maps[k_], J.site_records[k_] = t_["A"], r_
-            out.save("site_maps", {"held": len(J.site_maps), "max": SITE_MAX, "bytes": sum(v_.numel() * v_.element_size() for v_ in J.site_maps.values()),
-                                   "key": skey, "records": list(J.site_records.values())}, t0)
-            return got_
-        J.site_fit = site_fit
-        t1 = time.time()
-        ok27, r27 = site_checks(J, fit, base, a.host == "H")
-        for k_, why_ in (("a", "the host's site fitted to itself is the identity within SELF_TOL, and the same fit on rows paired at random is not"),
-                         ("b", "a site map has a held-out error below the mean predictor's, and the same fit on rows paired at random does not"),
-                         ("c", "a site write with S in F's place (F minus S with F replaced by S) moves nothing, exactly, and with F it moves"),
-                         ("e", "a site write lands at the named host site and rows (against the layer's definition in float64), and not one layer earlier")):
-            gates[f"27{k_} site: {why_}"] = ok27[k_]
-        out.save("known_answer_27", r27 | {"passed": ok27, "seconds": time.time() - t1}, t0)
-        print(f"[wire] known answers 27 (site maps, step 42): {json.dumps(ok27)}; fits {r27['fit_seconds']:.0f} s for {len(J.site_maps)} maps; R held-out error "
-              f"{r27['R']['heldout_error']:.4f} (mean predictor {r27['R']['mean_predictor']:.4f}, rows paired at random {r27['R']['random_paired']:.4f}); self "
-              f"{r27['self']['heldout_error']:.2e}; moves (not gated) real {r27['b']['move_real']:.2e}, random at the real energy {r27['b']['move_random']:.2e}; S in F's place "
-              f"{r27['c']['S_in_F']}; e {r27['e']['largest_relative_gap']:.1e} (one layer earlier {r27['e']['one_layer_earlier']:.1e}); "
-              f"{r27['seconds_per_site_spec']:.1f} s per site spec" + (f"; d {json.dumps(r27['d'])}" if "d" in r27 else ""), flush=True)
-        if not all(ok27.values()):
-            stop("known answers 27")
     if J.use_kv and on_main:                         # the stand-in models' S is not main's body
         ok11, r11 = s_identity(J, fit, base)
         gates["11 on main, S's weights on every head's identity pair leave first and seq at 0"] = ok11
@@ -3306,8 +3377,10 @@ def main() -> None:
         per_item = (time.time() - t1) / (3 * len(ten))
     elif on_main:                                    # known answer 3: the heads part reproduces select_1's reference scores
         refs = json.loads(read_bytes(a.references_from))
-        s_all = score(J, fit, [{"part": "heads", "set": [list(h_) for h_ in J.heads]}], base)["score"]
-        s_one = score(J, fit, [{"part": "heads", "set": [[12, 6]]}], base)["score"]
+        dep = [it for it in fit if it["kind"] == "departs"]  # select_1 scored the departing items only
+        base_dep = baselines(J, dep)
+        s_all = score(J, dep, [{"part": "heads", "set": [list(h_) for h_ in J.heads]}], base_dep)["score"]
+        s_one = score(J, dep, [{"part": "heads", "set": [[12, 6]]}], base_dep)["score"]
         want_one = next(r["score"] for r in refs["singles"] if r["set"] == [[12, 6]])
         gates["3 heads on main reproduce select_1's references (all 256, head 12 6)"] = abs(s_all - refs["all_256"]["score"]) <= KA3_TOL and abs(s_one - want_one) <= KA3_TOL
         out.save("known_answer_3", {"all_256": s_all, "stored_all_256": refs["all_256"]["score"], "head_12_6": s_one, "stored_head_12_6": want_one, "tolerance": KA3_TOL}, t0)
