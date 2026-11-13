@@ -80,7 +80,7 @@ The weight cache now holds four snapshots of `allenai/OLMo-2-0425-1B` (23.8 GB: 
 5,949,374,037; `aws s3 ls --summarize`, 11:00Z); a job needing `main` alone names its snapshot path in `--weights`
 (`studies/bytegraft/NOTES_join.md` on `research/bytegraft-tails`, "Which snapshots a job syncs").
 
-**Ceilings** (`HANDOFF.md` §2): about 118.26 of 200 billed instance-hours at the nineteenth read (2026-11-13 00:27Z, below); at the eighteenth read 108.85 of 200 billed instance-hours (108.77 in the tally plus the two seeding jobs, 0.06 and 0.02;
+**Ceilings** (`HANDOFF.md` §2): about 118.26 of 200 billed instance-hours at the nineteenth read (2026-11-13 00:14Z, below); at the eighteenth read 108.85 of 200 billed instance-hours (108.77 in the tally plus the two seeding jobs, 0.06 and 0.02;
 the tally holds 3.00 h so far of the two runs running at the eighteenth read) (approved 2026-11-05
 for the first set of rounds), before boot
 and shutdown; API $4.36 against the soft ceiling of $400 and the hard ceiling of $600 (2026-11-08).
@@ -344,7 +344,7 @@ they do not settle the type; `pointer_1`'s offered g6e.4xlarge only. No `args.js
 | `bench/wire_2j_h` | 11-12 14:17 | 11-12 14:37 | STATUS | `exit=1` | 0.33 |
 | `bench/wire_3d_pythia` | 11-12 15:06 | 11-12 16:06 | last heartbeat | `none` | 1.00 |
 
-### Nineteenth read, 2026-11-13 00:27Z (the coordinator; the same script and inputs, copied to the session scratch folder `tally19/`)
+### Nineteenth read, 2026-11-13 00:14Z (the coordinator; the same script and inputs, copied to the session scratch folder `tally19/`)
 
 **Total: 118.12 instance-hours over 162 prefixes** (the script's own total; four prefixes have no STATUS, among them
 `bench/wire_2t_h`, launching at the read, and `bench/wire_2m_h`, which was ended with `pg kill` after its stored results were
