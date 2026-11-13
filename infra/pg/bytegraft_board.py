@@ -1,0 +1,434 @@
+"""BYTEGRAFT board (studies/bytegraft/SPEC.md §4, §5.2, §5.4, §9.2).
+
+Everything here reads and writes one `root` directory:
+
+    board.jsonl            one row per entry; class is computed on read, never stored
+    nonllm_<season>.json   {"tag": "bytegraft-nonllm-<season>", "blobs": [git blob hashes]}
+    reads.jsonl            {round, entry, best, n, discordant, diff}: paired read of `entry` against `best` on that round's check
+    best.json              {"best": id}, plus promotions.jsonl, one row per change
+    freeze2.json           {"k": clustered over plain SE, ...}
+    eta.jsonl              {round, eta}: the Ladder step for that round
+    lessons.jsonl          §5.2, one row per question
+    rounds/R<k>/PLAN.md    holds a line `test_entry: <id>` for the leading lesson
+    mount/R<k>/            the bank mount, built by `build_mount`
+
+Fail loud: no try/except, no fallback.
+"""
+from __future__ import annotations
+
+import itertools
+import json
+import math
+import pathlib
+import re
+import shutil
+
+import numpy as np
+import pandas as pd
+import torch
+
+from infra.pg.bytegraft_models import LAYER_ORDER
+
+LLM_TOOLS = {"LLM-written", "LLM-selected"}
+TOOL_CLASSES = LLM_TOOLS | {"closed-form", "gradient", "structure"}
+REQUIRED = ("id", "season", "round", "parents", "chain", "tools", "family", "N")
+SCORE_FIELDS = ("G_dev", "G_check", "drop", "per_task")
+GUARD_FIELDS = ("retained", "lambada_decode", "execute", "rand", "parse", "meters")
+SIZE_FIELDS = ("changed_entries", "norm", "carry")
+COST_FIELDS = ("gpu_s", "tokens", "dollars")
+PROMOTE_Z = 2.6
+TASK_STEP = 5.0
+MAX_CHALLENGERS = 3
+LESSON_FIELDS = {"id", "round", "entries", "cause_tag", "evidence", "claim", "predicted_effect", "test_entry", "status"}
+TEXT_SUFFIXES = {".md", ".jsonl", ".json", ".txt", ".csv", ".tsv"}
+MOUNT_FILES = ("BOARD_editor.md", "lessons.jsonl", "swap_map.json")
+MOUNT_DIRS = ("archive", "svd", "deep")
+ARCHIVE_FILES = {"patch.json", "patch.safetensors", "tensors.parquet", "neurons.npz"}  # item-level results stay out
+
+
+class BoardError(ValueError):
+    """A refused entry, a broken lesson or a mount leak."""
+
+
+def read_jsonl(path) -> list:
+    path = pathlib.Path(path)
+    return [json.loads(x) for x in path.read_text().splitlines()] if path.exists() else []
+
+
+def append_jsonl(path, row: dict):
+    with open(path, "a") as f:
+        f.write(json.dumps(row, sort_keys=True) + "\n")
+
+
+# ------------------------------------------------------------------------------------------------ entries and classes
+def tag_blobs(root, season: int):
+    """The recipe blobs of the season's tag, or None before the tag exists."""
+    path = pathlib.Path(root) / f"nonllm_{season}.json"
+    return set(json.loads(path.read_text())["blobs"]) if path.exists() else None
+
+
+def class_of(entry: dict, by_class: dict, root) -> str:
+    """§4.2. Parents' classes carry the ancestors, since a parent's class already reads its own lineage. Before the season's tag
+    exists and before any LLM entry, a script reads `N`: rounds 1 and 2 run before the tag and their recipes enter its tree."""
+    parents = [by_class[p] for p in entry["parents"]]
+    if set(entry["tools"]) & LLM_TOOLS or "L" in parents:
+        return "L"
+    if "R" in parents:
+        return "R"
+    blobs = tag_blobs(root, entry["season"])
+    if blobs is None:
+        return "R" if "L" in by_class.values() else "N"
+    return "N" if entry["recipe_blob"] in blobs else "R"
+
+
+def entries(root) -> list:
+    """All entries in board order, each with its class computed from `board.jsonl`, `parents` and the tag."""
+    rows, by_class = read_jsonl(pathlib.Path(root) / "board.jsonl"), {}
+    for row in rows:
+        row["class"] = by_class[row["id"]] = class_of(row, by_class, root)
+    return rows
+
+
+def add_entry(root, entry: dict) -> str:
+    """Refuses a missing parent, a repeated id, a stored class, an unknown tool class, or a script with no recipe hash.
+    Returns the computed class."""
+    missing = [f for f in REQUIRED if f not in entry]
+    if missing:
+        raise BoardError(f"entry lacks {missing}")
+    if "class" in entry:
+        raise BoardError("class is computed, not stored")
+    if set(entry["tools"]) - TOOL_CLASSES:
+        raise BoardError(f"unknown tool class {sorted(set(entry['tools']) - TOOL_CLASSES)}")
+    rows = entries(root)
+    by_class = {r["id"]: r["class"] for r in rows}
+    if entry["id"] in by_class:
+        raise BoardError(f"repeated id {entry['id']}")
+    absent = [p for p in entry["parents"] if p not in by_class]
+    if absent:
+        raise BoardError(f"missing parent {absent}")
+    if not set(entry["tools"]) & LLM_TOOLS and not entry.get("recipe_blob"):
+        raise BoardError(f"script entry {entry['id']} has no recipe_blob")
+    verdict = class_of(entry, by_class, root)
+    append_jsonl(pathlib.Path(root) / "board.jsonl", entry)
+    return verdict
+
+
+# ------------------------------------------------------------------------------------------------ carry
+def carry(s_state: dict, p_state: dict, f_state: dict, n_null: int = 100, seed: int = 0) -> dict:
+    """cos²(P, Δ restricted to P's support), P = realized change, Δ = F − S, over all tensors. `lowrank` reads on the expanded
+    matrix, since P is realized. Null: Δ shuffled within each tensor, on the same support. A patch with `repeat` reads n/a."""
+    if LAYER_ORDER in p_state:
+        return {"carry": None, "null_q95": None, "reads": "n/a"}
+    pairs = []
+    for k in sorted(s_state):
+        p = (p_state[k].double() - s_state[k].double()).view(-1)
+        idx = p.nonzero().squeeze(1)
+        if idx.numel():
+            pairs.append((p[idx], (f_state[k].double() - s_state[k].double()).view(-1), idx))
+    if not pairs:
+        return {"carry": None, "null_q95": None, "reads": "n/a"}
+    gen = torch.Generator().manual_seed(seed)
+
+    def cos2(draw) -> float:
+        dot, pp, dd = 0.0, 0.0, 0.0
+        for p, d, idx in pairs:
+            restricted = d[draw(d, idx)]
+            dot, pp, dd = dot + float(p @ restricted), pp + float(p @ p), dd + float(restricted @ restricted)
+        return dot * dot / (pp * dd) if dd > 0 else 0.0
+
+    value = cos2(lambda d, idx: idx)
+    null = [cos2(lambda d, idx: torch.randperm(d.numel(), generator=gen)[:idx.numel()]) for _ in range(n_null)]
+    q95 = float(np.quantile(null, 0.95))
+    return {"carry": value, "null_q95": q95, "reads": "carries" if value > 0.5 and value > q95 else "adds"}
+
+
+# ------------------------------------------------------------------------------------------------ promotion and the Ladder
+def plain_se(discordance: float, n: int, k: float) -> float:
+    """SE = k·100·√(d/n), in points."""
+    return k * 100.0 * math.sqrt(discordance / n)
+
+
+def ladder_eta(discordance: float, n: int, k: float) -> float:
+    return 2.0 * plain_se(discordance, n, k)
+
+
+def ladder(values: list, eta: float) -> list:
+    """The Ladder rule for a score to maximize: a new value is shown only if it beats the last shown one by η, rounded to the
+    η grid. Otherwise the last shown value stands."""
+    assert eta > 0, "η must be positive"
+    shown, best = [], -math.inf
+    for v in values:
+        if v > best + eta:
+            best = round(v / eta) * eta
+        shown.append(best)
+    return shown
+
+
+def pooled_z(rows: list, k: float) -> float:
+    """Disjoint fresh sets pool: the item-weighted mean difference over the SE of those same items, with the clustered k."""
+    n = sum(r["n"] for r in rows)
+    diff = sum(r["n"] * r["diff"] for r in rows) / n
+    discordant = sum(r["discordant"] for r in rows)
+    se = k * 100.0 * math.sqrt(discordant) / n
+    return diff / se if se > 0 else 0.0
+
+
+def promote(root, round_k: int):
+    """§5.4. Returns the new best or None. A challenger's selection-round read does not count, and at most 3 challengers are read
+    per round. Reads pool only against the current best."""
+    root = pathlib.Path(root)
+    best = json.loads((root / "best.json").read_text())["best"]
+    k = json.loads((root / "freeze2.json").read_text())["k"]
+    chosen = {r["id"]: r["round"] for r in entries(root)}
+    reads = [r for r in read_jsonl(root / "reads.jsonl") if r["best"] == best and r["round"] <= round_k]
+    current = {r["entry"] for r in reads if r["round"] == round_k}
+    if len(current) > MAX_CHALLENGERS:
+        raise BoardError(f"{len(current)} challengers read in round {round_k}, at most {MAX_CHALLENGERS}")
+    scores = {}
+    for c in sorted(current):
+        rows = [r for r in reads if r["entry"] == c and r["round"] > chosen[c]]
+        if len({r["round"] for r in rows}) != len(rows):
+            raise BoardError(f"{c}: two reads in one round cannot pool")
+        if rows:
+            scores[c] = pooled_z(rows, k)
+    passed = {c: z for c, z in scores.items() if z >= PROMOTE_Z}
+    if not passed:
+        return None
+    winner = max(sorted(passed), key=lambda c: passed[c])
+    (root / "best.json").write_text(json.dumps({"best": winner}))
+    append_jsonl(root / "promotions.jsonl", {"round": round_k, "old": best, "new": winner, "z": passed[winner]})
+    return winner
+
+
+def rank_test(l_scores: list, n_scores: list) -> float:
+    """§10 `METHOD`: exact one-sided rank test of L above N. p is the share of the labelings with U at or below the observed U,
+    where U counts (l, n) pairs with n above l, ties at one half. U ≤ 1 at 4 against 4 gives p = 2/70 = 0.029."""
+    def u(left, right) -> float:
+        return sum((r > x) + 0.5 * (r == x) for x in left for r in right)
+    pooled = list(l_scores) + list(n_scores)
+    observed = u(l_scores, n_scores)
+    splits = list(itertools.combinations(range(len(pooled)), len(l_scores)))
+    low = 0
+    for chosen in splits:
+        left = [pooled[i] for i in chosen]
+        right = [pooled[i] for i in range(len(pooled)) if i not in chosen]
+        low += u(left, right) <= observed
+    return low / len(splits)
+
+
+def expected_max(n: int) -> float:
+    """E[max] of n standard normals, by numeric integration: the selection bar printed beside each new best."""
+    x = np.linspace(-10, 10, 20001)
+    phi = np.exp(-x * x / 2) / math.sqrt(2 * math.pi)
+    cdf = np.cumsum(phi) * (x[1] - x[0])
+    density = n * cdf ** (n - 1) * phi
+    return float((x * density).sum() * (x[1] - x[0]))
+
+
+# ------------------------------------------------------------------------------------------------ boards
+def cell(value) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, float):
+        return f"{value:.3f}"
+    return json.dumps(value, sort_keys=True) if isinstance(value, (dict, list)) else str(value)
+
+
+def table(rows: list, fields: list) -> str:
+    lines = ["| " + " | ".join(fields) + " |", "|" + "---|" * len(fields)]
+    return "\n".join(lines + ["| " + " | ".join(cell(r.get(f)) for f in fields) + " |" for r in rows]) + "\n"
+
+
+def round_log(root, rows: list) -> str:
+    """N candidates read per round, and E[max] × SE."""
+    k_path = pathlib.Path(root) / "freeze2.json"
+    k = json.loads(k_path.read_text())["k"] if k_path.exists() else None
+    lines = ["\n| round | candidates read | E[max] × SE |", "|---|---|---|"]
+    for r in sorted({e["round"] for e in rows}):
+        n = sum(1 for e in rows if e["round"] == r and e.get("G_check") is not None)
+        reads = [x for x in read_jsonl(pathlib.Path(root) / "reads.jsonl") if x["round"] == r]
+        bar = ""
+        if n and reads and k is not None:
+            top = max(reads, key=lambda x: x["diff"])
+            bar = f"{expected_max(n) * plain_se(top['discordant'] / top['n'], top['n'], k):.3f}"
+        lines.append(f"| {r} | {n} | {bar} |")
+    return "\n".join(lines) + "\n"
+
+
+def board_md(root) -> str:
+    """BOARD.md, generated in full from `board.jsonl`, never edited by hand."""
+    rows = entries(root)
+    fields = ["id", "round", "parents", "class", "chain", "tools", "family", "N", *SIZE_FIELDS, *SCORE_FIELDS, *GUARD_FIELDS,
+              *COST_FIELDS, "tried", "happened"]
+    text = "# BOARD\n\n" + table(rows, fields) + round_log(root, rows)
+    (pathlib.Path(root) / "BOARD.md").write_text(text)
+    return text
+
+
+def round_task_totals(per_task: dict) -> dict:
+    """Per-task totals rounded to 5 points."""
+    return {t: TASK_STEP * round(v / TASK_STEP) for t, v in per_task.items()}
+
+
+def editor_rows(root) -> list:
+    """Entries with `check` values shown by the Ladder, per round in board order, and all guard columns removed."""
+    rows = [{k: v for k, v in e.items() if k not in GUARD_FIELDS} for e in entries(root)]
+    etas = {r["round"]: r["eta"] for r in read_jsonl(pathlib.Path(root) / "eta.jsonl")}
+    for r in sorted({e["round"] for e in rows if e.get("G_check") is not None}):
+        if r not in etas:
+            raise BoardError(f"round {r} has check values and no η")
+        group = [e for e in rows if e["round"] == r and e.get("G_check") is not None]
+        for e, shown in zip(group, ladder([e["G_check"] for e in group], etas[r])):
+            e["G_check"] = shown
+            e["drop"] = None if e.get("G_dev") is None else e["G_dev"] - shown
+            e["per_task"] = round_task_totals(e["per_task"]) if e.get("per_task") else None
+    return rows
+
+
+def board_editor_md(root) -> str:
+    """BOARD_editor.md: `check` rounded by §5.4, guards dropped."""
+    fields = ["id", "round", "parents", "class", "chain", "tools", "family", "N", *SIZE_FIELDS, *SCORE_FIELDS, *COST_FIELDS, "tried",
+              "happened"]
+    text = "# BOARD for editors\n\n" + table(editor_rows(root), fields)
+    (pathlib.Path(root) / "BOARD_editor.md").write_text(text)
+    return text
+
+
+# ------------------------------------------------------------------------------------------------ lessons
+def lookup(entry: dict, metric: str):
+    """A dotted path into an entry, `G_check` or `per_task.spell`. A missing value is None."""
+    value = entry
+    for part in metric.split("."):
+        value = value.get(part) if isinstance(value, dict) else None
+    return value
+
+
+def resolve(root, pointer: dict):
+    """An evidence pointer resolves when its file is banked and holds its key: a column of a parquet, a name in an npz, a dotted
+    path in a json, a dotted path in some row of a jsonl, a substring of a text file."""
+    path = pathlib.Path(root) / pointer["file"]
+    if not path.is_file():
+        raise BoardError(f"evidence file not banked: {pointer['file']}")
+    key = pointer["key"]
+    if path.suffix == ".parquet":
+        found = key in pd.read_parquet(path).columns
+    elif path.suffix == ".npz":
+        found = key in np.load(path).files
+    elif path.suffix == ".json":
+        found = lookup(json.loads(path.read_text()), key) is not None
+    elif path.suffix == ".jsonl":
+        found = any(lookup(r, key) is not None for r in read_jsonl(path))
+    else:
+        found = key in path.read_text()
+    if not found:
+        raise BoardError(f"evidence key {key!r} not in {pointer['file']}")
+
+
+def shortfalls(root, round_k: int) -> dict:
+    """Family to the ids of its entries whose prediction missed. An entry states `prediction` {metric, interval} from PLAN.md."""
+    out: dict = {}
+    for e in entries(root):
+        if e["round"] != round_k or "prediction" not in e:
+            continue
+        value = lookup(e, e["prediction"]["metric"])
+        lo, hi = e["prediction"]["interval"]
+        if value is None or not lo <= value <= hi:
+            out.setdefault(e["family"], []).append(e["id"])
+    return out
+
+
+def leading(rows: list) -> dict:
+    """The row with the largest predicted effect per GPU-s."""
+    return max(rows, key=lambda r: (abs(r["predicted_effect"]["value"]) / r["predicted_effect"]["gpu_s"], r["id"]))
+
+
+def validate_lessons(root, round_k: int):
+    """§5.2 at a round boundary. Raises on a broken pointer, a shortfall group with no row, or a next plan that does not name
+    the leading row's `test_entry`."""
+    root = pathlib.Path(root)
+    rows = [r for r in read_jsonl(root / "lessons.jsonl") if r["round"] == round_k]
+    for r in rows:
+        if set(r) != LESSON_FIELDS:
+            raise BoardError(f"lesson {r.get('id')}: fields {sorted(set(r) ^ LESSON_FIELDS)}")
+        for pointer in r["evidence"]:
+            resolve(root, pointer)
+    covered = {e for r in rows for e in r["entries"]}
+    for family, ids in shortfalls(root, round_k).items():
+        if not covered & set(ids):
+            raise BoardError(f"shortfall group {family} has no lesson row")
+    if not rows:
+        return
+    lead = leading(rows)
+    plan = root / "rounds" / f"R{round_k + 1}" / "PLAN.md"
+    if not plan.is_file():
+        raise BoardError(f"no plan at {plan}")
+    if not re.search(rf"^test_entry:\s*{re.escape(lead['test_entry'])}\s*$", plan.read_text(), re.M):
+        raise BoardError(f"{plan} does not name test_entry {lead['test_entry']} for {lead['id']}")
+
+
+def score_lessons(root, round_k: int) -> dict:
+    """After the next read: `status` is `landed` or `missed`, computed from `metric` and `interval`. Returns the round's hit rate
+    and whether the plan was too narrow: no miss and no new cause tag doubles the long-shot share."""
+    root = pathlib.Path(root)
+    rows = read_jsonl(root / "lessons.jsonl")
+    by_id = {e["id"]: e for e in entries(root)}
+    for r in rows:
+        if r["status"] is None and r["round"] == round_k and r["test_entry"] in by_id:
+            value = lookup(by_id[r["test_entry"]], r["predicted_effect"]["metric"])
+            lo, hi = r["predicted_effect"]["interval"]
+            if value is not None:
+                r["status"] = "landed" if lo <= value <= hi else "missed"
+    (root / "lessons.jsonl").write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows))
+    scored = [r for r in rows if r["round"] == round_k and r["status"] is not None]
+    earlier = {r["cause_tag"] for r in rows if r["round"] < round_k}
+    new_tag = any(r["cause_tag"] not in earlier for r in rows if r["round"] == round_k)
+    missed = sum(r["status"] == "missed" for r in scored)
+    return {"scored": len(scored), "hit_rate": None if not scored else 1 - missed / len(scored),
+            "too_narrow": bool(scored) and missed == 0 and not new_tag}
+
+
+# ------------------------------------------------------------------------------------------------ the mount
+def leak_pattern(check_words: list) -> re.Pattern:
+    """Each `check` word and sentence, whole, in any case, plus each word in its spelled form. A letter neighbour is no hit, so
+    `fade` does not fire inside a hash."""
+    forms = set()
+    for w in check_words:
+        forms.add(re.escape(w))
+        if " " not in w:
+            forms.add(re.escape(" ".join(w)))
+    alternation = "|".join(sorted(forms, key=len, reverse=True))
+    return re.compile(rf"(?<![A-Za-z0-9])(?:{alternation})(?![A-Za-z0-9])", re.I)
+
+
+def scan(folder: pathlib.Path, pattern: re.Pattern):
+    for path in sorted(folder.rglob("*")):
+        if path.is_file() and path.suffix in TEXT_SUFFIXES:
+            hit = pattern.search(path.read_text(errors="replace"))
+            if hit:
+                raise BoardError(f"{path.name} quotes a check item: {hit.group()!r}")
+
+
+def _archive_filter(folder: str, names: list) -> list:
+    return [n for n in names if (pathlib.Path(folder) / n).is_file() and n not in ARCHIVE_FILES]
+
+
+def build_mount(root, round_k: int, check_words: list) -> pathlib.Path:
+    """Builds `mount/R<k>` from the listed artifacts only. It searches each text file for every drawn `check` word and sentence,
+    and a hit raises, leaving the failed copy at `mount/R<k>.failed` and no mount."""
+    root = pathlib.Path(root)
+    board_editor_md(root)
+    final, work = root / "mount" / f"R{round_k}", root / "mount" / f"R{round_k}.failed"
+    if work.exists():
+        shutil.rmtree(work)
+    work.mkdir(parents=True)
+    for name in MOUNT_FILES:
+        if (root / name).is_file():
+            shutil.copy2(root / name, work / name)
+    for name in MOUNT_DIRS:
+        if (root / name).is_dir():
+            shutil.copytree(root / name, work / name, ignore=_archive_filter if name == "archive" else None)
+    scan(work, leak_pattern(check_words))
+    if final.exists():
+        shutil.rmtree(final)
+    work.rename(final)
+    return final
