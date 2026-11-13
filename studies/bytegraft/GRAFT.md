@@ -720,6 +720,11 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     from outside, and another network's attention weights can do the pointing, across four unrelated hosts. Whether
     anything other than a position can be reused is not touched by any result so far; step 36 (`contains_word`, where
     nothing is copied) is the next read of it.
+    Second read, with the pointer fixed (`2828f39cb`: sources on whole host tokens; the sentence segment searched first),
+    `wire_3l_pythia` from `a0724b3f8`; rule written before launch: the same five wirings by count on the select list, all
+    four tasks read now. And one sweep that selects nothing: each of Pythia's 384 heads alone with the hand-made pointer,
+    scored on the fit items, to see which heads copy from where they are pointed and whether the donor search's 15 are
+    among them.
 42. **Content across families: a map fitted between any site of the donor and any site of the host** (added 2026-11-13, 00:13Z; a build). What steps 34, 36 and 41 leave: a position crosses with no map; what the donor writes does not cross
     through a map fitted on the two vocabularies (it lowered Pythia at full size), and on a task with nothing to copy
     close to nothing crosses. The one closed-form route not tried across families is a map fitted on the two models' own
