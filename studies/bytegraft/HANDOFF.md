@@ -7,36 +7,40 @@ Read `MISSION.md` first. Its words table governs this file.
 Before anything else: `MISSION.md`, section 'Read this first: an instruction to the model doing this work', then to its end. The
 owner's words in §2 govern where any text differs.
 
-Running (checked 23:55Z, 2026-11-12): one session, `wire_2s_h` (H, `contains_word`, from `a0724b3f8`; queue script in the session
-scratch folder, `run_new_task_h.sh`; rule and prediction in `GRAFT.md` step 36). No agent is at work. The builder's branch
-`research/bytegraft-tails` is at `a0724b3f8` (merged into the study branch only to `7831a1a49`; the later commits are reviewed
-and run but not merged).
+Running (checked 01:45Z, 2026-11-13): no GPU instance. One agent at work: the builder on `GRAFT.md` step 42 (a map fitted
+between any site of the donor and any site of the host; branch `research/bytegraft-tails`, uncommitted work on top of
+`a794c53f2`; its launch scripts will be `wire_2v_h.sh`, `wire_2w_h.sh` and Pythia's). The study branch holds the builder's
+commits to `a0724b3f8`; `a794c53f2` (fit items only outside the lists) is reviewed and ran, not yet merged.
 State, said plainly (the goal of 19:19Z, §2 item 35): no graft. In every join the whole donor F runs beside the host at every
 decoding step and works out where to look; the host writes the token from its own content; with the donor off the host is
 unchanged; F alone (101 of 160 test, 59 of 80 fresh) is above every joined system.
-- What every count is (`GRAFT.md` state (0), first paragraph; step 41): a host's own copy heads being pointed. On Pythia a
-  hand-made pointer with no donor weights (F and S still parse the text to set the deciding rows, as in every wiring), in the same 15 heads, reads 76 of 90 delete, insert and substitute select items against F's
-  weights' 43 (with the swap items 93 of 120 against 50; Pythia alone 8). It shows the heads can copy a pointed token, not what
-  else of the task the hosts hold (AUDIT k).
-  A position is what crosses. Four hosts take it (test, alone to joined): the OLMo-2 checkpoint H 12 to 76 (98 with the output
-  part), Pythia 1.4B 10 to 70 (76 with 27 pairs), DeepSeek-Coder 1.3B 28 to 70, SmolLM2-1.7B 38 to 86; S's weights and another
-  item's weights give nothing (`SCOREBOARD.md`; AUDIT i and j cover H and Pythia's 15 pairs only).
-- The donor's part is not small (step 40): the heads of any one layer from 0 to 10, or any one MLP from 0 to 10, replaced by a
-  constant cost Pythia a third to all of its count.
+- What every count on the edit tasks is (`GRAFT.md` state (0), first paragraph; step 41; AUDIT k): a host's own copy heads
+  being pointed. On Pythia a hand-made pointer with no donor weights, in the same 15 heads, reads 76 of 90 delete, insert and
+  substitute select items against F's weights' 43 (with swap and the fixed pointer 94 of 120 against 50; alone 8). Of the 15
+  heads the search on F's weights chose, 11 are the 11 best of Pythia's 384 by the pointer alone. Four hosts take the wiring
+  (test, alone to joined): H 12 to 76 (98 with the output part), Pythia 1.4B 10 to 70, DeepSeek-Coder 1.3B 28 to 70,
+  SmolLM2-1.7B 38 to 86; S's weights and another item's weights give nothing (`SCOREBOARD.md`; AUDIT i, j, k).
+- Tasks that are not copying a word from the prompt, on H (step 36): `contains_word` 27 of 40 against 22 alone, mostly a turn
+  of the default answer, the controls 18 and 22; `spell` and `spell_inverse` 33 of 80 decoded against 46 alone, the controls
+  33 and 34. Not moved on either; both predictions were written before the reads.
+- The donor's part is not small (step 40): the heads of any one layer from 0 to 10, or any one MLP from 0 to 10, replaced by
+  a constant cost Pythia a third to all of its count (40 items).
 - What the donor writes does not carry into another family through a map over shared tokens (step 34).
-- One kind of task so far: four word edits, all copying with one change. The first task with nothing to copy,
-  `contains_word`, is the session now running; the prediction, written before the read, is that weights pairs do not move it.
-- The swarm: `SWARM.md` version 0.3 (agents map independent pieces, each with its own test; a script assembles; a library
-  ranked by wins; two baselines and a twin with the library off) after research pass 11
-  (`research_pass_2026-11-12b.md`). The stage-0 runner exists (`9d1d67684`); nothing of the swarm has run.
-- Tools: the `wire` service on three host families (0.25 s per scored spec; a list read by `count` in minutes, tied to
-  decodes on four hosts), `--tasks` for any of the bank's twelve tasks, the `oracle` and `donor_off` parts.
-Next: (1) read `contains_word` on H; if a pair moves it, the same on Pythia with H's F heads; then `spell`
-(`wire_2t_h.sh`, `wire_3n_pythia.sh`); (2) with that answer, put to the owner what the swarm is pointed at: on copying tasks
-only a position crosses, so a swarm mapping this pair would map copy heads; (3) swap with the fixed pointer
-(`wire_3l_pythia.sh`) and the pointer on the other three hosts only if a claim is to rest on them. Owed before any number is
-called a result: the published output-level method in its byte-level form (2506.14123); an independent reader for the reads
-of this afternoon. The compute record's last read is 108.85 of 200 instance-hours before this afternoon's nine sessions.
+- A fault in every search so far, fixed only for Yes/No tasks: the fit items are items the host gets wrong, so a wiring that
+  breaks items the host had right still climbs (`JOURNAL.md`, the spell entry). Fix it for every task before another search.
+- The swarm: `SWARM.md` version 0.3 and research pass 11. The stage-0 runner exists (`9d1d67684`); nothing of the swarm has
+  run. On this donor and these tasks a swarm would map copy heads, which one sweep of 384 specs already does.
+- Tools: the `wire` service on three host families; `count` tied to decodes on four hosts (on spaced letters use a decode);
+  `--tasks`; the `oracle`, `donor_off` parts; every request kind is sent in the dry run.
+Next: (1) when the builder reports step 42: one narrow review, then on H and Pythia, `contains_word` and the edit tasks, the
+grid named in the builder's brief (donor residual at five layers, as F and as F minus S, into the host's residual at the
+proportional layer and at the final norm's input, three scales, each beside S as both donors and another item's vectors);
+"moved" as in step 36's rule. If a site pair moves `contains_word`: that space of site pairs is what the swarm and its two
+baselines are pointed at. If none does: by closed-form linear maps only positions cross between these families, and the next
+pair to try is one that shares more (a donor and host of one family, where content crossed on `main`), or another donor whose
+skill is not text editing. (2) The fit set with items the host has right, for every task. Owed before any number is called a
+result: the published output-level method in its byte-level form (2506.14123). Compute: 118.12 of 200 instance-hours at the
+nineteenth read (00:14Z), plus three sessions since (`wire_2t_h`, `wire_3l_pythia`, `wire_2u_h`, about 1.3).
 For the owner when convenient (nothing waits on these): rotating the Hugging Face token (`meta/FAILURES.md`), a choice for
 matching the local test environment to the instance's library versions, and the staged context files.
 Leads left open, each with its one run: `WRITEUP_2026-11-12.md` §6.
