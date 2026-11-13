@@ -862,6 +862,11 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     count among those whose host site is below the final norm input, only if it is 3 above H alone and 3 above both
     controls on select; "moved" as in step 42. (b) and (c): step 42's rule as it stands; for (c) the final read is a
     decode, and "moved" is 8 of 80 above H alone and above each control.
+    Added before launch, from the review of `3039c1a35`: step 42's maps were fitted on prompts that included the lists'
+    own prompts (without answers), so a map was in-sample at a list item's first deciding row. From `3039c1a35` those
+    prompts are left out. The session of (a) therefore also repeats step 42's read (residual 15, F minus S, into the final
+    norm input, scale 1, with the host alone and its two controls, on test and fresh) with the refitted maps. If the
+    repeat is not "moved" by step 42's rule, step 42's result does not stand.
 
 ## What is already published, and what is not (research passes 5 to 10)
 
