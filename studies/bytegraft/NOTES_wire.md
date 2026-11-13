@@ -448,6 +448,91 @@ The dry run checks the adapter on a tiny random GPT-NeoX from transformers' own 
 
 It also runs the whole service with an 18-layer tiny GPT-NeoX as the host (`wire_neox_core`).
 
+## A donor site through a fitted map into a host site (`site`; GRAFT step 42)
+
+`{"part": "site", "from": {"layer": l, "kind": "resid"|"attn"|"mlp", "what": "F"|"F-S"}, "to": {"layer": l2, "kind": "resid"|"attn"},
+"map": "fit", "scale": s}`, with `"donor": "S"` for S in F's place (the control) and `"other": true` in a count. At the deciding rows,
+the donor quantity goes through a ridge map and is added at the host site.
+
+**Sites:**
+- **Donor (F's or S's own parse, rows matched by byte span as everywhere else):**
+  - resid l: the residual stream entering body layer l, l from 1 to 16. It is layer l − 1's output, which `capture` keeps; 16 is the
+    final norm's input. Layer 0, the embedding output, is not kept and is refused.
+  - attn l: the layer's attention write into the residual (its own post_attention_layernorm of o_proj's output).
+  - mlp l: the MLP block's write (post_feedforward_layernorm's output). It costs one more donor forward.
+- **Host:**
+  - resid l2: the input of layer l2 (`ResidIn`, a pre-hook). l2 equal to the layer count is the final norm's input, written as
+    `direct` writes.
+  - attn l2: the attention write, where `out` writes: OLMo-2's post_attention_layernorm output, GPT-NeoX's dense output, Llama's
+    o_proj output (`attn_write`).
+
+**The map (`fit_sites`):**
+- **Rows:** ordinary prompts, matched by byte span:
+  - the first 300 question prompts plus 25 dev contexts per task (no answers), as `proc` was fitted on H;
+  - the next 50 question prompts held out;
+  - the host's row 0 (the beginning of text) left out.
+- **Fit:** closed-form ridge with a bias. Its weight is chosen on the held-out rows from map_1's grid (`BJ.choose_ridge`). The same is
+  done on the rows paired at random: prompt k's donor rows against prompt k + 1's host rows, permuted.
+- **No task label and no gold** enter the fit. The dev contexts can include the dev lists' prompts, without their answers, as `proc`
+  did.
+- **Which model the map is fitted from:**
+  - for `F`, from F's site;
+  - for `F-S`, from S's site. S is the plain model the difference is taken against, and its rows are the same byte patches as F's.
+    main's rows are tokens, and on Pythia and Llama they would need a second span matching.
+- **Applying it:** a value goes through the whole affine map (the host site's vector it predicts). A difference goes through the
+  linear part only (the bias cancels). With donor S in F's place, F − S is exactly 0.
+- **Storage:** fitted on request, in one pass for every pair a request lacks. Kept in memory (`J.site_maps`, at most SITE_MAX = 256,
+  a refusal beyond that) and in the cache store under `sitemaps/<host revision>/<code and prompts key>/<model>_<kind><layer>_<kind><layer>`.
+- **Record per fit** (metrics step `site_maps`): rows fitted and held, the ridge factor and whether it sits at the grid's edge, the
+  held-out error, the mean predictor's error, the error with rows paired at random, the map's bytes, the pass's seconds and keys.
+
+**Where it works:**
+- score and count on H, Pythia and the Llama hosts, alone or after weights parts. A greedy takes site candidates.
+- Refused: on main, in a decode, beside out, direct, rot, heads or donor_off parts.
+- `score_site` and `count_items` parse the donors once per item and view, then do one host forward per spec.
+
+**Client:** `grid --from resid:4:F-S,... --to resid:14,... --scales 0.25,0.5,1 [--wiring w.json] [--controls]` writes one spec per
+donor site, host site and scale. With `--controls`, each spec is followed by the same spec with S in F's place and with another
+item's donors (count only).
+
+**Known answers 27** (H, Pythia, Llama; one fit pass at start). The sites are late ones: the fake F differs from S only from layer 12
+on.
+- **R:** S's residual entering layer 14 into the host's at the proportional layer.
+- **At:** S's attention write at 12 into the host's at the proportional layer.
+- **Fi:** S's residual at the final norm's input into the host's.
+- **self:** the host's residual at R's layer to itself.
+- **(a)** self has a held-out error at most SELF_TOL = 0.01. The input is the same fit on rows paired at random, which must be
+  above it.
+- **(b)** R beats the mean predictor. R's map on rows paired at random (the input) is at or above the mean predictor's error less
+  RANDOM_TOL = 0.01.
+  - Recorded beside it, not gated: the random map's F − S write, scaled to the real write's energy on three fit items, against R's.
+    Each is the mean absolute change in the fit items' gold log-odds.
+  - The energy is matched because a random map's raw size follows its ridge weight, not what it learned.
+  - It is not gated because, across families, whether F − S through a fitted map moves the host more than through a random map is
+    the question step 42 asks. On the fake Pythia, whose map barely beats the mean predictor (0.464 against 0.488), the random write
+    moved more (1.8e-6 against 1.4e-6). As a gate it would stop a session on the outcome.
+- **(c)** R with S in F's place scores exactly 0, and R with F does not.
+- **(d)** On H, a readout, not gated:
+  - per layer, the held-out error of S's attention write mapped into H's (ridge) against `proc` (Procrustes, no bias), on the same
+    held-out rows;
+  - the score of the 16 site parts against out proc on every layer.
+  - The fits differ by construction: ridge with a bias against Procrustes; S's byte patches against main's tokens; each model's own
+    post-attention norm against S's norm on both.
+- **(e)** In float64, R, At and Fi through `run` against `site_reference` (independent hooks at the layer's definition: the previous
+  layer's output, the final norm's input by a pre-hook, the attention write's module), and against it one layer earlier (the input).
+  Fixed random maps stand in for the fitted ones, because a fitted map can be near 0 where a host site barely varies.
+
+**On the fakes** (the fake H, one fit pass in about 3 s): all of (a), (b), (c) and (e) pass.
+- self error 1.5e-6.
+- R held-out error 0.67 against the mean predictor's 0.76, with random pairing 0.757.
+- (b)'s recorded moves are 1.1e-9 (real) against 5.7e-10 (random, at the real energy). The fake H's answer reads one coordinate
+  through a running mean and barely moves, so this shows the plumbing, not power.
+- (e)'s gaps are 0, and one layer earlier 0.16 to 0.27.
+
+**Launch scripts:**
+- `wire_2v_h.sh` and `wire_3o_pythia.sh`: the four word edits.
+- `wire_2w_h.sh` and `wire_3p_pythia.sh`: contains_word.
+
 ## Fit items only outside the check and select lists (after wire_2t_h stopped at known answer 7)
 
 wire_2t_h (spell and spell_inverse on H) stopped at known answer 7: `decode_inside_fit` was `["dev:spell:0001"]`. Spell had 29 of

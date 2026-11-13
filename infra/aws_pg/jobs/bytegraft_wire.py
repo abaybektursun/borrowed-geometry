@@ -350,6 +350,48 @@ UNSEEN = ("smollm2", "dscoder")      # hosts kept unseen for the swarm, with no 
 STOP_EVERY_S = 20.0                  # during a request, stop.json is read at most this often (--stop-every-s)
 
 
+SITE_FROM, SITE_TO = ("resid", "attn", "mlp"), ("resid", "attn")
+
+
+def site_reason(p: dict, host_layers: int):
+    """None for a valid site part on a host of `host_layers` layers, else the reason (GRAFT step 42)."""
+    integer = lambda v: isinstance(v, int) and not isinstance(v, bool)      # noqa: E731
+    f, t = p.get("from"), p.get("to")
+    if set(p) - {"part", "from", "to", "map", "scale", "donor", "other"}:
+        return "a site part has part, from, to, map, scale, donor and other"
+    if not (isinstance(f, dict) and set(f) == {"layer", "kind", "what"} and f["kind"] in SITE_FROM and f["what"] in ("F", "F-S") and integer(f["layer"])
+            and (1 <= f["layer"] <= 16 if f["kind"] == "resid" else 0 <= f["layer"] < 16)):
+        return ("from is {layer, kind, what}: kind resid (layer 1..16, the residual stream entering that layer; 16 is the input of F's final "
+                "norm), attn or mlp (layer 0..15, the block's write into the residual); what F (F's value) or F-S (F minus S)")
+    if not (isinstance(t, dict) and set(t) == {"layer", "kind"} and t["kind"] in SITE_TO and integer(t["layer"])
+            and (0 <= t["layer"] <= host_layers if t["kind"] == "resid" else 0 <= t["layer"] < host_layers)):
+        return (f"to is {{layer, kind}}: kind resid (layer 0..{host_layers}, the residual stream entering that layer; {host_layers} is the "
+                f"final norm's input) or attn (layer 0..{host_layers - 1}, the attention block's write, where out writes)")
+    if p.get("map") != "fit":
+        return "map is fit (a ridge map fitted on ordinary prompts from the donor site to the host site)"
+    if p.get("donor", "F") not in ("F", "S") or not isinstance(p.get("other", False), bool):
+        return "donor is F or S (S in F's place: the control); other is true or false"
+    if not isinstance(p.get("scale", 1.0), (int, float)) or isinstance(p.get("scale"), bool):
+        return "scale is a number"
+    return None
+
+
+def site_parts(spec: list) -> list:
+    return [p for p in spec if isinstance(p, dict) and p.get("part") == "site"]
+
+
+def site_fit_key(p: dict) -> tuple:
+    """The fitted map a site part reads: (the model the map is fitted from, its site kind and layer, the host site's kind and layer). A
+    value of F goes through a map fitted from F's site; a difference F − S through one fitted from S's: S is the plain model the
+    difference is taken against, and its rows are byte patches matched to the host's rows as F's are."""
+    f, t = p["from"], p["to"]
+    return ("F" if f["what"] == "F" else "S", f["kind"], f["layer"], t["kind"], t["layer"])
+
+
+def site_id(p: dict) -> str:
+    return json.dumps([p["from"], p["to"], p.get("donor", "F")], sort_keys=True)
+
+
 def spec_reason(spec, host, kind: str = "score", host_layers: int = 16, host_heads: int = 16):
     """None for a valid spec for a request of `kind` on `host` ("H", "main", or a host of another family in OTHER_FAMILY, whose layer
     and head counts are `host_layers` and `host_heads`; True is main, False H), else the reason."""
@@ -358,8 +400,23 @@ def spec_reason(spec, host, kind: str = "score", host_layers: int = 16, host_hea
     if not isinstance(spec, list):
         return "a spec is a list of parts"
     others = [isinstance(p, dict) and p.get("other", False) is True for p in spec]
-    if any(others) and (kind not in ("decode", "count") or not all(others) or not all(p.get("part") == "weights" for p in spec)):
-        return "other (the donor reads another item of the task) is for decode and count only, on every part of a weights-only spec"
+    if any(others) and (kind not in ("decode", "count") or not all(others) or not all(p.get("part") in ("weights", "site") for p in spec)):
+        return "other (the donor reads another item of the task) is for decode and count only, on every part of a spec of weights and site parts"
+    if site_parts(spec):                             # a donor site through a fitted map into a host site (step 42), with weights parts or alone
+        if host == "main":
+            return "site writes through a map fitted to a separately trained host or one of another family (H, pythia or a Llama host), not main"
+        if kind not in ("score", "count"):
+            return "site is for score and count (and a greedy, which scores or counts)"
+        if any(not isinstance(p, dict) or p.get("part") not in ("site", "weights") for p in spec):
+            return "a spec with a site part holds site and weights parts only"
+        why = next((w_ for w_ in (site_reason(p, host_layers) for p in site_parts(spec)) if w_ is not None), None)
+        if why is not None:
+            return why
+        if len({site_id(p) for p in site_parts(spec)}) != len(site_parts(spec)):
+            return "a site pair (from, to, donor) appears once in a spec"
+        spec = [p for p in spec if p.get("part") != "site"]
+        if not spec:
+            return None
     if any(isinstance(p, dict) and p.get("part") == "donor_off" for p in spec):      # F's parts switched off, then the wiring as usual
         why = off_reason(spec, kind)
         if why is not None:
@@ -564,6 +621,32 @@ class NeoXWrites:
             h_.remove()
 
 
+def attn_write(A, layer):
+    """The module whose output is a host layer's attention write into the residual, where `out` writes (`writes`): OLMo-2's
+    post_attention_layernorm; GPT-NeoX's dense and a Llama layer's o_proj (their output is added to the residual as it is)."""
+    return layer.post_attention_layernorm if A.name == "olmo2" else A.out_proj(A.attn(layer))
+
+
+class ResidIn:
+    """site's write into the residual stream entering host layer `layer`, by a forward pre-hook on that layer: + v at `rows` of its
+    hidden-state input (positional or keyword, as the host's layer loop passes it), which the layer and every later one read. Rows as
+    `run` counts them."""
+
+    def __init__(self, O, A, layer: int, rows: list, v):
+        self.mod, self.rows, self.v = A.layers(O)[layer], rows, v
+
+    def __enter__(self):
+        def pre(mod, args, kwargs):
+            x = (args[0] if args else kwargs["hidden_states"]).clone()
+            x[0, self.rows] += self.v.to(x.dtype)
+            return ((x,) + tuple(args[1:]), kwargs) if args else (args, dict(kwargs, hidden_states=x))
+        self.handle = self.mod.register_forward_pre_hook(pre, with_kwargs=True)
+        return self
+
+    def __exit__(self, *exc):
+        self.handle.remove()
+
+
 def host_adapter(kind: str):
     """The adapter of a host of another family: `NeoXHost`, or `LlamaHost` (`bytegraft_host_llama.py`, imported here because it imports
     this module)."""
@@ -717,7 +800,7 @@ class WireJoin(BJ.Join):
         O, P = self.models["O"], 0 if cache is None else cache.get_seq_length()
         rows = [r - P for r in vec["rows"]]
         assert all(r >= 0 for r in rows) and not (cache is not None and any(p["part"] == "heads" for p in spec)), (P, vec["rows"])
-        adds, total, hooks = collections.defaultdict(float), 0.0, []
+        adds, total, hooks, resid_in = collections.defaultdict(float), 0.0, [], collections.defaultdict(float)
         for p in spec if rows else []:
             s_ = float(p.get("scale", 1.0))
             if p["part"] == "out":
@@ -731,6 +814,14 @@ class WireJoin(BJ.Join):
             elif p["part"] == "heads":
                 placed, carried = H.at_rows(vec["placed"], len(ids), {r: i for i, r in enumerate(rows)})
                 hooks.append(BJ.LandedHybrid(O, placed, self.w["F"], H.events([tuple(h_) for h_ in p["set"]], self.geo, carried, placed[0].device)))
+            elif p["part"] == "site":                    # vec["site"] from `site_writes`: at an attention write as out writes, at the final norm's input as direct
+                t_, v_ = p["to"], s_ * vec["site"][site_id(p)]
+                if t_["kind"] == "attn":
+                    adds[t_["layer"]] = adds[t_["layer"]] + v_
+                elif t_["layer"] == self.hgeo[0]:
+                    total = total + v_
+                else:
+                    resid_in[t_["layer"]] = resid_in[t_["layer"]] + v_
         by = collections.defaultdict(list)
         for p in spec if rows else []:
             for q in (p["pairs"] if p["part"] == "weights" else []):
@@ -740,6 +831,7 @@ class WireJoin(BJ.Join):
             hooks.append(WeightsSwap(O, rows, [dict(by)], cache, self.hostA, self.hgeo))
         if adds or not isinstance(total, float):
             hooks += self.hostA.writes(O, rows, dict(adds), None if isinstance(total, float) else total)
+        hooks += [ResidIn(O, self.hostA, l_, rows, v_) for l_, v_ in resid_in.items()]
         with contextlib.ExitStack() as st, torch.no_grad():
             for h_ in hooks:
                 st.enter_context(h_)
@@ -959,6 +1051,10 @@ ORACLE_MARGIN = 3               # known answer 26c: the check list's count under
 ORACLE_MARGIN_FROM = ("wire_3i_pythia (f2cb45be1, where the pair was recorded, not gated), the 15 host heads of wire_exact_pythia_15.json: "
                       "12 right under the true golds, 2 under the next item's, of 20 check items; pointer set at 38 of 38 deciding rows")
 COUNT_ITEMS = 20                # known answer 22: check items whose count flag is set against a strict decode
+SITE_MAX = 256                  # fitted site maps a session holds (each (donor width + 1) x host width in float64: 33.6 MB at 2048 x 2048)
+SELF_TOL = 0.01                 # known answer 27a: the held-out relative error of the host's site fitted to itself
+RANDOM_TOL = 0.01               # known answer 27b: a map fitted on rows paired at random may fall this far below the mean predictor's held-out
+                                # error (its weight is chosen on the true held-out pairs, so a chance alignment can take it a little below)
 
 
 def cache_layout(nL: int, nh: int, hd: int, hidden: int, rows: int, T_len: int, n_maps: int, rot: bool, P: int, rows_seq: int, T_seq: int,
@@ -1860,6 +1956,8 @@ def score_results(J, fit: list, base, specs: list, halted=None) -> list:
             attach_oracle(J, it)
     off_i = [i for i, sp in enumerate(specs) if off_part(sp) is not None]          # donor_off specs: items outer (`score_off`)
     got = dict(zip(off_i, score_off(J, fit, base, [specs[i] for i in off_i], halted))) if off_i else {}
+    site_i = [i for i, sp in enumerate(specs) if site_parts(sp)]                    # site specs: items outer (`score_site`)
+    got |= dict(zip(site_i, score_site(J, fit, base, [specs[i] for i in site_i], halted))) if site_i else {}
     batched = [i for i, sp in enumerate(specs) if i not in got and J.use_kv and weights_only(sp)]
     got |= dict(zip(batched, score_batch(J, fit, [specs[i] for i in batched], base))) if batched else {}
     out = []
@@ -2214,6 +2312,285 @@ def score_off(J, fit: list, base, specs: list, halted=None, path: str = None) ->
     return [summary(v, base, path) for v in vals]
 
 
+def site_needs(specs: list) -> set:
+    """(model, kind, layer) of every donor quantity the site parts of `specs` read (with donor S, S in F's place)."""
+    out = set()
+    for sp in specs:
+        for p in site_parts(sp):
+            f = p["from"]
+            out |= {(p.get("donor", "F"), f["kind"], f["layer"])} | ({("S", f["kind"], f["layer"])} if f["what"] == "F-S" else set())
+    return out
+
+
+@torch.no_grad()
+def donor_sites(J, st: dict, needs: set, rows_of: dict) -> dict:
+    """{(model, kind, layer): [rows, width] float64}: each donor quantity of `needs` at the donor rows `rows_of[model]` of its parse
+    `st[model]`. resid l: the residual stream entering body layer l (layer l − 1's output, which `capture` keeps; l = 16 is the final
+    norm's input); attn l: the layer's attention write into the residual (its own post_attention_layernorm of o_proj's output); mlp l:
+    the MLP block's write (post_feedforward_layernorm's output, `mlp_blocks`: one more forward of that donor)."""
+    blocks = {n: mlp_blocks(J, n, st[n], sorted({l for m, k, l in needs if m == n and k == "mlp"})) for n in sorted({m for m, k, _ in needs if k == "mlp"})}
+    out = {}
+    for n, k, l in needs:
+        r = rows_of[n]
+        if k == "resid":
+            out[(n, k, l)] = st[n]["hs"][l - 1][r].double()
+        elif k == "attn":
+            out[(n, k, l)] = T.body(J.models[n])[l].post_attention_layernorm(st[n]["z"][l][r] @ J.w[n][l].T).double()
+        else:
+            out[(n, k, l)] = blocks[n][l][r].double()
+    return out
+
+
+def site_writes(J, spec: list, q: dict) -> dict:
+    """{site_id: [rows, host width] float64} for each site part of `spec`, from the donor quantities `q` (`donor_sites`): F's value, or F
+    minus S (with donor S, S in F's place, so F minus S is exactly 0), through its fitted map: a value through the whole affine map (x A
+    + b, the host site's vector it predicts), a difference through its linear part only (the bias cancels)."""
+    out = {}
+    for p in site_parts(spec):
+        f, d, A = p["from"], p.get("donor", "F"), J.site_maps[site_fit_key(p)]
+        x = q[(d, f["kind"], f["layer"])]
+        out[site_id(p)] = x @ A[:-1] + A[-1] if f["what"] == "F" else (x - q[("S", f["kind"], f["layer"])]) @ A[:-1]
+    return out
+
+
+@torch.no_grad()
+def host_sites(J, ids: list, sites: set) -> dict:
+    """{(kind, layer): [tokens, width] float64}: the host's own vectors at `sites` on one forward over `ids`: resid l, the input of layer
+    l (of the final norm for l equal to the layer count); attn l, the attention write (`attn_write`)."""
+    O, A_ = J.models["O"], J.hostA
+    lay, got = A_.layers(O), {}
+    with contextlib.ExitStack() as es:
+        for k, l in sites:
+            if k == "attn":
+                es.callback(attn_write(A_, lay[l]).register_forward_hook(lambda m, a, o, key=(k, l): got.__setitem__(key, (o[0] if isinstance(o, tuple) else o)[0].double())).remove)
+            elif l == len(lay):
+                es.callback(A_.final_norm(O).register_forward_pre_hook(lambda m, a, key=(k, l): got.__setitem__(key, a[0][0].double())).remove)
+            else:
+                es.callback(lay[l].register_forward_pre_hook(lambda m, a, kw, key=(k, l): got.__setitem__(key, (a[0] if a else kw["hidden_states"])[0].double()),
+                                                             with_kwargs=True).remove)
+        O(torch.tensor([ids], device=O.device), use_cache=False)
+    assert set(got) == set(sites), (sorted(got), sorted(sites))
+    return got
+
+
+@torch.no_grad()
+def fit_sites(J, prompts: list, n_fit: int, keys: list, compare: dict = None) -> dict:
+    """Closed-form maps for `keys` ((the model fitted from: F, S or host; its site kind and layer; the host site's kind and layer)), in one
+    pass over `prompts` (the first n_fit fit them, the rest are held out): per prompt the host's sites (`host_sites`) and each donor's
+    parse of the prompt alone (`J.start`, the parse every join reads) and quantities (`donor_sites`), rows matched by byte span
+    (`H.row_map`), the host's row 0 (the beginning of text) left out; with `host`, the host's own site at every row but 0. Moments as map_1
+    keeps them (`BJ.Moments`), and the same rows paired at random (prompt k's donor rows with prompt k + 1's host rows, cyclic, the
+    host's rows permuted). Per key the ridge map with its weight chosen on the held-out rows (`BJ.choose_ridge`), the same for the rows
+    paired at random, and the mean predictor's held-out error; `compare` maps a key to another map ([width + 1, host width]) whose
+    held-out error on the same rows is recorded. No task label and no gold enters. ({key: ({"A", "A_random"}, record)})."""
+    tok, t0 = J.otok, time.time()
+    train, held, shuf = BJ.Moments(), BJ.Moments(), BJ.Moments()
+    hsites = {(k[3], k[4]) for k in keys} | {(k[1], k[2]) for k in keys if k[0] == "host"}
+    rng = np.random.default_rng(BJ.MAP_SEED)
+
+    def pair(X, Y):
+        out_x, out_y = {}, {}
+        for k in X:
+            n_ = min(len(X[k]), len(Y[k]))
+            perm = torch.as_tensor(rng.permutation(n_), device=Y[k].device)
+            out_x[k], out_y[k] = X[k][:n_], Y[k][perm]
+        return out_x, out_y
+    full, J.full, first, prev = J.full, False, None, None
+    for k_, x in enumerate(prompts):
+        ids = [tok.bos_token_id] + tok.encode(x["context"], add_special_tokens=False)
+        spans, hv = H.token_spans(ids, J.to_bytes), host_sites(J, ids, hsites)
+        X, Y = {}, {}
+        for n in sorted({k[0] for k in keys} - {"host"}):
+            st = J.start(n, x, False)
+            rm = H.row_map(spans, H.patch_spans(st["mask"]))
+            hr = sorted(r for r in rm if r > 0)
+            ks = [k for k in keys if k[0] == n]
+            q = donor_sites(J, {n: st}, {(n, k[1], k[2]) for k in ks}, {n: [rm[r] for r in hr]})
+            for k in ks:
+                X[k], Y[k] = q[(n, k[1], k[2])], hv[(k[3], k[4])][hr]
+            del st, q
+        for k in keys:
+            if k[0] == "host":
+                X[k], Y[k] = hv[(k[1], k[2])][1:], hv[(k[3], k[4])][1:]
+        J.memo.clear()
+        if k_ < n_fit:
+            train.add(X, Y)
+            if prev is None:
+                first = Y
+            else:
+                shuf.add(*pair(prev, Y))
+            prev = X
+        else:
+            held.add(X, Y)
+    shuf.add(*pair(prev, first))
+    J.full, out = full, {}
+    for k in keys:
+        A, lam, errs, edge = BJ.choose_ridge(train, held, k)
+        Ar, lam_r, errs_r, _ = BJ.choose_ridge(shuf, held, k)
+        mean = torch.zeros_like(train.C[k])
+        mean[-1] = train.C[k][-1] / train.G[k][-1, -1]
+        rec = {"key": list(k), "rows_fit": int(train.G[k][-1, -1]), "rows_held": int(held.G[k][-1, -1]), "ridge_factor": lam, "edge": edge,
+               "heldout_error": errs[lam], "mean_predictor": BJ.map_error(mean, held, k), "random_paired": errs_r[lam_r], "random_ridge_factor": lam_r,
+               "map_bytes": A.numel() * A.element_size(), "prompts": [n_fit, len(prompts) - n_fit], "pass_seconds": time.time() - t0, "pass_keys": len(keys)}
+        if compare is not None and k in compare:
+            rec["compare_heldout_error"] = BJ.map_error(compare[k], held, k)
+        out[k] = ({"A": A, "A_random": Ar}, rec)
+    return out
+
+
+def need_sites(J, specs: list) -> None:
+    """Every map the site parts of `specs` read that the session does not hold, fitted or loaded (`J.site_fit`)."""
+    keys = sorted({site_fit_key(p) for sp in specs for p in site_parts(sp)} - set(J.site_maps))
+    if keys:
+        J.site_fit(keys)
+
+
+@torch.no_grad()
+def score_site(J, fit: list, base, specs: list, halted=None, path: str = None) -> list:
+    """`score` of specs with site parts, items outer: per fit item and view the donors parsed once (as `fit_states` parses them) and every
+    donor quantity the specs read taken at the view's deciding rows (`donor_sites`), then per spec its writes (`site_writes`) beside the
+    item's stored vectors and one host forward on the same path as `score`. `halted()` true before an item: every spec is {"stopped"}.
+    (summaries, as `summary` gives them)."""
+    need_sites(J, specs)
+    path, needs, vals = path or ("kv" if J.use_kv else "full"), site_needs(specs), [collections.defaultdict(list) for _ in specs]
+    for it in fit:
+        if halted is not None and halted():
+            return [{"stopped": STOPPED} for _ in specs]
+        for name, ids, vec, golds in views(it, True):
+            q = {}
+            if vec["rows"]:
+                st = {n_: SEL.parse(J, n_, it["item"], b"".join(J.to_bytes[t] for t in ids[it["n_prompt"]:])) for n_ in ("F", "S")}
+                q = donor_sites(J, st, needs, {n_: [vec["maps"][n_][r] for r in vec["rows"]] for n_ in ("F", "S")})
+                del st
+            for k, sp in enumerate(specs):
+                v = dict(vec, site=site_writes(J, sp, q) if vec["rows"] else {})
+                vals[k][name].append(measure(J, name, J.run(ids, v, sp, it.get("kv") if path == "kv" else None, len(golds)), golds))
+    return [summary(v, base, path) for v in vals]
+
+
+def site_reference(J, ids: list, vec: dict, spec: list, shift: int = 0):
+    """Known answer 27e's reference, from the layer's definition; nothing of `run`, `ResidIn`, `writes`, `DiffHybrid`, `FinalAdd` or
+    `NeoXWrites` is read. A write into the residual entering layer l is added to layer l − 1's output, and for l equal to the layer count
+    to the final norm's input by a pre-hook on that norm (on the real hosts the last layer's output; the dry run's fake H puts a running
+    mean and a softplus between them); an attention write where the layer adds its attention into the residual:
+    OLMo-2's post_attention_layernorm output, GPT-NeoX's layer output (parallel residual), a Llama layer's self_attn output. At the
+    deciding rows, by forward hooks; `shift` −1 writes each one layer earlier (the registered input). The logits at every row."""
+    O, A_ = J.models["O"], J.hostA
+    lay, at, final = A_.layers(O), {}, 0.0
+    assert A_.name != "gpt_neox" or O.config.use_parallel_residual, "the reference knows GPT-NeoX's parallel residual"
+    for p in site_parts(spec):
+        t, v = p["to"], float(p.get("scale", 1.0)) * vec["site"][site_id(p)]
+        l = t["layer"] + shift
+        assert l >= 1 or t["kind"] == "attn", "the reference writes the residual entering layer 1 and later"
+        if t["kind"] == "resid" and l == len(lay):
+            final = final + v
+            continue
+        mod = lay[l - 1] if t["kind"] == "resid" else lay[l].post_attention_layernorm if A_.name == "olmo2" else lay[l] if A_.name == "gpt_neox" else A_.attn(lay[l])
+        at[id(mod)] = (mod, at[id(mod)][1] + v if id(mod) in at else v)
+
+    def put(out, v):
+        h_ = (out[0] if isinstance(out, tuple) else out).clone()
+        h_[0, vec["rows"]] += v.to(h_.dtype)
+        return (h_,) + tuple(out[1:]) if isinstance(out, tuple) else h_
+    hs = [mod.register_forward_hook(lambda m, a, o, v=v: put(o, v)) for mod, v in at.values()]
+    if not isinstance(final, float):
+        hs.append(A_.final_norm(O).register_forward_pre_hook(lambda m, a: (put(a[0], final),) + tuple(a[1:])))
+    with torch.no_grad():
+        logits = O(torch.tensor([ids], device=O.device), use_cache=False).logits[0]
+    for h_ in hs:
+        h_.remove()
+    return logits
+
+
+def site_part(fk: str, fl: int, what: str, tk: str, tl: int, scale: float = 1.0, donor: str = "F") -> dict:
+    return {"part": "site", "from": {"layer": fl, "kind": fk, "what": what}, "to": {"layer": tl, "kind": tk}, "map": "fit", "scale": scale} | (
+        {"donor": donor} if donor != "F" else {})
+
+
+@torch.no_grad()
+def site_checks(J, fit: list, base, on_h: bool) -> tuple:
+    """Known answers 27a to 27e (GRAFT step 42) on this host, fitted or loaded through `J.site_fit` in one pass: S's residual entering
+    layer 14 into the host's residual at the proportional layer (R), S's attention write at layer 12 into the host's at the proportional
+    layer (At), S's residual at the final norm's input into the host's (Fi), and the host's residual at R's layer to itself. (The dry
+    run's fake F differs from S only from layer 12 on, so the sites are late ones; the real pair differs everywhere.)
+    (a) the host's site mapped to itself has a held-out error at most SELF_TOL; the input, the same fit on rows paired at random, above it.
+    (b) R's map has a held-out error below the mean predictor's; its map fitted on rows paired at random (the fit that learned nothing:
+    the input) is at or above the mean predictor's less RANDOM_TOL. Recorded beside it, not gated: a write of F − S through the random
+    map, scaled to the real write's energy on the items (e) reads (a random map's raw size follows its ridge weight, not what it
+    learned), against the same write through R's map, each as the mean over fit items of the absolute change in the gold log-odds.
+    Whether F − S through a fitted map moves the host more than through a random one is the question step 42 asks (on the dry run's
+    fake Pythia, whose map barely beats the mean predictor, it does not), so it does not stop a start.
+    (c) R with S in F's place scores first and seq exactly 0; the input, R with F, does not.
+    (d) on H a readout: per layer, S's attention write into H's (the sites `proc`'s `out` and `direct` read) against `proc`'s Procrustes
+    map, their held-out errors on the same rows, and the scores of the 16 site parts against out proc on every layer.
+    (e) in float64 on ZERO_ITEMS fit items, R, At and Fi through `run` against `site_reference`, and against it one layer earlier (the
+    input), each through a fixed random map in place of its fitted one (where a write lands does not depend on the map, and a fitted map
+    can be near 0 where the host site barely varies). (passed, the record)."""
+    nH = J.hgeo[0]
+    pl = {fl: hl for fl, hl in proportional_layers(16, nH)}
+    R, At, Fi, Sf = ("S", "resid", 14, "resid", pl[14]), ("S", "attn", 12, "attn", pl[12]), ("S", "resid", 16, "resid", nH), ("host", "resid", pl[14], "resid", pl[14])
+    proc = {("S", "attn", L, "attn", L): torch.cat([J.diff_maps["proc"][L], torch.zeros_like(J.diff_maps["proc"][L][:1])]) for L in range(16)} if on_h else {}
+    t0 = time.time()
+    got = J.site_fit([R, At, Fi, Sf] + list(proc), proc)
+    t_fit = time.time() - t0
+    rec = {k_: got[k][1] for k_, k in (("R", R), ("At", At), ("Fi", Fi), ("self", Sf))} | {"fit_seconds": t_fit}
+    ok = {"a": got[Sf][1]["heldout_error"] <= SELF_TOL < got[Sf][1]["random_paired"]}
+    pR, pS = [site_part("resid", 14, "F-S", "resid", pl[14])], [site_part("resid", 14, "F-S", "resid", pl[14], donor="S")]
+    t1 = time.time()
+    real, zero = score_site(J, fit, base, [pR, pS])
+    t_spec = (time.time() - t1) / 2
+    O, items = J.models["O"], [x for x in fit if x["vec"]["rows"]][:ZERO_ITEMS]
+    specs = [[site_part("resid", 14, "F-S", "resid", pl[14])], [site_part("attn", 12, "F-S", "attn", pl[12])], [site_part("resid", 16, "F-S", "resid", nH)]]
+    qs_ = []
+    for it in items:                                 # the donor quantities of (b)'s energy match and of (e), on the items (e) reads
+        st = {n_: SEL.parse(J, n_, it["item"], b"".join(J.to_bytes[t] for t in it["ids"][it["n_prompt"]:])) for n_ in ("F", "S")}
+        qs_.append(donor_sites(J, st, site_needs(specs), {n_: [it["vec"]["maps"][n_][r] for r in it["vec"]["rows"]] for n_ in ("F", "S")}))
+        del st
+    energy = lambda A: sum(float(((q[("F", "resid", 14)] - q[("S", "resid", 14)]) @ A[:-1]).pow(2).sum()) for q in qs_)      # noqa: E731
+    assert energy(got[R][0]["A_random"]) > 0, "the map fitted on rows paired at random writes exactly 0"
+    ratio = (energy(got[R][0]["A"]) / energy(got[R][0]["A_random"])) ** 0.5     # the random map's write scaled to the real write's energy
+    J.site_maps[R] = got[R][0]["A_random"]
+    rand = score_site(J, fit, base, [[site_part("resid", 14, "F-S", "resid", pl[14], ratio)]])[0]
+    J.site_maps[R] = got[R][0]["A"]
+    move = lambda r_: float(np.mean(np.abs(np.asarray(r_["logodds"]) - np.asarray(base["first"][r_["path"]]))))      # noqa: E731
+    rR = got[R][1]
+    ok["b"] = rR["heldout_error"] < rR["mean_predictor"] and rR["random_paired"] >= rR["mean_predictor"] - RANDOM_TOL
+    ok["c"] = (zero["score"], zero["seq"]) == (0.0, 0.0) and real["score"] != 0.0
+    rec |= {"b": {"move_real": move(real), "move_random": move(rand), "random_scale_to_real_energy": ratio, "random_moves_less": move(rand) < move(real)},
+            "c": {"S_in_F": [zero["score"], zero["seq"]], "F": [real["score"], real["seq"]]},
+            "seconds_per_site_spec": t_spec}
+    if on_h:
+        sites16 = [site_part("attn", L, "F-S", "attn", L) for L in range(16)]
+        rec["d"] = {"per_layer": [{"layer": L, "site_heldout_error": got[k][1]["heldout_error"], "proc_heldout_error": got[k][1].get("compare_heldout_error"),
+                                   "mean_predictor": got[k][1]["mean_predictor"]} for L, k in enumerate(proc)],
+                    "site_attn_every_layer": {k_: v_ for k_, v_ in score_site(J, fit, base, [sites16])[0].items() if k_ in ("score", "seq", "exact", "share")},
+                    "out_proc_every_layer": {k_: v_ for k_, v_ in score(J, fit, [{"part": "out", "map": "proc", "layers": list(range(16)), "scale": 1.0}], base).items()
+                                             if k_ in ("score", "seq", "exact", "share")},
+                    "how_they_differ": ("proc: per layer orthogonal Procrustes (no bias, no ridge) from main's landed attention writes at token rows "
+                                        "to H's; site: a ridge map with a bias, its weight chosen on held-out rows, from S's attention writes at byte "
+                                        "patches matched by span to H's rows; proc's difference puts F's and S's o_proj outputs through S's "
+                                        "post_attention_layernorm, site puts each through its own")}
+    g_ = torch.Generator(device="cpu").manual_seed(BJ.MAP_SEED)
+    for k in (R, At, Fi):                            # fixed random maps for the placement check; the fitted ones come back after it
+        A = J.site_maps[k]
+        J.site_maps[k] = (torch.randn(A.shape, generator=g_, dtype=torch.float64) / A.shape[0] ** 0.5).to(A.device)
+    vecs = [[dict(it["vec"], site=site_writes(J, sp, q)) for sp in specs] for it, q in zip(items, qs_)]
+    O.double()
+    per = {n_: [0.0, 0.0] for n_ in ("R", "At", "Fi")}
+    for it, vs in zip(items, vecs):
+        for n_, sp, v in zip(("R", "At", "Fi"), specs, vs):
+            a_ = J.run(it["ids"], v, sp, None, len(it["ids"]))
+            per[n_] = [max(per[n_][0], rel(a_, site_reference(J, it["ids"], v, sp))), max(per[n_][1], rel(a_, site_reference(J, it["ids"], v, sp, -1)))]
+    gap, bad = max(v_[0] for v_ in per.values()), min(v_[1] for v_ in per.values())
+    O.float()
+    assert all(p_.dtype == torch.float32 for p_ in O.parameters()), "the host did not return to float32"
+    for k in (R, At, Fi):
+        J.site_maps[k] = got[k][0]["A"]
+    ok["e"] = gap <= EXACT64 and bad >= RULE_ROOM * EXACT64
+    rec["e"] = {"largest_relative_gap": gap, "one_layer_earlier": bad, "per_spec": per, "tolerance": EXACT64, "room": RULE_ROOM, "specs": specs}
+    return ok, rec
+
+
 def seen_right(r16: dict) -> bool:
     """Known answers 16 and 22: no disagreement, and every spec but the host alone has a strict-right item among its items (a comparison
     of two flags that never sees a true one proves nothing)."""
@@ -2239,6 +2616,9 @@ def count_items(J, items: list, specs: list, others: dict = None, index: list = 
     offs = [off_part(sp) for sp in specs]                # donor_off specs: F's clean parse kept for the switched-off forwards (`off_vectors`)
     s_mlps = sorted({L for o in offs if o is not None and o["with"] == "S" for L in o["mlps"]})
     fl, sl, out = spec_layers(specs, "F"), spec_layers(specs, "S"), [[] for _ in specs]
+    needs = site_needs(specs)                            # site specs: the donor quantities at each item's deciding rows, then each spec's writes
+    if needs:
+        need_sites(J, specs)
     for x in items:
         if halted is not None and halted():
             break
@@ -2250,6 +2630,8 @@ def count_items(J, items: list, specs: list, others: dict = None, index: list = 
             src = others[x["id"]] if uo else x
             st = {n_: SEL.parse(J, n_, src, prefix) for n_ in ("F", "S")}
             vecs[uo] = J.vectors(ids, st, len(prompt), fl, sl, BJ.template_bytes(x) if uo else None)
+            if needs and vecs[uo]["rows"]:
+                vecs[uo]["site_q"] = donor_sites(J, st, needs, {n_: [vecs[uo]["maps"][n_][r] for r in vecs[uo]["rows"]] for n_ in ("F", "S")})
             if not uo and any(o is not None for o in offs):
                 clean = st
             del st
@@ -2260,6 +2642,8 @@ def count_items(J, items: list, specs: list, others: dict = None, index: list = 
         rows = []
         for k, (sp, uo) in enumerate(zip(specs, uses)):
             vec = vecs[uo] if offs[k] is None else off_vectors(J, ids, len(prompt), clean, offs[k], reads_of(sp), len(x["context"].encode("utf-8")), blocks)
+            if site_parts(sp):
+                vec = dict(vec, site=site_writes(J, sp, vec["site_q"]) if vec["rows"] else {})
             top = J.run(ids, vec, wiring_of(sp) if offs[k] is None else kept_wiring(wiring_of(sp), offs[k]), None, len(g)).reshape(len(g), -1).argmax(-1).tolist()
             info = by_bytes(J, top, g)
             rows.append({"spec_index": index[k], "id": x["id"], "task": x["task"], "right": info["right"], "other_tokens": info["other_tokens"],
@@ -2849,6 +3233,49 @@ def main() -> None:
               f"count on the check list {json.dumps(cnt26)}" + ("" if "c" in ok26 else " (26c not run: no item's gold differs from the next item's)"), flush=True)
         if not all(ok26.values()):
             stop("known answers 26")
+    J.site_maps, J.site_records = {}, {}
+    if not on_main:                                  # step 42: maps fitted on request between a donor site and a host site, kept here and in the cache store
+        qs_site = BJ.I_load(work)
+        site_prompts = qs_site[:a.fit_prompts] + BJ.dev_prompts({x["id"]: x for x in dev}, word, a.dev_per_task) + qs_site[a.fit_prompts:a.fit_prompts + a.heldout_prompts]
+        n_site_fit = len(site_prompts) - len(qs_site[a.fit_prompts:a.fit_prompts + a.heldout_prompts])
+        skey = "sitemaps/" + rev + "/" + code_key(fit_sites, host_sites, donor_sites, mlp_blocks, attn_write, BJ, H, T, MS, lib, type(J.hostA), read_bytes(a.questions),
+                                                  read_bytes(a.dev), a.fit_prompts, a.heldout_prompts, a.dev_per_task, sorted(x["id"] for x in word))
+
+        def site_fit(keys, compare=None):
+            got_ = {}
+            for k_ in keys:
+                kpath = skey + "/" + "_".join(map(str, k_))
+                if any(n_ == "tensors.pt" for _, n_ in cache.list(kpath)):
+                    got_[k_] = (torch.load(io.BytesIO(cache.get(f"{kpath}/tensors.pt")), map_location=J.models["O"].device), json.loads(cache.get(f"{kpath}/record.json")) | {"how": "loaded"})
+            missing = [k_ for k_ in keys if k_ not in got_]
+            if missing:
+                for k_, (t_, r_) in fit_sites(J, site_prompts, n_site_fit, missing, compare).items():
+                    buf = io.BytesIO()
+                    torch.save(t_, buf)
+                    cache.put(skey + "/" + "_".join(map(str, k_)) + "/tensors.pt", buf.getvalue())
+                    cache.put(skey + "/" + "_".join(map(str, k_)) + "/record.json", json.dumps(r_).encode())
+                    got_[k_] = (t_, r_ | {"how": "made"})
+            for k_, (t_, r_) in got_.items():
+                J.site_maps[k_], J.site_records[k_] = t_["A"], r_
+            out.save("site_maps", {"held": len(J.site_maps), "max": SITE_MAX, "bytes": sum(v_.numel() * v_.element_size() for v_ in J.site_maps.values()),
+                                   "key": skey, "records": list(J.site_records.values())}, t0)
+            return got_
+        J.site_fit = site_fit
+        t1 = time.time()
+        ok27, r27 = site_checks(J, fit, base, a.host == "H")
+        for k_, why_ in (("a", "the host's site fitted to itself is the identity within SELF_TOL, and the same fit on rows paired at random is not"),
+                         ("b", "a site map has a held-out error below the mean predictor's, and the same fit on rows paired at random does not"),
+                         ("c", "a site write with S in F's place (F minus S with F replaced by S) moves nothing, exactly, and with F it moves"),
+                         ("e", "a site write lands at the named host site and rows (against the layer's definition in float64), and not one layer earlier")):
+            gates[f"27{k_} site: {why_}"] = ok27[k_]
+        out.save("known_answer_27", r27 | {"passed": ok27, "seconds": time.time() - t1}, t0)
+        print(f"[wire] known answers 27 (site maps, step 42): {json.dumps(ok27)}; fits {r27['fit_seconds']:.0f} s for {len(J.site_maps)} maps; R held-out error "
+              f"{r27['R']['heldout_error']:.4f} (mean predictor {r27['R']['mean_predictor']:.4f}, rows paired at random {r27['R']['random_paired']:.4f}); self "
+              f"{r27['self']['heldout_error']:.2e}; moves (not gated) real {r27['b']['move_real']:.2e}, random at the real energy {r27['b']['move_random']:.2e}; S in F's place "
+              f"{r27['c']['S_in_F']}; e {r27['e']['largest_relative_gap']:.1e} (one layer earlier {r27['e']['one_layer_earlier']:.1e}); "
+              f"{r27['seconds_per_site_spec']:.1f} s per site spec" + (f"; d {json.dumps(r27['d'])}" if "d" in r27 else ""), flush=True)
+        if not all(ok27.values()):
+            stop("known answers 27")
     if J.use_kv and on_main:                         # the stand-in models' S is not main's body
         ok11, r11 = s_identity(J, fit, base)
         gates["11 on main, S's weights on every head's identity pair leave first and seq at 0"] = ok11
@@ -3003,16 +3430,19 @@ def main() -> None:
             (out.path / "match.json").write_text(json.dumps(mt))
             resp = {"requester": m_.group(1), "kind": kind, "results": [mt]}
         else:
-            results, todo = [], []
+            results, todo, site_new = [], [], set()
             for spec in specs:                       # reasons and the cap first, in order; then the batched weights-only specs together
                 why = spec_reason(spec, a.host, kind, J.hgeo[0], J.hgeo[1]) or task_reason(spec, tasks)
                 if why is not None:
                     results.append({"spec": spec, "error": why})
                 elif n_scored + len(todo) >= a.cap:
                     results.append({"spec": spec, "refused": f"the run's cap of {a.cap} scored specs is used"})
+                elif len(set(J.site_maps) | site_new | {site_fit_key(p_) for p_ in site_parts(spec)}) > SITE_MAX:
+                    results.append({"spec": spec, "refused": f"the session holds at most {SITE_MAX} fitted site maps"})
                 else:
                     results.append(None)
                     todo.append((len(results) - 1, spec))
+                    site_new |= {site_fit_key(p_) for p_ in site_parts(spec)}
             off0 = next((sp for _, sp in todo if off_part(sp) is not None), None)     # a donor_off request: the clean score before and after it
             chk = [x for x in fit if x["vec"]["rows"]][:OFF_ITEMS]
             pre = score(J, chk, wiring_of(off0), None) if off0 is not None else None

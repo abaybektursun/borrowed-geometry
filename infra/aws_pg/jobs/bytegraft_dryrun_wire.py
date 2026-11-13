@@ -176,6 +176,24 @@ def every_kind(store, run, sweep_path: pathlib.Path, geo: tuple, matrices: bool,
                 "greedy": g, "matrices": [sorted(m_) for m_ in mats]}
 
 
+def site_kinds(store, run, n_host: int) -> tuple:
+    """A site part (step 42) through every request kind that takes it, on a serving run: a score of three site pairs (S's residual into the
+    final norm's input as F minus S, F's attention write into the host's at layer 2 as F's value, S's MLP write into the residual entering
+    layer 3), the first with S in F's place (exactly 0), and the third on top of a weights pair; a count of the host alone, the first,
+    the first with S in F's place (the host alone's count, exactly) and with another item; a greedy over two site candidates; refused: a
+    decode, other in a score, a residual source at layer 0, a map other than fit. (passed, the record)."""
+    p1, p2, p3 = W.site_part("resid", 12, "F-S", "resid", n_host), W.site_part("attn", 8, "F", "attn", 2), W.site_part("mlp", 15, "F-S", "resid", 3)
+    sc = WC.request(store, run, "laptop", "score", [[p1], [p2], [p3], [dict(p1, donor="S")], [{"part": "weights", "pairs": [[0, 1, 12, 6]]}, p3]])
+    cnt = WC.request(store, run, "laptop", "count", [[], [p1], [dict(p1, donor="S")], [dict(p1, other=True)]], "check")
+    gname, g = WC.ask(store, run, "laptop", {"kind": "greedy", "candidates": [p2, p3], "start": [], "by": "seq", "lead": None, "every": 5})
+    bad = WC.request(store, run, "laptop", "decode", [[p1]], "check") + WC.request(store, run, "laptop", "score", [
+        [dict(p1, other=True)], [W.site_part("resid", 0, "F", "resid", 1)], [dict(p1, map="U")]])
+    ok = (all(SCORE_KEYS <= set(r_) for r_ in sc) and (sc[3]["first"], sc[3]["seq"]) == (0.0, 0.0)
+          and all(COUNT_KEYS <= set(c_["count"]) for c_ in cnt) and cnt[2]["count"]["right"] == cnt[0]["count"]["right"]
+          and {"path", "spec", "progress", "specs_scored"} <= set(g) and all("error" in r_ for r_ in bad))
+    return ok, {"score": sc, "count": [c_["count"] for c_ in cnt], "greedy": g, "refused": bad}
+
+
 def test_service(tmp: pathlib.Path, fx: dict) -> None:
     r0 = serve(fx, tmp, "h0", h_args(fx) + ["--idle-s", "1"], wait=True)          # fits the maps and the screen and stores them
     m0 = json.loads((tmp / "h0" / "out" / "metrics.json").read_text())
@@ -262,6 +280,7 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
                                                           {"kind": "greedy", "candidates": gc, "by": "count", "items": "test"})]
     prog2 = json.loads((out / "greedy" / f"{gid2}.json").read_text())
     ek_ok, ek = every_kind(store, run, tmp / "h_every.jsonl", (16, 16), True, False)
+    sk_ok, sk = site_kinds(store, run, 16)
     run.put("stop.json", b"{}")
     so, se = proc.communicate(timeout=300)
     m = json.loads((out / "metrics.json").read_text())
@@ -270,6 +289,7 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
     n_h = len(D.order())
     check("wire on H, every request kind the client sends (`every_kind`; the fake H takes no key-value cache, so its sweep runs unbatched)",
           ek_ok, ek)
+    check("wire on H, a site part through every request kind that takes it (`site_kinds`)", sk_ok, sk)
     kept_h = layout_ok(m)
     check("wire on H: known answers 1 and 2a to 2c true (the empty spec is the host alone; out U on every layer, direct proc and rot 11 "
           "reproduce the join's own dF_U, P1H_proc and dR_11 texts); a sweep scores composed specs, weights alone and stacked (the empty one "
@@ -299,7 +319,10 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           "and top reads this run's board; this start names the four word edits as --tasks and holds the default start's fit items and "
           "every list, id for id",
           proc.returncode == 0 and "BYTEGRAFT_WIRE_OK stopped: stop.json" in so
-          and set(k.split()[0] for k in g) == {"1", "1b", "2a", "2b", "2c", "6", "7", "10", "12", "13", "14", "15a", "15b", "16", "17", "18", "22", "23", "24a", "24b", "24c", "24d", "25", "26a", "26b", "26d"} and all(g.values())
+          and set(k.split()[0] for k in g) == {"1", "1b", "2a", "2b", "2c", "6", "7", "10", "12", "13", "14", "15a", "15b", "16", "17", "18", "22", "23", "24a", "24b", "24c", "24d", "25", "26a", "26b", "26d",
+                                               "27a", "27b", "27c", "27e"} and all(g.values())
+          and m0["steps"]["site_maps"]["records"][0]["how"] == "made" and m["steps"]["site_maps"]["records"][0]["how"] == "loaded"
+          and len(m["steps"]["known_answer_27"]["d"]["per_layer"]) == 16
           and m["steps"]["fit"]["score_gold"] == W.SCORE_GOLD and all(b_.get("score_gold") == W.SCORE_GOLD for b_ in board)
           and (sw[0]["first"], sw[0]["seq"]) == (0.0, 0.0) and sw[0]["exact"] == m["steps"]["known_answer_1"]["host_exact_teacher_forced"]
           and all({"first", "seq", "exact", "share"} <= set(r) for r in sw[:n_ok]) and sw[4]["first"] != 0.0 and sw[4]["seq"] != 0.0
@@ -325,7 +348,7 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
           and len(scr["F"]) == n_h and len(top5) == 5 and scr["F"][top5[0]["pairs"][0][0] * 16 + top5[0]["pairs"][0][1]][top5[0]["pairs"][0][2] * 16 + top5[0]["pairs"][0][3]] == max(map(max, scr["F"]))
           and len(m["steps"]["screen_readout"]["pairs"]) == W.READ_PAIRS
           and all(path[k]["value"] > path[k - 1]["value"] for k in range(1, len(path))) and len(path[0]["value"]) == 2
-          and len([b_ for b_ in board if b_["kind"] != "greedy"]) + sg["specs_scored"] + sg2["specs_scored"] + ek["greedy"]["specs_scored"] == m["steps"]["summary"]["scored"]
+          and len([b_ for b_ in board if b_["kind"] != "greedy"]) + sg["specs_scored"] + sg2["specs_scored"] + ek["greedy"]["specs_scored"] + sk["greedy"]["specs_scored"] == m["steps"]["summary"]["scored"]
           and "seconds_per_scored_spec" in m["steps"]["known_answers"]
           and [(x["added"], x["value"]) for x in sg["path"]] == [(x["added"], x["value"]) for x in path] and len(path) > 1
           and sg2["path"][0]["value"] == path[0]["value"] and prog2["done"] and prog2["stopped"] is False and prog2["path"] == sg2["path"] and prog2["spec"] == sg2["spec"]
@@ -347,6 +370,8 @@ def test_service(tmp: pathlib.Path, fx: dict) -> None:
         assert time.time() - t0 < 600, "the main service did not finish its start-up"
         time.sleep(1)
     em_ok, em = every_kind(BC.Folder(tmp / "main_public"), BC.Folder(tmp / "main"), tmp / "main_every.jsonl", (16, 16), True, False)
+    m_site = WC.request(BC.Folder(tmp / "main_public"), BC.Folder(tmp / "main"), "laptop", "score", [[W.site_part("resid", 12, "F-S", "resid", 16)]])
+    em_ok = em_ok and "not main" in m_site[0].get("error", "")
     BC.Folder(tmp / "main").put("stop.json", b"{}")
     ra = SimpleNamespace(returncode=None, stderr=pm.communicate(timeout=300)[1])
     ra.returncode = pm.returncode
@@ -1135,6 +1160,30 @@ def test_edit_fit(tmp: pathlib.Path) -> None:
           and stop is not None and "the start needs" in stop, (q, reserved, [it["id"] for it in new], [it["id"] for it in old], c, stop))
 
 
+def test_site_specs() -> None:
+    """The site part's rules (`spec_reason`, `site_reason`) and the client's grid (`site_grid`)."""
+    p = W.site_part("resid", 12, "F-S", "resid", 24)
+    w = {"part": "weights", "pairs": [[0, 1, 12, 6]]}
+    good = [W.spec_reason(sp, "pythia", k_, 24, 16) for sp, k_ in (([p], "score"), ([p], "count"), ([w, p], "score"), ([dict(p, other=True)], "count"),
+                                                                   ([dict(w, other=True), dict(p, other=True)], "count"), ([W.site_part("mlp", 0, "F", "attn", 23, 0.5, "S")], "score"))]
+    bad = [W.spec_reason([p], "main", "score"), W.spec_reason([p], "pythia", "decode", 24, 16),
+           W.spec_reason([p, {"part": "out", "map": "U", "layers": [[1, 2]]}], "pythia", "score", 24, 16),
+           W.spec_reason([W.site_part("resid", 0, "F", "resid", 3)], "pythia", "score", 24, 16), W.spec_reason([W.site_part("attn", 16, "F", "resid", 3)], "pythia", "score", 24, 16),
+           W.spec_reason([W.site_part("resid", 4, "F", "resid", 25)], "pythia", "score", 24, 16), W.spec_reason([W.site_part("resid", 4, "F", "attn", 24)], "pythia", "score", 24, 16),
+           W.spec_reason([dict(p, map="U")], "pythia", "score", 24, 16), W.spec_reason([dict(p, donor="X")], "pythia", "score", 24, 16),
+           W.spec_reason([dict(p, other=True)], "pythia", "score", 24, 16), W.spec_reason([p, p], "pythia", "score", 24, 16),
+           W.spec_reason([dict(p, what="F")], "H", "score")]
+    grid = WC.site_grid([{"kind": "resid", "layer": 4, "what": "F-S"}, {"kind": "resid", "layer": 16, "what": "F"}], [{"kind": "resid", "layer": 6}, {"kind": "resid", "layer": 24}],
+                        [0.25, 1.0], [w], True)
+    check("wire site part: valid alone, on top of a weights pair, with S in F's place and with another item in a count; refused on main, in a "
+          "decode, beside out, from a residual at layer 0 or an attention write at 16, onto a residual past the final norm's input or an "
+          "attention write at the layer count, with another map or donor, with other in a score, twice in a spec, with an unknown key; the "
+          "grid writes one spec per donor site, host site and scale on top of the wiring, each followed by its two controls, all valid for a count",
+          all(g_ is None for g_ in good) and all(isinstance(b_, str) for b_ in bad) and len(grid) == 2 * 2 * 2 * 3
+          and all(W.spec_reason(sp, "pythia", "count", 24, 16) is None for sp in grid) and grid[0] == [w, dict(grid[0][1])] and grid[1][-1]["donor"] == "S"
+          and all(q_.get("other") is True for q_ in grid[2]) and grid[3][-1]["scale"] == 1.0, (good, bad, grid[:3]))
+
+
 def test_off_lists() -> None:
     """The client's standard list of F's parts switched off (`off_list`: 273 specs, each valid for the service) and its cumulative specs
     (`off_steps`) on made-up results: the parts ordered by how little their removal changed the value, in growing sets."""
@@ -1182,6 +1231,8 @@ def test_llama_service(tmp: pathlib.Path, fx: dict) -> None:
              [{"part": "rot", "layer": 3}]]
     sw = WC.request(store, run, "laptop", "score", specs)
     el_ok, el = every_kind(store, run, tmp / "llama_every.jsonl", (20, 32), False, True)
+    sl_ok, slk = site_kinds(store, run, 20)
+    check("wire on a Llama-type host, a site part through every request kind that takes it (`site_kinds`), on the key-value cache path", sl_ok, slk)
     check("wire on a Llama-type host with the key-value cache (--kv), every request kind the client sends (`every_kind`): the sweep of "
           "BATCH + 1 single pairs runs one full batch and a remainder through score_batch", el_ok, el)
     dspecs = [[{"part": "weights", "pairs": [[13, 2 + k, 12, 6]]}] for k in range(6)]
@@ -1202,7 +1253,8 @@ def test_llama_service(tmp: pathlib.Path, fx: dict) -> None:
           "and head 32 is refused, out onto host layer 19 scores and onto 20 is refused, rot is refused; the host step records the adapter, "
           "the geometry and row 0's token; a stop.json written while a decode request runs ends it after the spec under way, whose rows are "
           "whole, the rest answered as stopped, and the service then ends",
-          proc.returncode == 0 and set(k.split()[0] for k in g) == {"1", "1b", "6", "7", "8", "9", "12", "13", "14", "15a", "15b", "16", "19", "20", "21", "22", "24a", "24b", "24c", "24d", "25", "26a", "26b", "26d"}
+          proc.returncode == 0 and set(k.split()[0] for k in g) == {"1", "1b", "6", "7", "8", "9", "12", "13", "14", "15a", "15b", "16", "19", "20", "21", "22", "24a", "24b", "24c", "24d", "25", "26a", "26b", "26d",
+                                                                   "27a", "27b", "27c", "27e"}
           and all(g.values()) and m["steps"]["counts_tied"]["tied_to_decodes"] is False and "NOT YET TIED" in m["steps"]["counts_tied"]["why"]
           and "known_answer_23" not in m["steps"] and "map_readout" not in m["steps"] and set(m["steps"]["known_answer_16"]["specs"]) == {"the host alone"}
           and m["steps"]["host"]["adapter"] == "llama" and m["steps"]["host"]["geometry"] == [20, 32, 2] and m["steps"]["host"]["row0_token"] == "<|endoftext|>"
@@ -1303,6 +1355,8 @@ def test_pythia_service(tmp: pathlib.Path, fx: dict) -> None:
         wiring + [{"part": "donor_off", "heads": [[16, 0]], "with": "mean"}], [{"part": "out", "map": "U", "layers": [[3, 4]]}, {"part": "donor_off", "with": "S"}],
         wiring + [{"part": "donor_off", "with": "zero"}]])
     ep_ok, ep = every_kind(store, run, tmp / "pythia_every.jsonl", (18, 16), False, True)
+    sp_ok, spk = site_kinds(store, run, 18)
+    check("wire on pythia, a site part through every request kind that takes it (`site_kinds`), on the key-value cache path", sp_ok, spk)
     check("wire on pythia with the key-value cache (--kv), every request kind the client sends (`every_kind`): the sweep of BATCH + 1 "
           "single pairs runs one full batch and a remainder through score_batch", ep_ok, ep)
     cnt_rows = [json.loads(z) for z in (tmp / "pythia" / cnt[0]["rows"]).read_text().splitlines()]
@@ -1337,7 +1391,8 @@ def test_pythia_service(tmp: pathlib.Path, fx: dict) -> None:
           "refused; the host alone's decoded counts and the fit counts are saved, with the fit items that have no deciding row; the cache "
           "holds what cache_layout says for the host's geometry; the client's pairs, from the run's geometry, list all 18 x 16 host heads "
           "against F's 256 (review C1)",
-          proc.returncode == 0 and set(k.split()[0] for k in g) == {"1", "1b", "6", "7", "8", "9", "12", "13", "14", "15a", "15b", "16", "19", "20", "21", "22", "23", "24a", "24b", "24c", "24d", "25", "26a", "26b", "26d"} and all(g.values())
+          proc.returncode == 0 and set(k.split()[0] for k in g) == {"1", "1b", "6", "7", "8", "9", "12", "13", "14", "15a", "15b", "16", "19", "20", "21", "22", "23", "24a", "24b", "24c", "24d", "25", "26a", "26b", "26d",
+                                                                   "27a", "27b", "27c", "27e"} and all(g.values())
           and m["steps"]["known_answer_16"]["specs"]["the exact-spec file"]["right"] > 0 and m["steps"]["known_answer_22"]["specs"]["the exact-spec file"]["right"] > 0
           and all(len(r_["tokens"]) > 0 for r_ in m["steps"]["known_answer_16"]["specs"]["the exact-spec file"]["rows"])
           and cnt_flags == dec_flags and [c_["count"]["items"] for c_ in cnt] == [4] * len(cnt) and sum(c_["count"]["right"] for c_ in cnt) > 0
@@ -1383,6 +1438,7 @@ def main():
     test_yes_no()
     test_yes_no_fit(tmp)
     test_edit_fit(tmp)
+    test_site_specs()
     test_llama_adapter()
     test_neox()
     test_screen_olmo2()

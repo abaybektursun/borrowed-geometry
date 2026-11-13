@@ -9,6 +9,7 @@ Requests go through `bytegraft_select_client.ask`.
     python -m infra.pg.bytegraft_wire_client greedy <store> <candidates.json> --run <run prefix> [--start <spec.json>] [--by seq|exact|first|decode|count] [--items check|select] [--requester <name>]
     python -m infra.pg.bytegraft_wire_client sgreedy <store> <candidates.json> --run <run prefix> [--start <spec.json>] [--by seq|exact|first|count] [--items check|select] [--lead N|all] [--every N] [--requester <name>] [--out <file>]
     python -m infra.pg.bytegraft_wire_client offlist --wiring <spec.json> --with mean|S --out <specs.json>
+    python -m infra.pg.bytegraft_wire_client grid --from <kind:layer:what,...> --to <kind:layer,...> [--scales 0.25,0.5,1] [--wiring <spec.json>] [--controls] --out <specs.json>
     python -m infra.pg.bytegraft_wire_client offsteps <specs.json> <results.json|results.jsonl> --by count|seq [--sizes 1,2,4,...] --out <specs.json>
     python -m infra.pg.bytegraft_wire_client progress <run prefix> <request id>
     python -m infra.pg.bytegraft_wire_client match <store> --run <run prefix> --out <match.json> [--requester <name>]
@@ -159,6 +160,21 @@ def greedy(store, run, candidates: list, start: list, requester: str, by: str = 
     return path
 
 
+def site_grid(froms: list, tos: list, scales: list, wiring: list = None, controls: bool = False) -> list:
+    """One spec per (donor site, host site, scale), in that order: a site part (`bytegraft_wire.site_reason`; map fit), after `wiring`'s
+    parts when given. With `controls` each is followed by the same spec with S in F's place (donor S) and with the donors on another item
+    of the task (other true on every part: count only). froms: [{kind, layer, what}]; tos: [{kind, layer}]."""
+    out = []
+    for f in froms:
+        for t in tos:
+            for sc in scales:
+                p = {"part": "site", "from": dict(f), "to": dict(t), "map": "fit", "scale": sc}
+                out.append(list(wiring or []) + [p])
+                if controls:
+                    out += [list(wiring or []) + [dict(p, donor="S")], [dict(w, other=True) for w in wiring or []] + [dict(p, other=True)]]
+    return out
+
+
 def off_list(wiring: list, with_: str) -> list:
     """The standard list: `wiring` with nothing of F switched off, then each of F's 256 body heads alone and each of its 16 body MLPs alone
     switched off (`with_`: mean or S), 273 specs."""
@@ -239,6 +255,13 @@ def main() -> None:
     os_.add_argument("--by", choices=("count", "seq"), required=True)
     os_.add_argument("--sizes", default="1,2,4,8,16,32,64,128,256,272")
     os_.add_argument("--out", required=True)
+    gr = sub.add_parser("grid")
+    gr.add_argument("--from", dest="froms", required=True)
+    gr.add_argument("--to", dest="tos", required=True)
+    gr.add_argument("--scales", default="1")
+    gr.add_argument("--wiring")
+    gr.add_argument("--controls", action="store_true")
+    gr.add_argument("--out", required=True)
     pg_ = sub.add_parser("progress")
     pg_.add_argument("run")
     pg_.add_argument("name")
@@ -311,6 +334,12 @@ def main() -> None:
         assert "results" in resp, resp
         open(a.out, "w").write(json.dumps(resp["results"][0]))
         print(f"{a.cmd}: written to {a.out}")
+    elif a.cmd == "grid":
+        froms = [{"kind": k, "layer": int(l_), "what": w} for k, l_, w in (x.split(":") for x in a.froms.split(","))]
+        tos = [{"kind": k, "layer": int(l_)} for k, l_ in (x.split(":") for x in a.tos.split(","))]
+        specs = site_grid(froms, tos, [float(v) for v in a.scales.split(",")], json.loads(open(a.wiring).read()) if a.wiring else None, a.controls)
+        open(a.out, "w").write(json.dumps(specs))
+        print(f"{len(specs)} site specs written to {a.out}")
     elif a.cmd == "candidates":
         c = candidates(json.loads(open(a.file).read()), a.of, a.k, a.top)
         open(a.out, "w").write(json.dumps(c))
