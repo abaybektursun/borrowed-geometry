@@ -448,6 +448,26 @@ The dry run checks the adapter on a tiny random GPT-NeoX from transformers' own 
 
 It also runs the whole service with an 18-layer tiny GPT-NeoX as the host (`wire_neox_core`).
 
+## Fit items only outside the check and select lists (after wire_2t_h stopped at known answer 7)
+
+wire_2t_h (spell and spell_inverse on H) stopped at known answer 7: `decode_inside_fit` was `["dev:spell:0001"]`. Spell had 29 of
+100 dev items qualifying. Select's rule (`SEL.fit_items`) reads the whole seeded order, so with fewer than 20 qualifying items before
+the 40 reserved for the check and select lists, it took one of the reserved.
+- **New rule** (`edit_fit`, every task with a written answer): candidates are only the items before the reserved ones. The fit set is
+  the first FIT_PER_TASK of them that qualify, or every one that qualifies when fewer do.
+- **Stop:** the start stops only below min(FIT_MIN = 10, FIT_PER_TASK) per task.
+- **Records:** the counts per task are printed and stored: candidates, reserved left out, qualifying, fit, asked.
+- **Edit tasks:** where 20 qualify before the reserved items, these are select's items, id for id. Every earlier start on the four
+  word edits passed known answer 7, so their fit items are unchanged. Their recorded `qualify` now counts the candidates only.
+- **Yes or No tasks** (`yes_no_fit`) already left the reserved items out. They now keep as many of each answer as F writes of the
+  scarcer one, up to 10 each, and stop under the same minimum.
+- **Known answer 7** is unchanged.
+- **Dry run** (`test_edit_fit`):
+  - setup: the fake del_word items; as many fit items asked as qualify; the lists reserving the items from the last qualifying one on;
+  - expected: every qualifying item but that one, none reserved;
+  - registered input: select's rule over the whole order takes the reserved item;
+  - a minimum above what qualifies stops the start with the counts.
+
 ## The batched score path in the dry run (after wire_2q_h's lost start)
 
 `wire_2q_h` (from 1c0af8c3c) passed every gate. Then the service exited on its first batched score request with KeyError 'kv_batch'.

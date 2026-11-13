@@ -547,8 +547,8 @@ def test_registered(tmp: pathlib.Path, fx: dict) -> None:
           and r22.returncode != 0 and st22 == "stopped: known answer 22" and rf.returncode != 0 and stf == "stopped: known answer 14"
           and r16.returncode != 0 and st16 == "stopped: known answer 16" and r25.returncode != 0 and st25 == "stopped: known answer 25"
           and r_task.returncode != 0 and "--tasks names the bank's tasks" in r_task.stderr
-          and r_none.returncode != 0 and "qualifies as a fit item" in r_none.stderr
-          and r_yn.returncode != 0 and "to balance the fit items" in r_yn.stderr
+          and r_none.returncode != 0 and "qualify as fit items" in r_none.stderr
+          and r_yn.returncode != 0 and "balance the fit items" in r_yn.stderr
           and W.score(J, fit, [], base)["score"] == 0.0 and W.score(J, fit, [{"part": "heads", "set": [list(h_) for h_ in J.heads]}], base)["score"] != 0.0
           and W.score(J, fit, [{"part": "weights", "pairs": [[L, h_, L, h_] for L, h_ in J.heads]}], base)["score"] != 0.0
           and n_ > 0 and float((hh.diagonal() - 1).abs().max()) <= 1e-6 and float((hf.diagonal() - 1).abs().max()) > 1e-3, (st2, st3, st4, stm, st22, stf, st16, st25))
@@ -1094,9 +1094,45 @@ def test_yes_no_fit(tmp: pathlib.Path) -> None:
           and c["candidates"] == 6 and all(it["ids"] == it["ids"][:it["n_prompt"]] and len(it["ids"]) == it["n_prompt"] for it in fit)
           and empty["score"] == 0.0 and empty["seq"] == 0.0 and empty["share"] == sum(c["host_right_teacher_forced"].values()) / 4
           and cnt["yes_no_items"] == 4 and cnt["yes_golds"] == 2 and cnt["right_on_yes_golds"] + cnt["right_on_no_golds"] == cnt["right"]
-          and stop_q is not None and "{'Yes': 0, 'No': 0}" in stop_q and "to balance" in stop_q
+          and stop_q is not None and "{'Yes': 0, 'No': 0}" in stop_q and "balance the fit items" in stop_q
           and stop_r is not None and "{'Yes': 3, 'No': 1}" in stop_r and stop_y is not None and "{'Yes': 3, 'No': 0}" in stop_y,
           (c, [it["id"] for it in fit], want, empty, cnt, stop_q, stop_r, stop_y))
+
+
+def test_edit_fit(tmp: pathlib.Path) -> None:
+    """The fit items of a task with a written answer come only from the dev items before the check and select lists' (`edit_fit`; the
+    stop of wire_2t_h at known answer 7). On the fake models and the fake del_word items, with as many fit items asked as qualify in
+    select's order and the lists reserving the items from the last qualifying one on: the fit set is every qualifying item but that one,
+    none reserved, its counts stored; the registered input, select's rule over the whole order (`SEL.fit_items`), takes the reserved
+    item; with the minimum above what qualifies the start stops with the counts."""
+    lib = D.boot(tmp / "ef", "wire_core", D.dev_items())
+    s = lib.model("S")
+    lib.tokenizer(s)
+    o = lib.model("O")
+    J = W.WireJoin(lib, {"S": s, "F": lib.model("F"), "O": o}, o.tok, D.order())
+    J.full, J.keep_resid = False, ()
+    t = "del_word"
+    items = SD.edit_items("dev", SD.DEV + EXTRA)
+    xs = [x for x in items if x["task"] == t]
+    order = W.random.Random(f"{SEL.SEED}:select:{t}").sample(xs, len(xs))
+    q = [k for k, x in enumerate(order) if (d := SEL.departure(J, x)) is not None and SEL.f_writes(J, x, d[3], d[4])[0]]
+    assert len(q) >= 2, ("the fake del_word items need two that qualify", q)
+    reserved = len(order) - q[-1]                    # the lists reserve the items from the last qualifying one on
+    per, fmin, edit = SEL.FIT_PER_TASK, W.FIT_MIN, SEL.EDIT
+    SEL.FIT_PER_TASK, W.FIT_MIN, SEL.EDIT = len(q), 1, (t,)
+    old = SEL.fit_items(J, items, set())[0]
+    new, c = W.edit_fit(J, items, set(), t, reserved)
+    W.FIT_MIN = len(q)
+    stop = failure(lambda: W.edit_fit(J, items, set(), t, reserved))
+    SEL.FIT_PER_TASK, W.FIT_MIN, SEL.EDIT = per, fmin, edit
+    held = {x["id"] for x in order[len(order) - reserved:]}
+    check("wire fit items outside the check and select lists: with too few qualifying before them, a smaller fit set (every qualifying "
+          "item but the reserved one, in select's order) and no overlap, its counts stored; select's rule over the whole order takes the "
+          "reserved item (the registered input); a minimum above what qualifies stops the start with the counts",
+          [it["id"] for it in new] == [order[k]["id"] for k in q[:-1]] and not {it["id"] for it in new} & held
+          and len(old) == len(q) and {it["id"] for it in old} & held
+          and (c[t]["fit"], c[t]["qualify"], c[t]["asked"], c[t]["candidates"], c[t]["reserved_left_out"]) == (len(q) - 1, len(q) - 1, len(q), q[-1], reserved)
+          and stop is not None and "the start needs" in stop, (q, reserved, [it["id"] for it in new], [it["id"] for it in old], c, stop))
 
 
 def test_off_lists() -> None:
@@ -1346,6 +1382,7 @@ def main():
     test_oracle_pointer()
     test_yes_no()
     test_yes_no_fit(tmp)
+    test_edit_fit(tmp)
     test_llama_adapter()
     test_neox()
     test_screen_olmo2()

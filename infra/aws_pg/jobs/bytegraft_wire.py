@@ -867,7 +867,39 @@ def fit_key(rev: str, dev: bytes, units: set, per_task: int, maps_key: str, adap
     fresh), the items per task, the maps' key, as td reads the maps, the tasks, and the decode lists' items a Yes or No task's fit
     leaves out)."""
     return f"fit/{rev}/" + code_key(BJ, H, T, R, SEL, ZS, MS, IT, lib, WireJoin, OlmoHost, NeoXHost, adapter, fit_states, item_states, moved_weights, host_inputs, yes_no_fit,
-                                    dev, sorted(units), per_task, maps_key, SCORE_GOLD, tasks, reserved)
+                                    edit_fit, FIT_MIN, dev, sorted(units), per_task, maps_key, SCORE_GOLD, tasks, reserved)
+
+
+FIT_MIN = 10                    # a task's fit items: fewer than min(FIT_MIN, FIT_PER_TASK) qualifying outside the check and select lists stops the start
+
+
+def edit_fit(J, dev: list, units: set, t: str, reserved: int) -> tuple:
+    """The fit items of a task with a written answer: select's rule (`SEL.fit_items`: the host, teacher-forced, first departs from the
+    gold at token t, and F writes token t's bytes greedily) in select's seeded order for the task, but only among the items before its
+    last `reserved` (the check and select lists' items). wire_2t_h stopped at known answer 7: spell had too few qualifying items before
+    them, and select's rule, which reads the whole order, took one of the reserved. The first FIT_PER_TASK that qualify, or every one when
+    fewer do; the start stops below min(FIT_MIN, FIT_PER_TASK). Where FIT_PER_TASK qualify before the reserved items these are
+    `SEL.fit_items`' items. ([fit item], {t: counts})."""
+    xs = [x for x in dev if x["task"] == t and x["word_or_sentence"] not in units]
+    order = random.Random(f"{SEL.SEED}:select:{t}").sample(xs, len(xs))
+    cands, good = order[:max(0, len(order) - reserved)], []
+    for x in cands:
+        d = SEL.departure(J, x)
+        if d is None:
+            continue
+        ok, st_f = SEL.f_writes(J, x, d[3], d[4])
+        if ok:
+            good.append((x, d, st_f))
+    floor = min(FIT_MIN, SEL.FIT_PER_TASK)
+    assert len(good) >= floor, (f"{t}: {len(good)} of {len(cands)} dev items before the check and select lists' {len(order) - len(cands)} qualify as "
+                                f"fit items; the start needs {floor}")
+    keep = []
+    for x, (ids, target, n, prefix, _), st_f in good[:SEL.FIT_PER_TASK]:
+        st_s = SEL.parse(J, "S", x, prefix)
+        keep.append({"id": x["id"], "task": t, "item": x, "ids": ids, "target": target, "n_prompt": n,
+                     "states": {"F": st_f, "S": {"x": st_s["x"], "mask": st_s["mask"]}}})
+    return keep, {t: {"rule": "the host departs, F writes the departing token", "candidates": len(cands), "reserved_left_out": len(order) - len(cands),
+                      "qualify": len(good), "fit": len(keep), "asked": SEL.FIT_PER_TASK}}
 
 
 def yes_no_fit(J, dev: list, units: set, t: str, reserved: int) -> tuple:
@@ -876,7 +908,8 @@ def yes_no_fit(J, dev: list, units: set, t: str, reserved: int) -> tuple:
     item (the review of 2828f39cb, B1). Here: in select's seeded order for the task, leaving out its last `reserved` items (the check and
     select lists'), every item on which F writes the gold (Yes or No) greedily from the prompt, whether or not the host is right; then the
     first FIT_PER_TASK / 2 of each answer, kept in that order, so a wiring that flips the host's default loses on the items the host had
-    right. Each is read at the first answer token, the prompt's last row (no departure). Stops when F writes fewer than that of an answer.
+    right; when F writes fewer of an answer, as many of each answer as F writes of the scarcer one. Each is read at the first answer
+    token, the prompt's last row (no departure). Stops below min(FIT_MIN, FIT_PER_TASK) items.
     Beside the counts, the host alone's teacher-forced right count on the chosen items (its argmax at that row is the gold's first token),
     per answer. ([fit item], {t: counts})."""
     tok, tb, O = J.otok, J.to_bytes, J.models["O"]
@@ -893,8 +926,15 @@ def yes_no_fit(J, dev: list, units: set, t: str, reserved: int) -> tuple:
         right[x["gold"]] += ok
         if ok and right[x["gold"]] <= need:
             st_of[x["id"]] = st_f
-    assert min(right.values()) >= need, (f"{t}: F writes the gold on {right} of {len(cands)} dev items (golds {dict(golds)}; {len(order)} in select's "
-                                         f"order, the last {reserved} left to the check and select lists); {need} of each answer are needed to balance the fit items")
+    each = min([need] + list(right.values()))
+    assert 2 * each >= min(FIT_MIN, SEL.FIT_PER_TASK), (f"{t}: F writes the gold on {right} of {len(cands)} dev items (golds {dict(golds)}; {len(order)} in "
+                                                         f"select's order, the last {reserved} left to the check and select lists); {each} of each answer "
+                                                         f"balance the fit items, fewer than the {min(FIT_MIN, SEL.FIT_PER_TASK)} items the start needs")
+    kept, n_of = {}, {"Yes": 0, "No": 0}             # the first `each` of each answer in select's order
+    for x in cands:
+        if x["id"] in st_of and n_of[x["gold"]] < each:
+            kept[x["id"]], n_of[x["gold"]] = st_of[x["id"]], n_of[x["gold"]] + 1
+    st_of = kept
     keep, host_right = [], {"Yes": 0, "No": 0}
     for x in [x for x in cands if x["id"] in st_of]:
         ctx, gold = tok.encode(x["context"], add_special_tokens=False), tok.encode(x["gold"], add_special_tokens=False)
@@ -906,7 +946,7 @@ def yes_no_fit(J, dev: list, units: set, t: str, reserved: int) -> tuple:
         keep.append({"id": x["id"], "task": t, "item": x, "ids": ids, "target": gold[0], "n_prompt": len(ids),
                      "states": {"F": st_of[x["id"]], "S": {"x": st_s["x"], "mask": st_s["mask"]}}})
     fit_golds = collections.Counter(it["item"]["gold"] for it in keep)
-    assert fit_golds["Yes"] == fit_golds["No"] == need, (t, dict(fit_golds))
+    assert fit_golds["Yes"] == fit_golds["No"] == each, (t, dict(fit_golds))
     return keep, {t: {"rule": "balanced: F writes the gold, the host right or not", "candidates": len(cands), "candidate_golds": dict(golds),
                       "qualify": sum(right.values()), "f_right": right, "fit_golds": dict(fit_golds), "host_right_teacher_forced": host_right}}
 
@@ -2481,11 +2521,9 @@ def main() -> None:
         J.full, keep_ = False, J.keep_resid          # select's parses during the choice keep no attention inputs or residuals
         J.keep_resid = ()
         fit_, counts_ = [], {}
-        for t_ in tasks:                             # task by task, in the order named: select's rule, or the balanced rule on a Yes or No task
-            SEL.EDIT = (t_,)
-            f_, c_ = yes_no_fit(J, dev, units, t_, reserved) if t_ in ZS.YES_NO else SEL.fit_items(J, dev, units)
+        for t_ in tasks:                             # task by task, in the order named, outside the check and select lists: select's rule, or the balanced rule on a Yes or No task
+            f_, c_ = (yes_no_fit if t_ in ZS.YES_NO else edit_fit)(J, dev, units, t_, reserved)
             fit_, counts_ = fit_ + f_, counts_ | c_
-        SEL.EDIT = tasks
         J.full, J.keep_resid = True, keep_
         fit_states(J, fit_)
         return fit_, {"counts": counts_}
@@ -2495,6 +2533,9 @@ def main() -> None:
     print(f"[wire] fit items' states {fhow} ({fkey}): {len(fit)} items, {time.time() - t0:.0f} s; dev items of the tasks left out as sharing their "
           f"sentence or word with a fresh item (not a test item) {fresh_out}", flush=True)
     for t_, c_ in counts.items():
+        if t_ not in ZS.YES_NO:
+            print(f"[wire] fit items of {t_}: {c_['fit']} of {c_['asked']} asked; {c_['qualify']} of the {c_['candidates']} dev items before the check and "
+                  f"select lists' {c_['reserved_left_out']} qualify", flush=True)
         if t_ in ZS.YES_NO:                          # the balance: F writes the gold on these, the host right or not
             print(f"[wire] fit items of {t_} (balanced): golds {c_['fit_golds']}; F writes the gold on {c_['f_right']} of {c_['candidates']} "
                   f"candidates (golds {c_['candidate_golds']}); the host alone right, teacher-forced at the first answer token, on "
