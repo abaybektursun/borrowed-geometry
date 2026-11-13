@@ -464,7 +464,7 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     against 5 and 8; fresh 3 against 1 and 3): a small item-specific part, far from the donor's own 0.97. So on the one
     task read that is not copying, what crosses through attention weights is close to nothing.
     Second read, the character level: `spell` and `spell_inverse` on H (`wire_2t_h`, from `a0724b3f8`). Rule and
-    prediction written before launch (commit `c59d714e2`, 2026-11-13 00:12Z; the session launched at 00:13Z). The same procedure: the screen's 1,500 pairs scored on the fit
+    prediction written before launch (commit `c59d714e2`, 2026-11-13 00:13:22Z; the session's launch began at 00:13:26Z). The same procedure: the screen's 1,500 pairs scored on the fit
     items; greedy by `seq` over the 300 best above 0.01; the first 15 pairs, or all if it stops sooner; no search if no
     pair is above 0.02. Read once by count on the select, test and fresh lists (test: 40 items per task): H alone, the
     pairs, S's weights, another item's weights; one decode of the pairs on the test list. Prediction: not moved. In
@@ -716,7 +716,7 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     from outside, and another network's attention weights can do the pointing, across four unrelated hosts. Whether
     anything other than a position can be reused is not touched by any result so far; step 36 (`contains_word`, where
     nothing is copied) is the next read of it.
-42. **Content across families: a map fitted between any site of the donor and any site of the host** (added 2026-11-13, 00:12Z; a build). What steps 34, 36 and 41 leave: a position crosses with no map; what the donor writes does not cross
+42. **Content across families: a map fitted between any site of the donor and any site of the host** (added 2026-11-13, 00:13Z; a build). What steps 34, 36 and 41 leave: a position crosses with no map; what the donor writes does not cross
     through a map fitted on the two vocabularies (it lowered Pythia at full size), and on a task with nothing to copy
     close to nothing crosses. The one closed-form route not tried across families is a map fitted on the two models' own
     activations at matched rows of ordinary text, which on H (`proc`, one tokenizer) read above the vocabulary map
