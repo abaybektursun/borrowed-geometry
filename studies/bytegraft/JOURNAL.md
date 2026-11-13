@@ -4065,3 +4065,24 @@ beside H at the prompt's last row; seven H heads read F's attention weights; H w
   behind. With step 41: through attention weights a position crosses, and on a task where the answer is not at a position,
   close to nothing does.
 
+## 2026-11-13, the pointer read again with the fixed pointer, and each Pythia head alone: 94 of 120 against F's weights' 50; the 11 heads that copy best from a pointed token are 11 of the 15 the search on the donor's weights chose
+
+Counts by bytes; a control that uses the gold; not yet read by an independent reader. What runs: Pythia with host heads reading
+either F's attention weights (the donor beside it) or the hand-made pointer (no donor weights; F and S still parse the text to
+set the deciding rows).
+
+- **Run:** `wire_3l_pythia` (`i-08946604b4f4dd973`, from `a0724b3f8`, the pointer on whole host tokens;
+  `results/wire_pythia/step41b_*`).
+- **Select list** (del, ins, sub, swap): alone 8 (1, 4, 3, 0); 15 heads, F's weights 50 (9, 20, 14, 7); 15 heads, pointer 94
+  (21, 28, 27, 18); 27 heads, F's weights 60 (12, 19, 18, 11); 27 heads, pointer 92 (18, 28, 27, 19). The earlier read with
+  the weaker pointer gave 93 and 91.
+- **Each of the 384 heads alone with the pointer** (`seq` on the 80 fit items, `step41b_oracle_heads.jsonl`): head 10.9
+  +0.501, 10.0 +0.390, 12.15 +0.353, 10.8 +0.276; 15 heads above 0.1; 60 above 0.02; of the 40 best, 15 are in layers 10
+  and 11.
+- **Against the search on the donor's weights:** of its 15 heads, 11 are the 11 best of 384 by the pointer; the other four
+  rank 39, 93, 311 and 374. Of the 12 it added later, 11 rank 12 to 61. Rank correlation over the 384 heads between the best
+  single-pair `seq` with F's weights and the `seq` with the pointer: 0.70; 16 heads in both top twenties.
+- **Reading:** the wiring that a search on the donor's weights finds is, for the most part, the host's own set of heads that
+  copy from where they are pointed, and that set can be read from the host with no donor weights in one sweep of 384 specs
+  (about four minutes).
+

@@ -734,6 +734,18 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     four tasks read now. And one sweep that selects nothing: each of Pythia's 384 heads alone with the hand-made pointer,
     scored on the fit items, to see which heads copy from where they are pointed and whether the donor search's 15 are
     among them.
+    Outcome of the second read (2026-11-13, 00:52Z; `wire_3l_pythia`, `i-08946604b4f4dd973`, from `a0724b3f8`;
+    `results/wire_pythia/step41b_*`; counts by bytes; not yet read by an independent reader). Select list, per task del, ins,
+    sub, swap: Pythia alone 8 (1, 4, 3, 0); 15 heads with F's weights 50 (9, 20, 14, 7), with the fixed pointer 94 (21, 28,
+    27, 18); 27 heads with F's weights 60 (12, 19, 18, 11), with the pointer 92 (18, 28, 27, 19). With the pointer fixed the
+    swap count moves from 17 to 18; the three other tasks are unchanged.
+    Each of Pythia's 384 heads alone with the pointer, `seq` on the fit items: 15 heads above 0.1, 60 above 0.02; the best
+    are in layers 10 and 11 (head 10.9: +0.501). Of the 15 heads the search on F's weights chose, 11 are the 11 best of the
+    384 by the pointer; the other four rank 39, 93, 311 and 374. The 12 heads that search added later rank 12 to 61 but
+    one (191). Over all 384 heads the rank correlation between a head's best single-pair `seq` with F's weights
+    (`wire_3c_pythia`, the score before the closing was covered) and its `seq` with the pointer is 0.70; 16 heads are in
+    both top twenties. So which host heads take the donor's weights is a property of the host that can be read with no
+    donor weights in about four minutes: the heads that copy from where they are pointed.
 42. **Content across families: a map fitted between any site of the donor and any site of the host** (added 2026-11-13, 00:13Z; a build). What steps 34, 36 and 41 leave: a position crosses with no map; what the donor writes does not cross
     through a map fitted on the two vocabularies (it lowered Pythia at full size), and on a task with nothing to copy
     close to nothing crosses. The one closed-form route not tried across families is a map fitted on the two models' own
