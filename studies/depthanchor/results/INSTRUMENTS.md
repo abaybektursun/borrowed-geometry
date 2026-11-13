@@ -85,9 +85,13 @@ below is from `results/depthanchor/preflight/11/out/orientation.json` and its `m
 The transform the closed loop feeds the model is the difference between 2–3 and 4: `render_vflip` false,
 `render_hflip` true. An earlier, weaker probe — the mean row profile of dataset frames against rendered
 init states — said the dataset was the VERTICAL mirror instead (+0.662 mirrored against −0.469 raw). It is
-superseded and contradicted: it compares scenes that do not match (best correlation 0.085, because the
-released episodes do not start from LIBERO's shipped init states), while the motion check measures the
-world-to-pixel map inside the dataset's own images. It is still banked, in `dataset_agreement`.
+superseded and contradicted: it scored 0.085 at best, while the motion check measures the world-to-pixel
+map inside the dataset's own images. It is still banked, in `dataset_agreement`.
+
+**Corrected 2026-09-09 (POSTCHECK P5a).** The reason first recorded for that 0.085 — "the released episodes
+do not start from LIBERO's shipped init states" — is wrong. They do. That probe compared two of the four
+orientations; over all four, the 180° rotation is the argmax in 20 of 20 episodes at 0.864. The probe's own
+verdict here is unaffected: it was superseded by the motion check either way.
 
 ## The path every call runs on
 

@@ -290,3 +290,28 @@ Two rows of that grid need reading with care.
     "pair
 ```
 
+## Correction, 2026-09-09 (DEPTHOPEN): the dataset has 379 data files, not 378
+
+`infra/aws_pg/jobs/depthanchor_preflight.py` passed a hand-typed `n_files=378`, so the row index scanned
+`file-000` … `file-377` and `depthanchor_rowindex.json` records "meta references a file-378 that does not
+exist". It does exist: 47.3 MB on the Hub at the same revision, holding the 382 rows of episodes 1690-1692
+(the Hub lists 379 entries under `data/chunk-000`; the dataset viewer counts all 273,465 rows). POSTCHECK
+inherited the same constant, which is why its P4 claim about three absent episodes is retagged.
+
+Nothing here moves: the frozen 120-frame pack is a sample drawn for a battery, not a coverage claim, and it
+samples 1,690 of the 1,693 episodes. The false sentence is corrected in `infra/pg/depthanchor_frames.py`.
+
+## Correction, 2026-09-09 (POSTCHECK)
+
+`"episodes_start_from_shipped_init_states": false` above is **wrong**, and the field is left as recorded
+because it is what that run wrote. The released episodes DO start from LIBERO's shipped initial states: the
+probe that produced 0.085 compared only two of the four orientations. Re-run over all four
+(`studies/postcheck/`, cell P5a, 20 episodes against every shipped initial state of each task), the 180°
+rotation is the argmax in **20 of 20** episodes at a median correlation of **0.864** — identity −0.227,
+vertical +0.423, horizontal −0.157.
+
+No verdict in this document moves. That probe was already abandoned as a gate before the loop ran (the
+motion percentile decided the transform, and the closed loop's 180° pack is the same orientation POSTCHECK
+confirms); the correction only removes a false reason from the record.
+
+
