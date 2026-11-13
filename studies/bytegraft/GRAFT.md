@@ -837,6 +837,31 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     spec passes the rule, so no held-out read. The open point is answered: the final-input map does not move Pythia at any
     scale. So content crosses through a fitted linear map into a host of the donor's family and not into Pythia, although
     the maps fit ordinary text equally well on both.
+43. **Around the first content crossing: how far from the output end, and into which hosts** (added 2026-11-13; reads
+    with the `site` part, no new part; the owner's order to explore around a signal). Step 42 found one thing that is not
+    a position crossing with its controls failing: on H, the fine-tuning's change to the donor's residual at layer 15,
+    through a fitted map into H's final norm input, carries `contains_word`. Written there, the host only reads it out.
+    (a) On H, `contains_word`: the donor's residual at layers 4, 8, 10, 12, 13, 14, 15 and 16, F minus S, into H's
+    residual at the same eight layers, scales 0.5 and 1 (128 specs), by count on the select list; then the two controls
+    for the twelve highest. (b) The step-42 grid for `contains_word` on the two Llama-type hosts. (c) The step-42 grid for
+    `spell` and `spell_inverse` on H, read by decode.
+    Conventional version: a stitching study, where a trained linear layer joins the lower part of one network to the
+    upper part of another and accuracy is read per layer (Lenc and Vedaldi 2015; Bansal et al. 2021). Published for
+    networks of one architecture trained on one task, with the layer trained on that task. Doing it in that form: no. The
+    map here is fitted on ordinary text with no task loss, and what goes through it is one fine-tune's change, not the
+    whole stream.
+    Intention: whether what crosses can be written where the host still has layers to compute with it. Surprise: a pair
+    whose host site is below H's last quarter of layers passes the rule. Then the join is inside the host, and the next
+    build is a task where the host must add something of its own to what it was handed. If only the final input passes:
+    what crosses is the donor's answer, read out by the host; that is the output-level form, which is published (proxy
+    tuning), here through a fitted map in residual space. For (b): if a Llama-type host takes it, the crossing is not
+    about the donor's family and Pythia is the exception to explain; if neither does, a shared tokenizer, architecture
+    and training data are what the map needs. For (c): prediction, not moved by any inner site; the final-input write may
+    carry single letters.
+    Rule, written before launch. (a) Read once on test and fresh, with its two controls: the spec with the highest select
+    count among those whose host site is below the final norm input, only if it is 3 above H alone and 3 above both
+    controls on select; "moved" as in step 42. (b) and (c): step 42's rule as it stands; for (c) the final read is a
+    decode, and "moved" is 8 of 80 above H alone and above each control.
 
 ## What is already published, and what is not (research passes 5 to 10)
 
