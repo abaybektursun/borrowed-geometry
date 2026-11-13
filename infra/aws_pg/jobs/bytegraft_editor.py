@@ -1,0 +1,245 @@
+"""One BYTEGRAFT editor run on one g6e.2xlarge (SPEC 9): fetch inputs, set up the sandbox, run the loop.
+
+    ./infra/aws_pg/pg run infra.aws_pg.jobs.bytegraft_editor --type g6e.2xlarge --budget-min <m> \
+        --weights models--allenai--Bolmo-1B-Stage1,... --s3-prefix results/bytegraft/<round>/<run>/attempt_<n> \
+        --args " --run <run> --backend anthropic --cap 1000000 --start-patch s3://... --notes s3://... --route userns \
+                 --season 1 --round R3 --check-seed-param /bytegraft/check-seed --seed 1 --C-F 57.2 --C-S 26.2 ..." --json --detach
+
+Everything the loop writes lands in --out, which run_job.sh syncs to S3 every 30 s. On a resumable exit (75)
+metrics.json says so, and the relaunch uses a fresh prefix attempt_<n+1> with --resume-from <old out prefix>.
+
+The job stops itself before --budget-min: the reaper counts from launch, and weight sync is inside that time,
+so the deadline is measured from boot, less --stop-margin-min.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from infra.aws_pg.jobs import bytegraft_sandbox as sandbox
+from infra.pg.bytegraft_kernel import Refused, open_under
+from infra.pg.bytegraft_loop import EXIT_RESUMABLE, GOAL_SHA256
+
+REPO = Path(__file__).resolve().parents[3]
+BANK_FILES = {"dev": "dev.jsonl", "probe": "probe.jsonl", "guard_proxy": "guard_proxy.jsonl", "d_c": "d_c.jsonl",
+              "d_o": "d_o.jsonl", "train_words": "train_words.txt", "train_rand_words": "train_rand_words.txt",
+              "vocab": "vocab.txt"}
+LIB_FILES = ("bytegraft_lib.py", "bytegraft_kernel.py", "bytegraft_models.py", "bytegraft_items.py",
+             "bytegraft_score.py", "bytegraft_fit.py")
+MODEL = "claude-opus-5-5"     # SPEC 9.4, verified at platform.claude.com 2026-11-05
+EFFORT = "high"
+CAPTURE_NAME = ".cell_output"
+
+
+def kernel_startup(config_path: str) -> str:
+    """Boot before the star import: `core` is bound at import time."""
+    return ("import infra.pg.bytegraft_lib as bytegraft_lib; "
+            f"bytegraft_lib.boot({config_path!r}); from infra.pg.bytegraft_lib import *")
+
+
+def run_config(*, run: str, attempt: int, out, private, outbox, config_path, goal: dict, cap: int, s_key: str = "stage1_1b",
+               core: str, backend: str, script=None, f: float = 1.0, dev: str, start_patch: str, check: dict,
+               kernel: dict, python: list, env, earlier_notes: str = "", bank_paths: str = "",
+               notes_withheld: bool = False, eta: float = 1.0, ladder_best=None, resume_from=None, deadline_epoch: float,
+               device: str = "cuda", threads: int = 2, float_drift: bool = False, gpu_sampler: bool = True,
+               key_name: str = "unrecorded") -> dict:
+    """Every number here is SPEC 9.3 and 9.4. The dry run overrides single fields to reach each path quickly."""
+    return {"run": run, "attempt": attempt, "out": str(out), "private": str(private), "outbox": str(outbox),
+            "config": str(config_path), "repo": str(REPO), "python": python, "env": env, "core": core, "s_key": s_key,
+            "device": device, "threads": threads, "backend": backend, "script": script, "model": MODEL, "effort": EFFORT,
+            "max_tokens": 64000, "goal": goal, "goal_sha256": GOAL_SHA256, "cap": cap, "dev": dev, "start_patch": start_patch,
+            "check": check, "eta": eta, "ladder_best": ladder_best, "float_drift": float_drift,
+            "limits": {"seconds": 7200.0 * f, "checks": 3, "dollars": 25.0, "turns": 250, "wall": 10800.0 + 7200.0 * f},
+            "handoff_tokens": 300_000, "handoff_turns": 3, "notes_chars": 20_000, "final_turns": 5, "refusal_limit": 4,
+            "cell_limit_s": 3300.0, "grace_s": 30.0, "tick_s": 10.0, "output_cap": 10_000, "api_wait_s": 3600.0, "retry_base_s": 2.0,
+            "deadline_epoch": deadline_epoch, "kernel": kernel, "gpu_sampler": gpu_sampler, "key_name": key_name,
+            "earlier_notes": earlier_notes, "bank_paths": bank_paths, "notes_withheld": notes_withheld, "resume_from": resume_from}
+
+
+def s3_get(uri: str, dest: Path) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    verb = ["sync", uri, str(dest)] if uri.endswith("/") else ["cp", uri, str(dest)]
+    subprocess.run(["aws", "s3", *verb, "--only-show-errors"], check=True)
+
+
+def fetch_bank(a, inputs: Path) -> None:
+    """dev, probe, guard_proxy, D_c, D_o and the word lists, hashed against bank/manifest.json, before bwrap starts."""
+    s3_get(f"{a.bank_s3.rstrip('/')}/manifest.json", inputs / "manifest.json")
+    want = json.loads((inputs / "manifest.json").read_text())
+    for file in BANK_FILES.values():
+        s3_get(f"{a.bank_s3.rstrip('/')}/{file}", inputs / file)
+        got = hashlib.sha256((inputs / file).read_bytes()).hexdigest()
+        if got != want[file]:
+            raise RuntimeError(f"{file}: sha256 {got} != manifest {want[file]}")
+
+
+def kernel_files(lib: Path) -> None:
+    """The kernel gets the helper library and core and not the repo."""
+    dest = lib / "infra" / "pg"
+    dest.mkdir(parents=True)
+    (lib / "infra" / "__init__.py").touch()
+    (dest / "__init__.py").touch()
+    for file in LIB_FILES:
+        shutil.copyfile(REPO / "infra" / "pg" / file, dest / file)
+
+
+def start_patch(a, inputs: Path) -> Path:
+    dest = inputs / "start"
+    if a.start_patch == "empty":
+        from infra.pg import bytegraft_models
+        dest.mkdir()
+        bytegraft_models.Patch(ops=[], arrays={}).write(dest)
+    else:
+        s3_get(a.start_patch.rstrip("/") + "/", dest)
+    return dest
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--run", required=True)
+    ap.add_argument("--attempt", type=int, default=1)
+    ap.add_argument("--backend", choices=("anthropic", "script"), default="anthropic")
+    ap.add_argument("--script", default=None, help="steps for the script backend, a path in the repo")
+    ap.add_argument("--cap", type=int, required=True)
+    ap.add_argument("--start-patch", default="empty", help="S3 prefix of a patch, or empty")
+    ap.add_argument("--notes", default=None, help="S3 file with notes from earlier rounds")
+    ap.add_argument("--notes-withheld", action="store_true", help="no earlier notes and no bank mount")
+    ap.add_argument("--seed", type=int, default=1, help="kernel seed")
+    ap.add_argument("--check-seed-param", default=None, help="SSM parameter of the check seed, SPEC 9.1")
+    ap.add_argument("--pool-s3", default=None, help="S3 file with the JSON pool the seed draws from")
+    ap.add_argument("--check-s3", default=None, help="S3 file of a prepared check set, in place of the seed")
+    ap.add_argument("--season", type=int, required=True)
+    ap.add_argument("--round", type=int, required=True)
+    ap.add_argument("--eta", type=float, required=True, help="Ladder step, SPEC 5.4")
+    ap.add_argument("--ladder-best", type=float, default=None)
+    for name in ("--C-F", "--C-S", "--C-P0", "--t-dev", "--t-fit"):
+        ap.add_argument(name, type=float, required=True)
+    ap.add_argument("--chain", required=True, help="how P0 was made, for the goal text")
+    ap.add_argument("--f", type=float, required=True, help="L40S slowdown from J0b")
+    ap.add_argument("--float-drift", action="store_true", help="G-IDENT stamped FLOAT-DRIFT")
+    ap.add_argument("--budget-min", type=float, required=True, help="the same value given to pg run")
+    ap.add_argument("--stop-margin-min", type=float, default=15)
+    ap.add_argument("--route", choices=sandbox.ROUTES, required=True, help="the route J0c chose")
+    ap.add_argument("--python-kernel", required=True)
+    ap.add_argument("--python-scorer", required=True)
+    ap.add_argument("--python-loop", required=True, help="a venv with anthropic")
+    ap.add_argument("--venvs", required=True, help="comma list bound read-only into the sandbox")
+    ap.add_argument("--hf", default="/opt/hf-cache/hf")
+    ap.add_argument("--bank-s3", required=True, help="results/bytegraft/bank/season_<k>/ as an S3 URI")
+    ap.add_argument("--mount-s3", default=None, help="the round's read-only bank mount as an S3 URI")
+    ap.add_argument("--key-param", default=None, help="SSM parameter of the API key, for the anthropic backend")
+    ap.add_argument("--key-name", default="key 1", help="for the spend-log row")
+    ap.add_argument("--resume-from", default=None, help="S3 URI of the last attempt's out/")
+    ap.add_argument("--work", default="/work/job")
+    a = ap.parse_args()
+
+    boot = time.time() - float(Path("/proc/uptime").read_text().split()[0])
+    deadline = boot + (a.budget_min - a.stop_margin_min) * 60
+    if a.notes_withheld and a.notes:
+        raise ValueError("--notes with --notes-withheld")
+    if bool(a.check_s3) == bool(a.check_seed_param):
+        raise ValueError("give one of --check-s3 and --check-seed-param")
+
+    out, work = Path(a.out), Path(a.work)
+    private = work / "private"
+    inputs, lib, bank = work / "in", work / "lib", work / "bank"
+    for d in (out, private, inputs, lib, bank):
+        d.mkdir(parents=True, exist_ok=True)
+    os.chmod(private, 0o700)
+    fetch_bank(a, inputs)
+    kernel_files(lib)
+    start = start_patch(a, inputs)
+    if a.mount_s3 and not a.notes_withheld:
+        s3_get(a.mount_s3.rstrip("/") + "/", bank)
+    earlier = ""
+    if a.notes:
+        s3_get(a.notes, private / "notes.md")
+        earlier = (private / "notes.md").read_text()
+    if a.check_s3:
+        s3_get(a.check_s3, private / "check.jsonl")
+        check = {"file": str(private / "check.jsonl")}
+    else:
+        s3_get(a.pool_s3, private / "pool.json")
+        check = {"seed_param": a.check_seed_param, "season": a.season, "pool": str(private / "pool.json"), "set": f"check_r{a.round}"}
+    resume_from = None
+    if a.resume_from:
+        resume_from = private / "resume_from"
+        s3_get(a.resume_from.rstrip("/") + "/", resume_from)
+
+    sandbox.ensure_bwrap()
+    sandbox.set_apparmor()
+    if a.route == "rootns":
+        sandbox.egress_rule()
+    quota = work / "quota"
+    sandbox.mount_quota(work / "quota.img", quota, sandbox.QUOTA_GB)
+    scratch, outbox = quota / "scratch", quota / "outbox"
+    for d in (scratch, outbox):
+        d.mkdir()
+        os.chown(d, sandbox.KERNEL_UID if a.route == "rootns" else 0, sandbox.KERNEL_UID if a.route == "rootns" else 0)
+    cgroup = sandbox.make_cgroup("bytegraft_kernel")
+
+    in_box = {k: f"/work/in/{v}" for k, v in BANK_FILES.items()}
+    kernel_json = inputs / "kernel.json"
+    kernel_json.write_text(json.dumps({**in_box, "core": "real", "seed": a.seed, "device": "cuda", "outbox": "/work/outbox",
+                                       "scratch": "/work/scratch", "start_patch": "/work/in/start"}))
+    paths = sandbox.Paths(str(scratch), str(outbox), str(inputs), str(bank), str(lib), a.hf, tuple(a.venvs.split(",")))
+    worker = [a.python_kernel, "-m", "infra.pg.bytegraft_kernel", "--capture", f"/work/scratch/{CAPTURE_NAME}",
+              "--startup", kernel_startup("/work/in/kernel.json")]
+    # bwrap's pid 1 inside the sandbox may keep its parent's environment, so the parent gets no key either
+    scorer_env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC")}
+    kernel = {"argv": sandbox.in_cgroup(cgroup, sandbox.bwrap_argv(a.route, paths, worker)), "capture_dir": str(scratch),
+              "control": {"kind": "cgroup", "path": str(cgroup)}, "env": scorer_env, "cwd": None, "stderr": str(out / "kernel.stderr.log")}
+
+    bank_note = "" if a.notes_withheld else "Bank, read-only, at /work/bank: BOARD_editor.md, lessons.jsonl, archive patches, tensors.parquet, neurons.npz, swap map, SVDs of the delta, deep/."
+    config_path = private / "config.json"
+    goal = {"cap": a.cap, "C_F": a.C_F, "C_S": a.C_S, "chain": a.chain, "C_P0": a.C_P0, "t_dev": a.t_dev, "t_fit": a.t_fit}
+    cfg = run_config(run=a.run, attempt=a.attempt, out=out, private=private, outbox=outbox, config_path=config_path, goal=goal,
+                     cap=a.cap, core="real", backend=a.backend, script=str(REPO / a.script) if a.script else None, f=a.f,
+                     dev=str(inputs / BANK_FILES["dev"]), start_patch=str(start), check=check, kernel=kernel, python=[a.python_scorer], env=scorer_env, earlier_notes=earlier, bank_paths=bank_note,
+                     notes_withheld=a.notes_withheld, eta=a.eta, ladder_best=a.ladder_best,
+                     resume_from=str(resume_from) if resume_from else None, deadline_epoch=deadline,
+                     float_drift=a.float_drift, key_name=a.key_name)
+    config_path.write_text(json.dumps(cfg))
+    public = {**{k: v for k, v in cfg.items() if k != "env"}, "kernel": {k: v for k, v in kernel.items() if k != "env"}}
+    (out / "config.json").write_text(json.dumps(public, indent=1))
+
+    loop_env = dict(os.environ)
+    if a.backend == "anthropic":
+        loop_env["ANTHROPIC_API_KEY"] = subprocess.run(
+            ["aws", "ssm", "get-parameter", "--name", a.key_param, "--with-decryption", "--query", "Parameter.Value",
+             "--output", "text", "--region", "us-east-1"], check=True, capture_output=True, text=True).stdout.strip()
+    loop = subprocess.Popen([a.python_loop, "-m", "infra.pg.bytegraft_loop", "--config", str(config_path)], cwd=REPO, env=loop_env)
+    while loop.poll() is None and time.time() < deadline + 120:     # the loop stops at the deadline between turns
+        time.sleep(5)
+    if loop.poll() is None:
+        loop.kill()
+        loop.wait()
+        code, status = 1, "killed_at_deadline"
+    else:
+        code = loop.returncode
+        status = {0: "finished", EXIT_RESUMABLE: "resumable"}.get(code, "failed")
+
+    try:
+        fd = open_under(scratch, "fit_log.jsonl")
+    except Refused as e:
+        fit_log = f"not read: {e.code}"
+    else:
+        with os.fdopen(fd, "rb") as src, open(out / "fit_log.jsonl", "wb") as dst:
+            shutil.copyfileobj(src, dst)
+        fit_log = "fit_log.jsonl"
+    meter = json.loads((out / "meter.json").read_text())
+    (out / "metrics.json").write_text(json.dumps({"status": status, "exit_code": code, "attempt": a.attempt, "meter": meter,
+                                                  "goal_sha256": GOAL_SHA256, "fit_log": fit_log}, indent=1))
+    sys.exit(code)
+
+
+if __name__ == "__main__":
+    main()

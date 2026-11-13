@@ -14,6 +14,9 @@ Prices, USD per million tokens, Claude API list (claude-api skill, models table 
 and output): Sonnet 5.5 input 2.00, output 10.00, 5-minute cache write 2.50, cache read 0.20; Haiku 5.5 (prompts up to
 100k tokens) input 0.10, output 0.50, cache write 1.25x and cache read 0.1x of input. Message Batches: 50% of every token
 price. A usage row with message_batch_id is a batch row.
+Opus 5.5 (platform.claude.com pricing.md, read 2026-11-05): input 4.00, output 20.00, 1-hour cache write 8.00, cache read
+0.20. `cache_write` holds the 1-hour rate here because the BYTEGRAFT loop is the only Opus 5.5 caller and writes with
+`ttl: "1h"` only (SPEC 9.4); the 5-minute rate, 5.00, is not used.
 """
 from __future__ import annotations
 
@@ -27,7 +30,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 PRICES = {"claude-sonnet-5-5": {"input": 2.00, "output": 10.00, "cache_write": 2.50, "cache_read": 0.20},
-          "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_write": 0.125, "cache_read": 0.01}}
+          "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_write": 0.125, "cache_read": 0.01},
+          "claude-opus-5-5": {"input": 4.00, "output": 20.00, "cache_write": 8.00, "cache_read": 0.20}}
 BATCH_FACTOR = 0.5
 CACHE_WRITE_X, CACHE_READ_X = 1.25, 0.10      # input-price multipliers, both models
 N_BOOT, SEED = 10_000, 0

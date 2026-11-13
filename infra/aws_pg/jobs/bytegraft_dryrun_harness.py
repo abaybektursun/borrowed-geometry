@@ -1,0 +1,918 @@
+"""T1 of ENGINEERING.md: loop, kernel and scorer as real separate processes, on the laptop, with no sandbox.
+
+    python -m infra.aws_pg.jobs.bytegraft_dryrun_harness [--work DIR] [--only name,name]
+
+The `script` backend replaces the API and `bytegraft_fakecore` replaces core. No weights, no GPU, no network. The
+last line is BYTEGRAFT_DRYRUN_HARNESS_OK. Each scenario asserts on the record the run left on disk, since
+that is what the program will read. An assertion stops the dry run with its traceback.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import numpy as np
+
+from infra.aws_pg.jobs import bytegraft_fakecore as fc
+from infra.aws_pg.jobs import bytegraft_sandbox as sandbox
+from infra.aws_pg.jobs.bytegraft_editor import CAPTURE_NAME, kernel_startup, run_config
+from infra.pg import bytegraft_kernel as bk
+from infra.pg import bytegraft_loop as bl
+from infra.pg import bytegraft_scorer as bs
+
+REPO = Path(__file__).resolve().parents[3]
+CORE = "infra.aws_pg.jobs.bytegraft_fakecore:fake"
+WORK: Path = Path()
+CAP = 200
+PATCH = """
+idx = sorted({{core.score.table_index(x["id"]) for x in dev_items()[:{n}]}})
+save_patch(sparse_patch({{"lm_head.weight": (idx, [5.0] * len(idx))}}), {name!r})
+print(len(idx))
+"""
+
+
+def patch_cell(name: str, n: int) -> str:
+    return PATCH.format(n=n, name=name)
+
+
+def make(name: str, steps: list, attempt: int = 1, resume_from=None, env=None, earlier_notes: str = "",
+         bank_paths: str = "", withheld: bool = False, start_entries=(), **over) -> dict:
+    """One run's directories, data and config, shaped as bytegraft_editor shapes them."""
+    base = WORK / name / f"attempt_{attempt}"
+    out, private, inputs, scratch, outbox = (base / x for x in ("out", "private", "in", "scratch", "outbox"))
+    for d in (out, private, inputs, scratch, outbox):
+        d.mkdir(parents=True)
+    words = [f"word{i}" for i in range(20)]
+    fc.write_set(inputs / "dev.jsonl", fc.build_set("dev", 5))
+    fc.write_set(inputs / "check.jsonl", fc.build_set("chk", 10))
+    ordinary = [{"id": f"probe:ordinary:{i:04d}", "task": "ordinary", "word_or_sentence": None, "context": f"An ordinary passage number {i} of text.",
+                 "gold": None, "word_rank": None, "stratum": "probe"} for i in range(4)]
+    fc.write_set(inputs / "probe.jsonl", fc.build_set("prb", 1) + ordinary)
+    fc.write_set(inputs / "guard_proxy.jsonl", fc.build_set("grd", 1))
+    (inputs / "d_c.jsonl").write_text("".join(json.dumps({"id": f"dc{i}", "text": f"Question: spell\nAnswer: \"word{i}\"."}) + "\n" for i in range(3)))
+    (inputs / "d_o.jsonl").write_text("".join(json.dumps({"id": f"do{i}", "text": f"Ordinary text {i}."}) + "\n" for i in range(3)))
+    (inputs / "train_words.txt").write_text("\n".join(words))
+    (inputs / "train_rand_words.txt").write_text("xkcdq\n")
+    (inputs / "vocab.txt").write_text("apple\n")
+    start = inputs / "start"
+    start.mkdir()
+    fc.Patch([{"op": "sparse", "tensor": "lm_head.weight", "idx": "i", "values": "v"}] if start_entries else [],
+             {"i": np.array(start_entries, np.int64), "v": np.full(len(start_entries), 7.0, np.float32)} if start_entries else {}).write(start)
+    kernel_json = inputs / "kernel.json"
+    kernel_json.write_text(json.dumps({**{k: str(inputs / f"{k}.jsonl") for k in ("dev", "probe", "guard_proxy", "d_c", "d_o")},
+                                       **{k: str(inputs / f"{k}.txt") for k in ("train_words", "train_rand_words", "vocab")},
+                                       "core": CORE, "seed": 1, "device": "cpu", "outbox": str(outbox), "scratch": str(scratch),
+                                       "start_patch": str(start)}))
+    (base / "script.json").write_text(json.dumps(steps))
+    child_env = {**os.environ, "PYTHONPATH": str(REPO), "OMP_NUM_THREADS": "1", **(env or {})}
+    worker = [sys.executable, "-m", "infra.pg.bytegraft_kernel", "--capture", str(scratch / CAPTURE_NAME),
+              "--startup", kernel_startup(str(kernel_json))]
+    kernel = {"argv": worker, "capture_dir": str(scratch), "control": {"kind": "process"}, "env": child_env, "cwd": str(scratch),
+              "stderr": str(out / "kernel.stderr.log")}
+    goal = {"cap": CAP, "C_F": 57.2, "C_S": 26.2, "chain": "scripted top neurons", "C_P0": 30.1, "t_dev": 120, "t_fit": 900}
+    cfg = run_config(run=name, attempt=attempt, out=out, private=private, outbox=outbox, config_path=base / "config.json",
+                     goal=goal, cap=CAP, core=CORE, backend="script", script=str(base / "script.json"), dev=str(inputs / "dev.jsonl"),
+                     start_patch=str(start), check={"file": str(inputs / "check.jsonl")}, kernel=kernel, python=[sys.executable],
+                     env=child_env, earlier_notes=earlier_notes, bank_paths=bank_paths, notes_withheld=withheld, eta=2.0,
+                     resume_from=str(resume_from) if resume_from else None, deadline_epoch=time.time() + 3600, device="cpu",
+                     threads=1, gpu_sampler=False, key_name="dry run")
+    cfg.update({"grace_s": 1.0, "tick_s": 0.2, "api_wait_s": 0.0, "retry_base_s": 0.0005, **over})
+    (base / "config.json").write_text(json.dumps(cfg))
+    return cfg
+
+
+def loop_argv(cfg: dict) -> list:
+    return [sys.executable, "-m", "infra.pg.bytegraft_loop", "--config", cfg["config"]]
+
+
+def run(cfg: dict) -> int:
+    return subprocess.run(loop_argv(cfg), cwd=REPO, env=cfg["env"], stdout=subprocess.DEVNULL).returncode
+
+
+def rows(cfg: dict, file: str) -> list:
+    path = Path(cfg["out"]) / file
+    return [json.loads(x) for x in path.read_text().splitlines()] if path.exists() else []
+
+
+def load(cfg: dict, file: str) -> dict:
+    return json.loads((Path(cfg["out"]) / file).read_text())
+
+
+def results(cfg: dict) -> list:
+    """Tool results in order, as the editor read them."""
+    return [r for r in rows(cfg, "calls.jsonl") if r["event"] == "result"]
+
+
+def outputs(cfg: dict) -> list:
+    return [r["output"] for r in results(cfg)]
+
+
+def replies(cfg: dict) -> list:
+    return [json.loads(x["output"]) for x in results(cfg) if x["tool"] in ("check", "commit")]
+
+
+def turn_files(cfg: dict) -> list:
+    return [json.loads(p.read_text()) for p in sorted((Path(cfg["out"]) / "turns").glob("*.json"))]
+
+
+def last_user_text(cfg: dict, turn: int) -> str:
+    """Everything the editor was sent before the reply of `turn`."""
+    return json.dumps(turn_files(cfg)[turn]["new_messages"])
+
+
+# --- scenarios ----------------------------------------------------------------------------------------------
+
+def goal_text() -> None:
+    """The template is SPEC 9.5 byte for byte, and the budget line is the spec's line."""
+    spec = (REPO / "studies" / "bytegraft" / "SPEC.md").read_text()
+    block = re.search(r"### 9\.5 Goal text v1\n\n```\n(.*?)```", spec, re.S).group(1)
+    assert block == bl.GOAL_V1, "GOAL_V1 differs from SPEC 9.5"
+    meter = {"seconds": 1240.4, "checks": 1, "dollars": 3.1, "turns": 41, "wall_s": 0.0}
+    limits = {"seconds": 7200.0, "checks": 3, "dollars": 25.0, "turns": 250, "wall": 18000.0}
+    line = bs.budget_line(meter, limits)
+    assert line == "[budget: seconds 1,240/7,200; check 1/3; $3.10/25; turn 41/250]", line
+
+
+def ladder_rule() -> None:
+    """SPEC 5.4: a number moves only when it beats the last shown by eta, and it lands on eta's grid."""
+    assert bs.ladder(50.7, None, 2.0) == 50.0 and bs.ladder(51.1, None, 2.0) == 52.0
+    assert bs.ladder(51.9, 50.0, 2.0) == 50.0, "under best + eta holds the last number"
+    assert bs.ladder(47.0, 50.0, 2.0) == 50.0, "a worse read holds the last number"
+    assert bs.ladder(52.0, 50.0, 2.0) == 52.0 and bs.ladder(56.9, 50.0, 2.0) == 56.0
+    assert bs.rounded_tasks({"a": 12.4, "b": 13.0, "c": 99.0}) == {"a": 10, "b": 15, "c": 100}
+
+
+def prices() -> None:
+    assert bs.prices()["claude-opus-5-5"] == {"input": 4.0, "output": 20.0, "cache_write": 8.0, "cache_read": 0.2}
+
+
+def full_run() -> None:
+    steps = [{"python": "x = 41"}, {"python": "x + 1"},
+             {"python": "# hyp: h1\n" + patch_cell("p1", 10)},
+             {"check": "p1"},
+             {"commit": {"patch": "p1", "forecast": 3.0, "reason": "ten table entries set"}},
+             {"python": patch_cell("p2", 30)},
+             {"commit": {"patch": "p2", "forecast": 5.0, "reason": "thirty table entries set"}},
+             {"python": "import infra.pg.bytegraft_lib as L\nprint(json_dump := score_dev(L.core.models.Patch.read(cfg['outbox'] + '/p2'))['totals']['C'])"},
+             {"python": "load_patch(core.models.Patch.read(cfg['outbox'] + '/p2'))\nprint(bool((work_model().lm_head.weight == model('S').lm_head.weight).all()))"},
+             {"reset": True},
+             {"python": "print(bool((work_model().lm_head.weight == model('S').lm_head.weight).all()))"},
+             {"text": "I stopped by mistake"}, {"python": "1 + 1"},
+             {"text": "going to stop"}, {"text": "Final notes: table entries work."}]
+    cfg = make("full_run", steps)
+    assert run(cfg) == 0
+    out = Path(cfg["out"])
+    res = load(cfg, "result.json")
+    assert res["patch"] == "commits/2" and res["reason"] == "editor_finished", res
+    assert outputs(cfg)[1] == "42", outputs(cfg)[1]
+    kernel_dev = float(outputs(cfg)[7].split()[-1])
+    assert abs(kernel_dev - res["dev"]["C"]) < 1e-9, "the kernel's read and the fresh-process read of one patch differ"
+    assert outputs(cfg)[-1] == "2" and outputs(cfg)[8] == "False" and outputs(cfg)[10] == "True", outputs(cfg)[8:11]
+
+    s = fc.state_of(fc.load("stage1_1b"))
+    want = fc.state_root(fc.apply(s, fc.Patch.read(out / "commits" / "2")))
+    assert res["state_root"] == want, "state root of the commit differs from one computed here"
+    assert res["dev"]["C"] > replies(cfg)[1]["dev"]["C"], "a larger patch of positive entries must score higher"
+
+    turns = turn_files(cfg)
+    assert len(turns) == len(steps) and all(t["goal_sha256"] == bl.GOAL_SHA256 for t in turns)
+    assert any(b["type"] == "thinking" and b["thinking"] for b in turns[0]["response"]["content"]), "thinking not recorded"
+    assert all("[budget: seconds" in json.dumps(t["new_messages"]) for t in turns), "a turn went out with no budget line"
+    for file in ("calls.jsonl", "cells.jsonl", "manifest.jsonl", "commits.jsonl"):
+        assert rows(cfg, file) and all(r["goal_sha256"] == bl.GOAL_SHA256 for r in rows(cfg, file)), file
+    calls = rows(cfg, "calls.jsonl")
+    assert [r["event"] for r in calls[:2]] == ["intent", "result"] and calls[0]["args"]["code"] == "x = 41"
+    import pandas as pd
+    cells = pd.read_parquet(out / "cells.parquet")
+    assert len(cells) == 9 and cells["hypothesis"].dropna().tolist() == ["h1"], cells
+    assert set(cells.columns) >= {"cell", "seconds", "cpu_util", "gpu_util", "kind", "hypothesis", "outcome", "calls_backward"}
+    assert pd.read_parquet(out / "commits" / "2" / "items.parquet").shape[0] == 60
+    assert (out / "notes" / "final.md").read_text() == "Final notes: table entries work."
+    assert "scripted top neurons" in (out / "conversations" / "1.json").read_text()
+
+    usage = rows(cfg, f"explain/responses/{cfg['run']}.usage.jsonl")
+    meter = load(cfg, "meter.json")
+    cell_s = sum(c["seconds"] for c in rows(cfg, "cells.jsonl"))
+    commit_s = sum(r["seconds"] for r in rows(cfg, "manifest.jsonl") if r["kind"] == "commit")
+    assert commit_s > 0 and abs(meter["seconds"] - cell_s - commit_s) < 1e-6, "seconds are cells plus commits"
+    assert meter["checks"] == 1 and meter["commits"] == 2 and meter["turns"] == len(steps)
+
+    assert len(usage) == len(steps) and {"prompt_tokens", "completion_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"} <= set(usage[0])
+    done = subprocess.run([sys.executable, "infra/operations/anthropic-direct/analyze.py", "usage", "--explain", str(out / "explain"),
+                           "--batches", cfg["run"]], cwd=REPO, capture_output=True, text=True, check=True)
+    dollars = json.loads(done.stdout)["dollars"]
+    assert abs(dollars - load(cfg, "meter.json")["dollars"]) < 1e-9, (dollars, load(cfg, "meter.json")["dollars"])
+    assert "BYTEGRAFT editor full_run" in (out / "spend_row.md").read_text()
+    assert load(cfg, "status.json")["status"] == "finished"
+
+
+def helpers() -> None:
+    """Every helper runs on the fake, and each one's failing input raises."""
+    cell = r"""
+import numpy as np, torch
+def raises(fn, kind=Exception):
+    try:
+        fn()
+    except kind:
+        return True
+    return False
+
+p = sparse_patch({"lm_head.weight": ([1, 2, 3], [1.0, 2.0, 3.0]), "model.layers.0.mlp.down_proj.weight": ([5, 6], [0.5, 0.5])})
+lr = core.models.Patch(ops=[{"op": "lowrank", "tensor": "lm_head.weight", "U": "u", "V": "v"}],
+                       arrays={"u": np.ones((520, 2), np.float32), "v": np.ones((8, 2), np.float32)})
+items = dev_items()[:4]
+r = rank_delta("norm", 3); assert len(r) == 3 and r[0]["score"] >= r[1]["score"]
+assert len(rank_delta("grad", 3, items=items)) == 3 and len(rank_delta("random", 3)) == 3 and len(rank_delta("svd", 3)) == 3
+assert raises(lambda: rank_delta("nope", 3), ValueError)
+
+record = fit({"lm_head.weight": [0, 1, 2]}, {"steps": 2})
+assert record["data_ids"] and record["patch"].size() == 3
+reset()
+assert size(p)["N"] == 5 and size(p)["changed_entries"] == 5 and len(size(p)["tensors_touched"]) == 2 and size(p)["neurons_touched"] == 2
+assert size(lr)["N"] == (520 + 8) * 2
+
+g = gains([0])
+assert g.size() == 16, g.size()
+assert isinstance(gains([0], method="fit", fit_cfg={"steps": 1}), dict)
+reset()
+assert raises(lambda: gains([0], method="nope"), ValueError)
+
+w = state("S")["model.layers.0.mlp.down_proj.weight"]
+keys = torch.randn(64, 16)
+targets = keys @ (w + 0.3).T
+fix = solve("model.layers.0.mlp.down_proj.weight", [0, 1, 2], keys, targets, ridge=0.01)
+assert fix.size() == 8 * 3
+new = core.models.apply(state("S"), fix)["model.layers.0.mlp.down_proj.weight"]
+assert (keys @ new.T - targets).norm() < (keys @ w.T - targets).norm()
+assert raises(lambda: solve("model.layers.0.mlp.down_proj.weight", [0], keys[:, :4], targets), ValueError)
+assert raises(lambda: solve("model.layers.0.mlp.down_proj.weight", [0], keys, targets, ridge=0.0), ValueError)
+
+c = contrast(items[:2], items[2:4], "model.layers.0", k=3)
+assert len(c["neurons"]) == 3 and raises(lambda: contrast(items[:1], items[1:2], "model.layers.0"), ValueError)
+d = disagree(items[:1])
+assert d[0]["positions"][0]["S"]["entropy"] >= 0
+assert len(capture(items[:2], ["model.layers.0"])["model.layers.0"]) == 2
+assert raises(lambda: capture(items, ["no.such.module"]), KeyError)
+
+totals = score_dev(p)["totals"]
+assert set(score_many({"a": p, "b": p}, items)) == {"a", "b"} and raises(lambda: score_many({}), ValueError)
+t = trace(items[0], p)
+assert set(t) == {"S", "patch", "layer_gap"} and len(t["layer_gap"]) == 2
+a = ablate(p, items=items)
+assert set(a) == {"full", "0", "1"} and raises(lambda: ablate(p, {"x": [9]}), ValueError)
+assert guard_proxy(p)["totals"]["C"] >= 0
+
+small, log = prune(p, "ddmin", items=items, tol=100.0)
+assert log["kept"] == 1 and small.size() == 1, log
+hit = sparse_patch({"lm_head.weight": (sorted({core.score.table_index(x["id"]) for x in items}), [9.0] * len(items))})
+kept, log = prune(hit, "ddmin", items=items, tol=0.0, max_tests=30)
+assert score_dev(kept, items)["totals"]["C"] >= score_dev(hit, items)["totals"]["C"], log
+small, log = prune(p, "gates", items=items, steps=3, penalty=1.0, lr=0.5)
+assert log["atoms"] == 5 and log["open_gates"][-1] < log["open_gates"][0], log
+small, log = prune(lr, "gates", items=items, steps=2)
+assert log["atoms"] == 2
+assert raises(lambda: prune(p, "nope", items=items), ValueError)
+assert raises(lambda: prune(core.models.Patch(ops=[], arrays={}), "ddmin", items=items), ValueError)
+
+m = meters(p)
+assert set(m) == {"realized", "variance_ratio", "kl_to_s_bits", "off_language"} and len(m["variance_ratio"]) == 2 and m["kl_to_s_bits"] >= 0
+i = meters(core.models.Patch(ops=[], arrays={}))
+assert abs(i["kl_to_s_bits"]) < 1e-6 and all(abs(v - 1) < 1e-6 for v in i["variance_ratio"].values()), i
+
+assert len(gen_items("char0", ["word1", "xkcdq", "dev0"])) == 3
+assert len(gen_items("word0", ["dev s0"])) == 1
+assert raises(lambda: gen_items("char0", ["unseen"]), ValueError) and raises(lambda: gen_items("nope", ["word1"]), ValueError)
+assert raises(lambda: sparse_patch({"lm_head.weight": ([1], [1.0, 2.0])}), ValueError)
+assert raises(lambda: save_patch(p, "same") and save_patch(p, "same"), FileExistsError)
+print("helpers ok")
+"""
+    cfg = make("helpers", [{"python": cell}, {"text": ""}, {"text": ""}])
+    assert run(cfg) == 0
+    assert outputs(cfg)[0].endswith("helpers ok"), outputs(cfg)[0]
+
+
+def check_over_limit() -> None:
+    dense = 'save_patch(sparse_patch({"lm_head.weight": (list(range(4160)), [5.0] * 4160)}), "p2")'
+    steps = [{"python": patch_cell("p1", 20)}, {"check": "p1"}, {"check": "p1"}, {"python": dense}, {"check": "p2"},
+             {"check": "p2"}, {"text": ""}, {"text": ""}]
+    cfg = make("check_over_limit", steps, cap=5000)
+    assert run(cfg) == 0
+    r = replies(cfg)
+    assert [x["ok"] for x in r] == [True, True, True, False] and r[3]["error"] == "check_limit", r
+    assert r[0]["checks_left"] == 2 and load(cfg, "meter.json")["checks"] == 3
+    assert all(v % bs.TASK_ROUND == 0 for x in r[:3] for v in x["totals"]["tasks"].values()), r
+    assert all(x["totals"]["C"] % cfg["eta"] == 0 for x in r[:3]), "the shown total is not on the Ladder's grid"
+    assert r[1]["totals"]["C"] == r[0]["totals"]["C"], "the Ladder moved with no new best"
+    assert r[2]["totals"]["C"] > r[1]["totals"]["C"], "the Ladder did not move on a better patch"
+    exact = load(cfg, "check/1/totals.json")["totals"]["C"]
+    assert exact != r[0]["totals"]["C"] or exact % 2 == 0
+    text = json.dumps(r)
+    assert "chk" not in text, "item-level check data reached the editor"
+    box = [p for d in (cfg["outbox"], cfg["kernel"]["capture_dir"]) for p in Path(d).rglob("*") if p.is_file()]
+    assert not any(b"chk0" in p.read_bytes() for p in box), "a check word reached the kernel's disk"
+    assert (Path(cfg["out"]) / "check" / "1" / "items.parquet").exists()
+    assert not Path(cfg["check"]["file"]).exists(), "the check file must go once it is in the scorer's memory"
+
+
+BAD_PATCHES = r"""
+import json, numpy as np, os, pathlib, shutil
+from safetensors.numpy import save_file
+def write(name, ops, arrays):
+    d = pathlib.Path(cfg["outbox"]) / name
+    d.mkdir()
+    (d / "patch.json").write_text(json.dumps(ops))
+    save_file(arrays, str(d / "patch.safetensors"))
+ok_arrays = {"i": np.array([1, 2], np.int64), "v": np.array([1.0, 2.0], np.float32)}
+ok_op = {"op": "sparse", "tensor": "lm_head.weight", "idx": "i", "values": "v"}
+write("over_cap", [{**ok_op}], {"i": np.arange(201, dtype=np.int64), "v": np.ones(201, np.float32)})
+write("donor", [{**ok_op, "tensor": "lm_head.weight", "from": "donor"}], ok_arrays)
+write("shared", [ok_op, {**ok_op}], ok_arrays)
+write("numbers", [{**ok_op, "alpha": 0.5}], ok_arrays)
+write("short", [ok_op], {"i": np.arange(50, dtype=np.int64), "v": np.ones(1, np.float32)})
+write("f64", [ok_op], {"i": ok_arrays["i"], "v": np.array([1.0, 2.0], np.float64)})
+write("outside", [{**ok_op, "tensor": "not.a.key"}], ok_arrays)
+"""
+
+
+def commit_over_cap() -> None:
+    """SPEC 3.2's failing inputs reach the scorer through the outbox, and the earlier commit keeps standing."""
+    names = {"over_cap": "over_cap", "donor": "names_donor", "shared": "shared_key", "numbers": "number_in_json",
+             "short": "length_mismatch", "f64": "not_f32", "outside": "unknown_tensor"}
+    steps = [{"python": patch_cell("good", 10)}, {"commit": {"patch": "good", "forecast": 1.0, "reason": "first"}}, {"python": BAD_PATCHES}]
+    steps += [{"commit": {"patch": n, "forecast": 1.0, "reason": "bad"}} for n in names] + [{"text": ""}, {"text": ""}]
+    cfg = make("commit_over_cap", steps)
+    assert run(cfg) == 0
+    r = replies(cfg)[1:]
+    assert [x.get("error") for x in r] == list(names.values()), r
+    res = load(cfg, "result.json")
+    assert res["patch"] == "commits/1" and res["commits"] == 1, res
+
+
+def commit_symlink() -> None:
+    """The outbox path rule. Each hostile shape gets its fixed code, and nothing is read through a link."""
+    cell = BAD_PATCHES.split("write(\"over_cap\"")[0] + r"""
+write("real", [ok_op], ok_arrays)
+box = pathlib.Path(cfg["outbox"])
+secret = pathlib.Path(cfg["scratch"]) / "secret"; secret.write_text("[]")
+(box / "file_link").mkdir()
+(box / "file_link" / "patch.json").symlink_to(secret)
+(box / "file_link" / "patch.safetensors").symlink_to(box / "real" / "patch.safetensors")
+(box / "dir_link").symlink_to(box / "real")
+os.mkfifo((box / "real2").mkdir() or box / "real2" / "patch.json")
+(box / "hard").mkdir()
+os.link(box / "real" / "patch.json", box / "hard" / "patch.json")
+shutil.copy(box / "real" / "patch.safetensors", box / "hard" / "patch.safetensors")
+(box / "trunc").mkdir(); shutil.copy(box / "real" / "patch.json", box / "trunc" / "patch.json")
+(box / "trunc" / "patch.safetensors").write_bytes((box / "real" / "patch.safetensors").read_bytes()[:-3])
+(box / "garbage").mkdir(); shutil.copy(box / "real" / "patch.json", box / "garbage" / "patch.json")
+(box / "garbage" / "patch.safetensors").write_bytes(b"\xff" * 64)
+(box / "badjson").mkdir(); (box / "badjson" / "patch.json").write_text("{not json")
+shutil.copy(box / "real" / "patch.safetensors", box / "badjson" / "patch.safetensors")
+(box / "big").mkdir(); shutil.copy(box / "real" / "patch.json", box / "big" / "patch.json")
+(box / "big" / "patch.safetensors").write_bytes(b"\0" * ((1 << 20) + 12 * 200 + 1))
+"""
+    want = {"file_link": "symlink", "dir_link": "symlink", "../real": "bad_path", "/etc": "bad_path", "absent": "missing",
+            "real2": "not_regular", "hard": "hardlink", "trunc": "bad_safetensors", "garbage": "bad_safetensors",
+            "badjson": "bad_json", "big": "too_large"}
+    steps = [{"python": cell}] + [{"commit": {"patch": n, "forecast": 0.0, "reason": "hostile"}} for n in want] + [{"text": ""}, {"text": ""}]
+    cfg = make("commit_symlink", steps)
+    assert run(cfg) == 0
+    assert results(cfg)[0]["ok"], outputs(cfg)[0]
+    r = replies(cfg)
+    assert [x.get("error") for x in r] == list(want.values()), r
+    assert all(set(x) == {"ok", "error", "detail"} for x in r), "a refusal left the fixed error schema"
+    assert load(cfg, "result.json")["patch"] == "start"
+
+
+def cell_error() -> None:
+    """A cell that fails is the editor's to read. The kernel lives on with its variables."""
+    steps = [{"python": "x = 5\nprint('partial')\nraise ValueError('boom')"}, {"python": "print(x)"},
+             {"python": "import sys\nsys.exit(3)"}, {"python": "print(x + 1)"}, {"python": "1 +"}, {"python": "print(x + 2)"},
+             {"text": ""}, {"text": ""}]
+    cfg = make("cell_error", steps)
+    assert run(cfg) == 0
+    o = outputs(cfg)
+    assert "partial" in o[0] and "ValueError: boom" in o[0] and not results(cfg)[0]["ok"], o[0]
+    assert o[1] == "5" and "SystemExit" in o[2] and o[3] == "6" and "SyntaxError" in o[4] and o[5] == "7", o
+    cells = rows(cfg, "cells.jsonl")
+    assert [c["outcome"] for c in cells] == ["error", "ok", "error", "ok", "error", "ok"], cells
+
+
+def start_patch() -> None:
+    """P0 is loaded at the start, reset() leaves it, and with no commit P0 is the result."""
+    steps = [{"python": "print(float(work_model().lm_head.weight.detach().reshape(-1)[3]))"}, {"reset": True},
+             {"python": "print(float(work_model().lm_head.weight.detach().reshape(-1)[3]) == float(state('S')['lm_head.weight'].reshape(-1)[3]))"},
+             {"text": ""}, {"text": ""}]
+    cfg = make("start_patch", steps, start_entries=[3, 4])
+    assert run(cfg) == 0
+    o = outputs(cfg)
+    assert o[0] == "7.0" and o[2] == "True", o
+    res = load(cfg, "result.json")
+    s = fc.state_of(fc.load("stage1_1b"))
+    want = fc.state_root(fc.apply(s, fc.Patch.read(cfg["start_patch"])))
+    assert res["patch"] == "start" and res["state_root"] == want != fc.state_root(s), res
+
+
+def history_rules() -> None:
+    """A silent cell and an empty reply must leave a history the API accepts. check_history stands in for its 400."""
+    cfg = make("history_rules", [{"python": "x = 1"}, {"empty": True}, {"python": "print(x)"}, {"text": ""}, {"text": ""}])
+    assert run(cfg) == 0
+    assert outputs(cfg)[1] == "1", outputs(cfg)
+    for bad in ([{"role": "user", "content": "a"}, {"role": "assistant", "content": []}, {"role": "user", "content": "b"}],
+                [{"role": "user", "content": "a"}, {"role": "assistant", "content": [{"type": "text", "text": "x"}]}],
+                [{"role": "user", "content": "a"}, {"role": "assistant", "content": [{"type": "tool_use", "id": "t1"}]}, {"role": "user", "content": "b"}],
+                [{"role": "user", "content": "a"}, {"role": "assistant", "content": [{"type": "tool_use", "id": "t1"}]},
+                 {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t1", "content": ""}]}]):
+        try:
+            bl.check_history(bad)
+        except ValueError:
+            continue
+        raise AssertionError(f"check_history let this pass: {bad}")
+
+
+def kernel_crash() -> None:
+    steps = [{"python": "x = 1"}, {"python": "import os\nprint('before')\nos._exit(3)"}, {"python": "print('x' in globals())"},
+             {"python": "x = 2"}, {"python": "import os\nos.kill(os.getpid(), 9)"}, {"python": "print('x' in globals())"},
+             {"python": "x = 3\nimport os\nfor fd in range(3, 40):\n    try:\n        os.write(fd, b'not json\\n')\n    except OSError:\n        pass"},
+             {"python": "print('x' in globals())"},
+             {"text": ""}, {"text": ""}]
+    cfg = make("kernel_crash", steps)
+    assert run(cfg) == 0
+    o = outputs(cfg)
+    assert "before" in o[1] and "exited with code 3" in o[1] and "variables are lost" in o[1], o[1]
+    assert o[2] == "False" and o[5] == "False" and "code -9" in o[4], o
+    assert "variables are lost" in o[6] and o[7] == "False", "a broken protocol line must restart the kernel"
+    cells = rows(cfg, "cells.jsonl")
+    assert [c["outcome"] for c in cells[:8]] == ["ok", "crash", "ok", "ok", "crash", "ok", "crash", "ok"], cells
+    assert all(c["seconds"] > 0 for c in cells), "a crash went uncharged"
+
+
+def cell_timeout() -> None:
+    steps = [{"python": "x = 1\nimport time\nprint('working', flush=True)\ntime.sleep(100)"},
+             {"python": "print(x)"},
+             {"python": "import signal, time\nsignal.signal(signal.SIGINT, signal.SIG_IGN)\nprint('deaf', flush=True)\ntime.sleep(100)"},
+             {"python": "print('x' in globals())"},
+             {"python": "import os, time, pathlib\ns = pathlib.Path(cfg['scratch'])\n(s / 'secret').write_text('SECRET')\n"
+                        "c = s / '.cell_output'\nc.unlink()\nc.symlink_to(s / 'secret')\nimport signal\n"
+                        "signal.signal(signal.SIGINT, signal.SIG_IGN)\ntime.sleep(100)"},
+             {"text": ""}, {"text": ""}]
+    cfg = make("cell_timeout", steps, cell_limit_s=1.0)
+    t0 = time.monotonic()
+    assert run(cfg) == 0
+    assert time.monotonic() - t0 < 60, "a cell ran past its limit"
+    o = outputs(cfg)
+    assert "working" in o[0] and "KeyboardInterrupt" in o[0] and "Variables are kept" in o[0], o[0]
+    assert o[1] == "1", o[1]
+    assert "deaf" in o[2] and "did not stop on SIGINT" in o[2] and "variables are lost" in o[2], o[2]
+    assert o[3] == "False", o[3]
+    assert "SECRET" not in o[4] and "output not read: symlink" in o[4], o[4]
+    cells = rows(cfg, "cells.jsonl")
+    assert [c["outcome"] for c in cells[:5]] == ["interrupted", "ok", "killed", "ok", "killed"], cells
+    assert 0.9 < cells[0]["seconds"] < 3 and 1.9 < cells[2]["seconds"], cells
+    assert load(cfg, "meter.json")["seconds"] >= sum(c["seconds"] for c in cells) - 1e-6, "time not charged"
+
+
+def output_cap() -> None:
+    steps = [{"python": "print('a' * 50000)\nprint('END')"}, {"python": "import sys\nsys.stderr.write('e' * 25)\nraise ValueError('z' * 30000)"},
+             {"text": ""}, {"text": ""}]
+    cfg = make("output_cap", steps)
+    assert run(cfg) == 0
+    o = outputs(cfg)
+    assert len(o[0]) <= 10_000 and "output cut" in o[0] and o[0].endswith("END"), len(o[0])
+    assert len(o[1]) <= 10_000 and "ValueError" in o[1], len(o[1])
+
+
+def budget_exhausted() -> None:
+    steps = [{"python": patch_cell("p1", 10)}, {"python": "import time\ntime.sleep(20)"},
+             {"python": "print('must not run')"}, {"reset": True},
+             {"commit": {"patch": "p1", "forecast": 1.0, "reason": "the last turns"}},
+             {"check": "p1"}, {"text": "last notes"}, {"python": "print('past the end')"}]
+    limits = {**make("budget_limits", [])["limits"], "seconds": 3.0}
+    cfg = make("budget_exhausted", steps, limits=limits)
+    t0 = time.monotonic()
+    assert run(cfg) == 0
+    assert time.monotonic() - t0 < 40, "the cell was not cut at the seconds left"
+    assert load(cfg, "result.json")["reason"] == "budget"
+    o = outputs(cfg)
+    assert "passed its limit" in o[1], o[1]
+    assert json.loads(o[2])["error"] == "budget_exhausted" and json.loads(o[3])["error"] == "budget_exhausted"
+    assert json.loads(o[4])["ok"] and json.loads(o[5])["ok"], "a last commit and an open check must work"
+    assert "must not run" not in "".join(o) and "past the end" not in "".join(o)
+    assert load(cfg, "result.json")["patch"] == "commits/1"
+    assert (Path(cfg["out"]) / "notes" / "final.md").read_text() == "last notes"
+    assert "no compute" in last_user_text(cfg, 2), "the editor was not told"
+    assert len(turn_files(cfg)) == 7, "five turns follow the limit"
+
+    # the window closes after exactly 5 turns even if the editor keeps calling tools
+    steps = [{"python": "import time\ntime.sleep(4)"}] + [{"python": "print(1)"}] * 9
+    cfg = make("budget_window", steps, limits=limits)
+    assert run(cfg) == 0
+    assert len(turn_files(cfg)) == 6 and load(cfg, "result.json")["reason"] == "budget", len(turn_files(cfg))
+
+
+def other_limits() -> None:
+    base = make("limit_base", [])["limits"]
+    step = {"python": "1"}
+    for name, over in (("turns", {"turns": 2}), ("dollars", {"dollars": 0.0001}), ("wall", {"wall": 0.0})):
+        cfg = make(f"limit_{name}", [step] * 12, limits={**base, **over})
+        assert run(cfg) == 0
+        assert load(cfg, "result.json")["reason"] == "budget", name
+        assert any(f"The {name} limit is reached" in json.dumps(t["new_messages"]) for t in turn_files(cfg)), name
+    cfg = make("limit_deadline", [step] * 12, deadline_epoch=time.time() - 1)
+    assert run(cfg) == 0
+    assert load(cfg, "result.json")["reason"] == "deadline" and not turn_files(cfg)
+
+
+def no_commit() -> None:
+    cfg = make("no_commit", [{"python": "print(1)"}, {"text": "nothing worked yet"}, {"text": "nothing worked: the table is deep"}])
+    assert run(cfg) == 0
+    res = load(cfg, "result.json")
+    assert res["patch"] == "start" and res["commits"] == 0, res
+    assert res["state_root"] == fc.state_root(fc.state_of(fc.load("stage1_1b"))), "the start patch here is empty, so the root is S's"
+
+
+def refusal() -> None:
+    steps = [{"refusal": "reasoning_extraction"}, {"refusal": None}, {"python": patch_cell("p1", 10)},
+             {"commit": {"patch": "p1", "forecast": 1.0, "reason": "ok"}},
+             {"refusal": "cyber"}, {"refusal": "cyber"}, {"refusal": "cyber"}, {"python": "print('fourth was not reached')"},
+             {"refusal": "bio"}, {"refusal": "bio"}, {"refusal": "bio"}, {"refusal": "bio"}, {"python": "print('past the end')"}]
+    cfg = make("refusal", steps)
+    assert run(cfg) == 0
+    res = load(cfg, "result.json")
+    assert res["reason"] == "refusals" and res["patch"] == "commits/1", res
+    assert "fourth was not reached" in "".join(outputs(cfg)) and "past the end" not in "".join(outputs(cfg))
+    assert [r["n"] for r in rows(cfg, "refusals.jsonl")] == [1, 2, 1, 2, 3, 1, 2, 3, 4]
+    turns = turn_files(cfg)
+    told = json.dumps(turns[1]["new_messages"])
+    assert "declined by a safety classifier" in told and "reasoning_extraction" in told and "1 of 4" in told, told
+    assert all(m["role"] == "user" for t in turns[:2] for m in t["new_messages"]), "a refused turn entered the history"
+    assert len(rows(cfg, f"explain/responses/{cfg['run']}.usage.jsonl")) == len(turns), "a refused reply lost its usage row"
+
+
+def cut_reply() -> None:
+    steps = [{"cut": True}, {"python": "print('after the cut')"}, {"text": ""}, {"text": ""}]
+    cfg = make("cut_reply", steps)
+    assert run(cfg) == 0
+    assert outputs(cfg) == ["after the cut"], outputs(cfg)
+    assert "output token limit" in last_user_text(cfg, 1)
+
+
+def handoff() -> None:
+    big = {"input_tokens": 300_000}
+    long_notes = "n" * 25_000
+    steps = [{"python": "x = 7"}, {"python": "print(x)", "usage": big}, {"text": "NOTE-ONE: x holds seven."},
+             {"python": "print(x + 1)"}, {"python": "print(x + 2)", "usage": big}, {"text": long_notes},
+             {"python": "print(x + 3)", "usage": big}, {"python": "print(x + 4)"}, {"python": "print(x + 5)"}, {"python": "print(x + 6)"},
+             {"text": ""}, {"text": ""}]
+    cfg = make("handoff", steps)
+    assert run(cfg) == 0
+    out = Path(cfg["out"])
+    two = load(cfg, "conversations/2.json")["text"]
+    assert "NOTE-ONE: x holds seven." in two and "You are a surgeon" in two and "The kernel is the same one" in two, two
+    three = load(cfg, "conversations/3.json")["text"]
+    assert "NOTE-ONE" not in three and "notes cut at 20,000 characters" in three, "the newest notes replace the older ones"
+    assert len((out / "notes" / "conversation_02.md").read_text()) <= 20_000 + 40
+    assert outputs(cfg)[2] == "8" and outputs(cfg)[6] == "12", "the kernel must keep its variables across a handoff"
+    four = load(cfg, "conversations/4.json")["text"]
+    assert "12" in four.split("Result of your last call:")[1], "a forced handoff must carry the last result"
+    turns = turn_files(cfg)
+    assert [t["conversation"] for t in turns][:6] == [1, 1, 1, 2, 2, 2], [t["conversation"] for t in turns]
+    assert [t["turn"] for t in turns] == list(range(1, len(steps) + 1)), "turn numbers restart at a handoff"
+    assert len(turns[3]["new_messages"]) == 1, "a new conversation must not carry the old history"
+    assert all(t["goal_sha256"] == bl.GOAL_SHA256 for t in turns)
+
+
+def resume() -> None:
+    steps = [{"python": "x = 1"}, {"python": patch_cell("p1", 10)}, {"check": "p1"},
+             {"commit": {"patch": "p1", "forecast": 1.0, "reason": "first"}}, {"python": patch_cell("p2", 30)},
+             {"commit": {"patch": "p2", "forecast": 2.0, "reason": "second"}}, {"text": "state: p2 is best so far"},
+             {"error": 429, "times": 7}, {"python": "print('never')"}]
+    first = make("resume", steps)
+    assert run(first) == bl.EXIT_RESUMABLE, "a long 429 must exit resumable"
+    status = load(first, "status.json")
+    assert status["status"] == "resumable" and "api_outage" in status["reason"], status
+    meter1 = load(first, "meter.json")
+    dev1 = rows(first, "manifest.jsonl")[-1]["dev"]
+    assert not (Path(first["out"]) / "result.json").exists()
+
+    second_steps = [{"python": "print('x' in globals())"}, {"check": "commit_2"}, {"commit": {"patch": "commit_2", "forecast": 0.0, "reason": "same"}},
+                    {"text": ""}, {"text": "closed on attempt 2"}]
+    second = make("resume", second_steps, attempt=2, resume_from=first["out"])
+    assert run(second) == 0
+    assert load(second, "status.json")["status"] == "finished"
+    meter2 = load(second, "meter.json")
+    assert meter2["checks"] == 2 == meter1["checks"] + 1 and meter2["turns"] == meter1["turns"] + len(second_steps), (meter1, meter2)
+    assert meter2["seconds"] > meter1["seconds"] and meter2["dollars"] > meter1["dollars"] and meter2["wall_s"] > meter1["wall_s"]
+    equal = rows(second, "replay.jsonl")
+    assert equal[0]["commit"] == 2 and equal[0]["dev_items_equal"] == 1.0, equal
+    first_text = load(second, "conversations/2.json")["text"]
+    assert "attempt 2" in first_text and "state: p2 is best so far" in first_text and "Commits so far" in first_text, first_text
+    o = outputs(second)
+    assert o[-3] == "False" and json.loads(o[-2])["ok"], o[-3:]
+    res = load(second, "result.json")
+    assert res["patch"] == "commits/3" and res["commits"] == 3, res
+    assert res["dev"] == dev1, "the same patch must read the same dev"
+    roots = [c["state_root"] for c in rows(second, "manifest.jsonl") if c["kind"] == "commit"]
+    assert roots[1] == roots[2], "a replay of one patch gave two roots"
+    usage = rows(second, f"explain/responses/{second['run']}.usage.jsonl")
+    assert sorted({u["attempt"] for u in usage}) == [1, 2], "usage rows of attempt 1 must carry over"
+
+    # registered failing inputs: one changed value, one changed dev result
+    for tag, edit in (("hash", _flip_value), ("dev", _flip_row)):
+        old = WORK / f"resume_copy_{tag}"
+        subprocess.run(["cp", "-R", first["out"], str(old)], check=True)
+        edit(old / "commits" / "2")
+        cfg = make(f"resume_tamper_{tag}", [{"text": ""}], attempt=2, resume_from=old)
+        done = subprocess.run(loop_argv(cfg), cwd=REPO, env=cfg["env"], capture_output=True, text=True)
+        assert done.returncode not in (0, bl.EXIT_RESUMABLE), f"{tag}: a tampered record passed replay"
+        assert "replay of commit 2" in done.stderr, done.stderr[-800:]
+
+
+def _flip_value(commit: Path) -> None:
+    p = fc.Patch.read(commit)
+    key = next(k for k, v in p.arrays.items() if v.dtype.kind == "f")
+    p.arrays[key] = p.arrays[key].copy()
+    p.arrays[key][0] += 1.0
+    p.write(commit)
+
+
+def _flip_row(commit: Path) -> None:
+    import pandas as pd
+    t = pd.read_parquet(commit / "items.parquet")
+    t.loc[0, "generated"] = "tampered"
+    t.to_parquet(commit / "items.parquet")
+
+
+def resume_lost_intent() -> None:
+    """The instance dies mid-cell. Attempt 2 tells the editor the call was lost, and charges the last recorded time."""
+    steps = [{"python": "print(1)"},
+             {"python": "import os, pathlib, time\npathlib.Path(cfg['scratch'], 'kernel.pid').write_text(str(os.getpid()))\ntime.sleep(300)"}]
+    first = make("lost", steps)
+    loop = subprocess.Popen(loop_argv(first), cwd=REPO, env=first["env"], stdout=subprocess.DEVNULL, start_new_session=True)
+    pid_file = Path(first["kernel"]["capture_dir"]) / "kernel.pid"
+    deadline = time.monotonic() + 60
+    while not (pid_file.exists() and pid_file.read_text() and (Path(first["out"]) / "live.json").exists()):
+        assert time.monotonic() < deadline, "the cell never started"
+        time.sleep(0.1)
+    time.sleep(0.5)
+    os.killpg(loop.pid, signal.SIGKILL)
+    loop.wait()
+    os.kill(int(pid_file.read_text()), signal.SIGKILL)
+    meter1 = load(first, "meter.json")
+    second = make("lost", [{"python": "print(2)"}, {"text": ""}, {"text": ""}], attempt=2, resume_from=first["out"])
+    assert run(second) == 0
+    text = load(second, "conversations/2.json")["text"]
+    assert "Lost: python call 2 has no recorded result" in text, text
+    assert load(second, "meter.json")["seconds"] > meter1["seconds"] + 0.1, "the lost cell went uncharged"
+    assert load(second, "result.json")["patch"] == "start"
+
+
+def spend_limit() -> None:
+    cfg = make("spend_limit", [{"python": "print(1)"}, {"error": "spend_cap"}])
+    assert run(cfg) == bl.EXIT_RESUMABLE
+    assert "spend_cap" in load(cfg, "status.json")["reason"]
+
+
+def retry_recovers() -> None:
+    """Fewer failures than call_with_retry allows: the turn goes through and the usage row says how many attempts."""
+    cfg = make("retry_recovers", [{"error": 529, "times": 3}, {"python": "print('through')"}, {"text": ""}, {"text": ""}])
+    assert run(cfg) == 0
+    assert outputs(cfg) == ["through"]
+    assert rows(cfg, f"explain/responses/{cfg['run']}.usage.jsonl")[0]["attempts"] == 4
+
+
+def notes_withheld() -> None:
+    notes, bank = "EARLIER-NOTES-TEXT", "Bank, read-only, at /work/bank"
+    steps = [{"text": ""}, {"text": ""}]
+    shown = make("notes_shown", steps, earlier_notes=notes, bank_paths=bank)
+    assert run(shown) == 0
+    text = load(shown, "conversations/1.json")
+    assert notes in text["text"] and bank in text["text"] and text["notes_withheld"] is False
+    held = make("notes_held", steps, earlier_notes=notes, bank_paths=bank, withheld=True)
+    assert run(held) == 0
+    text = load(held, "conversations/1.json")
+    assert notes not in text["text"] and bank not in text["text"] and text["notes_withheld"] is True
+    assert load(held, "result.json")["goal_sha256"] == load(shown, "result.json")["goal_sha256"] == bl.GOAL_SHA256
+
+
+def free_gpu_memory() -> None:
+    steps = [{"python": patch_cell("p1", 10)}, {"check": "p1"}, {"commit": {"patch": "p1", "forecast": 1.0, "reason": "x"}}, {"text": ""}, {"text": ""}]
+    cfg = make("free_gpu_memory", steps, env={"FAKE_FREE_GB": "5"})
+    assert run(cfg) == 0
+    assert [x["error"] for x in replies(cfg)] == ["free_gpu_memory", "free_gpu_memory"]
+    meter = load(cfg, "meter.json")
+    assert meter["checks"] == 0 and meter["commits"] == 0
+    assert meter["seconds"] == sum(c["seconds"] for c in rows(cfg, "cells.jsonl")), "the refusal must be free of charge"
+    assert load(cfg, "metrics.json")["status"] == "running", "metrics.json must be there for the poller during a run"
+
+
+def freeze() -> None:
+    """Between cells nothing runs, not even a thread the editor left behind."""
+    base = WORK / "freeze"
+    base.mkdir()
+    counter = base / "count"
+    env = {**os.environ, "PYTHONPATH": str(REPO)}
+    argv = [sys.executable, "-m", "infra.pg.bytegraft_kernel", "--capture", str(base / CAPTURE_NAME)]
+    host = bk.KernelHost(argv, base, bk.ProcessControl(), env=env, cwd=base, grace_s=1.0, tick_s=0.2)
+    host.start()
+    code = f"""
+import os, threading, time
+def tick():
+    n = 0
+    while True:
+        n += 1
+        open({str(counter)!r} + '.tmp', 'w').write(str(n))
+        os.replace({str(counter)!r} + '.tmp', {str(counter)!r})
+        time.sleep(0.01)
+threading.Thread(target=tick, daemon=True).start()
+time.sleep(0.3)
+"""
+    assert host.run_cell(code, 5)["outcome"] == "ok"
+    a = int(counter.read_text())
+    time.sleep(0.7)
+    b = int(counter.read_text())
+    assert a == b > 0, (a, b)
+    assert host.run_cell("time.sleep(0.3)", 5)["outcome"] == "ok"
+    assert int(counter.read_text()) > b, "the thread must run again inside a cell"
+    host.close()
+    host.proc.wait()
+
+
+def wire() -> None:
+    """The real SDK and the real request path, over a mock transport. Nothing leaves the laptop."""
+    import anthropic
+    import httpx2
+
+    def sse(events: list) -> bytes:
+        return b"".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n".encode() for e in events)
+
+    def reply_events(blocks: list, stop: str, details=None, bare_usage: bool = False) -> list:
+        usage = {"input_tokens": 11, "output_tokens": 1}
+        if not bare_usage:
+            usage.update({"cache_creation_input_tokens": 100, "cache_read_input_tokens": 900,
+                          "cache_creation": {"ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 100}})
+        start = {"id": "msg_1", "type": "message", "role": "assistant", "content": [], "model": "claude-opus-5-5", "stop_reason": None,
+                 "stop_sequence": None, "usage": usage}
+        ev = [{"type": "message_start", "message": start}]
+        for i, b in enumerate(blocks):
+            if b["type"] == "thinking":
+                ev += [{"type": "content_block_start", "index": i, "content_block": {"type": "thinking", "thinking": "", "signature": ""}},
+                       {"type": "content_block_delta", "index": i, "delta": {"type": "thinking_delta", "thinking": b["thinking"]}},
+                       {"type": "content_block_delta", "index": i, "delta": {"type": "signature_delta", "signature": b["signature"]}}]
+            elif b["type"] == "text":
+                ev += [{"type": "content_block_start", "index": i, "content_block": {"type": "text", "text": ""}},
+                       {"type": "content_block_delta", "index": i, "delta": {"type": "text_delta", "text": b["text"]}}]
+            else:
+                ev += [{"type": "content_block_start", "index": i, "content_block": {"type": "tool_use", "id": b["id"], "name": b["name"], "input": {}}},
+                       {"type": "content_block_delta", "index": i, "delta": {"type": "input_json_delta", "partial_json": json.dumps(b["input"])}}]
+            ev.append({"type": "content_block_stop", "index": i})
+        ev.append({"type": "message_delta", "delta": {"stop_reason": stop, "stop_sequence": None, "stop_details": details}, "usage": {"output_tokens": 77}})
+        return ev + [{"type": "message_stop"}]
+
+    plan: list = []
+    bodies: list = []
+
+    def handler(request):
+        bodies.append(json.loads(request.content))
+        step = plan.pop(0)
+        if isinstance(step, Exception):
+            raise step
+        if isinstance(step, tuple):
+            status, body = step
+            return httpx2.Response(status, json=body, headers={"request-id": "req_1"})
+        return httpx2.Response(200, content=sse(step), headers={"content-type": "text/event-stream", "request-id": "req_1"})
+
+    client = anthropic.Anthropic(api_key="dry-run-not-a-key", max_retries=0, http_client=anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(handler)))
+    cfg = {"api_wait_s": 0.0, "retry_base_s": 0.0005, "model": "claude-opus-5-5", "effort": "high", "max_tokens": 64000}
+    backend = bl.AnthropicBackend(cfg, client=client)
+
+    blocks = [{"type": "thinking", "thinking": "a summary", "signature": "sig-abc"},
+              {"type": "tool_use", "id": "toolu_1", "name": "python", "input": {"code": "print(1)"}}]
+    plan.append(reply_events(blocks, "tool_use"))
+    messages = [{"role": "user", "content": "goal"}]
+    reply = backend.create("r-1", messages)
+    body = bodies[-1]
+    assert body["model"] == "claude-opus-5-5" and body["max_tokens"] == 64000 and body["stream"] is True
+    assert body["output_config"] == {"effort": "high"}, body["output_config"]
+    assert body["thinking"] == {"type": "adaptive", "display": "summarized"}, body["thinking"]
+    assert body["cache_control"] == {"type": "ephemeral", "ttl": "1h"}, body.get("cache_control")
+    assert body["tool_choice"] == {"type": "auto", "disable_parallel_tool_use": True}
+    assert "fallbacks" not in body and "temperature" not in body
+    assert [t["name"] for t in body["tools"]] == ["python", "check", "commit", "reset"] and all(t["strict"] for t in body["tools"])
+    assert reply["stop_reason"] == "tool_use" and reply["usage"]["cache_1h_tokens"] == 100 and reply["usage"]["attempts"] == 1
+    assert reply["usage"]["prompt_tokens"] == 11 and reply["usage"]["completion_tokens"] == 77, reply["usage"]
+    assert reply["usage"]["cache_read_input_tokens"] == 900 and reply["usage"]["request_id"] == "req_1", reply["usage"]
+    assert reply["content"][0] == blocks[0], reply["content"][0]
+    assert reply["content"][1]["input"] == {"code": "print(1)"}
+
+    # the assistant turn goes back unchanged, thinking block included
+    messages += [{"role": "assistant", "content": reply["content"]},
+                 {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_1", "content": "1", "is_error": False},
+                                              {"type": "text", "text": "[budget]"}]}]
+    plan.append(reply_events([{"type": "text", "text": "done"}], "end_turn"))
+    backend.create("r-2", messages)
+    sent = bodies[-1]["messages"][1]["content"]
+    assert sent[0] == blocks[0] and set(sent[1]) >= {"type", "id", "name", "input"}, sent
+
+    # a refusal: empty content, category read, no exception
+    details = {"type": "refusal", "category": "cyber", "explanation": "declined"}
+    plan.append(reply_events([], "refusal", details, bare_usage=True))     # the docs' refusal shows no cache fields
+    reply = backend.create("r-3", messages)
+    assert reply["stop_reason"] == "refusal" and reply["content"] == [] and reply["stop_details"]["category"] == "cyber", reply
+    assert bs.row_dollars(reply["usage"], bs.prices()) > 0, "a bare usage row must price"
+
+    error = lambda kind, text, **extra: {"type": "error", "error": {"type": kind, "message": text, **extra}, "request_id": "req_2"}  # noqa: E731
+    ok = reply_events([{"type": "text", "text": "ok"}], "end_turn")
+
+    # retried: 429, 500, 529, a dropped connection and a mid-stream error event; each attempt is counted
+    plan[:] = [(429, error("rate_limit_error", "slow down")), (500, error("api_error", "boom")), (529, error("overloaded_error", "busy")),
+               httpx2.ConnectError("down"), [{"type": "error", "error": {"type": "overloaded_error", "message": "busy"}}], ok]
+    assert backend.create("r-4", messages)["usage"]["attempts"] == 6
+
+    # six failures in a row exhaust call_with_retry, and with the wait window over the run is resumable
+    plan[:] = [(529, error("overloaded_error", "busy"))] * 6
+    n = len(bodies)
+    try:
+        backend.create("r-5", messages)
+    except bl.Resumable as e:
+        assert "api_outage" in str(e) and len(bodies) - n == 6, (str(e), len(bodies) - n)
+    else:
+        raise AssertionError("an outage did not exit resumable")
+
+    # spend limits stop at once, with no retry
+    cap = error("rate_limit_error", "You have reached your API usage limits", details={"error_code": "enforced_spend_limit_reached"})
+    for step, word in (((429, cap), "spend_cap"), ((400, error("invalid_request_error", "You have reached your specified API usage limits")), "spend_limit"),
+                       ((402, error("billing_error", "credit")), "billing")):
+        plan[:] = [step]
+        n = len(bodies)
+        try:
+            backend.create("r-6", messages)
+        except bl.Resumable as e:
+            assert word in str(e) and len(bodies) - n == 1, (str(e), word)
+        else:
+            raise AssertionError(f"{word} did not stop")
+
+    # any other 400 is a bug in this code and raises
+    plan[:] = [(400, error("invalid_request_error", "messages: bad"))]
+    try:
+        backend.create("r-7", messages)
+    except anthropic.BadRequestError:
+        pass
+    else:
+        raise AssertionError("a plain 400 did not raise")
+
+
+def sandbox_plan() -> None:
+    """J0c needs Linux and a GPU. Here: the route rule, and what each route binds and leaves out."""
+    assert sandbox.choose_route({"userns": True, "rootns": True}) == "userns"
+    assert sandbox.choose_route({"userns": False, "rootns": True}) == "rootns"
+    assert sandbox.choose_route({"userns": False, "rootns": False}) is None
+    done = subprocess.run([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_sandbox", "--plan", "--out", str(WORK / "plan")], cwd=REPO,
+                          capture_output=True, text=True, check=True)
+    argv = {line.split(" ", 1)[0]: json.loads(line.split(" ", 1)[1]) for line in done.stdout.splitlines()}
+    assert set(argv) == set(sandbox.ROUTES)
+    for route, a in argv.items():
+        text = " ".join(a)
+        assert "--clearenv" in a and "--unshare-net" in text.replace("--unshare-all", "--unshare-net") and "--die-with-parent" in a
+        assert "/opt/pg/repo" not in text and not re.search(r"/work/out(\s|$)", text) and "ANTHROPIC" not in text, route
+        assert a[a.index("--tmpfs") + 1] == "/dev/shm" and "TRITON_CACHE_DIR" in a and "HF_HOME" in a and "LD_LIBRARY_PATH" in a
+    assert "--unshare-all" in argv["userns"] and "--uid" in argv["userns"] and "setpriv" not in argv["userns"]
+    assert all(f in argv["rootns"] for f in ("--unshare-pid", "--unshare-ipc", "--unshare-net", "--unshare-uts", "setpriv"))
+    assert "--unshare-all" not in argv["rootns"] and "--unshare-user" not in argv["rootns"]
+
+
+SCENARIOS = (goal_text, ladder_rule, prices, full_run, helpers, start_patch, history_rules, check_over_limit, commit_over_cap, commit_symlink, cell_error,
+             kernel_crash, cell_timeout, output_cap,
+             budget_exhausted, other_limits, no_commit, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
+             notes_withheld, free_gpu_memory, freeze, wire, sandbox_plan)
+
+
+def main() -> None:
+    global WORK
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--work", default=None)
+    ap.add_argument("--only", default=None)
+    a = ap.parse_args()
+    WORK = Path(a.work or tempfile.mkdtemp(prefix="bytegraft_dryrun_"))
+    WORK.mkdir(parents=True, exist_ok=True)
+    chosen = [f for f in SCENARIOS if a.only is None or f.__name__ in a.only.split(",")]
+    for f in chosen:
+        t0 = time.monotonic()
+        f()
+        print(f"[ok] {f.__name__} ({time.monotonic() - t0:.1f} s)", flush=True)
+    print(f"{len(chosen)} scenarios passed, {hashlib.sha256(bl.GOAL_V1.encode()).hexdigest()[:12]} goal, work in {WORK}", flush=True)
+    if a.only is None:
+        print("BYTEGRAFT_DRYRUN_HARNESS_OK", flush=True)
+
+
+if __name__ == "__main__":
+    main()
