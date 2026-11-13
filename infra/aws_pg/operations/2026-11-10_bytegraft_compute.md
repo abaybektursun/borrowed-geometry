@@ -350,7 +350,7 @@ they do not settle the type; `pointer_1`'s offered g6e.4xlarge only. No `args.js
 `bench/wire_2t_h`, launching at the read, and `bench/wire_2m_h`, which was ended with `pg kill` after its stored results were
 checked). With the seeding jobs (0.06, 0.02, and the three of 2026-11-12 for `HuggingFaceTB/SmolLM2-1.7B` and
 `deepseek-ai/deepseek-coder-1.3b-base`, each about 0.02 by launch to DONE marker, added by hand): about **118.26 of 200**.
-The two runs that were running at the eighteenth read ended at 2.00 (`wire_3c_pythia`) and 1.35 (`wire_3d_pythia`).
+The two runs that were running at the eighteenth read ended at 2.37 (`wire_3c_pythia`) and 1.28 (`wire_3d_pythia`).
 Rows new or changed since the eighteenth read (start and end UTC; types from the launchers' printed lines in the session
 scratch folder `ops/` and `<session>/launch.out`: `wire_3f_pythia`, `wire_4_smollm2`, `wire_4b_smollm2`, `wire_3i_pythia`
 g6e.4xlarge; `wire_2l_h` g6e.4xlarge; the others g6e.2xlarge where printed, else not recorded):
