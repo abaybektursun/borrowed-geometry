@@ -210,3 +210,30 @@ Read at a0724b3f8, checked out detached. Line numbers are in `bytegraft_wire.py`
      `greedy_reason` limits to check or select.
    - Task-keyed tables are built from the rows.
    - The dry run now sends every request kind on H and main, unbatched, and on Pythia and a Llama host with `--kv`, batched.
+
+---
+
+## Check of a794c53f2 (diff from a0724b3f8)
+
+Read at a794c53f2, checked out detached. Line numbers are in `bytegraft_wire.py` there. Clear, with the `fresh_out` condition from the
+re-check of 1c0af8c3c still standing.
+
+1. **No fit item can lie in check, select, test or fresh**, for any task or any count of qualifying items.
+   - `edit_fit` (:876-902) and `yes_no_fit` take candidates only from `order[:len(order) - reserved]` (:885). That is the same seeded
+     order over the same items (task, `units`) as `decode_items`. `reserved` is decode-per-task + select-per-task, exactly the tail the
+     two lists take.
+   - With too few qualifying items the start stops below min(10, FIT_PER_TASK). It no longer reaches into the tail.
+   - Test and fresh come from `published.jsonl`, with their sentences in `units`.
+2. **On the four edit tasks the fit items are the ones earlier sessions used.**
+   - `SEL.fit_items` took the first 20 qualifying items of the whole order. Every earlier edit session passed known answer 7, so none of
+     those 20 lay in the tail. They are therefore exactly `edit_fit`'s first 20 before it (`good[:FIT_PER_TASK]` :897), id for id,
+     given the same `units`.
+   - So they are the same only if `dev_left_out_for_fresh` is 0 on the edit tasks (re-check of 1c0af8c3c, item 5).
+   - The fit key now holds `edit_fit` and `FIT_MIN`, so the stored states are made once again, with the same values.
+   - "qualify" now counts only the items before the tail. It is read only for printing and for the `host_alone` record's "qualifying"
+     sum (:2537, :2738). No gate or score reads it.
+3. **`seq` and `first` are means over items.** `summary` takes `np.mean` over the per-item gains (:1587), so with spell 17 and
+   spell_inverse 20 each item weighs the same and a task weighs by its count.
+   - Nothing assumes equal counts per task. `spread` steps through the item list, 26's items are the first with rows, and the lists stay
+     equal per task. The cache budget assumes at most 80 items, and fewer is fine.
+   - The scores are mean over items, not over tasks. A per-task mean would need its own computation if it is ever wanted.
