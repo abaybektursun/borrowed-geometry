@@ -4086,3 +4086,23 @@ set the deciding rows).
   copy from where they are pointed, and that set can be read from the host with no donor weights in one sweep of 384 specs
   (about four minutes).
 
+## 2026-11-13, `spell` and `spell_inverse` on H: ten pairs lower H from 46 to 33 of 80 test items (decoded), and the two controls lower it as much; not moved
+
+Not yet read by an independent reader. What runs: the whole donor F beside H; ten H heads read F's attention weights; H writes
+the spaced letters (`spell`) or the word (`spell_inverse`).
+
+- **Runs:** `wire_2t_h` stopped at known answer 7, rightly (a `spell` fit item inside the select list; `meta/FAILURES.md`).
+  `wire_2u_h` (from `a794c53f2`; `results/wire_h_spell/`): every gate true; fit items 19 and 20, all items H gets wrong; H
+  alone decodes 8 of 20 check and 25 of 60 select items.
+- **Search:** 1,500 screened pairs; best `seq` +0.096; greedy by `seq` stopped after 10 pairs (`seq` +0.396, `exact` 0.28).
+- **Read** by count (per task `spell`, `spell_inverse`): select 60: alone 25 (22, 3), pairs 15 (9, 6), S's weights 20, another
+  item's 16. Test 80: alone 46 (26, 20), pairs 30 (16, 14), S's weights 33, another item's 34. Fresh 40: 12, 11, 11, 11. The
+  decode of the pairs on the test list: 33 of 80 (16, 17). The count is below the decode because 25 test items are right by
+  bytes in other tokens; on spaced letters the decode is the number.
+- **By the rule** written before launch (`GRAFT.md` step 36): not moved; the prediction held.
+- **Reading:** the wiring breaks items H had right and gains none that the controls do not gain. The search climbed anyway
+  because its fit items are only items H gets wrong. With `contains_word`, both tasks that are not copying a word from the
+  prompt show nothing crossing through attention weights.
+- **For the next search on any task where the host is right on a good share of items:** the fit set must hold items the host
+  has right, so that breaking them costs score (done for the Yes/No tasks in `1c0af8c3c`; not for the others).
+

@@ -481,7 +481,28 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     First start (`wire_2t_h`, 00:13Z to 00:22Z): stopped at known answer 7, rightly. Of 100 dev items per task 29 qualify
     as fit items on `spell` and 65 on `spell_inverse`; with 40 of each task's items held for the check and select lists,
     fewer than 20 `spell` items qualified outside them and the selection took one from inside (`dev:spell:0001`). No
-    read. Fix asked: fit items only from the dev items not held for the lists, fewer when fewer qualify. So far one
+    read. Fix asked: fit items only from the dev items not held for the lists, fewer when fewer qualify.
+    Outcome (2026-11-13, 01:17Z; `wire_2u_h`, from `a794c53f2`; `results/wire_h_spell/`; not yet read by an independent
+    reader). What runs: the whole donor F beside H; ten H heads read F's attention weights; H writes the letters or the
+    word. Fit items: 19 `spell` and 20 `spell_inverse`, all items H gets wrong. Search: 1,500 screened pairs, best `seq`
+    +0.096, 88 above 0.05; the greedy stopped after 10 pairs (`seq` +0.396, `exact` 0.28). Read by count (`spell`,
+    `spell_inverse`):
+
+    | wiring | select 60 | test 80 | fresh 40 |
+    |---|---|---|---|
+    | H alone | 25 (22, 3) | 46 (26, 20) | 12 (6, 6) |
+    | 10 pairs, F's weights | 15 (9, 6) | 30 (16, 14) | 11 (6, 5) |
+    | 10 pairs, S's weights | 20 (16, 4) | 33 (17, 16) | 11 |
+    | 10 pairs, F's weights from another item | 16 (11, 5) | 34 (16, 18) | 11 (7, 4) |
+
+    The decode of the pairs on the test list gives 33 of 80 (16, 17); the count is lower there because 25 items are right
+    by bytes in other tokens (spaced letters), so on these tasks a decode is the number to use. Not moved, and worse: the
+    wiring lowers H on the test list (46 to 30 by count, 33 by decode), and the two controls lower it as much. The
+    prediction held. Why the search still climbed: the fit items are only items H gets wrong, so it never saw the items H
+    had right that the wiring breaks (the same fault as on the Yes/No task, where the fit set was then balanced; on the
+    edit tasks H was right on too few items for it to show).
+    With `contains_word`: on the two kinds of task read that are not copying a word from the prompt, the donor's attention
+    weights carry nothing that the controls do not. So far one
     skill: the four word edits. F is also above the token model on other tasks (`join_3`, `main`, 40 items each: contains_word
     0.97 against 0.47, spell 0.78 against 0.62, spell_inverse 0.78 against 0.57), and nothing has been read on what a wiring
     does to the host's answers outside the skill.

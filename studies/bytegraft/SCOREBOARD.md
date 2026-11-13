@@ -52,6 +52,10 @@ No 17); the same heads with the weights of the donor without the skill 18, with 
 about 0.97 on this task. By the rule written before the read it is not moved: the wiring mostly turns the host's default answer
 around. Reuse shown: no.
 
+Spelling (`GRAFT.md` step 36, `spell` and `spell_inverse`, host H, test list of 80): H alone 46 right; ten heads with the
+donor's attention weights 30 by count and 33 by decode; the same heads fed from the donor without the skill 33, from another
+item 34. The wiring lowers the host and the controls lower it as much. Reuse shown: no.
+
 Measured since (`GRAFT.md` step 40, Pythia, 40 items): the donor's part is not small. The heads of any one layer from 0 to 10,
 or any one MLP from 0 to 10, replaced by a constant, cost the host a third to all of its count; only the layers above the heads
 the wiring reads can be off. So "part isolated" stays no, and for this skill a small part attached alone is not available.
