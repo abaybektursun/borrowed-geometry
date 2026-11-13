@@ -788,6 +788,23 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     Known answers: the map from a host to itself is the identity within the fit's error; the map fitted on rows paired at
     random carries nothing (the failing input); a write with S as both donors moves nothing; on H the stored `proc`
     result is reproduced by the new part at the same sites.
+    Built: `1d1f69405` (the `site` part; maps by ridge with a bias on question prompts and dev prompts without answers,
+    rows matched by byte span, for F minus S fitted from S's site and applied through the linear part; known answers 27a
+    to 27e; a `grid` command). In review (`review_2026-11-13_wire_site.md`). One thing recorded and not gated, with the
+    builder's reason: whether a write through a map fitted on randomly paired rows moves the host less than one through
+    the real map; across families that is the question itself.
+    Rule for the first reads, written before launch (this commit's time): `contains_word` on H and on Pythia
+    (`wire_2w_h`, `wire_3p_pythia`), then the edit tasks (`wire_2v_h`, `wire_3o_pythia`). The grid: the donor's residual at
+    layers 4, 8, 12, 15 and 16 (16 is the final norm's input), as F minus S and as F, into the host's residual at the
+    proportional layer and at the final norm's input, at scales 0.25, 0.5 and 1; each spec beside the same spec with S in
+    F's place and with another item's vectors. By count on the select list. One spec is then read once on the test and
+    fresh lists with the host alone and its two controls: the one with the largest margin over the larger of its two
+    controls, and only if on select it is at least 3 items above the host alone and 3 above both controls. Moved, on
+    `contains_word`: step 36's rule on the test list (8 above the host alone, neither answer's right count more than 2
+    below the host alone's) and 8 above each control. Moved, on the edit tasks: 16 of 160 above the host alone and above
+    each control. Prediction: on H, F's last residual through a map into the final norm's input moves the count, because
+    that hands over the donor's output state and H is of the family the donor was built from; on Pythia nothing at an
+    inner layer moves it; whether the final-input map moves Pythia is the open point of this step.
 
 ## What is already published, and what is not (research passes 5 to 10)
 
