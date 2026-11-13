@@ -194,7 +194,9 @@ def main():
         assert sha == rev, (sha, rev)
         models[key], toks[key] = NH.load_model(local, "O7")
     tok = toks["base"]
-    assert tok.get_vocab() == toks["rl"].get_vocab(), "the two tokenizers differ"
+    va, vb = tok.get_vocab(), toks["rl"].get_vocab()
+    rec["vocab_entries_differing"] = sorted(k for k in set(va) | set(vb) if va.get(k) != vb.get(k))[:50]
+    assert models["base"].get_input_embeddings().weight.shape == models["rl"].get_input_embeddings().weight.shape
     bos = tok.bos_token_id
     off = 0 if bos is None else 1
     layers = {k: NH.text_tower(m).layers for k, m in models.items()}
@@ -221,6 +223,11 @@ def main():
         first20[k] = hit / len(rows)
         assert first20[k] >= 0.95, f"{k}: only {first20[k]:.3f} of prompts re-tokenize to the saved first 20 ids"
     rec["prompt_first20_match"] = first20
+    # the second model must read the very same ids as the same text (its tokenizer may add special tokens)
+    used = np.unique(np.concatenate([q["ids"] for v in seqs.values() for q in v]))
+    bad = [int(i) for i in used if tok.convert_ids_to_tokens(int(i)) != toks["rl"].convert_ids_to_tokens(int(i))]
+    assert not bad, f"{len(bad)} used token ids mean something else to the second model: {bad[:10]}"
+    rec["n_token_ids_used"] = int(used.size)
     rec["n_tokens"] = {k: int(sum(len(s["ids"]) for s in v)) for k, v in seqs.items()}
     rec["n_truncated"] = {k: int(sum(s.get("n_full", 0) > a.max_len for s in v)) for k, v in seqs.items()}
     # the math token stream (Mrl then Mbase) with document offsets, for contexts
