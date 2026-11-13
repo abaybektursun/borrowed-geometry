@@ -805,6 +805,38 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     each control. Prediction: on H, F's last residual through a map into the final norm's input moves the count, because
     that hands over the donor's output state and H is of the family the donor was built from; on Pythia nothing at an
     inner layer moves it; whether the final-input map moves Pythia is the open point of this step.
+    Outcome, `contains_word` (2026-11-13, 02:18Z; `wire_2w_h` and `wire_3p_pythia`, from `1d1f69405`;
+    `results/site_h_contains_word/`, `results/site_pythia_contains_word/`; counts by bytes; not yet read by an independent
+    reader). What runs: the whole donor (F and S) beside the host; at the answer row a donor residual goes through a map
+    fitted on ordinary prompts and is added to the host's residual; the host writes Yes or No.
+    The maps: on held-out ordinary rows they predict the host's residual with about half the mean predictor's error on
+    both hosts (H: 0.47 against 0.90 for layer 15 into the final input; Pythia: 0.39 against 0.81). At start-up, F minus S
+    through the fitted map moves H's fit score four times as much as through a map fitted on randomly paired rows at the
+    same energy (0.233 against 0.057); on Pythia the two move it alike (0.244 against 0.262).
+    H, select list (30, 18 Yes; H alone 19): of 54 specs one passes the rule, F minus S of the donor's residual at layer
+    15 into H's final norm input at scale 1: 24, with S in F's place 19 and another item's vectors 17. Read once:
+
+    | H, `contains_word` (right; Yes written; right on Yes; right on No) | test 40 (20 Yes) | fresh 20 (9 Yes) |
+    |---|---|---|
+    | H alone | 22; 34; 18; 4 | 8; 17; 7; 1 |
+    | resid 15, F minus S, into the final norm input, scale 1 | 33; 22; 18; 15 | 19; 8; 8; 11 |
+    | the same with S in F's place (a zero write) | 22; 34; 18; 4 | 8; 17; 7; 1 |
+    | the same with another item's vectors | 23; 22; 13; 10 | 11; 12; 6; 5 |
+
+    By the rule it is moved: 11 test items above H alone, 11 above the zero write, 10 above another item's vectors, with
+    right-on-Yes kept at 18 and right-on-No from 4 to 15; on the fresh list 19 of 20 against 8, 8 and 11. This is the first
+    read in which something that is not a position crosses with its controls failing: the fine-tuning's change to the
+    donor's late residual, through a closed-form map, carries the donor's Yes or No into H. What it is and is not: the
+    write is at the host's output end (the host only reads it out; this is the output-level form, published as proxy
+    tuning, here in residual space through a fitted map); H is of the donor's own family (the same architecture, tokenizer
+    and training data, separately trained weights); the spec was chosen among 54 on 30 select items and then read once;
+    the donor alone reads about 0.97. The prediction named the route (H, the final norm input) and not the form (it said
+    F; F minus S is what moves; F through the affine map does not).
+    Pythia, select list (30, 18 Yes; Pythia alone 12, it writes No every time): 51 of 54 specs leave it at 12; the largest
+    count, the donor's residual 8 as F into Pythia's residual 12 at scale 1, is 18 with its controls at 16 and 17; no
+    spec passes the rule, so no held-out read. The open point is answered: the final-input map does not move Pythia at any
+    scale. So content crosses through a fitted linear map into a host of the donor's family and not into Pythia, although
+    the maps fit ordinary text equally well on both.
 
 ## What is already published, and what is not (research passes 5 to 10)
 

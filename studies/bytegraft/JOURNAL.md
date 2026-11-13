@@ -4106,3 +4106,42 @@ the spaced letters (`spell`) or the word (`spell_inverse`).
 - **For the next search on any task where the host is right on a good share of items:** the fit set must hold items the host
   has right, so that breaking them costs score (done for the Yes/No tasks in `1c0af8c3c`; not for the others).
 
+## 2026-11-13, a map fitted between the two models' residuals: on H the fine-tuning's change to the donor's late residual carries `contains_word` (33 of 40 test, 19 of 20 fresh; alone 22 and 8; another item's vectors 23 and 11); on Pythia the same grid moves nothing
+
+Counts by bytes; not yet read by an independent reader. What runs: the whole donor (F and S) beside the host; at the answer row
+a donor residual goes through a linear map and is added to the host's residual; the host writes Yes or No. The map is fitted in
+closed form (ridge with a bias) on ordinary prompts without answers, rows matched by byte span; for F minus S it is fitted
+from S's site and the difference goes through its linear part (`GRAFT.md` step 42; `1d1f69405`; review
+`review_2026-11-13_wire_site.md`, no blocking defects).
+
+- **Runs:** `wire_2w_h` (H) and `wire_3p_pythia`; every gate true on both. The grid: the donor's residual at layers 4, 8, 12, 15
+  and 16, as F minus S and as F, into the host's residual at the proportional layer and at the final norm's input, scales 0.25,
+  0.5 and 1; each spec beside S in F's place and another item's vectors (54 specs, 163 with controls and the host alone).
+- **The maps** on held-out ordinary rows: about half the mean predictor's error on both hosts (H, layer 15 into the final
+  input: 0.468 against 0.901; Pythia, layer 15 into 24: 0.392 against 0.809). A map fitted on randomly paired rows is at the
+  mean predictor's level. F minus S through the fitted map moves the fit score more than through the random map at equal
+  energy on H (0.233 against 0.057) and not on Pythia (0.244 against 0.262).
+- **H, select** (30 items; alone 19): one spec passes the rule written before launch (3 above the host alone and above both
+  controls): F minus S at residual 15 into the final norm input, scale 1: 24; S in F's place 19; another item 17. Its
+  neighbours: residual 16 into the final input 18, 20, 15 at the three scales; residual 12 into the final input 20 at 0.5;
+  every F spec (not the difference) 17 to 19.
+- **H, the held-out read** (right; Yes written; right on Yes golds; right on No golds):
+
+  | wiring | test 40 (20 Yes) | fresh 20 (9 Yes) |
+  |---|---|---|
+  | H alone | 22; 34; 18; 4 | 8; 17; 7; 1 |
+  | residual 15, F minus S, into the final norm input, scale 1 | 33; 22; 18; 15 | 19; 8; 8; 11 |
+  | with S in F's place | 22; 34; 18; 4 | 8; 17; 7; 1 |
+  | with another item's vectors | 23; 22; 13; 10 | 11; 12; 6; 5 |
+
+  Moved, by the rule: 11 above H alone and the zero write, 10 above another item's vectors, right-on-Yes kept and right-on-No
+  from 4 to 15.
+- **Pythia, select** (30; alone 12, it writes No every time): 51 of 54 specs stay at 12; the largest is 18 (residual 8 as F into
+  residual 12, scale 1) with controls 16 and 17. No spec passes; no held-out read.
+- **Reading:** the first thing that is not a position to cross with its controls failing. It is the donor's decision, late in
+  the donor, written at the host's output end through a fitted map: the host reads it out and computes nothing further with
+  it. It crosses into a host of the donor's own family and not into Pythia, although the maps predict ordinary text equally
+  well on both. Nothing at an inner layer moved either host.
+- **Not shown:** above the donor alone (about 0.97); an inner-layer write that the host builds on; a host of another family;
+  the edit tasks through this part (Pythia's grid is running as `wire_3o_pythia`).
+

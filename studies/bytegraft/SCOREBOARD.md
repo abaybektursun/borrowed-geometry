@@ -46,6 +46,14 @@ donor's weights' 43 (the read the rule names; with the swap items 93 of 120 agai
 next word is the answer's content, and the host's heads copy the pointed token; the donor is one way, not the best, of computing
 the position (AUDIT k: this does not show what else of the task the hosts hold). No row shows reuse of anything but a position.
 
+The first reuse of something that is not a position (`GRAFT.md` step 42, `contains_word`, host H; not yet read by an
+independent reader). What runs: the donor (F and S) beside H; the fine-tuning's change to the donor's residual at layer 15 goes
+through a map fitted in closed form on ordinary prompts into H's final norm input. Test list (40, 20 Yes): H alone 22; joined 33
+(right on Yes 18, on No 15); the same write with S in F's place 22; with another item's vectors 23; the donor alone about 39.
+Fresh list (20): 8; 19; 8; 11. Reuse shown: yes, with both controls failing. Above the best part: no. Part isolated: no. It is a
+write at the host's output end into a host of the donor's own family, chosen among 54 specs on 30 select items; on Pythia the
+same grid moves nothing.
+
 A task that is not copying (`GRAFT.md` step 36, `contains_word`, a Yes or No answer, host H, test list of 40 with 20 Yes): H
 alone 22 right (it writes Yes 34 times); seven heads with the donor's attention weights 27 (Yes written 13; right on Yes 10, on
 No 17); the same heads with the weights of the donor without the skill 18, with another item's weights 22; the donor alone
