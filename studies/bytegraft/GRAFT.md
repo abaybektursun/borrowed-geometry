@@ -462,7 +462,16 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     says No to most things; the same pairs with S's weights or another item's weights do that too. Beyond that turn, F's
     own-item weights keep more Yes golds right than the controls on two of three lists (test 10 against 1 and 6; select 11
     against 5 and 8; fresh 3 against 1 and 3): a small item-specific part, far from the donor's own 0.97. So on the one
-    task read that is not copying, what crosses through attention weights is close to nothing. So far one
+    task read that is not copying, what crosses through attention weights is close to nothing.
+    Second read, the character level: `spell` and `spell_inverse` on H (`wire_2t_h`, from `a0724b3f8`). Rule and
+    prediction written 00:20Z, 2026-11-13, before launch. The same procedure: the screen's 1,500 pairs scored on the fit
+    items; greedy by `seq` over the 300 best above 0.01; the first 15 pairs, or all if it stops sooner; no search if no
+    pair is above 0.02. Read once by count on the select, test and fresh lists (test: 40 items per task): H alone, the
+    pairs, S's weights, another item's weights; one decode of the pairs on the test list. Prediction: not moved. In
+    `spell` the letters of a word are inside one or two host tokens, so a pattern moved onto the host's rows can only say
+    "look at the word", which the host already does; in `spell_inverse` the answer is a word to be put together, not a
+    position to copy from. Moved means: on the 80 test items the pairs are at least 8 above H alone and at least 8 above
+    each control. On `main`, F alone reads 0.78 on both and the token model 0.62 and 0.57 (`join_3`). So far one
     skill: the four word edits. F is also above the token model on other tasks (`join_3`, `main`, 40 items each: contains_word
     0.97 against 0.47, spell 0.78 against 0.62, spell_inverse 0.78 against 0.57), and nothing has been read on what a wiring
     does to the host's answers outside the skill.
@@ -707,6 +716,28 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     from outside, and another network's attention weights can do the pointing, across four unrelated hosts. Whether
     anything other than a position can be reused is not touched by any result so far; step 36 (`contains_word`, where
     nothing is copied) is the next read of it.
+42. **Content across families: a map fitted between any site of the donor and any site of the host** (added 2026-11-13,
+    00:25Z; a build). What steps 34, 36 and 41 leave: a position crosses with no map; what the donor writes does not cross
+    through a map fitted on the two vocabularies (it lowered Pythia at full size), and on a task with nothing to copy
+    close to nothing crosses. The one closed-form route not tried across families is a map fitted on the two models' own
+    activations at matched rows of ordinary text, which on H (`proc`, one tokenizer) read above the vocabulary map
+    (`direct` proc 52 of 160 against `out` U 45).
+    The build: a part that writes, at the answer rows, a donor quantity (the residual stream, an attention block's
+    output or an MLP's output at a named layer; F's value or F minus S) through a linear map into a named host site, the
+    map fitted in closed form (ridge, the weight chosen on held-out rows) on rows of ordinary prompts matched by byte
+    span, with no task item and no label in the fit; any donor site to any host site, fitted on request and kept.
+    Conventional version: a stitching layer trained end to end on the task, or CALM's cross-attention. Doing it: no. The
+    fit is local (two sites, ordinary text) and closed form.
+    Intention: whether anything other than a position can be handed from one network to an unrelated one without
+    training the pair. Surprise: on `contains_word`, where the wiring carried close to nothing, some donor site through
+    a fitted map takes H or Pythia clearly above its controls (the same map fed from S; from another item). Then content
+    can cross, the space of site pairs is the first search space in this study that is too large to sweep (16 by 24
+    layers, three kinds of site on each side, several scales), and that space is what the swarm and its two baselines are
+    first pointed at. If no site pair moves it at any scale on either task family: by closed-form linear maps only
+    positions cross between these families, which is the finding, and the swarm's first target is a different pair.
+    Known answers: the map from a host to itself is the identity within the fit's error; the map fitted on rows paired at
+    random carries nothing (the failing input); a write with S as both donors moves nothing; on H the stored `proc`
+    result is reproduced by the new part at the same sites.
 
 ## What is already published, and what is not (research passes 5 to 10)
 
