@@ -63,7 +63,7 @@ Final `olmo_core/model_and_optim/.metadata` lists an Adam state (`exp_avg`, `exp
 | head | `lm_head` | `lm_head.w_out` | yes | 5.2e-5 | 3.66e-5 | 0.1 |
 | final norm | `model.norm` | `lm_head.norm` | yes | 5.2e-5 | 3.66e-5 | 0.1 |
 
-**The boundary predictor was not frozen, although the script tries to.** `train_stage2.py:314-317` sets `freeze_params` to
+**The boundary predictor was not held fixed during training, although the script tries to fix it.** `train_stage2.py:314-317` sets `freeze_params` to
 `boundary_predictor.*` with the comment "temporary". Matching is `fnmatch` on the full name (`nn/transformer/config.py:449-452`).
 The real name is `local_encoder.boundary_predictor_module...`, and `fnmatch` returns False on it [computed]. The Adam state for it
 exists in both final checkpoints [metadata]. It did start from Stage 1 weights: `swap_param_keys` skips a mapped key that is absent
@@ -72,7 +72,7 @@ from the checkpoint (`distributed/checkpoint/__init__.py:734`) [code].
 The body LR override `blocks.*` does not match `local_encoder.blocks.*` or `local_decoder.blocks.*` [computed]; those stay at the
 local LR.
 
-Stage 1 trained only 87 named tensors, the local parts and head, with the body frozen (`freeze_params: ['blocks*', 'teacher*']`)
+Stage 1 trained only 87 named tensors, the local parts and head, with the body held fixed (`freeze_params: ['blocks*', 'teacher*']`)
 [metadata]. The HF safetensors shards of Stage 1 and final differ by LFS hash on every shard at both sizes [metadata].
 
 ### Loss, data, schedule
@@ -235,7 +235,7 @@ tasks, Lambada, HellaSwag, WinoGrande and Basic Skills RC at 7B need no generati
 
 | path | `model_type` | file | batch | dtype default | use |
 |---|---|---|---|---|---|
-| HF wrapper | `hf_bolmo` | `oe_eval/models/eleuther_huggingface_bolmo.py` | any | `auto`, so F32 | the documented route |
+| HF wrapper | `hf_bolmo` | `oe_eval/models/eleuther_huggingface_bolmo.py` | any | `auto`, so F32 | the documented path |
 | baseline wrapper | `byte_level_lms` | `eleuther_byte_level_lms.py` | 1 only, `:248` | BF16 | added at head |
 | OLMo-core | `olmo_core` | `eleuther_olmo_core.py` | any | BF16, but forced to F32 when the path holds `hnet` (`TEMP DEBUG`) | needs `bolmo-core` installed |
 
@@ -357,7 +357,7 @@ MMLU math subjects. None has a published Bolmo number. Their link to `pass_at_1`
 ### Custom tokenizer behavior
 
 - `AutoTokenizer` needs `trust_remote_code`, and at init loads `allenai/dolma2-tokenizer` over the network (`tokenization_bolmo.py`,
-  `original_identifier`). For a sealed kernel, snapshot it and set that field to the local path; the code then uses `local_files_only`.
+  `original_identifier`). For a kernel with no network, snapshot it and set that field to the local path; the code then uses `local_files_only`.
 - Byte id = byte + 4. Specials: 0 `<pad>`, 1 `<bos>` (also EOS), 2 `<eos>`, 3 `<bpe_token_end>`.
 - Encoding runs Dolma2 BPE, then maps each token to bytes. Literal `<bos>` in text is treated as a special token [inference].
 - `padding_side="left"` by default.
@@ -385,7 +385,7 @@ difficulty.**
 | random variants | `data/*_rand.tsv`, 7 tasks, 1,000 rows, random consonant strings | repo |
 
 CUTE's README warns that regenerating does not give the published files, since an old seeding bug was fixed. `gen_char_tasks.py`
-still calls `random.choice(list(set(word)))`, which depends on hash order. Use `sorted(set(word))`, and bank the output file.
+still calls `random.choice(list(set(word)))`, which depends on hash order. Use `sorted(set(word))`, and save the output file.
 
 CUTE paper: random consonant strings use 1.6 characters per token against 5.4 for the word list [source].
 
@@ -426,7 +426,7 @@ Steps.
    list, or state the reweighting.
 3. Apply the rules of `gen_char_tasks.py` with `sorted(set(word))`. Random letters come from the same secret seed.
 4. Word tasks: fresh sentences under the same filter, excluding the 133,409 training sentences and the 1,000 test sentences. Insert words
-   from the sealed word list. `gen_word_tasks.py` needs `sentence_splitter` and `sacremoses`.
+   from the held-out word list. `gen_word_tasks.py` needs `sentence_splitter` and `sacremoses`.
 5. Use the published prompts: same 4 few-shot examples per task, through the same `_process_doc` transform. Few-shot words are not
    changed.
 6. Drop `orth` and `sem`: they need fastText and are not rule-computed. 12 tasks × 1,000 = 12,000 items, about 4.4 MB.
@@ -434,7 +434,7 @@ Steps.
 8. Store items with sha256 outside the kernel. Rescore every reference on these items, and also on the published 14,000.
 
 Registered failing input: a program that memorizes all 14,000 published answers must score 100 on the published set and its base value
-on the sealed set.
+on the held-out set.
 
 ### Difficulty risks
 
@@ -741,7 +741,7 @@ Final's distcp is 3× the model: weights plus `exp_avg` plus `exp_avg_sq` for ev
 
 ### Getting per-tensor norms
 
-- **No metadata route.** Safetensors headers hold dtype, shape and offsets. LFS hashes are per shard. DCP `.metadata` holds shapes and chunk offsets. None holds a statistic.
+- **No metadata path.** Safetensors headers hold dtype, shape and offsets. LFS hashes are per shard. DCP `.metadata` holds shapes and chunk offsets. None holds a statistic.
 - **Any tensor-byte read must run on an instance.** A CPU instance is enough, no GPU. Range-read each tensor from both repos at `8 + header_len + data_offsets`.
   Compute `‖Δ‖`, `‖S1‖`, cosine, and per-neuron norms. Transfer 11.75 GB at 1B, 61.06 GB at 7B. Peak RAM about 3.3 GB. Minutes at S3 speed [estimate]. SVD of a Δ
   tensor also needs no GPU: 8192×2048 and 11008×4096 take seconds to minutes [estimate].
@@ -763,24 +763,24 @@ Final's distcp is 3× the model: weights plus `exp_avg` plus `exp_avg_sq` for ev
 | 7B EXECUTE: O7, CT, Bolmo | 55.1, 69.2, 71.6 | **53.8, 66.9, 75.4** |
 | byte margin, CUTE; EXECUTE | 5.7; 2.4 | **6.3; 8.5** |
 
-This changes FRAME §2 items 3 and 4, §8 Program 1, §10, and Ladder rungs 0 and 2. P1's CUTE line of 67.8 stays at 67.8: the new midpoint is (54.7 + 80.9)/2.
+This changes FRAME §2 items 3 and 4, §8 Program 1, §10, and steps 0 and 2 of the win list. P1's CUTE line of 67.8 stays at 67.8: the new midpoint is (54.7 + 80.9)/2.
 
 **F2. The "above both" target is unproven in the byte shell.** At 1B, final ≥ Stage 1 on all nine published tasks. At 7B, no Stage 1 score exists. Stage 1 lost 3.6 points on
 average at 1B to interface error, and Stage 2 repaired that. So Δ holds at least three parts: interface repair, CUTE data, and forgetting. Selecting against forgetting may
 still lift math above final, but Stage 1 may not be above final. **The first GPU read must be Stage 1 on DROP RC at 1B, and Stage 1 on GSM8K and MATH samples at 7B.**
 
 **F3. Published CUTE scoring reads one bit of its own target.** A `next_byte_dist(prefix)` scorer cannot equal OLMES on Bolmo by construction. Run both on references: OLMES for
-reproduction, prefix-only for sealed scoring. Their gap on Bolmo final and Stage 1 is a required number. A token model's greedy check must also hit the token boundary, since the token id fixes it. The fold does not ask that
+reproduction, prefix-only for held-out scoring. Their gap on Bolmo final and Stage 1 is a required number. A token model's greedy check must also hit the token boundary, since the token id fixes it. The fold does not ask that
 of a byte model. So the two greedy checks are not the same event [inference].
 
 **F4. `eval_add_boundary_logp` is dead code here.** Use the fused cross-entropy of Q5. Do not plan around the flag.
 
-**F5. Batch composition changes HF logits.** Register a check: CUTE at batch 1 and batch 32 on Bolmo-1B. Sealed scoring runs at batch 1 or in equal-patch batches, or through
+**F5. Batch composition changes HF logits.** Register a check: CUTE at batch 1 and batch 32 on Bolmo-1B. Held-out scoring runs at batch 1 or in equal-patch batches, or through
 OLMo-core. Any comparison of edits must use one batch recipe.
 
 **F6. Math at 7B is the expensive read.** Decode is about 125 bytes/s. One 200-problem GSM8K read is about 0.18 GPU-h on H100. BRAINSTORM_design's 300 scored passes per run are
 affordable on CUTE and impossible on math (about 54 GPU-h per run). The editor's dev loop needs a no-generation math proxy, validated before use, with generation reserved for
-check and sealed reads.
+check and held-out reads.
 
 **F7. Cost per pass.** CUTE 5.15 MB. DROP RC 251 MB. Forward-only speed on L40S is the remaining unknown.
 
@@ -810,7 +810,7 @@ trained class. 160 of 1,000 test sentences appear in training. FRAME's "fresh wo
 | Stage 1 on DROP, Jeopardy, NaturalQs at 1B | arXiv, Nature, ED tables, cards, issues: absent |
 | Any Stage 1 score at 7B | arXiv, Nature, ED tables, Supplementary, peer-review file (keyword search), cards, issues: absent |
 | Whether ED Table 6's row is the released `Bolmo-1B-Stage1` | run name and settings agree; nothing states it |
-| Stage 1 body values equal their sources | needs tensor bytes; Gate 0 |
+| Stage 1 body values equal their sources | needs tensor bytes; Check 0 |
 | Size of the fold gap and the batch effect | needs a run |
 | Bolmo speed on L40S | no source; repo has no Bolmo job |
 | Math proxy validity | no published Bolmo value for any proxy |

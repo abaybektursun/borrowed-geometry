@@ -1,0 +1,38 @@
+F: read by kind {'rand': 0.9681528662420382, 'real': 0.9596273291925466}, by kind and source_end {"('rand', False)": 0.972972972972973, "('rand', True)": 0.963855421686747, "('real', False)": 0.9885931558935361, "('real', True)": 0.8305084745762712}; write maps from 689 of 900 fit words; known {'parse': {'bytes': 0.9910714285714286, 'bits': 1.0, 'bytes_compared': 112, 'bits_compared': 112, 'items': 10}, 'identity': {'stays': 1.0, 'records': 24, 'prefix_row_diff_max': 1.0269705853716005e-05}, 'line': 0.95}
+  fit half: ratios {'exact': {11: 0.125, 15: 0.5}, 'hard': {11: 0.125, 15: 0.25}, 'soft': {11: 0.125, 15: 0.5}}, layer 15; test half per cell at that layer:
+  rand/inside  [deciding] n 70: the deciding row sets the letter (follow 0.8, 70 swaps); a direction at this row writes the letter; the connector carries the letter
+    exact     over random   4.32 [  3.70,   4.95], top 1.0, none 0.9857142857142858, room-scaled None
+    hard      over random   3.18 [  2.74,   3.59], top 0.9857142857142858, none 0.9857142857142858, room-scaled None
+    shuffled over random  -2.29 [ -2.85,  -1.80]; wrong byte, letter i+1 over random   7.33 [  6.92,   7.71]; soft   2.99 [  2.53,   3.41]; space top {'none': 1.0, 'hard': 1.0}; checks {'hard_works': True, 'hard_at_least_half_of_exact': True, 'shuffled_below_a_third': True, 'wrong_byte_raises_next': True, 'space_stays_top': True}
+  rand/ends    [comparison] n 79: the deciding row sets the letter (follow 0.8227848101265823, 79 swaps); a direction at this row writes the letter; the connector carries the letter
+    exact     over random   2.73 [  2.28,   3.26], top 1.0, none 1.0, room-scaled None
+    hard      over random   2.11 [  1.83,   2.44], top 1.0, none 1.0, room-scaled None
+    shuffled over random  -2.30 [ -2.62,  -1.97]; wrong byte, letter i+1 over random   6.21 [  5.48,   6.87]; soft   1.81 [  1.42,   2.27]; space top {'none': 1.0, 'hard': 1.0}; checks {'hard_works': True, 'hard_at_least_half_of_exact': True, 'shuffled_below_a_third': True, 'wrong_byte_raises_next': True, 'space_stays_top': True}
+  real/inside  [deciding] n 133: the deciding row sets the letter (follow 0.9172932330827067, 133 swaps); a direction at this row writes the letter; the connector carries the letter
+    exact     over random   2.81 [  2.29,   3.30], top 1.0, none 0.9624060150375939, room-scaled None
+    hard      over random   2.34 [  1.98,   2.68], top 0.9774436090225563, none 0.9624060150375939, room-scaled None
+    shuffled over random  -1.65 [ -2.06,  -1.30]; wrong byte, letter i+1 over random   6.83 [  6.35,   7.31]; soft   2.06 [  1.68,   2.39]; space top {'none': 1.0, 'hard': 1.0}; checks {'hard_works': True, 'hard_at_least_half_of_exact': True, 'shuffled_below_a_third': True, 'wrong_byte_raises_next': True, 'space_stays_top': True}
+  real/ends    [comparison] n 30: the deciding row sets the letter (follow 0.8666666666666667, 30 swaps); a direction at this row writes the letter; the connector carries the letter; wrong-byte check not available (5 letters, 3 words)
+    exact     over random   2.27 [  1.36,   3.27], top 1.0, none 0.9333333333333333, room-scaled None
+    hard      over random   1.27 [  0.22,   2.19], top 0.9333333333333333, none 0.9333333333333333, room-scaled None
+    shuffled over random  -1.52 [ -2.23,  -0.76]; wrong byte, letter i+1 over random   6.63 [  6.46,   6.78]; soft   1.46 [  0.74,   2.22]; space top {'none': 1.0, 'hard': 1.0}; checks {'hard_works': True, 'hard_at_least_half_of_exact': True, 'shuffled_below_a_third': True, 'wrong_byte_raises_next': True, 'space_stays_top': True}
+  free running at layer 15: rand: plain  92.00 [ 80.00, 100.00], connector  96.00 [ 88.00, 100.00], own vector   1.00 [  1.00,   1.00]; real: plain  80.00 [ 64.00,  96.00], connector  80.00 [ 64.00,  96.00], own vector   1.00 [  1.00,   1.00]
+S+P0: read by kind {'rand': 0.8980891719745223, 'real': 0.9254658385093167}, by kind and source_end {"('rand', False)": 0.9194630872483222, "('rand', True)": 0.8787878787878788, "('real', False)": 0.9621212121212122, "('real', True)": 0.7586206896551724}; write maps from 403 of 900 fit words; known {'parse': {'bytes': 1.0, 'bits': 1.0, 'bytes_compared': 86, 'bits_compared': 86, 'items': 10}, 'identity': {'stays': 1.0, 'records': 24, 'prefix_row_diff_max': 4.432857622305164e-06}, 'line': 0.95}
+  fit half: ratios {'exact': {11: 0.25, 15: 0.5}, 'hard': {11: 0.25, 15: 0.5}, 'soft': {11: 0.5, 15: 1.0}}, layer 15; test half per cell at that layer:
+  rand/inside  [deciding] n 72: the deciding row sets the letter (follow 0.7222222222222222, 72 swaps); a direction at this row writes the letter; the connector carries the letter
+    exact     over random   5.81 [  5.39,   6.20], top 1.0, none 0.7638888888888888, room-scaled 1.0
+    hard      over random   5.59 [  4.90,   6.15], top 0.9722222222222222, none 0.7638888888888888, room-scaled 0.8823529411764706
+    shuffled over random  -4.46 [ -5.03,  -3.94]; wrong byte, letter i+1 over random   6.31 [  5.76,   6.82]; soft   4.56 [  4.01,   5.01]; space top {'none': 1.0, 'hard': 0.9027777777777778}; checks {'hard_works': True, 'hard_at_least_half_of_exact': True, 'shuffled_below_a_third': True, 'wrong_byte_raises_next': True, 'space_stays_top': True}
+  rand/ends    [comparison] n 72: the deciding row sets the letter (follow 0.6388888888888888, 72 swaps); a direction at this row writes the letter; the connector carries the letter
+    exact     over random   4.12 [  3.88,   4.37], top 1.0, none 1.0, room-scaled None
+    hard      over random   3.92 [  3.65,   4.22], top 0.9722222222222222, none 1.0, room-scaled None
+    shuffled over random  -4.53 [ -5.02,  -4.00]; wrong byte, letter i+1 over random   6.24 [  5.32,   7.14]; soft   2.65 [  2.46,   2.86]; space top {'none': 1.0, 'hard': 0.9444444444444444}; checks {'hard_works': True, 'hard_at_least_half_of_exact': True, 'shuffled_below_a_third': True, 'wrong_byte_raises_next': True, 'space_stays_top': True}
+  real/inside  [deciding] n 133: the deciding row sets the letter (follow 0.8947368421052632, 133 swaps); a direction at this row writes the letter; the connector carries the letter
+    exact     over random   4.81 [  4.40,   5.16], top 1.0, none 0.7669172932330827, room-scaled 1.0
+    hard      over random   4.21 [  3.64,   4.73], top 0.9473684210526315, none 0.7669172932330827, room-scaled 0.7741935483870966
+    shuffled over random  -3.15 [ -3.59,  -2.76]; wrong byte, letter i+1 over random   6.70 [  6.10,   7.31]; soft   3.55 [  3.15,   3.90]; space top {'none': 1.0, 'hard': 0.9924812030075187}; checks {'hard_works': True, 'hard_at_least_half_of_exact': True, 'shuffled_below_a_third': True, 'wrong_byte_raises_next': True, 'space_stays_top': True}
+  real/ends    [comparison] n 29: too few (follow 0.7931034482758621, 29 swaps); a direction at this row writes the letter; the read is the problem
+    exact     over random   3.96 [  3.28,   4.69], top 1.0, none 0.896551724137931, room-scaled 1.0
+    hard      over random   2.34 [  0.99,   3.54], top 0.8275862068965517, none 0.896551724137931, room-scaled -0.6666666666666671
+    shuffled over random  -2.20 [ -3.26,  -0.88]; wrong byte, letter i+1 over random   8.00 [  6.42,   8.98]; soft   2.02 [  1.45,   2.60]; space top {'none': 1.0, 'hard': 1.0}; checks {'hard_works': False, 'hard_at_least_half_of_exact': True, 'shuffled_below_a_third': True, 'wrong_byte_raises_next': True, 'space_stays_top': True}
+  free running at layer 15: rand: plain  56.00 [ 36.00,  76.00], connector  60.00 [ 40.00,  80.00], own vector   1.00 [  1.00,   1.00]; real: plain  24.00 [  8.00,  44.00], connector  56.00 [ 36.00,  76.00], own vector   1.00 [  1.00,   1.00]

@@ -1,0 +1,298 @@
+{
+ "items": 200,
+ "accuracy": {
+  "strict": {
+   "O": {
+    "contains_word": 0.475,
+    "del_word": 0.025,
+    "ins_word": 0.125,
+    "sub_word": 0.25,
+    "swap_word": 0.0,
+    "mean": 0.175
+   },
+   "deciding": {
+    "contains_word": 0.75,
+    "del_word": 0.575,
+    "ins_word": 0.7,
+    "sub_word": 0.725,
+    "swap_word": 0.375,
+    "mean": 0.625
+   },
+   "S_rows": {
+    "contains_word": 0.575,
+    "del_word": 0.05,
+    "ins_word": 0.15,
+    "sub_word": 0.15,
+    "swap_word": 0.05,
+    "mean": 0.195
+   }
+  },
+  "lenient": {
+   "O": {
+    "contains_word": 0.475,
+    "del_word": 0.025,
+    "ins_word": 0.125,
+    "sub_word": 0.25,
+    "swap_word": 0.0,
+    "mean": 0.175
+   },
+   "deciding": {
+    "contains_word": 0.75,
+    "del_word": 0.575,
+    "ins_word": 0.7,
+    "sub_word": 0.725,
+    "swap_word": 0.375,
+    "mean": 0.625
+   },
+   "S_rows": {
+    "contains_word": 0.575,
+    "del_word": 0.075,
+    "ins_word": 0.175,
+    "sub_word": 0.15,
+    "swap_word": 0.05,
+    "mean": 0.205
+   }
+  }
+ },
+ "paired": {
+  "strict": {
+   "S_rows_vs_O": {
+    "fixed": 20,
+    "broken": 16
+   },
+   "deciding_vs_O": {
+    "fixed": 94,
+    "broken": 4
+   },
+   "S_rows_vs_deciding": {
+    "fixed": 2,
+    "broken": 88
+   }
+  },
+  "lenient": {
+   "S_rows_vs_O": {
+    "fixed": 21,
+    "broken": 15
+   },
+   "deciding_vs_O": {
+    "fixed": 94,
+    "broken": 4
+   },
+   "S_rows_vs_deciding": {
+    "fixed": 2,
+    "broken": 86
+   }
+  }
+ },
+ "differ_from_O": {
+  "deciding": {
+   "text": 155,
+   "tokens": 155
+  },
+  "S_rows": {
+   "text": 123,
+   "tokens": 123
+  },
+  "S_rows_vs_deciding": {
+   "text": 145
+  }
+ },
+ "cells": {
+  "n": 132096,
+  "inside_band_share": 0.9992051235465116,
+  "saturated_share": 0.0061621850775193795,
+  "saturated_and_inside": 709,
+  "outside": 105,
+  "ratio": {
+   "5": 1.0000070048754488,
+   "25": 1.0000497799518915,
+   "50": 1.0001320250797694,
+   "75": 1.0002595875585785,
+   "95": 1.0004881404930919
+  },
+  "k": {
+   "5": 1.4410018920898438,
+   "25": 1.7986297607421875,
+   "50": 2.1772384643554688,
+   "75": 2.9573440551757812,
+   "95": 14.114141464233398
+  }
+ },
+ "c1_first_step": {
+  "items_both_carry_last_row_at_step_0": 200,
+  "layer0_target_vs_deciding_landed_worst_relative_gap": 0.0,
+  "S_rows_landed_over_deciding_landed_by_layer": {
+   "0": {
+    "5": 1.0000050051829037,
+    "50": 1.0000456668764404,
+    "95": 1.0002930268882728
+   },
+   "1": {
+    "5": 0.9960528250037153,
+    "50": 1.08987483575134,
+    "95": 1.1265997054848513
+   },
+   "2": {
+    "5": 1.024243959601396,
+    "50": 1.0669182030057465,
+    "95": 1.1476463849547887
+   },
+   "3": {
+    "5": 1.0107028418956903,
+    "50": 1.0634032629740418,
+    "95": 1.137599629346761
+   },
+   "4": {
+    "5": 0.9959383191801084,
+    "50": 1.036784732099758,
+    "95": 1.1603214624751856
+   },
+   "5": {
+    "5": 1.0624094074162551,
+    "50": 1.1524480313112626,
+    "95": 1.2859108570816495
+   },
+   "6": {
+    "5": 1.1214333916125305,
+    "50": 1.2589147312365518,
+    "95": 1.4131073824899338
+   },
+   "7": {
+    "5": 1.075768330425036,
+    "50": 1.192351223651577,
+    "95": 1.3487831531519068
+   },
+   "8": {
+    "5": 1.1238184258772568,
+    "50": 1.2817944920890239,
+    "95": 1.535700194071669
+   },
+   "9": {
+    "5": 1.035361876507299,
+    "50": 1.1677155922537277,
+    "95": 1.4155870599974134
+   },
+   "10": {
+    "5": 1.1983816478059934,
+    "50": 1.3149321897879491,
+    "95": 1.489675795167783
+   },
+   "11": {
+    "5": 1.062309321988636,
+    "50": 1.2433872305125433,
+    "95": 1.5043205121069647
+   },
+   "12": {
+    "5": 1.0849295983798644,
+    "50": 1.4287873459950535,
+    "95": 1.8276927462230799
+   },
+   "13": {
+    "5": 1.000145277723625,
+    "50": 1.439039261826223,
+    "95": 2.0526053197128538
+   },
+   "14": {
+    "5": 1.1341468397976924,
+    "50": 1.4409491542940835,
+    "95": 1.799073935549311
+   },
+   "15": {
+    "5": 1.2338820020748476,
+    "50": 1.5500459400626838,
+    "95": 1.898483200367708
+   }
+  },
+  "layers_1_to_15_pooled": {
+   "5": 1.0216617151237033,
+   "25": 1.0935449950607956,
+   "50": 1.2083537890445024,
+   "75": 1.3722463629404242,
+   "95": 1.6924424471745103
+  },
+  "note": "at step 0 both runs read the same prompt; from layer 1 on, S_rows' stream carries S's scaled writes at earlier layers and deciding's carries F's, so S_rows' target (F's correction in its own stream) need not equal what deciding applied"
+ },
+ "samples": {
+  "S_rows_right_O_wrong": {
+   "id": "published:contains_word:003495",
+   "prompt_last_line": "Is there a \" day \" in \" One day, they see a big dog in the park. \"? Answer: \"",
+   "gold": "Yes",
+   "O": {
+    "text": "No\"\n",
+    "strict": false,
+    "lenient": false
+   },
+   "deciding": {
+    "text": "Yes\"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "S_rows": {
+    "text": "Yes\"\n",
+    "strict": true,
+    "lenient": true
+   }
+  },
+  "S_rows_right_O_wrong_edit_task": {
+   "id": "published:del_word:009512",
+   "prompt_last_line": "Delete every instance of \" fun \" in \" It is fun. \". Answer: \"",
+   "gold": " It is.",
+   "O": {
+    "text": " It is fun",
+    "strict": false,
+    "lenient": false
+   },
+   "deciding": {
+    "text": " It is. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "S_rows": {
+    "text": " It is. \"\n",
+    "strict": true,
+    "lenient": true
+   }
+  },
+  "deciding_right_S_rows_wrong": {
+   "id": "published:contains_word:003310",
+   "prompt_last_line": "Is there a \" power \" in \" They loved their new novel. \"? Answer: \"",
+   "gold": "No",
+   "O": {
+    "text": "No\"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "deciding": {
+    "text": "No\"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "S_rows": {
+    "text": "Yes",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "deciding_right_S_rows_wrong_edit_task": {
+   "id": "published:del_word:009539",
+   "prompt_last_line": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+   "gold": " And lived happily ever after.",
+   "O": {
+    "text": " And they lived happily ever after",
+    "strict": false,
+    "lenient": false
+   },
+   "deciding": {
+    "text": " And lived happily ever after. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "S_rows": {
+    "text": " And they lived ever after. \"\nDelete",
+    "strict": false,
+    "lenient": false
+   }
+  }
+ },
+ "checks": "strict flags re-scored from text and gold equal the stored ones for O_plain, O, deciding, S_rows; O_plain's text equals O's on every item; every mean, difference and cell statistic equals metrics.json"
+}

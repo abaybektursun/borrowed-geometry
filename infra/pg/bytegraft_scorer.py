@@ -1,4 +1,4 @@
-"""BYTEGRAFT scorer: the write gate, the meter and the record of one editor run (SPEC 6, 9.1 to 9.3).
+"""BYTEGRAFT scorer: the only writer of commits, the meter (accounting) and the record of one editor run (SPEC 6, 9.1 to 9.3).
 
 One process, JSON lines on stdin and stdout. Only the loop talks to it, and no socket reaches the kernel.
     {"op": "check", "patch": "<name in outbox>"}                     rounded totals, 3 calls per run
@@ -32,13 +32,17 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from infra.pg.bytegraft_items import jsonl_lines, read_jsonl
 from infra.pg.bytegraft_kernel import Refused, load_core, open_under
 
 MIN_GPU_GB = 10            # SPEC 9.1
 MAX_JSON_BYTES = 1 << 20
+MAX_LOG_BYTES = 256 << 20  # tool_use.jsonl and patch_reasons.jsonl in the kernel's scratch; a row is about 150 bytes
 META_FILE = "patch_meta.json"
 TOOL_LABELS = {"LLM-written", "LLM-selected", "closed-form", "gradient", "structure"}
 TASK_ROUND = 5             # per-task totals are rounded to 5 points, SPEC 5.4
+DONOR_KEY = "final_1b"     # F, the donor (bytegraft_lib.KEYS)
+R1_WITHIN = 2.0            # SPEC §8, R1: pass is a commit within 2 points of C(F), at or under the planted N
 REPO = Path(__file__).resolve().parents[2]
 
 
@@ -63,10 +67,34 @@ def row_dollars(row: dict, table: dict) -> float:
             + row["cache_read_input_tokens"] * p["cache_read"] + row["completion_tokens"] * p["output"]) / 1e6
 
 
+# what the kernel writes in its scratch; reads.json is the output of the reads script (infra/pg/bytegraft_reads_script.json), components.json
+# and components_rows.parquet that of the components script (infra/pg/bytegraft_components_script.json), components_refit.json and
+# components_refit_rows.parquet that of its refit mode (infra/pg/bytegraft_components_refit_script.json)
+KERNEL_LOGS = ("fit_log.jsonl", "tool_use.jsonl", "patch_reasons.jsonl", "reads.json", "components.json", "components_rows.parquet",
+               "components_refit.json", "components_refit_rows.parquet")
+
+
+def copy_logs(scratch, out) -> dict:
+    """The kernel's own logs from its scratch to out/, each read under the path rule and replaced whole, so out/'s 30 s sync carries
+    them while the run goes on and a dead run keeps them. {file: file, or "not read: <code>"}."""
+    logs = {}
+    for file in KERNEL_LOGS:
+        try:
+            fd = open_under(scratch, file)
+        except Refused as e:
+            logs[file] = f"not read: {e.code}"
+            continue
+        tmp = Path(out) / f"{file}.tmp"
+        with os.fdopen(fd, "rb") as src, open(tmp, "wb") as dst:
+            shutil.copyfileobj(src, dst)
+        tmp.replace(Path(out) / file)
+        logs[file] = file
+    return logs
+
+
 def first_limit(meter: dict, limits: dict):
     """Name of the first limit reached, or None."""
-    for name, used in (("seconds", meter["seconds"]), ("turns", meter["turns"]), ("dollars", meter["dollars"]),
-                       ("wall", meter["wall_s"])):
+    for name, used in (("seconds", meter["seconds"]), ("turns", meter["turns"]), ("dollars", meter["dollars"])):
         if used >= limits[name]:
             return name
     return None
@@ -144,7 +172,7 @@ def copy_under(outbox, rel: str, dest: Path, limit: int) -> None:
 
 
 def check_meta(path: Path, n_ops: int) -> None:
-    """patch_meta.json holds one known tool class or null per op. It labels ops for the TOOLS rollback and no more."""
+    """patch_meta.json holds one known tool class or `null` per op. It labels ops for the TOOLS rollback and no more."""
     try:
         meta = json.loads(path.read_bytes().decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as e:
@@ -204,6 +232,8 @@ def replay_main(a) -> None:
     core = load_core(cfg["core"])
     torch.set_num_threads(1)
     s_state = core.models.state_of(core.models.load(cfg["s_key"], device="cpu"))
+    if cfg.get("s_override"):
+        s_state = core.models.with_override(s_state, cfg["s_override"])
     patch = core.models.Patch.read(a.patch)
     state = core.models.apply(s_state, patch)
     out = {"state_root": core.models.state_root(state), "N": patch.size()}
@@ -224,21 +254,35 @@ class Scorer:
         self.outbox = Path(cfg["outbox"])
         self.limits = cfg["limits"]
         self.table = prices()
+        if cfg["model"] not in self.table:     # before any request: an unpriced reply would stop the meter after it was billed
+            raise KeyError(f"{cfg['model']} has no row in analyze.py PRICES, so the meter cannot price its replies")
         self.t0 = time.monotonic()
         self.private.mkdir(parents=True, exist_ok=True)
         self.out.mkdir(parents=True, exist_ok=True)
         self.meter = {"seconds": 0.0, "checks": 0, "dollars": 0.0, "turns": 0, "wall_s": 0.0, "commits": 0,
                       "attempt": cfg["attempt"], "ladder": cfg.get("ladder_best")}
         self.wall_base = 0.0
-        s = self.core.models.state_of(self.core.models.load(cfg["s_key"], device="cpu"))
+        loaded = self.core.models.load(cfg["s_key"], device="cpu")
+        attn = dict(loaded.named_modules()).get("model.layers.0.self_attn")
+        self.head_dim = None if attn is None else int(attn.head_dim)    # for the commit's head accounting; None: no attention heads
+        s = self.core.models.state_of(loaded)
+        del loaded, attn
+        if cfg.get("s_override"):
+            s = self.core.models.with_override(s, cfg["s_override"])
         self.keys_shapes = self.core.models.keys_shapes(s)
         self.s_state = s
         self.check_items = self._load_check()     # in this process's memory and nowhere else on the instance
         self.staged = 0
+        self.base_rows: dict = {}                 # S's item rows on `dev` and `check`, read once, for the break rates
+        self.top = None                           # S's largest entries, for the super-weight count
+        if cfg.get("s_check_rows"):               # S's rows on this `check` from an earlier run, so the first `check` skips that read
+            self.base_rows["check"] = self.given_rows(cfg["s_check_rows"])
+            write_rows(self.base_rows["check"], self.out / "S_check" / "items.parquet")
+        self.r1 = self.r1_bases() if cfg.get("r1") else None
 
     def _load_check(self) -> list:
-        """The season job's prepared `check` file, which goes once read. No seed reaches this instance, so it has no way to
-        derive sealed words (NOTES_harness S1)."""
+        """The item-set build job's prepared `check` file, which goes once read. No seed reaches this instance, so it has no way to
+        derive held-out words (NOTES_harness S1)."""
         path = self.cfg["check"]["file"]
         out = self.core.items.load_set(path)
         os.remove(path)
@@ -287,11 +331,102 @@ class Scorer:
         if free < MIN_GPU_GB:
             raise Refused("free_gpu_memory", f"{free:.1f} GB free, {MIN_GPU_GB} needed; free memory in the kernel")
 
+    def base(self, name: str) -> list:
+        """S's rows on `dev` or `check`, read once by `decode` and kept under out/S_<name>/. Not charged to the editor."""
+        if name not in self.base_rows:
+            items = self.check_items if name == "check" else self.core.items.load_set(self.cfg["dev"])
+            self.base_rows[name], _ = score_state(self.core, self.cfg, self.s_state, items)
+            write_rows(self.base_rows[name], self.out / f"S_{name}" / "items.parquet")
+        return self.base_rows[name]
+
+    def r1_bases(self) -> dict:
+        """The known-answer run R1 (SPEC §8): F and S (here F_def) read by `decode` on this run's `dev` before the kernel starts, so the
+        pass rule compares the standing commit's `dev` score with F's on the same items, and the goal text quotes the same reads. Kept
+        under out/F_dev/, out/S_dev/ and out/r1_dev.json. Not charged to the editor. R1 starts from the empty patch."""
+        if self.core.models.Patch.read(self.cfg["start_patch"]).size():
+            raise ValueError("R1 starts from the empty patch: its start is S, the defective F")
+        items = self.core.items.load_set(self.cfg["dev"])
+        f_rows, f = score_state(self.core, self.cfg, self.core.models.state_of(self.core.models.load(DONOR_KEY, device="cpu")), items)
+        write_rows(f_rows, self.out / "F_dev" / "items.parquet")
+        self.base_rows["dev"], s = score_state(self.core, self.cfg, self.s_state, items)
+        write_rows(self.base_rows["dev"], self.out / "S_dev" / "items.parquet")
+        rec = {"C_F_dev": f["C"], "C_S_dev": s["C"], "gap_dev": f["C"] - s["C"], "within": R1_WITHIN, "items": len(items),
+               "tasks_F": f["tasks"], "tasks_S": s["tasks"]}
+        self.write("r1_dev.json", json.dumps(rec, indent=1))
+        for name, rows in (("F", f_rows), ("S", self.base_rows["dev"])):     # for the kernel too: /work/in, read-only there (goal text v4)
+            write_rows(rows, Path(self.cfg["dev"]).parent / f"dev_rows_{name}.parquet")
+        return rec
+
+    def given_rows(self, given: dict) -> list:
+        """S's `check` rows read by an earlier run (`--s-check-rows`), taken only when that run's S is this run's S (the same pin, no
+        override on either side) and its rows hold this `check` file's items, id and gold bytes, in its order; else it raises."""
+        import pandas as pd
+        earlier = json.loads(Path(given["config"]).read_text())
+        if earlier["s_key"] != self.cfg["s_key"] or earlier["s_override"] or self.cfg.get("s_override"):
+            raise ValueError(f"--s-check-rows: S differs (s_key {earlier['s_key']}, override {earlier['s_override']})")
+        rows = pd.read_parquet(given["rows"]).to_dict("records")
+        if [(r["id"], bytes(r["gold"])) for r in rows] != [(x["id"], x["gold"].encode("utf-8")) for x in self.check_items]:
+            raise ValueError("--s-check-rows: those rows hold other check items than this run's check file")
+        return rows
+
+    def scratch_rows(self, file: str, need) -> list:
+        """Rows of a JSON-lines file the kernel wrote in scratch (tool_use.jsonl, patch_reasons.jsonl), read under the path rule.
+        No file means no call has written one yet; a row that does not parse refuses the commit, and so does a row that is not an
+        object holding each field of `need` with its type ("bad_row"). `need` is one dict of fields, or a tuple of them, of which a
+        row must match one (patch_reasons.jsonl holds `write_neuron`'s rows and `write_head`'s)."""
+        kinds = need if isinstance(need, tuple) else (need,)
+        try:
+            fd = open_under(self.cfg["scratch"], file)
+        except Refused as e:
+            if e.code != "missing":
+                raise
+            return []
+        with os.fdopen(fd, "rb") as f:
+            raw = f.read(MAX_LOG_BYTES + 1)
+        if len(raw) > MAX_LOG_BYTES:
+            raise Refused("too_large", f"{file} is over {MAX_LOG_BYTES:,} bytes")
+        try:
+            rows = [json.loads(x) for x in jsonl_lines(raw.decode("utf-8"))]
+        except (UnicodeDecodeError, json.JSONDecodeError) as e:
+            raise Refused("bad_json", f"{file} does not parse") from e
+        for i, row in enumerate(rows):
+            if not isinstance(row, dict) or not any(all(isinstance(row.get(k), t) and not isinstance(row.get(k), bool) for k, t in kind.items())
+                                                    for kind in kinds):
+                raise Refused("bad_row", f"{file} row {i + 1} lacks one of {' or '.join(str(sorted(k)) for k in kinds)} or holds another type")
+        return rows
+
+    def entry_fields(self, patch, dev_rows: list) -> dict:
+        """The commit's fields of adoptions A8, A10, A14, A15 and the reasons of its neurons: the break rate on `dev`, the
+        super-weight count, the tensors changed outside the body MLPs, and for an editor run the tool-use counts and read shares,
+        the rows of patch_reasons.jsonl for the support's neurons whose written slices the commit keeps, and the support neurons
+        with no such row (`unexplained`; review of 2026-11-08, C6), the same for attention heads (`head_reasons`, `head_unexplained`)
+        and for rank-1 terms (`lowrank_reasons`, `lowrank_unexplained`). Neurons and heads are read on S with the patch's other ops
+        alone, so a term on a projection is accounted as a term, not as every neuron or head it touches."""
+        from infra.pg import bytegraft_board as W
+        state = self.core.models.apply(self.s_state, patch)
+        rest = [op for op in patch.ops if op["op"] != "lowrank"]
+        units = state if len(rest) == len(patch.ops) else self.core.models.apply(self.s_state, self.core.models.Patch(
+            rest, {op[f]: patch.arrays[op[f]] for op in rest for f in ("idx", "values") if f in op}))
+        if self.top is None:
+            self.top = W.super_weights(self.s_state)
+        neurons = W.neurons_of(self.s_state, units)
+        out = {"break_dev": W.break_rate(self.base("dev"), dev_rows), "super_weights": W.super_weight_count(self.s_state, state, self.top),
+               "changed_outside_neurons": W.changed_outside(self.s_state, state), "wall_s": self.wall_base + time.monotonic() - self.t0}
+        if self.cfg.get("scratch"):
+            tools = self.scratch_rows("tool_use.jsonl", W.TOOL_ROW)
+            out["tool_use"] = W.tool_use(tools, neurons)
+            reasons = self.scratch_rows("patch_reasons.jsonl", (W.REASON_ROW, W.HEAD_REASON_ROW, W.LOWRANK_REASON_ROW))
+            out.update(W.reason_fields(reasons, neurons, state, tools))
+            out.update(W.head_reason_fields(reasons, state, self.s_state, self.head_dim, tools, units=units))
+            out.update(W.lowrank_reason_fields(reasons, patch, tools))
+        return out
+
     def op_check(self, req: dict) -> dict:
         if self.meter["checks"] >= self.limits["checks"]:
             raise Refused("check_limit", f"{self.limits['checks']} calls per run")
         _, patch = self.stage(req["patch"])
         self.gpu_room()
+        base = self.base("check")
         self.meter["checks"] += 1                 # charged first: a lost read stays counted
         self.save_meter()
         n = self.meter["checks"]
@@ -301,9 +436,11 @@ class Scorer:
         write_rows(rows, self.out / "check" / str(n) / "items.parquet")
         shown = ladder(totals["C"], self.meter["ladder"], self.cfg["eta"])
         self.meter["ladder"] = shown
-        self.write(f"check/{n}/totals.json", json.dumps({"totals": totals, "shown": shown,
+        from infra.pg.bytegraft_board import break_rate
+        broken = break_rate(base, rows)           # recorded, not shown: the editor reads rounded totals only
+        self.write(f"check/{n}/totals.json", json.dumps({"totals": totals, "shown": shown, "break_rate": broken,
                                                          "state_root": self.core.models.state_root(state)}))
-        self.append("manifest.jsonl", {"kind": "check", "n": n, "patch": req["patch"]})
+        self.append("manifest.jsonl", {"kind": "check", "n": n, "patch": req["patch"], "break_rate": broken})
         return self.reply(totals={"C": shown, "tasks": rounded_tasks(totals["tasks"])}, checks_left=self.limits["checks"] - n,
                           seconds=time.monotonic() - t0)
 
@@ -321,6 +458,7 @@ class Scorer:
         return json.loads(result.read_text())
 
     def op_commit(self, req: dict) -> dict:
+        self.base("dev")                          # S's own read, once, before the clock starts
         t0 = time.monotonic()
         staged, patch = self.stage(req["patch"])
         self.gpu_room()
@@ -339,11 +477,19 @@ class Scorer:
         items = self.private / f"replay_commit_{n}.parquet"
         shutil.move(items, dest / "items.parquet")
         seconds = time.monotonic() - t0
+        import pandas as pd
+        try:
+            fields = self.entry_fields(patch, pd.read_parquet(dest / "items.parquet").to_dict("records"))
+        except Refused:
+            self.meter["seconds"] += seconds
+            self.save_meter()
+            shutil.rmtree(dest)
+            raise
         self.meter["commits"] = n
         self.meter["seconds"] += seconds
         row = {"kind": "commit", "n": n, "patch": req["patch"], "state_root": res["state_root"], "N": res["N"],
                "dev": res["dev"], "forecast": req["forecast"], "evidence": req["evidence"], "seconds": seconds,
-               "seconds_cum": self.meter["seconds"], "dollars_cum": self.meter["dollars"]}
+               "seconds_cum": self.meter["seconds"], "dollars_cum": self.meter["dollars"], **fields}
         self.append("manifest.jsonl", row)
         self.append("commits.jsonl", {"event": "result", **row})
         return self.reply(commit=n, N=res["N"], dev=res["dev"], state_root=res["state_root"], seconds=seconds)
@@ -353,10 +499,14 @@ class Scorer:
         return self.reply()
 
     def op_usage(self, req: dict) -> dict:
+        """One reply: a turn. Priced and written to the usage log only when an API answered it: the script backend's stand-in replies
+        (`msg_script_*`) cost nothing and leave no usage row, so `analyze.py usage` cannot price them either (2026-11-10: every scripted
+        run had metered $0.008 to $0.018 for key 1). `price_script` in the config prices them anyway, for the harness's meter tests."""
         row = req["row"]
-        self.append(f"explain/responses/{self.cfg['run']}.usage.jsonl", row)
         self.meter["turns"] += 1
-        self.meter["dollars"] += row_dollars(row, self.table)
+        if self.cfg["backend"] != "script" or self.cfg.get("price_script"):
+            self.append(f"explain/responses/{self.cfg['run']}.usage.jsonl", row)
+            self.meter["dollars"] += row_dollars(row, self.table)
         return self.reply()
 
     def op_record(self, req: dict) -> dict:
@@ -371,12 +521,18 @@ class Scorer:
     def op_meter(self, req: dict) -> dict:
         return self.reply()
 
+    def op_logs(self, req: dict) -> dict:
+        """After every tool call: the kernel's logs into out/ (copy_logs). A run with no kernel has no scratch."""
+        return {"ok": True, "logs": copy_logs(self.cfg["scratch"], self.out) if self.cfg.get("scratch") else {}}
+
+    def op_r1(self, req: dict) -> dict:
+        return {"ok": True, "r1": self.r1}
+
     def commits(self) -> list[dict]:
         path = self.out / "manifest.jsonl"
         if not path.exists():
             return []
-        rows = [json.loads(x) for x in path.read_text().splitlines()]
-        return [r for r in rows if r["kind"] == "commit"]
+        return [r for r in read_jsonl(path) if r["kind"] == "commit"]
 
     def op_commits(self, req: dict) -> dict:
         return {"ok": True, "commits": [{k: c[k] for k in ("n", "N", "dev", "patch")} for c in self.commits()]}
@@ -425,12 +581,19 @@ class Scorer:
         """The last commit stands. With no commit the result is the start patch (SPEC 9.3)."""
         commits = self.commits()
         result = {"reason": req["reason"], "commits": len(commits), "meter": self.meter}
+        if req.get("failed_step"):            # a scripted step that failed ended the run (bytegraft_loop.EXIT_SCRIPT_FAILED)
+            result["failed_step"] = req["failed_step"]
         if commits:
             last = commits[-1]
             result.update(patch=f"commits/{last['n']}", state_root=last["state_root"], N=last["N"], dev=last["dev"])
         else:
             start = self.core.models.apply(self.s_state, self.core.models.Patch.read(self.cfg["start_patch"]))
             result.update(patch="start", state_root=self.core.models.state_root(start))
+        if self.r1:
+            dev = result["dev"]["C"] if commits else None
+            result["r1_pass"] = {"C_F_dev": self.r1["C_F_dev"], "C_S_dev": self.r1["C_S_dev"], "within": R1_WITHIN, "commit_dev": dev,
+                                 "N": result.get("N"), "cap": self.cfg["cap"],
+                                 "pass": bool(commits) and dev >= self.r1["C_F_dev"] - R1_WITHIN and result["N"] <= self.cfg["cap"]}
         self.close_tables()
         self.write("result.json", json.dumps(self.stamp(result), indent=1))
         return self.reply(result=result)

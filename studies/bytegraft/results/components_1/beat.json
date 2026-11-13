@@ -1,0 +1,115 @@
+{
+ "name": "the top 32 of P0's 112 rank-1 terms by single-term ablation, refitted in P0's form with 1,500,000 tokens (scripted run components_1)",
+ "dev": 29.92,
+ "N": 278528,
+ "check_gain": 14.58,
+ "context": "The comparison at this size is the scripted pruning of P0.",
+ "source": "s3://pg-lineage-769063704696/results/bytegraft/explore/components_1/out/ (copied read-only 2026-11-10): result.json dev.C 29.92, N 278528; check/1 minus S_check; curve from components.json",
+ "curve": {
+  "run": "components_1",
+  "items": 480,
+  "subset_seed": 20261105,
+  "per_task": 40,
+  "S": 15.21,
+  "P0": 34.79,
+  "refit_tokens": 1500000,
+  "points": [
+   {
+    "kind": "top",
+    "k": 4,
+    "seed": null,
+    "refit": false,
+    "N": 28672,
+    "C": 15.83
+   },
+   {
+    "kind": "top",
+    "k": 8,
+    "seed": null,
+    "refit": false,
+    "N": 69632,
+    "C": 17.08
+   },
+   {
+    "kind": "top",
+    "k": 16,
+    "seed": null,
+    "refit": false,
+    "N": 151552,
+    "C": 20.0
+   },
+   {
+    "kind": "top",
+    "k": 32,
+    "seed": null,
+    "refit": false,
+    "N": 278528,
+    "C": 22.92
+   },
+   {
+    "kind": "top",
+    "k": 64,
+    "seed": null,
+    "refit": false,
+    "N": 514048,
+    "C": 30.0
+   },
+   {
+    "kind": "top",
+    "k": 112,
+    "seed": null,
+    "refit": false,
+    "N": 753664,
+    "C": 34.79
+   },
+   {
+    "kind": "random",
+    "k": 16,
+    "seed": 0,
+    "refit": false,
+    "N": 102400,
+    "C": 17.08
+   },
+   {
+    "kind": "random",
+    "k": 16,
+    "seed": 1,
+    "refit": false,
+    "N": 120832,
+    "C": 16.88
+   },
+   {
+    "kind": "random",
+    "k": 32,
+    "seed": 0,
+    "refit": false,
+    "N": 204800,
+    "C": 18.75
+   },
+   {
+    "kind": "random",
+    "k": 32,
+    "seed": 1,
+    "refit": false,
+    "N": 210944,
+    "C": 19.17
+   },
+   {
+    "kind": "top",
+    "k": 16,
+    "seed": null,
+    "refit": true,
+    "N": 151552,
+    "C": 28.33
+   },
+   {
+    "kind": "top",
+    "k": 32,
+    "seed": null,
+    "refit": true,
+    "N": 278528,
+    "C": 28.33
+   }
+  ]
+ }
+}

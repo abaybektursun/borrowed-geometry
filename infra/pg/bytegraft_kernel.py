@@ -10,7 +10,7 @@ stdout, while a cell's fd 1 and 2 go to a capture file:
 cell can hang in C code and can ignore SIGINT: at the limit SIGINT, 30 s later SIGKILL, then a restart with
 variables lost. Seconds always come from the host's clock, never from the worker's reply.
 
-Between cells the kernel is frozen, so nothing a cell left running can use the GPU uncharged or run beside
+Between cells the kernel is paused (cgroup freezer), so nothing a cell left running can use the GPU uncharged or run beside
 the scorer. `CgroupControl` is the real control. `ProcessControl` is the same four verbs on a process group,
 for the laptop dry run, which has no cgroups.
 
@@ -36,7 +36,6 @@ from pathlib import Path
 from types import SimpleNamespace
 
 OUTPUT_CAP = 10_000       # characters, SPEC 9.2
-CELL_LIMIT_S = 3300       # 55 minutes, SPEC 9.2
 GRACE_S = 30              # SIGINT to SIGKILL
 START_LIMIT_S = 600       # a kernel that is not ready by then raises
 MAX_LINE = 1 << 21        # a reply line over 2 MiB is a broken protocol
@@ -124,6 +123,87 @@ def load_core(name: str):
                            free_gpu_gb=lambda: torch.cuda.mem_get_info()[0] / 2**30, free_gpu=torch.cuda.empty_cache)
 
 
+# --- the tool-use record (adoptions A10) --------------------------------------------------------------------
+
+def _int_dtype(value) -> bool:
+    return str(getattr(value, "dtype", "")).replace("torch.", "").startswith(("int", "uint"))
+
+
+def _integer_like(value) -> bool:
+    """A Python int, or a numpy or torch integer scalar (a 0-d array or tensor of an integer dtype)."""
+    if isinstance(value, bool):
+        return False
+    return isinstance(value, int) or (getattr(value, "shape", None) == () and _int_dtype(value))
+
+
+def summary(value):
+    """A call argument as the record keeps it: numbers, short strings and lists of numbers as they are (layer and neuron
+    lists), an item as its id, a list of items as its length, a tensor or array of floats as its type and shape only. A 0-d array
+    or tensor is its number, and a list of numpy or torch integers is a list of ints (review of 2026-11-08, C5)."""
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+    if isinstance(value, str):
+        return value[:200]
+    if isinstance(value, dict):
+        return {"id": value["id"]} if "id" in value else f"dict of {len(value)}"
+    shape = getattr(value, "shape", None)
+    if shape is not None:
+        if len(shape) == 0:
+            return summary(value.item())
+        if len(shape) == 1 and _int_dtype(value):
+            return [int(v) for v in value.tolist()]
+        return f"{type(value).__name__} {list(shape)}"
+    if isinstance(value, (list, tuple, range, set)):
+        rows = list(value)
+        if all(isinstance(v, (bool, int, float)) for v in rows):
+            return rows
+        if all(_integer_like(v) for v in rows):
+            return [int(v) for v in rows]
+        if all(isinstance(v, dict) and "id" in v for v in rows):
+            return f"{len(rows)} items"
+        return f"{type(value).__name__} of {len(rows)}"
+    return type(value).__name__
+
+
+def record_calls(namespace: dict, names, path: str, module=None) -> None:
+    """Replaces each named function in `namespace` (the editor's) and, when `module` is given, the module's attribute of that name
+    (calls written `bytegraft_lib.<fn>`) with one wrapper that appends {"fn", "args_summary", "time"} to `path` and then runs it.
+    A depth counter keeps the calls the library makes inside itself, which go through the module's attributes, out of the record:
+    only a call made while no recorded function is running is written (review of 2026-11-08, C5)."""
+    import functools
+    import inspect
+
+    depth = {"n": 0}
+
+    def wrap(name, fn):
+        sig = inspect.signature(fn)
+
+        @functools.wraps(fn)
+        def call(*args, **kwargs):
+            if depth["n"] == 0:
+                bound = sig.bind(*args, **kwargs)
+                row = {"fn": name, "args_summary": {k: summary(v) for k, v in bound.arguments.items()},
+                       "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+                with open(path, "a") as f:
+                    f.write(json.dumps(row) + "\n")
+            depth["n"] += 1
+            try:
+                return fn(*args, **kwargs)
+            finally:
+                depth["n"] -= 1
+        return call
+
+    for name in names:
+        fn = getattr(module, name, None) if module is not None else namespace.get(name)
+        if not inspect.isfunction(fn):
+            continue
+        wrapped = wrap(name, fn)
+        if namespace.get(name) is fn:
+            namespace[name] = wrapped
+        if module is not None:
+            setattr(module, name, wrapped)
+
+
 # --- worker -----------------------------------------------------------------------------------------------
 
 def exec_cell(code: str, ns: dict) -> None:
@@ -182,7 +262,7 @@ def worker(capture: str, startup: str) -> None:
 # --- host -------------------------------------------------------------------------------------------------
 
 class ProcessControl:
-    """Interrupt, kill, freeze and thaw on the worker's process group. The laptop's stand-in for a cgroup."""
+    """Interrupt, kill, pause and resume (the cgroup freeze and thaw) on the worker's process group. The laptop's stand-in for a cgroup."""
 
     def __init__(self):
         self.pgid = None
@@ -210,7 +290,12 @@ class ProcessControl:
         self._send(signal.SIGCONT)
 
     def cpu_seconds(self):
-        return None
+        """CPU seconds of the worker from `ps`, so a cell's progress can be read on the laptop too."""
+        out = subprocess.run(["ps", "-o", "cputime=", "-p", str(self.pgid)], capture_output=True, text=True).stdout.strip()
+        if not out:
+            return None
+        h, m, s = (["0", "0"] + out.replace("-", ":").split(":"))[-3:]
+        return int(h) * 3600 + int(m) * 60 + float(s)
 
 
 class CgroupControl:
@@ -239,7 +324,7 @@ class CgroupControl:
         deadline = time.monotonic() + 30
         while "frozen 1" not in (self.path / "cgroup.events").read_text():
             if time.monotonic() > deadline:
-                raise RuntimeError(f"{self.path} did not freeze in 30 s")
+                raise RuntimeError(f"{self.path} did not pause (cgroup freeze) in 30 s")
             time.sleep(0.05)
 
     def thaw(self) -> None:
@@ -272,7 +357,7 @@ class KernelHost:
         self.restarts = 0
 
     def start(self) -> None:
-        """Start the worker and freeze it. `start_new_session` gives the process group ProcessControl needs."""
+        """Start the worker and pause it. `start_new_session` gives the process group ProcessControl needs."""
         stderr = open(self.stderr_path, "ab") if self.stderr_path else subprocess.DEVNULL
         self.proc = subprocess.Popen(self.argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr,
                                      env=self.env, cwd=self.cwd, start_new_session=True)
@@ -286,7 +371,7 @@ class KernelHost:
         self.control.freeze()
 
     def _wait(self, cell, deadline: float, tick):
-        """("reply", dict), ("timeout", None) or ("dead", None)."""
+        """("reply", dict), ("timeout", None), ("idle", reason) when `tick` returns one, or ("dead", None)."""
         fd = self.proc.stdout.fileno()
         next_tick = time.monotonic() + self.tick_s
         while True:
@@ -311,7 +396,9 @@ class KernelHost:
                 if len(self.buffer) > MAX_LINE:
                     return "dead", None
             if tick is not None and time.monotonic() >= next_tick:
-                tick()
+                why = tick()
+                if why:
+                    return "idle", why
                 next_tick = time.monotonic() + self.tick_s
 
     def _send(self, req: dict) -> bool:
@@ -333,24 +420,27 @@ class KernelHost:
         return text
 
     def run_cell(self, code: str, limit_s: float, tick=None) -> dict:
-        """One cell, thawed for its length. Returns the wire reply plus `outcome` (ok, error, interrupted,
-        killed, crash) and `restarted`. `seconds` is the host's clock from send to the kernel frozen again."""
+        """One cell, thawed for its length. `limit_s` is what the allotment has left; `tick` runs every tick_s and may
+        return a reason to stop the cell (the health check). Returns the wire reply plus `outcome` (ok, error, interrupted,
+        killed, crash), `why` (what stopped it) and `restarted`. `seconds` is the host's clock from send to the kernel paused
+        again."""
         self.cell += 1
         n = self.cell
         t0 = time.monotonic()
         self.control.thaw()
         sent = self._send({"cell": n, "code": code, "limit_s": limit_s})
         how, reply = self._wait(n, t0 + limit_s, tick) if sent else ("dead", None)
-        interrupted = how == "timeout"
+        why = reply if how == "idle" else (f"passed its limit, the {limit_s:.0f} s left of the allotment" if how == "timeout" else None)
+        interrupted = how in ("timeout", "idle")
         if interrupted:
             self.control.interrupt()
-            how, reply = self._wait(n, time.monotonic() + self.grace_s, tick)
+            how, reply = self._wait(n, time.monotonic() + self.grace_s, None)
 
         if how == "reply":
             self.control.freeze()
             outcome = "interrupted" if interrupted else ("error" if reply["error"] else "ok")
             return {"cell": n, "stdout": reply["stdout"], "error": reply["error"], "restarted": False,
-                    "outcome": outcome, "seconds": time.monotonic() - t0}
+                    "outcome": outcome, "why": why, "seconds": time.monotonic() - t0}
 
         killed = how == "timeout"
         self.control.kill()
@@ -359,9 +449,9 @@ class KernelHost:
         self.restarts += 1
         self.start()
         outcome = "killed" if killed else "crash"
-        error = (f"cell passed its limit of {limit_s:.0f} s and did not stop on SIGINT; killed" if killed
+        error = (f"cell {why} and did not stop on SIGINT; killed" if killed
                  else f"kernel exited with code {code_out}")
-        return {"cell": n, "stdout": stdout, "error": error, "restarted": True, "outcome": outcome,
+        return {"cell": n, "stdout": stdout, "error": error, "restarted": True, "outcome": outcome, "why": why,
                 "seconds": time.monotonic() - t0}
 
     def close(self) -> None:

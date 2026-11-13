@@ -1,0 +1,167 @@
+{
+"F|rand|all|ends_patch": {
+"n": 45,
+"correct": 19,
+"accuracy": 0.422
+},
+"F|rand|all|inside_patch": {
+"n": 55,
+"correct": 27,
+"accuracy": 0.491
+},
+"F|rand|last_letter|ends_patch": {
+"n": 14,
+"correct": 12,
+"accuracy": 0.857
+},
+"F|rand|not_last|ends_patch": {
+"n": 31,
+"correct": 7,
+"accuracy": 0.226
+},
+"F|rand|not_last|inside_patch": {
+"n": 55,
+"correct": 27,
+"accuracy": 0.491
+},
+"F|word|all|ends_patch": {
+"n": 23,
+"correct": 15,
+"accuracy": 0.652
+},
+"F|word|all|inside_patch": {
+"n": 68,
+"correct": 13,
+"accuracy": 0.191
+},
+"F|word|last_letter|ends_patch": {
+"n": 16,
+"correct": 14,
+"accuracy": 0.875
+},
+"F|word|letter_occurs_more_than_once": {
+"n": 9,
+"correct": 0,
+"accuracy": 0.0
+},
+"F|word|not_last|ends_patch": {
+"n": 7,
+"correct": 1,
+"accuracy": 0.143
+},
+"F|word|not_last|inside_patch": {
+"n": 68,
+"correct": 13,
+"accuracy": 0.191
+},
+"S+P0|rand|all|ends_patch": {
+"n": 43,
+"correct": 11,
+"accuracy": 0.256
+},
+"S+P0|rand|all|inside_patch": {
+"n": 57,
+"correct": 13,
+"accuracy": 0.228
+},
+"S+P0|rand|last_letter|ends_patch": {
+"n": 14,
+"correct": 9,
+"accuracy": 0.643
+},
+"S+P0|rand|not_last|ends_patch": {
+"n": 29,
+"correct": 2,
+"accuracy": 0.069
+},
+"S+P0|rand|not_last|inside_patch": {
+"n": 57,
+"correct": 13,
+"accuracy": 0.228
+},
+"S+P0|word|all|ends_patch": {
+"n": 23,
+"correct": 6,
+"accuracy": 0.261
+},
+"S+P0|word|all|inside_patch": {
+"n": 68,
+"correct": 6,
+"accuracy": 0.088
+},
+"S+P0|word|last_letter|ends_patch": {
+"n": 16,
+"correct": 6,
+"accuracy": 0.375
+},
+"S+P0|word|letter_occurs_more_than_once": {
+"n": 9,
+"correct": 0,
+"accuracy": 0.0
+},
+"S+P0|word|not_last|ends_patch": {
+"n": 7,
+"correct": 0,
+"accuracy": 0.0
+},
+"S+P0|word|not_last|inside_patch": {
+"n": 68,
+"correct": 6,
+"accuracy": 0.088
+},
+"S|rand|all|ends_patch": {
+"n": 43,
+"correct": 5,
+"accuracy": 0.116
+},
+"S|rand|all|inside_patch": {
+"n": 57,
+"correct": 6,
+"accuracy": 0.105
+},
+"S|rand|last_letter|ends_patch": {
+"n": 14,
+"correct": 5,
+"accuracy": 0.357
+},
+"S|rand|not_last|ends_patch": {
+"n": 29,
+"correct": 0,
+"accuracy": 0.0
+},
+"S|rand|not_last|inside_patch": {
+"n": 57,
+"correct": 6,
+"accuracy": 0.105
+},
+"S|word|all|ends_patch": {
+"n": 23,
+"correct": 6,
+"accuracy": 0.261
+},
+"S|word|all|inside_patch": {
+"n": 68,
+"correct": 4,
+"accuracy": 0.059
+},
+"S|word|last_letter|ends_patch": {
+"n": 16,
+"correct": 6,
+"accuracy": 0.375
+},
+"S|word|letter_occurs_more_than_once": {
+"n": 9,
+"correct": 0,
+"accuracy": 0.0
+},
+"S|word|not_last|ends_patch": {
+"n": 7,
+"correct": 0,
+"accuracy": 0.0
+},
+"S|word|not_last|inside_patch": {
+"n": 68,
+"correct": 4,
+"accuracy": 0.059
+}
+}

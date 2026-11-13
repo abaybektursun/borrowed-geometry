@@ -1,0 +1,86 @@
+{
+ "G_BODY": {
+  "label": "BODY=O",
+  "passed": true,
+  "tensors": []
+ },
+ "body": {
+  "failing_input_tensors": 22,
+  "identity": "BODY=O",
+  "label": "BODY=O",
+  "relative_distance": {},
+  "tensors_differ": []
+ },
+ "delta": {
+  "changed_entries": 1468137451,
+  "file": "tensors.jsonl",
+  "norm_delta": 522.2882644724216
+ },
+ "job": "J0a ids",
+ "keys": {
+  "dtypes_o": [
+   "F32"
+  ],
+  "dtypes_s": [
+   "F32"
+  ],
+  "n_body": 176,
+  "n_keys": 263
+ },
+ "low16": {
+  "F": {
+   "master": "F32",
+   "zero_low16_share": 1.5276615224030992e-05
+  },
+  "O": {
+   "master": "F32",
+   "zero_low16_share": 1.5340254067956037e-05
+  },
+  "S": {
+   "master": "F32",
+   "zero_low16_share": 1.5191518214093206e-05
+  }
+ },
+ "neurons": {
+  "file": "neuron_delta.npz",
+  "max": 1.5842396597251565,
+  "median": 0.6770347581152214,
+  "shape": [
+   16,
+   8192
+  ]
+ },
+ "paths": {
+  "F": "/opt/hf-cache/hf/hub/models--allenai--Bolmo-1B/snapshots/452690a8cfab1dd1ec27b74f2667632f17a21b46",
+  "O": "/opt/hf-cache/hf/hub/models--allenai--OLMo-2-0425-1B/snapshots/a1847dff35000b4271fa70afc5db10fd29fedbdf",
+  "S": "/opt/hf-cache/hf/hub/models--allenai--Bolmo-1B-Stage1/snapshots/c5ac3c1b61f925518a1e5dbb4ea4ee67f38f1050"
+ },
+ "pins": {
+  "final_1b": {
+   "repo": "allenai/Bolmo-1B",
+   "revision": "452690a8cfab1dd1ec27b74f2667632f17a21b46"
+  },
+  "stage1_1b": {
+   "repo": "allenai/Bolmo-1B-Stage1",
+   "revision": "c5ac3c1b61f925518a1e5dbb4ea4ee67f38f1050"
+  },
+  "token_1b": {
+   "repo": "allenai/OLMo-2-0425-1B",
+   "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf"
+  }
+ },
+ "seconds": {
+  "body": 19.78096032142639,
+  "delta": 46.316075563430786,
+  "keys": 0.253084659576416,
+  "low16": 7.528576135635376,
+  "neurons": 7.362223148345947
+ },
+ "steps_done": [
+  "keys",
+  "body",
+  "delta",
+  "neurons",
+  "low16"
+ ]
+}

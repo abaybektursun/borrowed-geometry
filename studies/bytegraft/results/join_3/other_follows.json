@@ -1,0 +1,155 @@
+{
+ "follow_by_task": {
+  "contains_char": {
+   "other:own": 8,
+   "all:own": 34,
+   "S_scaled:own": 20,
+   "other:equals_other_gold_exactly": 32,
+   "n": 40,
+   "other:other": 32,
+   "all:other": 6,
+   "S_scaled:other": 20
+  },
+  "contains_word": {
+   "other:other": 33,
+   "all:own": 30,
+   "S_scaled:own": 26,
+   "other:equals_other_gold_exactly": 33,
+   "n": 40,
+   "all:other": 10,
+   "S_scaled:other": 14,
+   "other:own": 7
+  },
+  "del_char": {
+   "other:tie": 2,
+   "all:own": 40,
+   "S_scaled:own": 40,
+   "other:equals_other_gold_exactly": 4,
+   "n": 40,
+   "other:other": 33,
+   "other:own": 5
+  },
+  "del_word": {
+   "other:other": 40,
+   "all:own": 40,
+   "S_scaled:own": 39,
+   "other:equals_other_gold_exactly": 9,
+   "n": 40,
+   "S_scaled:other": 1
+  },
+  "ins_char": {
+   "other:other": 20,
+   "all:own": 40,
+   "S_scaled:own": 40,
+   "other:equals_other_gold_exactly": 2,
+   "n": 40,
+   "other:own": 18,
+   "other:tie": 2
+  },
+  "ins_word": {
+   "other:other": 40,
+   "all:own": 40,
+   "S_scaled:own": 40,
+   "other:equals_other_gold_exactly": 16,
+   "n": 40
+  },
+  "spell": {
+   "other:other": 38,
+   "all:own": 40,
+   "S_scaled:own": 40,
+   "other:equals_other_gold_exactly": 17,
+   "n": 40,
+   "other:own": 2
+  },
+  "spell_inverse": {
+   "other:other": 39,
+   "all:own": 40,
+   "S_scaled:own": 39,
+   "other:equals_other_gold_exactly": 24,
+   "n": 40,
+   "S_scaled:other": 1,
+   "other:tie": 1
+  },
+  "sub_char": {
+   "other:other": 24,
+   "all:own": 40,
+   "S_scaled:own": 40,
+   "other:equals_other_gold_exactly": 1,
+   "n": 40,
+   "other:own": 13,
+   "other:tie": 3
+  },
+  "sub_word": {
+   "other:other": 39,
+   "all:own": 40,
+   "S_scaled:own": 40,
+   "other:equals_other_gold_exactly": 10,
+   "n": 40,
+   "other:own": 1
+  },
+  "swap_char": {
+   "other:other": 19,
+   "all:own": 37,
+   "S_scaled:own": 36,
+   "other:equals_other_gold_exactly": 1,
+   "n": 40,
+   "other:own": 20,
+   "all:other": 2,
+   "S_scaled:tie": 3,
+   "all:tie": 1,
+   "other:tie": 1,
+   "S_scaled:other": 1
+  },
+  "swap_word": {
+   "other:other": 40,
+   "all:own": 40,
+   "S_scaled:own": 39,
+   "other:equals_other_gold_exactly": 11,
+   "n": 40,
+   "S_scaled:other": 1
+  }
+ },
+ "follow_total": {
+  "other:own": 74,
+  "all:own": 461,
+  "S_scaled:own": 439,
+  "other:equals_other_gold_exactly": 160,
+  "n": 480,
+  "other:other": 397,
+  "all:other": 18,
+  "S_scaled:other": 38,
+  "other:tie": 9,
+  "S_scaled:tie": 3,
+  "all:tie": 1
+ },
+ "strict_means_recomputed_from_rows": {
+  "O": {
+   "mean_12": 0.22708333333333333,
+   "mean_word": 0.175
+  },
+  "all": {
+   "mean_12": 0.45625,
+   "mean_word": 0.63
+  },
+  "S": {
+   "mean_12": 0.19583333333333333,
+   "mean_word": 0.185
+  },
+  "S_scaled": {
+   "mean_12": 0.18958333333333333,
+   "mean_word": 0.195
+  },
+  "other": {
+   "mean_12": 0.03125,
+   "mean_word": 0.034999999999999996
+  },
+  "F": {
+   "mean_12": 0.5104166666666666,
+   "mean_word": 0.7
+  },
+  "O+P0": {
+   "mean_12": 0.29583333333333334,
+   "mean_word": 0.45999999999999996
+  }
+ }
+}

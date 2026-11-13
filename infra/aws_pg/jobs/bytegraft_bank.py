@@ -1,11 +1,11 @@
-"""BYTEGRAFT scripted jobs: one context and one way to bank an entry (SPEC.md §3.6, §4.3, §5.4, §6).
+"""BYTEGRAFT scripted jobs: one context and one way to save an entry (SPEC.md §3.6, §4.3, §5.4, §6).
 
-A `Job` boots the helper library as the kernel does, holds `dev` and one `check` file, and banks each candidate through `bank`, which
-writes the data contract inside the job's loop, adds the board row, and pushes both, so a killed job keeps what it read and a relaunch
-skips what is on the board.
+A `Job` boots the helper library as the kernel does, holds `dev` and one `check` file, and saves each candidate through `bank`, which
+writes the data contract inside the job's loop, adds the results-table row, and pushes both, so a killed job keeps what it read and a
+relaunch skips what is in the results table.
 
     <out>/metrics.json                  poll this
-    <out>/board/                        the board root (bytegraft_board.py)
+    <out>/board/                        the results-table root (bytegraft_board.py)
     <out>/board/archive/<id>/           patch.*, patch_meta.json, entry.json, env.json, items_dev.parquet, items_check.parquet,
                                         items_fold.parquet, fit.parquet, fit.json, fit_ids.json, tensors.parquet, layers.parquet, neurons.npz
     <out>/samples/<id>.jsonl            one right and one wrong `dev` row per task, never a `check` item
@@ -22,17 +22,23 @@ import collections
 import hashlib
 import importlib.metadata
 import json
+import math
+import os
 import pathlib
+import pickle
 import platform
 import re
 import shutil
 import subprocess
+import sys
 import time
 from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
 import torch
+from safetensors import safe_open
+from safetensors.torch import save_file
 
 from infra.aws_pg.jobs.bytegraft_env import jsonable, samples
 from infra.pg import bytegraft_board as W
@@ -49,7 +55,7 @@ ARMS_FILE = pathlib.Path(__file__).resolve().parents[2] / "pg" / "bytegraft_arms
 LADDER = [100, 316, 1000, 3160, 10_000, 31_600, 100_000, 316_000, 1_000_000, 3_160_000, 10_000_000, 31_600_000, 100_000_000]
 RUNGS = LADDER[2:]
 GRADIENT_ITEMS = 16        # `dev` items behind each entry's gradient norms
-BIG_N = 1_000_000          # past this, 20 draws of the carry null, since each draw shuffles whole tensors
+BIG_N = 1_000_000          # past this, 20 draws of the shuffled comparison for carry, since each draw shuffles whole tensors
 PROBE_LAYER = re.compile(r"\.mlp\.down_proj$")
 SET_FILES = {"dev": "dev.jsonl", "probe": "probe.jsonl", "guard_proxy": "guard_proxy.jsonl", "d_c": "d_c.jsonl", "d_o": "d_o.jsonl",
              "train_words": "train_words.txt", "train_rand_words": "train_rand_words.txt", "vocab": "vocab.txt"}
@@ -61,20 +67,44 @@ def git_blob(path) -> str:
     return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
+RECIPE_FILES = (ARMS_FILE, ARMS_FILE.parent / "bytegraft_lib.py", ARMS_FILE.parent / "bytegraft_fit.py")
+
+
+def recipe_blob(paths=RECIPE_FILES) -> str:
+    """§4.2's recipe hash (an entry's `recipe_blob`, which `bytegraft_board.class_of` looks up in the tag's blobs): sha1 over each file's
+    name and git blob hash, in order: bytegraft_arms.py, whose recipes call the library's fits, then bytegraft_lib.py (fit, factor_fit,
+    gains, solve, prune) and bytegraft_fit.py (their loop). Until 2026-11-10 it was bytegraft_arms.py's git blob alone; entries stored
+    before then hold that value."""
+    h = hashlib.sha1()
+    for path in paths:
+        h.update(f"{pathlib.Path(path).name}\0{git_blob(path)}\n".encode())
+    return h.hexdigest()
+
+
+DEV_SCORERS = ("decode", "tf")
+
+
 def add_args(ap) -> None:
+    ap.add_argument("--dev-scorer", choices=DEV_SCORERS, default="decode",
+                    help="v2.5: `dev` and search reads by decode_both, or by the teacher-forced scorer once the agreement check G-TWIN passed; check stays on decode")
+    ap.add_argument("--bit-at", choices=("same", "next"), default="next", help='the teacher-forced scorer\'s bit convention; `decode_tf` refuses "same" since 948262231')
     ap.add_argument("--out", required=True)
     ap.add_argument("--work", default="/work/job", help="off the job's S3 sync; check and guards sit here")
     ap.add_argument("--season", type=int, required=True)
     ap.add_argument("--bank-s3", default=None, help="s3://.../results/bytegraft/bank/season_<k>/")
     ap.add_argument("--bank", default=None, help="a local folder with the same layout, for a dry run")
-    ap.add_argument("--board-s3", default=None, help="the board root on S3")
-    ap.add_argument("--board", default=None, help="a local board to start from, for a dry run")
+    ap.add_argument("--board-s3", default=None, help="the results-table root on S3")
+    ap.add_argument("--board", default=None, help="a local results table to start from, for a dry run")
     ap.add_argument("--core", default="real", help="real, or module:function for a fake")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--guards", choices=("all", "picks"), default="all", help="§3.6 reads every entry that reaches check; picks is a budget lever")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--rungs", default=None, help="comma list in place of the ladder, for a tiny model")
     ap.add_argument("--fit-json", default="{}", help="overrides on every fit's settings, for a dry run")
+    ap.add_argument("--fit-steps", type=int, default=None, help="rehearsal only: steps of every fit")
+    ap.add_argument("--fit-tokens", type=int, default=None, help="rehearsal only: tokens of every fit")
+    ap.add_argument("--decode-procs", type=int, default=1, help="processes for a `decode` read, the job and the rest workers (`Readers`); round 1 sets 4")
+    ap.add_argument("--state-dir", default="/dev/shm", help="where a multi-process read writes the state its processes load")
 
 
 def s3(*args) -> None:
@@ -83,7 +113,7 @@ def s3(*args) -> None:
 
 @dataclass
 class Cand:
-    """One board entry to read. A reference has a `state` and no `patch`, and N counts all entries."""
+    """One results-table entry to read. A reference has a `state` and no `patch`, and N counts all entries."""
     id: str
     chain: list
     tools: list
@@ -95,8 +125,255 @@ class Cand:
     parents: list = field(default_factory=list)
     record: dict = field(default_factory=dict)
     config: dict = field(default_factory=dict)
-    fields: dict = field(default_factory=dict)      # extra board fields
+    fields: dict = field(default_factory=dict)      # extra results-table fields
     pick: bool = True                               # read by the guards under --guards picks
+
+
+READER_SCORERS = {"decode": Z.decode, "decode_both": Z.decode_both}     # the reads `Readers` takes; any other scorer runs in the job
+WORKER_GB = 6.5            # one read worker's S model: on the GPU during a read, parked in host memory between reads (C48)
+SPARE_GPU_GB = 4           # GPU memory left free beside the job and the workers of one read
+
+
+def read_workers(started: int, free_gb: float) -> int:
+    """Workers one read takes: min(started, floor((free − SPARE_GPU_GB) / WORKER_GB)); 0 means the job reads alone."""
+    return min(started, max(0, math.floor((free_gb - SPARE_GPU_GB) / WORKER_GB)))
+
+
+def host_rss_gb() -> float:
+    """This process's resident host memory now, in GB (2^30 bytes), as `ps` reports it."""
+    return int(subprocess.run(["ps", "-o", "rss=", "-p", str(os.getpid())], capture_output=True, text=True, check=True).stdout) / 2 ** 20
+
+
+def memory_now() -> dict:
+    """The job process's memory now, in GB (2^30 bytes): torch's allocated and reserved GPU memory, the GPU's free memory as the driver
+    and nvidia-smi see it, and the process's resident host memory. The GPU fields are None on a CPU."""
+    gpu = torch.cuda.is_available()
+    return {"gpu_allocated_gb": round(torch.cuda.memory_allocated() / 2 ** 30, 3) if gpu else None,
+            "gpu_reserved_gb": round(torch.cuda.memory_reserved() / 2 ** 30, 3) if gpu else None,
+            "gpu_free_gb": round(torch.cuda.mem_get_info()[0] / 2 ** 30, 3) if gpu else None, "host_rss_gb": round(host_rss_gb(), 3)}
+
+
+class Readers:
+    """`n` processes for one `decode` read at batch 1, the pattern of `bytegraft_look2 --part worker` (look2/1/twin `throughput`: 8.69
+    items/s at four processes against 4.48 at one): the job and n − 1 worker processes. Each worker boots the helper library from the
+    job's lib.json and holds its own S model. Per read the job writes the whole state to one safetensors file under `--state-dir`;
+    each worker loads it tensor by tensor, moves its model to the GPU, decodes items k, k + n, ..., and moves it back to the CPU, so
+    between reads the GPU holds only the job's models and a fit never meets an idle worker there. The job reads items 0, n, ... on
+    its own working model. Every process appends each row to its own part file as it goes, so a killed job keeps what it read.
+
+    Before each read the job returns its allocator's free blocks to the driver and reads the GPU's free memory, and only as many workers
+    as fit then take part (WORKER_GB each, SPARE_GPU_GB left over); the rest sit the read out. The count chosen at boot (C48) is the most
+    started: the job's own GPU use grows after boot (fits, the SVD of Δ), so a count read once cannot hold for the whole job (GPU smoke
+    test 1, 2026-11-09). A worker that exits fails the read with its exit code and the tail of its stderr, and the pool is marked broken:
+    it is never read again, and `Job.readers` starts a fresh one."""
+
+    def __init__(self, job, n: int):
+        repo = pathlib.Path(__file__).resolve().parents[3]
+        self.n, self.dir, self.serial, self.free_gb, self.used, self.broken = n, pathlib.Path(job.a.state_dir), 0, [], [], None
+        self.current, self.last = None, None     # the state file of the read under way; the latest read's workers and free memory
+        self.errs = [job.work / f"read_worker_{os.getpid()}_{time.time_ns()}_{k}.stderr" for k in range(1, n)]
+        self.err_files = [open(err, "w") for err in self.errs]
+        self.procs = [subprocess.Popen([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_bank", "--reader", str(job.work / "lib.json")],
+                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=f, text=True, cwd=repo,
+                                       env={**os.environ, "PYTHONPATH": str(repo)})
+                      for f in self.err_files]
+        for k, p in enumerate(self.procs):
+            self.reply(k, p)
+
+    def died(self, k: int, p) -> RuntimeError:
+        """The pool is broken: the error naming worker k's exit code and the tail of its stderr."""
+        self.broken = f"read worker {k + 1} exited with code {p.wait()}; the tail of its stderr ({self.errs[k]}):\n{self.errs[k].read_text()[-3000:]}"
+        return RuntimeError(self.broken)
+
+    def reply(self, k: int, p) -> dict:
+        line = p.stdout.readline()
+        if not line:
+            raise self.died(k, p)
+        return json.loads(line)
+
+    def workers_now(self) -> tuple:
+        """(workers that fit on the GPU for this read, the GPU's free memory in GB), after the job's free cached blocks went back to the
+        driver: min(started workers, floor((free − SPARE_GPU_GB) / WORKER_GB)), 0 meaning the job reads alone. All of them on a CPU."""
+        if not torch.cuda.is_available():
+            return len(self.procs), None
+        torch.cuda.empty_cache()
+        free = torch.cuda.mem_get_info()[0] / 2 ** 30
+        return read_workers(len(self.procs), free), round(free, 3)
+
+    def read(self, model, tok, state: dict, items: list, scorer: str, folder: pathlib.Path, label: str) -> list:
+        """The rows of `items` in their order; `model` is the job's working model, already holding `state`. The part files go once
+        the rows are back. `free_gb` keeps the free GPU memory each worker saw at the end of each read (None on a CPU); `used` the
+        workers each read took."""
+        if self.broken:
+            raise RuntimeError(f"this read pool is broken and is not read again: {self.broken}")
+        for k, p in enumerate(self.procs):
+            if p.poll() is not None:
+                raise self.died(k, p)
+        use, free = self.workers_now()
+        self.last = {"workers": use, "free_gpu_gb_before": free, "started": len(self.procs),
+                     "note": "the job read alone: no worker fit on the GPU" if use == 0 and self.procs else None}
+        procs = self.procs[:use]
+        n = len(procs) + 1
+        self.serial += 1
+        path = self.current = self.dir / f"bytegraft_read_{os.getpid()}_{self.serial}.safetensors"
+        save_file({k: v.contiguous() for k, v in state.items()}, str(path))
+        parts = [folder / f"items_{label}.part{k}.pkl" for k in range(n)]
+        for k, p in enumerate(procs, start=1):
+            try:
+                p.stdin.write(json.dumps({"state": str(path), "items": items[k::n], "scorer": scorer, "rows": str(parts[k])}) + "\n")
+                p.stdin.flush()
+            except BrokenPipeError as e:        # re-raised with the worker's exit code and stderr, nothing hidden
+                raise self.died(k - 1, p) from e
+        with open(parts[0], "wb") as f:
+            for x in items[0::n]:
+                pickle.dump(READER_SCORERS[scorer](model, tok, x), f)
+                f.flush()
+        replies = [self.reply(k, p) for k, p in enumerate(procs)]
+        self.free_gb += [r["free_gpu_gb"] for r in replies]
+        peaks = [r["peak_gpu_gb"] for r in replies if r["peak_gpu_gb"] is not None]
+        self.last["worker_peak_gpu_gb_max"] = max(peaks) if peaks else None     # review U3: the worker's own peak, against WORKER_GB
+        self.used.append(len(procs))
+        path.unlink()
+        self.current = None
+        chunks = [pickled_rows(part) for part in parts]
+        rows = [chunks[i % n][i // n] for i in range(len(items))]
+        assert [r["id"] for r in rows] == [x["id"] for x in items] and sum(map(len, chunks)) == len(items), "the processes' rows do not match the items"
+        for part in parts:
+            part.unlink()
+        return rows
+
+    def kill(self) -> None:
+        """A broken pool's workers, ended, and the state file of the read that raised removed (it sits in host RAM under /dev/shm)."""
+        for p in self.procs:
+            if p.poll() is None:
+                p.kill()
+            p.wait()
+        if self.current is not None and self.current.exists():
+            self.current.unlink()
+        for f in self.err_files:
+            f.close()
+
+    def close(self) -> None:
+        for p in self.procs:
+            p.stdin.close()
+        codes = [p.wait() for p in self.procs]
+        for f in self.err_files:
+            f.close()
+        assert all(c == 0 for c in codes), f"read workers exited with {codes}"
+
+
+def pickled_rows(path: pathlib.Path) -> list:
+    rows = []
+    with open(path, "rb") as f:
+        while f.peek(1):
+            rows.append(pickle.load(f))
+    return rows
+
+
+def load_into(model, path: str) -> None:
+    """A state file written by `Readers.read` into `model`, tensor by tensor, so a worker never holds a second whole state. Its tensor
+    names must be the model's."""
+    held = model.state_dict()
+    with safe_open(path, framework="pt", device="cpu") as f:
+        keys = set(f.keys())
+        if keys != set(held):
+            raise ValueError(f"the state file's tensors differ from the model's: {sorted(keys ^ set(held))[:5]}")
+        with torch.no_grad():
+            for k in sorted(keys):
+                held[k].copy_(f.get_tensor(k))
+
+
+def strict_fields(rows_dev: list, rows_chk: list) -> dict:
+    """Adoption B5 (Yang et al. 2502.11177): C by `decode_strict` on `dev` and on `check`, the answer followed by its closing bytes, as
+    the published format ends (`score.closing`), from the same generate as `decode` (`decode_both` reads gold plus closing, so no
+    generation is added); and `stops_dev`, the share in percent of the `decode`-correct `dev` items whose bytes after the answer stop:
+    the closing bytes, or a stop class within the bytes generated past L (`strict_stop` not "L"). None where the rows hold no strict read
+    (a `decode_tf` dev scorer) or no item is correct."""
+    if "strict_correct" not in rows_dev[0] or "strict_correct" not in rows_chk[0]:
+        return {"C_strict_dev": None, "C_strict_check": None, "stops_dev": None}
+    strict = lambda rows: Z.totals([{**r, "correct": bool(r["strict_correct"])} for r in rows])["C"]      # noqa: E731
+    right = [r for r in rows_dev if r["correct"]]
+    stopped = sum(bool(r["strict_correct"]) or r["strict_stop"] != "L" for r in right)
+    return {"C_strict_dev": strict(rows_dev), "C_strict_check": strict(rows_chk), "stops_dev": 100.0 * stopped / len(right) if right else None}
+
+
+def stable_fields(dev: dict) -> dict:
+    """The teacher-forced scorer's C over the items whose parse reached a fixed point and the count of the others, as results-table
+    fields when the `dev` totals hold them (`decode_tf` rows; stage A review N4); nothing for `decode` totals."""
+    return {"C_stable_dev": dev["C_stable"], "unstable_dev": dev["unstable"]} if "C_stable" in dev else {}
+
+
+def reader_main(lib_json: str) -> None:
+    """One read worker: requests on stdin, one reply line per request on a private copy of stdout; anything else printed goes to
+    stderr. Its S model waits on the CPU and is on the GPU only during a read."""
+    proto = os.fdopen(os.dup(1), "w", buffering=1, encoding="utf-8")
+    os.dup2(2, 1)
+    lib.boot(lib_json)
+    model = lib.core.models.load(lib.KEYS["S"], device="cpu")
+    tok = lib.core.models.tokenizer_for(lib.KEYS["S"], model)
+    proto.write(json.dumps({"ready": True}) + "\n")
+    for line in sys.stdin:
+        req = json.loads(line)
+        load_into(model, req["state"])
+        model.to(lib.cfg["device"])
+        if torch.cuda.is_available():
+            torch.cuda.reset_peak_memory_stats()
+        with open(req["rows"], "wb") as f:
+            for x in req["items"]:
+                pickle.dump(READER_SCORERS[req["scorer"]](model, tok, x), f)
+                f.flush()
+        free = torch.cuda.mem_get_info()[0] / 2 ** 30 if torch.cuda.is_available() else None
+        peak = torch.cuda.max_memory_allocated() / 2 ** 30 if torch.cuda.is_available() else None
+        model.to("cpu")
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        proto.write(json.dumps({"done": len(req["items"]), "free_gpu_gb": free, "peak_gpu_gb": peak}) + "\n")
+
+
+# Record versions (2026-11-09, after the rehearsal's r1a_3 met r1a_2's A18 record, written before the margin fields existed): one integer
+# per saved read, raised by hand whenever that read's record changes shape or meaning. On load, a saved record of another version is not
+# used: it is moved aside under a name that says its version and the read runs again, and the new record lists what it replaced. A
+# record with no version is version 1. A name not in the table is at version 1.
+RECORD_VERSIONS = {"attribution": 2, "copy_effect": 2, "neuron_map": 2}
+
+
+def record_version(name: str) -> int:
+    return RECORD_VERSIONS.get(name, 1)
+
+
+def set_aside(job, path: pathlib.Path, name: str, found: int) -> dict:
+    """Moves the saved record at `path`, of version `found`, to rounds/R<k>/stage_a/replaced/<its path under the results-table root, with
+    "__" for "/">.v<found><suffix>, where no pattern of the editor's data folder reaches; a name already taken raises. Returns what the
+    new record lists as replaced, also kept in the job's metrics under `records_replaced`."""
+    flat = "__".join(path.relative_to(job.root).with_suffix("").parts)
+    aside = job.round_file("stage_a") / "replaced" / f"{flat}.v{found}{path.suffix}"
+    if aside.exists():
+        raise FileExistsError(f"{aside} already holds a set-aside record")
+    aside.parent.mkdir(parents=True, exist_ok=True)
+    path.rename(aside)
+    out = {"read": name, "version": found, "now": record_version(name), "moved_to": str(aside.relative_to(job.root))}
+    job.metrics.setdefault("records_replaced", []).append(out)
+    print(f"[round] {name}: saved record of version {found} moved to {out['moved_to']}; read again at version {out['now']}", flush=True)
+    return out
+
+
+def load_record(job, path: pathlib.Path, name: str) -> tuple:
+    """(record, replaced) for a saved dict record at `path`: the record without its version keys when its version (`__version__`, 1 when
+    absent) is the code's, with the `__replaced__` it carried; (None, what was moved aside) when it is another version; (None, None) when
+    there is no file."""
+    if not path.exists():
+        return None, None
+    saved = json.loads(path.read_text())
+    found = saved.pop("__version__", 1)
+    carried = saved.pop("__replaced__", None)
+    if found == record_version(name):
+        return saved, carried
+    return None, set_aside(job, path, name, found)
+
+
+def versioned(name: str, rec: dict, replaced=None) -> dict:
+    """A dict record as saved: the read's version, what it replaced if anything, then its own keys."""
+    return {"__version__": record_version(name), **({"__replaced__": replaced} if replaced else {}), **rec}
 
 
 class Job:
@@ -107,6 +384,8 @@ class Job:
             from infra.pg.diff_harvest import hf_online_setup
             hf_online_setup()
         self.out, self.work = pathlib.Path(a.out), pathlib.Path(a.work)
+        from infra.aws_pg.jobs.bytegraft_args import write_args
+        write_args(a)          # the command, beside the output, first thing
         self.root = self.out / "board"
         self.bank_dir = pathlib.Path(a.bank) if a.bank else self.work / "bank"
         self.reads: collections.Counter = collections.Counter()
@@ -116,6 +395,10 @@ class Job:
         for d in (self.out, self.work, self.root / "archive", self.root / "rounds" / f"R{round_k}", self.out / "samples"):
             d.mkdir(parents=True, exist_ok=True)
         self.overrides = json.loads(a.fit_json)
+        if a.fit_steps:
+            self.overrides["steps"] = a.fit_steps
+        if a.fit_tokens:
+            self.overrides["max_tokens"] = a.fit_tokens
         self.rungs = [int(x) for x in a.rungs.split(",")] if a.rungs else RUNGS
         self.ladder = sorted(set(LADDER) | set(self.rungs)) if a.rungs else LADDER
         self.pull()
@@ -123,8 +406,14 @@ class Job:
         self.memo = {r["state_root"]: r for r in W.entries(self.root) if r["round"] == round_k}    # a repeated state is one read
         self.units: dict = {}
         self.rows_check: dict = {}
-        self.base = None           # S's reads, once banked
+        self.base = None           # S's reads, once saved
+        self.base_rows = None      # S's item rows on `dev` and `check`, for the break rates
+        self.top = None            # S's 100 largest entries, for the super-weight count
         self.env = self.environment()
+        self.dev_scorer = Z.decode_both if a.dev_scorer == "decode" else (lambda m, t, it: Z.decode_tf(m, t, it, bit_at=a.bit_at))
+        self.read_procs: dict = {}  # processes behind each read label
+        self.memory: dict = {}      # memory_now() before and after the latest read of each label
+        self._readers = None
 
     # --- inputs ------------------------------------------------------------------------------------------------------
     def pull(self) -> None:
@@ -158,7 +447,7 @@ class Job:
         self.dev = lib.dev_items()
         check_path = self.bank_dir / "scorer" / f"check_r{self.round}.jsonl"
         self.check = I.load_set(check_path) if check_path.exists() else None
-        self.blob = git_blob(ARMS_FILE)
+        self.blob = recipe_blob()
         self.s_root = M.state_root(self.s)
         scorer = self.bank_dir / "scorer"
         self.guard_ids = json.loads((scorer / "guards.json").read_text())
@@ -185,10 +474,10 @@ class Job:
             if self.a.core == "real":
                 versions[n] = importlib.metadata.version(n)
         gpu = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
-        return {"python": platform.python_version(), "versions": versions, "gpu": gpu, "arms_blob": self.blob, "season": self.a.season}
+        return {"python": platform.python_version(), "versions": versions, "gpu": gpu, "arms_blob": git_blob(ARMS_FILE), "recipe_blob": self.blob, "season": self.a.season}
 
     def folder_of(self, entry: str) -> pathlib.Path:
-        """An entry's folder. Only entries a job needs come down from the board."""
+        """An entry's folder. Only entries a job needs come down from the results table."""
         folder = self.root / "archive" / entry
         if self.a.board_s3 and not folder.exists():
             s3("sync", f"{self.a.board_s3.rstrip('/')}/archive/{entry}/", str(folder))
@@ -198,7 +487,7 @@ class Job:
         return M.Patch.read(self.folder_of(entry))
 
     def existing(self, entry: str):
-        """The board row of an entry an earlier attempt read, with its rows, or None. A relaunch skips the fit too."""
+        """The results-table row of an entry an earlier attempt read, with its rows, or None. A relaunch skips the fit too."""
         row = self.board_rows().get(entry)
         if row:
             self.ensure_rows(entry)
@@ -210,33 +499,59 @@ class Job:
         self.items_read[label] += n
         self.seconds[label] += time.time() - t0
 
+    def readers(self) -> Readers:
+        if self._readers is not None and self._readers.broken:
+            self._readers.kill()            # a pool with a dead worker is never read again
+            self._readers = None
+        if self._readers is None:
+            self._readers = Readers(self, self.a.decode_procs)
+        return self._readers
+
     def read(self, items: list, state, label: str, folder: pathlib.Path, scorer=Z.decode_both) -> tuple:
-        """One read at batch 1, rows saved inside the loop. The row file becomes parquet when the read ends."""
-        t0 = time.time()
+        """One read at batch 1, rows saved inside the loop. The row file becomes parquet when the read ends. A `decode` read
+        (READER_SCORERS) runs in `--decode-procs` worker processes when that is above 1 and no hook is set on the working model,
+        whose state the read loads as before; a read under hooks (an added direction) or by another scorer (a position graft, the
+        teacher-forced scorer) runs here. `read_procs` in metrics.json says which."""
+        t0, before = time.time(), memory_now()
         model = lib._use(state)
         folder.mkdir(parents=True, exist_ok=True)
-        live = folder / f"items_{label}.jsonl"
-        with open(live, "w") as f:
-            def on_row(row):
-                f.write(json.dumps(jsonable(row)) + "\n")
-                f.flush()
-            rows, totals = Z.score_set(model, self.tok, items, scorer, on_row)
+        name = next((k for k, v in READER_SCORERS.items() if v is scorer), None)
+        hooked = any(m._forward_hooks or m._forward_pre_hooks for m in model.modules())
+        pool = None                     # the pool's record of this read: workers taken, free GPU memory before it
+        if self.a.decode_procs > 1 and name is not None and not hooked:
+            readers = self.readers()
+            rows = readers.read(model, self.tok, state if isinstance(state, dict) else M.apply(self.s, state), items, name, folder, label)
+            totals = Z.totals(rows)
+            pool = readers.last
+            self.read_procs[label] = readers.used[-1] + 1
+            known = [x for x in readers.free_gb if x is not None]
+            self.metrics["reader_free_gpu_gb_min"] = min(known) if known else None
+        else:
+            live = folder / f"items_{label}.jsonl"
+            with open(live, "w") as f:
+                def on_row(row):
+                    f.write(json.dumps(jsonable(row)) + "\n")
+                    f.flush()
+                rows, totals = Z.score_set(model, self.tok, items, scorer, on_row)
+            live.unlink()
+            self.read_procs[label] = 1
         write_rows(rows, folder / f"items_{label}.parquet")
-        live.unlink()
         self.count(label, len(items), t0)
+        self.memory[label] = {"before": before, "after": memory_now(), "pool": pool}
         return rows, totals
 
-    def dev_score(self, patch) -> float:
-        """C on `dev`, with nothing banked, for a search."""
+    def dev_score(self, patch, items=None) -> float:
+        """C on `dev` or a part of it, with nothing saved, for a search."""
+        items = self.dev if items is None else items
         t0 = time.time()
-        _, totals = Z.score_set(lib._use(patch), self.tok, self.dev, Z.decode)
-        self.count("dev_search", len(self.dev), t0)
+        _, totals = Z.score_set(lib._use(patch), self.tok, items, self.dev_scorer)
+        self.count("dev_search", len(items), t0)
         return totals["C"]
 
     def read_dev(self, model) -> float:
         """`fit`'s reads at 25%, 50%, 100%."""
         t0 = time.time()
-        _, totals = Z.score_set(model, self.tok, self.dev, Z.decode)
+        _, totals = Z.score_set(model, self.tok, self.dev, self.dev_scorer)
         self.count("dev_fit", len(self.dev), t0)
         return totals["C"]
 
@@ -258,14 +573,14 @@ class Job:
         return out
 
     def fit_cfg(self, **kw) -> dict:
-        """`fit` settings for this job: defaults, plus the frozen KL line once freeze 2 has set one."""
+        """`fit` settings for this job: defaults, plus the pre-registered KL line once pre-registration 2 has set one."""
         cfg = {"read_dev": self.read_dev, "seed": self.a.seed, **self.overrides}
         line = self.root / "freeze2.json"
         if line.exists():
             cfg["kl_line"] = json.loads(line.read_text())["kl_line"]
         return {**cfg, **kw}
 
-    # --- banking -----------------------------------------------------------------------------------------------------
+    # --- saving -----------------------------------------------------------------------------------------------------
     def board_rows(self) -> dict:
         return {r["id"]: r for r in W.entries(self.root)}
 
@@ -281,7 +596,7 @@ class Job:
         return out
 
     def ensure_rows(self, *ids) -> None:
-        """Item-level `check` rows of entries banked in an earlier stage."""
+        """Item-level `check` rows of entries saved in an earlier stage."""
         for i in ids:
             if i not in self.rows_check:
                 self.rows_check[i] = load_rows(self.folder_of(i) / "items_check.parquet")
@@ -301,10 +616,11 @@ class Job:
 
     def bank(self, c: Cand, reread: bool = False) -> dict:
         """Reads one candidate and writes every level of §6 inside the loop. A repeated state returns the row that holds it, and a
-        board row from an earlier attempt is reused, so a relaunch costs no read."""
+        results-table row from an earlier attempt is reused, so a relaunch costs no read."""
         done = self.existing(c.id)
         if done:
             self.base = self.base or base_of(done)
+            self.base_rows = self.base_rows or {k: load_rows(self.folder_of(c.id) / f"items_{k}.parquet") for k in ("dev", "check")}
             return done
         t0 = time.time()
         state = c.state if c.state is not None else M.apply(self.s, c.patch)
@@ -318,7 +634,7 @@ class Job:
             n = M.validate(c.patch, self.shapes, c.patch.size() if c.cap is None else c.cap)
             c.patch.write(folder)
         ids = self.lineage_ids(c)
-        rows_dev, dev = self.read(self.dev, state, "dev", folder)
+        rows_dev, dev = self.read(self.dev, state, "dev", folder, self.dev_scorer)
         self.flag_in_fit(rows_dev, ids)
         write_rows(rows_dev, folder / "items_dev.parquet")
         (self.out / "samples" / f"{c.id}.jsonl").write_text("".join(json.dumps(jsonable(r)) + "\n" for r in samples(rows_dev)))
@@ -327,10 +643,16 @@ class Job:
         write_rows(rows_chk, folder / "items_check.parquet")
         self.rows_check[c.id] = rows_chk
         self.base = self.base or {"dev": dev, "check": chk}
+        self.base_rows = self.base_rows or {"dev": rows_dev, "check": rows_chk}
+        self.top = self.top or W.super_weights(self.s)
         guards = self.guards(state, folder) if self.a.guards == "all" or c.pick else {}
-        strict = 100.0 * sum(r["strict_correct"] for r in rows_dev) / len(rows_dev)
         row = self.entry_row(c, state, n, dev, chk, self.base, guards, root, time.time() - t0)
-        row["strict_dev"] = strict
+        reference_f = self.board_rows().get(f"R{self.round}.F", {})      # F's row of this round, for its stop share beside each entry's
+        row.update(strict_fields(rows_dev, rows_chk), stops_dev_F=reference_f.get("stops_dev"))
+        if c.id == f"R{self.round}.F":
+            row["stops_dev_F"] = row["stops_dev"]
+        row.update(break_dev=W.break_rate(self.base_rows["dev"], rows_dev), break_check=W.break_rate(self.base_rows["check"], rows_chk),
+                   super_weights=W.super_weight_count(self.s, state, self.top))
         self.write_levels(c, state, folder, row, ids)
         W.add_entry(self.root, row)
         self.memo[root] = row
@@ -348,15 +670,19 @@ class Job:
                 "bits": c.patch.bits() if c.patch is not None else None, "carry": carry["carry"], "carry_null_q95": carry["null_q95"], "carry_reads": carry["reads"],
                 "C_dev": dev["C"], "C_check": chk["C"], "tasks_dev": dev["tasks"], "tasks_check": chk["tasks"], "adjusted_check": chk["adjusted"], "stops_check": chk["stops"],
                 "G_dev": g_dev, "G_check": g_chk, "drop": g_dev - g_chk, "per_task": {t: chk["tasks"][t] - base["check"]["tasks"][t] for t in chk["tasks"]},
-                "strict_dev": None, **{k: guards.get(k) for k in ("retained", "lambada_decode", "execute", "rand", "parse")}, "gpu_s": seconds, "tokens": 0, "dollars": 0.0,
+                **stable_fields(dev), **{k: guards.get(k) for k in ("retained", "lambada_decode", "execute", "rand", "parse")}, "gpu_s": seconds, "tokens": 0, "dollars": 0.0,
                 "tried": f"{' > '.join(c.chain)} at N {n}", "happened": f"dev {g_dev:+.2f} points, {real['changed_entries']} entries changed",
                 "taught": "a reference column" if c.patch is None else f"{carry['reads']}, cos² with Δ {carry['carry']}", "next": f"LESSONS.md of round {self.round}", **c.fields}
 
     def write_levels(self, c: Cand, state: dict, folder: pathlib.Path, row: dict, ids: set) -> None:
         """Entry, tensor, layer and neuron levels, §6."""
         meters = lib.meters(c.patch if c.patch is not None else state)
+        probe = [x for x in lib.probe_items() if x["gold"] is not None]
         row["meters"] = {"kl_to_s_bits": meters["kl_to_s_bits"], "variance_ratio_max": max(abs(v - 1) for v in meters["variance_ratio"].values()),
-                         "off_language_max": max(abs(v - 1) for v in meters["off_language"].values())}
+                         "off_language_max": max(abs(v - 1) for v in meters["off_language"].values()),
+                         "kl_dev_bits": lib.local_kl(state, self.dev),
+                         "residual_change": {**lib.realized_change(state, probe), "item_set": "probe items with a gold answer",
+                                             "item_ids_sha256": hashlib.sha256("\n".join(x["id"] for x in probe).encode()).hexdigest()}}
         record = {k: v for k, v in c.record.items() if k not in ("rows", "data_ids")}
         (folder / "entry.json").write_text(json.dumps({"row": row, "meters": meters, "config": c.config, "seeds": {"job": self.a.seed},
                                                        "prompt_hash": None, "fit": record}, indent=1, sort_keys=True, default=str))
@@ -367,6 +693,7 @@ class Job:
         tensors_table(self.s, state, self.f, c.patch is not None, self.dev, lib.cfg["device"]).to_parquet(folder / "tensors.parquet")
         layers_table(self.s, state).to_parquet(folder / "layers.parquet")
         neuron_means(lib._use(state), lib.probe_items(), folder / "neurons.npz")
+        lib.forget_loaded()             # the candidate's whole state can leave host memory once its entry is written
 
     def after_entry(self, entry: str) -> None:
         self.metrics.update({"entries": self.metrics["entries"] + 1, "last": entry})
@@ -375,13 +702,13 @@ class Job:
 
     def dump(self, **kw) -> None:
         self.metrics.update({"reads": dict(self.reads), "items": dict(self.items_read), "seconds": {k: round(v, 1) for k, v in self.seconds.items()},
-                             "elapsed_s": round(time.time() - self.t0, 1), **kw})
+                             "read_procs": dict(self.read_procs), "memory": dict(self.memory), "elapsed_s": round(time.time() - self.t0, 1), **kw})
         tmp = self.out / "metrics.tmp"
         tmp.write_text(json.dumps(self.metrics, indent=1, sort_keys=True))
         tmp.replace(self.out / "metrics.json")
 
     def push(self, entry=None) -> None:
-        """Board rows and the entry's folder go to the board root at once. `run_job.sh` keeps `out/` in sync too."""
+        """Results-table rows and the entry's folder go to the results-table root at once. `run_job.sh` keeps `out/` in sync too."""
         target = self.a.board_s3
         if not target:
             return
@@ -392,16 +719,37 @@ class Job:
     def round_file(self, name: str):
         return self.root / "rounds" / f"R{self.round}" / name
 
+    def once(self, name: str, read):
+        """A read with no results-table row. Its result stays in the round's folder, so a relaunch takes it and does not repeat it, when
+        its version is the code's (`RECORD_VERSIONS`). The version sits beside it in <name>.version.json, since the file's own shape is
+        read by the editor's data folder and the reader; no version file is version 1. A record of another version is set aside and read
+        again, and the new version file lists what it replaced."""
+        path, tag = self.round_file(f"{name}.json"), self.round_file(f"{name}.version.json")
+        replaced = None
+        if path.exists():
+            found = json.loads(tag.read_text())["version"] if tag.exists() else 1
+            if found == record_version(name):
+                return json.loads(path.read_text())
+            replaced = set_aside(self, path, name, found)
+        out = read()
+        path.write_text(json.dumps(out, indent=1, sort_keys=True, default=str))
+        tag.write_text(json.dumps({"read": name, "version": record_version(name), "replaced": replaced}, indent=1, sort_keys=True))
+        self.push()
+        return out
+
     def write_json(self, name: str, value) -> pathlib.Path:
         path = self.round_file(name)
         path.write_text(json.dumps(value, indent=1, sort_keys=True, default=str))
         return path
 
     def close(self, status: str = "finished", **kw) -> None:
-        """Boards, then the last metrics. The editor's board waits for the round's η, since it shows `check` through the Ladder."""
+        """Results tables, then the last metrics. The editor's results table waits for the round's η, since it shows `check` through the Ladder."""
         W.board_md(self.root)
         if {e["round"] for e in W.entries(self.root)} <= {r["round"] for r in W.read_jsonl(self.root / "eta.jsonl")}:
             W.board_editor_md(self.root)
+        if self._readers is not None:
+            self._readers.close()
+            self._readers = None        # a later read in this process starts new workers (the GPU smoke test runs stage B after stage A)
         self.dump(status=status, **kw)
         self.push()
 
@@ -412,7 +760,7 @@ def eta_for(rows_a: list, rows_b: list, k: float) -> float:
 
 
 def base_of(row: dict) -> dict:
-    """S's totals from its board row, on a relaunch or in a later stage of a round."""
+    """S's totals from its results-table row, on a relaunch or in a later stage of a round."""
     return {"dev": {"C": row["C_dev"], "tasks": row["tasks_dev"]}, "check": {"C": row["C_check"], "tasks": row["tasks_check"]}}
 
 
@@ -507,3 +855,8 @@ def neuron_means(model, items: list, path) -> None:
     for n, (mean, absolute) in sums.items():
         arrays[f"mean::{n}"], arrays[f"abs::{n}"] = mean / counts[:, None], absolute / counts[:, None]
     np.savez_compressed(path, **arrays)
+
+
+if __name__ == "__main__":
+    assert sys.argv[1:2] == ["--reader"] and len(sys.argv) == 3, "run as a module this file is a read worker: --reader <lib.json>"
+    reader_main(sys.argv[2])

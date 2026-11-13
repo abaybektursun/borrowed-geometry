@@ -1,0 +1,124 @@
+{
+ "items": 2400,
+ "S": 14.417,
+ "runs": {
+  "explore_pre_1.check1": {
+   "C": 20.167,
+   "vs_S": {
+    "gain": 5.75,
+    "lo": 4.583,
+    "hi": 6.917,
+    "gained": 190,
+    "lost": 52
+   }
+  },
+  "explore_pre_1.check2": {
+   "C": 21.167,
+   "vs_S": {
+    "gain": 6.75,
+    "lo": 5.5,
+    "hi": 8.0,
+    "gained": 217,
+    "lost": 55
+   }
+  },
+  "explore_pre_2.check1": {
+   "C": 24.708,
+   "vs_S": {
+    "gain": 10.292,
+    "lo": 8.917,
+    "hi": 11.708,
+    "gained": 316,
+    "lost": 69
+   }
+  },
+  "explore_pre_2.check2": {
+   "C": 24.208,
+   "vs_S": {
+    "gain": 9.792,
+    "lo": 8.458,
+    "hi": 11.125,
+    "gained": 283,
+    "lost": 48
+   }
+  },
+  "explore_pre_2.check3": {
+   "C": 25.542,
+   "vs_S": {
+    "gain": 11.125,
+    "lo": 9.75,
+    "hi": 12.458,
+    "gained": 316,
+    "lost": 49
+   }
+  },
+  "matched_1.check1": {
+   "C": 26.292,
+   "vs_S": {
+    "gain": 11.875,
+    "lo": 9.833,
+    "hi": 13.875,
+    "gained": 516,
+    "lost": 231
+   }
+  }
+ },
+ "explore_pre_2.check3_vs_explore_pre_1.check2": {
+  "gain": 4.375,
+  "lo": 3.083,
+  "hi": 5.667,
+  "gained": 186,
+  "lost": 81
+ },
+ "explore_pre_2.check3_minus_matched_1.check1": {
+  "gain": -0.75,
+  "lo": -2.708,
+  "hi": 1.208,
+  "gained": 290,
+  "lost": 308
+ },
+ "per_task": {
+  "S": {
+   "contains_char": 48.5,
+   "contains_word": 55.5,
+   "del_char": 6.5,
+   "del_word": 5.5,
+   "ins_char": 2.0,
+   "ins_word": 15.0,
+   "spell": 20.5,
+   "spell_inverse": 7.5,
+   "sub_char": 3.0,
+   "sub_word": 9.0,
+   "swap_char": 0.0,
+   "swap_word": 0.0
+  },
+  "explore_pre_2.check3": {
+   "contains_char": 54.0,
+   "contains_word": 58.0,
+   "del_char": 5.5,
+   "del_word": 40.5,
+   "ins_char": 1.0,
+   "ins_word": 35.5,
+   "spell": 22.5,
+   "spell_inverse": 24.5,
+   "sub_char": 2.0,
+   "sub_word": 56.5,
+   "swap_char": 0.5,
+   "swap_word": 6.0
+  },
+  "matched_1.check1": {
+   "contains_char": 51.5,
+   "contains_word": 55.5,
+   "del_char": 7.0,
+   "del_word": 38.0,
+   "ins_char": 0.5,
+   "ins_word": 39.5,
+   "spell": 14.0,
+   "spell_inverse": 52.0,
+   "sub_char": 1.5,
+   "sub_word": 46.5,
+   "swap_char": 0.0,
+   "swap_word": 9.5
+  }
+ }
+}

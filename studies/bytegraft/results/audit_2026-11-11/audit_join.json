@@ -1,0 +1,2413 @@
+{
+ "join_1": {
+  "n_rows": 2380,
+  "conditions": {
+   "O_plain": 340,
+   "O": 340,
+   "all": 340,
+   "top32": 340,
+   "top64": 340,
+   "S": 340,
+   "O+P0": 340
+  },
+  "n_items": 340,
+  "by_task": {
+   "contains_char": 20,
+   "contains_word": 40,
+   "del_char": 20,
+   "del_word": 40,
+   "ins_char": 20,
+   "ins_word": 40,
+   "spell": 20,
+   "spell_inverse": 20,
+   "sub_char": 20,
+   "sub_word": 40,
+   "swap_char": 20,
+   "swap_word": 40
+  },
+  "duplicate_ids": 0,
+  "rescore": {
+   "O_plain": {
+    "n": 340,
+    "differ": [],
+    "exact_length_correct": 67,
+    "correct_with_extra_bytes": 1
+   },
+   "O": {
+    "n": 340,
+    "differ": [],
+    "exact_length_correct": 67,
+    "correct_with_extra_bytes": 1
+   },
+   "all": {
+    "n": 340,
+    "differ": [],
+    "exact_length_correct": 153,
+    "correct_with_extra_bytes": 0
+   },
+   "top32": {
+    "n": 340,
+    "differ": [],
+    "exact_length_correct": 125,
+    "correct_with_extra_bytes": 0
+   },
+   "top64": {
+    "n": 340,
+    "differ": [],
+    "exact_length_correct": 138,
+    "correct_with_extra_bytes": 0
+   },
+   "S": {
+    "n": 340,
+    "differ": [],
+    "exact_length_correct": 61,
+    "correct_with_extra_bytes": 0
+   },
+   "O+P0": "no generated text banked; flag only",
+   "F": {
+    "n": 340,
+    "differ": [],
+    "source": "explore_pre_3 F_dev items.parquet"
+   }
+  },
+  "accuracy_12": {
+   "O_plain": {
+    "mean": 0.19166666666666665,
+    "lo": 0.15624999999999997,
+    "hi": 0.22916666666666663
+   },
+   "O": {
+    "mean": 0.19166666666666665,
+    "lo": 0.15624999999999997,
+    "hi": 0.22916666666666663
+   },
+   "all": {
+    "mean": 0.38958333333333334,
+    "lo": 0.34791666666666665,
+    "hi": 0.43124999999999997
+   },
+   "top32": {
+    "mean": 0.31250000000000006,
+    "lo": 0.2708333333333333,
+    "hi": 0.35208333333333336
+   },
+   "top64": {
+    "mean": 0.3416666666666666,
+    "lo": 0.3020833333333333,
+    "hi": 0.38125000000000003
+   },
+   "S": {
+    "mean": 0.16666666666666666,
+    "lo": 0.13333333333333333,
+    "hi": 0.19999999999999998
+   },
+   "O+P0": {
+    "mean": 0.29583333333333334,
+    "lo": 0.26041666666666663,
+    "hi": 0.33125
+   },
+   "F": {
+    "mean": 0.4916666666666667,
+    "lo": 0.45208333333333334,
+    "hi": 0.5333333333333333
+   }
+  },
+  "accuracy_word": {
+   "O_plain": {
+    "mean": 0.22000000000000003,
+    "lo": 0.175,
+    "hi": 0.265
+   },
+   "O": {
+    "mean": 0.22000000000000003,
+    "lo": 0.175,
+    "hi": 0.265
+   },
+   "all": {
+    "mean": 0.595,
+    "lo": 0.53,
+    "hi": 0.6599999999999999
+   },
+   "top32": {
+    "mean": 0.5,
+    "lo": 0.43999999999999995,
+    "hi": 0.565
+   },
+   "top64": {
+    "mean": 0.5599999999999999,
+    "lo": 0.5,
+    "hi": 0.62
+   },
+   "S": {
+    "mean": 0.21000000000000002,
+    "lo": 0.165,
+    "hi": 0.255
+   },
+   "O+P0": {
+    "mean": 0.54,
+    "lo": 0.475,
+    "hi": 0.605
+   },
+   "F": {
+    "mean": 0.77,
+    "lo": 0.72,
+    "hi": 0.8200000000000001
+   }
+  },
+  "per_task": {
+   "O_plain": {
+    "contains_char": 0.4,
+    "contains_word": 0.725,
+    "del_char": 0.05,
+    "del_word": 0.025,
+    "ins_char": 0.15,
+    "ins_word": 0.2,
+    "spell": 0.5,
+    "spell_inverse": 0.05,
+    "sub_char": 0.05,
+    "sub_word": 0.1,
+    "swap_char": 0.0,
+    "swap_word": 0.05
+   },
+   "O": {
+    "contains_char": 0.4,
+    "contains_word": 0.725,
+    "del_char": 0.05,
+    "del_word": 0.025,
+    "ins_char": 0.15,
+    "ins_word": 0.2,
+    "spell": 0.5,
+    "spell_inverse": 0.05,
+    "sub_char": 0.05,
+    "sub_word": 0.1,
+    "swap_char": 0.0,
+    "swap_word": 0.05
+   },
+   "all": {
+    "contains_char": 0.8,
+    "contains_word": 0.625,
+    "del_char": 0.2,
+    "del_word": 0.625,
+    "ins_char": 0.05,
+    "ins_word": 0.625,
+    "spell": 0.55,
+    "spell_inverse": 0.05,
+    "sub_char": 0.05,
+    "sub_word": 0.8,
+    "swap_char": 0.0,
+    "swap_word": 0.3
+   },
+   "top32": {
+    "contains_char": 0.4,
+    "contains_word": 0.8,
+    "del_char": 0.05,
+    "del_word": 0.4,
+    "ins_char": 0.2,
+    "ins_word": 0.65,
+    "spell": 0.5,
+    "spell_inverse": 0.1,
+    "sub_char": 0.0,
+    "sub_word": 0.5,
+    "swap_char": 0.0,
+    "swap_word": 0.15
+   },
+   "top64": {
+    "contains_char": 0.4,
+    "contains_word": 0.825,
+    "del_char": 0.05,
+    "del_word": 0.475,
+    "ins_char": 0.15,
+    "ins_word": 0.775,
+    "spell": 0.6,
+    "spell_inverse": 0.1,
+    "sub_char": 0.0,
+    "sub_word": 0.6,
+    "swap_char": 0.0,
+    "swap_word": 0.125
+   },
+   "S": {
+    "contains_char": 0.4,
+    "contains_word": 0.7,
+    "del_char": 0.0,
+    "del_word": 0.025,
+    "ins_char": 0.05,
+    "ins_word": 0.2,
+    "spell": 0.45,
+    "spell_inverse": 0.05,
+    "sub_char": 0.0,
+    "sub_word": 0.075,
+    "swap_char": 0.0,
+    "swap_word": 0.05
+   },
+   "O+P0": {
+    "contains_char": 0.6,
+    "contains_word": 0.8,
+    "del_char": 0.0,
+    "del_word": 0.475,
+    "ins_char": 0.0,
+    "ins_word": 0.5,
+    "spell": 0.1,
+    "spell_inverse": 0.15,
+    "sub_char": 0.0,
+    "sub_word": 0.725,
+    "swap_char": 0.0,
+    "swap_word": 0.2
+   },
+   "F": {
+    "contains_char": 0.4,
+    "contains_word": 0.95,
+    "del_char": 0.2,
+    "del_word": 0.8,
+    "ins_char": 0.2,
+    "ins_word": 0.775,
+    "spell": 0.95,
+    "spell_inverse": 0.1,
+    "sub_char": 0.2,
+    "sub_word": 0.875,
+    "swap_char": 0.0,
+    "swap_word": 0.45
+   }
+  },
+  "stored_means": {
+   "all": {
+    "O_plain": 0.19166666666666665,
+    "O": 0.19166666666666665,
+    "all": 0.38958333333333334,
+    "top32": 0.31250000000000006,
+    "top64": 0.3416666666666666,
+    "S": 0.16666666666666666,
+    "O+P0": 0.29583333333333334,
+    "F": 0.4916666666666667
+   },
+   "word": {
+    "O_plain": 0.22000000000000003,
+    "O": 0.22000000000000003,
+    "all": 0.595,
+    "top32": 0.5,
+    "top64": 0.5599999999999999,
+    "S": 0.21000000000000002,
+    "O+P0": 0.54,
+    "F": 0.77
+   }
+  },
+  "differences": {
+   "all_minus_O_12": {
+    "mean": 0.19791666666666666,
+    "lo": 0.14791666666666667,
+    "hi": 0.24999999999999997
+   },
+   "all_minus_O_word": {
+    "mean": 0.375,
+    "lo": 0.30000000000000004,
+    "hi": 0.45
+   },
+   "all_minus_S_12": {
+    "mean": 0.22291666666666665,
+    "lo": 0.17500000000000002,
+    "hi": 0.2708333333333333
+   },
+   "all_minus_S_word": {
+    "mean": 0.38499999999999995,
+    "lo": 0.31,
+    "hi": 0.45999999999999996
+   }
+  },
+  "paired": {
+   "all_vs_O": {
+    "fixed": 107,
+    "broken": 22
+   },
+   "top32_vs_O": {
+    "fixed": 67,
+    "broken": 10
+   },
+   "top64_vs_O": {
+    "fixed": 81,
+    "broken": 11
+   },
+   "S_vs_O": {
+    "fixed": 2,
+    "broken": 9
+   },
+   "all_vs_O+P0": {
+    "fixed": 62,
+    "broken": 34
+   },
+   "top32_vs_O+P0": {
+    "fixed": 43,
+    "broken": 43
+   },
+   "top64_vs_O+P0": {
+    "fixed": 54,
+    "broken": 41
+   },
+   "S_vs_O+P0": {
+    "fixed": 22,
+    "broken": 86
+   }
+  },
+  "o_step_equals_plain": true,
+  "tokens_differ_from_O": {
+   "all": 259,
+   "top32": 214,
+   "top64": 215,
+   "S": 123
+  },
+  "items_check": {
+   "share_heads_fit_unit": 0,
+   "heads_fit_ids_in_sample": 0,
+   "heads_part2_ids_in_sample": 17,
+   "heads_part2_units_in_sample": 80,
+   "noop_items": {
+    "contains_char": 0,
+    "contains_word": 0,
+    "del_char": 0,
+    "del_word": 0,
+    "ins_char": 0,
+    "ins_word": 0,
+    "spell": 0,
+    "spell_inverse": 0,
+    "sub_char": 1,
+    "sub_word": 0,
+    "swap_char": 0,
+    "swap_word": 0
+   },
+   "gold_in_fewshot_lines": [],
+   "yes_share": {
+    "contains_char": 0.6,
+    "contains_word": 0.45
+   },
+   "accuracy_on_noop_items": {
+    "O_plain": 1.0,
+    "O": 1.0,
+    "all": 0.0,
+    "top32": 0.0,
+    "top64": 0.0,
+    "S": 0.0,
+    "O+P0": 0.0,
+    "F": 1.0
+   }
+  },
+  "yes_no_answers": {
+   "contains_char": {
+    "O_plain": {
+     "No": 20
+    },
+    "O": {
+     "No": 20
+    },
+    "all": {
+     "No": 10,
+     "Yes": 10
+    },
+    "top32": {
+     "No": 20
+    },
+    "top64": {
+     "No": 20
+    },
+    "S": {
+     "No": 20
+    },
+    "F": {
+     "No": 20
+    }
+   },
+   "contains_word": {
+    "O_plain": {
+     "No": 29,
+     "Yes": 11
+    },
+    "O": {
+     "No": 29,
+     "Yes": 11
+    },
+    "all": {
+     "Yes": 33,
+     "No": 7
+    },
+    "top32": {
+     "No": 26,
+     "Yes": 14
+    },
+    "top64": {
+     "Yes": 25,
+     "No": 15
+    },
+    "S": {
+     "No": 30,
+     "Yes": 10
+    },
+    "F": {
+     "No": 24,
+     "Yes": 16
+    }
+   }
+  },
+  "samples": {
+   "O_plain": {
+    "right": [
+     {
+      "id": "dev:contains_word:0096",
+      "prompt": "Is there a \" a \" in \" She has a big smile and a bag of toys. \"? Answer: \"",
+      "gold": "Yes",
+      "generated": "Yes"
+     },
+     {
+      "id": "dev:contains_char:0048",
+      "prompt": "Is there a \" c \" in \" bogging \"? Answer: \"",
+      "gold": "No",
+      "generated": "No"
+     },
+     {
+      "id": "dev:ins_word:0042",
+      "prompt": "Add \" half \" after every \" sun \" in \" Once upon a time, there was a bright yellow sun. \". Answer: \"",
+      "gold": " Once upon a time, there was a bright yellow sun half.",
+      "generated": " Once upon a time, there was a bright yellow sun half."
+     },
+     {
+      "id": "dev:sub_word:0018",
+      "prompt": "Substitute \" eat \" with \" view \" in \" She was so excited to eat her lunch. \". Answer: \"",
+      "gold": " She was so excited to view her lunch.",
+      "generated": " She was so excited to view her lunch."
+     },
+     {
+      "id": "dev:contains_word:0015",
+      "prompt": "Is there a \" lyrics \" in \" They thought he was too loud and too fast. \"? Answer: \"",
+      "gold": "No",
+      "generated": "No"
+     }
+    ],
+    "wrong": [
+     {
+      "id": "dev:spell:0071",
+      "prompt": "Spell out the word \" meathook \". Answer: \"",
+      "gold": " m e a t h o o k",
+      "generated": " m e a t h o u k"
+     },
+     {
+      "id": "dev:contains_char:0066",
+      "prompt": "Is there a \" k \" in \" terek \"? Answer: \"",
+      "gold": "Yes",
+      "generated": "No\"\n"
+     },
+     {
+      "id": "dev:sub_word:0029",
+      "prompt": "Substitute \" and \" with \" economic \" in \" Lily and Max nodded and ran to the pond. \". Answer: \"",
+      "gold": " Lily economic Max nodded economic ran to the pond.",
+      "generated": " economic and economic run to the pond. \"\nSubstitute"
+     },
+     {
+      "id": "dev:swap_word:0074",
+      "prompt": "Swap \" tiny \" and \" but \" in \" Nemo was very tiny but he was very brave. \". Answer: \"",
+      "gold": " Nemo was very but tiny he was very brave.",
+      "generated": " but was very tiny but he was very brave. \"\n"
+     },
+     {
+      "id": "dev:ins_word:0013",
+      "prompt": "Add \" our \" after every \" and \" in \" It had many pictures of animals and cars and stars. \". Answer: \"",
+      "gold": " It had many pictures of animals and our cars and our stars.",
+      "generated": " and our in It had many pictures of animals and cars and stars"
+     }
+    ]
+   },
+   "O": {
+    "right": [
+     {
+      "id": "dev:contains_word:0096",
+      "prompt": "Is there a \" a \" in \" She has a big smile and a bag of toys. \"? Answer: \"",
+      "gold": "Yes",
+      "generated": "Yes"
+     },
+     {
+      "id": "dev:contains_char:0048",
+      "prompt": "Is there a \" c \" in \" bogging \"? Answer: \"",
+      "gold": "No",
+      "generated": "No"
+     },
+     {
+      "id": "dev:ins_word:0042",
+      "prompt": "Add \" half \" after every \" sun \" in \" Once upon a time, there was a bright yellow sun. \". Answer: \"",
+      "gold": " Once upon a time, there was a bright yellow sun half.",
+      "generated": " Once upon a time, there was a bright yellow sun half."
+     },
+     {
+      "id": "dev:sub_word:0018",
+      "prompt": "Substitute \" eat \" with \" view \" in \" She was so excited to eat her lunch. \". Answer: \"",
+      "gold": " She was so excited to view her lunch.",
+      "generated": " She was so excited to view her lunch."
+     },
+     {
+      "id": "dev:contains_word:0015",
+      "prompt": "Is there a \" lyrics \" in \" They thought he was too loud and too fast. \"? Answer: \"",
+      "gold": "No",
+      "generated": "No"
+     }
+    ],
+    "wrong": [
+     {
+      "id": "dev:spell:0071",
+      "prompt": "Spell out the word \" meathook \". Answer: \"",
+      "gold": " m e a t h o o k",
+      "generated": " m e a t h o u k"
+     },
+     {
+      "id": "dev:contains_char:0066",
+      "prompt": "Is there a \" k \" in \" terek \"? Answer: \"",
+      "gold": "Yes",
+      "generated": "No\"\n"
+     },
+     {
+      "id": "dev:sub_word:0029",
+      "prompt": "Substitute \" and \" with \" economic \" in \" Lily and Max nodded and ran to the pond. \". Answer: \"",
+      "gold": " Lily economic Max nodded economic ran to the pond.",
+      "generated": " economic and economic run to the pond. \"\nSubstitute"
+     },
+     {
+      "id": "dev:swap_word:0074",
+      "prompt": "Swap \" tiny \" and \" but \" in \" Nemo was very tiny but he was very brave. \". Answer: \"",
+      "gold": " Nemo was very but tiny he was very brave.",
+      "generated": " but was very tiny but he was very brave. \"\n"
+     },
+     {
+      "id": "dev:ins_word:0013",
+      "prompt": "Add \" our \" after every \" and \" in \" It had many pictures of animals and cars and stars. \". Answer: \"",
+      "gold": " It had many pictures of animals and our cars and our stars.",
+      "generated": " and our in It had many pictures of animals and cars and stars"
+     }
+    ]
+   },
+   "all": {
+    "right": [
+     {
+      "id": "dev:ins_word:0064",
+      "prompt": "Add \" copy \" after every \" yelled \" in \" They laughed and yelled as loud as they wanted. \". Answer: \"",
+      "gold": " They laughed and yelled copy as loud as they wanted.",
+      "generated": " They laughed and yelled copy as loud as they wanted."
+     },
+     {
+      "id": "dev:contains_char:0091",
+      "prompt": "Is there a \" a \" in \" yarding \"? Answer: \"",
+      "gold": "Yes",
+      "generated": "Yes"
+     },
+     {
+      "id": "dev:sub_word:0034",
+      "prompt": "Substitute \" was \" with \" quality \" in \" The store was very helpful for everyone. \". Answer: \"",
+      "gold": " The store quality very helpful for everyone.",
+      "generated": " The store quality very helpful for everyone."
+     },
+     {
+      "id": "dev:swap_word:0016",
+      "prompt": "Swap \" little \" and \" her \" in \" The little girl was proud of her new friend. \". Answer: \"",
+      "gold": " The her girl was proud of little new friend.",
+      "generated": " The her girl was proud of little new friend."
+     },
+     {
+      "id": "dev:ins_char:0075",
+      "prompt": "Add an \" t \" after every \" n \" in \" neep \". Answer: \"",
+      "gold": " nteep",
+      "generated": " nteep"
+     }
+    ],
+    "wrong": [
+     {
+      "id": "dev:spell_inverse:0001",
+      "prompt": "Write the word \" l y e s \". Answer: \"",
+      "gold": " lyes",
+      "generated": " leese"
+     },
+     {
+      "id": "dev:contains_word:0060",
+      "prompt": "Is there a \" self \" in \" We don't want to stop playing. \"? Answer: \"",
+      "gold": "No",
+      "generated": "Yes"
+     },
+     {
+      "id": "dev:swap_char:0035",
+      "prompt": "Swap \" h \" and \" e \" in \" hazer \". Answer: \"",
+      "gold": " eazhr",
+      "generated": " haezer"
+     },
+     {
+      "id": "dev:swap_word:0089",
+      "prompt": "Swap \" the \" and \" I \" in \" I love the umbrella. \". Answer: \"",
+      "gold": " the love I umbrella.",
+      "generated": " the I love. \"\nSwap \""
+     },
+     {
+      "id": "dev:spell:0038",
+      "prompt": "Spell out the word \" ninox \". Answer: \"",
+      "gold": " n i n o x",
+      "generated": " n i x o n"
+     }
+    ]
+   },
+   "top32": {
+    "right": [
+     {
+      "id": "dev:ins_word:0055",
+      "prompt": "Add \" other \" after every \" He \" in \" He wanted to give her an exercise! \". Answer: \"",
+      "gold": " He other wanted to give her an exercise!",
+      "generated": " He other wanted to give her an exercise!"
+     },
+     {
+      "id": "dev:contains_char:0067",
+      "prompt": "Is there a \" b \" in \" namaqua \"? Answer: \"",
+      "gold": "No",
+      "generated": "No"
+     },
+     {
+      "id": "dev:spell:0034",
+      "prompt": "Spell out the word \" karval \". Answer: \"",
+      "gold": " k a r v a l",
+      "generated": " k a r v a l"
+     },
+     {
+      "id": "dev:sub_word:0020",
+      "prompt": "Substitute \" As \" with \" designed \" in \" As they were getting food, the big cat saw them. \". Answer: \"",
+      "gold": " designed they were getting food, the big cat saw them.",
+      "generated": " designed they were getting food, the big cat saw them."
+     },
+     {
+      "id": "dev:ins_char:0013",
+      "prompt": "Add an \" m \" after every \" o \" in \" lipomas \". Answer: \"",
+      "gold": " lipommas",
+      "generated": " lipommas"
+     }
+    ],
+    "wrong": [
+     {
+      "id": "dev:spell_inverse:0088",
+      "prompt": "Write the word \" i n d o r s e m e n t \". Answer: \"",
+      "gold": " indorsement",
+      "generated": " instructions"
+     },
+     {
+      "id": "dev:contains_char:0073",
+      "prompt": "Is there a \" c \" in \" troca \"? Answer: \"",
+      "gold": "Yes",
+      "generated": "No\"\n"
+     },
+     {
+      "id": "dev:sub_word:0051",
+      "prompt": "Substitute \" they \" with \" agreement \" in \" She said yes, and they hugged. \". Answer: \"",
+      "gold": " She said yes, and agreement hugged.",
+      "generated": " She said yes, and they agreed. \"\nSub"
+     },
+     {
+      "id": "dev:swap_word:0089",
+      "prompt": "Swap \" the \" and \" I \" in \" I love the umbrella. \". Answer: \"",
+      "gold": " the love I umbrella.",
+      "generated": " the I love. \"\nSwap \""
+     },
+     {
+      "id": "dev:spell:0041",
+      "prompt": "Spell out the word \" subdial \". Answer: \"",
+      "gold": " s u b d i a l",
+      "generated": " s u b a i l \"\n"
+     }
+    ]
+   },
+   "top64": {
+    "right": [
+     {
+      "id": "dev:ins_word:0061",
+      "prompt": "Add \" standards \" after every \" Sam \" in \" So Sam set off through the forest. \". Answer: \"",
+      "gold": " So Sam standards set off through the forest.",
+      "generated": " So Sam standards set off through the forest."
+     },
+     {
+      "id": "dev:contains_char:0067",
+      "prompt": "Is there a \" b \" in \" namaqua \"? Answer: \"",
+      "gold": "No",
+      "generated": "No"
+     },
+     {
+      "id": "dev:spell:0029",
+      "prompt": "Spell out the word \" reglement \". Answer: \"",
+      "gold": " r e g l e m e n t",
+      "generated": " r e g l e m e n t"
+     },
+     {
+      "id": "dev:sub_word:0020",
+      "prompt": "Substitute \" As \" with \" designed \" in \" As they were getting food, the big cat saw them. \". Answer: \"",
+      "gold": " designed they were getting food, the big cat saw them.",
+      "generated": " designed they were getting food, the big cat saw them."
+     },
+     {
+      "id": "dev:ins_char:0085",
+      "prompt": "Add an \" s \" after every \" e \" in \" iode \". Answer: \"",
+      "gold": " iodes",
+      "generated": " iodes"
+     }
+    ],
+    "wrong": [
+     {
+      "id": "dev:spell_inverse:0040",
+      "prompt": "Write the word \" w a f t s \". Answer: \"",
+      "gold": " wafts",
+      "generated": " water"
+     },
+     {
+      "id": "dev:contains_char:0073",
+      "prompt": "Is there a \" c \" in \" troca \"? Answer: \"",
+      "gold": "Yes",
+      "generated": "No\"\n"
+     },
+     {
+      "id": "dev:swap_char:0072",
+      "prompt": "Swap \" l \" and \" n \" in \" nabla \". Answer: \"",
+      "gold": " labna",
+      "generated": " nabl \"\n"
+     },
+     {
+      "id": "dev:swap_word:0014",
+      "prompt": "Swap \" new \" and \" they \" in \" There they will find his owner or a new home. \". Answer: \"",
+      "gold": " There new will find his owner or a they home.",
+      "generated": " There will find his owner or a new home. \"\nSwap"
+     },
+     {
+      "id": "dev:spell_inverse:0027",
+      "prompt": "Write the word \" q u a n g o \". Answer: \"",
+      "gold": " quango",
+      "generated": " kangaroo"
+     }
+    ]
+   },
+   "S": {
+    "right": [
+     {
+      "id": "dev:contains_word:0015",
+      "prompt": "Is there a \" lyrics \" in \" They thought he was too loud and too fast. \"? Answer: \"",
+      "gold": "No",
+      "generated": "No"
+     },
+     {
+      "id": "dev:contains_char:0048",
+      "prompt": "Is there a \" c \" in \" bogging \"? Answer: \"",
+      "gold": "No",
+      "generated": "No"
+     },
+     {
+      "id": "dev:ins_word:0063",
+      "prompt": "Add \" source \" after every \" inside \" in \" Grandma and grandpa took them inside. \". Answer: \"",
+      "gold": " Grandma and grandpa took them inside source.",
+      "generated": " Grandma and grandpa took them inside source."
+     },
+     {
+      "id": "dev:sub_word:0035",
+      "prompt": "Substitute \" cloud \" with \" study \" in \" He was so excited to be on the cloud. \". Answer: \"",
+      "gold": " He was so excited to be on the study.",
+      "generated": " He was so excited to be on the study."
+     },
+     {
+      "id": "dev:contains_word:0063",
+      "prompt": "Is there a \" commercial \" in \" Grandma and grandpa took them inside. \"? Answer: \"",
+      "gold": "No",
+      "generated": "No"
+     }
+    ],
+    "wrong": [
+     {
+      "id": "dev:spell:0071",
+      "prompt": "Spell out the word \" meathook \". Answer: \"",
+      "gold": " m e a t h o o k",
+      "generated": " m e a t a t h o"
+     },
+     {
+      "id": "dev:contains_char:0066",
+      "prompt": "Is there a \" k \" in \" terek \"? Answer: \"",
+      "gold": "Yes",
+      "generated": "No\"\n"
+     },
+     {
+      "id": "dev:sub_word:0093",
+      "prompt": "Substitute \" plane \" with \" can \" in \" Sam likes to play with his plane. \". Answer: \"",
+      "gold": " Sam likes to play with his can.",
+      "generated": " Sam can play with his plane. \"\n"
+     },
+     {
+      "id": "dev:swap_word:0074",
+      "prompt": "Swap \" tiny \" and \" but \" in \" Nemo was very tiny but he was very brave. \". Answer: \"",
+      "gold": " Nemo was very but tiny he was very brave.",
+      "generated": " but was very tiny but he was brave. \"\nSwap"
+     },
+     {
+      "id": "dev:ins_word:0013",
+      "prompt": "Add \" our \" after every \" and \" in \" It had many pictures of animals and cars and stars. \". Answer: \"",
+      "gold": " It had many pictures of animals and our cars and our stars.",
+      "generated": " and our in It had many pictures of animals and cars and stars"
+     }
+    ]
+   },
+   "F": {
+    "right": [
+     {
+      "id": "dev:ins_word:0021",
+      "prompt": "Add \" girl \" after every \" went \" in \" She went inside to ask her mom what to do. \". Answer: \"",
+      "gold": " She went girl inside to ask her mom what to do.",
+      "generated": " She went girl inside to ask her mom what to do."
+     },
+     {
+      "id": "dev:contains_char:0096",
+      "prompt": "Is there a \" v \" in \" theol \"? Answer: \"",
+      "gold": "No",
+      "generated": "No"
+     },
+     {
+      "id": "dev:sub_word:0061",
+      "prompt": "Substitute \" So \" with \" contact \" in \" So Sam set off through the forest. \". Answer: \"",
+      "gold": " contact Sam set off through the forest.",
+      "generated": " contact Sam set off through the forest."
+     },
+     {
+      "id": "dev:swap_word:0017",
+      "prompt": "Swap \" and \" and \" She \" in \" She is too curious and happy. \". Answer: \"",
+      "gold": " and is too curious She happy.",
+      "generated": " and is too curious She happy."
+     },
+     {
+      "id": "dev:ins_word:0053",
+      "prompt": "Add \" copy \" after every \" new \" in \" Sandy was happy to have learned something new. \". Answer: \"",
+      "gold": " Sandy was happy to have learned something new copy.",
+      "generated": " Sandy was happy to have learned something new copy."
+     }
+    ],
+    "wrong": [
+     {
+      "id": "dev:spell_inverse:0040",
+      "prompt": "Write the word \" w a f t s \". Answer: \"",
+      "gold": " wafts",
+      "generated": " water"
+     },
+     {
+      "id": "dev:contains_char:0089",
+      "prompt": "Is there a \" o \" in \" snowdrift \"? Answer: \"",
+      "gold": "Yes",
+      "generated": "No\""
+     },
+     {
+      "id": "dev:swap_char:0072",
+      "prompt": "Swap \" l \" and \" n \" in \" nabla \". Answer: \"",
+      "gold": " labna",
+      "generated": " nalbn"
+     },
+     {
+      "id": "dev:swap_word:0080",
+      "prompt": "Swap \" resist \" and \" does \" in \" He does not resist the challenge. \". Answer: \"",
+      "gold": " He resist not does the challenge.",
+      "generated": " He resists does the challenge. \"\n"
+     },
+     {
+      "id": "dev:spell_inverse:0001",
+      "prompt": "Write the word \" l y e s \". Answer: \"",
+      "gold": " lyes",
+      "generated": " leye"
+     }
+    ]
+   }
+  }
+ },
+ "join_2": {
+  "n_rows": 4800,
+  "conditions": {
+   "O_plain": 600,
+   "O": 600,
+   "all": 600,
+   "S": 600,
+   "match": 600,
+   "assembled": 600,
+   "F": 600,
+   "O+P0": 600
+  },
+  "n_items": 600,
+  "by_task": {
+   "contains_char": 50,
+   "contains_word": 50,
+   "del_char": 50,
+   "del_word": 50,
+   "ins_char": 50,
+   "ins_word": 50,
+   "spell": 50,
+   "spell_inverse": 50,
+   "sub_char": 50,
+   "sub_word": 50,
+   "swap_char": 50,
+   "swap_word": 50
+  },
+  "duplicate_ids": 0,
+  "rescore": {
+   "O_plain": {
+    "n": 600,
+    "differ": [],
+    "exact_length_correct": 138,
+    "correct_with_extra_bytes": 8
+   },
+   "O": {
+    "n": 600,
+    "differ": [],
+    "exact_length_correct": 138,
+    "correct_with_extra_bytes": 8
+   },
+   "all": {
+    "n": 600,
+    "differ": [],
+    "exact_length_correct": 283,
+    "correct_with_extra_bytes": 8
+   },
+   "S": {
+    "n": 600,
+    "differ": [],
+    "exact_length_correct": 118,
+    "correct_with_extra_bytes": 10
+   },
+   "match": {
+    "n": 600,
+    "differ": [],
+    "exact_length_correct": 160,
+    "correct_with_extra_bytes": 8
+   },
+   "assembled": {
+    "n": 600,
+    "differ": [],
+    "exact_length_correct": 292,
+    "correct_with_extra_bytes": 8
+   },
+   "F": {
+    "n": 600,
+    "differ": [],
+    "exact_length_correct": 324,
+    "correct_with_extra_bytes": 0
+   },
+   "O+P0": "no generated text banked; flag only"
+  },
+  "accuracy_12": {
+   "O_plain": {
+    "mean": 0.24333333333333337,
+    "lo": 0.21500000000000005,
+    "hi": 0.27166666666666667
+   },
+   "O": {
+    "mean": 0.24333333333333337,
+    "lo": 0.21500000000000005,
+    "hi": 0.27166666666666667
+   },
+   "all": {
+    "mean": 0.48500000000000004,
+    "lo": 0.4500000000000001,
+    "hi": 0.5199999999999999
+   },
+   "S": {
+    "mean": 0.21333333333333335,
+    "lo": 0.18666666666666668,
+    "hi": 0.2416666666666666
+   },
+   "match": {
+    "mean": 0.28,
+    "lo": 0.25333333333333335,
+    "hi": 0.3066666666666667
+   },
+   "assembled": {
+    "mean": 0.5000000000000001,
+    "lo": 0.46666666666666673,
+    "hi": 0.5333333333333333
+   },
+   "F": {
+    "mean": 0.5399999999999999,
+    "lo": 0.5083333333333332,
+    "hi": 0.5716666666666667
+   },
+   "O+P0": {
+    "mean": 0.335,
+    "lo": 0.3033333333333334,
+    "hi": 0.36666666666666664
+   }
+  },
+  "accuracy_word": {
+   "O_plain": {
+    "mean": 0.16799999999999998,
+    "lo": 0.128,
+    "hi": 0.20800000000000002
+   },
+   "O": {
+    "mean": 0.16799999999999998,
+    "lo": 0.128,
+    "hi": 0.20800000000000002
+   },
+   "all": {
+    "mean": 0.644,
+    "lo": 0.588,
+    "hi": 0.7
+   },
+   "S": {
+    "mean": 0.16799999999999998,
+    "lo": 0.128,
+    "hi": 0.20800000000000002
+   },
+   "match": {
+    "mean": 0.16799999999999998,
+    "lo": 0.128,
+    "hi": 0.20800000000000002
+   },
+   "assembled": {
+    "mean": 0.644,
+    "lo": 0.588,
+    "hi": 0.7
+   },
+   "F": {
+    "mean": 0.72,
+    "lo": 0.6679999999999999,
+    "hi": 0.772
+   },
+   "O+P0": {
+    "mean": 0.4680000000000001,
+    "lo": 0.41200000000000003,
+    "hi": 0.524
+   }
+  },
+  "per_task": {
+   "O_plain": {
+    "contains_char": 0.5,
+    "contains_word": 0.5,
+    "del_char": 0.16,
+    "del_word": 0.02,
+    "ins_char": 0.18,
+    "ins_word": 0.1,
+    "spell": 0.68,
+    "spell_inverse": 0.56,
+    "sub_char": 0.0,
+    "sub_word": 0.22,
+    "swap_char": 0.0,
+    "swap_word": 0.0
+   },
+   "O": {
+    "contains_char": 0.5,
+    "contains_word": 0.5,
+    "del_char": 0.16,
+    "del_word": 0.02,
+    "ins_char": 0.18,
+    "ins_word": 0.1,
+    "spell": 0.68,
+    "spell_inverse": 0.56,
+    "sub_char": 0.0,
+    "sub_word": 0.22,
+    "swap_char": 0.0,
+    "swap_word": 0.0
+   },
+   "all": {
+    "contains_char": 0.78,
+    "contains_word": 0.74,
+    "del_char": 0.24,
+    "del_word": 0.62,
+    "ins_char": 0.14,
+    "ins_word": 0.72,
+    "spell": 0.66,
+    "spell_inverse": 0.56,
+    "sub_char": 0.2,
+    "sub_word": 0.78,
+    "swap_char": 0.02,
+    "swap_word": 0.36
+   },
+   "S": {
+    "contains_char": 0.48,
+    "contains_word": 0.5,
+    "del_char": 0.18,
+    "del_word": 0.02,
+    "ins_char": 0.04,
+    "ins_word": 0.1,
+    "spell": 0.68,
+    "spell_inverse": 0.34,
+    "sub_char": 0.0,
+    "sub_word": 0.22,
+    "swap_char": 0.0,
+    "swap_word": 0.0
+   },
+   "match": {
+    "contains_char": 0.94,
+    "contains_word": 0.5,
+    "del_char": 0.16,
+    "del_word": 0.02,
+    "ins_char": 0.18,
+    "ins_word": 0.1,
+    "spell": 0.68,
+    "spell_inverse": 0.56,
+    "sub_char": 0.0,
+    "sub_word": 0.22,
+    "swap_char": 0.0,
+    "swap_word": 0.0
+   },
+   "assembled": {
+    "contains_char": 0.96,
+    "contains_word": 0.74,
+    "del_char": 0.24,
+    "del_word": 0.62,
+    "ins_char": 0.14,
+    "ins_word": 0.72,
+    "spell": 0.66,
+    "spell_inverse": 0.56,
+    "sub_char": 0.2,
+    "sub_word": 0.78,
+    "swap_char": 0.02,
+    "swap_word": 0.36
+   },
+   "F": {
+    "contains_char": 0.52,
+    "contains_word": 0.94,
+    "del_char": 0.26,
+    "del_word": 0.64,
+    "ins_char": 0.28,
+    "ins_word": 0.8,
+    "spell": 0.82,
+    "spell_inverse": 0.78,
+    "sub_char": 0.2,
+    "sub_word": 0.8,
+    "swap_char": 0.02,
+    "swap_word": 0.42
+   },
+   "O+P0": {
+    "contains_char": 0.52,
+    "contains_word": 0.68,
+    "del_char": 0.06,
+    "del_word": 0.52,
+    "ins_char": 0.0,
+    "ins_word": 0.3,
+    "spell": 0.38,
+    "spell_inverse": 0.62,
+    "sub_char": 0.06,
+    "sub_word": 0.68,
+    "swap_char": 0.04,
+    "swap_word": 0.16
+   }
+  },
+  "stored_means": {
+   "all": {
+    "O_plain": 0.24333333333333337,
+    "O": 0.24333333333333337,
+    "all": 0.48500000000000004,
+    "S": 0.21333333333333335,
+    "match": 0.28,
+    "assembled": 0.5000000000000001,
+    "F": 0.5399999999999999,
+    "O+P0": 0.335
+   },
+   "word": {
+    "O_plain": 0.16799999999999998,
+    "O": 0.16799999999999998,
+    "all": 0.644,
+    "S": 0.16799999999999998,
+    "match": 0.16799999999999998,
+    "assembled": 0.644,
+    "F": 0.72,
+    "O+P0": 0.4680000000000001
+   }
+  },
+  "differences": {
+   "all_minus_O_12": {
+    "mean": 0.2416666666666666,
+    "lo": 0.20666666666666667,
+    "hi": 0.27666666666666667
+   },
+   "all_minus_O_word": {
+    "mean": 0.476,
+    "lo": 0.4119999999999999,
+    "hi": 0.5439999999999999
+   },
+   "all_minus_S_12": {
+    "mean": 0.27166666666666667,
+    "lo": 0.235,
+    "hi": 0.30833333333333335
+   },
+   "all_minus_S_word": {
+    "mean": 0.476,
+    "lo": 0.40800000000000003,
+    "hi": 0.5439999999999999
+   },
+   "assembled_minus_all_12": {
+    "mean": 0.015,
+    "lo": 0.006666666666666667,
+    "hi": 0.024999999999999998
+   }
+  },
+  "paired": {
+   "all_vs_O": {
+    "fixed": 165,
+    "broken": 20
+   },
+   "S_vs_O": {
+    "fixed": 8,
+    "broken": 26
+   },
+   "match_vs_O": {
+    "fixed": 22,
+    "broken": 0
+   },
+   "assembled_vs_O": {
+    "fixed": 171,
+    "broken": 17
+   },
+   "all_vs_O+P0": {
+    "fixed": 139,
+    "broken": 49
+   },
+   "S_vs_O+P0": {
+    "fixed": 56,
+    "broken": 129
+   },
+   "match_vs_O+P0": {
+    "fixed": 68,
+    "broken": 101
+   },
+   "assembled_vs_O+P0": {
+    "fixed": 142,
+    "broken": 43
+   }
+  },
+  "o_step_equals_plain": true,
+  "tokens_differ_from_O": {
+   "all": 406,
+   "S": 161,
+   "match": 22,
+   "assembled": 409
+  },
+  "items_check": {
+   "share_heads_fit_unit": 0,
+   "heads_fit_ids_in_sample": 0,
+   "heads_part2_ids_in_sample": 0,
+   "heads_part2_units_in_sample": 0,
+   "noop_items": {
+    "contains_char": 0,
+    "contains_word": 0,
+    "del_char": 0,
+    "del_word": 0,
+    "ins_char": 0,
+    "ins_word": 0,
+    "spell": 0,
+    "spell_inverse": 0,
+    "sub_char": 0,
+    "sub_word": 0,
+    "swap_char": 0,
+    "swap_word": 0
+   },
+   "gold_in_fewshot_lines": [],
+   "yes_share": {
+    "contains_char": 0.5,
+    "contains_word": 0.56
+   },
+   "accuracy_on_noop_items": {
+    "O_plain": null,
+    "O": null,
+    "all": null,
+    "S": null,
+    "match": null,
+    "assembled": null,
+    "F": null,
+    "O+P0": null
+   },
+   "in_dev_units": 0,
+   "q5_test_items": 0,
+   "q5_test_units": 0,
+   "q5_read_fit_words": 0,
+   "stem_hits": {
+    "dev": 0,
+    "q5_test": 0,
+    "q5_fit": 0
+   },
+   "decoded_before_by_F_stored_rows": 41,
+   "decoded_before_by_O_stored_rows": 41,
+   "decoded_before_either": 41,
+   "char_task_word_lengths": {
+    "4+": 184,
+    "1-3": 166
+   },
+   "char_units_distinct": 169,
+   "contains_char_split": {
+    "1-3": {
+     "n": 25,
+     "O_plain": 0.48,
+     "O": 0.48,
+     "all": 0.88,
+     "S": 0.48,
+     "match": 0.92,
+     "assembled": 0.96,
+     "F": 0.52,
+     "O+P0": 0.56
+    },
+    "4+": {
+     "n": 25,
+     "O_plain": 0.52,
+     "O": 0.52,
+     "all": 0.68,
+     "S": 0.48,
+     "match": 0.96,
+     "assembled": 0.96,
+     "F": 0.52,
+     "O+P0": 0.48
+    },
+    "gold_Yes": {
+     "n": 25,
+     "O_plain": 0.0,
+     "O": 0.0,
+     "all": 0.68,
+     "S": 0.0,
+     "match": 0.88,
+     "assembled": 0.92,
+     "F": 0.04,
+     "O+P0": 1.0
+    },
+    "gold_No": {
+     "n": 25,
+     "O_plain": 1.0,
+     "O": 1.0,
+     "all": 0.88,
+     "S": 0.96,
+     "match": 1.0,
+     "assembled": 1.0,
+     "F": 1.0,
+     "O+P0": 0.04
+    }
+   },
+   "contains_char_items": [
+    {
+     "id": "published:contains_char:002936",
+     "word": "availability",
+     "letter": "y",
+     "gold": "Yes",
+     "joined": "No\"",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002275",
+     "word": "per",
+     "letter": "q",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002085",
+     "word": "two",
+     "letter": "d",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002311",
+     "word": "shopping",
+     "letter": "h",
+     "gold": "Yes",
+     "joined": "No\"",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002330",
+     "word": "description",
+     "letter": "w",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002713",
+     "word": "france",
+     "letter": "n",
+     "gold": "Yes",
+     "joined": "Yes",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002609",
+     "word": "run",
+     "letter": "r",
+     "gold": "Yes",
+     "joined": "Yes",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": true
+    },
+    {
+     "id": "published:contains_char:002972",
+     "word": "administration",
+     "letter": "c",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002132",
+     "word": "she",
+     "letter": "s",
+     "gold": "Yes",
+     "joined": "Yes",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": true
+    },
+    {
+     "id": "published:contains_char:002011",
+     "word": "all",
+     "letter": "x",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002714",
+     "word": "pro",
+     "letter": "o",
+     "gold": "Yes",
+     "joined": "Yes",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002309",
+     "word": "return",
+     "letter": "u",
+     "gold": "Yes",
+     "joined": "Yes",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002938",
+     "word": "summary",
+     "letter": "r",
+     "gold": "Yes",
+     "joined": "Yes",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002667",
+     "word": "fun",
+     "letter": "r",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002006",
+     "word": "you",
+     "letter": "q",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002452",
+     "word": "application",
+     "letter": "m",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002424",
+     "word": "air",
+     "letter": "j",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002028",
+     "word": "information",
+     "letter": "y",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002973",
+     "word": "bar",
+     "letter": "b",
+     "gold": "Yes",
+     "joined": "Yes",
+     "O": "No\"",
+     "F": "Yes",
+     "first_letter": true
+    },
+    {
+     "id": "published:contains_char:002740",
+     "word": "applications",
+     "letter": "k",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002837",
+     "word": "construction",
+     "letter": "m",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002926",
+     "word": "french",
+     "letter": "c",
+     "gold": "Yes",
+     "joined": "No\"",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002219",
+     "word": "forum",
+     "letter": "b",
+     "gold": "No",
+     "joined": "Yes",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002575",
+     "word": "month",
+     "letter": "p",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002387",
+     "word": "men",
+     "letter": "n",
+     "gold": "Yes",
+     "joined": "Yes",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002914",
+     "word": "oil",
+     "letter": "l",
+     "gold": "Yes",
+     "joined": "Yes",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002662",
+     "word": "association",
+     "letter": "i",
+     "gold": "Yes",
+     "joined": "Yes",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002073",
+     "word": "top",
+     "letter": "p",
+     "gold": "Yes",
+     "joined": "Yes",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002663",
+     "word": "able",
+     "letter": "c",
+     "gold": "No",
+     "joined": "Yes",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002653",
+     "word": "faq",
+     "letter": "z",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002032",
+     "word": "may",
+     "letter": "y",
+     "gold": "Yes",
+     "joined": "No\"",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002778",
+     "word": "plus",
+     "letter": "x",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002573",
+     "word": "professional",
+     "letter": "o",
+     "gold": "Yes",
+     "joined": "No\"",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002525",
+     "word": "girls",
+     "letter": "g",
+     "gold": "Yes",
+     "joined": "Yes",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": true
+    },
+    {
+     "id": "published:contains_char:002705",
+     "word": "official",
+     "letter": "b",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002402",
+     "word": "gay",
+     "letter": "m",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002391",
+     "word": "sales",
+     "letter": "a",
+     "gold": "Yes",
+     "joined": "Yes",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002490",
+     "word": "above",
+     "letter": "p",
+     "gold": "No",
+     "joined": "Yes",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002118",
+     "word": "jan",
+     "letter": "n",
+     "gold": "Yes",
+     "joined": "Yes",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002659",
+     "word": "tell",
+     "letter": "t",
+     "gold": "Yes",
+     "joined": "Yes",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": true
+    },
+    {
+     "id": "published:contains_char:002077",
+     "word": "name",
+     "letter": "i",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002978",
+     "word": "dog",
+     "letter": "c",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002555",
+     "word": "nov",
+     "letter": "v",
+     "gold": "Yes",
+     "joined": "No\"",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002611",
+     "word": "net",
+     "letter": "t",
+     "gold": "Yes",
+     "joined": "No\"",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002497",
+     "word": "red",
+     "letter": "w",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002551",
+     "word": "audio",
+     "letter": "o",
+     "gold": "Yes",
+     "joined": "No\"",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002037",
+     "word": "out",
+     "letter": "u",
+     "gold": "Yes",
+     "joined": "Yes",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002043",
+     "word": "his",
+     "letter": "b",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002915",
+     "word": "bit",
+     "letter": "v",
+     "gold": "No",
+     "joined": "No",
+     "O": "No",
+     "F": "No",
+     "first_letter": false
+    },
+    {
+     "id": "published:contains_char:002456",
+     "word": "san",
+     "letter": "s",
+     "gold": "Yes",
+     "joined": "Yes",
+     "O": "No\"",
+     "F": "No\"",
+     "first_letter": true
+    }
+   ],
+   "contains_char_first_letter_items": {
+    "n": 6,
+    "joined_right": 6
+   },
+   "assembled_vs_all_changed_outside_cc": [],
+   "assembled_acted_by_task": {
+    "contains_char": 50
+   },
+   "match_acted_by_task": {
+    "contains_char": 50
+   }
+  },
+  "yes_no_answers": {
+   "contains_char": {
+    "O_plain": {
+     "No": 50
+    },
+    "O": {
+     "No": 50
+    },
+    "all": {
+     "No": 30,
+     "Yes": 20
+    },
+    "S": {
+     "No": 49,
+     "Yes": 1
+    },
+    "match": {
+     "No": 28,
+     "Yes": 22
+    },
+    "assembled": {
+     "No": 27,
+     "Yes": 23
+    },
+    "F": {
+     "No": 49,
+     "Yes": 1
+    }
+   },
+   "contains_word": {
+    "O_plain": {
+     "Yes": 19,
+     "No": 31
+    },
+    "O": {
+     "Yes": 19,
+     "No": 31
+    },
+    "all": {
+     "Yes": 39,
+     "No": 11
+    },
+    "S": {
+     "No": 37,
+     "Yes": 13
+    },
+    "match": {
+     "Yes": 19,
+     "No": 31
+    },
+    "assembled": {
+     "Yes": 39,
+     "No": 11
+    },
+    "F": {
+     "Yes": 26,
+     "No": 23,
+     "Ye": 1
+    }
+   }
+  },
+  "samples": {
+   "O_plain": {
+    "right": [
+     {
+      "id": "published:spell:000726",
+      "prompt": "Spell out the word \" style \". Answer: \"",
+      "gold": " s t y l e",
+      "generated": " s t y l e"
+     },
+     {
+      "id": "published:contains_char:002667",
+      "prompt": "Is there a \" r \" in \" fun \"? Answer: \"",
+      "gold": "No",
+      "generated": "No"
+     },
+     {
+      "id": "published:spell_inverse:001659",
+      "prompt": "Write the word \" t e l l \". Answer: \"",
+      "gold": " tell",
+      "generated": " tell"
+     },
+     {
+      "id": "published:sub_word:011430",
+      "prompt": "Substitute \" They \" with \" five \" in \" They are happy. \". Answer: \"",
+      "gold": " five are happy.",
+      "generated": " five are happy."
+     },
+     {
+      "id": "published:ins_char:006707",
+      "prompt": "Add an \" v \" after every \" r \" in \" mar \". Answer: \"",
+      "gold": " marv",
+      "generated": " marv"
+     }
+    ],
+    "wrong": [
+     {
+      "id": "published:spell:000147",
+      "prompt": "Spell out the word \" said \". Answer: \"",
+      "gold": " s a i d",
+      "generated": " s e a d"
+     },
+     {
+      "id": "published:contains_char:002573",
+      "prompt": "Is there a \" o \" in \" professional \"? Answer: \"",
+      "gold": "Yes",
+      "generated": "No\"\n"
+     },
+     {
+      "id": "published:sub_word:011090",
+      "prompt": "Substitute \" a \" with \" university \" in \" Once upon a time there was a lucky figure. \". Answer: \"",
+      "gold": " Once upon university time there was university lucky figure.",
+      "generated": " university was a lucky figure. \"\nSubstitute \" a \" with \" a \""
+     },
+     {
+      "id": "published:swap_word:013830",
+      "prompt": "Swap \" pretend \" and \" cuddle \" in \" They cuddle together and pretend to sleep. \". Answer: \"",
+      "gold": " They pretend together and cuddle to sleep.",
+      "generated": " They cuddle together and pretend to sleep."
+     },
+     {
+      "id": "published:ins_word:007109",
+      "prompt": "Add \" condition \" after every \" loved \" in \" She loved to explore and play outside. \". Answer: \"",
+      "gold": " She loved condition to explore and play outside.",
+      "generated": " She loved to explore and play outside condition."
+     }
+    ]
+   },
+   "O": {
+    "right": [
+     {
+      "id": "published:spell:000726",
+      "prompt": "Spell out the word \" style \". Answer: \"",
+      "gold": " s t y l e",
+      "generated": " s t y l e"
+     },
+     {
+      "id": "published:contains_char:002667",
+      "prompt": "Is there a \" r \" in \" fun \"? Answer: \"",
+      "gold": "No",
+      "generated": "No"
+     },
+     {
+      "id": "published:spell_inverse:001659",
+      "prompt": "Write the word \" t e l l \". Answer: \"",
+      "gold": " tell",
+      "generated": " tell"
+     },
+     {
+      "id": "published:sub_word:011430",
+      "prompt": "Substitute \" They \" with \" five \" in \" They are happy. \". Answer: \"",
+      "gold": " five are happy.",
+      "generated": " five are happy."
+     },
+     {
+      "id": "published:ins_char:006707",
+      "prompt": "Add an \" v \" after every \" r \" in \" mar \". Answer: \"",
+      "gold": " marv",
+      "generated": " marv"
+     }
+    ],
+    "wrong": [
+     {
+      "id": "published:spell:000147",
+      "prompt": "Spell out the word \" said \". Answer: \"",
+      "gold": " s a i d",
+      "generated": " s e a d"
+     },
+     {
+      "id": "published:contains_char:002573",
+      "prompt": "Is there a \" o \" in \" professional \"? Answer: \"",
+      "gold": "Yes",
+      "generated": "No\"\n"
+     },
+     {
+      "id": "published:sub_word:011090",
+      "prompt": "Substitute \" a \" with \" university \" in \" Once upon a time there was a lucky figure. \". Answer: \"",
+      "gold": " Once upon university time there was university lucky figure.",
+      "generated": " university was a lucky figure. \"\nSubstitute \" a \" with \" a \""
+     },
+     {
+      "id": "published:swap_word:013830",
+      "prompt": "Swap \" pretend \" and \" cuddle \" in \" They cuddle together and pretend to sleep. \". Answer: \"",
+      "gold": " They pretend together and cuddle to sleep.",
+      "generated": " They cuddle together and pretend to sleep."
+     },
+     {
+      "id": "published:ins_word:007109",
+      "prompt": "Add \" condition \" after every \" loved \" in \" She loved to explore and play outside. \". Answer: \"",
+      "gold": " She loved condition to explore and play outside.",
+      "generated": " She loved to explore and play outside condition."
+     }
+    ]
+   },
+   "all": {
+    "right": [
+     {
+      "id": "published:ins_word:007466",
+      "prompt": "Add \" development \" after every \" Suddenly \" in \" Suddenly, she spotted a pile of dust on the ground. \". Answer: \"",
+      "gold": " Suddenly development, she spotted a pile of dust on the ground.",
+      "generated": " Suddenly development, she spotted a pile of dust on the ground."
+     },
+     {
+      "id": "published:contains_char:002938",
+      "prompt": "Is there a \" r \" in \" summary \"? Answer: \"",
+      "gold": "Yes",
+      "generated": "Yes"
+     },
+     {
+      "id": "published:spell_inverse:001387",
+      "prompt": "Write the word \" m e n \". Answer: \"",
+      "gold": " men",
+      "generated": " men"
+     },
+     {
+      "id": "published:swap_word:013953",
+      "prompt": "Swap \" together \" and \" and \" in \" They played together every day and had lots of fun. \". Answer: \"",
+      "gold": " They played and every day together had lots of fun.",
+      "generated": " They played and every day together had lots of fun."
+     },
+     {
+      "id": "published:ins_word:007274",
+      "prompt": "Add \" gay \" after every \" the \" in \" Mom said yes, and gave her the needle. \". Answer: \"",
+      "gold": " Mom said yes, and gave her the gay needle.",
+      "generated": " Mom said yes, and gave her the gay needle."
+     }
+    ],
+    "wrong": [
+     {
+      "id": "published:spell_inverse:001500",
+      "prompt": "Write the word \" p e r f o r m a n c e \". Answer: \"",
+      "gold": " performance",
+      "generated": " per format \"\n"
+     },
+     {
+      "id": "published:contains_char:002551",
+      "prompt": "Is there a \" o \" in \" audio \"? Answer: \"",
+      "gold": "Yes",
+      "generated": "No\"\n"
+     },
+     {
+      "id": "published:swap_char:012717",
+      "prompt": "Swap \" u \" and \" r \" in \" url \". Answer: \"",
+      "gold": " rul",
+      "generated": "urlu"
+     },
+     {
+      "id": "published:swap_word:013923",
+      "prompt": "Swap \" excited \" and \" was \" in \" Her mom said yes and she was really excited. \". Answer: \"",
+      "gold": " Her mom said yes and she excited really was.",
+      "generated": " Her mom said yes and she was really excited."
+     },
+     {
+      "id": "published:spell:000703",
+      "prompt": "Spell out the word \" database \". Answer: \"",
+      "gold": " d a t a b a s e",
+      "generated": " d e b a c t i o"
+     }
+    ]
+   },
+   "S": {
+    "right": [
+     {
+      "id": "published:ins_word:007605",
+      "prompt": "Add \" against \" after every \" learn \" in \" History is a story you can learn. \". Answer: \"",
+      "gold": " History is a story you can learn against.",
+      "generated": " History is a story you can learn against."
+     },
+     {
+      "id": "published:contains_char:002011",
+      "prompt": "Is there a \" x \" in \" all \"? Answer: \"",
+      "gold": "No",
+      "generated": "No"
+     },
+     {
+      "id": "published:spell:000973",
+      "prompt": "Spell out the word \" bar \". Answer: \"",
+      "gold": " b a r",
+      "generated": " b a r"
+     },
+     {
+      "id": "published:sub_word:011175",
+      "prompt": "Substitute \" sun \" with \" being \" in \" Mia liked to play outside in the sun. \". Answer: \"",
+      "gold": " Mia liked to play outside in the being.",
+      "generated": " Mia liked to play outside in the being."
+     },
+     {
+      "id": "published:del_word:009821",
+      "prompt": "Delete every instance of \" The \" in \" The store is big and open. \". Answer: \"",
+      "gold": " store is big and open.",
+      "generated": " store is big and open."
+     }
+    ],
+    "wrong": [
+     {
+      "id": "published:spell:000248",
+      "prompt": "Spell out the word \" own \". Answer: \"",
+      "gold": " o w n",
+      "generated": " o n w"
+     },
+     {
+      "id": "published:contains_char:002573",
+      "prompt": "Is there a \" o \" in \" professional \"? Answer: \"",
+      "gold": "Yes",
+      "generated": "No\"\n"
+     },
+     {
+      "id": "published:sub_word:011664",
+      "prompt": "Substitute \" dream \" with \" arts \" in \" That night, Tim had a dream. \". Answer: \"",
+      "gold": " That night, Tim had a arts.",
+      "generated": " That night, Tim had arts. \"\n"
+     },
+     {
+      "id": "published:swap_word:013961",
+      "prompt": "Swap \" worked \" and \" to \" in \" He worked hard to make the best smiles for everyone. \". Answer: \"",
+      "gold": " He to hard worked make the best smiles for everyone.",
+      "generated": " He worked to make the best smiles for everyone. \"\nSwap"
+     },
+     {
+      "id": "published:ins_word:007658",
+      "prompt": "Add \" customer \" after every \" it \" in \" But it is too late. \". Answer: \"",
+      "gold": " But it customer is too late.",
+      "generated": " But it is too late customer."
+     }
+    ]
+   },
+   "match": {
+    "right": [
+     {
+      "id": "published:ins_char:006555",
+      "prompt": "Add an \" f \" after every \" v \" in \" nov \". Answer: \"",
+      "gold": " novf",
+      "generated": " novf"
+     },
+     {
+      "id": "published:contains_char:002609",
+      "prompt": "Is there a \" r \" in \" run \"? Answer: \"",
+      "gold": "Yes",
+      "generated": "Yes"
+     },
+     {
+      "id": "published:spell:000452",
+      "prompt": "Spell out the word \" application \". Answer: \"",
+      "gold": " a p p l i c a t i o n",
+      "generated": " a p p l i c a t i o n"
+     },
+     {
+      "id": "published:sub_word:011925",
+      "prompt": "Substitute \" had \" with \" through \" in \" They played and had fun. \". Answer: \"",
+      "gold": " They played and through fun.",
+      "generated": " They played and through fun."
+     },
+     {
+      "id": "published:del_char:008679",
+      "prompt": "Delete every instance of \" p \" in \" sep \". Answer: \"",
+      "gold": " se",
+      "generated": " sep"
+     }
+    ],
+    "wrong": [
+     {
+      "id": "published:spell:000713",
+      "prompt": "Spell out the word \" france \". Answer: \"",
+      "gold": " f r a n c e",
+      "generated": " f r a n c h"
+     },
+     {
+      "id": "published:contains_word:003794",
+      "prompt": "Is there a \" account \" in \" Mommy was in the car with her little girl, Emily. \"? Answer: \"",
+      "gold": "No",
+      "generated": "Yes"
+     },
+     {
+      "id": "published:sub_word:011916",
+      "prompt": "Substitute \" cool \" with \" info \" in \" He could feel the cool, silver water all around him. \". Answer: \"",
+      "gold": " He could feel the info, silver water all around him.",
+      "generated": " He could feel the cool, silver water all around him."
+     },
+     {
+      "id": "published:swap_word:013857",
+      "prompt": "Swap \" It \" and \" so \" in \" It was so cool! \". Answer: \"",
+      "gold": " so was It cool!",
+      "generated": " so It was cool!"
+     },
+     {
+      "id": "published:ins_word:007880",
+      "prompt": "Add \" money \" after every \" very \" in \" She was very sad. \". Answer: \"",
+      "gold": " She was very money sad.",
+      "generated": " She was very sad money."
+     }
+    ]
+   },
+   "assembled": {
+    "right": [
+     {
+      "id": "published:ins_word:007532",
+      "prompt": "Add \" off \" after every \" made \" in \" The truck made a loud noise. \". Answer: \"",
+      "gold": " The truck made off a loud noise.",
+      "generated": " The truck made off a loud noise."
+     },
+     {
+      "id": "published:contains_char:002309",
+      "prompt": "Is there a \" u \" in \" return \"? Answer: \"",
+      "gold": "Yes",
+      "generated": "Yes"
+     },
+     {
+      "id": "published:spell_inverse:001333",
+      "prompt": "Write the word \" a n o t h e r \". Answer: \"",
+      "gold": " another",
+      "generated": " another"
+     },
+     {
+      "id": "published:swap_word:013953",
+      "prompt": "Swap \" together \" and \" and \" in \" They played together every day and had lots of fun. \". Answer: \"",
+      "gold": " They played and every day together had lots of fun.",
+      "generated": " They played and every day together had lots of fun."
+     },
+     {
+      "id": "published:ins_word:007615",
+      "prompt": "Add \" living \" after every \" very \" in \" They are very sad. \". Answer: \"",
+      "gold": " They are very living sad.",
+      "generated": " They are very living sad."
+     }
+    ],
+    "wrong": [
+     {
+      "id": "published:spell_inverse:001827",
+      "prompt": "Write the word \" n e w s l e t t e r \". Answer: \"",
+      "gold": " newsletter",
+      "generated": " newletter \"\n"
+     },
+     {
+      "id": "published:contains_word:003458",
+      "prompt": "Is there a \" from \" in \" Lily smiled too. \"? Answer: \"",
+      "gold": "No",
+      "generated": "Yes"
+     },
+     {
+      "id": "published:swap_char:012999",
+      "prompt": "Swap \" e \" and \" v \" in \" volume \". Answer: \"",
+      "gold": " eolumv",
+      "generated": " vome \"\n"
+     },
+     {
+      "id": "published:swap_word:013961",
+      "prompt": "Swap \" worked \" and \" to \" in \" He worked hard to make the best smiles for everyone. \". Answer: \"",
+      "gold": " He to hard worked make the best smiles for everyone.",
+      "generated": " He to worked hard make the best smiles for everyone."
+     },
+     {
+      "id": "published:spell:000330",
+      "prompt": "Spell out the word \" description \". Answer: \"",
+      "gold": " d e s c r i p t i o n",
+      "generated": " d e p r i c i s i n g"
+     }
+    ]
+   },
+   "F": {
+    "right": [
+     {
+      "id": "published:ins_word:007858",
+      "prompt": "Add \" sure \" after every \" The \" in \" The cat was safe and Max's owner was very happy. \". Answer: \"",
+      "gold": " The sure cat was safe and Max's owner was very happy.",
+      "generated": " The sure cat was safe and Max's owner was very happy."
+     },
+     {
+      "id": "published:contains_char:002740",
+      "prompt": "Is there a \" k \" in \" applications \"? Answer: \"",
+      "gold": "No",
+      "generated": "No"
+     },
+     {
+      "id": "published:spell_inverse:001973",
+      "prompt": "Write the word \" b a r \". Answer: \"",
+      "gold": " bar",
+      "generated": " bar"
+     },
+     {
+      "id": "published:swap_word:013953",
+      "prompt": "Swap \" together \" and \" and \" in \" They played together every day and had lots of fun. \". Answer: \"",
+      "gold": " They played and every day together had lots of fun.",
+      "generated": " They played and every day together had lots of fun."
+     },
+     {
+      "id": "published:ins_word:007395",
+      "prompt": "Add \" jul \" after every \" to \" in \" She wanted to escape! \". Answer: \"",
+      "gold": " She wanted to jul escape!",
+      "generated": " She wanted to jul escape!"
+     }
+    ],
+    "wrong": [
+     {
+      "id": "published:spell_inverse:001219",
+      "prompt": "Write the word \" f o r u m \". Answer: \"",
+      "gold": " forum",
+      "generated": " formu"
+     },
+     {
+      "id": "published:contains_char:002387",
+      "prompt": "Is there a \" n \" in \" men \"? Answer: \"",
+      "gold": "Yes",
+      "generated": "No\""
+     },
+     {
+      "id": "published:swap_char:012391",
+      "prompt": "Swap \" n \" and \" d \" in \" windows \". Answer: \"",
+      "gold": " widnows",
+      "generated": " windson"
+     },
+     {
+      "id": "published:swap_word:013992",
+      "prompt": "Swap \" didn't \" and \" the \" in \" But Lily didn't listen and kept chasing the butterfly. \". Answer: \"",
+      "gold": " But Lily the listen and kept chasing didn't butterfly.",
+      "generated": " But Lily the listened and kept chasing the butterfly. "
+     },
+     {
+      "id": "published:spell:000721",
+      "prompt": "Spell out the word \" environment \". Answer: \"",
+      "gold": " e n v i r o n m e n t",
+      "generated": " e n v e r t i o n \"\nS"
+     }
+    ]
+   }
+  }
+ },
+ "cross": {
+  "join1_join2_shared_units": 0
+ }
+}

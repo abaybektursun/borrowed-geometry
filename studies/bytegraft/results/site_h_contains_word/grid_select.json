@@ -1,0 +1,6615 @@
+[
+ {
+  "spec": [],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 1
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 4,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 2
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 4,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 3
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 4,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 4
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 4,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 5
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 4,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 6
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 4,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 7
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 4,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 8
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 4,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 9
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 4,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 10
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 11
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 12
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 13
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 14
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 15
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 16
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 17
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 18
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 19
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 4,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 20
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 4,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 21
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 4,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 22
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 4,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 23
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 4,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 24
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 4,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 25
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 4,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 26
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 4,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 27
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 4,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 28
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 29
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 30
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 31
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 32
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 26,
+   "right_on_yes_golds": 16,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 33
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 34
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 35
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 26,
+   "right_on_yes_golds": 16,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 36
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 4,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 37
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 8,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 38
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 8,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 39
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 8,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 40
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 8,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 41
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 8,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 42
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 8,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 43
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 8,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 44
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 8,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 45
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 8,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 46
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 47
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 48
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 49
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 50
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 51
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 52
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 53
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 54
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 55
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 8,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 56
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 8,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 57
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 8,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 58
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 8,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 59
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 8,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 60
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 8,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 61
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 8,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 62
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 8,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 63
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 8,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 64
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 65
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 66
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 67
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 68
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 15,
+   "share": 0.5,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     15,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 21,
+   "right_on_yes_golds": 12,
+   "right_on_no_golds": 3
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 69
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 70
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 71
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 14,
+   "share": 0.4666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     14,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 14,
+   "right_on_yes_golds": 8,
+   "right_on_no_golds": 6
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 72
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 8,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 73
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 12,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 74
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 12,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 75
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 12,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 76
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 12,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 77
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 12,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 78
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 12,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 79
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 12,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 20,
+   "share": 0.6666666666666666,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     20,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 26,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 3
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 80
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 12,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 81
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 12,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 82
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 83
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 84
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 26,
+   "right_on_yes_golds": 16,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 85
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 20,
+   "share": 0.6666666666666666,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     20,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 20,
+   "right_on_yes_golds": 14,
+   "right_on_no_golds": 6
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 86
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 87
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 16,
+   "share": 0.5333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     16,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 22,
+   "right_on_yes_golds": 13,
+   "right_on_no_golds": 3
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 88
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 14,
+   "share": 0.4666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     14,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 10,
+   "right_on_yes_golds": 6,
+   "right_on_no_golds": 8
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 89
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 90
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 12,
+   "share": 0.4,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     12,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 8,
+   "right_on_yes_golds": 4,
+   "right_on_no_golds": 8
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 91
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 12,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 92
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 12,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 93
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 12,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 94
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 12,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 30,
+   "right_on_yes_golds": 18,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 95
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 12,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 30,
+   "right_on_yes_golds": 18,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 96
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 12,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 30,
+   "right_on_yes_golds": 18,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 97
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 12,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 30,
+   "right_on_yes_golds": 18,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 98
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 12,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 30,
+   "right_on_yes_golds": 18,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 99
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 12,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 30,
+   "right_on_yes_golds": 18,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 100
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 101
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 102
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 103
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 104
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 105
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 106
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 107
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 16,
+   "share": 0.5333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     16,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 16,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 108
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 12,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 109
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 15,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 110
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 15,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 111
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 15,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 112
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 15,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 26,
+   "right_on_yes_golds": 16,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 113
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 15,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 114
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 15,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 115
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 15,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 20,
+   "share": 0.6666666666666666,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     20,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 20,
+   "right_on_yes_golds": 14,
+   "right_on_no_golds": 6
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 116
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 15,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 117
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 15,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 14,
+   "share": 0.4666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     14,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 20,
+   "right_on_yes_golds": 11,
+   "right_on_no_golds": 3
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 118
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 119
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 120
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 121
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 20,
+   "share": 0.6666666666666666,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     20,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 26,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 3
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 122
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 123
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 124
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 24,
+   "share": 0.8,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     24,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 22,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 7
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 125
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 126
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 23,
+   "right_on_yes_golds": 14,
+   "right_on_no_golds": 3
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 127
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 15,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 128
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 15,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 129
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 15,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 130
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 15,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 131
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 15,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 132
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 15,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 133
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 15,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 30,
+   "right_on_yes_golds": 18,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 134
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 15,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 30,
+   "right_on_yes_golds": 18,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 135
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 15,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 30,
+   "right_on_yes_golds": 18,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 136
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 137
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 28,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 138
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 139
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 140
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 16,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 141
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 142
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 143
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 15,
+   "share": 0.5,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     15,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 25,
+   "right_on_yes_golds": 14,
+   "right_on_no_golds": 1
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 144
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 15,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 30,
+   "right_on_yes_golds": 18,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 145
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 16,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 22,
+   "right_on_yes_golds": 14,
+   "right_on_no_golds": 4
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 146
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 16,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 147
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 16,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 15,
+   "share": 0.5,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     15,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 23,
+   "right_on_yes_golds": 13,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 148
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 16,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 20,
+   "share": 0.6666666666666666,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     20,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 14,
+   "right_on_yes_golds": 11,
+   "right_on_no_golds": 9
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 149
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 16,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 150
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 16,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 14,
+   "share": 0.4666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     14,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 14,
+   "right_on_yes_golds": 8,
+   "right_on_no_golds": 6
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 151
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 16,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 15,
+   "share": 0.5,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     15,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 3,
+   "right_on_yes_golds": 3,
+   "right_on_no_golds": 12
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 152
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 16,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 153
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 16,
+     "kind": "resid",
+     "what": "F-S"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 12,
+   "share": 0.4,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     12,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 2,
+   "right_on_yes_golds": 1,
+   "right_on_no_golds": 11
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 154
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 16,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 155
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 16,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 156
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 16,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.25,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 157
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 16,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 158
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 16,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 159
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 16,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 0.5,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 17,
+   "share": 0.5666666666666667,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     17,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 29,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 160
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 16,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 19,
+   "share": 0.6333333333333333,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     19,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 27,
+   "right_on_yes_golds": 17,
+   "right_on_no_golds": 2
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 161
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 16,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "donor": "S"
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 30,
+   "right_on_yes_golds": 18,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 162
+ },
+ {
+  "spec": [
+   {
+    "part": "site",
+    "from": {
+     "layer": 16,
+     "kind": "resid",
+     "what": "F"
+    },
+    "to": {
+     "layer": 16,
+     "kind": "resid"
+    },
+    "map": "fit",
+    "scale": 1.0,
+    "other": true
+   }
+  ],
+  "count": {
+   "list": "select",
+   "items": 30,
+   "right": 18,
+   "share": 0.6,
+   "other_tokens": 0,
+   "right_per_task": {
+    "contains_word": [
+     18,
+     30
+    ]
+   },
+   "yes_no_items": 30,
+   "yes_golds": 18,
+   "yes_written": 30,
+   "right_on_yes_golds": 18,
+   "right_on_no_golds": 0
+  },
+  "rows": "out/counts/laptop--r1794535777079508000_09491841.jsonl",
+  "score_gold": "gold+closing by bytes",
+  "tied_to_decodes": false,
+  "n": 163
+ }
+]

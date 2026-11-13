@@ -46,8 +46,10 @@ python3.11 -m venv /opt/pg/venv
 
 mkdir -p /opt/pg/hfds
 export HF_HOME=/opt/pg/hfds HF_XET_HIGH_PERFORMANCE=1
+set +x   # the token is read with tracing off, so it never reaches the log
 export HF_TOKEN=$(aws ssm get-parameter --name /pg-lineage/hf-token --with-decryption \
                   --region us-east-1 --query Parameter.Value --output text)
+set -x
 
 # The CALLS ARE THE CONTRACT. A cache entry is keyed by the exact (repo, config, split, data_files,
 # verification_mode) tuple, so each line below is byte-identical to the call the job makes; the

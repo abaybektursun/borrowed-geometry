@@ -4,8 +4,26 @@
     {
       "Sid": "ReadSealedItems",
       "Effect": "Allow",
-      "Action": ["s3:GetObject", "s3:ListBucket"],
-      "Resource": ["arn:aws:s3:::pg-bytegraft-sealed-769063704696", "arn:aws:s3:::pg-bytegraft-sealed-769063704696/*"]
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:ListBucket"
+      ],
+      "Resource": [
+        "arn:aws:s3:::pg-bytegraft-sealed-769063704696",
+        "arn:aws:s3:::pg-bytegraft-sealed-769063704696/*"
+      ]
+    },
+    {
+      "Sid": "ReadSeasonSeed",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:GetParameter"
+      ],
+      "Resource": [
+        "arn:aws:ssm:us-east-1:769063704696:parameter/pg-lineage/bytegraft/season-seed",
+        "arn:aws:ssm:us-east-1:769063704696:parameter/pg-lineage/bytegraft/season-seed-smoke"
+      ]
     }
   ]
 }

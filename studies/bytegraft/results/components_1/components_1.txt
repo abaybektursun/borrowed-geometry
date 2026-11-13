@@ -1,0 +1,59 @@
+== checks (review G1)
+reproduce: 480 of 480 subset items equal the commit's dev rows; C here 34.79, commit rows 34.79
+identity_max_abs 0.0; S_own_mean -2.279; F_under_S_parse_mean 2.628
+items: 413 ranking items (S wrong, F right); subset 480; in both 178
+
+== readout (states.S, states.P0)
+S -2.279  P0 -0.093  gain 2.185  top byte is gold: S 0.000, P0 0.600
+
+== groups removed: loss, share of the gain, top byte is gold (states.drop_group:*)
+mlp         48 terms  loss 1.640  share  75.0%  top gold 0.262
+attention   64 terms  loss 0.912  share  41.7%  top gold 0.426
+kind:gate   16 terms  loss 0.796  share  36.4%  top gold 0.455
+kind:up     16 terms  loss 0.563  share  25.7%  top gold 0.482
+kind:down   16 terms  loss 0.389  share  17.8%  top gold 0.545
+kind:q      16 terms  loss 0.212  share   9.7%  top gold 0.542
+kind:k      16 terms  loss 0.256  share  11.7%  top gold 0.554
+kind:v      16 terms  loss 0.254  share  11.6%  top gold 0.581
+kind:o      16 terms  loss 0.110  share   5.1%  top gold 0.569
+
+== by layer, loss when the layer's attention terms (4) or MLP terms (3) are removed
+layer         0     1     2     3     4     5     6     7     8     9    10    11    12    13    14    15
+attention  0.31  0.01  0.04  0.01  0.03  0.04  0.04  0.09  0.03  0.06  0.04  0.03  0.06 -0.01  0.05  0.04
+mlp        0.09  0.00  0.12  0.03  0.09  0.03  0.13  0.24  0.22  0.15  0.12  0.17  0.08  0.10  0.06  0.15
+
+== single terms (ranks: drop = P0's mean minus the mean with that one term removed)
+rank   1  layer  8 gate  drop 0.122
+rank   2  layer  0 k     drop 0.118
+rank   3  layer  0 v     drop 0.106
+rank   4  layer  7 gate  drop 0.100
+rank   5  layer  7 up    drop 0.090
+rank   6  layer 11 down  drop 0.083
+rank   7  layer  2 gate  drop 0.063
+rank   8  layer 15 gate  drop 0.062
+rank   9  layer  9 up    drop 0.059
+rank  10  layer  9 gate  drop 0.058
+smallest: layer 11 o -0.008, layer 8 v -0.009, layer 1 v -0.016, layer 1 down -0.017, layer 5 up -0.023
+112 single drops sum to 2.433 against the gain 2.185; 13 negative
+
+== accuracy against terms kept, 480 dev items (40 per task, seed 20261105): S 15.21, F 51.25
+top4            k   4 ( 2 attention,  2 MLP)  N  28,672  C 15.83  no refit
+top8            k   8 ( 2 attention,  6 MLP)  N  69,632  C 17.08  no refit
+top16           k  16 ( 2 attention, 14 MLP)  N 151,552  C 20.00  no refit
+top32           k  32 ( 8 attention, 24 MLP)  N 278,528  C 22.92  no refit
+top64           k  64 (23 attention, 41 MLP)  N 514,048  C 30.00  no refit
+top112          k 112 (64 attention, 48 MLP)  N 753,664  C 34.79  no refit
+random16_seed0  k  16 (10 attention,  6 MLP)  N 102,400  C 17.08  no refit
+random16_seed1  k  16 ( 7 attention,  9 MLP)  N 120,832  C 16.88  no refit
+random32_seed0  k  32 (20 attention, 12 MLP)  N 204,800  C 18.75  no refit
+random32_seed1  k  32 (19 attention, 13 MLP)  N 210,944  C 19.17  no refit
+top16_refit     k  16 ( 2 attention, 14 MLP)  N 151,552  C 28.33  refit 1,500,000 tokens, alpha 32, rate 0.0001, seed 2
+top32_refit     k  32 ( 8 attention, 24 MLP)  N 278,528  C 28.33  refit 1,500,000 tokens, alpha 32, rate 0.0001, seed 2
+committed: {'patch': 'components_top32_refit', 'k': 32, 'N': 278528}
+
+== guards (guard_proxy)
+S            C 17.00 on 400 items  {'arc:rc::olmes:full': 8.0, 'mmlu:rc::olmes': 8.0, 'hellaswag:rc::olmes:full': 0.0, 'lambada': 52.0}
+P0           C 17.50 on 400 items  {'arc:rc::olmes:full': 11.0, 'mmlu:rc::olmes': 7.0, 'hellaswag:rc::olmes:full': 0.0, 'lambada': 52.0}
+top32_refit  C 17.75 on 400 items  {'arc:rc::olmes:full': 11.0, 'mmlu:rc::olmes': 6.0, 'hellaswag:rc::olmes:full': 0.0, 'lambada': 54.0}
+
+seconds: {'a': 2867, 'b': 1161, 'c': 1309, 'd': 191, 'total': 5529}

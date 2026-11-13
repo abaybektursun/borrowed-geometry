@@ -1,6 +1,6 @@
-"""BYTEGRAFT reads that decide a route (SPEC.md §3.7, §5.4, §8, §10; RESEARCH_methods.md "First five rounds"). Pure functions on banked
-numbers, so every route has a test on synthetic reads. Each table row holds its lesson and its next step, so a job's LESSONS.md reads as
-the plan does. Lines marked [I] are this file's readings of a phrase with no number in the spec. They are proposals, frozen at freeze 2.
+"""BYTEGRAFT reads that decide the next step (SPEC.md §3.7, §5.4, §8, §10; RESEARCH_methods.md "First five rounds"). Pure functions on
+saved numbers, so every outcome row has a test on synthetic reads. Each table row holds its lesson and its next step, so a job's LESSONS.md reads as
+the plan does. Lines marked [I] are this file's readings of a phrase with no number in the spec. They are proposals, fixed at pre-registration 2.
 
 Fail loud: no try/except, no fallback.
 """
@@ -32,14 +32,14 @@ GAP_TABLE = {
     "rote_share": ("much of the gain is rote spelling of listed words",
                    "run two tracks: procedure on fresh words, rote through row writes on published words"),
     "listed_words": ("the measured skill is mostly listed words",
-                     "add a published-word stratum to check and sealed by word partition, as a stated change, and begin W3's addendum early"),
+                     "add a published-word stratum to check and the held-out set by word partition, as a stated change, and begin W3's addendum early"),
     "disagree": ("the two reads disagree in a way we did not plan for",
                  "sample read of 50 items per task, review the fresh sets, write what we find, and rerun"),
 }
 FORCED_TABLE = {
     "rises": ("the body can use letters when it sees them",
               "patch boundary_predictor_module and head boundary classes so decode gets that parse on quoted strings, a new family"),
-    "flat": ("the parse is not S's limit", "read the decoder route"),
+    "flat": ("the parse is not S's limit", "read the decoder"),
 }
 
 
@@ -76,7 +76,7 @@ def p0_at(rows: list, cap: int):
 
 
 def s50_read(rows: list, gap: float, rungs: list, ladder: list, extended: bool = False) -> dict:
-    """§3.7. `rows` are class N entries with a patch. A rung's best is the best entry at or under it. `extended` says the rungs
+    """§3.7. `rows` are class N entries with a patch. A patch size's best is the best entry at or under it. `extended` says the patch sizes
     under the first were already read, so the extension runs once. A gap at or under 0 has no half to reach."""
     by_rung = {}
     for r in rungs:
@@ -88,23 +88,23 @@ def s50_read(rows: list, gap: float, rungs: list, ladder: list, extended: bool =
         top = rungs[-1]
         fraction = max((v["fraction"] for v in by_rung.values() if v), default=0.0)
         return {**out, "S50": None, "ratio": None, "route": "no_rung", "cap": top, "best_fraction": fraction,
-                "lesson": "no rung reaches half the gap, so Δ does not compress in these bases yet",
+                "lesson": "no patch size reaches half the gap, so Δ does not compress in these bases yet",
                 "next": "cap at 10⁸ and lead with fit-based entries, reporting the best fraction reached"}
     s50 = reached[0]
     ratio = by_rung[s50]["fraction"]
     if s50 == ladder[ladder.index(rungs[0])] and not extended and ladder.index(s50) > 0:
-        return {**out, "S50": s50, "ratio": ratio, "route": "extend", "cap": s50, "lesson": "half the gap sits at the first rung",
+        return {**out, "S50": s50, "ratio": ratio, "route": "extend", "cap": s50, "lesson": "half the gap sits at the first patch size",
                 "next": "extend to 316 and 100 once"}
     if ratio <= RATIO_LINE:
         return {**out, "S50": s50, "ratio": ratio, "route": "cap_at_s50", "cap": s50, "lesson": f"half the gap at N = {s50} with room above P0",
                 "next": "S50 is the cap"}
     cap = ladder_below(s50, ladder)
     return {**out, "S50": s50, "ratio": ratio, "route": "step_down", "cap": cap, "lesson": f"ratio {ratio:.2f} leaves little room above P0 at {s50}",
-            "next": f"step down one rung, to {cap}, so there is room above P0"}
+            "next": f"step down one patch size, to {cap}, so there is room above P0"}
 
 
 def stage_b_rungs(s50, ladder: list) -> list:
-    """§8: the 2 rungs around stage A's S50, or the top two when no rung reaches half."""
+    """§8: the 2 patch sizes around stage A's S50, or the top two when no patch size reaches half."""
     if s50 is None:
         return ladder[-2:]
     i = ladder.index(s50)
@@ -117,7 +117,7 @@ def best_lr(grid: dict) -> float:
 
 
 def caps_of(cap: int, ladder: list) -> list:
-    """W1's two caps: the cap and the cap over 10, which is two rungs down."""
+    """W1's two caps: the cap and the cap over 10, which is two patch sizes down."""
     i = ladder.index(cap)
     return [cap, ladder[i - 2]] if i >= 2 else [cap]
 
@@ -202,11 +202,11 @@ def round1_table(r: dict) -> list:
         ("part_holds_half", part is not None and r["gap_f"] >= GAP_LINE and part >= HALF, "the skill lives in that part", "round 2 on that part, CH6"),
         ("parts_together", part is not None and r["gap_f"] >= GAP_LINE and part < HALF, "parts work together, and Stage 2's joint fit matters",
          "round 2 on joint supports, include neighbour gains"),
-        ("format_route", r.get("scalar") is not None and r["scalar"] > SCALAR_LINE, "a format route exists", "that route's gain prints beside every entry"),
+        ("format_route", r.get("scalar") is not None and r["scalar"] > SCALAR_LINE, "an answer-format shortcut exists", "that reference's gain prints beside every entry"),
         ("line_early", EARLY_ALPHA in alpha and alpha[EARLY_ALPHA] >= HALF * gap, "a small norm already holds much", "curve work unneeded; go straight to masks on small α"),
         ("line_late", LATE_ALPHA in alpha and alpha[LATE_ALPHA] < HALF * gap, "the skill needs late parts of Δ, or tight interaction", "add CH12 and neighbour fits to round 2"),
         ("s50_large", r.get("s50") is not None and r["s50"] > 0.5 * r["values"], "Δ does not compress in these bases", "lead with masked fit and A6 in place of Δ selection, and report it as adds"),
-        ("no_delta_wins", r.get("nodelta_wins"), "gradient on CUTE data is the best null, per critic T3",
+        ("no_delta_wins", r.get("nodelta_wins"), "gradient on CUTE data is the best comparison, per critic T3",
          "the scoreboard gets two columns, carries and adds; round 2 tests whether Δ helps as a prior"),
         ("sparse_rerank", share is not None and share <= DENSE_SHARE and rank is not None and rank <= TOP_RANK, "the skill is a reranking, as with RL", "rank-8 o_proj becomes the lead, CH4"),
         ("dense_change", share is not None and share > DENSE_SHARE and rank is not None and rank > TOP_RANK, "the skill is a larger change", "budget moves to local parts and higher rank"),
@@ -229,9 +229,9 @@ def round2_table(r: dict) -> list:
         ("fit_listed", any(r["dev_gain"][a] >= 2 * arms[a]["se"] and arms[a]["d"] < FIT_FLAT_SE * arms[a]["se"] for a in fits),
          "the fit is learning listed words", "shorter fit, more fresh words, larger anchor; then re-run the two best arms"),
         ("retained_falls", r.get("retained_drop") is not None and r["retained_drop"] > 3.0, "the support is too strong, or the anchor too weak",
-         "raise the anchor, try null projection K10, move the support away from high-Fisher entries"),
+         "raise the anchor, try null-space projection K10, move the support away from high-Fisher entries"),
         ("all_equal_none", all(near(p) for a, p in arms.items() if a != "none"), "the support is the limit, not coherence", "rounds 3 and 4 move budget to selection: gates and LLM picks"),
-        ("twin_matches", near(r["default_vs_twin"]), "the mask adds nothing, and capacity alone is enough", "mask choice is open; push smaller sizes until twin and real part"),
+        ("twin_matches", near(r["default_vs_twin"]), "the mask adds nothing, and capacity alone is enough", "mask choice is open; push smaller sizes until the shuffled patch and the real one part"),
     ])
 
 

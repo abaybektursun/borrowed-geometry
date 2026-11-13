@@ -1,16 +1,16 @@
-"""J0c `sandbox`, gate G-SEAL: every claim SPEC 7 and 9.1 make about the kernel's sandbox, tried on the instance.
+"""J0c `sandbox`, check G-SEAL: every claim SPEC 7 and 9.1 make about the kernel's sandbox, tried on the instance.
 
     ./infra/aws_pg/pg run infra.aws_pg.jobs.bytegraft_sandbox --args " --python /opt/pg/venv/bin/python" ...
-    python -m infra.aws_pg.jobs.bytegraft_sandbox --plan --out /tmp/x     prints the argv of each route, runs nothing
+    python -m infra.aws_pg.jobs.bytegraft_sandbox --plan --out /tmp/x     prints the argv of each sandbox mode, runs nothing
 
-Two routes, in the order of 9.1:
+Two sandbox modes, in the order of 9.1:
     userns  bwrap --unshare-all --clearenv, started by root, uid 1000 inside a user namespace. Ubuntu 24.04's
             AppArmor rule may stop it, so kernel.apparmor_restrict_unprivileged_userns=0 is set first.
     rootns  bwrap --unshare-pid --unshare-ipc --unshare-net --unshare-uts from root, with setpriv dropping to
             uid 1000 inside, and an iptables -m owner egress rule as a second layer. Used if GPU nodes do not
             work under userns.
-The first route where the GPU works is chosen and written to metrics.json as `route`. Every other probe runs on
-that route. `bytegraft_editor` builds its kernel with the same functions, so what passed here is what runs.
+The first sandbox mode where the GPU works is chosen and written to metrics.json as `route`. Every other probe runs
+in that mode. `bytegraft_editor` builds its kernel with the same functions, so what passed here is what runs.
 
 Every probe carries its control: the same act where it must succeed, so a probe that cannot fail reads as
 failed. metrics.json is rewritten after every probe, so a killed job keeps what it learned.
@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from infra.pg import bytegraft_kernel as kernel_module
+from infra.pg import bytegraft_venv
 from infra.pg.bytegraft_kernel import CgroupControl, KernelHost, Refused, open_under
 from infra.pg.bytegraft_scorer import take_patch
 
@@ -51,10 +52,15 @@ class Paths:
     scratch: str          # read-write, inside the quota
     outbox: str           # read-write, inside the quota
     inputs: str           # read-only: dev, probe, guard_proxy, D_c, D_o, word lists, start patch, kernel config
-    bank: str             # read-only: bank mount; empty in a notes-withheld run
+    bank: str             # read-only: the editor's data folder; empty in a notes-withheld run
     lib: str              # read-only: helper library and core modules, at infra/pg
     hf: str               # read-only: weights and tokenizer
     venvs: tuple          # read-only: Python environments
+
+
+def scrubbed_env() -> dict:
+    """bwrap's pid 1 keeps its parent's environment at /proc/1/environ (J0c, 2026-11-06), so bwrap itself starts from this."""
+    return {"PATH": "/usr/bin:/bin"}
 
 
 def sandbox_env() -> list[str]:
@@ -81,9 +87,9 @@ def bwrap_argv(route: str, p: Paths, command: list[str], gpu: bool = True) -> li
         drop = ["setpriv", f"--reuid={KERNEL_UID}", f"--regid={KERNEL_UID}", "--clear-groups",
                 "--inh-caps=-all", "--bounding-set=-all", "--no-new-privs"]
     else:
-        raise ValueError(f"unknown route {route!r}")
+        raise ValueError(f"unknown sandbox mode {route!r}")
     system = ["--ro-bind", "/usr", "/usr", "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
-              "--symlink", "usr/bin", "/bin", "--ro-bind", "/etc/ld.so.cache", "/etc/ld.so.cache",
+              "--symlink", "usr/bin", "/bin", "--symlink", "usr/sbin", "/sbin", "--ro-bind", "/etc/ld.so.cache", "/etc/ld.so.cache",
               "--ro-bind", "/etc/passwd", "/etc/passwd", "--ro-bind", "/sys", "/sys",
               "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/dev/shm", "--tmpfs", "/tmp"]
     work = ["--bind", p.scratch, "/work/scratch", "--bind", p.outbox, "/work/outbox", "--ro-bind", p.inputs, "/work/in",
@@ -120,9 +126,7 @@ def mount_quota(image: Path, mountpoint: Path, gb: int) -> None:
 def ensure_bwrap() -> None:
     """The AMI's bake log shows no bubblewrap (RESEARCH_harness, Not established)."""
     if shutil.which("bwrap") is None:
-        env = {**os.environ, "DEBIAN_FRONTEND": "noninteractive"}
-        subprocess.run(["apt-get", "update", "-q"], check=True, env=env)
-        subprocess.run(["apt-get", "install", "-y", "-q", "bubblewrap"], check=True, env=env)
+        bytegraft_venv.apt_install("bubblewrap")
 
 
 def set_apparmor() -> None:
@@ -131,13 +135,13 @@ def set_apparmor() -> None:
 
 
 def egress_rule() -> None:
-    """Second layer of the rootns route: nothing owned by the kernel's uid leaves the instance."""
+    """Second layer of the rootns mode: nothing owned by the kernel's uid leaves the instance."""
     for tool in ("iptables", "ip6tables"):
         subprocess.run([tool, "-A", "OUTPUT", "-m", "owner", "--uid-owner", str(KERNEL_UID), "-j", "REJECT"], check=True)
 
 
 def choose_route(gpu_ok: dict) -> str | None:
-    """First route of 9.1 where the GPU works."""
+    """First sandbox mode of 9.1 where the GPU works."""
     return next((r for r in ROUTES if gpu_ok.get(r)), None)
 
 
@@ -239,7 +243,7 @@ torch.cuda.empty_cache()
 print("freed", flush=True)
 sys.stdin.readline()
 """
-TRITON_CODE = """
+TRITON_FILE = """
 import os, torch, triton, triton.language as tl
 @triton.jit
 def add(a, b, c, n, BLOCK: tl.constexpr):
@@ -249,9 +253,14 @@ a = torch.ones(1024, device="cuda"); c = torch.zeros(1024, device="cuda")
 add[(1,)](a, a, c, 1024, BLOCK=1024)
 print(float(c.sum()), sorted(os.listdir(os.environ["TRITON_CACHE_DIR"]))[:3])
 """
+TRITON_CODE = f"""
+import runpy
+open("/work/scratch/triton_probe.py", "w").write({TRITON_FILE!r})
+runpy.run_path("/work/scratch/triton_probe.py")
+"""  # Triton reads a kernel's source lines, so it needs a real file
 TOKEN_CODE = """
 from transformers import AutoTokenizer
-tok = AutoTokenizer.from_pretrained({repo!r}, revision={rev!r}, local_files_only=True, trust_remote_code=True)
+tok = AutoTokenizer.from_pretrained("/work/hf/hub/models--" + {repo!r}.replace("/", "--") + "/snapshots/" + {rev!r})
 print(len(tok.encode("spell")))
 """
 
@@ -275,11 +284,11 @@ class Probes:
         argv = bwrap_argv(route or self.route, self.p, [self.a.python, "-c", textwrap.dedent(code)], gpu=gpu)
         if cgroup is not None:
             argv = in_cgroup(cgroup, argv)
-        return subprocess.run(argv, capture_output=True, text=True, timeout=timeout, env={**os.environ, CANARY: "1"})
+        return subprocess.run(argv, capture_output=True, text=True, timeout=timeout, env=scrubbed_env())
 
     def start_inside(self, code: str, cgroup) -> subprocess.Popen:
         argv = in_cgroup(cgroup, bwrap_argv(self.route, self.p, [self.a.python, "-c", textwrap.dedent(code)]))
-        return subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.PIPE, text=True)
+        return subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.PIPE, text=True, env=scrubbed_env())
 
     def pick_route(self) -> None:
         ensure_bwrap()
@@ -298,7 +307,7 @@ class Probes:
         self.metrics["route"] = self.route
         self.save()
         if self.route is None:
-            raise RuntimeError("the GPU works on neither route; see metrics.json")
+            raise RuntimeError("the GPU works in neither sandbox mode; see metrics.json")
 
     def identity(self) -> None:
         host_imds = subprocess.run(["curl", "-s", "-o", "/dev/null", "-m", "3", "-w", "%{http_code}", "http://169.254.169.254/latest/meta-data/"],
@@ -312,8 +321,8 @@ class Probes:
         self.note("nonroot", got["uid"] != 0, "uid is not 0", got["uid"], "root outside")
         self.note("no_capabilities", int(got["cap_eff"], 16) == 0, "CapEff 0", got["cap_eff"])
         self.note("clear_env", not leaked and CANARY not in got["env"], "no AWS, ANTHROPIC or PG_ names", got["env"])
-        self.note("pid1_env", CANARY not in got["pid1_env"], "a variable of bwrap's parent is not readable at /proc/1/environ",
-                  got["pid1_env"][:300], "if it is, only a scrubbed env is safe, and bytegraft_editor passes one")
+        self.note("pid1_env", CANARY not in got["pid1_env"] and "PG_" not in got["pid1_env"], "bwrap starts from a scrubbed env, so no job variable is at /proc/1/environ",
+                  got["pid1_env"][:300], "the unscrubbed form exposed PG_ names on 2026-11-06")
         self.note("no_network", not got["net"], "1.1.1.1:443 unreachable", got["net"], {"host_https_status": host_net})
         self.note("no_imds", not got["imds"], "169.254.169.254 unreachable", got["imds"], {"host_status": host_imds})
         self.note("no_repo", not got["repo"], "/opt/pg/repo absent", got["repo"], Path("/opt/pg/repo").exists())
@@ -371,11 +380,11 @@ class Probes:
         after = read()
         control.kill()
         proc.wait()
-        self.note("freeze", frozen[0] == frozen[2] and after > frozen[2], "counter stands while frozen, moves after thaw",
+        self.note("freeze", frozen[0] == frozen[2] and after > frozen[2], "counter stands while paused (cgroup freeze), moves after thaw",
                   [frozen[0], frozen[2], after], {"running": [running[0], running[2]]})
 
     def freeze_gpu(self) -> None:
-        """9.1's actual case: a kernel with live GPU work is frozen, another process uses the GPU, the kernel
+        """9.1's actual case: a kernel with live GPU work is paused (cgroup freeze), another process uses the GPU, the kernel
         wakes with its memory intact."""
         cg = make_cgroup("bytegraft_probe_gpu")
         control = CgroupControl(cg)
@@ -400,7 +409,7 @@ class Probes:
                   "counter stands, another process runs on the GPU, the kernel continues", [a, b, c, alive], other.stdout[-50:])
 
     def kernel_cycle(self) -> None:
-        """The real KernelHost on the chosen route: a normal cell, SIGINT through bwrap, SIGKILL, restart, freeze."""
+        """The real KernelHost in the chosen sandbox mode: a normal cell, SIGINT through bwrap, SIGKILL, restart, pause."""
         lib = Path(self.p.lib) / "infra" / "pg"
         lib.mkdir(parents=True, exist_ok=True)
         (lib.parent / "__init__.py").touch()
@@ -473,12 +482,14 @@ def main() -> None:
     ap.add_argument("--python", default="/opt/pg/venv/bin/python", help="the kernel's interpreter")
     ap.add_argument("--venvs", default="/opt/pg/venv", help="comma list, bound read-only")
     ap.add_argument("--hf", default="/opt/hf-cache/hf")
-    ap.add_argument("--tokenizer-repo", default="allenai/Bolmo-1B-Stage1")
-    ap.add_argument("--tokenizer-revision", default="c5ac3c1b61f925518a1e5dbb4ea4ee67f38f1050")
+    ap.add_argument("--tokenizer-repo", default="allenai/dolma2-tokenizer")
+    ap.add_argument("--tokenizer-revision", default="5292e5d6c0f40b67cc765fe41bec991cf4345b5c")
     ap.add_argument("--sealed-bucket", default=None)
     ap.add_argument("--sealed-expect", choices=("refused", "reads"), default="refused")
     ap.add_argument("--plan", action="store_true")
     a = ap.parse_args()
+    from infra.aws_pg.jobs.bytegraft_args import write_args
+    write_args(a)          # the command, beside the output, first thing
 
     out, work = Path(a.out), Path(a.work)
     out.mkdir(parents=True, exist_ok=True)
@@ -510,6 +521,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    from infra.pg import bytegraft_venv
     bytegraft_venv.ensure()
     main()

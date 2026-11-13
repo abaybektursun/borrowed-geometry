@@ -1,6 +1,6 @@
 """BYTEGRAFT scorers (studies/bytegraft/SPEC.md §3.3, §6).
 
-`decode` is the scorer on dev, check and sealed: free-running and causal, batch 1, F32. It follows the contract of Bolmo's custom
+`decode` is the scorer on dev, check and the held-out set: free-running and causal, batch 1, F32. It follows the contract of Bolmo's custom
 `generate` (`modeling_bolmo.py:1254-1473`), read as text:
 
 - The stopping criteria get the list of folded ids, not `generated`. That list starts as [second-last prompt id]; the first forward
@@ -151,15 +151,38 @@ def make_row(item: dict, ids: list, gen: list, gold: bytes, steps: list, prefill
             "gen_prob": gen_prob, "first_error": first_error(generated, gold), "correct": generated == gold}
 
 
+class ForceGold:
+    """A logits processor for `generate` (opening O10, adoption B2): at the steps that write answer bytes 0 to `through`, every logit but
+    the gold byte's two classes is set to -100,000, as `generate` forces its own first step at the last prompt byte
+    (`modeling_bolmo.py:1386-1397`), so the argmax writes the gold byte with the boundary bit the model prefers; later steps run free.
+    `generate` calls its processors once per step after that forcing (:1400), so call 0 is the last prompt byte's step, left as it is."""
+
+    def __init__(self, gold: bytes, through: int):
+        self.gold, self.through, self.calls = gold, through, 0
+
+    def __call__(self, input_ids, scores):
+        k = self.calls
+        self.calls += 1
+        if not 1 <= k <= self.through + 1:
+            return scores
+        g = self.gold[k - 1] + OFFSET
+        kept = torch.full_like(scores, -100_000.0)
+        kept[:, g], kept[:, g + BOUNDARY] = scores[:, g], scores[:, g + BOUNDARY]
+        return kept
+
+
 @torch.no_grad()
-def run_decode(model, tok, item: dict, gold: bytes) -> dict:
+def run_decode(model, tok, item: dict, gold: bytes, log=None, processors: tuple = ()) -> dict:
+    """`log`, a StepLog the caller holds, lets a hook read the steps so far while `generate` runs (the per-item instruments' trail).
+    `processors` run before the step log at every step (`ForceGold`), so the log holds the scores the argmax took."""
     assert len(gold) >= 1, item["id"]
     ids = prompt_ids(tok, item["context"])
     x = torch.tensor([ids], device=model.device, dtype=torch.long)
     prefill = predictor_mask(model, x)
-    log = StepLog()
+    log = StepLog() if log is None else log
+    assert not log.steps, "a step log is used once"
     out = model.generate(x, max_new_tokens=len(gold) + EXTRA_NEW, do_sample=False, stopping_criteria=[ByteStop(len(gold))],
-                         logits_processor=[log])
+                         logits_processor=[*processors, log])
     free_cache(model)
     assert out.shape[0] == 1 and out[0, :len(ids)].tolist() == ids, "generate changed the prompt"
     return make_row(item, ids, out[0, len(ids):].tolist(), gold, log.steps, prefill)
@@ -167,6 +190,13 @@ def run_decode(model, tok, item: dict, gold: bytes) -> dict:
 
 def decode(model, tok, item: dict) -> dict:
     return run_decode(model, tok, item, item["gold"].encode("utf-8"))
+
+
+def decode_forced(model, tok, item: dict, through: int) -> dict:
+    """`decode` with answer bytes 0 to `through` forced to the gold bytes (`ForceGold`), then free to the usual stop; `through` -1 is
+    `decode`. The row's per-byte reads at the forced bytes are taken on the forced scores."""
+    gold = item["gold"].encode("utf-8")
+    return run_decode(model, tok, item, gold, processors=(ForceGold(gold, through),))
 
 
 def closing(item: dict) -> str:
@@ -208,14 +238,19 @@ def unicode_to_byte() -> dict:
     return table
 
 
-def token_byte_map(tok) -> dict:
+def token_byte_map(tok, added_text: bool = False) -> dict:
     """Token id to bytes, from the vocabulary's token strings. Special and added tokens and unused rows are left out, so
-    they read as a stop."""
-    if id(tok) not in _BYTE_MAPS:
+    they read as a stop. `added_text` (wire's hosts of another family): an added token that is not special is ordinary text and maps to
+    the UTF-8 bytes of its content (Pythia's runs of 2 to 24 spaces, ids 50254 to 50276); only the special ids stay out."""
+    key = (id(tok), added_text)
+    if key not in _BYTE_MAPS:
         table = unicode_to_byte()
-        special = set(tok.all_special_ids) | set(tok.added_tokens_decoder)
-        _BYTE_MAPS[id(tok)] = {i: bytes(table[c] for c in t) for t, i in tok.get_vocab().items() if i not in special}
-    return _BYTE_MAPS[id(tok)]
+        special, added = set(tok.all_special_ids), set(tok.added_tokens_decoder)
+        out = {i: bytes(table[c] for c in t) for t, i in tok.get_vocab().items() if i not in special | added}
+        if added_text:
+            out |= {i: a.content.encode("utf-8") for i, a in tok.added_tokens_decoder.items() if i not in special}
+        _BYTE_MAPS[key] = out
+    return _BYTE_MAPS[key]
 
 
 class TokenStop:
@@ -308,14 +343,25 @@ def adjusted(rows: list):
     return max(0.0, 100.0 * sum(yes) / len(yes) + 100.0 * sum(no) / len(no) - 100.0)
 
 
-def totals(rows: list) -> dict:
+def task_means(rows: list) -> dict:
     by_task: dict = collections.defaultdict(list)
     for r in rows:
         by_task[r["task"]].append(r)
-    tasks = {t: 100.0 * sum(r["correct"] for r in rs) / len(rs) for t, rs in by_task.items()}
-    return {"tasks": tasks, "C": sum(tasks.values()) / len(tasks), "n": len(rows), "n_tasks": len(tasks),
-            "adjusted": {t: adjusted(by_task[t]) for t in YES_NO if t in by_task},
-            "stops": dict(collections.Counter(r["stop"] for r in rows))}
+    return {t: 100.0 * sum(r["correct"] for r in rs) / len(rs) for t, rs in by_task.items()}
+
+
+def totals(rows: list) -> dict:
+    """C (mean over tasks of percent correct), per task, counts. Rows of `decode_tf` also give "C_stable", C over the items whose
+    parse reached a fixed point (`tf_stable`; None when none did), and "unstable", the count of the others, which C still holds as
+    scored (review of 2026-11-08, U5)."""
+    tasks = task_means(rows)
+    out = {"tasks": tasks, "C": sum(tasks.values()) / len(tasks), "n": len(rows), "n_tasks": len(tasks),
+           "adjusted": {t: adjusted([r for r in rows if r["task"] == t]) for t in YES_NO if t in tasks},
+           "stops": dict(collections.Counter(r["stop"] for r in rows))}
+    if "tf_stable" in rows[0]:
+        stable = task_means([r for r in rows if r["tf_stable"]])
+        out.update(C_stable=sum(stable.values()) / len(stable) if stable else None, unstable=sum(not r["tf_stable"] for r in rows))
+    return out
 
 
 def score_set(model, tok, items: list, scorer, on_row=None) -> tuple:
@@ -428,3 +474,61 @@ class EchoProgram:
         s = torch.full((1, VOCAB), -100.0)
         s[0, k] = 100.0
         return s
+
+
+@torch.no_grad()
+def decode_tf(model, tok, item: dict, bit_at: str = "next", passes: int = 3) -> dict:
+    """The teacher-forced scorer (SPEC §3.3): one forward on context plus gold, on the parse `decode` would use, checked against
+    `decode` by the agreement check (§7). The parse is built as Bolmo's `generate` builds it, with C the prompt length and BOS:
+    positions up to C-2 take the predictor's mask; the last prompt byte, which `generate` rolls back and forces, takes the class
+    that row C-2 prefers of that byte's two classes; answer position C+j takes the boundary bit of row C-1+j's argmax class. So
+    row t's class carries z_{t+1}, as in `head_parse` (step j+1 is row C-1+j and puts its bit at C+j) and in `joint`. Iterated to
+    a fixed point in at most `passes` forwards; the saved boundaries are the parse of the forward that gave the logits. Correct
+    when the argmax over all 520 classes, folded, equals gold at every answer position, as `generate` picks a byte; a stop class
+    winning first reads as a stop there, as under `decode`. After a first error the saved bytes are teacher-forced argmaxes, not
+    what `decode` would write next. Saves `tf_passes`, `tf_stable` and `tf_bit_at`.
+
+    Corrected 2026-11-08 after `results/bytegraft/look2/1/twin` scored 0 on every item. The old rule set z_{C-1} False and never
+    rewrote it, where `decode` had a boundary there on all 1,200 items; the first answer rows then read the body output of the
+    patch before the prompt's last patch. Its option "same" wrote row t's bit at z_t, one position early, and row C-1's bit onto
+    its own input. It also took the argmax of the folded probabilities. On that run's `decode` rows the two picks differ on 5
+    correct answers and at the first error of 9 wrong ones on S (5 and 10 on F). `bit_at` stays for the callers; only "next" is
+    accepted."""
+    assert bit_at == "next", f'bit_at {bit_at!r}: "same" wrote each boundary bit one position early (look2/1/twin, 2026-11-08)'
+    ctx = prompt_ids(tok, item["context"])
+    gold = item["gold"].encode("utf-8")
+    cont = [b + OFFSET for b in gold]
+    ids = ctx + cont + [NEWLINE_ID]
+    x = torch.tensor([ids], device=model.device, dtype=torch.long)
+    C, L = len(ctx), len(cont)
+    assert C >= 2, "the forced step reads row C-2"
+    mask = predictor_mask(model, x).clone()
+    n_pass = 0
+    while True:
+        n_pass += 1
+        rows = model(x, boundary_mask=mask, use_cache=False).logits[0, C - 2:C - 1 + L].float()
+        new = mask.clone()
+        new[0, C - 1] = bool(rows[0, ids[C - 1] + BOUNDARY] > rows[0, ids[C - 1]])    # the forced step: a tie keeps no boundary, as argmax does
+        new[0, C:C + L] = rows[1:].argmax(-1) >= BOUNDARY
+        stable = bool(torch.equal(new, mask))
+        if stable or n_pass == passes:
+            break
+        mask = new
+    logits = rows[1:]
+    p = fold_probs(logits).cpu()
+    greedy = [k - BOUNDARY if k >= BOUNDARY else k for k in logits.argmax(-1).tolist()]
+    stop, body = "L", greedy
+    for j, g in enumerate(greedy):
+        if g < OFFSET:
+            stop, body = ("eos" if g == BOS else f"special:{g}"), greedy[:j]
+            break
+    generated = bytes(g - OFFSET for g in body)
+    gold_prob = [float(p[j, c]) for j, c in enumerate(cont)]
+    gold_rank = [int((p[j] > p[j, c]).sum()) + 1 for j, c in enumerate(cont)]
+    gen_prob = [float(p[j, g]) for j, g in enumerate(greedy)]
+    return {"id": item["id"], "task": item["task"], "unit": item["word_or_sentence"], "word_rank": item["word_rank"],
+            "stratum": item["stratum"], "in_fit": None, "prompt": item["context"].encode("utf-8"),
+            "boundaries": mask[0].nonzero().squeeze(1).tolist(), "generated": generated, "gold": gold, "stop": stop,
+            "gold_prob": gold_prob, "gold_rank": gold_rank, "gen_prob": gen_prob, "first_error": first_error(generated, gold),
+            "correct": greedy == cont, "tf_passes": n_pass, "tf_stable": stable, "tf_bit_at": bit_at,
+            "bytes_only_correct": [int(torch.argmax(p[j, OFFSET:])) + OFFSET for j in range(L)] == cont}

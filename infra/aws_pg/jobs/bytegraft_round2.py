@@ -6,10 +6,13 @@
         --args " --out /work/out --season 1 --bank-s3 s3://pg-lineage-769063704696/results/bytegraft/bank/season_1/ \
                  --board-s3 s3://pg-lineage-769063704696/results/bytegraft/board/"
 
-At each frozen cap, from that cap's P0: the LR grid on the default step, then every arm at the best LR by `dev`, and each arm's
-shuffled-support twin at that LR. Each fit goes through `fit` under one meter, with the same 5M-token budget. An arm with no legal form
-on this P0 is skipped and reported. A gain arm adds stored numbers, so its N can pass the cap: it prints `over_cap` and it cannot be
-that cap's P0. Reads S and F first, since `check` is fresh this round.
+At each fixed cap, from that cap's P0: the LR grid on the default step, then every arm of `--arms` at the best LR by `dev`, and the
+shuffled-support copy of every arm of `--twins` at that LR. Each fit goes through `fit` under one accounting step, with the same 5M-token budget.
+An arm with no legal form on this P0 is skipped and reported. A gain arm adds stored numbers, so its N can pass the cap: it prints `over_cap` and
+it cannot be that cap's P0. Reads S and F first, since `check` is fresh this round.
+
+The defaults are the kept set of the cut of 2026-11-09 (JOURNAL.md): 22 entries and 14 fits over two caps, about 12.9 GPU-h, in place of
+46 and 32. `--arms all --twins all` runs every arm and every shuffled-support copy.
 
 Fail loud: no try/except that hides an error, no fallback.
 """
@@ -29,6 +32,18 @@ from infra.pg import bytegraft_score as Z
 
 ROUND = 2
 DEFAULT_ARM = "masked_kl_anchor"
+# The cut of 2026-11-09 (JOURNAL.md): gain_fit, neighbour_gains, noise and every shuffled-support copy but the default step's are dropped.
+KEPT_ARMS = ("none", "gain_repair", "masked_ce", "masked_kl", "masked_kl_anchor", "closed_form", "lowrank_fit")
+KEPT_TWINS = (DEFAULT_ARM,)
+NEEDED_ARMS = {"none", "masked_ce", "masked_kl", DEFAULT_ARM}   # `reads` pairs these at every cap
+
+
+def arm_list(text: str, needed: set) -> tuple:
+    """A comma list of arms, or `all`, in A.ARMS order. An unknown arm, or a list without the arms `reads` needs, raises."""
+    names = set(A.ARMS) if text == "all" else set(text.split(","))
+    if not names <= set(A.ARMS) or not needed <= names:
+        raise ValueError(f"{text!r}: arms come from {A.ARMS} and must hold {sorted(needed)}")
+    return tuple(a for a in A.ARMS if a in names)
 
 
 def cand(p0_id: str, cap: int, name: str, patch: M.Patch, record: dict, twin: bool, config: dict) -> Cand:
@@ -39,10 +54,10 @@ def cand(p0_id: str, cap: int, name: str, patch: M.Patch, record: dict, twin: bo
                 fields={"over_cap": over, "twin": twin, "arm": name, "cap": cap}, pick=not twin)
 
 
-def arm_rows(job, p0_id: str, p0: M.Patch, cap: int, begin: M.Patch, cfg: dict, twin: bool) -> tuple:
-    """Every arm from `begin`. The default step at the best LR is read already on the real side, so only the twin fits it."""
+def arm_rows(job, p0_id: str, p0: M.Patch, cap: int, begin: M.Patch, cfg: dict, twin: bool, names: tuple) -> tuple:
+    """Every arm of `names` from `begin`. The default step at the best LR is read already on the real side, so only the shuffled-support copy fits it."""
     rows, skipped = {}, []
-    for name in A.ARMS:
+    for name in names:
         if name == DEFAULT_ARM and not twin:
             continue
         done = job.existing(f"R2.{cap}.{name}{'.twin' if twin else ''}")
@@ -58,11 +73,16 @@ def arm_rows(job, p0_id: str, p0: M.Patch, cap: int, begin: M.Patch, cfg: dict, 
     return rows, skipped
 
 
+GRADIENT_REACH = ("SPEC C63: gradient descent on the answer-byte loss cannot change the boundary predictor (its output is a hard boundary "
+                  "decision), so the gradient arms are compared on the tensors a gradient can reach; each fit's record lists its "
+                  "no_gradient_tensors. A written patch can change any tensor.")
+
+
 def pair(job, a: str, b: str) -> dict:
     return Z.bootstrap_pair(job.rows_check[a], job.rows_check[b], R.BOOT_DRAWS, R.BOOT_SEED)
 
 
-def one_cap(job, cap: int, p0_id: str, kl_line: float) -> dict:
+def one_cap(job, cap: int, p0_id: str, kl_line: float, arms: tuple, twins: tuple) -> dict:
     p0 = job.patch_of(p0_id)
     cfg = job.fit_cfg(kl_line=kl_line)
     grid = {}
@@ -77,10 +97,10 @@ def one_cap(job, cap: int, p0_id: str, kl_line: float) -> dict:
                                  parents=[p0_id], record=record, config={"lr": lr}, fields={"arm": DEFAULT_ARM, "cap": cap, "twin": False, "over_cap": False}), reread=True)
     best_lr = R.best_lr({lr: g["G_dev"] for lr, g in grid.items()})
     cfg = {**cfg, "lr": best_lr}
-    rows, skipped = arm_rows(job, p0_id, p0, cap, p0, cfg, False)
+    rows, skipped = arm_rows(job, p0_id, p0, cap, p0, cfg, False, arms)
     rows[DEFAULT_ARM] = grid[best_lr]
-    twins, twin_skipped = arm_rows(job, p0_id, p0, cap, A.shuffled_start(p0, job.s, job.a.seed), cfg, True)
-    return reads(job, cap, rows, twins, skipped, twin_skipped, best_lr, grid)
+    twin_rows, twin_skipped = arm_rows(job, p0_id, p0, cap, A.shuffled_start(p0, job.s, job.a.seed), cfg, True, twins)
+    return reads(job, cap, rows, twin_rows, skipped, twin_skipped, best_lr, grid)
 
 
 def reads(job, cap: int, rows: dict, twins: dict, skipped: list, twin_skipped: list, best_lr: float, grid: dict) -> dict:
@@ -110,14 +130,17 @@ def retained_drop(job, rows: dict):
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     J.add_args(ap)
+    ap.add_argument("--arms", default=",".join(KEPT_ARMS), help="comma list of arms, or all; the default is the kept set of 2026-11-09")
+    ap.add_argument("--twins", default=",".join(KEPT_TWINS), help="arms whose shuffled-support copy runs, comma list or all")
     a = ap.parse_args()
+    arms, twins = arm_list(a.arms, NEEDED_ARMS), arm_list(a.twins, {DEFAULT_ARM})
     job = J.Job(a, "round2", ROUND)
     freeze = json.loads((job.root / "freeze2.json").read_text())
     closed = ["closed-form"]
     job.bank(Cand("R2.S", ["reference:S"], closed, "reference:S", state=job.s, N=0))
     f = job.bank(Cand("R2.F", ["reference:F"], closed, "reference:F", state=job.f, N=A.all_entries(job.s)))
-    caps = [one_cap(job, cap, freeze["p0"][str(cap)], freeze["kl_line"]) for cap in freeze["caps"] if freeze["p0"][str(cap)]]
-    job.write_json("round2.json", {"caps": caps, "gap": f["G_check"]})
+    caps = [one_cap(job, cap, freeze["p0"][str(cap)], freeze["kl_line"], arms, twins) for cap in freeze["caps"] if freeze["p0"][str(cap)]]
+    job.write_json("round2.json", {"caps": caps, "gap": f["G_check"], "gradient_reach": GRADIENT_REACH, "arms_run": arms, "twins_run": twins})
     job.write_json("p0.json", {str(c["cap"]): c["winner"] for c in caps})
     top = caps[0]
     rival = max((x for x in top["arms"].values() if x["id"] != top["winner"]), key=lambda x: (x["G_check"], x["id"]))["id"]

@@ -206,6 +206,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
+    from infra.aws_pg.jobs.bytegraft_args import write_args
+    write_args(args)          # the command, beside the output, first thing
     paths = {"S": M.snapshot_path(M.PINS["stage1_1b"]), "F": M.snapshot_path(M.PINS["final_1b"]), "O": M.snapshot_path(M.PINS["token_1b"])}
     m = run(paths, args.out)
     print(json.dumps(m["G_BODY"]))

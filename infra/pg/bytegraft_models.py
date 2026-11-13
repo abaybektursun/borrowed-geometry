@@ -1,7 +1,7 @@
 """BYTEGRAFT models and patches (studies/bytegraft/SPEC.md §3.1, §3.2, §3.5).
 
 Pins, load, the state hash, the patch format, its validator, and the operations on whole states: apply, compose, dose,
-twin, delta. Transformers is imported inside `load`, so the patch logic runs with torch, numpy and safetensors alone.
+twin (the shuffled patch), delta. Transformers is imported inside `load`, so the patch logic runs with torch, numpy and safetensors alone.
 
 A state is a dict of tensor name to CPU tensor. A patch applies to S alone, with no donor present. Size N is the count of
 F32 stored numbers: a small value costs the same as a large one, and indices do not count.
@@ -26,6 +26,36 @@ PINS = {
     "token_1b": {"repo": "allenai/OLMo-2-0425-1B", "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf"},
 }
 ROOM_PINS = {"stage1_7b": {"repo": "allenai/Bolmo-7B-Stage1", "revision": "36da4529"}}     # `hnetroom` only, §3.1
+# wire's first host of another family. Verified on the Hub's metadata endpoints on 2026-11-12 (no weights read): main at this commit,
+# last modified 2023-07-09, public; model.safetensors 2,930,002,184 bytes (float16). Seeded to the S3 weight cache under tag pythia_1b4;
+# not in the shared infra/pg/matrix_repo_facts.json. `load` checks the snapshot's config against PYTHIA_CONFIG.
+# wire's Llama-type hosts (GRAFT step 38), kept unseen for the swarm. Their configs were read from the weight cache's config.json by the
+# coordinator. dscoder's pin is the repository's refs/pr/3 snapshot (the conversion bot's model.safetensors): main (c919139c...) holds
+# only a .bin, which the seeder skips.
+HOST_PINS = {"pythia_1b4": {"repo": "EleutherAI/pythia-1.4b", "revision": "fedc38a16eea3bd36a96b906d78d11d2ce18ed79"},
+             "smollm2": {"repo": "HuggingFaceTB/SmolLM2-1.7B", "revision": "effd688a12921b4cc83e3312b6feb579f70f9c71"},
+             "dscoder": {"repo": "deepseek-ai/deepseek-coder-1.3b-base", "revision": "5c35001666790ef534566439e4976b0c275eeb48"}}
+PYTHIA_CONFIG = {"architectures": ["GPTNeoXForCausalLM"], "model_type": "gpt_neox", "num_hidden_layers": 24, "num_attention_heads": 16,
+                 "hidden_size": 2048, "intermediate_size": 8192, "rotary_pct": 0.25, "rotary_emb_base": 10000, "use_parallel_residual": True,
+                 "vocab_size": 50304, "bos_token_id": 0, "eos_token_id": 0, "tie_word_embeddings": False, "layer_norm_eps": 1e-05}
+LLAMA_FACTS = ("architectures", "model_type", "num_hidden_layers", "num_attention_heads", "num_key_value_heads", "hidden_size", "intermediate_size",
+               "rms_norm_eps", "rope_theta", "rope_scaling", "tie_word_embeddings", "bos_token_id", "eos_token_id", "vocab_size")
+HOST_CONFIGS = {   # per host, the verified config facts `load` compares, and the class it must load as (transformers' own)
+    "pythia_1b4": (PYTHIA_CONFIG, "GPTNeoXForCausalLM"),
+    "smollm2": (dict(zip(LLAMA_FACTS, (["LlamaForCausalLM"], "llama", 24, 32, 32, 2048, 8192, 1e-05, 130000.0, None, True, 0, 0, 49152)))
+                | {"attention_bias": False}, "LlamaForCausalLM"),
+    "dscoder": (dict(zip(LLAMA_FACTS, (["LlamaForCausalLM"], "llama", 24, 16, 16, 2048, 5504, 1e-06, 100000.0, {"type": "linear", "factor": 4.0},
+                                        False, 32013, 32014, 32256))) | {"max_position_embeddings": 16384}, "LlamaForCausalLM"),
+}
+
+
+def config_facts(config, want: dict) -> dict:
+    """The config's values for the keys of `want`; rope_scaling as {"type", "factor"} (transformers 4.57 adds rope_type beside type)."""
+    got = {k: getattr(config, k) for k in want}
+    if isinstance(got.get("rope_scaling"), dict):
+        rs = got["rope_scaling"]
+        got["rope_scaling"] = {"type": rs.get("rope_type", rs.get("type")), "factor": rs["factor"]}
+    return got
 TOKENIZER_PIN = {"repo": "allenai/dolma2-tokenizer", "revision": "5292e5d6c0f40b67cc765fe41bec991cf4345b5c"}
 N_KEYS_BOLMO = 263
 N_KEYS_BODY = 176
@@ -34,6 +64,11 @@ LAYER_ORDER = "layer_order"  # state key that `repeat` adds; state_root covers i
 SPARSE_BITS = 40             # LoTA: 32 for the value, 8 for delta-coded indices
 VALUE_BITS = 32
 NEURON_KEY = re.compile(r"^model\.layers\.(\d+)\.mlp\.(gate_proj|up_proj|down_proj)\.weight$")
+NEURON_SLICES = {"gate_row": "gate_proj", "up_row": "up_proj", "down_col": "down_proj"}   # row n of gate and up, column n of down
+# Attention head h of a body layer, head dimension D: rows h*D to (h+1)*D of q_proj, k_proj and v_proj, the same columns of o_proj
+# (`modeling_bolmo.py:240, :250-252, :282-283`; no GQA at 1B, `num_key_value_heads` equals `num_attention_heads` in config.json), and
+# entries h*D to (h+1)*D of the q_norm and k_norm gains, which scale head h's coordinates alone after the shared RMS (`:86`, `:246-248`).
+HEAD_SLICES = {"q_rows": "q_proj", "k_rows": "k_proj", "v_rows": "v_proj", "o_cols": "o_proj", "q_gain": "q_norm", "k_gain": "k_norm"}
 BODY_KEY = re.compile(r"^model\.layers\.(\d+)\.")
 ARRAY_FIELDS = {"sparse": ("idx", "values"), "lowrank": ("U", "V"), "repeat": ()}
 OP_FIELDS = {"sparse": {"op", "tensor", "idx", "values"}, "lowrank": {"op", "tensor", "U", "V"}, "repeat": {"op", "i", "j"}}
@@ -50,24 +85,39 @@ def snapshot_path(pin: dict) -> pathlib.Path:
     return path
 
 
-def load(key: str, device: str = "cuda", dtype=torch.float32):
-    """The pinned model in eval(), `sdpa`. Bolmo's inner tokenizer reads the pinned local dolma2 snapshot."""
+def load(key: str, device: str = "cuda", dtype=torch.float32, revision: str | None = None):
+    """The pinned model in eval(), `sdpa`. Bolmo's inner tokenizer reads the pinned local dolma2 snapshot. `revision` (a commit hash)
+    loads that snapshot of the key's repo in place of the pin (dist_1: earlier checkpoints of the token model)."""
     from transformers import AutoConfig, AutoModelForCausalLM
-    path = snapshot_path({**PINS, **ROOM_PINS}[key])
+    pin = {**PINS, **ROOM_PINS, **HOST_PINS}[key]
+    path = snapshot_path(pin if revision is None else {**pin, "revision": revision})
     config = AutoConfig.from_pretrained(path, trust_remote_code=True)
-    if key != "token_1b":
+    if key in HOST_PINS:
+        want, cls = HOST_CONFIGS[key]
+        got = config_facts(config, want)
+        assert got == want, f"{key}: the snapshot's config differs from the verified one: {got}"
+    elif key != "token_1b":
         config.tokenizer_config["original_identifier"] = str(snapshot_path(TOKENIZER_PIN))
-    model = AutoModelForCausalLM.from_pretrained(path, config=config, dtype=dtype, attn_implementation="sdpa",
-                                                 trust_remote_code=True)
+    if key not in HOST_PINS:
+        model = AutoModelForCausalLM.from_pretrained(path, config=config, dtype=dtype, attn_implementation="sdpa", trust_remote_code=True)
+    else:                                            # a host: transformers' own class, and no weights the config leaves out
+        import transformers
+        model, info = AutoModelForCausalLM.from_pretrained(path, config=config, dtype=dtype, attn_implementation="sdpa", trust_remote_code=True,
+                                                           output_loading_info=True)
+        assert type(model) is getattr(transformers, cls), f"{key}: loaded as {type(model).__module__}.{type(model).__name__}, not transformers' own {cls}"
+        assert not [k for k in info["unexpected_keys"] if k.endswith(".bias")], f"{key}: the checkpoint holds biases the config leaves out: {info['unexpected_keys']}"
+        tied = {"lm_head.weight"} if want.get("tie_word_embeddings") else set()      # a tied output matrix is the embedding's own
+        assert set(info["missing_keys"]) <= tied, f"{key}: weights missing from the checkpoint would load at random: {info['missing_keys']}"
+        print(f"[models] {key}: loaded as transformers' {cls}; unexpected keys {info['unexpected_keys']}, missing keys {info['missing_keys']}", flush=True)
     return model.to(device).eval()
 
 
 def tokenizer_for(key: str, model):
-    """Bolmo's tokenizer is the model's own. O's is its repo's."""
-    if key != "token_1b":
+    """Bolmo's tokenizer is the model's own. O's, and a host of another family's, is its repo's."""
+    if key not in ("token_1b",) + tuple(HOST_PINS):
         return model.model.tokenizer
     from transformers import AutoTokenizer
-    return AutoTokenizer.from_pretrained(snapshot_path(PINS[key]))
+    return AutoTokenizer.from_pretrained(snapshot_path({**PINS, **HOST_PINS}[key]))
 
 
 def state_of(model) -> dict:
@@ -93,6 +143,20 @@ def state_root(state: dict) -> str:
     for name in sorted(state):
         h.update(name.encode() + b"\0" + tensor_sha(state[name]).encode() + b"\0")
     return h.hexdigest()
+
+
+def neuron_slice(state: dict, layer: int, n: int, key: str) -> torch.Tensor:
+    """The gate row, up row or down column (`key` in NEURON_SLICES) of neuron n of body `layer` in a state, as a view."""
+    t = state[f"model.layers.{int(layer)}.mlp.{NEURON_SLICES[key]}.weight"]
+    return t[:, int(n)] if key == "down_col" else t[int(n)]
+
+
+def head_slice(state: dict, layer: int, span, key: str) -> torch.Tensor:
+    """The q, k or v rows, the o columns, or the q_norm or k_norm gain entries (`key` in HEAD_SLICES) of one attention head of body
+    `layer` in a state, as a view; `span` is the head's [first, last + 1) row of q_proj, h*D to (h+1)*D."""
+    a, b = int(span[0]), int(span[1])
+    t = state[f"model.layers.{int(layer)}.self_attn.{HEAD_SLICES[key]}.weight"]
+    return t[:, a:b] if key == "o_cols" else t[a:b]
 
 
 # --------------------------------------------------------------------------------------------------- patch
@@ -331,6 +395,30 @@ def compose(a: dict, b: dict, parts) -> dict:
     return {k: (b[k] if part_of(k) in parts else a[k]) for k in a}
 
 
+def with_override(state: dict, path: str) -> dict:
+    """`state` replaced tensor by tensor from a safetensors file with the same keys and shapes: the control run R1's recipient,
+    F with a planted defect, standing in for S."""
+    from safetensors.torch import load_file
+    over = load_file(path)
+    assert set(over) == set(state), f"override keys differ: {sorted(set(over) ^ set(state))[:5]}"
+    for k, v in over.items():
+        assert v.shape == state[k].shape, k
+    return {k: over[k].to(state[k].dtype) for k in state}
+
+
+def graft_body(host: dict, donor: dict) -> dict:
+    """`host` with every body tensor taken from `donor` by name: the token decoder O with F's body (W2, SPEC §11.1, preliminary measurement L8).
+    The two models share the OLMo-2 body by name and shape; a shape mismatch raises."""
+    out, n = dict(host), 0
+    for k in host:
+        if BODY_KEY.match(k):
+            assert k in donor and donor[k].shape == host[k].shape, k
+            out[k] = donor[k]
+            n += 1
+    assert n, "no body tensors in the host"
+    return out
+
+
 def dose(s_state: dict, p_state: dict, alpha: float) -> dict:
     """θ(α) = S + α(p − S) in F64, cast last. `layer_order` is structure, so it stays: dose scales numeric ops only."""
     if alpha == 1:
@@ -363,7 +451,7 @@ def _shuffle_delta(s_state: dict, p_state: dict, gen: torch.Generator) -> dict:
         t[idx] = t[idx] + d[idx[torch.randperm(idx.numel(), generator=gen)]]
         out[name] = t.view(s_state[name].shape).float()
         realized = (out[name].double() - s_state[name].double()).norm()
-        assert abs(realized - d.norm()) <= 0.05 * d.norm(), f"{name}: the cast moved the twin's norm"
+        assert abs(realized - d.norm()) <= 0.05 * d.norm(), f"{name}: the cast moved the shuffled patch's norm"
     return out
 
 
@@ -386,7 +474,7 @@ def _twin_rest(ops: list, arrays: dict, state: dict, gen: torch.Generator) -> Pa
 
 
 def twin(s_state: dict, p_state: dict, seed: int, patch: Patch | None = None) -> dict:
-    """§3.5. A patch with `lowrank` or `repeat` must be passed, since those twins are defined on its factors."""
+    """§3.5. A patch with `lowrank` or `repeat` must be passed, since those shuffled patches are defined on its factors."""
     gen = torch.Generator().manual_seed(seed)
     sparse = [op for op in (patch.ops if patch else []) if op["op"] == "sparse"]
     rest = [op for op in (patch.ops if patch else []) if op["op"] != "sparse"]

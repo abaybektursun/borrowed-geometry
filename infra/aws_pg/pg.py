@@ -43,6 +43,9 @@ RUN_JOB_SH = "infra/aws_pg/run_job.sh"
 # Reaper grace: reaper deadline = job budget + this. watch() applies the same grace to its
 # deadline+ check (single source of truth — the two were drifting apart in PR #52).
 _DEADLINE_GRACE_S = 600
+# The renewal (2026-11-07): the scheduled stop is set at launch + LEASE_INITIAL_S and run_job.sh moves it to now + 20 min
+# every 5 min while the job shows progress. --no-lease restores the fixed deadline at budget + grace.
+LEASE_INITIAL_S = 1500
 
 # An attempt (type, AZ) is SKIPPED — never waited on — when the type has no capacity in that AZ
 # (InsufficientInstanceCapacity), the AZ doesn't offer the type (Unsupported), or our vCPU bucket
@@ -67,14 +70,8 @@ def package_code():
     # references; a tarball of infra/ alone made the first smoke fail at the preflight stage.
     # noether_sweep reads broca_metrics.json at start-up (BROCA_ARTIFACT) and asserts its own baselines
     # reproduce it; without the file in the tarball the job dies on FileNotFoundError before the GPU is
-    # touched. Added 2026-09-03 when the NOETHER W1 queue entry was made launchable.
-    extra = ["configs", "scripts", "studies/lineage/cross-lineage/results/carrel_metrics.json",
-             "studies/lineage/cross-lineage/results/carrel_tail_metrics.json",
-             "studies/lineage/cross-lineage/results/broca_metrics.json",
-             # 2026-11-04: the replications' job and library modules live under studies/reproductions/<claim>/code/
-             "studies/reproductions/evilqwen/code", "studies/reproductions/alwayson/code",
-             "studies/reproductions/instruments_e2/code"]
-    subprocess.run(["tar", "czf", str(tgz), "-C", str(REPO), "infra"] + [e for e in extra if (REPO / e).exists()], check=True)
+    # touched. Added 2026-09-03 when the NOETHER W1 queue entry was made launchable. The list is config.SHIPPED.
+    subprocess.run(["tar", "czf", str(tgz), "-C", str(REPO)] + [e for e in C.SHIPPED if (REPO / e).exists()], check=True)
     digest = hashlib.sha256(tgz.read_bytes()).hexdigest()[:12]
     key = f"code/{digest}.tgz"
     s3.upload_file(str(tgz), C.BUCKET, key)
@@ -83,7 +80,7 @@ def package_code():
 
 # ---- user-data -----------------------------------------------------------------------------
 def render_user_data(code_key, job_module, job_args, s3_prefix, budget_sec, weights_s3,
-                     weights_include=""):
+                     weights_include="", lease=True):
     # set -euo pipefail: a failed `aws s3 cp` of the code tarball used to silently no-op, letting
     # `tar -xzf` extract garbage and run_job.sh try to import a non-existent module — the instance
     # reached `terminated` with zero forensic surface. Fail-fast here means the user-data script
@@ -101,13 +98,21 @@ tar -xzf /tmp/pg_code.tgz -C /opt/pg/repo
 export PG_WEIGHTS_INCLUDE="{weights_include}"
 export PG_GIT_SHA="{git_sha}"
 export PG_DATASETS_VISION="{ds_vision}"
-bash /opt/pg/repo/{RUN_JOB_SH} "{job_module}" "{job_args}" "{s3_prefix}" "{budget_sec}" "{weights_s3}"
+bash /opt/pg/repo/{RUN_JOB_SH} "{job_module}" "{job_args}" "{s3_prefix}" "{budget_sec}" "{weights_s3}" "{1 if lease else 0}"
 """
 
 
 # ---- launch --------------------------------------------------------------------------------
+def job_short(job_module, job_args):
+    """The job's name for the instance tags and the default prefix: the module's last part, or for bytegraft_entry (bg_launch.sh's one
+    entry for every BYTEGRAFT job, which runs the module named first in the job arguments) that module's last part."""
+    if job_module == "infra.aws_pg.jobs.bytegraft_entry":
+        job_module = job_args.split()[0]
+    return job_module.split(".")[-1]
+
+
 def _launch(job_module, job_args, s3_prefix, budget_sec, instance_types, attach_weights,
-            weights_include="", instance_profile=None):
+            weights_include="", instance_profile=None, lease=True):
     """Try each instance TYPE in preference order, each across all AZs (then EC2-chosen-AZ),
     taking the FIRST that launches. Capacity/quota/unsupported attempts are skipped instantly —
     never waited on. Returns (instance_id, launched_type). Fails loud only when every type is
@@ -115,8 +120,8 @@ def _launch(job_module, job_args, s3_prefix, budget_sec, instance_types, attach_
     code_key = package_code()
     weights_s3 = C.WEIGHTS_S3_URI if attach_weights else ""
     ud = render_user_data(code_key, job_module, job_args, s3_prefix, budget_sec, weights_s3,
-                          weights_include)
-    short = job_module.split(".")[-1]
+                          weights_include, lease)
+    short = job_short(job_module, job_args)
     base = dict(
         ImageId=C.AMI_ID,
         MinCount=1, MaxCount=1,
@@ -164,12 +169,13 @@ def _git_sha():
     return h + ("-dirty" if d else "")
 
 
-def _arm_deadline(instance_id, budget_sec):
+def _arm_deadline(instance_id, budget_sec, lease=True):
     """Arm the OS-independent kill: a one-shot, self-deleting EventBridge schedule that
-    terminates this instance at the deadline. Returns (expr, deadline_dt) so callers don't
+    terminates this instance at the deadline. Under the renewal the first time is LEASE_INITIAL_S
+    from now, and run_job.sh moves it forward while the job shows progress. Returns (expr, deadline_dt) so callers don't
     recompute the deadline (which drifted in PR #52). If arming fails we terminate the
     just-launched instance (so it can never orphan) and re-raise — cleanup, not error-hiding."""
-    deadline = _now() + dt.timedelta(seconds=budget_sec + _DEADLINE_GRACE_S)
+    deadline = _now() + dt.timedelta(seconds=LEASE_INITIAL_S if lease else budget_sec + _DEADLINE_GRACE_S)
     expr = "at(" + deadline.strftime("%Y-%m-%dT%H:%M:%S") + ")"
     name = f"pg-reap-{instance_id}"
     try:
@@ -200,8 +206,17 @@ def _arm_deadline(instance_id, budget_sec):
     return expr, deadline
 
 
+def _reaper_deadline(instance_id):
+    """The reaper's current time, or None when its schedule is gone (fired, or deleted by `pg kill`)."""
+    try:
+        expr = sched.get_schedule(Name=f"pg-reap-{instance_id}")["ScheduleExpression"]
+    except sched.exceptions.ResourceNotFoundException:
+        return None
+    return dt.datetime.strptime(expr[3:-1], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=dt.timezone.utc)
+
+
 def run(job_module, job_args="", budget_min=240, instance_type=None, attach_weights=True,
-        s3_prefix=None, as_json=False, detach=False, weights=None, instance_profile=None):
+        s3_prefix=None, as_json=False, detach=False, weights=None, instance_profile=None, lease=True):
     """Launch one ephemeral GPU job. By default WATCHES the launched instance until STATUS
     appears or any anomaly fires (terminated-without-STATUS, stopped, deadline+grace). Pass
     `detach=True` to return immediately after launch (the run_job.sh trap + EventBridge
@@ -215,16 +230,16 @@ def run(job_module, job_args="", budget_min=240, instance_type=None, attach_weig
         types = [t.strip() for t in instance_type.split(",") if t.strip()]
     else:
         types = list(C.INSTANCE_TYPES)
-    short = job_module.split(".")[-1]
+    short = job_short(job_module, job_args)
     s3_prefix = s3_prefix or f"results/{short}"
     budget_sec = int(budget_min * 60)
     iid, launched_type = _launch(job_module, job_args, s3_prefix, budget_sec, types, attach_weights,
-                                 weights or "", instance_profile)
-    expr, deadline = _arm_deadline(iid, budget_sec)
+                                 weights or "", instance_profile, lease)
+    expr, deadline = _arm_deadline(iid, budget_sec, lease)
     _register(s3_prefix, iid, deadline)        # durable registry → reconciler can never miss it
     out = {"instance_id": iid, "type": launched_type, "tried": types, "s3_prefix": s3_prefix,
            "reap": expr, "deadline_utc": deadline.strftime("%Y-%m-%dT%H:%M:%SZ"),
-           "bucket": C.BUCKET}
+           "bucket": C.BUCKET, "lease": lease}
     if as_json:
         print(json.dumps(out))
     else:
@@ -349,6 +364,7 @@ def watch(s3_prefix, instance_id=None, deadline_utc=None, poll_s=30, heartbeat_m
                   f"shutdown-behavior should be terminate.", file=sys.stderr)
             return WATCH_EXIT_STOPPED
         # 3) deadline?
+        deadline = _reaper_deadline(instance_id) or deadline      # the renewal moves the scheduled stop: read it each poll
         if deadline and _now() > deadline + dt.timedelta(seconds=_DEADLINE_GRACE_S // 2):
             print(f"[watch] ERROR: reaper deadline {deadline.strftime('%Y-%m-%dT%H:%M:%SZ')} "
                   f"+ {_DEADLINE_GRACE_S//2}s grace passed; instance state={state}; STATUS absent. "
@@ -678,7 +694,10 @@ def main():
                        epilog=_WATCH_EPILOG, formatter_class=argparse.RawDescriptionHelpFormatter)
     r.add_argument("job_module")
     r.add_argument("--args", default="")
-    r.add_argument("--budget-min", type=int, default=240)
+    r.add_argument("--budget-min", type=int, default=240,
+                   help="passed to the job; a kill time only with --no-lease")
+    r.add_argument("--no-lease", action="store_true",
+                   help="fixed deadline at --budget-min + grace, as before 2026-11-07, in place of the renewal")
     r.add_argument("--type", default=None,
                    help="instance type, or comma-list of fallbacks in preference order "
                         "(default: config INSTANCE_TYPES). First with capacity wins; no waiting.")
@@ -754,7 +773,7 @@ def main():
     if a.cmd == "run":
         result = run(a.job_module, a.args, a.budget_min, a.type, not a.no_weights,
                      a.s3_prefix, as_json=a.json, detach=a.detach, weights=a.weights,
-                     instance_profile=a.profile)
+                     instance_profile=a.profile, lease=not a.no_lease)
         if not a.detach:
             sys.exit(result)
     elif a.cmd == "map":

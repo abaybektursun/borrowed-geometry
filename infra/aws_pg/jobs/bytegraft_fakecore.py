@@ -28,6 +28,7 @@ TASKS_CHAR = tuple(f"char{i}" for i in range(7))
 TASKS_WORD = tuple(f"word{i}" for i in range(5))
 TASKS = TASKS_CHAR + TASKS_WORD
 OFFSET = 4
+BOUNDARY = CLASSES // 2      # a class and its boundary form, as on Bolmo, so the library's deciding-row parse runs here (`copy_effect`, C61)
 
 
 class PatchError(Exception):
@@ -251,6 +252,13 @@ def decode(model, tok, item) -> dict:
             "gold_rank": [1] * len(gold), "gen_prob": [0.5] * len(gold), "first_error": None if correct else 0, "correct": correct}
 
 
+def predictor_mask(model, x: torch.Tensor) -> torch.Tensor:
+    """No boundary but BOS: this fake reads no mask, so the library's parse settles at once."""
+    mask = torch.zeros(x.shape, dtype=torch.bool, device=x.device)
+    mask[:, 0] = True
+    return mask
+
+
 def ffold(model, tok, item, mask=None) -> dict:
     return decode(model, tok, item)
 
@@ -294,7 +302,8 @@ def write_set(path, items: list) -> None:
 
 
 def load_set(path) -> list:
-    return [json.loads(line) for line in Path(path).read_text().splitlines()]
+    from infra.pg.bytegraft_items import read_jsonl
+    return read_jsonl(path)
 
 
 def positions(rows: list) -> tuple:
@@ -314,6 +323,12 @@ def cute_style_row(rid: str, text: str) -> dict:
 def ordinary_row(rid: str, text: str) -> dict:
     ids = [1] + [b + OFFSET for b in text.encode()]
     return {"id": rid, "ids": ids, "answer": (1, len(ids))}
+
+
+def no_gradient(reached, names) -> list:
+    """The real core's rule (`bytegraft_fit.no_gradient`, SPEC C63), which the library reads through `core.fit`."""
+    from infra.pg import bytegraft_fit
+    return bytegraft_fit.no_gradient(reached, names)
 
 
 def grad_pass(model, batch: dict, loss_fn, names=None) -> dict:
@@ -363,7 +378,9 @@ def fit(model, support: dict, teacher: dict, d_c: list, d_o: list, cfg: dict) ->
                 params[name].reshape(-1)[torch.as_tensor(idx)] -= cfg.get("lr", 0.01) * grads[name].reshape(-1)[torch.as_tensor(idx)]
         losses.append(float(sum(g.norm() for g in grads.values())))
     return {"mask_size": sum(len(i) for i in support.values()), "rows": losses, "data_ids": ids,
-            "patch": patch_from_support(support, {k: v.detach().cpu() for k, v in params.items()})}
+            "cfg": {"w_kl": cfg.get("w_kl", 1.0), "w_ce": cfg.get("w_ce", 0.5), "w_anchor": cfg.get("w_anchor", 0.2), "lr": cfg.get("lr", 0.01),
+                    "amp": cfg.get("amp", True), "clip": None, "warmup": None, "steps": cfg.get("steps", 3)},
+            "optimizer": {"kind": "plain SGD, this fake's"}, "patch": patch_from_support(support, {k: v.detach().cpu() for k, v in params.items()})}
 
 
 def fake():

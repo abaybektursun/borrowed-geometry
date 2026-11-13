@@ -1,0 +1,175 @@
+{
+ "strict_flags_differ": {
+  "O": 0,
+  "all": 0,
+  "context": 0,
+  "deciding": 0,
+  "deciding_late": 0,
+  "deciding_early": 0,
+  "F": 0
+ },
+ "text_differs_from_join_3": {
+  "O": 0,
+  "all": 0,
+  "F": 0
+ },
+ "groups": {
+  "12": {
+   "means": {
+    "O": 0.2271,
+    "all": 0.4562,
+    "context": 0.2604,
+    "deciding": 0.4396,
+    "deciding_late": 0.3792,
+    "deciding_early": 0.3042,
+    "F": 0.5104
+   },
+   "gain": 0.2292,
+   "shares": {
+    "context": {
+     "share": 0.1455,
+     "ci": [
+      -0.011,
+      0.287
+     ]
+    },
+    "deciding": {
+     "share": 0.9273,
+     "ci": [
+      0.878,
+      0.971
+     ]
+    },
+    "deciding_late": {
+     "share": 0.6636,
+     "ci": [
+      0.544,
+      0.777
+     ]
+    },
+    "deciding_early": {
+     "share": 0.3364,
+     "ci": [
+      0.217,
+      0.455
+     ]
+    }
+   },
+   "interaction_share": {
+    "value": -0.0727,
+    "ci": [
+     -0.244,
+     0.102
+    ]
+   },
+   "share_late_ge_two_thirds_in_bootstrap": 0.494,
+   "draws_dropped_gain_le_0": 0,
+   "items_to_cross_two_thirds": 0.33
+  },
+  "word": {
+   "means": {
+    "O": 0.175,
+    "all": 0.63,
+    "context": 0.245,
+    "deciding": 0.625,
+    "deciding_late": 0.5,
+    "deciding_early": 0.36,
+    "F": 0.7
+   },
+   "gain": 0.455,
+   "shares": {
+    "context": {
+     "share": 0.1538,
+     "ci": [
+      0.013,
+      0.28
+     ]
+    },
+    "deciding": {
+     "share": 0.989,
+     "ci": [
+      0.963,
+      1.0
+     ]
+    },
+    "deciding_late": {
+     "share": 0.7143,
+     "ci": [
+      0.602,
+      0.818
+     ]
+    },
+    "deciding_early": {
+     "share": 0.4066,
+     "ci": [
+      0.289,
+      0.527
+     ]
+    }
+   },
+   "interaction_share": {
+    "value": -0.1319,
+    "ci": [
+     -0.306,
+     0.045
+    ]
+   },
+   "share_late_ge_two_thirds_in_bootstrap": 0.819,
+   "draws_dropped_gain_le_0": 0,
+   "items_to_cross_two_thirds": -4.33
+  }
+ },
+ "item_patterns_late_early_deciding_O": {
+  "late0_early0_deciding0_O0": 240,
+  "late0_early0_deciding0_O1": 7,
+  "late0_early0_deciding1_O0": 22,
+  "late0_early1_deciding0_O0": 7,
+  "late0_early1_deciding0_O1": 7,
+  "late0_early1_deciding1_O0": 5,
+  "late0_early1_deciding1_O1": 10,
+  "late1_early0_deciding0_O0": 5,
+  "late1_early0_deciding0_O1": 1,
+  "late1_early0_deciding1_O0": 53,
+  "late1_early0_deciding1_O1": 6,
+  "late1_early1_deciding0_O1": 2,
+  "late1_early1_deciding1_O0": 39,
+  "late1_early1_deciding1_O1": 76
+ },
+ "items_right_only_with_both_ranges_together": 22,
+ "items_right_with_either_range_alone_O_wrong": 39,
+ "carried_share_mean_over_steps": {
+  "all": 0.9665,
+  "context": 0.9369,
+  "deciding": 0.0315
+ },
+ "deciding_over_all_mean": 0.0326,
+ "deciding_over_all_at_last_step_per_item": {
+  "5": 0.0108,
+  "50": 0.0286,
+  "95": 0.0861
+ },
+ "last_prompt_row_share_of_F_squared_landed_layer0_first_step": {
+  "5": 0.0047,
+  "50": 0.0056,
+  "95": 0.0084
+ },
+ "last_prompt_row_share_of_F_squared_landed_sum_layers_first_step": {
+  "5": 0.0059,
+  "50": 0.0081,
+  "95": 0.0211
+ },
+ "stored_shares": {
+  "12": {
+   "context": 0.1454545454545455,
+   "deciding": 0.9272727272727274,
+   "deciding_late": 0.6636363636363637,
+   "deciding_early": 0.3363636363636364
+  },
+  "word": {
+   "context": 0.15384615384615385,
+   "deciding": 0.9890109890109892,
+   "deciding_late": 0.7142857142857145,
+   "deciding_early": 0.40659340659340665
+  }
+ }
+}

@@ -5,11 +5,11 @@ Date 2026-11-05. Idea stage, nothing run. Written by the design agent; another a
 **Rule change received during the work** (coordinator, from the user): "We're not really banning anything. We just want
 high leverage and what will truly work the best." Weight-space programming stays the orientation. Closed-form fits,
 backward passes, gradient steps, stitching and matching are all tools the LLM editor may call. The LLM stays the
-surgeon. Programs below rank by what should work best and by leverage. Each one states its tools, because the tools
+editor. Programs below rank by what should work best and by leverage. Each one states its tools, because the tools
 decide how novel a result is. This replaces the brief's rule against backward passes and FRAME §3 item 3.
 
 Tags: `[source]` a source reports it, `[metadata]` read today from a config, a safetensors header or the Hugging Face
-API, `[inference]` my reading, `[guess]` my estimate. Thresholds are proposals, to be frozen on control data.
+API, `[inference]` my reading, `[guess]` my estimate. Thresholds are proposals, to be fixed on control data.
 
 Tool tiers, used in every program:
 
@@ -27,7 +27,7 @@ Tool tiers, used in every program:
 1. Run P1 first: `Bolmo-1B` Stage 1 to final holds a 31.2-point CUTE gain (28.8 to 60.0) at shared body indices, and at 7B Bolmo gains CUTE while losing math, so the editor can aim at one model above both parents.
 2. Byte input does not give the character skill: H-Net XL scores 17.4 and 24.2 on CUTE against 27.5 for token OLMo 2 1B, and token Olmo 3 trained on Bolmo's data reaches 72.9 against Bolmo's 78.6, so H-Net is not a CUTE donor.
 3. H-Net's boundaries have one shown gain over a fixed rule, Chinese (BPB 0.7032 against 0.7478 for space boundaries), plus a rate gain (4.7 to 6.9 bytes per main-network step against 4.4). P2 puts them into Bolmo, with rate-matched BPE merges as the control.
-4. Give the editor every tool and restrict only access to sealed text. Scale by independent runs first: 3 of 7 published fresh searches reach 48 on MATH-500, so 5 runs reach it with chance about 0.94 `[inference, small n]`.
+4. Give the editor every tool and restrict only access to held-out text. Scale by independent runs first: 3 of 7 published fresh searches reach 48 on MATH-500, so 5 runs reach it with chance about 0.94 `[inference, small n]`.
 5. The first run costs about 2 GPU-h and 0 editor tokens. It decides whether Stage 2's skill works in a token shell, and whether H-Net's boundaries beat random boundaries of equal count inside a token body.
 
 ---
@@ -117,7 +117,7 @@ What: the output of a run is a Python function of a model and its reads, not a w
 pair. Apply it to the Bolmo-7B pair with no LLM turn. This holds out a model, not only text.
 Source: `[inference]`, extending S7.
 Editor use: a selection rule between runs that a dev split cannot give.
-Refuted by: hold-out-model score unrelated to sealed-text score across runs (rank correlation under 0.2).
+Refuted by: hold-out-model score unrelated to held-out-text score across runs (rank correlation under 0.2).
 
 **D11. Edit algebra for a population.**
 What: for edits A and B from separate runs, measure score(A + B) against score(A) + score(B). If edits add, combining is
@@ -135,8 +135,8 @@ Editor use: nothing is refused. A program that runs both models is allowed and i
 A merge counts when it is below both parents at about one model's GFLOPs per byte.
 Refuted by: the mixture is no better than the better parent, so this arm adds nothing.
 
-**D13. Real-code check on the sealed score.**
-What: require `encode` and `decode` beside `score`. On a small sealed sample, decode(encode(text)) must equal text and the
+**D13. Real-code check on the held-out score.**
+What: require `encode` and `decode` beside `score`. On a small held-out sample, decode(encode(text)) must equal text and the
 real bit count must match the claim within 1%. `score(text)` receives the whole text, so a program can read ahead. Bolmo
 §3.1.1 warns of up to 16 bits about the next byte leaking through boundary scores.
 Source: `[inference]`.
@@ -185,7 +185,7 @@ Ranked by leverage, which weighs room and how clear a win would be. Room and cla
 | 4 | boundaries as rate | H-Net router → Bolmo | bytes per main step 4.7, 6.9 (H-Net Tables 1, 4 in `LIT_bytes.md`) against 4.4 (43B / 9.8B, Bolmo §4) | yes; no license field on H-Net | no | needs a new input path | medium | high at equal task score |
 | 5 | text in π0 | PaliGemma-1 → π0 | RFP cloze 0.634 / 0.250; MMLU cloze 33.80 / 24.28; wikitext ppl 412.71 / 1.75e13 (NEURONLINEAGE SPEC §0.2) | yes | yes | weights, with action limit | depends on S2, not run | high |
 | 6 | Chinese | `hnet_2stage_XL_chinese` → public token model | BPB 0.7032, XWinograd-zh 0.663 against Transformer 0.7404, 0.599 and H-Net (space) 0.7478, 0.629 (H-Net Table 4) | H-Net yes; that baseline no | no | knowledge by weights; boundaries need an input path | unknown: recipient unmeasured | high: the one gap where learned boundaries beat a fixed rule |
-| 7 | medical knowledge | MedGemma 4B → `gemma-3-4b-pt` | MedQA 64.4 / 50.7; MedMCQA 55.7 / 45.4; MMLU College Biology reversed 70.8 / 77.8 (report Table 3, page summary) | MedGemma gated: HTTP 403 in `matrix_repo_facts.json` | likely, unchecked: report says pretraining continued from Gemma 3 | weights | high if access is granted | high; multiple choice, so dev reads are cheap |
+| 7 | medical knowledge | MedGemma 4B → `gemma-3-4b-pt` | MedQA 64.4 / 50.7; MedMCQA 55.7 / 45.4; MMLU College Biology reversed 70.8 / 77.8 (report Table 3, page summary) | MedGemma behind an access request: HTTP 403 in `matrix_repo_facts.json` | likely, unchecked: report says pretraining continued from Gemma 3 | weights | high if access is granted | high; multiple choice, so dev reads are cheap |
 | 8 | body knowledge into H-Net | `OLMo-2-0425-1B` → `hnet_1stage_XL` | DROP 52.7 / 33.4; Basic Skills 72.9 / 55.9; LAMBADA 60.1 / 48.1; SQuAD 87.4 / 76.7 (Bolmo Table 2) | yes | no; width equal (D14) | H-Net's own input path; junctions needed | medium | high |
 | 9 | parse-dependent tasks | no donor | arithmetic 36.5 to 70.2; Code Description 68.6 to 82.9; counting 66.5 to 73.5 (Broken Tokens Table 3, page summary) | n/a | n/a | parse edit | shown | low as a merge: the skill was hidden, not absent |
 | 10 | code | H-Net → token | BPB 0.3161 against 0.3163 (space) and 0.3376 (H-Net Table 4); Bolmo 40.7 / 39.5 (Table 1) | H-Net yes | no | boundaries add nothing here | low | low |
@@ -199,10 +199,10 @@ New same-index material not in I5 `[metadata]`: `Olmo-3-7B-RL-Zero-Math`, `-Code
 
 ## Top 5 programs
 
-Chances and costs are `[guess]`. Chance means a clear win on the sealed score against the program's own baselines. P1 counts
+Chances and costs are `[guess]`. Chance means a clear win on the held-out score against the program's own baselines. P1 counts
 13 runs at 1B and 4 at 7B; P2 counts 8 runs; P3, P4 and P5 count 4 each.
 
-| rank | program | chance | GPU-h to first sealed result | editor tokens, input / output | tools expected |
+| rank | program | chance | GPU-h to first held-out result | editor tokens, input / output | tools expected |
 |---|---|---|---|---|---|
 | 1 | P1 above both parents, same index (I8) | 0.55 | 80 | 88M to 357M / 2.4M to 3.9M | T0, T1, T2 |
 | 2 | P2 H-Net router inside Bolmo | 0.30 | 120 | 41M to 168M / 1.1M to 1.9M | T0, T2 |
@@ -221,29 +221,29 @@ waits for P2's and P3's boundary reads.
 - **Goal given to the editor:** one model that reads bytes, with CUTE near the donor's and math near O7's.
 - **May change:** anything. Size is reported, not capped: 1% of the body is 10.7M weights at 1B and 64.8M at 7B, about 1,750 of 131,072 and 5,270 of 352,256 neurons `[computed]`.
 - **Tools:** neuron copies and per-layer interpolation of Δ (T0), SVD of Δ (T0, D9), closed-form stores (T1), masked gradient on written templates (T2, D8).
-- **Sealed score:** CUTE templates on fresh words. CUTE's test words are the 1,000 most frequent words and are public, so they serve only to reproduce a number. Also GSM8K, MATH and DROP. All references rescored on the same items.
+- **Held-out score:** CUTE templates on fresh words. CUTE's test words are the 1,000 most frequent words and are public, so they serve only to reproduce a number. Also GSM8K, MATH and DROP. All references rescored on the same items.
 - **Win, proposal:** CUTE at least 56.9 + half the gap (67.8), and GSM8K at least 70.6 and MATH at least 33.7 (above the midpoint toward O7). Interval lower bounds decide.
 - **Baselines:** global α·Δ; per-layer α by coordinate search with no LLM; top 1% of |Δ|; random 1% of Δ; full Δ as ceiling; D6 and D8 with a non-LLM mask.
 - **Refuted by:** no program above both parents on both measures, or per-layer α equals the editor. A result where the skill needs all of Δ is a finding: it is not localized.
 
 ### P2. H-Net's own boundaries inside Bolmo (keeps the user's core idea)
 
-- **Donor:** encoder and router of `cartesia-ai/hnet_1stage_XL` and `hnet_2stage_XL_chinese`, frozen and unsupervised. **Recipient:** `Bolmo-1B`, then `Bolmo-7B` and `Bwen-8B` (69.8 against Qwen3 8B 70.3, Nature Table 1 as quoted in `LIT_bytes.md`).
-- **Why this recipient:** it already has a byte encoder, a byte decoder and a body at parity with its token source. Its router has the same q and k form as H-Net's `[metadata]`. Its `subword_embedding` gives a defined token vector at every byte (Bolmo §3.1, longest common suffix), so a boundary at any byte produces a valid input with no new weights `[inference]`. O7's neuron banks index the 7B body.
+- **Donor:** encoder and router of `cartesia-ai/hnet_1stage_XL` and `hnet_2stage_XL_chinese`, held fixed and unsupervised. **Recipient:** `Bolmo-1B`, then `Bolmo-7B` and `Bwen-8B` (69.8 against Qwen3 8B 70.3, Nature Table 1 as quoted in `LIT_bytes.md`).
+- **Why this recipient:** it already has a byte encoder, a byte decoder and a body at parity with its token source. Its router has the same q and k form as H-Net's `[metadata]`. Its `subword_embedding` gives a defined token vector at every byte (Bolmo §3.1, longest common suffix), so a boundary at any byte produces a valid input with no new weights `[inference]`. O7's saved neuron sets index the 7B body.
 - **Goal given to the editor:** keep task scores at H-Net's boundaries, at more bytes per main step than 4.4. On Chinese, lower BPB.
 - **May change:** forward program, local encoder, local decoder, body. H-Net's boundaries stay untouched, or the program leaves the "keeps H-Net" class.
-- **Tools:** boundary injection (T0), D5 map then neuron edits (T0, T1), gradient re-fit of the local models under frozen boundaries with Bolmo's n-layer loss (T2). Expect T2: Bao reports LAMBADA 70.7 to 31.2 without alignment. Cost reference: ByteChunk 1.02B bytes in about 26 h on one A100.
-- **Sealed score:** BPB on sealed English and Chinese with D13's check; LAMBADA, CUTE, XWinograd-zh; bytes per main step; GFLOPs per byte.
+- **Tools:** boundary injection (T0), D5 map then neuron edits (T0, T1), gradient re-fit of the local models under fixed boundaries with Bolmo's n-layer loss (T2). Expect T2: Bao reports LAMBADA 70.7 to 31.2 without alignment. Cost reference: ByteChunk 1.02B bytes in about 26 h on one A100.
+- **Held-out score:** BPB on held-out English and Chinese with D13's check; LAMBADA, CUTE, XWinograd-zh; bytes per main step; GFLOPs per byte.
 - **Control:** the same pipeline and budget with per-example BPE merges at the same rate, Bolmo §5.1's best merge. Also random boundaries at the same rate, and unedited Bolmo.
 - **Refuted by:** at equal rate and equal budget, H-Net's boundaries do no better than BPE merges. That would also say learned boundaries add nothing to a token body at this scale.
 
 ### P3. H-Net parse into any token decoder (keeps H-Net's boundaries)
 
-- **Donor:** H-Net encoder and router only. **Recipient:** `Qwen/Qwen3-4B-Instruct-2507` and `OLMo-2-0425-1B-Instruct`, with `OLMo-2-0425-1B` as the base-model contrast. Any high-scoring token decoder qualifies, including one with no byte twin.
+- **Donor:** H-Net encoder and router only. **Recipient:** `Qwen/Qwen3-4B-Instruct-2507` and `OLMo-2-0425-1B-Instruct`, with `OLMo-2-0425-1B` as the base-model contrast. Any high-scoring token decoder qualifies, including one with no byte counterpart.
 - **Goal given to the editor:** beat the canonical parse on parse-dependent items without losing others.
 - **May change:** parse program (D2, D3, D15), embedding rows, first layers.
 - **Tools:** parse rules (T0), embedding writes (T0, T1). Short T2 only if T0 shows structure.
-- **Sealed score:** BPB, XWinograd-zh, and Broken Tokens' counting, acronym, code and arithmetic tasks.
+- **Held-out score:** BPB, XWinograd-zh, and Broken Tokens' counting, acronym, code and arithmetic tasks.
 - **Baselines:** canonical parse; random splits at equal added-split count; best fixed parse per task (D4); best-parse search (D3).
 - **Refuted by:** H-Net's parse is no better than random splits. Beating the canonical parse on general text is unlikely, because the body was trained on it `[inference]`, so the win to look for is on parse-dependent items.
 
@@ -253,9 +253,9 @@ waits for P2's and P3's boundary reads.
 - **Goal given to the editor:** one model with all three skills. Then port to Bolmo by delta (Bolmo §5.2).
 - **May change:** anything in the body.
 - **Tools:** delta arithmetic and selection (T0), masked gradient to resolve conflicts (T2).
-- **Sealed score:** IFEval, GSM8K, MATH, HumanEval, in the same format for all arms.
+- **Held-out score:** IFEval, GSM8K, MATH, HumanEval, in the same format for all arms.
 - **Baselines:** sum of the three deltas; mean of the deltas; per-layer weights with no LLM; Mix.
-- **Refuted by:** no program above the delta sum on all three skills. This replaces I5's Gemma pair as the first sibling merge: no gated weights, and a real trained comparator.
+- **Refuted by:** no program above the delta sum on all three skills. This replaces I5's Gemma pair as the first sibling merge: no weights behind an access request, and a real trained comparator.
 
 ### P5. Text and action in one π0
 
@@ -263,7 +263,7 @@ waits for P2's and P3's boundary reads.
 - **Goal given to the editor:** restore text with actions unchanged.
 - **May change:** anything. The N17 tensors have no path to an action under public code, so they are a space where text can change at exactly zero action change, if S1 confirms it.
 - **Tools:** tensor copies (T0), masked gradient on text loss inside N17 (T2).
-- **Sealed score:** RFP-B, MMLU cloze on D, sealed wikitext NLL, action difference on banked frames.
+- **Held-out score:** RFP-B, MMLU cloze on D, held-out wikitext NLL, action difference on saved frames.
 - **Baselines:** NEURONLINEAGE S2 restore arms; Gaussian write of equal size.
 - **Refuted by:** at equal action change, the editor does not exceed the S2 restore. Waits for S2: if `L17-ONLY(READING+RECALL)`, a tensor copy already wins and an editor is not needed.
 
@@ -274,16 +274,16 @@ waits for P2's and P3's boundary reads.
 **The harness gives:**
 - A persistent Python kernel on a GPU with both models loaded, fp32 arithmetic, and full autograd.
 - Helper calls, none required: `capture` (named neurons or layers), `suffix_forward` (resume from a cached layer), `fit` (gradient on a mask), `snapshot`, `revert`, `dose`.
-- Three text splits: an open dev split with content; a check split returning totals only, with a counted call; a sealed split out of reach.
-- Both tokenizers, both model sources, the O7 neuron banks and neuron reports as files, and a notes file that survives context handoffs (Astra started a new conversation about every 40 turns).
+- Three text splits: an open dev split with content; a check split returning totals only, with a counted call; a held-out split out of reach.
+- Both tokenizers, both model sources, the saved O7 neuron sets and neuron reports as files, and a notes file that survives context handoffs (Astra started a new conversation about every 40 turns).
 - A meter printed each turn: GPU-seconds, tool tiers used, editor tokens.
 - One paragraph of goal. No recipe. Hints are an arm, since issue 5 asks how much the human hypothesis drove Exp 8.
 
 **The harness restricts only what would break the measurement.** No tool is refused.
-- No path from the kernel to sealed text. Sealed scoring runs in a separate process, once per final program.
+- No path from the kernel to held-out text. Held-out scoring runs in a separate process, once per final program.
 - No write access to the log or the scorer.
 - No network except the LLM endpoint.
-- Sealed CUTE uses fresh words, so hard-coded answers fail without a rule against them.
+- Held-out CUTE uses fresh words, so hard-coded answers fail without a rule against them.
 
 **Arms for every program.** With all tools open, a non-LLM recipe is the fair test of what the LLM adds.
 
@@ -300,7 +300,7 @@ waits for P2's and P3's boundary reads.
 **Scaling.** Spend in this order.
 1. **Independent runs first.** On Qwen3.5-0.8B, fresh searches gave 12.3, 14.1, 48.1, 12.9, 56.2, 33.3, 54.4 (`LIT_surgery.md` §8.2), and Opus scored higher at 10 passes than at 25. Variance between runs is larger than the effect of budget. With 3 of 7 reaching 48, k runs reach it with chance 1 − (4/7)^k: 0.81 at 3, 0.94 at 5, 0.99 at 8 `[inference, 7 runs, mixed editors]`. Issue 8 asks for at least 5 sessions.
 2. **Then a population.** The top 2 by check score pass notes and manifests to 4 fresh runs. One composer run reads all manifests and combines edits (D11). Round 1 stays independent, so it still gives the between-run spread.
-3. **Longer single runs last,** and only if the budget curve still rises. Selection between runs uses the check split and the D10 hold-out model, never sealed text.
+3. **Longer single runs last,** and only if the budget curve still rises. Selection between runs uses the check split and the D10 hold-out model, never held-out text.
 
 Budget in GPU-seconds, not passes. A pass ranged from seconds to half an hour in the published runs.
 
@@ -328,14 +328,14 @@ Arrays stay in the kernel. Only printed summaries enter the editor's context.
 
 GPU rows assume 300 scored passes per run and about 1 GPU-h of masked fits per run at 1B `[guess]`. A P2 re-fit adds more: about 26 GPU-h per 1B bytes by ByteChunk's rate. Several editors can share one GPU, since p50c's editor time was 1.83 h against 12.2 h forward and our passes are far shorter `[inference]`.
 
-**Logging, so a long run can be refuted.** Every write goes to a manifest with sha256, tensor, indices, tool tier and the turn's stated reason. The final program replays from base weights in a fresh process and must reproduce its dev score exactly. Zeroing the edit must return the recipient's logits, with a dose curve between. Every sealed result banks one right and one wrong sample with prompt, prediction and probability.
+**Logging, so a long run can be refuted.** Every write goes to a manifest with sha256, tensor, indices, tool tier and the turn's stated reason. The final program replays from base weights in a fresh process and must reproduce its dev score exactly. Zeroing the edit must return the recipient's logits, with a dose curve between. Every held-out result saves one right and one wrong sample with prompt, prediction and probability.
 
 **How an editor can fail while looking right.**
 
 | failure | what catches it |
 |---|---|
-| fits the dev split | check split, then sealed fresh words |
-| exploits a format, as with the reported forced "The" | sealed tasks in several formats; banked samples opened |
+| fits the dev split | check split, then held-out fresh words |
+| exploits a format, as with the reported forced "The" | held-out tasks in several formats; saved samples opened |
 | reads ahead in `score` | D13 |
 | runs the donor beside the recipient and calls it a merge | D12's GFLOP axis |
 | reveals a hidden skill and calls it added | D4 |
@@ -347,28 +347,28 @@ GPU rows assume 300 scored passes per run and about 1 GPU-h of masked fits per r
 
 ## Ladder
 
-Each rung reproduces its known number before an editor spends tokens. The study stops at the first rung that fails, and that rung is the result. Costs assume 4 runs per rung and are `[guess]`.
+Each step reproduces its known number before an editor spends tokens. The study stops at the first step that fails, and that step is the result. Costs assume 4 runs per step and are `[guess]`.
 
-| rung | pair | skill | must reproduce first | editor goal | GPU-h |
+| step | pair | skill | must reproduce first | editor goal | GPU-h |
 |---|---|---|---|---|---|
 | 0 | identity: empty program; program that loads the donor whole | none | `OLMo-2-0425-1B` CUTE 27.5, `Bolmo-1B` 60.0; O7 NLL 2.675372037760417 on the harvest's revision (`studies/neuronoff/AUDIT.md` line 29) | none; no LLM | 2 |
 | 1 | same parent, same interface: O7 and `RL-Zero-IF` | IFEval | 35.4 and 66.9 (Bolmo §5.2) | reach the donor with far fewer changed weights | 12 |
 | 2 | same index across an interface: `Bolmo-1B-Stage1` and `Bolmo-1B` | CUTE | 28.8 and 60.0 | same | 8 |
-| 3 | three siblings: RL-Zero Math, Code, IF | three skills | 66.9, plus Math, Code and Mix values banked at this rung (no published table read) | beat the delta sum | 25 |
-| 4 | same shape, independent training: `OLMo-2-1124-7B` and O7, both 4096 and 11,008, 32 layers, 32 heads `[metadata]`; 100,352 and 100,278 token rows | a gap measured at this rung | NLL 2.23333742574056 (O2, `studies/instruments/results/e6/b/1/harvest/controls.json`) and 2.675372037760417 (O7); corpus of each not checked, so each is compared only to itself | move a named skill between independent models | 25 |
+| 3 | three siblings: RL-Zero Math, Code, IF | three skills | 66.9, plus Math, Code and Mix values saved at this step (no published table read) | beat the delta sum | 25 |
+| 4 | same shape, independent training: `OLMo-2-1124-7B` and O7, both 4096 and 11,008, 32 layers, 32 heads `[metadata]`; 100,352 and 100,278 token rows | a gap measured at this step | NLL 2.23333742574056 (O2, `studies/instruments/results/e6/b/1/harvest/controls.json`) and 2.675372037760417 (O7); corpus of each not checked, so each is compared only to itself | move a named skill between independent models | 25 |
 | 5 | same tokenizer, different width: `OLMo-2-1124-7B` and `OLMo-2-0425-1B` | suite gap measured here | 1B suite 58.3 (Bolmo Table 2) | raise the smaller model | 15 |
 | 6 | different family and tokenizer: `Qwen3-4B-Base` and `OLMo-2-0425-1B` | Chinese | Q4B NLL 3.0893311075846355 (AUDIT line 29) | Chinese BPB gain | 20 |
 | 7 | byte with supervised boundaries, into token: `Bolmo-1B` and `OLMo-2-0425-1B` | CUTE in token shell | 27.5, 60.0; token ceiling at 7B 72.9 (Table 4) | CUTE in a token model | 15 |
 | 8 | byte with unsupervised boundaries, into a body: `hnet_1stage_XL` and `Bolmo-1B` | P2 | H-Net XL BPB 0.728 (H-Net Table 2) and suite 52.5 (Bolmo Table 2) | hold task scores at H-Net's boundaries | 40 |
 | 9 | same, on the donor's best ground: `hnet_2stage_XL_chinese` | Chinese | BPB 0.7032, XWinograd-zh 0.663 (H-Net Table 4) | lower Chinese BPB in a token body | 40 |
 
-Rungs 1, 2 and 3 replace FRAME §5's planted skill. They hold real skills with known floors and ceilings, and need no planted training. I7 is refuted if a byte rung succeeds where a same-index rung fails.
+Steps 1, 2 and 3 replace FRAME §5's planted skill. They hold real skills with known floors and ceilings, and need no planted training. I7 is refuted if a byte step succeeds where a same-index step fails.
 
 ---
 
 ## First run
 
-**`bytegraft_where`: one job on a g6e.2xlarge, about 2 GPU-h, cap 3, 0 editor tokens.** Offline gate first: tokenizers, items and parse code run green locally with no weights. Fresh S3 prefix. It runs before any editor because its outcomes set the editor's goal.
+**`bytegraft_where`: one job on a g6e.2xlarge, about 2 GPU-h, cap 3, 0 editor tokens.** Offline run first: tokenizers, items and parse code run green locally with no weights. Fresh S3 prefix. It runs before any editor because its outcomes set the editor's goal.
 
 **Read A: where does Stage 2's character skill live?** 200 items per task at 7B, about ±1.9 points; full set at 1B.
 
@@ -391,7 +391,7 @@ Every cell also reads LAMBADA, for collateral change. Identity pair: A1 loaded t
 | outcome | done differently |
 |---|---|
 | A1, A3, B1 or B3 outside ±2 points of published (±3 at 7B) | the evaluation stack differs from OLMES; fix once, rerun, stop if it still misses |
-| D ≥ 15 | the skill sits in the body. P1 runs in both shells; token recipients become a real target by delta selection; rung 7 moves up |
+| D ≥ 15 | the skill sits in the body. P1 runs in both shells; token recipients become a real target by delta selection; step 7 moves up |
 | D ≤ 5 | the skill needs the byte path. My prediction, not yet tested. P1 stays in the byte shell; token recipients go through D6, D7 and D8 instead of delta copies |
 | 5 < D < 15 | P1 byte shell first, one run in token shell |
 | A5 falls as far as A4 on LAMBADA | the shell cannot take a Δ of this size; A4's reading is cancelled |
@@ -401,7 +401,7 @@ Every cell also reads LAMBADA, for collateral change. Identity pair: A1 loaded t
 | H-Net parse not below random | no input-side value on that language. P3 ends. P2 keeps only its rate and Chinese goals, and may drop to reserve |
 | boundary F1 ≥ 0.9 | H-Net copies BPE on that language; P2 on it reduces to Bolmo, so keep only the other language |
 
-**Next run under the usual outcome:** rung 2 with 4 editor runs, about 8 GPU-h, 20M to 84M input and 0.6M to 0.9M output tokens.
+**Next run under the usual outcome:** step 2 with 4 editor runs, about 8 GPU-h, 20M to 84M input and 0.6M to 0.9M output tokens.
 
 ---
 
@@ -410,7 +410,7 @@ Every cell also reads LAMBADA, for collateral change. Identity pair: A1 loaded t
 **Corrections to the study files, for the coordinator.** I do not edit them.
 - FRAME §3 item 3 and §5's "Dropped" paragraph no longer hold under the user's correction. The comparator returns as the non-LLM arm. §5 should add D12's mixture arm.
 - I8's first check cannot pass as worded. `Bolmo-7B-Stage1` tensors are F32 and `Olmo-3-1025-7B` tensors are BF16 `[metadata]`, so hashes differ. Compare after a cast, in both directions. The 1B pair is F32 on both sides, so plain hashes work there.
-- I8 also says `main` adds YaRN rope scaling: confirmed. O7's config has it, and `Bolmo-7B-Stage1`'s has `rope_scaling` null `[metadata]`. Cell B4 must state which one it uses.
+- I8 also says `main` adds YaRN rope scaling: confirmed. O7's config has it, and `Bolmo-7B-Stage1`'s has `rope_scaling` `null` `[metadata]`. Cell B4 must state which one it uses.
 - The NEURONLINEAGE SPEC is not at the brief's path or I6's. I read it at `/Users/abaybektursun/projects/interp_research-clean-neurons/studies/neuronlineage/SPEC.md`.
 
 **Not established.**

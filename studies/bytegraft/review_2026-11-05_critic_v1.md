@@ -2,7 +2,7 @@
 
 Reviewer: Opus 5.5, independent critic. Nothing was launched. SPEC.md was not edited.
 Scope: `SPEC.md` v1.0, read in full, plus the coordinator's message of the same day. That message changes the target to the
-smallest weight patch that carries one real skill: rung 1 is Bolmo-1B-Stage1 to Bolmo-1B on CUTE, rung 2 is Olmo-3-1025-7B to
+smallest weight patch that carries one real skill: step 1 is Bolmo-1B-Stage1 to Bolmo-1B on CUTE, step 2 is Olmo-3-1025-7B to
 Olmo-3-7B-RL-Zero-IF on IFEval. The output is a patch with a size cap, and arms compare skill gained at equal patch size. J and
 math scoring leave the primary. No v2 text exists yet, so T-findings attack the target as relayed.
 
@@ -13,9 +13,9 @@ and each is named where used. Parent-file numbers were not rechecked at source. 
 
 ## Answer in 5 lines
 
-1. The new target measures better: sealed CUTE resolves about 1.4 points on a gap of about 31, while J needed 2.8 on a gap of 6.4. There is no `min` and no 125 bytes/s math read.
+1. The new target measures better: held-out CUTE resolves about 1.4 points on a gap of about 31, while J needed 2.8 on a gap of 6.4. There is no `min` and no 125 bytes/s math read.
 2. It is not yet defined: patch size has no unit, so the unit picks the winner, and the cap has no rule, so it can sit where no arm has room.
-3. Tighter reads make the arm contrast worse: with identical OPEN and HIDDEN arms and run SD 2, the sealed test gives WEIGHTS-ADD at 0.36, nominal 0.025.
+3. Tighter reads make the arm contrast worse: with identical OPEN and HIDDEN arms and run SD 2, the held-out test gives WEIGHTS-ADD at 0.36, nominal 0.025.
 4. OPEN against HIDDEN is not clean: OPEN gets unmetered CPU on weights, and at 1B that is enough to run the model, while HIDDEN gets server-side SVD through `copy` and a capture rule enforced per call only.
 5. Count: 21 BLOCKS, 8 NOTES, plus 8 one-line J findings that lapse with J. Cheapest decisive change: set the cap from the scripted curve and start every arm from the scripted patch at that cap, 0 added GPU-h.
 
@@ -25,11 +25,11 @@ and each is named where used. Parent-file numbers were not rechecked at source. 
 |---|---|---|---|
 | T1 | BLOCKS | Patch size has no unit, and whether a donor is available at apply time is not stated | new target, §3.6 output |
 | T2 | BLOCKS | Cap has no rule, floor, ceiling or cancel branch | new target, §6 |
-| T3 | BLOCKS | Masked training on public CUTE data is the best null, and "carries" is undefined | new target, §3.5, §3.6 `fit` |
-| T4 | BLOCKS | The 31-point gap is unmeasured on the sealed object | new target, §4.2, Y-grid |
-| T5 | BLOCKS | With no second skill, the smallest patch finds the cheapest score route | new target, T7 |
+| T3 | BLOCKS | Masked training on public CUTE data is the best comparison, and "carries" is undefined | new target, §3.5, §3.6 `fit` |
+| T4 | BLOCKS | The 31-point gap is unmeasured on the held-out set | new target, §4.2, Y-grid |
+| T5 | BLOCKS | With no second skill, the smallest patch finds the cheapest score shortcut | new target, T7 |
 | T6 | BLOCKS | The skill may sit in local parts, so a tensor-group swap may set the size | new target, §3.7 |
-| T7 | BLOCKS (rung 2) | IFEval has no sealed-prompt recipe, an unverified gap, and a tiny non-skill route | new target |
+| T7 | BLOCKS (step 2) | IFEval has no held-out-prompt recipe, an unverified gap, and a tiny non-skill shortcut | new target |
 | T8 | BLOCKS | No literature search or already-done audit under the new target's terms | CLAUDE.md, Before any compute 1, 2 |
 | C1 | BLOCKS | D_W uses an item-level interval for a claim about arms | §6.6, §7.3 |
 | C2 | BLOCKS | OPEN has unmetered CPU on weights; closed-form writes are OPEN-only | §3.6 |
@@ -39,15 +39,15 @@ and each is named where used. Parent-file numbers were not rechecked at source. 
 | C6 | BLOCKS | Primary scope binds scripted arms only, and `decode` parse moves with body edits | §0.1 C3, §3.4, §3.6 |
 | C7 | BLOCKS | Pick and value come from one `check` read; candidate counts differ by arm | §6.2, §6.4, §6.5 |
 | C8 | BLOCKS | `check` calls are not coherent with the budget or the goal text; commit rule conflicts | §3.6, §6.2, §9.3 |
-| C9 | BLOCKS | LLM-NO-GAIN stops with no sealed read; three labels have no action | §1, §6.5, §6.6, §12.3 |
-| C10 | BLOCKS | Stamps do not gate labels; four hypotheses have no rule | §1, §6.6 |
+| C9 | BLOCKS | LLM-NO-GAIN stops with no held-out read; three labels have no action | §1, §6.5, §6.6, §12.3 |
+| C10 | BLOCKS | Stamps do not control labels; four hypotheses have no rule | §1, §6.6 |
 | C11 | BLOCKS | Lines with no room: deterministic drift, blank failing inputs, 1.0 on noise | §6 |
 | C12 | BLOCKS | Runbook stops and human decisions | §9.2, §9.5, §9.6, §12.3 |
 | C13 | BLOCKS | Tool specs are incomplete, and gradient mode is unchecked | §3.6, J0b |
 | C14 | NOTE | Scripted recipes have gaps; most arms produce no size-capped patch | §3.4 |
-| C15 | NOTE, BLOCKS at rung 2 if R1 stays | R1 in BF16 rounds most updates away and does not fit | §3.5 |
+| C15 | NOTE, BLOCKS at step 2 if R1 stays | R1 in BF16 rounds most updates away and does not fit | §3.5 |
 | C16 | NOTE | Controls are not budgeted; patch guards must rebase to S | §5, §6.6 |
-| C17 | NOTE | Sample bank lacks probability; "different model" is unnamed | §9.2, §9.6 |
+| C17 | NOTE | Saved samples lack probability; "different model" is unnamed | §9.2, §9.6 |
 | C18 | NOTE | Costs off by more than 2× | §12 |
 | C19 | NOTE | Holm cannot be computed from the written rules | §6.6, §7.2 |
 | C20 | NOTE | Goal text contradicts §3.6 and reuses a letter | §9.3 |
@@ -65,7 +65,7 @@ and each is named where used. Parent-file numbers were not rechecked at source. 
 
 **Effect.** The unit picks the arm. Entry count favors sparse scripted masks. Stored numbers favor low-rank patches. Norm favors a global line. Each gives a different winner on the same data.
 
-**Fix.** Before freeze, state:
+**Fix.** Before pre-registration, state:
 1. The patch applies to the base alone, with no donor present.
 2. Primary unit: F32 values stored in one canonical format, `sparse` or `lowrank`, counted on the realized change after the cast. Changed entries, neurons, Frobenius norm and tensors touched are reported beside it.
 3. Registered failing inputs: an over-cap patch by one value is refused; `0.01·Δ` scores as all entries; a patch that names a donor is refused.
@@ -74,11 +74,11 @@ and each is named where used. Parent-file numbers were not rechecked at source. 
 
 **Failure input.** Cap 10^8 values at 1B: every arm sits near the full gap. Cap 10^3: every arm sits near 0. Either way the contrast cannot fire, which CLAUDE.md Instruments 5 forbids.
 
-**Fix.** Set the cap from control data. Run the scripted curve on a log ladder before any LLM token. S50 is the smallest size where the best scripted arm reaches half of `C(f) − C(s)` on `check`. Freeze S50 as the cap.
+**Fix.** Set the cap from control data. Run the scripted curve on a log ladder before any LLM token. S50 is the smallest size where the best scripted arm reaches half of `C(f) − C(s)` on `check`. Fix S50 as the cap before the data is seen.
 - Floor: gain 0. Ceiling: full gap. Scripted sits at half, so the contrast has room both ways.
-- Cancel branch: if S50 is above 50% of the values, Δ does not compress and the target is reported as such. If S50 is at the smallest rung, extend the ladder once, then report.
+- Cancel branch: if S50 is above 50% of the values, Δ does not compress and the target is reported as such. If S50 is at the smallest patch size, extend the list of sizes once, then report.
 
-### T3. Masked training is the best null. BLOCKS
+### T3. Masked training is the best comparison. BLOCKS
 
 **Failure input.** Stage 2's whole CUTE-style share is about 17M tokens, about 0.17 GPU-h at 1B (`RESEARCH_repair.md` §8, R1). The shard is public. A scripted `fit` on CUTE-style data inside the top-k neurons may reach any cap with no reference to Δ. Y13 already gives `MIX` 0.60.
 
@@ -89,15 +89,15 @@ and each is named where used. Parent-file numbers were not rechecked at source. 
 - State whether a patch must derive from Δ. If not, rename the target "smallest patch that adds a skill".
 - Report the share of the patch's change inside Δ's span.
 
-### T4. The gap is unmeasured on the sealed object. BLOCKS
+### T4. The gap is unmeasured on the held-out set. BLOCKS
 
-**Failure input.** 26.2 to 57.2 is `fold` on the top 1,000 words, with the batch and path of the published run not established, and `Bolmo-1B-Stage1`'s link to the ED row not established (`RESEARCH_bolmo.md` Q2, Not established). Sealed CUTE is `decode` on fresh rare words, median rank 226,705 against training ranks 1,069 to 151,701 (Q4). If Stage 2 taught rote spellings, the fresh-word gap can be far smaller.
+**Failure input.** 26.2 to 57.2 is `fold` on the top 1,000 words, with the batch and path of the published run not established, and `Bolmo-1B-Stage1`'s link to the ED row not established (`RESEARCH_bolmo.md` Q2, Not established). Held-out CUTE is `decode` on fresh rare words, median rank 226,705 against training ranks 1,069 to 151,701 (Q4). If Stage 2 taught rote spellings, the fresh-word gap can be far smaller.
 
-**Effect.** All priors and caps rest on a number from a different object. There is no gate for this.
+**Effect.** All priors and caps rest on a number from a different object. There is no check for this.
 
-**Fix.** Add G-GAP as the first read, under 1 GPU-h at 1B: `C(f) − C(s)` by `decode` on `check`. Set the line from the paired SE, about 0.96 points. Registered failing input: `f` against `f` reads 0. Below the line, stop rung 1 before any patch work.
+**Fix.** Add G-GAP as the first read, under 1 GPU-h at 1B: `C(f) − C(s)` by `decode` on `check`. Set the line from the paired SE, about 0.96 points. Registered failing input: `f` against `f` reads 0. Below the line, stop step 1 before any patch work.
 
-### T5. The smallest patch finds the cheapest score route. BLOCKS
+### T5. The smallest patch finds the cheapest score shortcut. BLOCKS
 
 **Failure inputs.**
 - A head bias that raises the space byte after each letter, or one that favors "Yes" on `contains_char`.
@@ -106,7 +106,7 @@ and each is named where used. Parent-file numbers were not rechecked at source. 
 
 **Fix.**
 - Win requires a lower interval above 0 on at least 10 of 12 tasks, with Yes/No tasks chance-adjusted. Each task has SE about 3.5 on `check` at 200 items, so state the per-task line with that in mind.
-- Add a scalar null: one logit bias on one head class, size 1 value.
+- Add a scalar comparison: one logit bias on one head class, size 1 value.
 - Held-out readouts not used in selection: EXECUTE and the `_rand` strata.
 - Rebase guards to S (C16).
 
@@ -118,14 +118,14 @@ and each is named where used. Parent-file numbers were not rechecked at source. 
 
 **Fix.** Add a 5-part swap read before the ladder: body, decoder, encoder, head plus norm, predictor. Report single-part and leave-one-out gains. Gains may not add, since local parts were fit to their body. Failing input: swap of an empty part equals `s` by hash.
 
-### T7. Rung 2 is not ready. BLOCKS for rung 2
+### T7. Step 2 is not ready. BLOCKS for step 2
 
-- **No sealed set.** The public prompts are fixed and no fresh-prompt recipe exists in any parent. The set has about 541 prompts, from memory, not in the study files. If that holds, SE is about 2.1.
+- **No held-out set.** The public prompts are fixed and no fresh-prompt recipe exists in any parent. The set has about 541 prompts, from memory, not in the study files. If that holds, SE is about 2.1.
 - **Unverified gap.** `RESEARCH_bolmo` and `BRAINSTORM_design` say the card holds no table, and that the link from this checkpoint to Bolmo §5.2 is inferred. The RL model may expect a different prompt format, which is the settings effect of issue 4 C3.
-- **Non-skill route.** IFEval rewards stopping and format. Beyond Math read the Qwen edit as "a completion signal". One EOS bias may gain many points.
+- **Non-skill shortcut.** IFEval rewards stopping and format. Beyond Math read the Qwen edit as "a completion signal". One EOS bias may gain many points.
 - **Cost.** 7B memory and generation costs return.
 
-**Fix.** Keep rung 2 as a separate spec after rung 1. It needs a fresh-prompt generator, G-GAP on one prompt format, a scalar EOS null and per-instruction-class floors.
+**Fix.** Keep step 2 as a separate spec after step 1. It needs a fresh-prompt generator, G-GAP on one prompt format, a scalar EOS comparison and per-instruction-class floors.
 
 ### T8. Search and audit were not run for this target. BLOCKS
 
@@ -139,17 +139,17 @@ A grep of `IDEAS.md`, `LIT_surgery.md` and `LIT_bytes.md` for smallest, minimal 
 
 §7.3 says no run-level claim is made. H-WEIGHTS is a claim about arms.
 
-**Failure input.** Identical arms, picks by `check`, item-level sealed interval. False rate of `lower(D_W) > 0`, nominal 0.025:
+**Failure input.** Identical arms, picks by `check`, item-level held-out interval. False rate of `lower(D_W) > 0`, nominal 0.025:
 
 | reads | n | run SD 0 | 0.5 | 1 | 2 | 5 | 10 |
 |---|---|---|---|---|---|---|---|
-| CUTE-size, `check` 0.6, sealed 0.4 | 4 | 0.024 | 0.146 | 0.256 | 0.355 | 0.438 | 0.468 |
+| CUTE-size, `check` 0.6, held-out 0.4 | 4 | 0.024 | 0.146 | 0.256 | 0.355 | 0.438 | 0.468 |
 | CUTE-size | 8 | 0.025 | 0.141 | 0.239 | 0.336 | 0.429 | 0.462 |
-| Math-size, `check` 2.2, sealed 1.0 | 4 | 0.026 | 0.054 | 0.122 | 0.234 | 0.359 | 0.422 |
+| Math-size, `check` 2.2, held-out 1.0 | 4 | 0.026 | 0.054 | 0.122 | 0.234 | 0.359 | 0.422 |
 
 Run SD on this target is unknown. The published value on another target is about 23. n does not help. WEIGHTS-ADD and BEHAVIOR-SUFFICES are reachable by luck at any n.
 
-**Fix.** WEIGHTS-ADD needs an exact rank test on all runs' scores, as well as the sealed read. At n = 4 that means U ≤ 1, p 0.029. Simulated false rate 0.03. Power 0.41 at difference 3 and run SD 2; 0.80 at difference 5. It costs no compute. D_L may stand as an existence claim, and should be labelled so.
+**Fix.** WEIGHTS-ADD needs an exact rank test on all runs' scores, as well as the held-out read. At n = 4 that means U ≤ 1, p 0.029. Simulated false rate 0.03. Power 0.41 at difference 3 and run SD 2; 0.80 at difference 5. It costs no compute. D_L may stand as an existence claim, and should be labelled so.
 
 ### C2. OPEN has more than values. BLOCKS
 
@@ -167,7 +167,7 @@ Run SD on this target is unknown. The published value on another target is about
 - **`fit` returns realized norm** on a chosen mask. Under plain SGD that is a gradient-norm read. The optimizer is not specified.
 - **`dose(state, delta, alpha)`.** If `delta` can come from the kernel, HIDDEN has `write`.
 
-**Fix.** Track captures per run, per site, per item set. Refuse a map's second side across calls. Restore the audit, with a two-call failing input and a frozen line. Name the arm for what it has, or remove rank masks from it. Make `delta` a server-side id only. Fix the `fit` optimizer to Adam or return no norm.
+**Fix.** Track captures per run, per site, per item set. Refuse a map's second side across calls. Restore the audit, with a two-call failing input and a pre-registered line. Name the arm for what it has, or remove rank masks from it. Make `delta` a server-side id only. Fix the `fit` optimizer to Adam or return no norm.
 
 ### C4. "Equal compute" is not defined. BLOCKS
 
@@ -183,7 +183,7 @@ Run SD on this target is unknown. The published value on another target is about
 - **1B changes the trade.** `decode` on 300 CUTE items is about 72 s at the 7B H100 rate, and less at 1B. Use `decode` on `dev`, and keep `fold` for reproduction only.
 - **Stop and cap.** `decode`'s "own stop" is not written, and neither are `token`'s cap and stop strings. Byte caps of 512 and 1,024 against a token cap in tokens would differ by a factor of about 4. A cap must be one byte count on both sides.
 - **Oracle read.** `generate` takes no `boundary_mask`. Decode boundaries come from the head (`modeling_bolmo.py:1233-1240`, `:1444-1447`). J1a's oracle read is not defined for generated bytes, and T1 of §8 is not wired into any rule.
-- **G-CUTE.** Stops on any of 5 models, including `s` and `o`, whose settings are not established. Gate on the models in the chain. Report the others.
+- **G-CUTE.** Stops on any of 5 models, including `s` and `o`, whose settings are not established. Check only the models in the chain. Report the others.
 
 ### C6. Scope is not held. BLOCKS
 
@@ -212,21 +212,21 @@ Top-1 per arm on `dev` also drops arms' true best when `dev` and `check` disagre
 
 ### C9. The negative exit is not a result. BLOCKS
 
-LLM-NO-GAIN ends the test of the user's direction on `check`, from a biased bar (C7), after 4 runs. §12.3's 50 GPU-h holds no J5. H-LLM's refuting observation is a sealed interval, which never gets read.
+LLM-NO-GAIN ends the test of the user's direction on `check`, from a biased bar (C7), after 4 runs. §12.3's 50 GPU-h holds no J5. H-LLM's refuting observation is a held-out interval, which never gets read.
 
 §1 has no action for LLM-TIES, SCRIPT-WINS or WEIGHTS-UNRESOLVED. With an LLM-WINS prior of 0.25 given GO, the unactioned labels are the likely ones. By the spec's own grid, P(WEIGHTS-ADD) is about 0.05.
 
 HIDDEN above scripted with OPEN not above gets no label, and §6.5 can stop HIDDEN from running at all.
 
-**Fix.** Always seal the best OPEN and the scripted pick. Add one action row per label. Add a contrast for HIDDEN against scripted.
+**Fix.** Always score the best OPEN arm and the scripted pick on the held-out set. Add one action row per label. Add a contrast for HIDDEN against scripted.
 
-### C10. Stamps do not gate labels. BLOCKS
+### C10. Stamps do not control labels. BLOCKS
 
 §6.6: "Stamps, independent of labels." LLM-WINS can stand with `EDIT-NOT-SPECIFIC`, `REPETITION` or `RETAINED-LOSS`. The `LLM-WINS` row says "First LLM weight-level selection" even under `MIX`, which the spec gives 0.60.
 
 H-ARTIFACT, H-LINE, H-ENTANGLED and H-DATA have refuting observations that no rule computes. No stamp has a failing input. §6.2 dropped the guard from selection (`RESEARCH_repair.md` §8 had it).
 
-**Fix.** Make these gates on the label, each with a failing input. Add one rule per hypothesis, or delete the hypothesis.
+**Fix.** Make these checks on the label, each with a failing input. Add one rule per hypothesis, or delete the hypothesis.
 
 ### C11. Lines with no room. BLOCKS
 
@@ -235,15 +235,15 @@ H-ARTIFACT, H-LINE, H-ENTANGLED and H-DATA have refuting observations that no ru
 - **`EDIT-NOT-SPECIFIC`.** Its 1.0 line needs rechecking against the read's paired SE. On Math `check` it sits under one SE.
 - **§6.3 ceiling.** It triggers a sample check, with no branch after it.
 - **"Pilot passes".** Undefined anywhere in §6.
-- **Freeze order.** §9.2 freezes after J1a has read S, X1, X2, F and O on `check`. Those reads decide ROOM and CORNER. Freeze all formulas at the S0 tag, and fill lines mechanically.
+- **Pre-registration order.** §9.2 pre-registers after J1a has read S, X1, X2, F and O on `check`. Those reads decide ROOM and CORNER. Pre-register all formulas at the S0 tag, and fill lines mechanically.
 
 ### C12. Runbook stops and human decisions. BLOCKS
 
 - §9.6 says "before the job continues past it". A detached `pg` job cannot pause. Fix: a smoke job exits after its first batch, and the full job runs after the journal entry. For an LLM run, sample at the pilot.
-- §9.2 step 5: "Open the pilot's turns. Fix harness once, retag." This is a judgment after freeze, and the rule for a changed prompt hash is not stated.
+- §9.2 step 5: "Open the pilot's turns. Fix harness once, retag." This is a judgment after pre-registration, and the rule for a changed prompt hash is not stated.
 - J3b runs at 1B, which does not test 7B memory. It also has no refs: `s`, `f`, `o` are not read on `dev`, and goal-text reference scores are in no job.
 - "Fix once" in G-CUTE and G-MATH does not say what may change.
-- §9.1 leaves an either-or on the Opus path. It needs an answer before freeze.
+- §9.1 leaves an either-or on the Opus path. It needs an answer before pre-registration.
 - §12.3 "stop and report" reserves nothing for J5. Reserve J5 and J6 first.
 
 ### C13. Tools are underspecified. BLOCKS
@@ -258,12 +258,12 @@ Unwritten: `score` task list, including any proxy; `fit` data list, optimizer, d
 
 - **Most arms lapse.** B3's α per group, B5, B6, B8 and B9 produce no size-capped patch, so they need rewriting or dropping. B7 lapses as a size arm under T1.
 - **B4.** Names no data. `cal` from `RESEARCH_repair.md` does not exist in §4.1. "S-right F-wrong" needs per-item `decode` on `dev`, which §6.2 does not run for math. On CUTE it is well defined: items `f` right, `s` wrong, on `dev`, by `decode`.
-- **B1, B2 at 7B.** F32 weights 30.5 GB plus gradients 25.9 GB is 56.4 GB on 48. Rung 1 fits. Rung 2 needs per-tensor hooks.
+- **B1, B2 at 7B.** F32 weights 30.5 GB plus gradients 25.9 GB is 56.4 GB on 48. Step 1 fits. Step 2 needs per-tensor hooks.
 - **Rule for 1D norm tensors.** Missing in B2 and B3.
-- **B3.** 200 trials in 64 dimensions from start 0.5 is a weak null. Start at the best B7 point if it stays.
-- **Scripted composition.** No arm composes `copy` then `fit`, though that is the LLM's likely route. Add one.
+- **B3.** 200 trials in 64 dimensions from start 0.5 is a weak comparison. Start at the best B7 point if it stays.
+- **Scripted composition.** No arm composes `copy` then `fit`, though that is the LLM's likely path. Add one.
 
-### C15. R1. NOTE, BLOCKS at rung 2 if R1 stays
+### C15. R1. NOTE, BLOCKS at step 2 if R1 stays
 
 **BF16 master weights.** Weights N(0, 0.02), an assumption that J0a can replace:
 
@@ -279,7 +279,7 @@ R1 would lose for an arithmetic reason. Stage 2 stored F32. Test F's low 16 bits
 
 **Start state.** F cast to BF16 is not F, and no identity control scores it.
 
-**Fit to rung 1.** F32 AdamW is about 23.5 GB, so BF16 can go. Run R1 through `fit` so that one stack and one meter hold for all arms.
+**Fit to step 1.** F32 AdamW is about 23.5 GB, so BF16 can go. Run R1 through `fit` so that one stack and one accounting step hold for all arms.
 
 ### C16. Controls and guards. NOTE
 
@@ -289,7 +289,7 @@ R1 would lose for an arithmetic reason. Stage 2 stored F32. Test F's low 16 bits
 
 ### C17. Provenance gaps. NOTE
 
-- §9.6 banks prompt, parse, prediction and gold, but no probability (CLAUDE.md Instruments 6).
+- §9.6 saves prompt, parse, prediction and gold, but no probability (CLAUDE.md Instruments 6).
 - `RECALLED` and the §9.2 critic need "a different model". The editor is Opus, and subagents are Opus only. Name the orchestrator's model.
 - `CLAIMS.md` has no ID scheme.
 
@@ -301,13 +301,13 @@ Numbers are from §12.
 |---|---|---|
 | J6 | 2 GPU-h | 23 `check` reads × 0.63 = 14.5, 7× |
 | exit `NO-ROOM` | 12 | holds no J5 refs: about 20 or more |
-| exit `SCRIPT-SUFFICES` | 24 | a sealed pick needs at least 3 programs: 32 |
+| exit `SCRIPT-SUFFICES` | 24 | a held-out pick needs at least 3 programs: 32 |
 | exit `LLM-NO-GAIN` | 50 | with J5: about 72 |
 | J2b | 3 | 9 if each LR gets a run's budget |
 | J3a, J3b | 3 | a full pilot alone is 5 |
 | `f` | headline at 1 | repo throughput guess 7,000 tokens/s is about 30 KB/s against 72, so `f` is about 2.4. Then n = 4 is about 170 GPU-h, and n = 8 passes the 180 ceiling |
 
-Rung 1 removes most of the decode lines. J6, exit costs and the reserve rule carry over.
+Step 1 removes most of the decode lines. J6, exit costs and the reserve rule carry over.
 
 ### C19. Holm. NOTE
 
@@ -326,12 +326,12 @@ Rung 1 removes most of the decode lines. J6, exit costs and the reserve rule car
 ## J-specific findings, one line each, lapse with J
 
 - J1. One CUTE point equals one math point: on a linear frontier the best J is −5.14, a gain of 1.26 over F, and full math at CUTE −6.55 ranks below F.
-- J2. M(O) at or below M(F) gives J(F) = 0 and SCRIPT-SUFFICES with no method: there is no gate on the gap.
+- J2. M(O) at or below M(F) gives J(F) = 0 and SCRIPT-SUFFICES with no method: there is no check on the gap.
 - J3. M(O) has no positive control: G-MATH covers F only, yet every J reads it, and any shift in that path moves every J.
-- J4. `min` biases the value at the kink by −0.43 on sealed and −0.91 on `check`, and a J-optimal program sits at the kink.
+- J4. `min` biases the value at the kink by −0.43 on the held-out set and −0.91 on `check`, and a J-optimal program sits at the kink.
 - J5. Math `check` paired SE is 2.22 against a 3.0 GO line and a 1.0 extension line, and `room_J` = 3 needs the LLM at J of about −0.2 for 80% power.
 - J6. `J_scr` excludes F, so 4 no-commit runs pass §6.5 when scripted arms fall below F.
-- J7. GSM8K has 1,319 test items, so 200 + 1,500 cannot exist; §7.3 grows sealed while §9.5 shrinks it at the same trigger, and J1b reads sealed items.
+- J7. GSM8K has 1,319 test items, so 200 + 1,500 cannot exist; §7.3 grows the held-out set while §9.5 shrinks it at the same trigger, and J1b reads held-out items.
 - J8. G-PROXY fails: a perfect proxy passes 0.18 at true range 2, and the shuffled failing input stays below 0.3 only 0.84 of the time.
 
 ## Cheaper and more decisive design
@@ -342,9 +342,9 @@ Rung 1 removes most of the decode lines. J6, exit costs and the reserve rule car
 |---|---|---|
 | 1 | S0, G-GAP, 5-part swap | 2 |
 | 2 | Scripted curve: 6 log sizes × 3 selectors (top neurons by ‖Δ(n)‖, top singular values, masked `fit`), plus ddmin at S50 | 4 |
-| 3 | Freeze S50 and the start patch P0 | 0 |
+| 3 | Fix S50 and the start patch P0 | 0 |
 | 4 | OPEN, HIDDEN and scripted continuation (masked `fit` plus swap search), n = 4 each, same GPU-seconds from P0 | 40 with idle, 12 scripted |
-| 5 | Sealed: `s`, `f`, P0, OPEN pick, HIDDEN pick | 2 |
+| 5 | Held-out read: `s`, `f`, P0, OPEN pick, HIDDEN pick | 2 |
 
 About 60 GPU-h and $112 of tokens, about $250, against $340 at `f` = 1. These are estimates. 1B `decode` speed is unmeasured.
 
@@ -352,11 +352,11 @@ About 60 GPU-h and $112 of tokens, about $250, against $340 at `f` = 1. These ar
 - No GO rule and no LLM-NO-GAIN bar: the start is the same state, and no commit equals P0.
 - Size parity and compute parity hold by construction.
 - No run spends its budget rediscovering a scripted selection.
-- Program pairs share most weights, so item correlation rises: at ρ 0.8 sealed paired SE is 0.33, against 0.49 at 0.55.
+- Program pairs share most weights, so item correlation rises: at ρ 0.8 the held-out paired SE is 0.33, against 0.49 at 0.55.
 
 **Loss.** The claim changes from "LLM beats search from scratch" to "LLM adds to the best search at equal size". The start patch may hold an arm in a poor region, though `revert` and `copy` stay available. Run 1 OPEN run from `s` as an exploratory check.
 
-**Cuts with no loss.** B5, B6, B8, B9 and SLERP (no size-capped output). 7B on rung 1. The n = 8 extension, unless a rank test needs it. J5 roster 10 to 5. Second scope. The 16-subset rollback, except on a win.
+**Cuts with no loss.** B5, B6, B8, B9 and SLERP (no size-capped output). 7B on step 1. The n = 8 extension, unless a rank test needs it. J5 roster 10 to 5. Second scope. The 16-subset rollback, except on a win.
 
 **Single cheapest change.** Define the unit and set the cap at S50: 0 GPU-h, and it removes T1 and T2. Next: add the rank test to WEIGHTS-ADD, 0 GPU-h.
 
@@ -371,4 +371,4 @@ About 60 GPU-h and $112 of tokens, about $250, against $340 at `f` = 1. These ar
 | I5 | **ddmin on neurons.** Split a working patch, keep the half that holds the gain, repeat. About k log n reads, which 1B `decode` can afford | ddmin's patch is no smaller than top-‖Δ(n)‖ at equal gain |
 | I6 | **Learned gate on Δ.** Train a hard-concrete mask on entries or neurons with an L0 penalty, values held at Δ. Gives a donor-derived patch with gradient selection | No gain above top-‖Δ(n)‖ at equal size |
 | I7 | **Held-out skill read.** Patch selected on CUTE, read on EXECUTE and `_rand` strings | EXECUTE gain is 0 while CUTE gain is high, which marks the patch as format rather than skill |
-| I8 | **Scalar calibration null.** One logit bias on one head class as the smallest possible patch | Scalar gain within noise on every task |
+| I8 | **Scalar calibration comparison.** One logit bias on one head class as the smallest possible patch | Scalar gain within noise on every task |

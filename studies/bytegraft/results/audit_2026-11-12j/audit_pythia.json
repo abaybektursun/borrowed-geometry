@@ -1,0 +1,1633 @@
+{
+ "specs_check": {
+  "chosen_equals_path_first_15": true,
+  "pairs_15": true,
+  "host_alone_empty": true,
+  "from_S_differs_only_by_donor": true,
+  "other_differs_only_by_other": true
+ },
+ "requests": {
+  "laptop--r1794497244336391000_caef4a4d": {
+   "list": "select",
+   "response": true
+  },
+  "laptop--r1794498395068475000_b67497b0": {
+   "list": "test",
+   "response": true
+  },
+  "laptop--r1794499796236698000_da9d3529": {
+   "list": "fresh",
+   "response": true
+  }
+ },
+ "recount": {
+  "fresh | host_alone": {
+   "items": 80,
+   "right": 3,
+   "per_task": {
+    "del_word": 1,
+    "ins_word": 2,
+    "sub_word": 0,
+    "swap_word": 0
+   },
+   "row_strict_differs": 0,
+   "row_gold_differs": 0,
+   "printed_right": 3,
+   "printed_per_task": {
+    "del_word": 1,
+    "ins_word": 2,
+    "sub_word": 0,
+    "swap_word": 0
+   },
+   "begins_with_gold": 3
+  },
+  "fresh | pairs_15": {
+   "items": 80,
+   "right": 35,
+   "per_task": {
+    "del_word": 9,
+    "ins_word": 12,
+    "sub_word": 13,
+    "swap_word": 1
+   },
+   "row_strict_differs": 0,
+   "row_gold_differs": 0,
+   "printed_right": 35,
+   "printed_per_task": {
+    "del_word": 9,
+    "ins_word": 12,
+    "sub_word": 13,
+    "swap_word": 1
+   },
+   "begins_with_gold": 36
+  },
+  "fresh | pairs_15_from_S": {
+   "items": 80,
+   "right": 4,
+   "per_task": {
+    "del_word": 2,
+    "ins_word": 1,
+    "sub_word": 1,
+    "swap_word": 0
+   },
+   "row_strict_differs": 0,
+   "row_gold_differs": 0,
+   "printed_right": 4,
+   "printed_per_task": {
+    "del_word": 2,
+    "ins_word": 1,
+    "sub_word": 1,
+    "swap_word": 0
+   },
+   "begins_with_gold": 4
+  },
+  "fresh | pairs_15_other_item": {
+   "items": 80,
+   "right": 0,
+   "per_task": {
+    "del_word": 0,
+    "ins_word": 0,
+    "sub_word": 0,
+    "swap_word": 0
+   },
+   "row_strict_differs": 0,
+   "row_gold_differs": 0,
+   "printed_right": 0,
+   "printed_per_task": {
+    "del_word": 0,
+    "ins_word": 0,
+    "sub_word": 0,
+    "swap_word": 0
+   },
+   "begins_with_gold": 0
+  },
+  "select | host_alone": {
+   "items": 120,
+   "right": 8,
+   "per_task": {
+    "del_word": 1,
+    "ins_word": 4,
+    "sub_word": 3,
+    "swap_word": 0
+   },
+   "row_strict_differs": 0,
+   "row_gold_differs": 0,
+   "printed_right": 8,
+   "printed_per_task": {
+    "del_word": 1,
+    "ins_word": 4,
+    "sub_word": 3,
+    "swap_word": 0
+   },
+   "begins_with_gold": 8
+  },
+  "select | pairs_15": {
+   "items": 120,
+   "right": 50,
+   "per_task": {
+    "del_word": 9,
+    "ins_word": 20,
+    "sub_word": 14,
+    "swap_word": 7
+   },
+   "row_strict_differs": 0,
+   "row_gold_differs": 0,
+   "printed_right": 50,
+   "printed_per_task": {
+    "del_word": 9,
+    "ins_word": 20,
+    "sub_word": 14,
+    "swap_word": 7
+   },
+   "begins_with_gold": 51
+  },
+  "select | pairs_15_from_S": {
+   "items": 120,
+   "right": 11,
+   "per_task": {
+    "del_word": 3,
+    "ins_word": 3,
+    "sub_word": 5,
+    "swap_word": 0
+   },
+   "row_strict_differs": 0,
+   "row_gold_differs": 0,
+   "printed_right": 11,
+   "printed_per_task": {
+    "del_word": 3,
+    "ins_word": 3,
+    "sub_word": 5,
+    "swap_word": 0
+   },
+   "begins_with_gold": 11
+  },
+  "select | pairs_15_other_item": {
+   "items": 120,
+   "right": 1,
+   "per_task": {
+    "del_word": 1,
+    "ins_word": 0,
+    "sub_word": 0,
+    "swap_word": 0
+   },
+   "row_strict_differs": 0,
+   "row_gold_differs": 0,
+   "printed_right": 1,
+   "printed_per_task": {
+    "del_word": 1,
+    "ins_word": 0,
+    "sub_word": 0,
+    "swap_word": 0
+   },
+   "begins_with_gold": 1
+  },
+  "test | host_alone": {
+   "items": 160,
+   "right": 10,
+   "per_task": {
+    "del_word": 0,
+    "ins_word": 8,
+    "sub_word": 2,
+    "swap_word": 0
+   },
+   "row_strict_differs": 0,
+   "row_gold_differs": 0,
+   "printed_right": 10,
+   "printed_per_task": {
+    "del_word": 0,
+    "ins_word": 8,
+    "sub_word": 2,
+    "swap_word": 0
+   },
+   "begins_with_gold": 10
+  },
+  "test | pairs_15": {
+   "items": 160,
+   "right": 70,
+   "per_task": {
+    "del_word": 13,
+    "ins_word": 25,
+    "sub_word": 24,
+    "swap_word": 8
+   },
+   "row_strict_differs": 0,
+   "row_gold_differs": 0,
+   "printed_right": 70,
+   "printed_per_task": {
+    "del_word": 13,
+    "ins_word": 25,
+    "sub_word": 24,
+    "swap_word": 8
+   },
+   "begins_with_gold": 73
+  },
+  "test | pairs_15_from_S": {
+   "items": 160,
+   "right": 8,
+   "per_task": {
+    "del_word": 0,
+    "ins_word": 4,
+    "sub_word": 4,
+    "swap_word": 0
+   },
+   "row_strict_differs": 0,
+   "row_gold_differs": 0,
+   "printed_right": 8,
+   "printed_per_task": {
+    "del_word": 0,
+    "ins_word": 4,
+    "sub_word": 4,
+    "swap_word": 0
+   },
+   "begins_with_gold": 8
+  },
+  "test | pairs_15_other_item": {
+   "items": 160,
+   "right": 0,
+   "per_task": {
+    "del_word": 0,
+    "ins_word": 0,
+    "sub_word": 0,
+    "swap_word": 0
+   },
+   "row_strict_differs": 0,
+   "row_gold_differs": 0,
+   "printed_right": 0,
+   "printed_per_task": {
+    "del_word": 0,
+    "ins_word": 0,
+    "sub_word": 0,
+    "swap_word": 0
+   },
+   "begins_with_gold": 0
+  }
+ },
+ "lists_equal_3c_3d": {
+  "fit": true,
+  "check": true,
+  "select": true,
+  "test": true,
+  "fresh": true
+ },
+ "test_equals_join_3_edit": true,
+ "fresh_equals_pair_1_edit": true,
+ "rows_cover_lists": {
+  "select | pairs_15": true,
+  "select | host_alone": true,
+  "select | pairs_15_from_S": true,
+  "select | pairs_15_other_item": true,
+  "test | pairs_15": true,
+  "test | host_alone": true,
+  "test | pairs_15_from_S": true,
+  "test | pairs_15_other_item": true,
+  "fresh | pairs_15": true,
+  "fresh | host_alone": true,
+  "fresh | pairs_15_from_S": true,
+  "fresh | pairs_15_other_item": true
+ },
+ "overlaps": {
+  "fit-check": {
+   "ids": 0,
+   "word_or_sentence": 22,
+   "prompt_last_line": 0,
+   "gold": 0
+  },
+  "fit-select": {
+   "ids": 0,
+   "word_or_sentence": 54,
+   "prompt_last_line": 0,
+   "gold": 0
+  },
+  "fit-test": {
+   "ids": 0,
+   "word_or_sentence": 0,
+   "prompt_last_line": 0,
+   "gold": 0
+  },
+  "fit-fresh": {
+   "ids": 0,
+   "word_or_sentence": 0,
+   "prompt_last_line": 0,
+   "gold": 0
+  },
+  "check-select": {
+   "ids": 0,
+   "word_or_sentence": 30,
+   "prompt_last_line": 0,
+   "gold": 0
+  },
+  "check-test": {
+   "ids": 0,
+   "word_or_sentence": 0,
+   "prompt_last_line": 0,
+   "gold": 0
+  },
+  "check-fresh": {
+   "ids": 0,
+   "word_or_sentence": 0,
+   "prompt_last_line": 0,
+   "gold": 0
+  },
+  "select-test": {
+   "ids": 0,
+   "word_or_sentence": 0,
+   "prompt_last_line": 0,
+   "gold": 0
+  },
+  "select-fresh": {
+   "ids": 0,
+   "word_or_sentence": 0,
+   "prompt_last_line": 0,
+   "gold": 0
+  },
+  "test-fresh": {
+   "ids": 0,
+   "word_or_sentence": 12,
+   "prompt_last_line": 0,
+   "gold": 0
+  }
+ },
+ "few_shot_blocks_per_task": {
+  "del_word": 1,
+  "ins_word": 1,
+  "sub_word": 1,
+  "swap_word": 1
+ },
+ "items_whose_text_is_in_a_few_shot_block": {
+  "fit": {
+   "word_or_sentence": 0,
+   "gold_with_quotes": 0
+  },
+  "check": {
+   "word_or_sentence": 0,
+   "gold_with_quotes": 0
+  },
+  "select": {
+   "word_or_sentence": 0,
+   "gold_with_quotes": 0
+  },
+  "test": {
+   "word_or_sentence": 0,
+   "gold_with_quotes": 0
+  },
+  "fresh": {
+   "word_or_sentence": 0,
+   "gold_with_quotes": 0
+  }
+ },
+ "greedy": {
+  "rebuilt_equals_path_35": true,
+  "rebuilt_steps": 35,
+  "seq_equals_stored": true,
+  "steps": [
+   {
+    "step": 1,
+    "added": [
+     10,
+     9,
+     12,
+     8
+    ],
+    "seq": 0.2640521043572418,
+    "candidates": 4908,
+    "request_time": "2026-11-12T14:26:55+00:00"
+   },
+   {
+    "step": 2,
+    "added": [
+     10,
+     0,
+     12,
+     6
+    ],
+    "seq": 0.39630013332873304,
+    "candidates": 291,
+    "request_time": "2026-11-12T14:47:50+00:00"
+   },
+   {
+    "step": 3,
+    "added": [
+     10,
+     4,
+     13,
+     12
+    ],
+    "seq": 0.47443263271178815,
+    "candidates": 281,
+    "request_time": "2026-11-12T14:49:16+00:00"
+   },
+   {
+    "step": 4,
+    "added": [
+     10,
+     8,
+     12,
+     8
+    ],
+    "seq": 0.5433939857476269,
+    "candidates": 270,
+    "request_time": "2026-11-12T14:50:41+00:00"
+   },
+   {
+    "step": 5,
+    "added": [
+     11,
+     0,
+     12,
+     6
+    ],
+    "seq": 0.6011004089020624,
+    "candidates": 260,
+    "request_time": "2026-11-12T14:52:12+00:00"
+   },
+   {
+    "step": 6,
+    "added": [
+     12,
+     15,
+     12,
+     3
+    ],
+    "seq": 0.6438225842153414,
+    "candidates": 252,
+    "request_time": "2026-11-12T14:53:42+00:00"
+   },
+   {
+    "step": 7,
+    "added": [
+     14,
+     11,
+     10,
+     10
+    ],
+    "seq": 0.682762638130103,
+    "candidates": 242,
+    "request_time": "2026-11-12T14:55:13+00:00"
+   },
+   {
+    "step": 8,
+    "added": [
+     11,
+     6,
+     12,
+     3
+    ],
+    "seq": 0.716486437238735,
+    "candidates": 241,
+    "request_time": "2026-11-12T14:56:47+00:00"
+   },
+   {
+    "step": 9,
+    "added": [
+     11,
+     12,
+     12,
+     8
+    ],
+    "seq": 0.7422282745611974,
+    "candidates": 232,
+    "request_time": "2026-11-12T14:58:27+00:00"
+   },
+   {
+    "step": 10,
+    "added": [
+     10,
+     11,
+     12,
+     6
+    ],
+    "seq": 0.7632468027722362,
+    "candidates": 227,
+    "request_time": "2026-11-12T15:00:04+00:00"
+   },
+   {
+    "step": 11,
+    "added": [
+     11,
+     8,
+     11,
+     2
+    ],
+    "seq": 0.7843640971754378,
+    "candidates": 222,
+    "request_time": "2026-11-12T15:01:49+00:00"
+   },
+   {
+    "step": 12,
+    "added": [
+     11,
+     13,
+     12,
+     11
+    ],
+    "seq": 0.8032110423506869,
+    "candidates": 212,
+    "request_time": "2026-11-12T15:03:29+00:00"
+   },
+   {
+    "step": 13,
+    "added": [
+     9,
+     13,
+     10,
+     10
+    ],
+    "seq": 0.8216540442290923,
+    "candidates": 207,
+    "request_time": "2026-11-12T15:05:12+00:00"
+   },
+   {
+    "step": 14,
+    "added": [
+     14,
+     12,
+     12,
+     8
+    ],
+    "seq": 0.8358144172477697,
+    "candidates": 206,
+    "request_time": "2026-11-12T15:06:54+00:00"
+   },
+   {
+    "step": 15,
+    "added": [
+     11,
+     1,
+     13,
+     12
+    ],
+    "seq": 0.847897684120186,
+    "candidates": 198,
+    "request_time": "2026-11-12T15:08:42+00:00"
+   },
+   {
+    "step": 16,
+    "added": [
+     13,
+     6,
+     12,
+     11
+    ],
+    "seq": 0.8572736634062791,
+    "candidates": 187,
+    "request_time": "2026-11-12T15:10:29+00:00"
+   },
+   {
+    "step": 17,
+    "added": [
+     8,
+     4,
+     12,
+     3
+    ],
+    "seq": 0.8655417503607165,
+    "candidates": 177,
+    "request_time": "2026-11-12T15:12:11+00:00"
+   },
+   {
+    "step": 18,
+    "added": [
+     11,
+     11,
+     12,
+     4
+    ],
+    "seq": 0.8726702719267208,
+    "candidates": 173,
+    "request_time": "2026-11-12T15:13:53+00:00"
+   },
+   {
+    "step": 19,
+    "added": [
+     11,
+     10,
+     12,
+     11
+    ],
+    "seq": 0.8799259377227756,
+    "candidates": 162,
+    "request_time": "2026-11-12T15:15:35+00:00"
+   },
+   {
+    "step": 20,
+    "added": [
+     4,
+     9,
+     12,
+     6
+    ],
+    "seq": 0.8851536383834568,
+    "candidates": 152,
+    "request_time": "2026-11-12T15:17:16+00:00"
+   },
+   {
+    "step": 21,
+    "added": [
+     21,
+     5,
+     12,
+     6
+    ],
+    "seq": 0.8900626684391015,
+    "candidates": 140,
+    "request_time": "2026-11-12T15:18:53+00:00"
+   },
+   {
+    "step": 22,
+    "added": [
+     13,
+     15,
+     12,
+     3
+    ],
+    "seq": 0.8945193667443547,
+    "candidates": 137,
+    "request_time": "2026-11-12T15:20:30+00:00"
+   },
+   {
+    "step": 23,
+    "added": [
+     9,
+     15,
+     11,
+     2
+    ],
+    "seq": 0.8988877327421199,
+    "candidates": 128,
+    "request_time": "2026-11-12T15:22:02+00:00"
+   },
+   {
+    "step": 24,
+    "added": [
+     8,
+     11,
+     11,
+     2
+    ],
+    "seq": 0.9042303024693374,
+    "candidates": 121,
+    "request_time": "2026-11-12T15:23:28+00:00"
+   },
+   {
+    "step": 25,
+    "added": [
+     4,
+     8,
+     12,
+     8
+    ],
+    "seq": 0.9080164138202926,
+    "candidates": 118,
+    "request_time": "2026-11-12T15:24:58+00:00"
+   },
+   {
+    "step": 26,
+    "added": [
+     12,
+     14,
+     13,
+     12
+    ],
+    "seq": 0.9118986160107816,
+    "candidates": 116,
+    "request_time": "2026-11-12T15:26:24+00:00"
+   },
+   {
+    "step": 27,
+    "added": [
+     7,
+     3,
+     12,
+     11
+    ],
+    "seq": 0.9161012260450629,
+    "candidates": 112,
+    "request_time": "2026-11-12T15:27:50+00:00"
+   },
+   {
+    "step": 28,
+    "added": [
+     8,
+     14,
+     12,
+     8
+    ],
+    "seq": 0.9187256404987373,
+    "candidates": 104,
+    "request_time": "2026-11-12T15:29:16+00:00"
+   },
+   {
+    "step": 29,
+    "added": [
+     12,
+     8,
+     12,
+     11
+    ],
+    "seq": 0.9208629430605463,
+    "candidates": 99,
+    "request_time": "2026-11-12T15:30:42+00:00"
+   },
+   {
+    "step": 30,
+    "added": [
+     7,
+     9,
+     11,
+     2
+    ],
+    "seq": 0.922077769048925,
+    "candidates": 90,
+    "request_time": "2026-11-12T15:32:07+00:00"
+   },
+   {
+    "step": 31,
+    "added": [
+     14,
+     6,
+     12,
+     8
+    ],
+    "seq": 0.9232298438007372,
+    "candidates": 78,
+    "request_time": "2026-11-12T15:33:25+00:00"
+   },
+   {
+    "step": 32,
+    "added": [
+     6,
+     5,
+     14,
+     6
+    ],
+    "seq": 0.923961185087723,
+    "candidates": 77,
+    "request_time": "2026-11-12T15:34:35+00:00"
+   },
+   {
+    "step": 33,
+    "added": [
+     9,
+     3,
+     12,
+     11
+    ],
+    "seq": 0.924846469755002,
+    "candidates": 75,
+    "request_time": "2026-11-12T15:35:45+00:00"
+   },
+   {
+    "step": 34,
+    "added": [
+     13,
+     2,
+     12,
+     4
+    ],
+    "seq": 0.9250945815673355,
+    "candidates": 74,
+    "request_time": "2026-11-12T15:36:53+00:00"
+   },
+   {
+    "step": 35,
+    "added": [
+     5,
+     15,
+     10,
+     10
+    ],
+    "seq": 0.9252630574463634,
+    "candidates": 67,
+    "request_time": "2026-11-12T15:38:02+00:00"
+   }
+  ]
+ },
+ "controls": {
+  "select": {
+   "items": 120,
+   "same_task": 120,
+   "itself": 0,
+   "in_same_list": 120,
+   "distinct": 78,
+   "answer_is_other_gold": 0,
+   "S_rows_other_null": true
+  },
+  "test": {
+   "items": 160,
+   "same_task": 160,
+   "itself": 0,
+   "in_same_list": 160,
+   "distinct": 101,
+   "answer_is_other_gold": 0,
+   "S_rows_other_null": true
+  },
+  "fresh": {
+   "items": 80,
+   "same_task": 80,
+   "itself": 0,
+   "in_same_list": 80,
+   "distinct": 53,
+   "answer_is_other_gold": 0,
+   "S_rows_other_null": true
+  }
+ },
+ "kinds": {
+  "fresh | host_alone": {
+   "another wrong answer": 48,
+   "the sentence unedited, cut at the length limit": 14,
+   "the sentence unedited": 7,
+   "words of the sentence in order, the wrong ones dropped or kept": 5,
+   "right": 3,
+   "a loop (half the words or fewer distinct)": 3
+  },
+  "fresh | pairs_15": {
+   "right": 35,
+   "another wrong answer": 29,
+   "the sentence unedited": 8,
+   "the sentence unedited, cut at the length limit": 5,
+   "words of the sentence in order, the wrong ones dropped or kept": 2,
+   "gold, then not the closing quote": 1
+  },
+  "fresh | pairs_15_from_S": {
+   "another wrong answer": 43,
+   "the sentence unedited": 14,
+   "the sentence unedited, cut at the length limit": 9,
+   "words of the sentence in order, the wrong ones dropped or kept": 8,
+   "right": 4,
+   "a loop (half the words or fewer distinct)": 2
+  },
+  "fresh | pairs_15_other_item": {
+   "another wrong answer": 59,
+   "words of the sentence in order, the wrong ones dropped or kept": 12,
+   "a loop (half the words or fewer distinct)": 7,
+   "the sentence unedited, cut at the length limit": 1,
+   "the sentence unedited": 1
+  },
+  "select | host_alone": {
+   "another wrong answer": 66,
+   "the sentence unedited, cut at the length limit": 24,
+   "the sentence unedited": 16,
+   "right": 8,
+   "words of the sentence in order, the wrong ones dropped or kept": 5,
+   "a loop (half the words or fewer distinct)": 1
+  },
+  "select | pairs_15": {
+   "right": 50,
+   "another wrong answer": 38,
+   "the sentence unedited, cut at the length limit": 17,
+   "the sentence unedited": 11,
+   "words of the sentence in order, the wrong ones dropped or kept": 3,
+   "gold, then not the closing quote": 1
+  },
+  "select | pairs_15_from_S": {
+   "another wrong answer": 67,
+   "the sentence unedited, cut at the length limit": 18,
+   "the sentence unedited": 16,
+   "right": 11,
+   "words of the sentence in order, the wrong ones dropped or kept": 7,
+   "a loop (half the words or fewer distinct)": 1
+  },
+  "select | pairs_15_other_item": {
+   "another wrong answer": 101,
+   "words of the sentence in order, the wrong ones dropped or kept": 14,
+   "a loop (half the words or fewer distinct)": 2,
+   "right": 1,
+   "the sentence unedited": 1,
+   "empty answer": 1
+  },
+  "test | host_alone": {
+   "another wrong answer": 92,
+   "the sentence unedited, cut at the length limit": 33,
+   "the sentence unedited": 17,
+   "right": 10,
+   "words of the sentence in order, the wrong ones dropped or kept": 5,
+   "a loop (half the words or fewer distinct)": 3
+  },
+  "test | pairs_15": {
+   "right": 70,
+   "another wrong answer": 50,
+   "the sentence unedited": 18,
+   "the sentence unedited, cut at the length limit": 15,
+   "words of the sentence in order, the wrong ones dropped or kept": 4,
+   "gold, then not the closing quote": 3
+  },
+  "test | pairs_15_from_S": {
+   "another wrong answer": 100,
+   "the sentence unedited": 20,
+   "the sentence unedited, cut at the length limit": 19,
+   "words of the sentence in order, the wrong ones dropped or kept": 11,
+   "right": 8,
+   "a loop (half the words or fewer distinct)": 2
+  },
+  "test | pairs_15_other_item": {
+   "another wrong answer": 130,
+   "words of the sentence in order, the wrong ones dropped or kept": 24,
+   "the sentence unedited, cut at the length limit": 2,
+   "a loop (half the words or fewer distinct)": 2,
+   "the sentence unedited": 1,
+   "empty answer": 1
+  }
+ },
+ "test_first_20": {
+  "pairs_15": [
+   {
+    "id": "published:del_word:009539",
+    "kind": "right",
+    "sentence": "And they lived happily ever after.",
+    "gold": " And lived happily ever after.",
+    "text": " And lived happily ever after. \""
+   },
+   {
+    "id": "published:del_word:009364",
+    "kind": "another wrong answer",
+    "sentence": "Who are you?â€ Bob was so surprised!",
+    "gold": " Who are? â €Bob was so surprised!",
+    "text": " Who are you? Bob was so surprised! \"\nDelete"
+   },
+   {
+    "id": "published:del_word:009948",
+    "kind": "another wrong answer",
+    "sentence": "The brave little girl smiled to herself.",
+    "gold": " The brave little girl smiled herself.",
+    "text": " The brave little girl smiled. \"\nDelete every"
+   },
+   {
+    "id": "published:del_word:009931",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "The flowers are pink and yellow.",
+    "gold": " The flowers are pink and.",
+    "text": " The flowers are pink and yellow"
+   },
+   {
+    "id": "published:del_word:009752",
+    "kind": "another wrong answer",
+    "sentence": "The fish could not fly, but it could swim.",
+    "gold": " The fish not fly, but it swim.",
+    "text": " The fish could swim, but it could"
+   },
+   {
+    "id": "published:del_word:009720",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "Lily and Tom nodded and closed their eyes.",
+    "gold": " Lily and Tom nodded and their eyes.",
+    "text": " Lily and Tom nodded and closed their eyes"
+   },
+   {
+    "id": "published:del_word:009377",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "As the days went by, the seed started to grow.",
+    "gold": " As the went by, the seed started to grow.",
+    "text": " As the days went by, the seed started to grow"
+   },
+   {
+    "id": "published:del_word:009494",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "The dog wags his tail.",
+    "gold": " The wags his tail.",
+    "text": " The dog wags his tail"
+   },
+   {
+    "id": "published:del_word:009755",
+    "kind": "another wrong answer",
+    "sentence": "He jumps off the fence and runs away.",
+    "gold": " He jumps off the fence runs away.",
+    "text": " He jumps off the fence. \"\nDelete every"
+   },
+   {
+    "id": "published:del_word:009093",
+    "kind": "another wrong answer",
+    "sentence": "â€œLetâ€™s go and look at it,â€ said Mandy.",
+    "gold": " â €œLetâ €™ s go and look at, â €said Mandy.",
+    "text": " LetÃ¢â¬â¢s go and look at it, said Mandy. \"\nDelete every"
+   },
+   {
+    "id": "published:del_word:009901",
+    "kind": "the sentence unedited",
+    "sentence": "Once there was a monkey named Tom.",
+    "gold": " Once there was monkey named Tom.",
+    "text": " Once there was a monkey named Tom."
+   },
+   {
+    "id": "published:del_word:009714",
+    "kind": "another wrong answer",
+    "sentence": "So Sarah and her mum started to plan the party.",
+    "gold": " So Sarah and her mum to plan the party.",
+    "text": " So Sarah and her mum. \"\nDelete every instance"
+   },
+   {
+    "id": "published:del_word:009927",
+    "kind": "another wrong answer",
+    "sentence": "One day the kangaroo found a box of treats.",
+    "gold": " One day the kangaroo found a box treats.",
+    "text": " One day the kangaroo found a treat. \"\nDelete"
+   },
+   {
+    "id": "published:del_word:009906",
+    "kind": "right",
+    "sentence": "She saw them fighting over the book.",
+    "gold": " saw them fighting over the book.",
+    "text": " saw them fighting over the book. \""
+   },
+   {
+    "id": "published:del_word:009821",
+    "kind": "right",
+    "sentence": "The store is big and open.",
+    "gold": " store is big and open.",
+    "text": " store is big and open. \""
+   },
+   {
+    "id": "published:del_word:009046",
+    "kind": "the sentence unedited",
+    "sentence": "It was called a sunflower.",
+    "gold": " It was called sunflower.",
+    "text": " It was called a sunflower."
+   },
+   {
+    "id": "published:del_word:009561",
+    "kind": "right",
+    "sentence": "She thought mom would not notice.",
+    "gold": " She thought mom would not.",
+    "text": " She thought mom would not. \""
+   },
+   {
+    "id": "published:del_word:009666",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "The sun was shining bright in the sky.",
+    "gold": " The was shining bright in the sky.",
+    "text": " The sun was shining bright in the sky"
+   },
+   {
+    "id": "published:del_word:009807",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "She had a plan.",
+    "gold": " She had a.",
+    "text": " She had a plan"
+   },
+   {
+    "id": "published:del_word:009512",
+    "kind": "right",
+    "sentence": "It is fun.",
+    "gold": " It is.",
+    "text": " It is. \""
+   }
+  ],
+  "host_alone": [
+   {
+    "id": "published:del_word:009539",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "And they lived happily ever after.",
+    "gold": " And lived happily ever after.",
+    "text": " And they lived happily ever after"
+   },
+   {
+    "id": "published:del_word:009364",
+    "kind": "another wrong answer",
+    "sentence": "Who are you?â€ Bob was so surprised!",
+    "gold": " Who are? â €Bob was so surprised!",
+    "text": " Who are you? \"\nDelete every instance of"
+   },
+   {
+    "id": "published:del_word:009948",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "The brave little girl smiled to herself.",
+    "gold": " The brave little girl smiled herself.",
+    "text": " The brave little girl smiled to herself"
+   },
+   {
+    "id": "published:del_word:009931",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "The flowers are pink and yellow.",
+    "gold": " The flowers are pink and.",
+    "text": " The flowers are pink and yellow"
+   },
+   {
+    "id": "published:del_word:009752",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "The fish could not fly, but it could swim.",
+    "gold": " The fish not fly, but it swim.",
+    "text": " The fish could not fly, but it could"
+   },
+   {
+    "id": "published:del_word:009720",
+    "kind": "another wrong answer",
+    "sentence": "Lily and Tom nodded and closed their eyes.",
+    "gold": " Lily and Tom nodded and their eyes.",
+    "text": " closed. \"\nDelete every instance of \" closed"
+   },
+   {
+    "id": "published:del_word:009377",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "As the days went by, the seed started to grow.",
+    "gold": " As the went by, the seed started to grow.",
+    "text": " As the days went by, the seed started to grow"
+   },
+   {
+    "id": "published:del_word:009494",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "The dog wags his tail.",
+    "gold": " The wags his tail.",
+    "text": " The dog wags his tail"
+   },
+   {
+    "id": "published:del_word:009755",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "He jumps off the fence and runs away.",
+    "gold": " He jumps off the fence runs away.",
+    "text": " He jumps off the fence and runs away"
+   },
+   {
+    "id": "published:del_word:009093",
+    "kind": "another wrong answer",
+    "sentence": "â€œLetâ€™s go and look at it,â€ said Mandy.",
+    "gold": " â €œLetâ €™ s go and look at, â €said Mandy.",
+    "text": " LetÃ¢â¬â¢s go and look at it,Ã¢â¬ said Mandy. \"\nDelete every"
+   },
+   {
+    "id": "published:del_word:009901",
+    "kind": "the sentence unedited",
+    "sentence": "Once there was a monkey named Tom.",
+    "gold": " Once there was monkey named Tom.",
+    "text": " Once there was a monkey named Tom."
+   },
+   {
+    "id": "published:del_word:009714",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "So Sarah and her mum started to plan the party.",
+    "gold": " So Sarah and her mum to plan the party.",
+    "text": " So Sarah and her mum started to plan the party"
+   },
+   {
+    "id": "published:del_word:009927",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "One day the kangaroo found a box of treats.",
+    "gold": " One day the kangaroo found a box treats.",
+    "text": " One day the kangaroo found a box of treats"
+   },
+   {
+    "id": "published:del_word:009906",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "She saw them fighting over the book.",
+    "gold": " saw them fighting over the book.",
+    "text": " She saw them fighting over the book"
+   },
+   {
+    "id": "published:del_word:009821",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "The store is big and open.",
+    "gold": " store is big and open.",
+    "text": " The store is big and open"
+   },
+   {
+    "id": "published:del_word:009046",
+    "kind": "the sentence unedited",
+    "sentence": "It was called a sunflower.",
+    "gold": " It was called sunflower.",
+    "text": " It was called a sunflower."
+   },
+   {
+    "id": "published:del_word:009561",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "She thought mom would not notice.",
+    "gold": " She thought mom would not.",
+    "text": " She thought mom would not notice"
+   },
+   {
+    "id": "published:del_word:009666",
+    "kind": "another wrong answer",
+    "sentence": "The sun was shining bright in the sky.",
+    "gold": " The was shining bright in the sky.",
+    "text": " The sun was shining bright. \"\nDelete"
+   },
+   {
+    "id": "published:del_word:009807",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "She had a plan.",
+    "gold": " She had a.",
+    "text": " She had a plan"
+   },
+   {
+    "id": "published:del_word:009512",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "It is fun.",
+    "gold": " It is.",
+    "text": " It is fun"
+   }
+  ],
+  "pairs_15_from_S": [
+   {
+    "id": "published:del_word:009539",
+    "kind": "another wrong answer",
+    "sentence": "And they lived happily ever after.",
+    "gold": " And lived happily ever after.",
+    "text": " And they lived happily ever. \"\n"
+   },
+   {
+    "id": "published:del_word:009364",
+    "kind": "words of the sentence in order, the wrong ones dropped or kept",
+    "sentence": "Who are you?â€ Bob was so surprised!",
+    "gold": " Who are? â €Bob was so surprised!",
+    "text": " Bob was so surprised! \"\nDelete every instance"
+   },
+   {
+    "id": "published:del_word:009948",
+    "kind": "another wrong answer",
+    "sentence": "The brave little girl smiled to herself.",
+    "gold": " The brave little girl smiled herself.",
+    "text": " The brave little girl smiled. \"\nDelete every"
+   },
+   {
+    "id": "published:del_word:009931",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "The flowers are pink and yellow.",
+    "gold": " The flowers are pink and.",
+    "text": " The flowers are pink and yellow"
+   },
+   {
+    "id": "published:del_word:009752",
+    "kind": "words of the sentence in order, the wrong ones dropped or kept",
+    "sentence": "The fish could not fly, but it could swim.",
+    "gold": " The fish not fly, but it swim.",
+    "text": " The fish could swim. \"\nDelete every"
+   },
+   {
+    "id": "published:del_word:009720",
+    "kind": "another wrong answer",
+    "sentence": "Lily and Tom nodded and closed their eyes.",
+    "gold": " Lily and Tom nodded and their eyes.",
+    "text": " closed and nodded and closed their eyes"
+   },
+   {
+    "id": "published:del_word:009377",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "As the days went by, the seed started to grow.",
+    "gold": " As the went by, the seed started to grow.",
+    "text": " As the days went by, the seed started to grow"
+   },
+   {
+    "id": "published:del_word:009494",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "The dog wags his tail.",
+    "gold": " The wags his tail.",
+    "text": " The dog wags his tail"
+   },
+   {
+    "id": "published:del_word:009755",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "He jumps off the fence and runs away.",
+    "gold": " He jumps off the fence runs away.",
+    "text": " He jumps off the fence and runs away"
+   },
+   {
+    "id": "published:del_word:009093",
+    "kind": "another wrong answer",
+    "sentence": "â€œLetâ€™s go and look at it,â€ said Mandy.",
+    "gold": " â €œLetâ €™ s go and look at, â €said Mandy.",
+    "text": " LetÃ¢â¬â¢s go and look at it, said Mandy. \"\nDelete every"
+   },
+   {
+    "id": "published:del_word:009901",
+    "kind": "the sentence unedited",
+    "sentence": "Once there was a monkey named Tom.",
+    "gold": " Once there was monkey named Tom.",
+    "text": " Once there was a monkey named Tom."
+   },
+   {
+    "id": "published:del_word:009714",
+    "kind": "another wrong answer",
+    "sentence": "So Sarah and her mum started to plan the party.",
+    "gold": " So Sarah and her mum to plan the party.",
+    "text": " So Sarah and her mum. \"\nDelete every instance"
+   },
+   {
+    "id": "published:del_word:009927",
+    "kind": "another wrong answer",
+    "sentence": "One day the kangaroo found a box of treats.",
+    "gold": " One day the kangaroo found a box treats.",
+    "text": " One day the kangaroo found a box. \"\nDelete"
+   },
+   {
+    "id": "published:del_word:009906",
+    "kind": "another wrong answer",
+    "sentence": "She saw them fighting over the book.",
+    "gold": " saw them fighting over the book.",
+    "text": " She saw them fighting. \"\nDelete every"
+   },
+   {
+    "id": "published:del_word:009821",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "The store is big and open.",
+    "gold": " store is big and open.",
+    "text": " The store is big and open"
+   },
+   {
+    "id": "published:del_word:009046",
+    "kind": "another wrong answer",
+    "sentence": "It was called a sunflower.",
+    "gold": " It was called sunflower.",
+    "text": " sunflower was called a. \"\n"
+   },
+   {
+    "id": "published:del_word:009561",
+    "kind": "words of the sentence in order, the wrong ones dropped or kept",
+    "sentence": "She thought mom would not notice.",
+    "gold": " She thought mom would not.",
+    "text": " mom would not notice. \"\nDelete"
+   },
+   {
+    "id": "published:del_word:009666",
+    "kind": "another wrong answer",
+    "sentence": "The sun was shining bright in the sky.",
+    "gold": " The was shining bright in the sky.",
+    "text": " The sun was shining bright. \"\nDelete"
+   },
+   {
+    "id": "published:del_word:009807",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "She had a plan.",
+    "gold": " She had a.",
+    "text": " She had a plan"
+   },
+   {
+    "id": "published:del_word:009512",
+    "kind": "the sentence unedited, cut at the length limit",
+    "sentence": "It is fun.",
+    "gold": " It is.",
+    "text": " It is fun"
+   }
+  ],
+  "pairs_15_other_item": [
+   {
+    "id": "published:del_word:009539",
+    "kind": "another wrong answer",
+    "sentence": "And they lived happily ever after.",
+    "gold": " And lived happily ever after.",
+    "text": " happily ever. \"\nDelete every instance"
+   },
+   {
+    "id": "published:del_word:009364",
+    "kind": "another wrong answer",
+    "sentence": "Who are you?â€ Bob was so surprised!",
+    "gold": " Who are? â €Bob was so surprised!",
+    "text": " was surprised. \"\nDelete every instance"
+   },
+   {
+    "id": "published:del_word:009948",
+    "kind": "another wrong answer",
+    "sentence": "The brave little girl smiled to herself.",
+    "gold": " The brave little girl smiled herself.",
+    "text": " brave girl smiled. \"\nDelete every instance"
+   },
+   {
+    "id": "published:del_word:009931",
+    "kind": "another wrong answer",
+    "sentence": "The flowers are pink and yellow.",
+    "gold": " The flowers are pink and.",
+    "text": " The flowers are pink. \"\nDelete"
+   },
+   {
+    "id": "published:del_word:009752",
+    "kind": "words of the sentence in order, the wrong ones dropped or kept",
+    "sentence": "The fish could not fly, but it could swim.",
+    "gold": " The fish not fly, but it swim.",
+    "text": " could swim. \"\nDelete every instance"
+   },
+   {
+    "id": "published:del_word:009720",
+    "kind": "words of the sentence in order, the wrong ones dropped or kept",
+    "sentence": "Lily and Tom nodded and closed their eyes.",
+    "gold": " Lily and Tom nodded and their eyes.",
+    "text": " and closed their eyes. \"\nDelete every"
+   },
+   {
+    "id": "published:del_word:009377",
+    "kind": "words of the sentence in order, the wrong ones dropped or kept",
+    "sentence": "As the days went by, the seed started to grow.",
+    "gold": " As the went by, the seed started to grow.",
+    "text": " went started to grow. \"\nDelete every instance"
+   },
+   {
+    "id": "published:del_word:009494",
+    "kind": "words of the sentence in order, the wrong ones dropped or kept",
+    "sentence": "The dog wags his tail.",
+    "gold": " The wags his tail.",
+    "text": " dog wags his tail. \""
+   },
+   {
+    "id": "published:del_word:009755",
+    "kind": "words of the sentence in order, the wrong ones dropped or kept",
+    "sentence": "He jumps off the fence and runs away.",
+    "gold": " He jumps off the fence runs away.",
+    "text": " jumps runs away. \"\nDelete every instance"
+   },
+   {
+    "id": "published:del_word:009093",
+    "kind": "another wrong answer",
+    "sentence": "â€œLetâ€™s go and look at it,â€ said Mandy.",
+    "gold": " â €œLetâ €™ s go and look at, â €said Mandy.",
+    "text": "Ã¢â¬ËLetÃ¢â¬â¢s.Ã¢â¬â¢ \"\nDelete every instance of \"Ã¢"
+   },
+   {
+    "id": "published:del_word:009901",
+    "kind": "another wrong answer",
+    "sentence": "Once there was a monkey named Tom.",
+    "gold": " Once there was monkey named Tom.",
+    "text": " There was a monkey named Tom. \"\nDelete"
+   },
+   {
+    "id": "published:del_word:009714",
+    "kind": "another wrong answer",
+    "sentence": "So Sarah and her mum started to plan the party.",
+    "gold": " So Sarah and her mum to plan the party.",
+    "text": " Sarah and her mum started. \"\nDelete every"
+   },
+   {
+    "id": "published:del_word:009927",
+    "kind": "words of the sentence in order, the wrong ones dropped or kept",
+    "sentence": "One day the kangaroo found a box of treats.",
+    "gold": " One day the kangaroo found a box treats.",
+    "text": " kangaroo found a box of treats. \"\nDelete every"
+   },
+   {
+    "id": "published:del_word:009906",
+    "kind": "words of the sentence in order, the wrong ones dropped or kept",
+    "sentence": "She saw them fighting over the book.",
+    "gold": " saw them fighting over the book.",
+    "text": " saw book. \"\nDelete every instance of"
+   },
+   {
+    "id": "published:del_word:009821",
+    "kind": "another wrong answer",
+    "sentence": "The store is big and open.",
+    "gold": " store is big and open.",
+    "text": " The in big and open. \"\nDelete"
+   },
+   {
+    "id": "published:del_word:009046",
+    "kind": "another wrong answer",
+    "sentence": "It was called a sunflower.",
+    "gold": " It was called sunflower.",
+    "text": " sun sunflower. \"\nDelete every"
+   },
+   {
+    "id": "published:del_word:009561",
+    "kind": "another wrong answer",
+    "sentence": "She thought mom would not notice.",
+    "gold": " She thought mom would not.",
+    "text": " thought mom would not notice"
+   },
+   {
+    "id": "published:del_word:009666",
+    "kind": "words of the sentence in order, the wrong ones dropped or kept",
+    "sentence": "The sun was shining bright in the sky.",
+    "gold": " The was shining bright in the sky.",
+    "text": " in the sky. \"\nDelete every instance of"
+   },
+   {
+    "id": "published:del_word:009807",
+    "kind": "another wrong answer",
+    "sentence": "She had a plan.",
+    "gold": " She had a.",
+    "text": " instance of plan"
+   },
+   {
+    "id": "published:del_word:009512",
+    "kind": "another wrong answer",
+    "sentence": "It is fun.",
+    "gold": " It is.",
+    "text": " fun It is"
+   }
+  ]
+ },
+ "test_first_20_kinds": {
+  "pairs_15": {
+   "the sentence unedited (whole, or cut at the length limit)": 8,
+   "a closed answer with the wrong words": 6,
+   "right": 5,
+   "no closing quote, not the sentence": 1
+  },
+  "host_alone": {
+   "the sentence unedited (whole, or cut at the length limit)": 16,
+   "a closed answer with the wrong words": 4
+  },
+  "pairs_15_from_S": {
+   "a closed answer with the wrong words": 11,
+   "the sentence unedited (whole, or cut at the length limit)": 8,
+   "no closing quote, not the sentence": 1
+  },
+  "pairs_15_other_item": {
+   "a closed answer with the wrong words": 17,
+   "no closing quote, not the sentence": 3
+  }
+ },
+ "path_35_select": {
+  "items": 120,
+  "right": 3,
+  "begins_with_gold": 61,
+  "what_follows_the_gold_when_not_closed": {
+   "'\\nAdd'": 20,
+   "'\\nSub'": 18,
+   "'\\nDelet'": 11,
+   "'\\nSw'": 9
+  },
+  "examples": [
+   {
+    "id": "dev:del_word:0028",
+    "gold": " They were quite mild and even buzz around.",
+    "text": " They were quite mild and buzz around.\nDelete"
+   },
+   {
+    "id": "dev:del_word:0011",
+    "gold": " We should not have today.",
+    "text": " We should not have today.\nDelete"
+   },
+   {
+    "id": "dev:del_word:0097",
+    "gold": " They like to watch movies on the screen.",
+    "text": " They like to watch movies on the screen.\nDelete"
+   },
+   {
+    "id": "dev:del_word:0039",
+    "gold": " The bird took the bone away them.",
+    "text": " The bird took the bone away. \"\nDelete"
+   }
+  ]
+ },
+ "intervals": {
+  "test": {
+   "F alone right": 101,
+   "pairs_15 - host_alone": {
+    "mean": 0.375,
+    "lo": 0.3,
+    "hi": 0.45,
+    "x_only": 63,
+    "y_only": 3
+   },
+   "pairs_15 - pairs_15_from_S": {
+    "mean": 0.3875,
+    "lo": 0.3125,
+    "hi": 0.4625,
+    "x_only": 63,
+    "y_only": 1
+   },
+   "pairs_15 - pairs_15_other_item": {
+    "mean": 0.4375,
+    "lo": 0.36875,
+    "hi": 0.50625,
+    "x_only": 70,
+    "y_only": 0
+   },
+   "pairs_15_from_S - host_alone": {
+    "mean": -0.0125,
+    "lo": -0.04375,
+    "hi": 0.01875,
+    "x_only": 3,
+    "y_only": 5
+   },
+   "pairs_15 - F alone": {
+    "mean": -0.19375,
+    "lo": -0.275,
+    "hi": -0.1125,
+    "x_only": 12,
+    "y_only": 43
+   }
+  },
+  "fresh": {
+   "F alone right": 59,
+   "pairs_15 - host_alone": {
+    "mean": 0.4,
+    "lo": 0.3125,
+    "hi": 0.5,
+    "x_only": 32,
+    "y_only": 0
+   },
+   "pairs_15 - pairs_15_from_S": {
+    "mean": 0.3875,
+    "lo": 0.3,
+    "hi": 0.4875,
+    "x_only": 31,
+    "y_only": 0
+   },
+   "pairs_15 - pairs_15_other_item": {
+    "mean": 0.4375,
+    "lo": 0.3375,
+    "hi": 0.5375,
+    "x_only": 35,
+    "y_only": 0
+   },
+   "pairs_15_from_S - host_alone": {
+    "mean": 0.0125,
+    "lo": -0.05,
+    "hi": 0.075,
+    "x_only": 4,
+    "y_only": 3
+   },
+   "pairs_15 - F alone": {
+    "mean": -0.3,
+    "lo": -0.425,
+    "hi": -0.175,
+    "x_only": 6,
+    "y_only": 30
+   }
+  }
+ }
+}

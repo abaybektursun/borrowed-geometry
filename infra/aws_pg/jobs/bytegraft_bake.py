@@ -12,14 +12,23 @@ import argparse
 import json
 import pathlib
 import subprocess
+import sys
 import time
 
 VENV = "/opt/pg/venv-bg"
-TARBALL = "s3://pg-lineage-769063704696/bake/bytegraft-venv-v1.tgz"
+TARBALL = "s3://pg-lineage-769063704696/bake/bytegraft-venv-v2.tgz"
+HEADERS = (f"cd /opt/pg/repo && {sys.executable} -c "   # Triton compiles cuda_utils.c against Python.h; apt_install frees the dpkg lock
+           "'from infra.pg.bytegraft_venv import apt_install; apt_install(\"python3.12-dev\")'")
 OLMES = "git+https://github.com/bminixhofer/olmes@b501f11170b8dff82ce96761be05d16fdf87b993"
 PKGS = ["transformers==4.57.3", "xlstm==2.0.5", "mlstm-kernels==2.0.2", "numpy<2", "datasets>=3,<4", "lm_eval==0.4.3",
-        "safetensors", "accelerate", "pandas", "pyarrow", "scipy", "scikit-learn", "optuna", "anthropic", "boto3",
-        "sentencepiece", "protobuf", "tiktoken", "huggingface_hub", "sacremoses", "sentence_splitter", "zstandard"]
+        "safetensors", "accelerate", "pandas==2.2.3", "pyarrow==19.0.1", "scipy==1.14.1", "scikit-learn==1.6.1", "optuna", "anthropic", "boto3",
+        "sentencepiece", "protobuf", "tiktoken", "huggingface_hub", "sacremoses", "sentence_splitter", "zstandard",
+        # what OLMES's task registry imports, found by bytegraft_deps at results/bytegraft/smoke/deps/4
+        "httpx", "git+https://github.com/tatsu-lab/alpaca_eval.git@cd543a149df89434d8a54582c0151c0b945c3d20", "gradio-client", "tenacity",
+        "tree-sitter==0.25.0", "tree-sitter-python", "litellm", "pytrec_eval"]
+
+OLMES_CHECK = ("from infra.pg.bytegraft_fold import no_judges; no_judges(); from oe_eval.tasks.oe_eval_tasks import TASK_REGISTRY; "
+               "from oe_eval.models.eleuther_huggingface_bolmo import HFLM_Bolmo_Verbose; print(len(TASK_REGISTRY))")
 
 CHECK = r'''
 import json, os, sys, time
@@ -30,28 +39,27 @@ out = {"python": sys.version.split()[0], "torch": torch.__version__, "transforme
        "anthropic": anthropic.__version__, "cuda": torch.cuda.is_available(), "gpu": torch.cuda.get_device_name(0),
        "gpu_gb": round(torch.cuda.get_device_properties(0).total_memory / 1e9, 1)}
 assert out["cuda"], "no GPU"
-from transformers import AutoModelForCausalLM, AutoTokenizer
-for name, rev in [("allenai/Bolmo-1B", "452690a8cfab1dd1ec27b74f2667632f17a21b46"),
-                  ("allenai/Bolmo-1B-Stage1", "c5ac3c1b61f925518a1e5dbb4ea4ee67f38f1050")]:
+from infra.pg import bytegraft_models as M
+prompt = ["Spell out the word \" zebra \". Answer: \""]
+for key in ("final_1b", "stage1_1b"):
     t0 = time.time()
-    tok = AutoTokenizer.from_pretrained(name, revision=rev, trust_remote_code=True)
-    m = AutoModelForCausalLM.from_pretrained(name, revision=rev, trust_remote_code=True, dtype=torch.float32).cuda().eval()
-    ids = tok(["Spell out the word \" zebra \". Answer: \""], return_tensors="pt")["input_ids"].cuda()
+    m = M.load(key)
+    tok = M.tokenizer_for(key, m)
+    ids = tok(prompt, return_tensors="pt")["input_ids"].cuda()
     with torch.no_grad():
         t1 = time.time(); lg = m(ids).logits; t2 = time.time()
         gen = m.generate(ids, do_sample=False, max_new_tokens=24); t3 = time.time()
     assert lg.shape[-1] == 520 and torch.isfinite(lg).all()
-    out[name] = {"load_s": round(t1 - t0, 1), "forward_s": round(t2 - t1, 4), "generate_s": round(t3 - t2, 3),
-                 "input_len": int(ids.shape[1]), "output_len": int(gen.shape[1]),
-                 "output_text": tok.decode(gen[0], skip_special_tokens=True)[-60:]}
+    out[key] = {"load_s": round(t1 - t0, 1), "forward_s": round(t2 - t1, 4), "generate_s": round(t3 - t2, 3),
+                "input_len": int(ids.shape[1]), "output_len": int(gen.shape[1]),
+                "output_text": tok.decode(gen[0], skip_special_tokens=True)[-60:]}
     del m; torch.cuda.empty_cache()
-name = "allenai/OLMo-2-0425-1B"; rev = "a1847dff35000b4271fa70afc5db10fd29fedbdf"
-tok = AutoTokenizer.from_pretrained(name, revision=rev)
-m = AutoModelForCausalLM.from_pretrained(name, revision=rev, dtype=torch.float32).cuda().eval()
-ids = tok(["Spell out the word \" zebra \". Answer: \""], return_tensors="pt")["input_ids"].cuda()
+m = M.load("token_1b")
+tok = M.tokenizer_for("token_1b", m)
+ids = tok(prompt, return_tensors="pt")["input_ids"].cuda()
 with torch.no_grad():
     gen = m.generate(ids, do_sample=False, max_new_tokens=16)
-out[name] = {"output_text": tok.decode(gen[0], skip_special_tokens=True)[-60:]}
+out["token_1b"] = {"output_text": tok.decode(gen[0], skip_special_tokens=True)[-60:]}
 print("BAKE_CHECK " + json.dumps(out), flush=True)
 '''
 
@@ -70,12 +78,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
+    from infra.aws_pg.jobs.bytegraft_args import write_args
+    write_args(a)          # the command, beside the output, first thing
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     path = out / "metrics.json"
     m = {"status": "running"}
     pip = f"{VENV}/bin/pip"
     step(m, path, "venv", f"/usr/bin/python3 -m venv {VENV} && {pip} install -q --upgrade pip")
+    step(m, path, "headers", HEADERS)    # pytrec_eval builds against them too
     step(m, path, "torch", f"{pip} install -q 'torch==2.8.0' --index-url https://download.pytorch.org/whl/cu128")
     quoted = " ".join(f"'{p}'" for p in PKGS)
     step(m, path, "pkgs", f"{pip} install -q {quoted}")
@@ -85,7 +96,7 @@ def main():
     (out / "check.py").write_text(CHECK)
     text = step(m, path, "check", f"{VENV}/bin/python {out}/check.py")
     m["check"] = json.loads(text.split("BAKE_CHECK ")[1].splitlines()[0])
-    m["imports_olmes"] = step(m, path, "olmes_import", f"{VENV}/bin/python -c 'import oe_eval; print(oe_eval.__file__)'").strip()
+    m["imports_olmes"] = step(m, path, "olmes_import", f"cd /opt/pg/repo && {VENV}/bin/python -c '{OLMES_CHECK}'").strip()
     step(m, path, "tar", f"tar czf /work/bytegraft-venv.tgz -C /opt/pg venv-bg && aws s3 cp /work/bytegraft-venv.tgz {TARBALL} --region us-east-1")
     m["status"] = "ok"
     path.write_text(json.dumps(m, indent=1))

@@ -1,0 +1,2407 @@
+{
+ "stored_strict_flags_differ": {
+  "M:main_alone": 0,
+  "M:join": 0,
+  "M:join_early": 0,
+  "M:join_late": 0,
+  "M:PD": 0,
+  "M:PD_early": 0,
+  "M:PD_late": 0,
+  "M:P2": 0,
+  "M:F_alone": 0,
+  "A:H_alone": 0,
+  "A:dF_U": 0,
+  "A:dF_U_late": 0,
+  "A:P1": 0,
+  "A:P2": 0,
+  "A:P1H": 0,
+  "A:P1H_early": 0,
+  "A:dF_U_early": 0,
+  "A:dF_U_15": 0,
+  "F:H_alone": 0,
+  "F:dF_U": 0,
+  "F:dF_U_late": 0,
+  "F:dF_idH": 0,
+  "F:dF_U_other": 0,
+  "B:H50_alone": 0,
+  "B:H50_dF_U": 0,
+  "B:H50_other": 0,
+  "B:H10_alone": 0,
+  "B:H10_dF_U": 0,
+  "B:H10_other": 0,
+  "B:H_alone": 0,
+  "B:dF_proc": 0,
+  "B:dF_proc_other": 0,
+  "B:dF_Eproc": 0,
+  "B:dF_Eproc_other": 0,
+  "B:dF_idH": 0,
+  "B:dF_U": 0
+ },
+ "checks": {
+  "main_alone_vs_join_3_O": 0,
+  "H_alone_A_vs_map_1": 0,
+  "H_alone_B_vs_map_1": 0,
+  "reproduced_vs_join_4": {
+   "deciding": 0,
+   "deciding_early": 0,
+   "deciding_late": 0
+  },
+  "dF_U_reproduced_vs_diff_1": 0
+ },
+ "accuracy": {
+  "M:main_alone": {
+   "right_per_edit_task": [
+    1,
+    5,
+    10,
+    0
+   ],
+   "edit_strict": {
+    "mean": 0.1,
+    "lo": 0.0563,
+    "hi": 0.1437
+   },
+   "edit_lenient_mean": 0.1,
+   "eos": 0,
+   "eos_edit_right_lenient": 0
+  },
+  "M:join": {
+   "right_per_edit_task": [
+    23,
+    28,
+    29,
+    15
+   ],
+   "edit_strict": {
+    "mean": 0.59375,
+    "lo": 0.5188,
+    "hi": 0.6687
+   },
+   "edit_lenient_mean": 0.59375,
+   "eos": 0,
+   "eos_edit_right_lenient": 0
+  },
+  "M:join_early": {
+   "right_per_edit_task": [
+    8,
+    15,
+    15,
+    2
+   ],
+   "edit_strict": {
+    "mean": 0.25,
+    "lo": 0.1875,
+    "hi": 0.3125
+   },
+   "edit_lenient_mean": 0.25,
+   "eos": 0,
+   "eos_edit_right_lenient": 0
+  },
+  "M:join_late": {
+   "right_per_edit_task": [
+    17,
+    22,
+    24,
+    12
+   ],
+   "edit_strict": {
+    "mean": 0.46875,
+    "lo": 0.3937,
+    "hi": 0.5437
+   },
+   "edit_lenient_mean": 0.46875,
+   "eos": 0,
+   "eos_edit_right_lenient": 0
+  },
+  "M:PD": {
+   "right_per_edit_task": [
+    13,
+    9,
+    14,
+    6
+   ],
+   "edit_strict": {
+    "mean": 0.2625,
+    "lo": 0.1938,
+    "hi": 0.3312
+   },
+   "edit_lenient_mean": 0.2625,
+   "eos": 38,
+   "eos_edit_right_lenient": 0
+  },
+  "M:PD_early": {
+   "right_per_edit_task": [
+    1,
+    7,
+    7,
+    0
+   ],
+   "edit_strict": {
+    "mean": 0.09375,
+    "lo": 0.05,
+    "hi": 0.1375
+   },
+   "edit_lenient_mean": 0.09375,
+   "eos": 0,
+   "eos_edit_right_lenient": 0
+  },
+  "M:PD_late": {
+   "right_per_edit_task": [
+    15,
+    7,
+    19,
+    4
+   ],
+   "edit_strict": {
+    "mean": 0.28125,
+    "lo": 0.2188,
+    "hi": 0.35
+   },
+   "edit_lenient_mean": 0.28125,
+   "eos": 32,
+   "eos_edit_right_lenient": 0
+  },
+  "M:P2": {
+   "right_per_edit_task": [
+    9,
+    13,
+    14,
+    5
+   ],
+   "edit_strict": {
+    "mean": 0.25625,
+    "lo": 0.1875,
+    "hi": 0.325
+   },
+   "edit_lenient_mean": 0.25625,
+   "eos": 62,
+   "eos_edit_right_lenient": 0
+  },
+  "M:F_alone": {
+   "right_per_edit_task": [
+    24,
+    31,
+    30,
+    16
+   ],
+   "edit_strict": {
+    "mean": 0.63125,
+    "lo": 0.5625,
+    "hi": 0.7
+   },
+   "edit_lenient_mean": 0.63125,
+   "eos": 0,
+   "eos_edit_right_lenient": 0
+  },
+  "A:H_alone": {
+   "right_per_edit_task": [
+    1,
+    6,
+    5,
+    0
+   ],
+   "edit_strict": {
+    "mean": 0.075,
+    "lo": 0.0375,
+    "hi": 0.1125
+   },
+   "edit_lenient_mean": 0.075,
+   "eos": 0,
+   "eos_edit_right_lenient": 0
+  },
+  "A:dF_U": {
+   "right_per_edit_task": [
+    14,
+    13,
+    17,
+    1
+   ],
+   "edit_strict": {
+    "mean": 0.28125,
+    "lo": 0.2188,
+    "hi": 0.3438
+   },
+   "edit_lenient_mean": 0.28125,
+   "eos": 1,
+   "eos_edit_right_lenient": 0
+  },
+  "A:dF_U_late": {
+   "right_per_edit_task": [
+    12,
+    15,
+    14,
+    2
+   ],
+   "edit_strict": {
+    "mean": 0.26875,
+    "lo": 0.2,
+    "hi": 0.3375
+   },
+   "edit_lenient_mean": 0.26875,
+   "eos": 1,
+   "eos_edit_right_lenient": 0
+  },
+  "A:P1": {
+   "right_per_edit_task": [
+    7,
+    3,
+    11,
+    2
+   ],
+   "edit_strict": {
+    "mean": 0.14375,
+    "lo": 0.0938,
+    "hi": 0.2
+   },
+   "edit_lenient_mean": 0.1625,
+   "eos": 33,
+   "eos_edit_right_lenient": 0
+  },
+  "A:P2": {
+   "right_per_edit_task": [
+    9,
+    16,
+    15,
+    3
+   ],
+   "edit_strict": {
+    "mean": 0.26875,
+    "lo": 0.2062,
+    "hi": 0.3375
+   },
+   "edit_lenient_mean": 0.275,
+   "eos": 39,
+   "eos_edit_right_lenient": 0
+  },
+  "A:P1H": {
+   "right_per_edit_task": [
+    13,
+    14,
+    16,
+    4
+   ],
+   "edit_strict": {
+    "mean": 0.29375,
+    "lo": 0.225,
+    "hi": 0.3625
+   },
+   "edit_lenient_mean": 0.29375,
+   "eos": 18,
+   "eos_edit_right_lenient": 0
+  },
+  "A:P1H_early": {
+   "right_per_edit_task": [
+    3,
+    7,
+    5,
+    0
+   ],
+   "edit_strict": {
+    "mean": 0.09375,
+    "lo": 0.05,
+    "hi": 0.1375
+   },
+   "edit_lenient_mean": 0.09375,
+   "eos": 0,
+   "eos_edit_right_lenient": 0
+  },
+  "A:dF_U_early": {
+   "right_per_edit_task": [
+    2,
+    8,
+    7,
+    0
+   ],
+   "edit_strict": {
+    "mean": 0.10625,
+    "lo": 0.0625,
+    "hi": 0.15
+   },
+   "edit_lenient_mean": 0.10625,
+   "eos": 0,
+   "eos_edit_right_lenient": 0
+  },
+  "A:dF_U_15": {
+   "right_per_edit_task": [
+    2,
+    6,
+    9,
+    0
+   ],
+   "edit_strict": {
+    "mean": 0.10625,
+    "lo": 0.0625,
+    "hi": 0.1562
+   },
+   "edit_lenient_mean": 0.10625,
+   "eos": 0,
+   "eos_edit_right_lenient": 0
+  },
+  "F:H_alone": {
+   "right_per_edit_task": [
+    0,
+    3,
+    3,
+    0
+   ],
+   "edit_strict": {
+    "mean": 0.075,
+    "lo": 0.025,
+    "hi": 0.1375
+   },
+   "edit_lenient_mean": 0.075,
+   "eos": 0,
+   "eos_edit_right_lenient": 0
+  },
+  "F:dF_U": {
+   "right_per_edit_task": [
+    2,
+    10,
+    8,
+    1
+   ],
+   "edit_strict": {
+    "mean": 0.2625,
+    "lo": 0.175,
+    "hi": 0.35
+   },
+   "edit_lenient_mean": 0.2625,
+   "eos": 0,
+   "eos_edit_right_lenient": 0
+  },
+  "F:dF_U_late": {
+   "right_per_edit_task": [
+    2,
+    7,
+    9,
+    3
+   ],
+   "edit_strict": {
+    "mean": 0.2625,
+    "lo": 0.175,
+    "hi": 0.35
+   },
+   "edit_lenient_mean": 0.2625,
+   "eos": 2,
+   "eos_edit_right_lenient": 0
+  },
+  "F:dF_idH": {
+   "right_per_edit_task": [
+    1,
+    1,
+    2,
+    0
+   ],
+   "edit_strict": {
+    "mean": 0.05,
+    "lo": 0.0125,
+    "hi": 0.1
+   },
+   "edit_lenient_mean": 0.05,
+   "eos": 1,
+   "eos_edit_right_lenient": 0
+  },
+  "F:dF_U_other": {
+   "right_per_edit_task": [
+    1,
+    2,
+    4,
+    0
+   ],
+   "edit_strict": {
+    "mean": 0.0875,
+    "lo": 0.0375,
+    "hi": 0.15
+   },
+   "edit_lenient_mean": 0.0875,
+   "eos": 0,
+   "eos_edit_right_lenient": 0
+  },
+  "B:H50_alone": {
+   "right_per_edit_task": [
+    0,
+    4,
+    2,
+    0
+   ],
+   "edit_strict": {
+    "mean": 0.0375,
+    "lo": 0.0125,
+    "hi": 0.0688
+   },
+   "edit_lenient_mean": 0.0375,
+   "eos": 0,
+   "eos_edit_right_lenient": 0
+  },
+  "B:H50_dF_U": {
+   "right_per_edit_task": [
+    10,
+    17,
+    13,
+    2
+   ],
+   "edit_strict": {
+    "mean": 0.2625,
+    "lo": 0.2,
+    "hi": 0.325
+   },
+   "edit_lenient_mean": 0.2625,
+   "eos": 2,
+   "eos_edit_right_lenient": 0
+  },
+  "B:H50_other": {
+   "right_per_edit_task": [
+    0,
+    4,
+    0,
+    0
+   ],
+   "edit_strict": {
+    "mean": 0.05,
+    "lo": 0.0125,
+    "hi": 0.1
+   },
+   "edit_lenient_mean": 0.05,
+   "eos": 2,
+   "eos_edit_right_lenient": 0
+  },
+  "B:H10_alone": {
+   "right_per_edit_task": [
+    0,
+    3,
+    1,
+    0
+   ],
+   "edit_strict": {
+    "mean": 0.025,
+    "lo": 0.0063,
+    "hi": 0.05
+   },
+   "edit_lenient_mean": 0.025,
+   "eos": 0,
+   "eos_edit_right_lenient": 0
+  },
+  "B:H10_dF_U": {
+   "right_per_edit_task": [
+    9,
+    9,
+    11,
+    3
+   ],
+   "edit_strict": {
+    "mean": 0.2,
+    "lo": 0.1437,
+    "hi": 0.2625
+   },
+   "edit_lenient_mean": 0.2,
+   "eos": 0,
+   "eos_edit_right_lenient": 0
+  },
+  "B:H10_other": {
+   "right_per_edit_task": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "edit_strict": {
+    "mean": 0.0125,
+    "lo": 0.0,
+    "hi": 0.0375
+   },
+   "edit_lenient_mean": 0.0125,
+   "eos": 0,
+   "eos_edit_right_lenient": 0
+  },
+  "B:H_alone": {
+   "right_per_edit_task": [
+    1,
+    6,
+    5,
+    0
+   ],
+   "edit_strict": {
+    "mean": 0.075,
+    "lo": 0.0375,
+    "hi": 0.1125
+   },
+   "edit_lenient_mean": 0.075,
+   "eos": 0,
+   "eos_edit_right_lenient": 0
+  },
+  "B:dF_proc": {
+   "right_per_edit_task": [
+    11,
+    12,
+    12,
+    1
+   ],
+   "edit_strict": {
+    "mean": 0.225,
+    "lo": 0.1625,
+    "hi": 0.2875
+   },
+   "edit_lenient_mean": 0.225,
+   "eos": 2,
+   "eos_edit_right_lenient": 0
+  },
+  "B:dF_proc_other": {
+   "right_per_edit_task": [
+    0,
+    4,
+    2,
+    0
+   ],
+   "edit_strict": {
+    "mean": 0.075,
+    "lo": 0.025,
+    "hi": 0.1375
+   },
+   "edit_lenient_mean": 0.075,
+   "eos": 1,
+   "eos_edit_right_lenient": 0
+  },
+  "B:dF_Eproc": {
+   "right_per_edit_task": [
+    2,
+    9,
+    6,
+    0
+   ],
+   "edit_strict": {
+    "mean": 0.10625,
+    "lo": 0.0625,
+    "hi": 0.1562
+   },
+   "edit_lenient_mean": 0.10625,
+   "eos": 0,
+   "eos_edit_right_lenient": 0
+  },
+  "B:dF_Eproc_other": {
+   "right_per_edit_task": [
+    0,
+    5,
+    3,
+    0
+   ],
+   "edit_strict": {
+    "mean": 0.1,
+    "lo": 0.0375,
+    "hi": 0.1625
+   },
+   "edit_lenient_mean": 0.1,
+   "eos": 0,
+   "eos_edit_right_lenient": 0
+  },
+  "B:dF_idH": {
+   "right_per_edit_task": [
+    0,
+    3,
+    4,
+    0
+   ],
+   "edit_strict": {
+    "mean": 0.04375,
+    "lo": 0.0125,
+    "hi": 0.075
+   },
+   "edit_lenient_mean": 0.04375,
+   "eos": 4,
+   "eos_edit_right_lenient": 0
+  },
+  "B:dF_U": {
+   "right_per_edit_task": [
+    14,
+    13,
+    17,
+    1
+   ],
+   "edit_strict": {
+    "mean": 0.28125,
+    "lo": 0.2188,
+    "hi": 0.3438
+   },
+   "edit_lenient_mean": 0.28125,
+   "eos": 1,
+   "eos_edit_right_lenient": 0
+  }
+ },
+ "differences": {
+  "M:join - M:PD": {
+   "mean": 0.33125,
+   "lo": 0.25,
+   "hi": 0.4125,
+   "only_a": 57,
+   "only_b": 4,
+   "both_right": 38,
+   "texts_equal_200": 54,
+   "answers_equal_edit": 53
+  },
+  "M:join_early - M:PD_early": {
+   "mean": 0.15625,
+   "lo": 0.0875,
+   "hi": 0.225,
+   "only_a": 31,
+   "only_b": 6,
+   "both_right": 9,
+   "texts_equal_200": 80,
+   "answers_equal_edit": 48
+  },
+  "M:join_late - M:PD_late": {
+   "mean": 0.1875,
+   "lo": 0.1062,
+   "hi": 0.2687,
+   "only_a": 40,
+   "only_b": 10,
+   "both_right": 35,
+   "texts_equal_200": 56,
+   "answers_equal_edit": 57
+  },
+  "M:join - M:P2": {
+   "mean": 0.3375,
+   "lo": 0.2562,
+   "hi": 0.4188,
+   "only_a": 58,
+   "only_b": 4,
+   "both_right": 37,
+   "texts_equal_200": 20,
+   "answers_equal_edit": 56
+  },
+  "M:join - M:F_alone": {
+   "mean": -0.0375,
+   "lo": -0.1062,
+   "hi": 0.0312,
+   "only_a": 13,
+   "only_b": 19,
+   "both_right": 82,
+   "texts_equal_200": 6,
+   "answers_equal_edit": 104
+  },
+  "M:PD - M:main_alone": {
+   "mean": 0.1625,
+   "lo": 0.0875,
+   "hi": 0.2437,
+   "only_a": 36,
+   "only_b": 10,
+   "both_right": 6,
+   "texts_equal_200": 27,
+   "answers_equal_edit": 15
+  },
+  "M:P2 - M:main_alone": {
+   "mean": 0.15625,
+   "lo": 0.0813,
+   "hi": 0.2312,
+   "only_a": 32,
+   "only_b": 7,
+   "both_right": 9,
+   "texts_equal_200": 26,
+   "answers_equal_edit": 17
+  },
+  "M:join - M:main_alone": {
+   "mean": 0.49375,
+   "lo": 0.4125,
+   "hi": 0.575,
+   "only_a": 81,
+   "only_b": 2,
+   "both_right": 14,
+   "texts_equal_200": 45,
+   "answers_equal_edit": 20
+  },
+  "M:PD_early - M:main_alone": {
+   "mean": -0.00625,
+   "lo": -0.0375,
+   "hi": 0.025,
+   "only_a": 3,
+   "only_b": 4,
+   "both_right": 12,
+   "texts_equal_200": 128,
+   "answers_equal_edit": 107
+  },
+  "M:join_early - M:main_alone": {
+   "mean": 0.15,
+   "lo": 0.0875,
+   "hi": 0.2188,
+   "only_a": 29,
+   "only_b": 5,
+   "both_right": 11,
+   "texts_equal_200": 70,
+   "answers_equal_edit": 48
+  },
+  "M:PD_late - M:main_alone": {
+   "mean": 0.18125,
+   "lo": 0.1062,
+   "hi": 0.2625,
+   "only_a": 38,
+   "only_b": 9,
+   "both_right": 7,
+   "texts_equal_200": 28,
+   "answers_equal_edit": 14
+  },
+  "M:F_alone - M:main_alone": {
+   "mean": 0.53125,
+   "lo": 0.45,
+   "hi": 0.6125,
+   "only_a": 88,
+   "only_b": 3,
+   "both_right": 13,
+   "texts_equal_200": 2,
+   "answers_equal_edit": 19
+  },
+  "M:join_late - M:join_early": {
+   "mean": 0.21875,
+   "lo": 0.1375,
+   "hi": 0.3,
+   "only_a": 43,
+   "only_b": 8,
+   "both_right": 32,
+   "texts_equal_200": 92,
+   "answers_equal_edit": 60
+  },
+  "A:dF_U - A:P1H": {
+   "mean": -0.0125,
+   "lo": -0.0813,
+   "hi": 0.0563,
+   "only_a": 15,
+   "only_b": 17,
+   "both_right": 30,
+   "texts_equal_200": 58,
+   "answers_equal_edit": 58
+  },
+  "A:dF_U - A:P2": {
+   "mean": 0.0125,
+   "lo": -0.0625,
+   "hi": 0.0875,
+   "only_a": 20,
+   "only_b": 18,
+   "both_right": 25,
+   "texts_equal_200": 21,
+   "answers_equal_edit": 44
+  },
+  "A:dF_U - A:P1": {
+   "mean": 0.1375,
+   "lo": 0.0563,
+   "hi": 0.2188,
+   "only_a": 34,
+   "only_b": 12,
+   "both_right": 11,
+   "texts_equal_200": 40,
+   "answers_equal_edit": 22
+  },
+  "A:dF_U_early - A:P1H_early": {
+   "mean": 0.0125,
+   "lo": -0.0188,
+   "hi": 0.05,
+   "only_a": 5,
+   "only_b": 3,
+   "both_right": 12,
+   "texts_equal_200": 130,
+   "answers_equal_edit": 98
+  },
+  "A:P1H - A:H_alone": {
+   "mean": 0.21875,
+   "lo": 0.1562,
+   "hi": 0.2875,
+   "only_a": 36,
+   "only_b": 1,
+   "both_right": 11,
+   "texts_equal_200": 51,
+   "answers_equal_edit": 27
+  },
+  "A:P2 - A:H_alone": {
+   "mean": 0.19375,
+   "lo": 0.1187,
+   "hi": 0.2687,
+   "only_a": 37,
+   "only_b": 6,
+   "both_right": 6,
+   "texts_equal_200": 16,
+   "answers_equal_edit": 11
+  },
+  "A:P1 - A:H_alone": {
+   "mean": 0.06875,
+   "lo": 0.0063,
+   "hi": 0.1313,
+   "only_a": 20,
+   "only_b": 9,
+   "both_right": 3,
+   "texts_equal_200": 35,
+   "answers_equal_edit": 5
+  },
+  "A:dF_U - A:H_alone": {
+   "mean": 0.20625,
+   "lo": 0.15,
+   "hi": 0.2687,
+   "only_a": 33,
+   "only_b": 0,
+   "both_right": 12,
+   "texts_equal_200": 92,
+   "answers_equal_edit": 57
+  },
+  "A:dF_U_15 - A:H_alone": {
+   "mean": 0.03125,
+   "lo": 0.0,
+   "hi": 0.0625,
+   "only_a": 6,
+   "only_b": 1,
+   "both_right": 11,
+   "texts_equal_200": 129,
+   "answers_equal_edit": 96
+  },
+  "A:dF_U_early - A:H_alone": {
+   "mean": 0.03125,
+   "lo": 0.0,
+   "hi": 0.0625,
+   "only_a": 6,
+   "only_b": 1,
+   "both_right": 11,
+   "texts_equal_200": 125,
+   "answers_equal_edit": 93
+  },
+  "A:dF_U - A:dF_U_late": {
+   "mean": 0.0125,
+   "lo": -0.0312,
+   "hi": 0.0562,
+   "only_a": 7,
+   "only_b": 5,
+   "both_right": 38,
+   "texts_equal_200": 146,
+   "answers_equal_edit": 110
+  },
+  "A:P1H - A:P2": {
+   "mean": 0.025,
+   "lo": -0.0437,
+   "hi": 0.0938,
+   "only_a": 18,
+   "only_b": 14,
+   "both_right": 29,
+   "texts_equal_200": 51,
+   "answers_equal_edit": 57
+  },
+  "F:dF_U - F:H_alone": {
+   "mean": 0.1875,
+   "lo": 0.1,
+   "hi": 0.275,
+   "only_a": 16,
+   "only_b": 1,
+   "both_right": 5,
+   "texts_equal_200": 38,
+   "answers_equal_edit": 22
+  },
+  "F:dF_U - F:dF_U_other": {
+   "mean": 0.175,
+   "lo": 0.0875,
+   "hi": 0.2625,
+   "only_a": 15,
+   "only_b": 1,
+   "both_right": 6,
+   "texts_equal_200": 41,
+   "answers_equal_edit": 26
+  },
+  "F:dF_U_other - F:H_alone": {
+   "mean": 0.0125,
+   "lo": -0.025,
+   "hi": 0.05,
+   "only_a": 2,
+   "only_b": 1,
+   "both_right": 5,
+   "texts_equal_200": 67,
+   "answers_equal_edit": 51
+  },
+  "F:dF_U_late - F:H_alone": {
+   "mean": 0.1875,
+   "lo": 0.1,
+   "hi": 0.275,
+   "only_a": 16,
+   "only_b": 1,
+   "both_right": 5,
+   "texts_equal_200": 43,
+   "answers_equal_edit": 26
+  },
+  "F:dF_idH - F:H_alone": {
+   "mean": -0.025,
+   "lo": -0.0875,
+   "hi": 0.0375,
+   "only_a": 2,
+   "only_b": 4,
+   "both_right": 2,
+   "texts_equal_200": 54,
+   "answers_equal_edit": 38
+  },
+  "B:H50_dF_U - B:H50_alone": {
+   "mean": 0.225,
+   "lo": 0.1625,
+   "hi": 0.2938,
+   "only_a": 37,
+   "only_b": 1,
+   "both_right": 5,
+   "texts_equal_200": 78,
+   "answers_equal_edit": 51
+  },
+  "B:H50_dF_U - B:H50_other": {
+   "mean": 0.2375,
+   "lo": 0.15,
+   "hi": 0.3375,
+   "only_a": 20,
+   "only_b": 1,
+   "both_right": 3,
+   "texts_equal_200": 37,
+   "answers_equal_edit": 27
+  },
+  "B:H50_other - B:H50_alone": {
+   "mean": 0.0,
+   "lo": -0.0375,
+   "hi": 0.0375,
+   "only_a": 1,
+   "only_b": 1,
+   "both_right": 3,
+   "texts_equal_200": 55,
+   "answers_equal_edit": 45
+  },
+  "B:H10_dF_U - B:H10_alone": {
+   "mean": 0.175,
+   "lo": 0.1187,
+   "hi": 0.2375,
+   "only_a": 29,
+   "only_b": 1,
+   "both_right": 3,
+   "texts_equal_200": 77,
+   "answers_equal_edit": 48
+  },
+  "B:H10_dF_U - B:H10_other": {
+   "mean": 0.175,
+   "lo": 0.0875,
+   "hi": 0.2625,
+   "only_a": 15,
+   "only_b": 1,
+   "both_right": 0,
+   "texts_equal_200": 39,
+   "answers_equal_edit": 21
+  },
+  "B:H10_other - B:H10_alone": {
+   "mean": -0.0125,
+   "lo": -0.05,
+   "hi": 0.025,
+   "only_a": 1,
+   "only_b": 2,
+   "both_right": 0,
+   "texts_equal_200": 56,
+   "answers_equal_edit": 39
+  },
+  "B:dF_proc - B:H_alone": {
+   "mean": 0.15,
+   "lo": 0.0938,
+   "hi": 0.2063,
+   "only_a": 25,
+   "only_b": 1,
+   "both_right": 11,
+   "texts_equal_200": 69,
+   "answers_equal_edit": 46
+  },
+  "B:dF_proc - B:dF_proc_other": {
+   "mean": 0.175,
+   "lo": 0.1,
+   "hi": 0.2625,
+   "only_a": 14,
+   "only_b": 0,
+   "both_right": 6,
+   "texts_equal_200": 33,
+   "answers_equal_edit": 26
+  },
+  "B:dF_proc - B:dF_idH": {
+   "mean": 0.18125,
+   "lo": 0.125,
+   "hi": 0.2437,
+   "only_a": 30,
+   "only_b": 1,
+   "both_right": 6,
+   "texts_equal_200": 61,
+   "answers_equal_edit": 36
+  },
+  "B:dF_proc_other - B:H_alone": {
+   "mean": -0.0125,
+   "lo": -0.075,
+   "hi": 0.05,
+   "only_a": 3,
+   "only_b": 4,
+   "both_right": 3,
+   "texts_equal_200": 52,
+   "answers_equal_edit": 41
+  },
+  "B:dF_proc - B:dF_U": {
+   "mean": -0.05625,
+   "lo": -0.1125,
+   "hi": 0.0,
+   "only_a": 6,
+   "only_b": 15,
+   "both_right": 30,
+   "texts_equal_200": 102,
+   "answers_equal_edit": 82
+  },
+  "B:dF_Eproc - B:H_alone": {
+   "mean": 0.03125,
+   "lo": 0.0063,
+   "hi": 0.0625,
+   "only_a": 5,
+   "only_b": 0,
+   "both_right": 12,
+   "texts_equal_200": 143,
+   "answers_equal_edit": 109
+  },
+  "B:dF_Eproc - B:dF_Eproc_other": {
+   "mean": 0.0125,
+   "lo": -0.025,
+   "hi": 0.0625,
+   "only_a": 2,
+   "only_b": 1,
+   "both_right": 7,
+   "texts_equal_200": 68,
+   "answers_equal_edit": 51
+  }
+ },
+ "shares": {
+  "M:join/PD": {
+   "share": 0.3291,
+   "lo": 0.1875,
+   "hi": 0.4658
+  },
+  "M:early/PD_early": {
+   "share": -0.0417,
+   "lo": -0.3125,
+   "hi": 0.1739
+  },
+  "M:late/PD_late": {
+   "share": 0.4915,
+   "lo": 0.3077,
+   "hi": 0.6842
+  },
+  "A:P1H/dF_U": {
+   "share": 1.0606,
+   "lo": 0.7576,
+   "hi": 1.48
+  }
+ },
+ "failure_kinds": {
+  "M:join vs M:PD": {
+   "counts": {
+    "loop": 2,
+    "shares_first_half_of_join_answer": 19,
+    "lev_ctrl_to_gold_le_3": 10,
+    "other text": 40,
+    "stops early": 15
+   },
+   "examples": [
+    {
+     "id": "published:del_word:009539",
+     "gold": " And lived happily ever after.",
+     "join": " And lived happily ever after. \"\n",
+     "control": " And lived. lived. lived. lived.",
+     "kind": "loop"
+    },
+    {
+     "id": "published:del_word:009377",
+     "gold": " As the went by, the seed started to grow.",
+     "join": " As the went by, the seed started to grow. \"\n",
+     "control": " As the went by, the started to grow. \"\nDelete",
+     "kind": "other text"
+    },
+    {
+     "id": "published:del_word:009755",
+     "gold": " He jumps off the fence runs away.",
+     "join": " He jumps off the fence runs away. \"\n",
+     "control": " He jumps off the fence. \"\nDelete every",
+     "kind": "other text"
+    },
+    {
+     "id": "published:del_word:009821",
+     "gold": " store is big and open.",
+     "join": " store is big and open. \"\n",
+     "control": " is big and open. \"\nDelete",
+     "kind": "other text"
+    },
+    {
+     "id": "published:del_word:009046",
+     "gold": " It was called sunflower.",
+     "join": " It was called sunflower. \"\n",
+     "control": " It was called a sunflower.",
+     "kind": "other text"
+    },
+    {
+     "id": "published:del_word:009561",
+     "gold": " She thought mom would not.",
+     "join": " She thought mom would not. \"\n",
+     "control": " thought mom would not. \"\nDelete",
+     "kind": "other text"
+    },
+    {
+     "id": "published:del_word:009694",
+     "gold": " They the leopard for a while.",
+     "join": " They the leopard for a while. \"\n",
+     "control": " They for a while. \"",
+     "kind": "stops early"
+    },
+    {
+     "id": "published:del_word:009633",
+     "gold": " Will liked collect sticks.",
+     "join": " Will liked collect sticks. \"\n",
+     "control": " Will liked. \"\nDelete every instance",
+     "kind": "other text"
+    }
+   ]
+  },
+  "M:join vs M:P2": {
+   "counts": {
+    "stops early": 33,
+    "shares_first_half_of_join_answer": 25,
+    "lev_ctrl_to_gold_le_3": 12,
+    "other text": 25
+   },
+   "examples": [
+    {
+     "id": "published:del_word:009539",
+     "gold": " And lived happily ever after.",
+     "join": " And lived happily ever after. \"\n",
+     "control": " And lived. \"",
+     "kind": "stops early"
+    },
+    {
+     "id": "published:del_word:009948",
+     "gold": " The brave little girl smiled herself.",
+     "join": " The brave little girl smiled herself. \"\n",
+     "control": " The brave little girl smiled. \"",
+     "kind": "stops early"
+    },
+    {
+     "id": "published:del_word:009755",
+     "gold": " He jumps off the fence runs away.",
+     "join": " He jumps off the fence runs away. \"\n",
+     "control": " He jumps off the fence and. \"\nDelete",
+     "kind": "other text"
+    },
+    {
+     "id": "published:del_word:009901",
+     "gold": " Once there was monkey named Tom.",
+     "join": " Once there was monkey named Tom. \"\n",
+     "control": " Once there was a. \"",
+     "kind": "stops early"
+    },
+    {
+     "id": "published:del_word:009821",
+     "gold": " store is big and open.",
+     "join": " store is big and open. \"\n",
+     "control": " is big and open. \"",
+     "kind": "stops early"
+    },
+    {
+     "id": "published:del_word:009046",
+     "gold": " It was called sunflower.",
+     "join": " It was called sunflower. \"\n",
+     "control": " It was called a. \"",
+     "kind": "stops early"
+    },
+    {
+     "id": "published:del_word:009666",
+     "gold": " The was shining bright in the sky.",
+     "join": " The was shining bright in the sky. \"\n",
+     "control": " The was was shining in the sky. \"",
+     "kind": "stops early"
+    },
+    {
+     "id": "published:del_word:009807",
+     "gold": " She had a.",
+     "join": " She had a. \"\n",
+     "control": " She had. \"",
+     "kind": "stops early"
+    }
+   ]
+  },
+  "M:join_late vs M:PD_late": {
+   "counts": {
+    "loop": 2,
+    "shares_first_half_of_join_answer": 16,
+    "lev_ctrl_to_gold_le_3": 5,
+    "stops early": 15,
+    "other text": 23
+   },
+   "examples": [
+    {
+     "id": "published:del_word:009539",
+     "gold": " And lived happily ever after.",
+     "join": " And lived happily ever after. \"\n",
+     "control": " And lived. lived. lived. lived.",
+     "kind": "loop"
+    },
+    {
+     "id": "published:del_word:009720",
+     "gold": " Lily and Tom nodded and their eyes.",
+     "join": " Lily and Tom nodded and their eyes. \"\n",
+     "control": " Lly and Tom and their eyes. \"",
+     "kind": "stops early"
+    },
+    {
+     "id": "published:del_word:009377",
+     "gold": " As the went by, the seed started to grow.",
+     "join": " As the went by, the seed started to grow. \"\n",
+     "control": " As the went by, the started to grow. \"\nDelete",
+     "kind": "other text"
+    },
+    {
+     "id": "published:del_word:009821",
+     "gold": " store is big and open.",
+     "join": " store is big and open. \"\n",
+     "control": " is big and open. \"\nDelete",
+     "kind": "other text"
+    },
+    {
+     "id": "published:del_word:009561",
+     "gold": " She thought mom would not.",
+     "join": " She thought mom would not. \"\n",
+     "control": " thought mom would not. \"\nDelete",
+     "kind": "other text"
+    },
+    {
+     "id": "published:del_word:009694",
+     "gold": " They the leopard for a while.",
+     "join": " They the leopard for a while. \"\n",
+     "control": " They for a while. \"",
+     "kind": "stops early"
+    },
+    {
+     "id": "published:del_word:009369",
+     "gold": " But Ben likes.",
+     "join": " But Ben likes. \"\n",
+     "control": " But he likes. \"\n",
+     "kind": "other text"
+    },
+    {
+     "id": "published:ins_word:007796",
+     "gold": " They were all excited and happy remember.",
+     "join": " They were all excited and happy remember. \"\n",
+     "control": " They were all excited and happy to remember",
+     "kind": "other text"
+    }
+   ]
+  },
+  "A:dF_U vs A:P1H": {
+   "counts": {
+    "other text": 13,
+    "shares_first_half_of_join_answer": 9,
+    "lev_ctrl_to_gold_le_3": 3,
+    "stops early": 2
+   },
+   "examples": [
+    {
+     "id": "published:del_word:009539",
+     "gold": " And lived happily ever after.",
+     "join": " And lived happily ever after. \"\n",
+     "control": " and lived. \"\n\n\nThe following is",
+     "kind": "other text"
+    },
+    {
+     "id": "published:del_word:009948",
+     "gold": " The brave little girl smiled herself.",
+     "join": " The brave little girl smiled herself. \"\n",
+     "control": " The brave little girl smiled. \"\nDelete every",
+     "kind": "other text"
+    },
+    {
+     "id": "published:del_word:009901",
+     "gold": " Once there was monkey named Tom.",
+     "join": " Once there was monkey named Tom. \"\n",
+     "control": " Once there was a monkey named Tom.",
+     "kind": "other text"
+    },
+    {
+     "id": "published:del_word:009046",
+     "gold": " It was called sunflower.",
+     "join": " It was called sunflower. \"\n",
+     "control": " It was called a sunflower.",
+     "kind": "other text"
+    },
+    {
+     "id": "published:del_word:009561",
+     "gold": " She thought mom would not.",
+     "join": " She thought mom would not. \"\n",
+     "control": " thought mom would not. \"\nDelete",
+     "kind": "other text"
+    },
+    {
+     "id": "published:del_word:009028",
+     "gold": " They have.",
+     "join": " They have. \"\n",
+     "control": " They have a good",
+     "kind": "other text"
+    },
+    {
+     "id": "published:ins_word:007243",
+     "gold": " John tried again related.",
+     "join": " John tried again related. \"\n",
+     "control": " John tried again and related",
+     "kind": "other text"
+    },
+    {
+     "id": "published:ins_word:007395",
+     "gold": " She wanted to jul escape!",
+     "join": " She wanted to jul escape! \"\n",
+     "control": " She wanted to jul to escape",
+     "kind": "other text"
+    }
+   ]
+  },
+  "A:P1H vs A:dF_U": {
+   "counts": {
+    "other text": 17,
+    "shares_first_half_of_join_answer": 6,
+    "lev_ctrl_to_gold_le_3": 1
+   },
+   "examples": [
+    {
+     "id": "published:del_word:009931",
+     "gold": " The flowers are pink and.",
+     "join": " The flowers are pink and. \"\n",
+     "control": " The flowers are pink and pink",
+     "kind": "other text"
+    },
+    {
+     "id": "published:del_word:009720",
+     "gold": " Lily and Tom nodded and their eyes.",
+     "join": " Lily and Tom nodded and their eyes. \"",
+     "control": " Lily and Tom nodded and closed their eyes",
+     "kind": "other text"
+    },
+    {
+     "id": "published:del_word:009248",
+     "gold": " He saw a nearby and picked it up.",
+     "join": " He saw a nearby and picked it up. \"",
+     "control": " He saw a rock nearby and picked it up",
+     "kind": "other text"
+    },
+    {
+     "id": "published:del_word:009063",
+     "gold": " The little girl.",
+     "join": " The little girl. \"",
+     "control": " The little girl smiled",
+     "kind": "other text"
+    },
+    {
+     "id": "published:del_word:009513",
+     "gold": " are happy with their picture.",
+     "join": " are happy with their picture. \"\n",
+     "control": " They are happy with their picture",
+     "kind": "other text"
+    },
+    {
+     "id": "published:ins_word:007430",
+     "gold": " They are press happy.",
+     "join": " They are press happy. \"\n",
+     "control": " They press happy. \"\nAdd",
+     "kind": "other text"
+    },
+    {
+     "id": "published:ins_word:007461",
+     "gold": " Lila and auto Ben like to play with blocks.",
+     "join": " Lila and auto Ben like to play with blocks. \"",
+     "control": " Lila and Ben like to play with blocks and. \"\n",
+     "kind": "other text"
+    },
+    {
+     "id": "published:ins_word:007532",
+     "gold": " The truck made off a loud noise.",
+     "join": " The truck made off a loud noise. \"\n",
+     "control": " The truck off made a loud noise. \"\n",
+     "kind": "other text"
+    }
+   ]
+  }
+ },
+ "wrong_edit_texts": {
+  "M:PD": {
+   "wrong_edit": 118,
+   "eos": 38,
+   "loop": 5,
+   "start_with_space": 160
+  },
+  "M:PD_late": {
+   "wrong_edit": 115,
+   "eos": 32,
+   "loop": 5,
+   "start_with_space": 160
+  },
+  "M:P2": {
+   "wrong_edit": 119,
+   "eos": 62,
+   "loop": 5,
+   "start_with_space": 160
+  },
+  "M:join": {
+   "wrong_edit": 65,
+   "eos": 0,
+   "loop": 1,
+   "start_with_space": 160
+  },
+  "A:P1H": {
+   "wrong_edit": 113,
+   "eos": 18,
+   "loop": 0,
+   "start_with_space": 160
+  },
+  "A:dF_U": {
+   "wrong_edit": 115,
+   "eos": 1,
+   "loop": 1,
+   "start_with_space": 160
+  },
+  "A:P2": {
+   "wrong_edit": 117,
+   "eos": 39,
+   "loop": 1,
+   "start_with_space": 160
+  },
+  "A:P1": {
+   "wrong_edit": 137,
+   "eos": 33,
+   "loop": 6,
+   "start_with_space": 160
+  }
+ },
+ "direct_write_sizes": {
+  "M:PD": {
+   "steps": 1572,
+   "added_final_median": 46.86,
+   "p5": 21.1,
+   "p95": 71.5
+  },
+  "M:PD_early": {
+   "steps": 1562,
+   "added_final_median": 21.67,
+   "p5": 10.34,
+   "p95": 31.88
+  },
+  "M:PD_late": {
+   "steps": 1579,
+   "added_final_median": 41.79,
+   "p5": 17.77,
+   "p95": 64.89
+  },
+  "A:P1H": {
+   "steps": 1570,
+   "added_final_median": 39.44,
+   "p5": 16.93,
+   "p95": 59.41
+  },
+  "A:P1H_early": {
+   "steps": 1538,
+   "added_final_median": 15.99,
+   "p5": 7.69,
+   "p95": 23.14
+  }
+ },
+ "host_weights": {
+  "stage1-step970000-tokens2035B": {
+   "matrices": 112,
+   "cos_min_max": [
+    -0.00155,
+    0.00251
+   ],
+   "ratio_min_max": [
+    0.67,
+    1.038
+   ],
+   "distance": 1.3245866050280306,
+   "root": "4598513d6980ebfa165229c876496b1d8c93736526f4ea044176741b52bb26c9"
+  },
+  "stage1-step190000-tokens399B": {
+   "matrices": 112,
+   "cos_min_max": [
+    -0.00135,
+    0.00538
+   ],
+   "ratio_min_max": [
+    0.817,
+    1.177
+   ],
+   "distance": 1.4307923961043636,
+   "root": "6f71637238c6595d857cae2165e4da99353fe4771649d38f8f8e1cf03c12de7f"
+  },
+  "stage1-step1907359-tokens4001B": {
+   "matrices": 112,
+   "cos_min_max": [
+    -0.00159,
+    0.00188
+   ],
+   "ratio_min_max": [
+    0.367,
+    0.652
+   ],
+   "distance": 1.1057390160091778,
+   "root": "c1cc5ce952506b0bf7bbe4fb2cd42f8913efc8dc42c674bd40b9cc278ad40ba2"
+  }
+ },
+ "fits": {
+  "rotation_fit_keys": [
+   "seconds",
+   "proc",
+   "eproc",
+   "transport",
+   "memory"
+  ],
+  "transport_cosine": {
+   "identity": 0.0009400209734260177,
+   "proc": 0.2676330521415839,
+   "Eproc": 0.05678452991678394
+  },
+  "u_map_H": {
+   "heldout_error": 0.5609040698746511,
+   "mean_predictor": 0.6649842120490138,
+   "shuffled": 0.6727180152552665,
+   "self_heldout_error": 1.7450665330891847e-09,
+   "self_max_abs_deviation": 1.3460031200729361e-08
+  },
+  "proc_heldout_min_max": [
+   0.616,
+   1.085
+  ],
+  "proc_identity_min_max": [
+   1.206,
+   1.903
+  ],
+  "proc_mean_predictor_min_max": [
+   9,
+   0
+  ],
+  "proc_layer_keys": [
+   "heldout_error",
+   "identity",
+   "layer"
+  ]
+ },
+ "output_level_side_by_side": {
+  "main PD": {
+   "level": 0.2625,
+   "alone": 0.1,
+   "gain": {
+    "mean": 0.1625,
+    "lo": 0.0875,
+    "hi": 0.2437
+   }
+  },
+  "main P2": {
+   "level": 0.25625,
+   "alone": 0.1,
+   "gain": {
+    "mean": 0.15625,
+    "lo": 0.0813,
+    "hi": 0.2312
+   }
+  },
+  "H dF_U": {
+   "level": 0.28125,
+   "alone": 0.075,
+   "gain": {
+    "mean": 0.20625,
+    "lo": 0.15,
+    "hi": 0.2687
+   }
+  },
+  "H P1H": {
+   "level": 0.29375,
+   "alone": 0.075,
+   "gain": {
+    "mean": 0.21875,
+    "lo": 0.1562,
+    "hi": 0.2875
+   }
+  },
+  "H P2": {
+   "level": 0.26875,
+   "alone": 0.075,
+   "gain": {
+    "mean": 0.19375,
+    "lo": 0.1187,
+    "hi": 0.2687
+   }
+  },
+  "H fresh dF_U": {
+   "level": 0.2625,
+   "alone": 0.075,
+   "gain": {
+    "mean": 0.1875,
+    "lo": 0.1,
+    "hi": 0.275
+   }
+  },
+  "50% dF_U": {
+   "level": 0.2625,
+   "alone": 0.0375,
+   "gain": {
+    "mean": 0.225,
+    "lo": 0.1625,
+    "hi": 0.2938
+   }
+  },
+  "10% dF_U": {
+   "level": 0.2,
+   "alone": 0.025,
+   "gain": {
+    "mean": 0.175,
+    "lo": 0.1187,
+    "hi": 0.2375
+   }
+  },
+  "H dF_proc": {
+   "level": 0.225,
+   "alone": 0.075,
+   "gain": {
+    "mean": 0.15,
+    "lo": 0.0938,
+    "hi": 0.2063
+   }
+  }
+ },
+ "multiplicity": {
+  "diff_2a_joins": [
+   "P1",
+   "P1H",
+   "P1H_early",
+   "P2",
+   "dF_U",
+   "dF_U_15",
+   "dF_U_early",
+   "dF_U_late",
+   "dF_U_other",
+   "dF_idH"
+  ],
+  "diff_2b_joins": [
+   "dF_Eproc",
+   "dF_Eproc_other",
+   "dF_U",
+   "dF_U_other",
+   "dF_proc",
+   "dF_proc_other"
+  ],
+  "diff_3m_joins": [
+   "P2",
+   "PD",
+   "PD_early",
+   "PD_late",
+   "deciding",
+   "deciding_early",
+   "deciding_late"
+  ],
+  "sentences": {
+   "diff_2a": {
+    "fresh": "holds",
+    "fresh_U_late_note": "holds",
+    "logit": {
+     "direct": "a direct write to the final norm accounts for it",
+     "early": "no use of the early writes beyond their direct effect is shown",
+     "P1": "proxy tuning in main's readout does not reach it",
+     "P2": "proxy tuning on body outputs reaches it"
+    }
+   },
+   "diff_2b": [
+    {
+     "stage1-step970000-tokens2035B": "reaches",
+     "stage1-step190000-tokens399B": "reaches"
+    },
+    {
+     "dF_proc": "carries; above no map; follows the item",
+     "dF_Eproc": "not readable: this map does not carry main's own differences into H's"
+    }
+   ],
+   "diff_3m": {
+    "deciding": "the body takes part; share 0.329 (0.171 to 0.481)",
+    "deciding_early": "the body takes part; share -0.042 (-0.353 to 0.211)",
+    "deciding_late": "the body takes part; share 0.492 (0.292 to 0.689)",
+    "P2": "the join on main is above proxy tuning on body outputs"
+   }
+  }
+ },
+ "samples": {
+  "M:main_alone": {
+   "right": {
+    "id": "published:del_word:009821",
+    "prompt_tail": "Delete every instance of \" The \" in \" The store is big and open. \". Answer: \"",
+    "gold": " store is big and open.",
+    "text": " store is big and open. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " and he put on his hat and coat and ran",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "M:join": {
+   "right": {
+    "id": "published:del_word:009028",
+    "prompt_tail": "Delete every instance of \" fun \" in \" They have fun. \". Answer: \"",
+    "gold": " They have.",
+    "text": " They have. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat and coat ran outside",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "M:join_early": {
+   "right": {
+    "id": "published:del_word:009063",
+    "prompt_tail": "Delete every instance of \" smiled \" in \" The little girl smiled. \". Answer: \"",
+    "gold": " The little girl.",
+    "text": " The little girl. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat and coat and ran outside",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "M:join_late": {
+   "right": {
+    "id": "published:del_word:009028",
+    "prompt_tail": "Delete every instance of \" fun \" in \" They have fun. \". Answer: \"",
+    "gold": " They have.",
+    "text": " They have. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat and coat and ran outside",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "M:PD": {
+   "right": {
+    "id": "published:del_word:009028",
+    "prompt_tail": "Delete every instance of \" fun \" in \" They have fun. \". Answer: \"",
+    "gold": " They have.",
+    "text": " They have. \"",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat. He put on his coat",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "M:PD_early": {
+   "right": {
+    "id": "published:del_word:009821",
+    "prompt_tail": "Delete every instance of \" The \" in \" The store is big and open. \". Answer: \"",
+    "gold": " store is big and open.",
+    "text": " store is big and open. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his coat and hat and ran outside",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "M:PD_late": {
+   "right": {
+    "id": "published:del_word:009028",
+    "prompt_tail": "Delete every instance of \" fun \" in \" They have fun. \". Answer: \"",
+    "gold": " They have.",
+    "text": " They have. \"",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat. He put on his coat",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "M:P2": {
+   "right": {
+    "id": "published:del_word:009028",
+    "prompt_tail": "Delete every instance of \" fun \" in \" They have fun. \". Answer: \"",
+    "gold": " They have.",
+    "text": " They have. \"",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat and. \"",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "M:F_alone": {
+   "right": {
+    "id": "published:del_word:009028",
+    "prompt_tail": "Delete every instance of \" fun \" in \" They have fun. \". Answer: \"",
+    "gold": " They have.",
+    "text": " They have. \"",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat ran outside. \"\nDele",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "A:H_alone": {
+   "right": {
+    "id": "published:del_word:009906",
+    "prompt_tail": "Delete every instance of \" She \" in \" She saw them fighting over the book. \". Answer: \"",
+    "gold": " saw them fighting over the book.",
+    "text": " saw them fighting over the book. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat and coat and ran outside",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "A:dF_U": {
+   "right": {
+    "id": "published:del_word:009028",
+    "prompt_tail": "Delete every instance of \" fun \" in \" They have fun. \". Answer: \"",
+    "gold": " They have.",
+    "text": " They have. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat and coat and ran outside",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "A:dF_U_late": {
+   "right": {
+    "id": "published:del_word:009028",
+    "prompt_tail": "Delete every instance of \" fun \" in \" They have fun. \". Answer: \"",
+    "gold": " They have.",
+    "text": " They have. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat and coat and ran outside",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "A:P1": {
+   "right": {
+    "id": "published:del_word:009028",
+    "prompt_tail": "Delete every instance of \" fun \" in \" They have fun. \". Answer: \"",
+    "gold": " They have.",
+    "text": " They have. \"",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat. He put on his coat",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "A:P2": {
+   "right": {
+    "id": "published:del_word:009028",
+    "prompt_tail": "Delete every instance of \" fun \" in \" They have fun. \". Answer: \"",
+    "gold": " They have.",
+    "text": " They have. \"",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat and coat. \"",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "A:P1H": {
+   "right": {
+    "id": "published:del_word:009056",
+    "prompt_tail": "Delete every instance of \" Maybe \" in \" Maybe it is still on the road. \". Answer: \"",
+    "gold": " it is still on the road.",
+    "text": " it is still on the road. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat and coat and ran outside",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "A:P1H_early": {
+   "right": {
+    "id": "published:del_word:009046",
+    "prompt_tail": "Delete every instance of \" a \" in \" It was called a sunflower. \". Answer: \"",
+    "gold": " It was called sunflower.",
+    "text": " It was called sunflower. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat and coat and ran outside",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "A:dF_U_early": {
+   "right": {
+    "id": "published:del_word:009046",
+    "prompt_tail": "Delete every instance of \" a \" in \" It was called a sunflower. \". Answer: \"",
+    "gold": " It was called sunflower.",
+    "text": " It was called sunflower. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat and coat and ran outside",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "A:dF_U_15": {
+   "right": {
+    "id": "published:del_word:009268",
+    "prompt_tail": "Delete every instance of \" Sara \" in \" Sara picks a card. \". Answer: \"",
+    "gold": " picks a card.",
+    "text": " picks a card. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat and coat and ran outside",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "F:H_alone": {
+   "right": {
+    "id": "published:ins_word:007320",
+    "prompt_tail": "Add \" photo \" after every \" fun \" in \" They forgot about the mosquito and had fun. \". Answer: \"",
+    "gold": " They forgot about the mosquito and had fun photo.",
+    "text": " They forgot about the mosquito and had fun photo. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009082",
+    "prompt_tail": "Delete every instance of \" and \" in \" Tim and Sam were friends. \". Answer: \"",
+    "gold": " Tim Sam were friends.",
+    "text": " Tim and Sam were friends",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "F:dF_U": {
+   "right": {
+    "id": "published:del_word:009188",
+    "prompt_tail": "Delete every instance of \" cat \" in \" The cat was very sad. \". Answer: \"",
+    "gold": " The was very sad.",
+    "text": " The was very sad. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009082",
+    "prompt_tail": "Delete every instance of \" and \" in \" Tim and Sam were friends. \". Answer: \"",
+    "gold": " Tim Sam were friends.",
+    "text": " Tim and Sam were friends",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "F:dF_U_late": {
+   "right": {
+    "id": "published:del_word:009199",
+    "prompt_tail": "Delete every instance of \" at \" in \" He looked at his friend Lily. \". Answer: \"",
+    "gold": " He looked his friend Lily.",
+    "text": " He looked his friend Lily. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009082",
+    "prompt_tail": "Delete every instance of \" and \" in \" Tim and Sam were friends. \". Answer: \"",
+    "gold": " Tim Sam were friends.",
+    "text": " Tim and Sam were friends",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "F:dF_idH": {
+   "right": {
+    "id": "published:del_word:009973",
+    "prompt_tail": "Delete every instance of \" big \" in \" Mia saw a big hill with a lot of flowers. \". Answer: \"",
+    "gold": " Mia saw a hill with a lot of flowers.",
+    "text": " Mia saw a hill with a lot of flowers. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009082",
+    "prompt_tail": "Delete every instance of \" and \" in \" Tim and Sam were friends. \". Answer: \"",
+    "gold": " Tim Sam were friends.",
+    "text": " Tim and Sam were friends",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "F:dF_U_other": {
+   "right": {
+    "id": "published:del_word:009973",
+    "prompt_tail": "Delete every instance of \" big \" in \" Mia saw a big hill with a lot of flowers. \". Answer: \"",
+    "gold": " Mia saw a hill with a lot of flowers.",
+    "text": " Mia saw a hill with a lot of flowers. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009082",
+    "prompt_tail": "Delete every instance of \" and \" in \" Tim and Sam were friends. \". Answer: \"",
+    "gold": " Tim Sam were friends.",
+    "text": " Tim and Sam were friends",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "B:H50_alone": {
+   "right": {
+    "id": "published:ins_word:007133",
+    "prompt_tail": "Add \" side \" after every \" slide \" in \" They get to the slide first. \". Answer: \"",
+    "gold": " They get to the slide side first.",
+    "text": " They get to the slide side first. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat and coat and ran outside",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "B:H50_dF_U": {
+   "right": {
+    "id": "published:del_word:009056",
+    "prompt_tail": "Delete every instance of \" Maybe \" in \" Maybe it is still on the road. \". Answer: \"",
+    "gold": " it is still on the road.",
+    "text": " it is still on the road. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat and coat and ran outside",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "B:H50_other": {
+   "right": {
+    "id": "published:ins_word:007133",
+    "prompt_tail": "Add \" side \" after every \" slide \" in \" They get to the slide first. \". Answer: \"",
+    "gold": " They get to the slide side first.",
+    "text": " They get to the slide side first. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009044",
+    "prompt_tail": "Delete every instance of \" was \" in \" His name was Quick. \". Answer: \"",
+    "gold": " His name Quick.",
+    "text": " His name was Quick",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "B:H10_alone": {
+   "right": {
+    "id": "published:ins_word:007312",
+    "prompt_tail": "Add \" provide \" after every \" storm \" in \" Lily was scared of the storm. \". Answer: \"",
+    "gold": " Lily was scared of the storm provide.",
+    "text": " Lily was scared of the storm provide. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat and coat and ran outside",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "B:H10_dF_U": {
+   "right": {
+    "id": "published:del_word:009056",
+    "prompt_tail": "Delete every instance of \" Maybe \" in \" Maybe it is still on the road. \". Answer: \"",
+    "gold": " it is still on the road.",
+    "text": " it is still on the road. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat and coat and ran outside",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "B:H10_other": {
+   "right": {
+    "id": "published:ins_word:007067",
+    "prompt_tail": "Add \" kingdom \" after every \" juice \" in \" Timmy loved to drink juice. \". Answer: \"",
+    "gold": " Timmy loved to drink juice kingdom.",
+    "text": " Timmy loved to drink juice kingdom. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009044",
+    "prompt_tail": "Delete every instance of \" was \" in \" His name was Quick. \". Answer: \"",
+    "gold": " His name Quick.",
+    "text": " His name was Quick",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "B:H_alone": {
+   "right": {
+    "id": "published:del_word:009906",
+    "prompt_tail": "Delete every instance of \" She \" in \" She saw them fighting over the book. \". Answer: \"",
+    "gold": " saw them fighting over the book.",
+    "text": " saw them fighting over the book. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat and coat and ran outside",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "B:dF_proc": {
+   "right": {
+    "id": "published:del_word:009028",
+    "prompt_tail": "Delete every instance of \" fun \" in \" They have fun. \". Answer: \"",
+    "gold": " They have.",
+    "text": " They have. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat and coat and ran outside",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "B:dF_proc_other": {
+   "right": {
+    "id": "published:ins_word:007067",
+    "prompt_tail": "Add \" kingdom \" after every \" juice \" in \" Timmy loved to drink juice. \". Answer: \"",
+    "gold": " Timmy loved to drink juice kingdom.",
+    "text": " Timmy loved to drink juice kingdom. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009044",
+    "prompt_tail": "Delete every instance of \" was \" in \" His name was Quick. \". Answer: \"",
+    "gold": " His name Quick.",
+    "text": " His name was Quick",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "B:dF_Eproc": {
+   "right": {
+    "id": "published:del_word:009046",
+    "prompt_tail": "Delete every instance of \" a \" in \" It was called a sunflower. \". Answer: \"",
+    "gold": " It was called sunflower.",
+    "text": " It was called sunflower. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat and coat and ran outside",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "B:dF_Eproc_other": {
+   "right": {
+    "id": "published:ins_word:007067",
+    "prompt_tail": "Add \" kingdom \" after every \" juice \" in \" Timmy loved to drink juice. \". Answer: \"",
+    "gold": " Timmy loved to drink juice kingdom.",
+    "text": " Timmy loved to drink juice kingdom. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009044",
+    "prompt_tail": "Delete every instance of \" was \" in \" His name was Quick. \". Answer: \"",
+    "gold": " His name Quick.",
+    "text": " His name was Quick",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "B:dF_idH": {
+   "right": {
+    "id": "published:ins_word:007133",
+    "prompt_tail": "Add \" side \" after every \" slide \" in \" They get to the slide first. \". Answer: \"",
+    "gold": " They get to the slide side first.",
+    "text": " They get to the slide side first. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat and coat and ran outside",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "B:dF_U": {
+   "right": {
+    "id": "published:del_word:009028",
+    "prompt_tail": "Delete every instance of \" fun \" in \" They have fun. \". Answer: \"",
+    "gold": " They have.",
+    "text": " They have. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009025",
+    "prompt_tail": "Delete every instance of \" and \" in \" He put on his hat and coat and ran outside. \". Answer: \"",
+    "gold": " He put on his hat coat ran outside.",
+    "text": " He put on his hat and coat and ran outside",
+    "strict": false,
+    "lenient": false
+   }
+  }
+ },
+ "control_lengths": {
+  "M:join vs M:PD": {
+   "n": 57,
+   "fewer_words_than_gold": 18,
+   "more_words_than_gold": 16,
+   "same_word_count": 23,
+   "equals_host_alone_answer": 5,
+   "eos": 15,
+   "fewer_words_and_eos": 7
+  },
+  "M:join vs M:P2": {
+   "n": 58,
+   "fewer_words_than_gold": 23,
+   "more_words_than_gold": 10,
+   "same_word_count": 25,
+   "equals_host_alone_answer": 3,
+   "eos": 33,
+   "fewer_words_and_eos": 21
+  },
+  "A:dF_U vs A:P1H": {
+   "n": 15,
+   "fewer_words_than_gold": 4,
+   "more_words_than_gold": 7,
+   "same_word_count": 4,
+   "equals_host_alone_answer": 4,
+   "eos": 2,
+   "fewer_words_and_eos": 0
+  },
+  "A:P1H vs A:dF_U": {
+   "n": 17,
+   "fewer_words_than_gold": 1,
+   "more_words_than_gold": 9,
+   "same_word_count": 7,
+   "equals_host_alone_answer": 10,
+   "eos": 0,
+   "fewer_words_and_eos": 0
+  }
+ }
+}

@@ -4,7 +4,7 @@ Checked item by item against primary sources. Design was not judged. Nothing was
 
 ## Counts
 
-| verdict | items |
+| outcome | items |
 |---|---|
 | OK | 148 |
 | WRONG | 17 |
@@ -15,7 +15,7 @@ Of the 17 WRONG items, 8 carry over to the rewrite. The other 9 are tagged `park
 
 **Scope change.** The coordinator's message during this check moved the target to the smallest weight patch: `Bolmo-1B-Stage1` to `Bolmo-1B` on CUTE, then `Olmo-3-1025-7B` to `Olmo-3-7B-RL-Zero-IF` on IFEval. It ordered carry-over facts first, math-only arithmetic and math-dependent §12 sums skipped, and one new item added (section I). Rows already done on math stay here, tagged `parked`.
 
-**Not checked after that order.** §11 priors. The J2a 12 GPU-h, J2b 3 GPU-h and J3 3 GPU-h estimates. Every primary source behind B4, B9 and the AIM, FAPM, TIES and DARE recipes. The SSM, IAM and sealed-bucket plan. These rows are not in the counts.
+**Not checked after that order.** §11 priors. The J2a 12 GPU-h, J2b 3 GPU-h and J3 3 GPU-h estimates. Every primary source behind B4, B9 and the AIM, FAPM, TIES and DARE recipes. The SSM, IAM and held-out-bucket plan. These rows are not in the counts.
 
 **Read levels.** LIVE: fetched today at the pinned revision or from the live service. HEADER: safetensors header. IMAGE: Extended Data table read by eye from the saved jpg. TEXT: PDF converted to text and searched for the claim, not read in full. SAVED: copy in `bolmo_research/`, not refetched. PARENT: only a study note was read, so the row cannot be marked OK.
 
@@ -33,14 +33,14 @@ Of the 17 WRONG items, 8 carry over to the rewrite. The other 9 are tagged `park
 | 4 | S19 | 4.2 | "plus dictionary words outside the list for length 3". Only 10 such words exist, and one is in `train_rand_words`: `odz`, `yex`, `qqv`, `eyr`, `oik`, `zho`, `eyn`, `eyl`, `yox` | Stops the item build, or changes the length histogram with no notice | Length 3 supply is 49 + 9 = 58. The test histogram needs 11.2% of 800 words = 90, and `sealed` alone needs 56. State a reweighting |
 | 5 | C27 | 9.1, 12.4 | `seed_weights_cpu.sh` is REUSED "with `allow_patterns`". It has no such option (0 hits) and no revision argument: `snapshot_download(sys.argv[1], ignore_patterns=IGNORE, max_workers=1)` | A plain seed takes whole repos, 236 GB for the 7B and 1B Bolmo repos alone, against a 300 GB volume. Seeds follow `main`, not the pins in §2.3 | Mark as a code change: add `allow_patterns` and `revision`. Add `allenai/dolma2-tokenizer` and any non-`main` branch to the list |
 | 6 | A19 | 3.5 | "keeps one moment: 30.6 GB in all". This leaves out gradients and activations. Also, β1 = 0 frees nothing: both `torch.optim.Adam` (`adam.py:177-181`) and OLMo-core `adamw_step` keep `exp_avg` | R1 fails at J0b on 7B | BF16 weights 15.27 + gradients 15.27 + `exp_avg_sq` 15.27 = 45.8 GB before activations, on a 48.0 GB card. With a stock optimizer 61.1 GB. A one-moment optimizer must be written. The figure is 30.53, not 30.6 |
-| 7 | S18 | 4.2 | "26,713 words ... after exclusions". That count is before `train_rand_words` is removed, and recipe step 1 removes it | Small. The pool size in the frozen text would be false | 26,698, with 49 at length 3 (not 63), before CUTE `*_rand` strings |
+| 7 | S18 | 4.2 | "26,713 words ... after exclusions". That count is before `train_rand_words` is removed, and recipe step 1 removes it | Small. The pool size in the pre-registered text would be false | 26,698, with 49 at length 3 (not 63), before CUTE `*_rand` strings |
 | 8 | S24 | 2.2 | Boundary accuracy reads "2 MB of wikitext, §4.4". §4.4 has no wikitext class | The item set is undefined | Add the class to §4.4, or name one of the five existing classes |
 
 ### Parked: math-only or §12 text
 
 | rank | row | § | what is wrong | correct value |
 |---|---|---|---|---|
-| 9 | A29 | 7.3 | Sealed math "grows to 1,500 + 1,500". GSM8K test has 1,319 items | At most 1,119 after `check` takes 200 |
+| 9 | A29 | 7.3 | Held-out math "grows to 1,500 + 1,500". GSM8K test has 1,319 items | At most 1,119 after `check` takes 200 |
 | 10 | A30 | 12.1 | §12.1 cites `RESEARCH_bolmo.md` Q3, which uses gold lengths 305 and 358 bytes. 358.3 is the prealgebra subtask only | Dataset server: MATH test solution mean 520 chars, GSM8K test answer mean 293 |
 | 11 | A9 | 12.1 | "323 candidates on `dev`" | §3.4 arms sum to 302 with R1, 299 without. J2a is 299 |
 | 12 | A10 | 12.1 | "10 on `check`". G-PROXY and §6.3 also need `check` on B7's 9 points | At least 18 `check` reads, 19 if the B7 pick is not one of the 9 |
@@ -65,7 +65,7 @@ Of the 17 WRONG items, 8 carry over to the rewrite. The other 9 are tagged `park
 
 ### A. Pins and versions
 
-| # | § | spec's claim | source and location | verdict | correct value or note |
+| # | § | spec's claim | source and location | outcome | correct value or note |
 |---|---|---|---|---|---|
 | P1 | 2.3 | O `a81bae42db…` | HF API, LIVE: `main` sha | OK | |
 | P2 | 2.3 | S `36da45293c…` | HF API, LIVE | OK | One branch, no tags |
@@ -94,7 +94,7 @@ Of the 17 WRONG items, 8 carry over to the rewrite. The other 9 are tagged `park
 
 ### B. Published numbers
 
-| # | § | spec's claim | source and location | verdict | correct value or note |
+| # | § | spec's claim | source and location | outcome | correct value or note |
 |---|---|---|---|---|---|
 | N1 | 0.2 | CUTE 54.7 / 74.6 / 80.9 | Nature Table 1, LIVE | OK | |
 | N2 | 0.2 | Math 55.3 / 49.8 / 48.9 | Nature Table 1, LIVE | OK | Table 1 alone holds them |
@@ -112,13 +112,13 @@ Of the 17 WRONG items, 8 carry over to the rewrite. The other 9 are tagged `park
 | N14 | 0.2 | `bolmo_mix` 2.4% FineMath | dataset card at pin, LIVE | OK | 4.1 / 172.7 = 2.37% |
 | N15 | 0.2 | 27 of 30 facts, one run, ridge-fitted | HomoHabilis `docs/exp9_company_knowledge.md:4, 57, 82`, LIVE | OK | Repo created 2026-11-05 |
 | N16 | 0.2 | SPEAR-MM 500B tokens, 97.5 against 69.5 | 2511.08500 Table I, TEXT | OK | Retention as % of baseline |
-| N17 | 6.1 | G-CUTE treats s = 26.2 as `Bolmo-1B-Stage1`'s number | ED Table 6; run name `..._olmo2_1b_75k-fb_1114`, LIVE | UNVERIFIABLE | Nothing states the row is that checkpoint. A miss on this gate may have no bug behind it |
+| N17 | 6.1 | G-CUTE treats s = 26.2 as `Bolmo-1B-Stage1`'s number | ED Table 6; run name `..._olmo2_1b_75k-fb_1114`, LIVE | UNVERIFIABLE | Nothing states the row is that checkpoint. A miss on this check may have no bug behind it |
 | N18 | 12.1 | 125 bytes/s decode, 72 KB/s prefill | arXiv §6.3 line 781, SAVED | OK | H100, batch 1. Prefill stated as about 1 s for 72K bytes |
 | N19 | 2.2 | published math uses temperature 0.6, 8 or 4 repeats | `tasks.py:770-784`, `:4709-4722`, LIVE | OK | Also `top_p` 0.6 |
 
 ### C. Code facts
 
-| # | § | spec's claim | source and location | verdict | correct value or note |
+| # | § | spec's claim | source and location | outcome | correct value or note |
 |---|---|---|---|---|---|
 | C1 | 2.1 | `modeling_bolmo.py:1463` | pinned file, LIVE | OK | Line is the stop check. md5 equal in S and F |
 | C2 | 2.1 | cap is about prompt plus N | `:1304-1311`, `:1463`, LIVE | OK | Stop check sees continuation ids only |
@@ -137,7 +137,7 @@ Of the 17 WRONG items, 8 carry over to the rewrite. The other 9 are tagged `park
 | C15 | 2.4 | `model.model.layers[L].mlp.down_proj` | `BolmoForCausalLM`, `BolmoModel.layers`, `BolmoMLP`, LIVE | OK | |
 | C16 | 2.4 | neuron form, no bias | `:285-299`, LIVE | OK | |
 | C17 | 2.4 | post-norm | `block_type: reordered_norm`; `:346-353`, LIVE | OK | |
-| C18 | 2.4 | row n, row n, column n | headers: gate and up [I, H], down [H, I], HEADER | OK | |
+| C18 | 2.4 | row n, row n, column n | headers: gate projection and up projection [I, H], down projection [H, I], HEADER | OK | |
 | C19 | 3.4 | `T_pin` name | index, LIVE | OK | 2 tensors at both sizes: `k_proj_layer`, `q_proj_layer` |
 | C20 | 1 | body `model.layers.*`, rest is local | index, LIVE | OK | 87 local tensors at both sizes |
 | C21 | 9.1 | `neurons_llm.py:194-201` raises on Opus | repo file | OK | `refuse_opus` raises `ValueError` |
@@ -158,7 +158,7 @@ Of the 17 WRONG items, 8 carry over to the rewrite. The other 9 are tagged `park
 
 ### D. Shapes and counts
 
-| # | § | spec's claim | source and location | verdict | correct value or note |
+| # | § | spec's claim | source and location | outcome | correct value or note |
 |---|---|---|---|---|---|
 | S1 | 1 | 352 body tensors | HEADER, LIVE | OK | 11 × 32 |
 | S2 | 3.2 | 176 at 1B | HEADER, LIVE | OK | 11 × 16 |
@@ -187,7 +187,7 @@ Of the 17 WRONG items, 8 carry over to the rewrite. The other 9 are tagged `park
 
 ### E. Arithmetic
 
-| # | § | spec's claim | source and location | verdict | correct value or note |
+| # | § | spec's claim | source and location | outcome | correct value or note |
 |---|---|---|---|---|---|
 | A1 | 3.4 | per-arm candidates 27, 200, 9, 5, 9, 12, 25, 7, 5, 3 | computed from §3.4 | OK | Grids multiply out |
 | A9 | 12.1 | 323 candidates | sum of §3.4 | WRONG | Rank 11, parked |
@@ -197,8 +197,8 @@ Of the 17 WRONG items, 8 carry over to the rewrite. The other 9 are tagged `park
 | A13 | 12.1 | $210, $300 | computed at $2.24 | OK | $212, $302. Parked |
 | A14 | 12.1 | J1a 6 models | §3.3 | WRONG | Rank 13, parked |
 | A15 | 12.1 | J4 40 | computed | OK | 8 × 5. Parked |
-| A16 | 12.1 | 10 sealed programs | §6.6 | OK | Parked |
-| A17 | 12.1 | 0.63 per `check`, 2.6 per sealed | no derivation in any parent | UNVERIFIABLE | Recount from gold lengths: 0.46 to 0.82, and 2.05 to 3.9. Both spec values fall inside. Parked |
+| A16 | 12.1 | 10 held-out programs | §6.6 | OK | Parked |
+| A17 | 12.1 | 0.63 per `check`, 2.6 per held-out read | no derivation in any parent | UNVERIFIABLE | Recount from gold lengths: 0.46 to 0.82, and 2.05 to 3.9. Both spec values fall inside. Parked |
 | A18 | 3.5 | 61 GB moments over 30.5 GB weights | computed | OK | 7,633,084,576 × 4 × 2 = 61.06 GB |
 | A19 | 3.5 | 30.6 GB in all | `adam.py:177-181`; `olmo_core/optim/adamw.py:20, 43`, LIVE | WRONG | Rank 6 |
 | A20 | 9.1 | 93 GB | HF API sizes, LIVE | OK | 93.35 GB, `main` only. J0a's two other O branches add 29.2 GB |
@@ -217,7 +217,7 @@ Of the 17 WRONG items, 8 carry over to the rewrite. The other 9 are tagged `park
 
 ### F. Instruments
 
-| # | § | spec's claim | source and location | verdict | correct value or note |
+| # | § | spec's claim | source and location | outcome | correct value or note |
 |---|---|---|---|---|---|
 | I1 | 3.3 | CUTE through OLMES | `tasks.py:491-496`, LIVE | OK | Key `cute`, split test, `greedy_acc` |
 | I2 | 4.3 | `STD:GSM8k` | `fewshot_sources.py:2247`; `tasks.py:770`, LIVE | OK | Key `gsm8k::olmo3:n8:v2` |
@@ -234,7 +234,7 @@ Of the 17 WRONG items, 8 carry over to the rewrite. The other 9 are tagged `park
 
 ### G. External
 
-| # | § | spec's claim | source and location | verdict | correct value or note |
+| # | § | spec's claim | source and location | outcome | correct value or note |
 |---|---|---|---|---|---|
 | E1 | 3.6 | model id `claude-opus-5-5` | `models/overview.md`, LIVE | OK | |
 | E2 | 12.2 | Opus 5.5 list prices | `pricing.md:21`, LIVE | OK | $4 in, $8 1h write, $0.20 cache read, $20 out |
@@ -253,7 +253,7 @@ Of the 17 WRONG items, 8 carry over to the rewrite. The other 9 are tagged `park
 
 ### H. Citations
 
-| # | § | spec's claim | source and location | verdict | correct value or note |
+| # | § | spec's claim | source and location | outcome | correct value or note |
 |---|---|---|---|---|---|
 | H1 | 12.5 | Minixhofer et al., Nature 658, 915-922 | page metadata, SAVED | OK | Issue 8137, DOI 10.1038/s41586-026-11111-4 |
 | H2 | 12.5 | IDs 2512.15586, 2507.07955, 2605.20296, 2511.08500, 2403.13187, 2412.10416, 2608.06699, 2505.21963, 2410.15639, 2606.10929 | arXiv API, LIVE | OK | Titles match. LiNeS is 2410.17146, and spec gives no ID |
@@ -266,14 +266,14 @@ Of the 17 WRONG items, 8 carry over to the rewrite. The other 9 are tagged `park
 | H9 | 0.1 C4 | LaMDAgent, Self-Developing, AgentPatch: LLM merges with no weight access | 2505.21963, 2410.15639, 2608.06699, TEXT | OK | In Self-Developing, LLM-written code runs on task vectors, but the LLM does not see values |
 | H10 | 0.1 C4 | narrowed novelty claim | `RESEARCH_repair.md` §7, PARENT | UNVERIFIABLE | A negative claim. Search not redone here |
 | H11 | 12.5 | Weight-Space Programming post, 2 Nov 2026 | `studies/alwayson/sources/NOTE_2026-11-02_weightspace.md`, repo | UNVERIFIABLE | Repo note only. Live post not fetched |
-| H12 | 0.2 | no prior bank covers `main`, Bolmo or H-Net | `infra/aws_pg/steps/*`, `studies/reuse/results/*/1/steps.json`, repo | OK | Every Olmo 3 revision there is `stage1-*`. No Bolmo in `infra` `.py` files. H-Net not searched separately |
+| H12 | 0.2 | no prior saved activation set covers `main`, Bolmo or H-Net | `infra/aws_pg/steps/*`, `studies/reuse/results/*/1/steps.json`, repo | OK | Every Olmo 3 revision there is `stage1-*`. No Bolmo in `infra` `.py` files. H-Net not searched separately |
 | H13 | 0 | A1 = D1 = P1; P4 is RL-Zero | `IDEAS.md:67`; `FRAME.md:112`; `BRAINSTORM_design.md:250` | OK | |
 
 ### I. New item: `allenai/Olmo-3-7B-RL-Zero-IF`
 
 Result: same 355 tensor names, shapes and dtypes as O, and same config. The stated base is O. The exact starting revision is not established. The tokenizers differ.
 
-| # | item | source and location | verdict | value |
+| # | item | source and location | outcome | value |
 |---|---|---|---|---|
 | R1 | pin | HF API, LIVE | OK | `3cae007c5324a9a06ee6780f03b848bc7b8fd440`, 2026-06-25, ungated, Apache-2.0 |
 | R2 | stated base model | card `base_model`, HF tag `base_model:finetune:allenai/Olmo-3-1025-7B`, LIVE; 2512.13961 line 191, TEXT | OK | `allenai/Olmo-3-1025-7B`. The paper says trained by RL directly from Olmo 3 Base |

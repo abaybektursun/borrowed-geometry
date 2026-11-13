@@ -1,0 +1,394 @@
+{
+ "cells": {
+  "S+P0|real": {
+   "n": 25,
+   "plain": 6,
+   "connector": 14,
+   "fixed": 10,
+   "broken": 2,
+   "diff_count_95_paired_boot_10000_seed0": [
+    2.0,
+    14.0
+   ],
+   "metrics_plain_pct": 24.0,
+   "metrics_connector_pct": 56.0,
+   "own_vector_share_min": 1.0,
+   "length_of_texts_ok": true
+  },
+  "S+P0|rand": {
+   "n": 25,
+   "plain": 14,
+   "connector": 15,
+   "fixed": 8,
+   "broken": 7,
+   "diff_count_95_paired_boot_10000_seed0": [
+    -7.0,
+    8.024999999999636
+   ],
+   "metrics_plain_pct": 56.0,
+   "metrics_connector_pct": 60.0,
+   "own_vector_share_min": 1.0,
+   "length_of_texts_ok": true
+  },
+  "F|real": {
+   "n": 25,
+   "plain": 20,
+   "connector": 20,
+   "fixed": 3,
+   "broken": 3,
+   "diff_count_95_paired_boot_10000_seed0": [
+    -5.0,
+    5.0
+   ],
+   "metrics_plain_pct": 80.0,
+   "metrics_connector_pct": 80.0,
+   "own_vector_share_min": 1.0,
+   "length_of_texts_ok": true
+  },
+  "F|rand": {
+   "n": 25,
+   "plain": 23,
+   "connector": 24,
+   "fixed": 2,
+   "broken": 1,
+   "diff_count_95_paired_boot_10000_seed0": [
+    -2.0,
+    4.0
+   ],
+   "metrics_plain_pct": 92.0,
+   "metrics_connector_pct": 96.0,
+   "own_vector_share_min": 1.0,
+   "length_of_texts_ok": true
+  }
+ },
+ "mismatch_flags": [],
+ "examples": {
+  "S+P0|real": {
+   "right": [
+    {
+     "item": "conn_real:spell:0001",
+     "word": "above",
+     "prompt_tail": "wer: \" t o n g u e \"\nSpell out the word \" above \". Answer: \"",
+     "gold": " a b o v e",
+     "plain": " a p h o v",
+     "connector": " a b o v e"
+    },
+    {
+     "item": "conn_real:spell:0010",
+     "word": "reserved",
+     "prompt_tail": ": \" t o n g u e \"\nSpell out the word \" reserved \". Answer: \"",
+     "gold": " r e s e r v e d",
+     "plain": " r e s e v i d e",
+     "connector": " r e s e r v e d"
+    },
+    {
+     "item": "conn_real:spell:0011",
+     "word": "sales",
+     "prompt_tail": "wer: \" t o n g u e \"\nSpell out the word \" sales \". Answer: \"",
+     "gold": " s a l e s",
+     "plain": " s a l l e",
+     "connector": " s a l e s"
+    },
+    {
+     "item": "conn_real:spell:0012",
+     "word": "amaryl",
+     "prompt_tail": "er: \" t o n g u e \"\nSpell out the word \" amaryl \". Answer: \"",
+     "gold": " a m a r y l",
+     "plain": " a m a r y l",
+     "connector": " a m a r y l"
+    },
+    {
+     "item": "conn_real:spell:0026",
+     "word": "dang",
+     "prompt_tail": "swer: \" t o n g u e \"\nSpell out the word \" dang \". Answer: \"",
+     "gold": " d a n g",
+     "plain": " a n g \"",
+     "connector": " d a n g"
+    }
+   ],
+   "wrong": [
+    {
+     "item": "conn_real:spell:0003",
+     "word": "office",
+     "prompt_tail": "er: \" t o n g u e \"\nSpell out the word \" office \". Answer: \"",
+     "gold": " o f f i c e",
+     "plain": " o f f i c e",
+     "connector": " o e f i c e"
+    },
+    {
+     "item": "conn_real:spell:0013",
+     "word": "edizioni",
+     "prompt_tail": ": \" t o n g u e \"\nSpell out the word \" edizioni \". Answer: \"",
+     "gold": " e d i z i o n i",
+     "plain": " e n t i g e \"\nS",
+     "connector": " e d i t i o n i"
+    },
+    {
+     "item": "conn_real:spell:0014",
+     "word": "month",
+     "prompt_tail": "wer: \" t o n g u e \"\nSpell out the word \" month \". Answer: \"",
+     "gold": " m o n t h",
+     "plain": " m o n t h",
+     "connector": " m o n t t"
+    },
+    {
+     "item": "conn_real:spell:0017",
+     "word": "individual",
+     "prompt_tail": "\" t o n g u e \"\nSpell out the word \" individual \". Answer: \"",
+     "gold": " i n d i v i d u a l",
+     "plain": " i n d e v i l i o n",
+     "connector": " i n d i v i n u a l"
+    },
+    {
+     "item": "conn_real:spell:0020",
+     "word": "around",
+     "prompt_tail": "er: \" t o n g u e \"\nSpell out the word \" around \". Answer: \"",
+     "gold": " a r o u n d",
+     "plain": " a r o n d \"",
+     "connector": " a r o u n n"
+    }
+   ]
+  },
+  "S+P0|rand": {
+   "right": [
+    {
+     "item": "rand:spell:0002",
+     "word": "msbk",
+     "prompt_tail": "swer: \" t o n g u e \"\nSpell out the word \" msbk \". Answer: \"",
+     "gold": " m s b k",
+     "plain": " s p l k",
+     "connector": " m s b k"
+    },
+    {
+     "item": "rand:spell:0006",
+     "word": "kxfw",
+     "prompt_tail": "swer: \" t o n g u e \"\nSpell out the word \" kxfw \". Answer: \"",
+     "gold": " k x f w",
+     "plain": " k x f w",
+     "connector": " k x f w"
+    },
+    {
+     "item": "rand:spell:0009",
+     "word": "sdtbkxm",
+     "prompt_tail": "r: \" t o n g u e \"\nSpell out the word \" sdtbkxm \". Answer: \"",
+     "gold": " s d t b k x m",
+     "plain": " t o n g \"\nSpe",
+     "connector": " s d t b k x m"
+    },
+    {
+     "item": "rand:spell:0013",
+     "word": "grcbzfd",
+     "prompt_tail": "r: \" t o n g u e \"\nSpell out the word \" grcbzfd \". Answer: \"",
+     "gold": " g r c b z f d",
+     "plain": " g r c b z f d",
+     "connector": " g r c b z f d"
+    },
+    {
+     "item": "rand:spell:0014",
+     "word": "wgbfpt",
+     "prompt_tail": "er: \" t o n g u e \"\nSpell out the word \" wgbfpt \". Answer: \"",
+     "gold": " w g b f p t",
+     "plain": " w a l l b p",
+     "connector": " w g b f p t"
+    }
+   ],
+   "wrong": [
+    {
+     "item": "rand:spell:0000",
+     "word": "jwbcldp",
+     "prompt_tail": "r: \" t o n g u e \"\nSpell out the word \" jwbcldp \". Answer: \"",
+     "gold": " j w b c l d p",
+     "plain": " j w b c l d p",
+     "connector": " j w b c l dp "
+    },
+    {
+     "item": "rand:spell:0003",
+     "word": "zxcmtq",
+     "prompt_tail": "er: \" t o n g u e \"\nSpell out the word \" zxcmtq \". Answer: \"",
+     "gold": " z x c m t q",
+     "plain": " z x c m t q",
+     "connector": " zcmttq \"\nSp"
+    },
+    {
+     "item": "rand:spell:0004",
+     "word": "tdhxbv",
+     "prompt_tail": "er: \" t o n g u e \"\nSpell out the word \" tdhxbv \". Answer: \"",
+     "gold": " t d h x b v",
+     "plain": " t d h x b v",
+     "connector": " tdhxbv \"\nSp"
+    },
+    {
+     "item": "rand:spell:0018",
+     "word": "qhnwrfxk",
+     "prompt_tail": ": \" t o n g u e \"\nSpell out the word \" qhnwrfxk \". Answer: \"",
+     "gold": " q h n w r f x k",
+     "plain": " q h n w r f x k",
+     "connector": " qhnwrfxsxk \"\nSp"
+    },
+    {
+     "item": "rand:spell:0020",
+     "word": "vnzsfhcpj",
+     "prompt_tail": " \" t o n g u e \"\nSpell out the word \" vnzsfhcpj \". Answer: \"",
+     "gold": " v n z s f h c p j",
+     "plain": " z s f h c p j \"\nS",
+     "connector": " vnzsfhcpj \"\nSpell"
+    }
+   ]
+  },
+  "F|real": {
+   "right": [
+    {
+     "item": "conn_real:spell:0001",
+     "word": "above",
+     "prompt_tail": "wer: \" t o n g u e \"\nSpell out the word \" above \". Answer: \"",
+     "gold": " a b o v e",
+     "plain": " a b o v e",
+     "connector": " a b o v e"
+    },
+    {
+     "item": "conn_real:spell:0003",
+     "word": "office",
+     "prompt_tail": "er: \" t o n g u e \"\nSpell out the word \" office \". Answer: \"",
+     "gold": " o f f i c e",
+     "plain": " o f f i c t",
+     "connector": " o f f i c e"
+    },
+    {
+     "item": "conn_real:spell:0010",
+     "word": "reserved",
+     "prompt_tail": ": \" t o n g u e \"\nSpell out the word \" reserved \". Answer: \"",
+     "gold": " r e s e r v e d",
+     "plain": " r e s e r v e d",
+     "connector": " r e s e r v e d"
+    },
+    {
+     "item": "conn_real:spell:0011",
+     "word": "sales",
+     "prompt_tail": "wer: \" t o n g u e \"\nSpell out the word \" sales \". Answer: \"",
+     "gold": " s a l e s",
+     "plain": " s a l e s",
+     "connector": " s a l e s"
+    },
+    {
+     "item": "conn_real:spell:0012",
+     "word": "amaryl",
+     "prompt_tail": "er: \" t o n g u e \"\nSpell out the word \" amaryl \". Answer: \"",
+     "gold": " a m a r y l",
+     "plain": " a m a r y l",
+     "connector": " a m a r y l"
+    }
+   ],
+   "wrong": [
+    {
+     "item": "conn_real:spell:0013",
+     "word": "edizioni",
+     "prompt_tail": ": \" t o n g u e \"\nSpell out the word \" edizioni \". Answer: \"",
+     "gold": " e d i z i o n i",
+     "plain": " e d z i o n e s",
+     "connector": " e d i z i o n a"
+    },
+    {
+     "item": "conn_real:spell:0017",
+     "word": "individual",
+     "prompt_tail": "\" t o n g u e \"\nSpell out the word \" individual \". Answer: \"",
+     "gold": " i n d i v i d u a l",
+     "plain": " i n d i v i d u a l",
+     "connector": " i n d i v i n u a l"
+    },
+    {
+     "item": "conn_real:spell:0043",
+     "word": "standards",
+     "prompt_tail": " \" t o n g u e \"\nSpell out the word \" standards \". Answer: \"",
+     "gold": " s t a n d a r d s",
+     "plain": " s t a n d a r d s",
+     "connector": " s t a n d a r n s"
+    },
+    {
+     "item": "conn_real:spell:0044",
+     "word": "girls",
+     "prompt_tail": "wer: \" t o n g u e \"\nSpell out the word \" girls \". Answer: \"",
+     "gold": " g i r l s",
+     "plain": " g e r l s",
+     "connector": " g e r l s"
+    },
+    {
+     "item": "conn_real:spell:0047",
+     "word": "standard",
+     "prompt_tail": ": \" t o n g u e \"\nSpell out the word \" standard \". Answer: \"",
+     "gold": " s t a n d a r d",
+     "plain": " s t a n d a r d",
+     "connector": " s t a n d a r n"
+    }
+   ]
+  },
+  "F|rand": {
+   "right": [
+    {
+     "item": "rand:spell:0000",
+     "word": "jwbcldp",
+     "prompt_tail": "r: \" t o n g u e \"\nSpell out the word \" jwbcldp \". Answer: \"",
+     "gold": " j w b c l d p",
+     "plain": " j b c l d p \"",
+     "connector": " j w b c l d p"
+    },
+    {
+     "item": "rand:spell:0002",
+     "word": "msbk",
+     "prompt_tail": "swer: \" t o n g u e \"\nSpell out the word \" msbk \". Answer: \"",
+     "gold": " m s b k",
+     "plain": " m s b k",
+     "connector": " m s b k"
+    },
+    {
+     "item": "rand:spell:0004",
+     "word": "tdhxbv",
+     "prompt_tail": "er: \" t o n g u e \"\nSpell out the word \" tdhxbv \". Answer: \"",
+     "gold": " t d h x b v",
+     "plain": " t d h x b v",
+     "connector": " t d h x b v"
+    },
+    {
+     "item": "rand:spell:0006",
+     "word": "kxfw",
+     "prompt_tail": "swer: \" t o n g u e \"\nSpell out the word \" kxfw \". Answer: \"",
+     "gold": " k x f w",
+     "plain": " k x f w",
+     "connector": " k x f w"
+    },
+    {
+     "item": "rand:spell:0009",
+     "word": "sdtbkxm",
+     "prompt_tail": "r: \" t o n g u e \"\nSpell out the word \" sdtbkxm \". Answer: \"",
+     "gold": " s d t b k x m",
+     "plain": " s d t b k x m",
+     "connector": " s d t b k x m"
+    }
+   ],
+   "wrong": [
+    {
+     "item": "rand:spell:0003",
+     "word": "zxcmtq",
+     "prompt_tail": "er: \" t o n g u e \"\nSpell out the word \" zxcmtq \". Answer: \"",
+     "gold": " z x c m t q",
+     "plain": " z x c m t q",
+     "connector": " z a c m t q"
+    }
+   ]
+  }
+ },
+ "items": {
+  "test_counts": {
+   "rand": 25,
+   "real": 25
+  },
+  "test_words_shared_with_fit_half_words": [],
+  "test_stems_shared_with_fit_half_stems": [
+   "month",
+   "year"
+  ],
+  "test_stems_shared_with_900_fit_words": [],
+  "test_words_in_fewshot": [],
+  "rand_test_strings_shared_with_rand_fit_half": [],
+  "decoded_items_all_test_half": true
+ }
+}

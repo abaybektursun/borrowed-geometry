@@ -2,10 +2,14 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "ReadBytegraftSecrets",
+      "Sid": "ReadApiKeys",
       "Effect": "Allow",
-      "Action": ["ssm:GetParameter"],
-      "Resource": ["arn:aws:ssm:us-east-1:769063704696:parameter/pg-lineage/bytegraft/*"]
+      "Action": [
+        "ssm:GetParameter"
+      ],
+      "Resource": [
+        "arn:aws:ssm:us-east-1:769063704696:parameter/pg-lineage/bytegraft/anthropic-key-*"
+      ]
     }
   ]
 }

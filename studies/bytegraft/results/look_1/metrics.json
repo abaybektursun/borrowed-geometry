@@ -1,0 +1,299 @@
+{
+ "job": "look",
+ "steps": {
+  "load": {
+   "seconds": 9.7,
+   "keys": [
+    "stage1_1b",
+    "final_1b",
+    "token_1b"
+   ]
+  },
+  "L1": {
+   "seconds": 429.7,
+   "table": {
+    "S_decode": {
+     "tasks": {
+      "contains_char": 51.666666666666664,
+      "contains_word": 65.0,
+      "del_char": 16.666666666666668,
+      "del_word": 6.666666666666667,
+      "ins_char": 11.666666666666666,
+      "ins_word": 13.333333333333334,
+      "spell": 53.333333333333336,
+      "spell_inverse": 68.33333333333333,
+      "sub_char": 3.3333333333333335,
+      "sub_word": 6.666666666666667,
+      "swap_char": 0.0,
+      "swap_word": 1.6666666666666667
+     },
+     "C": 24.86111111111111,
+     "n": 720,
+     "n_tasks": 12,
+     "adjusted": {
+      "contains_char": 0.0,
+      "contains_word": 25.89285714285714
+     },
+     "stops": {
+      "L": 720
+     }
+    },
+    "S_ffold": {
+     "tasks": {
+      "contains_char": 51.666666666666664,
+      "contains_word": 65.0,
+      "del_char": 20.0,
+      "del_word": 8.333333333333334,
+      "ins_char": 10.0,
+      "ins_word": 13.333333333333334,
+      "spell": 53.333333333333336,
+      "spell_inverse": 78.33333333333333,
+      "sub_char": 5.0,
+      "sub_word": 6.666666666666667,
+      "swap_char": 0.0,
+      "swap_word": 1.6666666666666667
+     },
+     "C": 26.11111111111111,
+     "n": 720,
+     "n_tasks": 12,
+     "adjusted": {
+      "contains_char": 0.0,
+      "contains_word": 25.89285714285714
+     },
+     "stops": {
+      "L": 720
+     }
+    },
+    "F_decode": {
+     "tasks": {
+      "contains_char": 51.666666666666664,
+      "contains_word": 95.0,
+      "del_char": 45.0,
+      "del_word": 75.0,
+      "ins_char": 10.0,
+      "ins_word": 78.33333333333333,
+      "spell": 71.66666666666667,
+      "spell_inverse": 81.66666666666667,
+      "sub_char": 10.0,
+      "sub_word": 81.66666666666667,
+      "swap_char": 1.6666666666666667,
+      "swap_word": 58.333333333333336
+     },
+     "C": 55.0,
+     "n": 720,
+     "n_tasks": 12,
+     "adjusted": {
+      "contains_char": 0.0,
+      "contains_word": 89.28571428571428
+     },
+     "stops": {
+      "L": 720
+     }
+    },
+    "F_ffold": {
+     "tasks": {
+      "contains_char": 51.666666666666664,
+      "contains_word": 95.0,
+      "del_char": 50.0,
+      "del_word": 76.66666666666667,
+      "ins_char": 21.666666666666668,
+      "ins_word": 78.33333333333333,
+      "spell": 71.66666666666667,
+      "spell_inverse": 85.0,
+      "sub_char": 18.333333333333332,
+      "sub_word": 81.66666666666667,
+      "swap_char": 6.666666666666667,
+      "swap_word": 58.333333333333336
+     },
+     "C": 57.916666666666664,
+     "n": 720,
+     "n_tasks": 12,
+     "adjusted": {
+      "contains_char": 0.0,
+      "contains_word": 89.28571428571428
+     },
+     "stops": {
+      "L": 720
+     }
+    },
+    "O_decode": {
+     "tasks": {
+      "contains_char": 51.666666666666664,
+      "contains_word": 60.0,
+      "del_char": 15.0,
+      "del_word": 6.666666666666667,
+      "ins_char": 6.666666666666667,
+      "ins_word": 13.333333333333334,
+      "spell": 53.333333333333336,
+      "spell_inverse": 55.0,
+      "sub_char": 0.0,
+      "sub_word": 10.0,
+      "swap_char": 0.0,
+      "swap_word": 1.6666666666666667
+     },
+     "C": 22.777777777777775,
+     "n": 720,
+     "n_tasks": 12,
+     "adjusted": {
+      "contains_char": 0.0,
+      "contains_word": 17.85714285714286
+     },
+     "stops": {
+      "L": 716,
+      "eos": 4
+     }
+    }
+   }
+  },
+  "L2": {
+   "seconds": 247.1,
+   "table": {
+    "n_each": 150,
+    "S_one_token": {
+     "tasks": {
+      "spell": 14.666666666666666,
+      "del_char": 8.666666666666666,
+      "contains_char": 61.333333333333336
+     },
+     "C": 28.222222222222225,
+     "n": 450,
+     "n_tasks": 3,
+     "adjusted": {
+      "contains_char": 4.918032786885249
+     },
+     "stops": {
+      "L": 450
+     }
+    },
+    "F_one_token": {
+     "tasks": {
+      "spell": 50.0,
+      "del_char": 22.0,
+      "contains_char": 59.333333333333336
+     },
+     "C": 43.77777777777778,
+     "n": 450,
+     "n_tasks": 3,
+     "adjusted": {
+      "contains_char": 0.0
+     },
+     "stops": {
+      "L": 450
+     }
+    },
+    "S_many_tokens": {
+     "tasks": {
+      "spell": 26.666666666666668,
+      "del_char": 4.0,
+      "contains_char": 51.333333333333336
+     },
+     "C": 27.333333333333332,
+     "n": 450,
+     "n_tasks": 3,
+     "adjusted": {
+      "contains_char": 3.94736842105263
+     },
+     "stops": {
+      "L": 450
+     }
+    },
+    "F_many_tokens": {
+     "tasks": {
+      "spell": 64.66666666666667,
+      "del_char": 22.666666666666668,
+      "contains_char": 49.333333333333336
+     },
+     "C": 45.555555555555564,
+     "n": 450,
+     "n_tasks": 3,
+     "adjusted": {
+      "contains_char": 0.0
+     },
+     "stops": {
+      "L": 450
+     }
+    }
+   }
+  },
+  "L3": {
+   "seconds": 248.7,
+   "table": {
+    "n_each": 150,
+    "S_inside": {
+     "tasks": {
+      "spell": 17.333333333333332,
+      "del_char": 4.0,
+      "contains_char": 46.666666666666664
+     },
+     "C": 22.666666666666668,
+     "n": 450,
+     "n_tasks": 3,
+     "adjusted": {
+      "contains_char": 0.0
+     },
+     "stops": {
+      "L": 450
+     }
+    },
+    "F_inside": {
+     "tasks": {
+      "spell": 68.0,
+      "del_char": 28.666666666666668,
+      "contains_char": 48.0
+     },
+     "C": 48.22222222222222,
+     "n": 450,
+     "n_tasks": 3,
+     "adjusted": {
+      "contains_char": 1.2658227848101262
+     },
+     "stops": {
+      "L": 450
+     }
+    },
+    "S_outside": {
+     "tasks": {
+      "spell": 24.0,
+      "del_char": 8.0,
+      "contains_char": 50.0
+     },
+     "C": 27.333333333333332,
+     "n": 450,
+     "n_tasks": 3,
+     "adjusted": {
+      "contains_char": 2.597402597402592
+     },
+     "stops": {
+      "L": 450
+     }
+    },
+    "F_outside": {
+     "tasks": {
+      "spell": 68.0,
+      "del_char": 22.0,
+      "contains_char": 49.333333333333336
+     },
+     "C": 46.44444444444445,
+     "n": 450,
+     "n_tasks": 3,
+     "adjusted": {
+      "contains_char": 1.2987012987013031
+     },
+     "stops": {
+      "L": 450
+     }
+    }
+   }
+  },
+  "R5": {
+   "seconds": 2.9,
+   "S_bits": 1.252642913514449,
+   "F_bits": 1.0544550819510814
+  },
+  "R10": {
+   "seconds": 10.9,
+   "same_outputs": true,
+   "n": 50
+  }
+ }
+}

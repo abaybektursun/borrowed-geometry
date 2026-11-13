@@ -1,0 +1,374 @@
+{
+ "forward": {
+  "bytes": 16512,
+  "seconds": 7.518190383911133,
+  "bytes_s": 2196.2731929927645,
+  "top": [
+   {
+    "fn": "~:0:<built-in method posix.waitpid>",
+    "calls": 32,
+    "tottime": 1.314,
+    "cumtime": 1.314
+   },
+   {
+    "fn": "~:0:<built-in method triton._C.libtriton.llvm.optimize_module>",
+    "calls": 8,
+    "tottime": 1.153,
+    "cumtime": 1.153
+   },
+   {
+    "fn": "~:0:<built-in method triton._C.libtriton.llvm.translate_to_asm>",
+    "calls": 8,
+    "tottime": 0.704,
+    "cumtime": 0.704
+   },
+   {
+    "fn": "~:0:<built-in method torch._C._nn.linear>",
+    "calls": 10020,
+    "tottime": 0.287,
+    "cumtime": 0.287
+   },
+   {
+    "fn": "~:0:<built-in method triton._C.libtriton.llvm.link_extern_libs>",
+    "calls": 8,
+    "tottime": 0.216,
+    "cumtime": 0.216
+   },
+   {
+    "fn": "code_generator.py:1408:visit",
+    "calls": 334,
+    "tottime": 0.209,
+    "cumtime": 0.0
+   },
+   {
+    "fn": "~:0:<method 'contiguous' of 'torch._C.TensorBase' objects>",
+    "calls": 31320,
+    "tottime": 0.158,
+    "cumtime": 0.158
+   },
+   {
+    "fn": "modeling_bolmo.py:81:forward",
+    "calls": 4620,
+    "tottime": 0.155,
+    "cumtime": 0.32
+   },
+   {
+    "fn": "jit.py:547:run",
+    "calls": 2912,
+    "tottime": 0.087,
+    "cumtime": 0.056
+   },
+   {
+    "fn": "native_sequence.py:13:_mlstm_recurrent_sequence_loop_fw",
+    "calls": 280,
+    "tottime": 0.078,
+    "cumtime": 0.451
+   },
+   {
+    "fn": "semantic.py:791:cast",
+    "calls": 5424,
+    "tottime": 0.075,
+    "cumtime": 0.027
+   },
+   {
+    "fn": "~:0:<method 'mean' of 'torch._C.TensorBase' objects>",
+    "calls": 4920,
+    "tottime": 0.061,
+    "cumtime": 0.061
+   },
+   {
+    "fn": "~:0:<method 'pow' of 'torch._C.TensorBase' objects>",
+    "calls": 4620,
+    "tottime": 0.061,
+    "cumtime": 0.061
+   },
+   {
+    "fn": "modeling_bolmo.py:152:apply_rotary_pos_emb",
+    "calls": 960,
+    "tottime": 0.057,
+    "cumtime": 0.132
+   },
+   {
+    "fn": "jit.py:322:specialize_impl",
+    "calls": 56500,
+    "tottime": 0.053,
+    "cumtime": 0.11
+   },
+   {
+    "fn": "~:0:<built-in method torch.cat>",
+    "calls": 3900,
+    "tottime": 0.051,
+    "cumtime": 0.051
+   },
+   {
+    "fn": "module.py:1777:_call_impl",
+    "calls": 20988,
+    "tottime": 0.047,
+    "cumtime": 0.418
+   },
+   {
+    "fn": "~:0:<method 'read' of '_io.BufferedReader' objects>",
+    "calls": 40,
+    "tottime": 0.047,
+    "cumtime": 0.047
+   },
+   {
+    "fn": "~:0:<built-in method builtins.isinstance>",
+    "calls": 332892,
+    "tottime": 0.042,
+    "cumtime": 0.045
+   },
+   {
+    "fn": "modeling_bolmo.py:180:rotate_half",
+    "calls": 1920,
+    "tottime": 0.042,
+    "cumtime": 0.069
+   },
+   {
+    "fn": "kernel_wrappers.py:12:wrap_chunkwise__arbitrary_sequence_length",
+    "calls": 298,
+    "tottime": 0.036,
+    "cumtime": 0.151
+   },
+   {
+    "fn": "~:0:<built-in method torch.rsqrt>",
+    "calls": 4920,
+    "tottime": 0.035,
+    "cumtime": 0.035
+   },
+   {
+    "fn": "~:0:<built-in method triton._C.libtriton.llvm.to_module>",
+    "calls": 8,
+    "tottime": 0.035,
+    "cumtime": 0.035
+   },
+   {
+    "fn": "utils.py:46:wrapper",
+    "calls": 2336,
+    "tottime": 0.033,
+    "cumtime": 0.112
+   },
+   {
+    "fn": "modeling_bolmo.py:229:forward",
+    "calls": 960,
+    "tottime": 0.032,
+    "cumtime": 0.55
+   },
+   {
+    "fn": "module.py:1769:_wrapped_call_impl",
+    "calls": 20988,
+    "tottime": 0.032,
+    "cumtime": 0.418
+   },
+   {
+    "fn": "modeling_bolmo.py:1024:forward",
+    "calls": 58,
+    "tottime": 0.03,
+    "cumtime": 0.416
+   },
+   {
+    "fn": "~:0:<built-in method torch.tensor>",
+    "calls": 3140,
+    "tottime": 0.029,
+    "cumtime": 0.029
+   }
+  ]
+ },
+ "expand_direct_s": 7.653236389160156e-05,
+ "decode": {
+  "items": 24,
+  "generated": 288,
+  "seconds": 5.0799829959869385,
+  "bytes_s": 56.69310315162726,
+  "top": [
+   {
+    "fn": "~:0:<built-in method torch._C._nn.linear>",
+    "calls": 32216,
+    "tottime": 0.842,
+    "cumtime": 0.842
+   },
+   {
+    "fn": "modeling_bolmo.py:81:forward",
+    "calls": 12776,
+    "tottime": 0.418,
+    "cumtime": 0.869
+   },
+   {
+    "fn": "~:0:<method 'mean' of 'torch._C.TensorBase' objects>",
+    "calls": 14384,
+    "tottime": 0.186,
+    "cumtime": 0.186
+   },
+   {
+    "fn": "~:0:<method 'pow' of 'torch._C.TensorBase' objects>",
+    "calls": 12776,
+    "tottime": 0.165,
+    "cumtime": 0.165
+   },
+   {
+    "fn": "module.py:1777:_call_impl",
+    "calls": 66552,
+    "tottime": 0.15,
+    "cumtime": 4.563
+   },
+   {
+    "fn": "modeling_bolmo.py:152:apply_rotary_pos_emb",
+    "calls": 2144,
+    "tottime": 0.122,
+    "cumtime": 0.286
+   },
+   {
+    "fn": "~:0:<built-in method torch.cat>",
+    "calls": 9224,
+    "tottime": 0.114,
+    "cumtime": 0.114
+   },
+   {
+    "fn": "modeling_bolmo.py:1232:generate",
+    "calls": 24,
+    "tottime": 0.106,
+    "cumtime": 4.876
+   },
+   {
+    "fn": "~:0:<built-in method torch.rsqrt>",
+    "calls": 14384,
+    "tottime": 0.103,
+    "cumtime": 0.103
+   },
+   {
+    "fn": "module.py:1769:_wrapped_call_impl",
+    "calls": 66552,
+    "tottime": 0.102,
+    "cumtime": 4.565
+   },
+   {
+    "fn": "jit.py:547:run",
+    "calls": 3140,
+    "tottime": 0.1,
+    "cumtime": 0.366
+   },
+   {
+    "fn": "~:0:<method 'contiguous' of 'torch._C.TensorBase' objects>",
+    "calls": 32662,
+    "tottime": 0.096,
+    "cumtime": 0.096
+   },
+   {
+    "fn": "module.py:1949:__getattr__",
+    "calls": 164264,
+    "tottime": 0.093,
+    "cumtime": 0.093
+   },
+   {
+    "fn": "modeling_bolmo.py:180:rotate_half",
+    "calls": 4288,
+    "tottime": 0.093,
+    "cumtime": 0.152
+   },
+   {
+    "fn": "components.py:5:soft_cap",
+    "calls": 3216,
+    "tottime": 0.091,
+    "cumtime": 0.116
+   },
+   {
+    "fn": "modeling_bolmo.py:298:forward",
+    "calls": 3752,
+    "tottime": 0.076,
+    "cumtime": 0.501
+   },
+   {
+    "fn": "modeling_bolmo.py:434:_original_forward",
+    "calls": 1560,
+    "tottime": 0.073,
+    "cumtime": 1.461
+   },
+   {
+    "fn": "modeling_bolmo.py:229:forward",
+    "calls": 2144,
+    "tottime": 0.07,
+    "cumtime": 1.146
+   },
+   {
+    "fn": "components.py:172:_layer_normalize",
+    "calls": 1608,
+    "tottime": 0.069,
+    "cumtime": 0.145
+   },
+   {
+    "fn": "~:0:<built-in method torch._C._nn.scaled_dot_product_attention>",
+    "calls": 2144,
+    "tottime": 0.063,
+    "cumtime": 0.063
+   },
+   {
+    "fn": "~:0:<built-in method torch._C._get_tracing_state>",
+    "calls": 66696,
+    "tottime": 0.057,
+    "cumtime": 0.057
+   },
+   {
+    "fn": "kernel_wrappers.py:12:wrap_chunkwise__arbitrary_sequence_length",
+    "calls": 1608,
+    "tottime": 0.055,
+    "cumtime": 0.813
+   },
+   {
+    "fn": "jit.py:322:specialize_impl",
+    "calls": 49076,
+    "tottime": 0.052,
+    "cumtime": 0.112
+   },
+   {
+    "fn": "modeling_bolmo.py:579:forward",
+    "calls": 1608,
+    "tottime": 0.049,
+    "cumtime": 2.248
+   },
+   {
+    "fn": "native_sequence.py:13:_mlstm_recurrent_sequence_loop_fw",
+    "calls": 158,
+    "tottime": 0.048,
+    "cumtime": 0.281
+   },
+   {
+    "fn": "modeling_bolmo.py:321:forward",
+    "calls": 2144,
+    "tottime": 0.047,
+    "cumtime": 1.837
+   },
+   {
+    "fn": "~:0:<method 'masked_fill' of 'torch._C.TensorBase' objects>",
+    "calls": 24,
+    "tottime": 0.045,
+    "cumtime": 0.045
+   },
+   {
+    "fn": "~:0:<built-in method torch._C._nn.silu>",
+    "calls": 3752,
+    "tottime": 0.045,
+    "cumtime": 0.045
+   }
+  ]
+ },
+ "forward_batch_1": {
+  "bytes": 2088,
+  "seconds": 0.703290859858195,
+  "bytes_s": 2968.899667515948
+ },
+ "forward_batch_4": {
+  "bytes": 8352,
+  "seconds": 1.2746001084645588,
+  "bytes_s": 6552.643409124763
+ },
+ "forward_batch_16": {
+  "bytes": 33408,
+  "seconds": 2.191720962524414,
+  "bytes_s": 15242.816294242502
+ },
+ "forward_batch_64": {
+  "bytes": 133632,
+  "seconds": 6.145797252655029,
+  "bytes_s": 21743.639515974923
+ }
+}

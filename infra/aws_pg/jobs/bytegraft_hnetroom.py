@@ -212,7 +212,8 @@ def fetch_texts(a, work: pathlib.Path) -> dict:
     bank = pathlib.Path(a.bank) if a.bank else work / "bank"
 
     def bank_text(name: str) -> bytes:
-        rows = [json.loads(x) for x in (bank / name).read_text(encoding="utf-8").splitlines()]
+        from infra.pg.bytegraft_items import read_jsonl
+        rows = read_jsonl(bank / name)
         return "\n".join(r["text"] for r in rows).encode("utf-8")
 
     sets["ordinary"] = chunks_of(bank_text("d_o.jsonl"), a.chunk, a.text_bytes)
@@ -313,10 +314,10 @@ def main() -> None:
     ap.add_argument("--board-s3", default=None)
     ap.add_argument("--core", default="real")
     ap.add_argument("--device", default="cuda")
-    ap.add_argument("--code-file", default=None, help="one StackEdu shard of bolmo_mix, named at freeze 1")
+    ap.add_argument("--code-file", default=None, help="one StackEdu shard of bolmo_mix, named at pre-registration 1")
     ap.add_argument("--chinese-repo", default="opencsg/Fineweb-Edu-Chinese-V2.1")
-    ap.add_argument("--chinese-file", default=None, help="named at freeze 1")
-    ap.add_argument("--chinese-rev", default=None, help="named at freeze 1")
+    ap.add_argument("--chinese-file", default=None, help="named at pre-registration 1")
+    ap.add_argument("--chinese-rev", default=None, help="named at pre-registration 1")
     ap.add_argument("--fake-inputs", default=None, help="a dry run's JSON with `chinese` and `code` text, and no H-Net venv")
     ap.add_argument("--chunk", type=int, default=CHUNK)
     ap.add_argument("--text-bytes", type=int, default=TEXT_BYTES)
@@ -324,6 +325,8 @@ def main() -> None:
     if a.worker:
         worker(a)
         return
+    from infra.aws_pg.jobs.bytegraft_args import write_args
+    write_args(a)          # the command, beside the output, first thing (the worker child above is part of this job)
     from infra.aws_pg.jobs import bytegraft_bank as J
     work, out = pathlib.Path(a.work), pathlib.Path(a.out)
     terms = work / "terms"

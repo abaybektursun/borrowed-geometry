@@ -1,0 +1,722 @@
+[
+ {
+  "name": "the 32-pair greedy set (wire_2c_h, greedy_pairs.json)",
+  "spec": [
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      10,
+      7,
+      13,
+      12
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      12,
+      7,
+      13,
+      12
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      10,
+      4,
+      12,
+      6
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      12,
+      0,
+      13,
+      12
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      12,
+      6,
+      12,
+      8
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      13,
+      5,
+      8,
+      1
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      14,
+      2,
+      13,
+      12
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      9,
+      4,
+      0,
+      5
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      10,
+      8,
+      11,
+      2
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      11,
+      8,
+      8,
+      1
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      15,
+      11,
+      13,
+      12
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      12,
+      12,
+      13,
+      12
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      10,
+      15,
+      12,
+      8
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      11,
+      12,
+      12,
+      11
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      14,
+      10,
+      13,
+      13
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      13,
+      15,
+      13,
+      12
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      13,
+      2,
+      12,
+      11
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      10,
+      2,
+      11,
+      2
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      10,
+      11,
+      10,
+      10
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      3,
+      5,
+      2,
+      13
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      7,
+      10,
+      4,
+      1
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      14,
+      12,
+      8,
+      1
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      9,
+      3,
+      1,
+      4
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      14,
+      7,
+      12,
+      6
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      11,
+      13,
+      12,
+      11
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      10,
+      13,
+      12,
+      8
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      10,
+      1,
+      12,
+      6
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      11,
+      1,
+      12,
+      11
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      7,
+      1,
+      6,
+      9
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      11,
+      6,
+      12,
+      3
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      6,
+      4,
+      1,
+      1
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      7,
+      6,
+      0,
+      13
+     ]
+    ]
+   }
+  ],
+  "decoded": 0.05
+ },
+ {
+  "name": "its first 4 pairs",
+  "spec": [
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      10,
+      7,
+      13,
+      12
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      12,
+      7,
+      13,
+      12
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      10,
+      4,
+      12,
+      6
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      12,
+      0,
+      13,
+      12
+     ]
+    ]
+   }
+  ],
+  "decoded": 0.225
+ },
+ {
+  "name": "the six pairs (wire_2_h, spec_pairs.json)",
+  "spec": [
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      10,
+      7,
+      13,
+      12
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      12,
+      7,
+      13,
+      12
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      10,
+      4,
+      12,
+      6
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      12,
+      0,
+      13,
+      12
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      11,
+      6,
+      13,
+      12
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      7,
+      14,
+      3,
+      13
+     ]
+    ]
+   }
+  ],
+  "decoded": 0.275
+ },
+ {
+  "name": "out U on every layer",
+  "spec": [
+   {
+    "part": "out",
+    "map": "U",
+    "layers": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15
+    ],
+    "scale": 1.0
+   }
+  ],
+  "decoded": 0.325
+ },
+ {
+  "name": "out U + rot 11",
+  "spec": [
+   {
+    "part": "out",
+    "map": "U",
+    "layers": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15
+    ],
+    "scale": 1.0
+   },
+   {
+    "part": "rot",
+    "layer": 11,
+    "scale": 1.0
+   }
+  ],
+  "decoded": 0.475
+ },
+ {
+  "name": "the six pairs + out U",
+  "spec": [
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      10,
+      7,
+      13,
+      12
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      12,
+      7,
+      13,
+      12
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      10,
+      4,
+      12,
+      6
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      12,
+      0,
+      13,
+      12
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      11,
+      6,
+      13,
+      12
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      7,
+      14,
+      3,
+      13
+     ]
+    ]
+   },
+   {
+    "part": "out",
+    "map": "U",
+    "layers": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15
+    ],
+    "scale": 1.0
+   }
+  ],
+  "decoded": 0.425
+ },
+ {
+  "name": "the six pairs + rot 12 x 1.5 + rot 11",
+  "spec": [
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      10,
+      7,
+      13,
+      12
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      12,
+      7,
+      13,
+      12
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      10,
+      4,
+      12,
+      6
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      12,
+      0,
+      13,
+      12
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      11,
+      6,
+      13,
+      12
+     ]
+    ]
+   },
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      7,
+      14,
+      3,
+      13
+     ]
+    ]
+   },
+   {
+    "part": "rot",
+    "layer": 12,
+    "scale": 1.5
+   },
+   {
+    "part": "rot",
+    "layer": 11,
+    "scale": 1.0
+   }
+  ],
+  "decoded": 0.275
+ }
+]

@@ -1,0 +1,32 @@
+request laptop--r1794513865043734000_7d589b5a
+request laptop--r1794513872764737000_debfbe83
+step 1: +{"part": "weights", "pairs": [[17, 1, 12, 6]]} -> seq [0.09591871077553349, 0.0875]
+request laptop--r1794513964173197000_88b900ca
+step 2: +{"part": "weights", "pairs": [[15, 12, 12, 8]]} -> seq [0.16002685619997442, 0.1125]
+request laptop--r1794514060922770000_06fb114a
+step 3: +{"part": "weights", "pairs": [[18, 10, 13, 12]]} -> seq [0.20358379634640134, 0.15]
+request laptop--r1794514159100277000_3cd85b39
+step 4: +{"part": "weights", "pairs": [[18, 13, 12, 8]]} -> seq [0.23354951166729804, 0.175]
+request laptop--r1794514257326978000_95f8ba5b
+step 5: +{"part": "weights", "pairs": [[23, 15, 13, 12]]} -> seq [0.2579023915573898, 0.2375]
+request laptop--r1794514360696054000_db61538c
+step 6: +{"part": "weights", "pairs": [[11, 11, 12, 8]]} -> seq [0.27856648590194844, 0.3]
+request laptop--r1794514464793916000_9ac5a23e
+step 7: +{"part": "weights", "pairs": [[22, 5, 12, 6]]} -> seq [0.2964185889476698, 0.3375]
+request laptop--r1794514568523544000_689ccbc4
+step 8: +{"part": "weights", "pairs": [[16, 0, 11, 2]]} -> seq [0.3108570525278282, 0.35]
+request laptop--r1794514677124096000_6097538b
+step 9: +{"part": "weights", "pairs": [[15, 15, 12, 8]]} -> seq [0.3247950417532722, 0.3625]
+request laptop--r1794514787799853000_31f23516
+step 10: +{"part": "weights", "pairs": [[18, 7, 12, 6]]} -> seq [0.3365661257392019, 0.4]
+request laptop--r1794514896104433000_51a589f9
+step 11: +{"part": "weights", "pairs": [[9, 0, 12, 4]]} -> seq [0.3465715888767349, 0.425]
+request laptop--r1794515004636246000_d87d21e1
+step 12: +{"part": "weights", "pairs": [[19, 4, 13, 12]]} -> seq [0.35518873042681054, 0.4375]
+request laptop--r1794515113740478000_bf85ce6b
+step 13: +{"part": "weights", "pairs": [[10, 6, 12, 11]]} -> seq [0.36221289082139235, 0.45]
+request laptop--r1794515223067222000_4deb6cd5
+step 14: +{"part": "weights", "pairs": [[22, 9, 12, 3]]} -> seq [0.3685525295927684, 0.45]
+request laptop--r1794515331537111000_e450253e
+step 15: +{"part": "weights", "pairs": [[6, 4, 12, 11]]} -> seq [0.37468322251994685, 0.45]
+request laptop--r1794515441260958000_6b3f1a18

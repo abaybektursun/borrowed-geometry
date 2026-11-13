@@ -1,0 +1,125 @@
+{
+ "source": {
+  "F": "explore/explore_pre_3/out/F_dev/items.parquet",
+  "S": "explore/explore_pre_3/out/S_dev/items.parquet",
+  "S+P0": "explore/m1m_lora_lr1e-4_1/out/commits/1/items.parquet"
+ },
+ "items": 1200,
+ "tasks": {
+  "contains_char": {
+   "n": 100,
+   "F": 47.0,
+   "S+P0": 72.0,
+   "S": 48.0,
+   "either_right": 91.0,
+   "S+P0_only": 44,
+   "F_only": 19
+  },
+  "contains_word": {
+   "n": 100,
+   "F": 94.0,
+   "S+P0": 65.0,
+   "S": 53.0,
+   "either_right": 94.0,
+   "S+P0_only": 0,
+   "F_only": 29
+  },
+  "del_char": {
+   "n": 100,
+   "F": 28.0,
+   "S+P0": 12.0,
+   "S": 10.0,
+   "either_right": 32.0,
+   "S+P0_only": 4,
+   "F_only": 20
+  },
+  "del_word": {
+   "n": 100,
+   "F": 77.0,
+   "S+P0": 50.0,
+   "S": 5.0,
+   "either_right": 81.0,
+   "S+P0_only": 4,
+   "F_only": 31
+  },
+  "ins_char": {
+   "n": 100,
+   "F": 20.0,
+   "S+P0": 1.0,
+   "S": 3.0,
+   "either_right": 20.0,
+   "S+P0_only": 0,
+   "F_only": 19
+  },
+  "ins_word": {
+   "n": 100,
+   "F": 73.0,
+   "S+P0": 44.0,
+   "S": 16.0,
+   "either_right": 80.0,
+   "S+P0_only": 7,
+   "F_only": 36
+  },
+  "spell": {
+   "n": 100,
+   "F": 83.0,
+   "S+P0": 33.0,
+   "S": 29.0,
+   "either_right": 84.0,
+   "S+P0_only": 1,
+   "F_only": 51
+  },
+  "spell_inverse": {
+   "n": 100,
+   "F": 18.0,
+   "S+P0": 41.0,
+   "S": 9.0,
+   "either_right": 47.0,
+   "S+P0_only": 29,
+   "F_only": 6
+  },
+  "sub_char": {
+   "n": 100,
+   "F": 12.0,
+   "S+P0": 7.0,
+   "S": 1.0,
+   "either_right": 17.0,
+   "S+P0_only": 5,
+   "F_only": 10
+  },
+  "sub_word": {
+   "n": 100,
+   "F": 81.0,
+   "S+P0": 76.0,
+   "S": 9.0,
+   "either_right": 86.0,
+   "S+P0_only": 5,
+   "F_only": 10
+  },
+  "swap_char": {
+   "n": 100,
+   "F": 2.0,
+   "S+P0": 1.0,
+   "S": 0.0,
+   "either_right": 3.0,
+   "S+P0_only": 1,
+   "F_only": 2
+  },
+  "swap_word": {
+   "n": 100,
+   "F": 48.0,
+   "S+P0": 19.0,
+   "S": 0.0,
+   "either_right": 54.0,
+   "S+P0_only": 6,
+   "F_only": 35
+  }
+ },
+ "mean_over_tasks": {
+  "F": 48.58,
+  "S+P0": 35.08,
+  "S": 15.25,
+  "better_model_per_task": 52.58,
+  "either_right_per_item": 57.42
+ }
+}

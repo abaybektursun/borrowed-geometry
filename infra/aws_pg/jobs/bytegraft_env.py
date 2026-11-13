@@ -568,7 +568,7 @@ def step_cute(ctx: Ctx) -> dict:
 
 def published_read_items() -> list:
     """Every fourth published item of the 12 tasks, 3,000 in all. Yes/No tasks keep about half their score under a shuffle, so a
-    small read of a gate with a ceiling of 10 can fail by chance."""
+    small read of a check with a ceiling of 10 can fail by chance."""
     from datasets import load_dataset
     data = load_dataset("leukas/cute", revision=Z.CUTE_REVISION)
     rows = [{"split": split, "prompt": r["prompt"], "answer": r["answer"]} for split in data for r in data[split]]
@@ -655,6 +655,8 @@ def main():
     ap.add_argument("--result")
     ap.add_argument("--args", default="{}")
     a = ap.parse_args()
+    from infra.aws_pg.jobs.bytegraft_args import write_args
+    write_args(a)          # the command, beside the output, first thing
     ctx = Ctx(a.out, a.smoke, Source(a.fake))
     if a.worker:
         pathlib.Path(a.result).write_text(json.dumps(WORKERS[a.worker](ctx, json.loads(a.args))))

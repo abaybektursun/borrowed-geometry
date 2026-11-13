@@ -4,12 +4,12 @@ The 12 CUTE tasks in the published format, through the same transform as OLMES `
 `olmes_query` and `olmes_answer` below are that `_process_doc`, unchanged, asserts included. Character rules follow
 `Leukas/CUTE` `gen_char_tasks.py` with `sorted(set(word))`, word rules follow `gen_word_tasks.py`.
 
-Set sizes: dev 100, check 200 per round, sealed 500 words and 500 sentences. The 7 character tasks share one word list per
+Set sizes: dev 100, check 200 per round, the held-out set `sealed` 500 words and 500 sentences. The 7 character tasks share one word list per
 set, and the 5 word tasks share one sentence list per set. A request over supply raises SupplyError.
 
-The season seed is an argument and never appears in this file. GUARD_SEED and SMOKE_SEED are public by the spec's design.
+The seed of the item sets is an argument and never appears in this file. GUARD_SEED and SMOKE_SEED are public by the spec's design.
 Sets split by who may read them: `bank/` is kernel-visible, `scorer/` holds check and the held-out guards, `sealed/` holds
-the sealed set and `spent.json`. sacremoses and sentence_splitter are imported only when a set with sentences is built.
+the held-out set and `spent.json`. sacremoses and sentence_splitter are imported only when a set with sentences is built.
 Fail loud: no try/except, no fallback.
 """
 from __future__ import annotations
@@ -26,7 +26,7 @@ TASKS = TASKS_CHAR + TASKS_WORD
 ALPHABET = "abcdefghijklmnopqrstuvwxyz"
 CONSONANTS = "bcdfghjklmnpqrstvwxz"  # the generator's set
 PUNCT = set(".,;:!?'\"")
-# test length histogram of RESEARCH_bolmo.md Q4 recipe step 2, lengths 5 to 14; length 3 is excluded and length 4 is frozen
+# test length histogram of RESEARCH_bolmo.md Q4 recipe step 2, lengths 5 to 14; length 3 is excluded and length 4 is fixed
 TEST_HIST = {5: 207, 6: 145, 7: 132, 8: 93, 9: 45, 10: 25, 11: 11, 12: 5, 13: 3, 14: 1}
 SHARE_4 = 0.12
 LENGTHS = range(4, 15)
@@ -161,6 +161,21 @@ def olmes_query(prompt: str) -> str:
 
 def olmes_answer(prompt: str, answer: str) -> str:
     return ("" if "\"Yes\"" in prompt else " ") + answer
+
+
+ANSWER_MARK = " Answer: \""
+
+
+def instruction_span(context: str) -> tuple:
+    """[start, end) byte offsets in an item's context of its own instruction: the last line, the test question, up to the mark
+    ` Answer: "` that ends every context and after which the answer starts. The four lines before it are the published examples."""
+    if not context.endswith(ANSWER_MARK):
+        raise ValueError(f"a context ends with {ANSWER_MARK!r}: {context[-40:]!r}")
+    start = context.rfind("\n") + 1
+    end = len(context) - len(ANSWER_MARK)
+    if end <= start:
+        raise ValueError("the last line holds no instruction")
+    return len(context[:start].encode("utf-8")), len(context[:end].encode("utf-8"))
 
 
 # ------------------------------------------------------------------------------- rules, gen_char_tasks.py and gen_word_tasks.py
@@ -368,7 +383,7 @@ def build_pool(sources: dict, stories) -> dict:
 
 
 def spend(pool: dict, spent_path) -> dict:
-    """The pool minus what an earlier season or the probe drew. Seasons share no word, sentence, `_rand` string or EXECUTE row."""
+    """The pool minus what an earlier set of rounds or the probe drew. Sets of rounds share no word, sentence, `_rand` string or EXECUTE row."""
     spent = json.loads(pathlib.Path(spent_path).read_text())
     words, sentences, execute = set(spent["words"]), set(spent["sentences"]), set(spent.get("execute", []))
     out = dict(pool)
@@ -382,7 +397,7 @@ def spend(pool: dict, spent_path) -> dict:
 
 # --------------------------------------------------------------------------------------------------- draws
 def length_quota(n: int) -> dict:
-    """Length 4 at its frozen 12%, the other test shares scaled up, by largest remainder."""
+    """Length 4 at its fixed 12%, the other test shares scaled up, by largest remainder."""
     q4 = round(SHARE_4 * n)
     rest, total = n - q4, sum(TEST_HIST.values())
     exact = {k: rest * v / total for k, v in TEST_HIST.items()}
@@ -422,7 +437,7 @@ def take_sentences(sentences: list, n: int) -> list:
 
 
 def season_draw(season: int, seed, pool: dict) -> dict:
-    """One word list and one sentence list per set, disjoint across all of a season's sets."""
+    """One word list and one sentence list per set, disjoint across all the sets of one set of rounds."""
     rng = random.Random(f"bytegraft-draw:{season}:{seed}")
     words = by_length(pool["words"], rng)
     sentences = sorted(pool["sentences"])
@@ -473,7 +488,7 @@ def published_items(rows: list, name: str = "published") -> list:
 
 
 def execute_split(rows: list, seed) -> dict:
-    """EXECUTE English: 12 tasks evenly. Two disjoint sets of 500, one for round reads and one for the sealed job."""
+    """EXECUTE English: 12 tasks evenly. Two disjoint sets of 500, one for round reads and one for the held-out job."""
     tasks: dict = {t: [] for t in TASKS}
     for row in rows:
         if row["split"] in tasks:
@@ -508,7 +523,7 @@ def guard_permutation(task: str, subtasks: list, seed: int = GUARD_SEED) -> list
 
 
 def guard_reads(order: list) -> dict:
-    """First 300: the round read. First 2,000: the sealed read. Next 100: `guard_proxy`."""
+    """First 300: the round read. First 2,000: the held-out read. Next 100: `guard_proxy`."""
     if len(order) < 2100:
         raise SupplyError(f"retained task: asked 2100, supply {len(order)}")
     return {"round": order[:300], "sealed": order[:2000], "guard_proxy": order[2000:2100]}
@@ -523,8 +538,21 @@ def write_set(path, items: list) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def jsonl_lines(text: str) -> list:
+    """The rows of a JSON Lines text as strings, split on "\n" alone, JSON Lines' one row delimiter (jsonlines.org); blank lines are left
+    out. `str.splitlines()` also splits on U+0085, U+2028 and U+2029, which `json.dumps(..., ensure_ascii=False)` (`write_set`, the
+    item-set builder) leaves raw inside strings: on 2026-11-09 it broke row 517 of smoke 8's `d_o.jsonl` and row 4378 of smoke 7's. A
+    "\r" a CRLF file leaves stays at the end of its line, where `json.loads` reads it as whitespace."""
+    return [line for line in text.split("\n") if line.strip()]
+
+
+def read_jsonl(path) -> list:
+    """Every row of a `.jsonl` file (`jsonl_lines`); every reader of a `.jsonl` file in the bytegraft modules goes through this."""
+    return [json.loads(line) for line in jsonl_lines(pathlib.Path(path).read_text(encoding="utf-8"))]
+
+
 def load_set(path) -> list:
-    items = [json.loads(line) for line in pathlib.Path(path).read_text(encoding="utf-8").splitlines()]
+    items = read_jsonl(path)
     for x in items:
         assert set(x) == ITEM_FIELDS, f"{path}: {sorted(x)}"
     return items
@@ -553,7 +581,7 @@ def write_guards(out: pathlib.Path, guard_docs: dict) -> dict:
 
 
 def build_season(season: int, seed, pool: dict, out_dir) -> dict:
-    """Writes every set of one season and returns the manifest. `seed` comes from outside the kernel. `pool` holds `words`,
+    """Writes every item set of one set of rounds and returns the manifest. `seed` comes from outside the kernel. `pool` holds `words`,
     `sentences`, `vocab`, `exclude_rand`, and optionally `execute` (English rows), `published` (CUTE rows) and `guard_docs`
     (retained task to the subtask of each document)."""
     out = pathlib.Path(out_dir)
@@ -586,7 +614,7 @@ def build_season(season: int, seed, pool: dict, out_dir) -> dict:
 
 
 def build_probe(seed, pool: dict, passages: list, out_dir) -> str:
-    """The `probe` set: 6 items per task plus 24 ordinary passages, 96 in all, drawn once before season 1. Its words and
+    """The `probe` set: 6 items per task plus 24 ordinary passages, 96 in all, drawn once before the first set of rounds. Its words and
     sentences go to `probe_spent.json`, which `spend` removes from the pool."""
     assert len(passages) == PROBE_PASSAGES, len(passages)
     out = pathlib.Path(out_dir)

@@ -1,0 +1,15 @@
+match_contains_o.npz: the match connection of studies/bytegraft/bench/q_match_contains_o.py (bench_1, commit 789d9e12d), host O, own-direction arm. Made by studies/bytegraft/bench/wire_match_contains_o.py from the session's stored arrays.
+
+Arithmetic (all float64 except the d vectors, float32):
+1. Encoder state: S's local encoder per-byte output h (allenai/Bolmo-1B-Stage1; S + P0's encoder is the same), 2048 values per byte, at the named letter's byte (q_state) and at each byte of the source word (p_state[i]) in the prompt's last line 'Is there a " c " in " word "? Answer: "' (text byte offset t is id position t + 1 after BOS).
+2. Read: r(x) = ((x - mu) / sd) @ W + b, giving 26 scores (a to z); the centering by mu and the scaling by sd come first, then W [2048, 26], then b [26].
+3. Match: m = max over i of r(p_state[i]) . r(q_state) (dot product of the two 26-vectors).
+4. Write: in O (allenai/OLMo-2-0425-1B, fp32) at the last prompt row (the row of the prompt's last token, which decides the first answer token), at the output of body layer 15 (point "15": the last block's output, before the final norm and the head), add v = s * |row| * (m - theta) * d, with d = d_O_own (unit length) and |row| the L2 norm of that same row in the forward with no write.
+5. Units: s (strength_O_own = 2.0) is in units of the row's L2 norm; theta = 0.15534614779747363. Other arms, same arithmetic: d_OP0_own with strength_O_with_d_OP0 (2.0), d_SP0 with strength_O_with_d_SP0 (2.0).
+
+Exclude from any other evaluation of this wire:
+- The 100 test items (published.jsonl of results/bytegraft/bank/smoke_7/season_1), ids published:contains_char:<n> for n in: 002920 002993 002816 002451 002291 002931 002701 002403 002995 002063 002992 002095 002704 002886 002980 002487 002957 002593 002119 002307 002089 002605 002819 002142 002845 002770 002862 002825 002367 002897 002038 002269 002927 002226 002730 002511 002007 002123 002018 002122 002591 002164 002518 002384 002179 002924 002433 002480 002482 002502 002817 002960 002379 002614 002774 002074 002414 002557 002210 002519 002336 002034 002203 002381 002641 002873 002826 002474 002576 002592 002178 002081 002499 002094 002913 002346 002407 002107 002216 002810 002590 002503 002603 002267 002672 002156 002208 002880 002541 002062 002057 002091 002587 002933 002536 002619 002215 002234 002432 002363. Also in the npz as test_ids.
+- The 796 words the read was fitted on (connector_1's fit words minus stems shared with dev or test contains_char words): the npz array read_fit_words.
+- The 100 dev contains_char items (dev.jsonl of the same bank) set theta, the strengths and the directions.
+
+Known answer: the 100 test items' matches recomputed from this file alone on the stored encoder states equal match_contains_o.json's per-item match_value exactly (max abs difference 0.0); write sizes s * |row| * (m - theta) for O own d range from -16.48 to 74.13.
