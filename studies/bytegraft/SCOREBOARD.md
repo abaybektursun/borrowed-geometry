@@ -45,6 +45,12 @@ pointed by a script that knows the answer, with no donor running, read 93 of 120
 with the donor's weights 50 (43 of 90); alone 8. So what is reused in every row is a position, the host's own copy heads do the
 rest, and the donor is one way, not the best, of computing the position. No row shows reuse of anything but a position.
 
+A task that is not copying (`GRAFT.md` step 36, `contains_word`, a Yes or No answer, host H, test list of 40 with 20 Yes): H
+alone 22 right (it writes Yes 34 times); seven heads with the donor's attention weights 27 (Yes written 13; right on Yes 10, on
+No 17); the same heads with the weights of the donor without the skill 18, with another item's weights 22; the donor alone
+about 0.97 on this task. By the rule written before the read it is not moved: the wiring mostly turns the host's default answer
+around. Reuse shown: no.
+
 Measured since (`GRAFT.md` step 40, Pythia, 40 items): the donor's part is not small. The heads of any one layer from 0 to 10,
 or any one MLP from 0 to 10, replaced by a constant, cost the host a third to all of its count; only the layers above the heads
 the wiring reads can be off. So "part isolated" stays no, and for this skill a small part attached alone is not available.

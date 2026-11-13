@@ -443,7 +443,26 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     batched sweep (`KeyError: 'kv_batch'` in the new `host_alone` field of a score result); no read. What the start itself
     recorded: H alone decodes 8 of 10 check and 19 of 30 select items (the lists hold 7 and 18 Yes golds, so a host that
     always says Yes would read 7 and 18); F writes the gold on 26 of 30 Yes and 30 of 30 No candidates; H alone is right on
-    11 of the 20 balanced fit items. Relaunch after the fix. So far one
+    11 of the 20 balanced fit items. Relaunch after the fix.
+    Outcome (2026-11-13, 00:11Z; `wire_2s_h`, from `a0724b3f8`; `results/wire_h_contains_word/`; counts by bytes, the test
+    list also decoded with the same result; not yet read by an independent reader). What runs: the whole donor F beside H;
+    seven H heads read F's attention weights; H writes Yes or No. Search: the screen's 1,500 pairs scored on the 20 balanced
+    fit items, best `seq` +0.034, 54 above 0.02; the greedy stopped after 7 pairs (`seq` 0.113; `exact` 0.75 against H
+    alone's 0.55). Read (right; Yes answers written; right on Yes golds; right on No golds):
+
+    | wiring | select 30 (18 Yes) | test 40 (20 Yes) | fresh 20 (9 Yes) |
+    |---|---|---|---|
+    | H alone | 19; 27; 17; 2 | 22; 34; 18; 4 | 8; 17; 7; 1 |
+    | 7 pairs, F's weights | 23; 11; 11; 12 | 27; 13; 10; 17 | 13; 4; 3; 10 |
+    | 7 pairs, S's weights | 16; 6; 5; 11 | 18; 4; 1; 17 | 11; 2; 1; 10 |
+    | 7 pairs, F's weights from another item | 17; 11; 8; 9 | 22; 10; 6; 16 | 13; 4; 3; 10 |
+
+    By the rule it is not moved: on the test list the pairs are 5 items above H alone, not 8, and right-on-Yes falls from
+    18 to 10. The prediction held. What the wiring does is turn a host that says Yes to almost everything into one that
+    says No to most things; the same pairs with S's weights or another item's weights do that too. Beyond that turn, F's
+    own-item weights keep more Yes golds right than the controls on two of three lists (test 10 against 1 and 6; select 11
+    against 5 and 8; fresh 3 against 1 and 3): a small item-specific part, far from the donor's own 0.97. So on the one
+    task read that is not copying, what crosses through attention weights is close to nothing. So far one
     skill: the four word edits. F is also above the token model on other tasks (`join_3`, `main`, 40 items each: contains_word
     0.97 against 0.47, spell 0.78 against 0.62, spell_inverse 0.78 against 0.57), and nothing has been read on what a wiring
     does to the host's answers outside the skill.

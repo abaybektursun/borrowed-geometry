@@ -1,0 +1,73 @@
+[
+ {
+  "spec": [
+   {
+    "part": "weights",
+    "pairs": [
+     [
+      10,
+      13,
+      12,
+      6
+     ],
+     [
+      9,
+      4,
+      1,
+      12
+     ],
+     [
+      10,
+      5,
+      11,
+      3
+     ],
+     [
+      9,
+      2,
+      12,
+      6
+     ],
+     [
+      11,
+      0,
+      7,
+      14
+     ],
+     [
+      11,
+      5,
+      12,
+      6
+     ],
+     [
+      9,
+      15,
+      12,
+      11
+     ]
+    ]
+   }
+  ],
+  "decode": {
+   "list": "test",
+   "items": 40,
+   "right": 27,
+   "strict": 0.675,
+   "lenient": 0.675,
+   "right_per_task": {
+    "contains_word": [
+     27,
+     40
+    ]
+   },
+   "yes_no_items": 40,
+   "yes_golds": 20,
+   "yes_written": 13,
+   "right_on_yes_golds": 10,
+   "right_on_no_golds": 17
+  },
+  "rows": "out/decodes/laptop--r1794528654887975000_0b6481e8.jsonl",
+  "n": 2566
+ }
+]

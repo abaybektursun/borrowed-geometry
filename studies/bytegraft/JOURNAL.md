@@ -4034,3 +4034,32 @@ each answer row, all weight on the host row of the source token the next gold pi
 - **Not shown:** the same control on H, DeepSeek-Coder and SmolLM2; swap with the fixed pointer (`2828f39cb`); any task that is
   not copying.
 
+## 2026-11-13, `contains_word` on H, the first task that is not copying: seven pairs read 27 of 40 test items against H alone's 22, mostly by turning H's default answer from Yes to No; by the rule written before the read, not moved
+
+Counts by bytes (the test list also decoded: the same 27); not yet read by an independent reader. What runs: the whole donor F
+beside H at the prompt's last row; seven H heads read F's attention weights; H writes Yes or No.
+
+- **Run:** `wire_2s_h` (from `a0724b3f8`; `results/wire_h_contains_word/`), after `wire_2q_h` exited on its first batched sweep
+  (`KeyError: 'kv_batch'`; `meta/FAILURES.md`). Every gate true. Fit items: 10 Yes and 10 No golds on which F writes the gold;
+  F is right on 26 of 30 Yes and 30 of 30 No candidates; H alone is right on 11 of the 20.
+- **Search:** the first-order screen's 1,500 pairs over all of F's heads, scored: best `seq` +0.034, 54 above 0.02, none above
+  0.05. The greedy by `seq` stopped after 7 pairs (`seq` 0.113, `exact` 0.75; H alone 0.55):
+  (10,13)←(12,6), (9,4)←(1,12), (10,5)←(11,3), (9,2)←(12,6), (11,0)←(7,14), (11,5)←(12,6), (9,15)←(12,11).
+- **Read** (right; Yes written; right on Yes golds; right on No golds):
+
+  | wiring | select 30 (18 Yes) | test 40 (20 Yes) | fresh 20 (9 Yes) |
+  |---|---|---|---|
+  | H alone | 19; 27; 17; 2 | 22; 34; 18; 4 | 8; 17; 7; 1 |
+  | 7 pairs, F's weights | 23; 11; 11; 12 | 27; 13; 10; 17 | 13; 4; 3; 10 |
+  | 7 pairs, S's weights | 16; 6; 5; 11 | 18; 4; 1; 17 | 11; 2; 1; 10 |
+  | 7 pairs, F's weights from another item | 17; 11; 8; 9 | 22; 10; 6; 16 | 13; 4; 3; 10 |
+
+- **The rule** (`GRAFT.md` step 36, written before launch): moved only if the pairs are at least 8 items above H alone on the
+  test list and neither answer's right count falls by more than 2. Here: 5 above, and right-on-Yes falls from 18 to 10. Not
+  moved; the prediction (a Yes or No is not a position, so weights pairs do not carry it) held.
+- **Reading:** H alone says Yes to almost everything. The wiring turns that around, and so do the same heads fed from S or
+  from another item. F's own-item weights keep somewhat more Yes golds right than the controls on the test and select lists
+  and not on the fresh list. The donor alone reads about 0.97 on this task (`join_3`), so nearly all of its skill here stays
+  behind. With step 41: through attention weights a position crosses, and on a task where the answer is not at a position,
+  close to nothing does.
+
