@@ -3929,7 +3929,7 @@ Engineering stage; counts; not yet read by an independent reader.
   tokens, the gold's last token is then never the argmax. Known answer 16 ran there on the host alone and saw only items
   wrong under both rules. Being fixed (`GRAFT.md` step 35: `exact` by bytes; the check must see a right item).
 - **Reading:** the search no longer trades the closing away, and more pairs of this kind add little on Pythia (6 test items,
-  1 fresh item). The joined system is at 76 of 160 against the donor's 101.
+  1 fresh item; not shown: +0.0375, −0.0125 to +0.0875; +0.0125, −0.0625 to +0.0875; AUDIT k). The joined system is at 76 of 160 against the donor's 101.
 
 ## 2026-11-12, `wire` on DeepSeek-Coder 1.3B, a model trained on code: the first 15 pairs read 70 of 160 test and 36 of 80 fresh items; the host alone 28 and 12; S's weights 26 and 10; another item's weights 5 and 0; the donor alone 101 and 59
 
@@ -3996,18 +3996,19 @@ whole donor F runs beside Pythia with named parts of its body replaced; Pythia's
 - The heads of one layer that the wiring does not read, replaced by their mean over the prompt's rows: layers 0 to 10 give
   0 to 9; layers 11 and 12 give 12 and 13; layers 13 to 15 give 14. One MLP replaced by its mean: layers 0 to 10 give 3 to 10;
   layer 11 12; layers 12 to 15 14.
-- The same parts replaced by S's value at the same row: heads 7 to 14, MLPs 9 to 14, with something lost at almost every layer
-  below 12.
+- The same parts replaced by S's value at the same row: heads 7 to 14, MLPs 9 to 14: a loss of 3 or more of 14 items at the heads
+  of layers 3, 4, 7, 8, 9 and 11 and the MLPs of layers 1 to 6 and 8 to 10; the other layers lose 1 or 2, under what 40 items
+  resolve (AUDIT k).
 - Single heads in six layers: most leave 13 to 15; the largest fall is head 4.1 (7).
 - The pass that switched off "everything that did not matter" at once did not follow its rule (the coordinator's script
   treated five layers that mattered as not mattering); it gives no number.
 - **Reading:** the compute that produces the pointer runs through the donor's first eleven layers, heads and MLPs both, and
   the fine-tuning's changes are spread over them. Nothing small can be cut out and attached for this skill.
 
-## 2026-11-12, the boring explanation holds: a hand-made pointer with no donor reads 93 of 120 select items on Pythia's 15 heads, where the donor's attention weights read 50 and Pythia alone 8
+## 2026-11-12, the boring explanation holds: a hand-made pointer with no donor weights reads 76 of 90 delete, insert and substitute select items on Pythia's 15 heads, where the donor's attention weights read 43 (with the swap items 93 of 120 against 50; Pythia alone 8) [title corrected by AUDIT k]
 
 Counts by bytes; a control that uses the gold; not yet read by an independent reader. What runs: Pythia, with the same host
-heads either reading F's attention weights (the donor running beside it at every step) or a hand-made pattern with no donor: at
+heads either reading F's attention weights (the donor running beside it at every step) or a hand-made pattern with no donor weights (F and S still parse the text to set the deciding rows, as in every wiring): at
 each answer row, all weight on the host row of the source token the next gold piece is copied from (`GRAFT.md` step 41).
 
 - **Run:** `wire_3i_pythia` (`i-00c9484695cf55da6`, from `f2cb45be1`); `results/wire_pythia/step41_oracle_select.json`. All 26
@@ -4026,8 +4027,9 @@ each answer row, all weight on the host row of the source token the next gold pi
   | 27 heads, F's weights | 60 (12, 19, 18, 11) | 49 | 11 |
   | 27 heads, hand-made pointer | 91 (18, 28, 27, 18) | 73 | 18 |
 
-- **Reading:** Pythia holds the skill except for where to look: told the position of the next word, 15 of its own heads read
-  78% of the items. What crossed from the donor in every result of this study is a position, and the donor computes it worse
+- **Reading** (corrected by AUDIT k): on these copying tasks the position of the next word is the answer's content: pointed at
+  it, Pythia's heads copy it (76 of 90 items). This shows the heads can copy a pointed token; it does not show what else of the
+  task the hosts hold. What crossed from the donor in every result of this study is a position, and the donor computes it worse
   than a script that knows the answer. The results on four hosts are a fact about hosts' copy heads being pointable from
   outside, with another network's attention weights as one way to point them. Nothing here or before shows reuse of anything
   other than a position.
@@ -4059,7 +4061,7 @@ beside H at the prompt's last row; seven H heads read F's attention weights; H w
   moved; the prediction (a Yes or No is not a position, so weights pairs do not carry it) held.
 - **Reading:** H alone says Yes to almost everything. The wiring turns that around, and so do the same heads fed from S or
   from another item. F's own-item weights keep somewhat more Yes golds right than the controls on the test and select lists
-  and not on the fresh list. The donor alone reads about 0.97 on this task (`join_3`), so nearly all of its skill here stays
+  and not on the fresh list: not shown at 40 items (pairs minus another item's weights +0.125, −0.025 to +0.275; AUDIT k). The donor alone reads about 0.97 on this task (`join_3`), so nearly all of its skill here stays
   behind. With step 41: through attention weights a position crosses, and on a task where the answer is not at a position,
   close to nothing does.
 

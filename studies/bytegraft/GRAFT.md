@@ -47,10 +47,12 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
 
 ## State of the evidence, 2026-11-12 (through `chain_2`, `diff_3` Run H, `diff_4`, `select_1`, `select_2` and `select_3`)
 
-(0, the shortest reading, 22:30Z, step 41's outcome) Every count below is a host's own copy heads being pointed. On Pythia a
-hand-made pointer with no donor (all weight on the word to copy next, in the same 15 heads) reads 93 of 120 select items where
-the donor's attention weights read 50 and Pythia alone 8. The hosts held the skill except for where to look; a position is what
-crosses. And no small part of the donor is enough to compute it (step 40).
+(0, the shortest reading, 22:30Z, step 41's outcome; corrected by AUDIT k) Every count below is a host's own copy heads being
+pointed. On Pythia a hand-made pointer with no donor weights (F and S still parse the text to set the deciding rows, as in every wiring), all weight on the word to copy next in the same 15 heads, reads 76 of 90
+delete, insert and substitute select items against F's weights' 43 (the read the rule names; with the swap items, where that
+pointer was known to be weak, 93 of 120 against 50; Pythia alone 8). On these copying tasks the position of the next word is the
+answer's content: pointed at it, Pythia's heads copy it. This shows the heads can copy a pointed token; it does not show what
+else of the task the hosts hold. A position is what crosses. And no small part of the donor is enough to compute it (step 40).
 
 (0, read this first; the owner, 2026-11-12, 18:53Z, `HANDOFF.md` §2 item 28: "We did not graft at all ... you pretty much ran two
 models in parallel. Of course the answer is given by the donor.") This is right. In every join below the donor runs beside the
@@ -340,7 +342,8 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     with all 12 (27 pairs) 60. By the rule the 27 pairs were read on the held-out lists: test 76 of 160 (del, ins, sub, swap:
     13, 27, 26, 10), fresh 36 of 80 (7, 12, 16, 1); the same pairs with S's weights 8 and 5; with F's weights from another
     item 0 and 0. The 15 pairs read 70 and 35. So the fixed score lets the wiring grow without losing the closing, and the
-    growth is small: 6 test items and 1 fresh item. Weights pairs alone level off on Pythia near 76 of 160; F alone 101.
+    gain over the 15 pairs is not shown: +0.0375 (−0.0125 to +0.0875) on test and +0.0125 (−0.0625 to +0.0875) on fresh
+    (AUDIT k). Weights pairs alone level off on Pythia near 76 of 160; F alone 101.
 34. **The output-level part on a host of another family** (added 2026-11-12, 16:35Z; a build). On H the `out` part (F minus
     S attention-output differences through the map U, a closed-form map between the two models' vocabulary matrices) took
     the 15 pairs from 76 to 98 of 160. On Pythia no map exists: the tokenizers differ, and the layer counts differ (16, 24).
@@ -380,7 +383,9 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     | its weights part alone | 70 | 35 |
 
     So the surprise line does not hold: through a map fitted on shared tokens the output part at full size lowers the join
-    on Pythia, where it added 22 test items on H; at a quarter of its size it adds 7 test and 6 fresh items. By the plan's
+    on Pythia, where it added 22 test items on H; at a quarter of its size it adds 7 test and 6 fresh items (against its weights part
+    alone +0.044, 0.000 to 0.094, and +0.075, 0.000 to 0.150; the scale was picked among several on the fit and select
+    items; AUDIT k). By the plan's
     other branch, what the donor writes is not carried into another family by this map. The per-pair map named there is
     not built: by the owner's order of 18:17Z the next build is the swarm, and such a part would be for it to find.
 35. **`wire`: the loop itself** (added 2026-11-12, 16:40Z; a build; measured costs in `meta/META.md`, the 16:35Z entry). (a)
@@ -461,7 +466,8 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     18 to 10. The prediction held. What the wiring does is turn a host that says Yes to almost everything into one that
     says No to most things; the same pairs with S's weights or another item's weights do that too. Beyond that turn, F's
     own-item weights keep more Yes golds right than the controls on two of three lists (test 10 against 1 and 6; select 11
-    against 5 and 8; fresh 3 against 1 and 3): a small item-specific part, far from the donor's own 0.97. So on the one
+    against 5 and 8; fresh 3 against 1 and 3): a small item-specific part, not shown at 40 items (pairs minus another item's weights +0.125, −0.025 to +0.275; equal
+    on the fresh list; AUDIT k), far from the donor's own 0.97. So on the one
     task read that is not copying, what crosses through attention weights is close to nothing.
     Second read, the character level: `spell` and `spell_inverse` on H (`wire_2t_h`, from `a0724b3f8`). Rule and
     prediction written before launch (commit `c59d714e2`, 2026-11-13 00:13:22Z; the session's launch began at 00:13:26Z). The same procedure: the screen's 1,500 pairs scored on the fit
@@ -658,14 +664,16 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     13 to 15; the largest falls are head 4.1 (7), 0.6, 2.0 and 3.4 (10), 7.5 (11).
     (C) did not test what the rule said. The coordinator's script capped the layers "whose heads matter" at six and
     treated every other layer as not mattering, although layers 1, 5, 6, 9 and 10 each cost 5 to 8 items in (A); with
-    their heads switched off too the count fell to 2 of 120. So (C) gives no number for "how many parts can be off at
+    their heads switched off too the count fell to 2 of 120 (the rule's set, the heads of layers 11 to 15 with the single
+    heads of (B) that cost at most 1 and the four MLPs, was not run; AUDIT k). So (C) gives no number for "how many parts can be off at
     once"; the four MLPs above layer 11 off together leave 51 of 120.
     What (A) and (B) say, at 40 items (a change under about 3 items is not resolved): the surprise line does not hold. No
     small part of F is enough. The heads of any one layer from 0 to 10, or any one MLP from 0 to 10, replaced by a
     constant, cost the host a third to all of its count; no single head carries it. What can be switched off is what lies
     above the heads the wiring reads (layers 13 to 15, and nearly all of 11 and 12): about 4 of 16 layers. Replacing one
-    layer's parts by the base donor's costs less (0 to 7 of 14 items), and something at almost every layer below 12: the
-    fine-tuning's changes are spread over the stack, not placed in one layer. By the plan's second branch: the compute
+    layer's parts by the base donor's costs less (0 to 7 of 14 items), with a loss of 3 or more of 14 items at
+    the heads of layers 3, 4, 7, 8, 9 and 11 and the MLPs of layers 1 to 6 and 8 to 10, and 1 or 2 at the other layers, which
+    is under what 40 items resolve (AUDIT k): the fine-tuning's changes are spread over the stack, not placed in one layer. By the plan's second branch: the compute
     that produces the pointer is spread through the donor and is not a unit that can be lifted out. One caution on the
     mean: a layer replaced by a constant also breaks the donor's reading of the text as such, so "needed" here means
     needed for anything at layer 12, not needed for this skill only; the S rows are the skill-specific read.
@@ -714,8 +722,9 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     | 27 heads, hand-made pointer | 73 (18, 28, 27) | 18 | 91 |
 
     The first story holds, by a wide margin: the hand-made pointer on the same heads reads far more than F's weights (76
-    against 43 of 90), also on swap where the pointer was known to be too weak. So the host already holds what the task
-    needs except where to look; a position is all that crosses; F is one way to compute that position, and a worse one
+    against 43 of 90), also on swap where the pointer was known to be too weak. On these copying tasks the position of the next
+    word is the answer's content, and the host's heads copy the pointed token (this does not show what else of the task
+    the host holds; AUDIT k); a position is all that crosses; F is one way to compute that position, and a worse one
     than a script that knows the answer. Everything in state (0) is to be read as: a host's copy heads can be pointed
     from outside, and another network's attention weights can do the pointing, across four unrelated hosts. Whether
     anything other than a position can be reused is not touched by any result so far; step 36 (`contains_word`, where

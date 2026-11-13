@@ -15,7 +15,9 @@ State, said plainly (the goal of 19:19Z, §2 item 35): no graft. In every join t
 decoding step and works out where to look; the host writes the token from its own content; with the donor off the host is
 unchanged; F alone (101 of 160 test, 59 of 80 fresh) is above every joined system.
 - What every count is (`GRAFT.md` state (0), first paragraph; step 41): a host's own copy heads being pointed. On Pythia a
-  hand-made pointer with no donor, in the same 15 heads, reads 93 of 120 select items; F's attention weights 50; Pythia alone 8.
+  hand-made pointer with no donor weights (F and S still parse the text to set the deciding rows, as in every wiring), in the same 15 heads, reads 76 of 90 delete, insert and substitute select items against F's
+  weights' 43 (with the swap items 93 of 120 against 50; Pythia alone 8). It shows the heads can copy a pointed token, not what
+  else of the task the hosts hold (AUDIT k).
   A position is what crosses. Four hosts take it (test, alone to joined): the OLMo-2 checkpoint H 12 to 76 (98 with the output
   part), Pythia 1.4B 10 to 70 (76 with 27 pairs), DeepSeek-Coder 1.3B 28 to 70, SmolLM2-1.7B 38 to 86; S's weights and another
   item's weights give nothing (`SCOREBOARD.md`; AUDIT i and j cover H and Pythia's 15 pairs only).

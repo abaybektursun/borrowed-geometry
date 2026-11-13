@@ -27,7 +27,7 @@ own content.
 | the same, with F's attention-output change through a map (the output part) | the same | 12; 6 | 98; 50 | 101; 59 | not read | not read | all of F and S | no; the map is a closed-form fit on token embeddings | yes for the gain; controls not read | no | no | `AUDIT_2026-11-12i.md` |
 | F: the attention weights of 7 heads, into 15 host heads | Pythia 1.4B (GPT-NeoX; another family, tokenizer, training data) | 10; 3 | 70; 35 | 101; 59 | 8; 4 | 0; 0 | all of F | no | yes | no | no | `AUDIT_2026-11-12j.md` |
 | the same, into 27 host heads | Pythia 1.4B | 10; 3 | 76; 36 | 101; 59 | 8; 5 | 0; 0 | all of F | no | yes | no | no | `JOURNAL.md`, the entry on the search through the closing quote; not yet read by an independent reader |
-| the same 15, with the output part at a quarter of its size | Pythia 1.4B | 10; 3 | 77; 41 | 101; 59 | 23; 6 (the output part kept) | not read | all of F and S | no; the map as above | yes (S's weights with the output part kept give 23; 6; another input not read) | no | no | `GRAFT.md` step 34; not yet read by an independent reader |
+| the same 15, with the output part at a quarter of its size | Pythia 1.4B | 10; 3 | 77; 41 | 101; 59 | 23; 6 (the output part kept) | not read | all of F and S | no; the map as above | yes (S's weights with the output part kept give 23; 6; another input not read) | no | no | `GRAFT.md` step 34; not yet read by an independent reader (against its weights part alone +0.044, 0.000 to 0.094, and +0.075, 0.000 to 0.150; the scale was picked among several on the fit and select items; AUDIT k) |
 | F: the attention weights of 6 heads, into 15 host heads | DeepSeek-Coder 1.3B (Llama type; trained on code) | 28; 12 | 70; 36 | 101; 59 | 26; 10 | 5; 0 | all of F | no | yes | no | no | `GRAFT.md` step 38; `results/wire_dscoder/`; not yet read by an independent reader |
 | F: the attention weights of 5 heads, into 15 host heads | SmolLM2-1.7B (Llama type; a third family) | 38; 25 | 86; 42 | 101; 59 | 43; 20 | 12; 6 | all of F | no | yes | no | no | `GRAFT.md` step 38; `results/wire_smollm2/`; not yet read by an independent reader |
 
@@ -41,9 +41,10 @@ Distinct cases so far: one donor, one skill (four tasks that are all copying wit
 alone; the reused part isolated; a second skill; a second donor.
 
 The control that sets how every row above is read (`GRAFT.md` step 41, Pythia, select list, counts): the same 15 host heads
-pointed by a script that knows the answer, with no donor running, read 93 of 120 (76 of 90 on delete, insert and substitute);
-with the donor's weights 50 (43 of 90); alone 8. So what is reused in every row is a position, the host's own copy heads do the
-rest, and the donor is one way, not the best, of computing the position. No row shows reuse of anything but a position.
+pointed by a script that knows the answer, with no donor weights (F and S still parse the text to set the deciding rows, as in every wiring), read 76 of 90 delete, insert and substitute items against the
+donor's weights' 43 (the read the rule names; with the swap items 93 of 120 against 50); alone 8. So what is reused in every row is a position; on these copying tasks the position of the
+next word is the answer's content, and the host's heads copy the pointed token; the donor is one way, not the best, of computing
+the position (AUDIT k: this does not show what else of the task the hosts hold). No row shows reuse of anything but a position.
 
 A task that is not copying (`GRAFT.md` step 36, `contains_word`, a Yes or No answer, host H, test list of 40 with 20 Yes): H
 alone 22 right (it writes Yes 34 times); seven heads with the donor's attention weights 27 (Yes written 13; right on Yes 10, on
