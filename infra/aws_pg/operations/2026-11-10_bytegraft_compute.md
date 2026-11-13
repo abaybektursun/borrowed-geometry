@@ -80,7 +80,7 @@ The weight cache now holds four snapshots of `allenai/OLMo-2-0425-1B` (23.8 GB: 
 5,949,374,037; `aws s3 ls --summarize`, 11:00Z); a job needing `main` alone names its snapshot path in `--weights`
 (`studies/bytegraft/NOTES_join.md` on `research/bytegraft-tails`, "Which snapshots a job syncs").
 
-**Ceilings** (`HANDOFF.md` §2): 108.85 of 200 billed instance-hours (108.77 in the tally plus the two seeding jobs, 0.06 and 0.02;
+**Ceilings** (`HANDOFF.md` §2): about 118.26 of 200 billed instance-hours at the nineteenth read (2026-11-13 00:27Z, below); at the eighteenth read 108.85 of 200 billed instance-hours (108.77 in the tally plus the two seeding jobs, 0.06 and 0.02;
 the tally holds 3.00 h so far of the two runs running at the eighteenth read) (approved 2026-11-05
 for the first set of rounds), before boot
 and shutdown; API $4.36 against the soft ceiling of $400 and the hard ceiling of $600 (2026-11-08).
@@ -343,6 +343,38 @@ they do not settle the type; `pointer_1`'s offered g6e.4xlarge only. No `args.js
 | `bench/wire_3c_pythia` | 11-12 14:05 | 11-12 16:05 | last heartbeat | `none` | 2.00 |
 | `bench/wire_2j_h` | 11-12 14:17 | 11-12 14:37 | STATUS | `exit=1` | 0.33 |
 | `bench/wire_3d_pythia` | 11-12 15:06 | 11-12 16:06 | last heartbeat | `none` | 1.00 |
+
+### Nineteenth read, 2026-11-13 00:27Z (the coordinator; the same script and inputs, copied to the session scratch folder `tally19/`)
+
+**Total: 118.12 instance-hours over 162 prefixes** (the script's own total; four prefixes have no STATUS, among them
+`bench/wire_2t_h`, launching at the read, and `bench/wire_2m_h`, which was ended with `pg kill` after its stored results were
+checked). With the seeding jobs (0.06, 0.02, and the three of 2026-11-12 for `HuggingFaceTB/SmolLM2-1.7B` and
+`deepseek-ai/deepseek-coder-1.3b-base`, each about 0.02 by launch to DONE marker, added by hand): about **118.26 of 200**.
+The two runs that were running at the eighteenth read ended at 2.00 (`wire_3c_pythia`) and 1.35 (`wire_3d_pythia`).
+Rows new or changed since the eighteenth read (start and end UTC; types from the launchers' printed lines in the session
+scratch folder `ops/` and `<session>/launch.out`: `wire_3f_pythia`, `wire_4_smollm2`, `wire_4b_smollm2`, `wire_3i_pythia`
+g6e.4xlarge; `wire_2l_h` g6e.4xlarge; the others g6e.2xlarge where printed, else not recorded):
+
+| prefix | start | end | end from | STATUS | hours |
+|---|---|---|---|---|---|
+| `bench/wire_3c_pythia` | 11-12 14:05 | 11-12 16:27 | STATUS | `exit=0` | 2.37 |
+| `bench/wire_3d_pythia` | 11-12 15:06 | 11-12 16:23 | STATUS | `exit=0` | 1.28 |
+| `bench/wire_3e_pythia` | 11-12 16:29 | 11-12 17:52 | STATUS | `exit=0` | 1.38 |
+| `bench/wire_2l_h` | 11-12 16:33 | 11-12 17:03 | STATUS | `exit=0` | 0.50 |
+| `bench/wire_3f_pythia` | 11-12 17:13 | 11-12 18:34 | STATUS | `exit=0` | 1.35 |
+| `bench/wire_2m_h` | 11-12 18:01 | 11-12 18:37 | last heartbeat | `none` | 0.60 |
+| `bench/wire_5_dscoder` | 11-12 19:25 | 11-12 20:45 | STATUS | `exit=0` | 1.34 |
+| `bench/wire_4_smollm2` | 11-12 19:28 | 11-12 19:44 | STATUS | `exit=1` | 0.27 |
+| `bench/wire_4b_smollm2` | 11-12 20:41 | 11-12 22:25 | STATUS | `exit=0` | 1.73 |
+| `bench/wire_3h_pythia` | 11-12 21:08 | 11-12 21:45 | STATUS | `exit=0` | 0.62 |
+| `bench/wire_3i_pythia` | 11-12 22:00 | 11-12 22:26 | STATUS | `exit=0` | 0.43 |
+| `bench/wire_2q_h` | 11-12 22:53 | 11-12 23:06 | STATUS | `exit=1` | 0.20 |
+| `bench/wire_2s_h` | 11-12 23:54 | 11-13 00:11 | STATUS | `exit=0` | 0.28 |
+| `bench/wire_2t_h` | 11-13 00:14 | 11-13 00:14 | last heartbeat | `none` | 0.00 |
+
+Sessions that gave no read and why (`meta/FAILURES.md`): `wire_2l_h` 0.50 (stopped before its search: the token-level `exact`
+was 0 on H), `wire_4_smollm2` 0.27 (a float32 allowance at start), `wire_2q_h` 0.20 (the service exited on its first batched
+sweep). `wire_2m_h` 0.60 gave the count validation and was ended before a search that would have taken 25 minutes per step.
 
 ## API dollars by run
 
