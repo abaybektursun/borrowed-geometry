@@ -25,6 +25,7 @@ PINS = {
     "final_1b": {"repo": "allenai/Bolmo-1B", "revision": "452690a8cfab1dd1ec27b74f2667632f17a21b46"},
     "token_1b": {"repo": "allenai/OLMo-2-0425-1B", "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf"},
 }
+ROOM_PINS = {"stage1_7b": {"repo": "allenai/Bolmo-7B-Stage1", "revision": "36da4529"}}     # `hnetroom` only, §3.1
 TOKENIZER_PIN = {"repo": "allenai/dolma2-tokenizer", "revision": "5292e5d6c0f40b67cc765fe41bec991cf4345b5c"}
 N_KEYS_BOLMO = 263
 N_KEYS_BODY = 176
@@ -36,6 +37,8 @@ NEURON_KEY = re.compile(r"^model\.layers\.(\d+)\.mlp\.(gate_proj|up_proj|down_pr
 BODY_KEY = re.compile(r"^model\.layers\.(\d+)\.")
 ARRAY_FIELDS = {"sparse": ("idx", "values"), "lowrank": ("U", "V"), "repeat": ()}
 OP_FIELDS = {"sparse": {"op", "tensor", "idx", "values"}, "lowrank": {"op", "tensor", "U", "V"}, "repeat": {"op", "i", "j"}}
+META_FILE = "patch_meta.json"   # {"tools": [one tool class per op]}, beside the patch; the validator never reads it
+UNLABELLED = "LLM-written"
 
 
 # --------------------------------------------------------------------------------------------------- load
@@ -50,7 +53,7 @@ def snapshot_path(pin: dict) -> pathlib.Path:
 def load(key: str, device: str = "cuda", dtype=torch.float32):
     """The pinned model in eval(), `sdpa`. Bolmo's inner tokenizer reads the pinned local dolma2 snapshot."""
     from transformers import AutoConfig, AutoModelForCausalLM
-    path = snapshot_path(PINS[key])
+    path = snapshot_path({**PINS, **ROOM_PINS}[key])
     config = AutoConfig.from_pretrained(path, trust_remote_code=True)
     if key != "token_1b":
         config.tokenizer_config["original_identifier"] = str(snapshot_path(TOKENIZER_PIN))
@@ -105,6 +108,7 @@ class PatchError(ValueError):
 class Patch:
     ops: list = field(default_factory=list)
     arrays: dict = field(default_factory=dict)
+    tools: list = field(default_factory=list)   # tool class per op, in `patch_meta.json`; a missing label reads LLM-written
 
     def size(self) -> int:
         return sum(_op_size(op, self.arrays) for op in self.ops)
@@ -121,11 +125,27 @@ class Patch:
         d.mkdir(parents=True, exist_ok=True)
         (d / "patch.json").write_text(json.dumps(self.ops, indent=1))
         save_file(self.arrays, str(d / "patch.safetensors"))
+        if self.tools:
+            (d / META_FILE).write_text(json.dumps({"tools": self.op_tools()}))
 
     @classmethod
     def read(cls, path) -> "Patch":
         d = pathlib.Path(path)
-        return cls(json.loads((d / "patch.json").read_text()), load_file(str(d / "patch.safetensors")))
+        meta = d / META_FILE
+        tools = json.loads(meta.read_text())["tools"] if meta.is_file() else []
+        return cls(json.loads((d / "patch.json").read_text()), load_file(str(d / "patch.safetensors")), tools)
+
+    def op_tools(self) -> list:
+        """Tool class per op. An op with no label reads LLM-written."""
+        labels = list(self.tools) + [None] * (len(self.ops) - len(self.tools))
+        return [t or UNLABELLED for t in labels[:len(self.ops)]]
+
+    def select(self, keep: list) -> "Patch":
+        """The patch of the ops at positions `keep`, with their arrays and labels."""
+        ops = [self.ops[i] for i in keep]
+        names = {op[f] for op in ops for f in ARRAY_FIELDS[op["op"]]}
+        tools = self.op_tools()
+        return Patch(ops, {k: v for k, v in self.arrays.items() if k in names}, [tools[i] for i in keep])
 
 
 def _op_size(op: dict, arrays: dict) -> int:

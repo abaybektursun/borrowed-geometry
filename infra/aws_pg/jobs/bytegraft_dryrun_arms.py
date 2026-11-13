@@ -1,0 +1,1235 @@
+"""BYTEGRAFT arms dry run, test ladder T0 and T1 (studies/bytegraft/ENGINEERING.md). No weights, no GPU, no network, tiny tensors only.
+
+    PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_arms [--work <dir>]
+
+Every arm and job runs end to end as a real process on `ArmsBolmo`, a fake with the module names of Bolmo, through the real core
+modules, and must write valid board entries, patches that pass `validate`, samples and metrics. Every outcome route of §8's gap and forced
+parse tables, §3.7's S50 rules, and §10's failing inputs has a test on synthetic reads. Prints BYTEGRAFT_DRYRUN_ARMS_OK.
+
+`ArmsBolmo` scores from a table: an item is right when one weight, picked by a hash of its prompt, is above 0. Character tasks read gate
+rows of the first 4 neurons of each layer, and word tasks read mLSTM weights of the decoder. So a patch moves the score by a known amount,
+the swap map has a part to find, and top ‖Δ(n)‖ has neurons to find. What Bolmo does is J0b's to settle.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import importlib
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+from infra.aws_pg.jobs import bytegraft_bank as J
+from infra.aws_pg.jobs import bytegraft_dryrun_core as DC
+from infra.pg import bytegraft_arms as A
+from infra.pg import bytegraft_board as W
+from infra.pg import bytegraft_fit as B
+from infra.pg import bytegraft_fold as O
+from infra.pg import bytegraft_items as I
+from infra.pg import bytegraft_models as M
+from infra.pg import bytegraft_routes as R
+from infra.pg import bytegraft_score as Z
+
+CORE = "infra.aws_pg.jobs.bytegraft_dryrun_arms:fake_core"
+RUNGS = "316,1000,3160,10000"
+FIT = json.dumps({"steps": 2, "batch_c": 2, "batch_o": 2, "max_tokens": 400})
+TABLE_NEURONS = 4
+SHARE_S, SHARE_F = 0.25, 0.65
+H_SIZE, I_SIZE = DC.H_SIZE, DC.I_SIZE
+COUNT = {"checks": 0}
+_ITEMS: dict = {}
+
+
+def check(name: str, ok, detail=""):
+    assert ok, f"FAILED {name} {detail}"
+    COUNT["checks"] += 1
+
+
+def raises(name: str, exc, fn):
+    try:
+        fn()
+    except exc:
+        check(name, True)
+        return
+    raise AssertionError(f"FAILED {name}: nothing raised")
+
+
+# ------------------------------------------------------------------------------------------------ the fake
+class ArmsBody(DC.BodyLayer):
+    """Bolmo's post-norm layout: a gain on each branch's output."""
+
+    def __init__(self):
+        super().__init__()
+        self.post_attention_layernorm, self.post_feedforward_layernorm = DC.Gain(), DC.Gain()
+
+    def forward(self, h):
+        h = h + 0.1 * self.post_attention_layernorm(self.self_attn.o_proj(h))
+        return h + 0.1 * self.post_feedforward_layernorm(self.mlp.down_proj(F.silu(self.mlp.gate_proj(h)) * self.mlp.up_proj(h)))
+
+
+def registry() -> dict:
+    """Prompt ids to their item, from every set in the fake bank. A replay process builds it too."""
+    if not _ITEMS:
+        for path in pathlib.Path(os.environ["BG_FAKE_BANK"]).rglob("*.jsonl"):
+            if path.name in ("d_c.jsonl", "d_o.jsonl"):
+                continue
+            for x in I.load_set(path):
+                if x["gold"] is not None:
+                    _ITEMS[tuple([1] + DC.ids_of(x["context"]))] = x
+    return _ITEMS
+
+
+class ArmsBolmo(DC.FakeBolmo):
+    def __init__(self, seed: int = 1):
+        super().__init__(seed)
+        self.model.layers = nn.ModuleList(ArmsBody() for _ in range(DC.N_BODY_LAYERS))
+        self.eval()
+        self.seq, self.seq_for = None, None
+
+    def table_entry(self, prompt: list, task: str) -> float:
+        h = int.from_bytes(hashlib.sha256(bytes(p % 256 for p in prompt)).digest()[:8], "little")
+        if task in I.TASKS_WORD:
+            layer = self.model.local_decoder.layers[h % DC.N_DECODER_LAYERS].xlstm.v.weight
+        else:
+            layer = self.model.layers[h % DC.N_BODY_LAYERS].mlp.gate_proj.weight[:TABLE_NEURONS]
+        return float(layer.reshape(-1)[(h >> 8) % layer.numel()])
+
+    def answer(self, prompt: list) -> list:
+        item = registry()[tuple(prompt)]
+        gold = item["gold"].encode("utf-8") + Z.closing(item).encode("utf-8")
+        if self.table_entry(prompt, item["task"]) <= 0:
+            gold = bytes([gold[0] ^ 1]) + gold[1:]
+        return [b + Z.OFFSET for b in gold]
+
+    def step_logits(self, prompt: list, folded: list, step: int):
+        if step == 0:
+            self.seq = self.answer(prompt)
+        k = self.seq[step - 1] if 0 < step <= len(self.seq) else Z.OFFSET + ord("x")
+        s = torch.full((1, 520), -20.0)
+        s[0, k] = 20.0
+        return s
+
+
+def table_shares(model: ArmsBolmo, share: float, gen: torch.Generator) -> None:
+    """Sets the table weights: `share` of them above 0. The same draw orders them on S and F, so F's right set holds S's."""
+    with torch.no_grad():
+        for w in [layer.mlp.gate_proj.weight[:TABLE_NEURONS] for layer in model.model.layers] + [layer.xlstm.v.weight for layer in model.model.local_decoder.layers]:
+            order = torch.rand(w.numel(), generator=gen).view(w.shape)
+            w.copy_(torch.where(order < share, torch.tensor(0.5), torch.tensor(-0.5)))
+
+
+def load(key: str, device: str = "cpu", dtype=torch.float32):
+    model = ArmsBolmo(1)
+    gen = torch.Generator().manual_seed(7)
+    if key == "final_1b":
+        drift = torch.Generator().manual_seed(8)
+        with torch.no_grad():
+            for p in model.parameters():
+                p.add_(0.001 * torch.randn(p.shape, generator=drift))
+    table_shares(model, SHARE_F if key == "final_1b" else SHARE_S, gen)
+    return model.to(device=device, dtype=dtype).eval()
+
+
+class FakeInstance:
+    def __init__(self, idx: int, label: int, continuation: str):
+        self.idx, self.label, self.doc_id = idx, label, 0
+        self.request = SimpleNamespace(continuation=continuation)
+
+
+class FakeFold:
+    """The reader's row logic on fake documents. A document's right choice wins when a head weight, by its hash, is above 0."""
+
+    def __init__(self, model):
+        self.model = model
+
+    def published(self) -> list:
+        """One row per published item, in order within each task, as OLMES gives them."""
+        items = I.load_set(pathlib.Path(os.environ["BG_FAKE_BANK"]) / "published.jsonl")
+        head = self.model.lm_head.weight.detach().reshape(-1)
+        seen: dict = {}
+        rows = []
+        for x in items:
+            k = seen[x["task"]] = seen.get(x["task"], -1) + 1
+            good = float(head[hash_of(x["id"]) % head.numel()]) > 0
+            rows.append({"id": f"fold:{x['task']}:{k:06d}", "task": x["task"], "unit": str(k), "subtask": "cute", "scores": [0.0], "chosen": 0, "gold": 0, "correct": good})
+        return rows
+
+    def read(self, name: str, doc_ids: list) -> list:
+        head = self.model.lm_head.weight.detach().reshape(-1)
+        rows = []
+        for i in doc_ids:
+            h = int.from_bytes(hashlib.sha256(f"{name}:{i}".encode()).digest()[:8], "little")
+            good = float(head[h % head.numel()]) > 0
+            doc = {"subtask": "fake", "primary": "acc_raw", "group": [FakeInstance(0, 0, " a"), FakeInstance(1, 0, " b")]}
+            rows.append(O.doc_row(name, i, doc, [{"sum_logits": 1.0 if good else -1.0}, {"sum_logits": 0.0}]))
+        return rows
+
+
+def fake_core():
+    """The real core modules with a fake `load` and the two OLMES reads."""
+    models = SimpleNamespace(**{k: v for k, v in vars(M).items() if not k.startswith("__")})
+    models.load = load
+    return SimpleNamespace(models=models, items=I, score=Z, fit=B, free_gpu_gb=lambda: 40.0, free_gpu=lambda: None,
+                           fold_reader=lambda model, revisions: FakeFold(model))
+
+
+# ------------------------------------------------------------------------------------------------ a tiny bank
+def words_for(tag: str, n: int) -> list:
+    rng = np.random.default_rng(abs(hash_of(tag)) % 2 ** 32)
+    return [("".join(rng.permutation(list(I.ALPHABET))[:6 + i % 4]), i) for i in range(n)]
+
+
+def hash_of(text: str) -> int:
+    return int.from_bytes(hashlib.sha256(text.encode()).digest()[:8], "little")
+
+
+def sentences_for(tag: str, n: int, words: list) -> list:
+    return [f"The {words[i % len(words)][0]} met {words[(i + 1) % len(words)][0]} near {tag} place {I.ALPHABET[i % 26]}." for i in range(n)]
+
+
+def cute_set(tag: str, n: int, seed: str = "dry") -> list:
+    mt, md = I.moses()
+    words = words_for(tag, n)
+    vocab = [f"vocab{c}" for c in I.ALPHABET]
+    return I.char_items(tag, words, seed, "fresh") + I.word_items(tag, sentences_for(tag, n, words), seed, "fresh", vocab, mt, md)
+
+
+def make_bank(root: pathlib.Path, n: int = 4) -> pathlib.Path:
+    bank = root / "bank"
+    scorer = bank / "scorer"
+    scorer.mkdir(parents=True)
+    I.write_set(bank / "dev.jsonl", cute_set("dev", n))
+    for r in range(1, 6):
+        I.write_set(scorer / f"check_r{r}.jsonl", cute_set(f"checkr{r}", n))
+    I.write_set(bank / "published.jsonl", cute_set("published", 2))
+    I.write_set(scorer / "rand_round.jsonl", cute_set("randr", 1))
+    I.write_set(scorer / "execute_round.jsonl", cute_set("execr", 1))
+    I.write_set(scorer / "lambada_round.jsonl", [{"id": f"lam:{i}", "task": "lambada", "word_or_sentence": str(i), "context": f"The story of day{i} ended with", "gold": " rain", "word_rank": None,
+                                                  "stratum": "lambada"} for i in range(6)])
+    probe = cute_set("probe", 1)
+    probe += [{"id": f"probe:ordinary:{i:04d}", "task": "ordinary", "word_or_sentence": None, "context": f"An ordinary passage, number {i}, with some text in it to read.", "gold": None,
+               "word_rank": None, "stratum": "probe"} for i in range(8)]
+    I.write_set(bank / "probe.jsonl", probe)
+    I.write_set(bank / "guard_proxy.jsonl", cute_set("proxy", 1))
+    docs = cute_set("fit", 3)
+    (bank / "d_c.jsonl").write_text("".join(json.dumps({"id": f"dc{i}", "text": x["context"] + x["gold"] + ' "'}) + "\n" for i, x in enumerate(docs)))
+    (bank / "d_o.jsonl").write_text("".join(json.dumps({"id": f"do{i}", "text": f"Ordinary text for the anchor, row {i}, a little longer than one line of a task."}) + "\n" for i in range(24)))
+    for f in ("train_words.txt", "train_rand_words.txt", "vocab.txt"):
+        (bank / f).write_text("alpha\nbravo\n")
+    (scorer / "guards.json").write_text(json.dumps({name: {"round": list(range(6)), "sealed": list(range(12))} for name in O.RETAINED}))
+    return bank
+
+
+def job_args(root: pathlib.Path, bank: pathlib.Path, name: str, board=None) -> list:
+    out = root / "jobs" / name
+    args = ["--out", str(out), "--work", str(root / "work" / name), "--season", "1", "--bank", str(bank), "--core", CORE, "--device", "cpu", "--rungs", RUNGS, "--fit-json", FIT]
+    return args + (["--board", str(board)] if board else [])
+
+
+def run(module: str, args: list, env: dict) -> str:
+    done = subprocess.run([sys.executable, "-m", f"infra.aws_pg.jobs.{module}", *args], env=env, capture_output=True, text=True)
+    assert done.returncode == 0, f"{module} failed:\n{done.stdout[-3000:]}\n{done.stderr[-6000:]}"
+    return done.stdout
+
+
+def board_ok(root: pathlib.Path, board: pathlib.Path, shapes: dict) -> list:
+    """Every entry on a board has its data contract, and every patch there passes `validate` at its own size."""
+    rows = W.entries(board)
+    for r in rows:
+        folder = board / "archive" / r["id"]
+        check(f"{r['id']}: entry files", all((folder / f).is_file() for f in ("entry.json", "env.json", "items_dev.parquet", "items_check.parquet", "tensors.parquet", "layers.parquet", "neurons.npz")))
+        for f in ("items_dev.parquet", "items_check.parquet"):
+            frame = pd.read_parquet(folder / f)
+            check(f"{r['id']}: {f} columns", set(Z.ROW_FIELDS) <= set(frame.columns) and "strict_correct" in frame.columns and frame["in_fit"].notna().all())
+        if not r["reference"]:
+            patch = M.Patch.read(folder)
+            check(f"{r['id']}: patch passes validate at N", M.validate(patch, shapes, patch.size()) == r["N"])
+            check(f"{r['id']}: a tool class per op", len(patch.op_tools()) == len(patch.ops) and set(patch.op_tools()) <= W.TOOL_CLASSES)
+        check(f"{r['id']}: four lines", all(r.get(f) for f in W.LINE_FIELDS))
+    return rows
+
+
+def round1(root: pathlib.Path, bank: pathlib.Path, env: dict, shapes: dict) -> pathlib.Path:
+    jobs = root / "jobs"
+    say = run("bytegraft_round1", [*job_args(root, bank, "r1a"), "--stage", "A"], env)
+    check("stage A ends", "BYTEGRAFT_ROUND1_OK A" in say)
+    no_item_printed(say, bank, "stage A")
+    run("bytegraft_round1", [*job_args(root, bank, "r1again", jobs / "r1a" / "board"), "--stage", "A"], env)
+    again = json.loads((jobs / "r1again" / "metrics.json").read_text())
+    check("a relaunch reads nothing the board holds, and repeats no fit", again["entries"] == 0 and "dev_fit" not in again["reads"] and "dev_search" not in again["reads"], again["reads"])
+    say = run("bytegraft_round1", [*job_args(root, bank, "r1b", jobs / "r1a" / "board"), "--stage", "B"], env)
+    check("stage B ends", "BYTEGRAFT_ROUND1_OK B" in say)
+    no_item_printed(say, bank, "stage B")
+    board = jobs / "r1b" / "board"
+    rows = board_ok(root, board, shapes)
+    a = json.loads((board / "rounds" / "R1" / "stage_a.json").read_text())
+    check("a gap route was read", a["gap"]["route"] in R.GAP_TABLE and a["forced"]["route"]["route"] in R.FORCED_TABLE)
+    check("the three numbers of the readout", a["readout"]["verdict"] == "OK" and a["readout"]["identity"] == 0)
+    check("the paired read sits on `check`", abs(a["pair"]["d"] - a["gap"]["gap_f"]) < 1e-9)
+    check("F twice is the same read on a fake", a["drift"]["items_equal"] == 1.0)
+    check("the fake's skill sits in body and decoder", a["parts"]["body"] > 0 and a["parts"]["decoder"] > 0 and a["parts"]["encoder"] == 0)
+    check("the stage's samples are banked", (jobs / "r1a" / "samples" / "R1.F.jsonl").is_file())
+    check("metrics report the reads", json.loads((jobs / "r1a" / "metrics.json").read_text())["reads"]["check"] == sum(1 for r in W.entries(jobs / "r1a" / "board")))
+    ids = {r["id"] for r in rows}
+    want = {f"R1.swap.{n}" for n in ("empty", *[f"{k}_{p}" for k in ("single", "loo") for p in M.PARTS])}
+    check("every swap read or mapped to its state", {f"R1.swap.twin_{p}" for p in M.PARTS} <= ids and "R1.swap.single_body" in ids and len(want & ids) >= 6)
+    check("the α line reads as all entries", next(r for r in rows if r["id"] == "R1.alpha.all.0.5")["N"] == sum(int(np.prod(s)) for s in shapes.values()))
+    check("selectors on the curve", {r["family"] for r in rows if r["id"].startswith("R1.keep.")} == {f"closed-form:{s}" for s in A.SELECTORS})
+    check("the forms of stage B", {"R1.reset.norm.1000", "R1.reset.svd.1000", "R1.reset.grad.1000", "R1.reset.random.1000", "R1.nodelta.1000", "R1.fprime", "R1.fprime.keep.1000"} & ids)
+    freeze = json.loads((board / "freeze2.json").read_text())
+    check("freeze 2 holds what later rounds read", {"k", "T", "caps", "p0", "eta", "kl_line", "S50", "ratio"} <= set(freeze))
+    check("the editor's board exists once η does", (board / "BOARD_editor.md").is_file() and "items_check" not in (board / "BOARD_editor.md").read_text())
+    return board
+
+
+def no_item_printed(text: str, bank: pathlib.Path, name: str) -> None:
+    """No `check` or sealed word or sentence in what a job prints."""
+    words = sorted({x["word_or_sentence"] for p in sorted((bank / "scorer").glob("check_r*.jsonl")) for x in I.load_set(p)})
+    check(f"{name} prints no check item", W.leak_pattern(words).search(text) is None)
+
+
+def round2(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, env: dict, shapes: dict) -> pathlib.Path:
+    say = run("bytegraft_round2", job_args(root, bank, "r2", board), env)
+    check("round 2 ends", "BYTEGRAFT_ROUND2_OK" in say)
+    out = root / "jobs" / "r2" / "board"
+    rows = board_ok(root, out, shapes)
+    summary = json.loads((out / "rounds" / "R2" / "round2.json").read_text())
+    first = summary["caps"][0]
+    check("round 2 reads every arm", set(first["arms"]) | set(first["skipped"]) == set(A.ARMS), first["skipped"])
+    check("each arm has a twin", set(first["twins"]) | set(first["twin_skipped"]) == set(A.ARMS))
+    check("the LR grid", len(first["grid"]) == 3 and first["best_lr"] in B.LR_GRID)
+    used = {json.loads((out / "archive" / f"R2.{first['cap']}.{a}" / "entry.json").read_text())["config"]["lr"] for a in ("masked_ce", "masked_kl", "noise", "gain_fit.twin")}
+    check("every arm runs at the best LR", used == {first["best_lr"]}, used)
+    by_id = {r["id"]: r for r in rows}
+    none, twin = by_id[first["arms"]["none"]["id"]], by_id[first["twins"]["none"]["id"]]
+    check("a twin starts from a shuffled support, same N", none["state_root"] != twin["state_root"] and none["N"] == twin["N"])
+    check("a winner per cap", all(c["winner"] for c in summary["caps"]))
+    check("round 2's table has 9 rows", len(first["table"]) == 9)
+    check("gain arms flag a size past the cap", next(r for r in rows if r.get("arm") == "gain_fit" and not r.get("twin"))["over_cap"] is not None)
+    # the neuron path: the same job from a whole-neuron P0
+    second = root / "r2_neuron_board"
+    shutil.copytree(board, second)
+    freeze = json.loads((second / "freeze2.json").read_text())
+    entry = next(r for r in W.entries(second) if r["id"].startswith("R1.keep.norm."))
+    freeze.update(caps=[entry["N"]], p0={str(entry["N"]): entry["id"]})
+    (second / "freeze2.json").write_text(json.dumps(freeze))
+    run("bytegraft_round2", job_args(root, bank, "r2n", second), env)
+    neuron = json.loads((root / "jobs" / "r2n" / "board" / "rounds" / "R2" / "round2.json").read_text())["caps"][0]
+    check("the closed form runs on whole neurons", "closed_form" in neuron["arms"] and neuron["arms"]["closed_form"]["N"] == entry["N"], neuron["skipped"])
+    check("a whole-neuron twin keeps its columns, so the closed form has a twin", "closed_form" in neuron["twins"], neuron["twin_skipped"])
+    check("a low-rank start of equal size", neuron["arms"]["lowrank_fit"]["N"] <= entry["N"])
+    return out
+
+
+def extended_stage(root: pathlib.Path, bank: pathlib.Path, env: dict) -> None:
+    """§3.7's extension end to end: half the gap at the first rung reads the rungs under it, once."""
+    run("bytegraft_round1", [*job_args(root, bank, "r1ext"), "--stage", "A", "--rungs", "1000,3160", "--guards", "picks"], env)
+    board = root / "jobs" / "r1ext" / "board"
+    a = json.loads((board / "rounds" / "R1" / "stage_a.json").read_text())
+    ids = {r["id"] for r in W.entries(board)}
+    if a["extended"]:
+        check("the extension reads the rungs under the first", any(i.endswith(".316") or i.endswith(".100") for i in ids) and a["s50"]["route"] in ("cap_at_s50", "step_down"))
+    check("the fake reaches half at the first rung of this ladder", a["extended"], a["s50"])
+    check("a selector with no legal patch is reported", {"selector": "norm", "rung": 10} not in a["skipped"] and all("rung" in x for x in a["skipped"]))
+    rows = {r["id"]: r for r in W.entries(board)}
+    check("`--guards picks` reads S and F and leaves the curve", rows["R1.S"]["retained"] is not None and rows["R1.keep.norm.1000"]["retained"] is None)
+
+
+def continuation(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, env: dict, name: str, method: str, start: str, cap: int, round_k: int = 3, seed: int = 1, seconds: float = 2.0) -> pathlib.Path:
+    args = [*job_args(root, bank, name, board), "--round", str(round_k), "--run", name, "--method", method, "--run-seed", str(seed), "--cap", str(cap), "--start-entry", start, "--eta", "2.0",
+            "--f", "1.0", "--seconds", str(seconds), "--lr", "1e-3", "--budget-min", "30"]
+    say = run("bytegraft_continue", args, env)
+    check(f"{method} ends", f"BYTEGRAFT_CONTINUE_OK {method}" in say)
+    return root / "jobs" / name
+
+
+def continuations(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, env: dict, shapes: dict) -> dict:
+    p0_map = json.loads((board / "rounds" / "R2" / "p0.json").read_text())
+    cap = int(sorted(p0_map, key=int)[-1])
+    freeze = json.loads((board / "freeze2.json").read_text())
+    start = freeze["p0"][str(freeze["caps"][0])]
+    entry = next(r for r in W.entries(board) if r["id"].startswith("R1.keep.norm."))
+    cap = entry["N"]
+    out = {}
+    for method, seed in (("fit_swap", 1), ("fit_swap", 2), ("drop_grow", 1), ("drop_grow", 2)):
+        name = f"N.{method}.{seed}"
+        out[name] = continuation(root, bank, board, env, name, method, entry["id"], cap, seed=seed)
+        meter = json.loads((out[name] / "run" / "meter.json").read_text())
+        result = json.loads((out[name] / "run" / "result.json").read_text())
+        check(f"{name}: same meter, 3 check reads at most", 1 <= meter["checks"] <= 3 and meter["commits"] == 1)
+        check(f"{name}: each step is charged, so the seconds run out", meter["seconds"] >= 1.0, meter)
+        check(f"{name}: the patch stands at the cap", result["N"] <= cap and result["patch"] == "commits/1")
+        check(f"{name}: rounded reads only leave the scorer", (out[name] / "run" / "check" / "1" / "totals.json").is_file())
+        check(f"{name}: a patch from a recipe carries its labels", "LLM-written" not in M.Patch.read(out[name] / "run" / result["patch"]).op_tools())
+    drop = [json.loads(line) for line in (out["N.drop_grow.1"] / "run" / "candidates.jsonl").read_text().splitlines()]
+    check("the seconds bound the search", 1 <= len(drop))
+    out["default_replay"] = continuation(root, bank, board, env, "default_replay", "default_replay", entry["id"], cap, seconds=2.0)
+    check("default_replay commits with no check read", json.loads((out["default_replay"] / "run" / "meter.json").read_text())["checks"] == 0)
+    for method in ("prune_ddmin", "prune_gates"):
+        out[method] = continuation(root, bank, board, env, method, method, entry["id"], cap, seconds=60.0)
+        result = json.loads((out[method] / "run" / "result.json").read_text())
+        check(f"{method} keeps a legal patch", 0 < result["N"] <= cap)
+    small = max(1, entry["N"] // 4)
+    out["reduce"] = continuation(root, bank, board, env, "reduce", "reduce", entry["id"], small, seconds=60.0)
+    check("reduce reaches its cap", json.loads((out["reduce"] / "run" / "result.json").read_text())["N"] <= small)
+    return {"runs": out, "start": entry["id"], "cap": cap}
+
+
+def editor_folder(root: pathlib.Path, name: str, patch: M.Patch) -> pathlib.Path:
+    """The shape an editor run leaves: a last commit with no labels, and its meter."""
+    folder = root / "editors" / name
+    patch.write(folder / "commits" / "1")
+    (folder / "result.json").write_text(json.dumps({"patch": "commits/1", "meter": {"seconds": 100.0, "turns": 10, "dollars": 3.0}}))
+    return folder
+
+
+def later_rounds(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, env: dict, c: dict) -> pathlib.Path:
+    """Round 3's block on round 4's `check`, the chain read, rescoring, the chain's value, the closing read, deep, budget."""
+    start_patch = M.Patch.read(board / "archive" / c["start"])
+    runs = [{"id": f"L.{i}", "dir": str(editor_folder(root, f"L{i}", start_patch if i else M.Patch(start_patch.ops[:1], {k: v for k, v in start_patch.arrays.items() if k in start_patch.ops[0].values()}))),
+             "start": c["start"], "entry_round": 3, "block": "METHOD", "side": "L", "cap": c["cap"]} for i in range(4)]
+    runs += [{"id": name, "dir": str(c["runs"][name] / "run"), "start": c["start"], "entry_round": 3, "block": "METHOD", "side": "N"} for name in ("N.fit_swap.1", "N.fit_swap.2", "N.drop_grow.1", "N.drop_grow.2")]
+    runs.append({"id": "default_replay", "dir": str(c["runs"]["default_replay"] / "run"), "start": c["start"], "entry_round": 3, "cap": c["cap"]})
+    path = root / "runs_r3.json"
+    path.write_text(json.dumps(runs))
+    (board / "nonllm_1.json").write_text(json.dumps({"tag": "bytegraft-nonllm-1", "blobs": [J.git_blob(J.ARMS_FILE)]}))
+    run("bytegraft_reads", [*job_args(root, bank, "r4run", board), "--mode", "run", "--round", "4", "--runs", str(path)], env)
+    now = root / "jobs" / "r4run" / "board"
+    rows = {r["id"]: r for r in W.entries(now)}
+    check("editors read L, tagged recipes read N", rows["L.1"]["class"] == "L" and rows["N.fit_swap.1"]["class"] == "N" and rows["default_replay"]["class"] == "N")
+    check("a recipe keeps its method", rows["default_replay"]["recipe_method"] == "default_replay" and rows["N.fit_swap.1"]["recipe_blob"] == J.git_blob(J.ARMS_FILE))
+    check("an editor keeps its kernel seconds and tokens", rows["L.1"]["kernel_s"] == 100.0 and rows["L.1"]["tokens"] == 10)
+    say = run("bytegraft_reads", [*job_args(root, bank, "rescore", now), "--mode", "rescore", "--round", "4"], env)
+    check("rescore ends", "BYTEGRAFT_READS_OK rescore" in say)
+    now = root / "jobs" / "rescore" / "board"
+    check("rescore writes η for the round", any(r["round"] == 4 for r in W.read_jsonl(now / "eta.jsonl")))
+    check("rescore reads the top 3 challengers", sum(r["round"] == 4 for r in W.read_jsonl(now / "reads.jsonl")) == 3)
+    chain = root / "chain.json"
+    chain.write_text(json.dumps([{"id": "R4.run1", "dir": str(editor_folder(root, "chain1", start_patch)), "start": c["start"], "cap": c["cap"]},
+                                 {"id": "R4.run2", "dir": str(editor_folder(root, "chain2", M.Patch())), "start": c["start"], "cap": c["cap"]}]))
+    run("bytegraft_reads", [*job_args(root, bank, "chain", now), "--mode", "chain", "--round", "4", "--runs", str(chain)], env)
+    now = root / "jobs" / "chain" / "board"
+    read = json.loads((now / "rounds" / "R4" / "chain.json").read_text())
+    check("the next run keeps the same start when the run does not lead by η", read[0]["lead"] == 0 and read[0]["next_start"] == c["start"])
+    check("the chain read is outside the run's calls", read[1]["next_start"] in (c["start"], "R4.run2"))
+    pairs = root / "pairs.json"
+    pairs.write_text(json.dumps([{"chain_run": "R4.run1", "chain_start": c["start"], "fresh_run": "L.1", "fresh_start": c["start"]}]))
+    run("bytegraft_reads", [*job_args(root, bank, "value", now), "--mode", "value", "--round", "5", "--pairs", str(pairs)], env)
+    now = root / "jobs" / "value" / "board"
+    check("the chain's value is read", (now / "rounds" / "R5" / "chain_value.json").is_file())
+    run("bytegraft_reads", [*job_args(root, bank, "closing", now), "--mode", "closing", "--round", "5", "--caps", str(c["cap"])], env)
+    now = root / "jobs" / "closing" / "board"
+    short = json.loads((now / "shortlist.json").read_text())["caps"][str(c["cap"])]
+    check("the shortlist holds the best L, the best N and default_replay", short["L"] and short["N"] and short["default_replay"] == "default_replay", short)
+    run("bytegraft_reads", [*job_args(root, bank, "refs", now), "--mode", "references", "--round", "5", "--top", "1"], env)
+    refs = json.loads((root / "jobs" / "refs" / "board" / "rounds" / "R5" / "references.json").read_text())
+    check("references read one entry per family", len(refs) == len({r["family"] for r in W.entries(now) if not r["reference"] and not r.get("twin") and r["N"] > 0}))
+    check("references read twin, fit and dose", all(set(r["dose"]) == {"0.25", "0.5", "0.75"} and r["twin_G"] is not None for r in refs.values()) and any(r["random_fit_G"] is not None for r in refs.values()))
+    for k in (3, 5):      # a round's rescore writes its η, and this dry run skips those two
+        W.append_jsonl(now / "eta.jsonl", {"round": k, "eta": 2.0})
+    run("bytegraft_reads", [*job_args(root, bank, "mount", now), "--mode", "mount", "--round", "5"], env)
+    mount = root / "jobs" / "mount" / "board" / "mount" / "R5"
+    check("the mount holds the editor's board and no item rows", (mount / "BOARD_editor.md").is_file() and not list(mount.rglob("items_*")))
+    leaky = root / "leaky_board"
+    shutil.copytree(now, leaky)
+    word = I.load_set(bank / "scorer" / "check_r5.jsonl")[0]["word_or_sentence"]
+    (leaky / "lessons.jsonl").write_text(json.dumps({"id": "x", "claim": f"read the word {word}"}) + "\n")
+    done = subprocess.run([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_reads", *job_args(root, bank, "mount2", leaky), "--mode", "mount", "--round", "5"], env=env, capture_output=True, text=True)
+    check("a lesson that quotes a check word stops the mount", done.returncode != 0 and "quotes a check item" in done.stderr)
+    run("bytegraft_reads", [*job_args(root, bank, "deep", now), "--mode", "deep", "--round", "5", "--entry", c["start"]], env)
+    deep = root / "jobs" / "deep" / "board" / "deep" / c["start"]
+    check("deep banks three files", all((deep / f).is_file() for f in ("next_byte.npz", "hidden.npz", "parses.json")))
+    say = run("bytegraft_reads", ["--out", str(root / "jobs" / "budget"), "--season", "1", "--mode", "budget", "--round", "5", "--board", str(now)], env)
+    check("the class N seconds come from the board", json.loads(say[:say.rindex("}") + 1])["kernel_s"] == 600.0)
+    return now
+
+
+def seal(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, env: dict, shapes: dict) -> None:
+    sealed = root / "sealed"
+    sealed.mkdir()
+    I.write_set(sealed / "sealed.jsonl", cute_set("seal", 8))
+    I.write_set(sealed / "rand_sealed.jsonl", cute_set("randsl", 1))
+    I.write_set(sealed / "execute_sealed.jsonl", cute_set("execsl", 1))
+    I.write_set(sealed / "lambada_sealed.jsonl", [{"id": f"laml:{i}", "task": "lambada", "word_or_sentence": str(i), "context": f"The tale of day{i} ended with", "gold": " snow", "word_rank": None, "stratum": "lambada"} for i in range(6)])
+    shutil.copytree(sealed, bank / "scorer" / "sealed_for_the_fake")
+    env = {**env}
+    args = [*job_args(root, bank, "seal", board), "--round", "5", "--sealed", str(sealed)]
+    say = run("bytegraft_seal", args, env)
+    check("the seal job ends", "BYTEGRAFT_SEAL_OK" in say)
+    out = root / "jobs" / "seal" / "board" / "rounds" / "R5"
+    text = (out / "SEASON_1.md").read_text()
+    check("the season table reads each row", all(k in text for k in ("beats_search", "broad", "specific", "retained", "generation", "llm_adds", "replays", "size")))
+    data = json.loads((out / "seal.json").read_text())
+    check("the grid has 16 rows", len(data["grid"]) == 16 and "Y16" in (out / "GRID.md").read_text())
+    check("every read of the grid that has its file is read", not [r["id"] for r in data["grid"] if r["result"] == "not read" and r["id"] != "Y14"], data["grid"])
+    check("every stamp is read", set(data["caps"][0]["stamps"]) >= {"SKILL", "HINTED", "TOOLS"} and "METHOD" in data["stamps"] and data["stamps"]["METHOD"]["read"])
+    check("the rollback has 2^c rows", len(data["caps"][0]["stamps"]["TOOLS"]["rows"]) == 2 ** len({*M.Patch.read(root / "jobs" / "seal" / "board" / "archive" / data["caps"][0]["picks"]["L"]).op_tools()}))
+    check("level and draws of season 1", data["verdict"]["level"] == 0.0125 and data["verdict"]["draws"] == 10_000)
+    check("the twin has a sealed read of its own", (out / "sealed" / f"twin_{data['caps'][0]['picks']['L']}" / "items_sealed.parquet").is_file())
+    (sealed / "shortlist_changed").write_text("")
+    changed = root / "changed_board"
+    shutil.copytree(root / "jobs" / "seal" / "board", changed)
+    short = json.loads((changed / "shortlist.json").read_text())
+    short["season"] = 9
+    (changed / "shortlist.json").write_text(json.dumps(short))
+    done = subprocess.run([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_seal", *job_args(root, bank, "seal2", changed), "--round", "5", "--sealed", str(sealed)], env=env, capture_output=True, text=True)
+    check("a second read with another shortlist is refused", done.returncode != 0 and "different shortlist" in done.stderr)
+
+
+# ------------------------------------------------------------------------------------------------ routes
+def test_gap_routes():
+    route = lambda p, f, se: R.gap_route(p, f, se)["route"]     # noqa: E731
+    check("gap_f at 15 generalizes", route(40.0, 15.0, 1.0) == "generalizes")
+    check("gap_f just under 15, gap_p at twice it: rote", route(29.8, 14.9, 1.0) == "rote_share")
+    check("gap_p under twice gap_f is not rote", route(29.7, 14.9, 1.0) == "disagree")
+    check("gap_f at exactly 2 SE counts as measured", route(20.0, 2.0, 1.0) == "rote_share")
+    check("gap_f under 2 SE, gap_p at 15: listed words", route(15.0, 1.9, 1.0) == "listed_words")
+    check("gap_f under 2 SE, gap_p under 15: disagree", route(14.9, 1.9, 1.0) == "disagree")
+    check("gap_f at 2 SE with gap_p under twice it is no listed route", route(15.0, 10.0, 5.0) == "disagree")
+    check("top to bottom: a large gap_f wins over a larger gap_p", route(300.0, 16.0, 10.0) == "generalizes")
+    check("each gap route holds its lesson and next step", all(R.gap_route(*x)["next"] and R.gap_route(*x)["lesson"] for x in ((40.0, 15.0, 1.0), (15.0, 1.0, 1.0))))
+
+
+def test_forced_routes():
+    check("forced: beyond 2 paired SE rises", R.forced_route(2.1, 1.0)["route"] == "rises")
+    check("forced: at 2 paired SE is flat", R.forced_route(2.0, 1.0)["route"] == "flat")
+    check("forced: a fall reads flat", R.forced_route(-5.0, 1.0)["route"] == "flat")
+    check("forced routes name their next steps", "boundary_predictor_module" in R.forced_route(5.0, 1.0)["next"] and "decoder" in R.forced_route(0.0, 1.0)["next"])
+
+
+def s50_row(i: str, n: int, g: float) -> dict:
+    return {"id": i, "N": n, "G_check": g}
+
+
+def test_s50():
+    ladder = J.LADDER
+    rungs = ladder[2:]
+    gap = 30.0
+    read = R.s50_read([s50_row("a", 10_000, 15.0), s50_row("b", 3160, 14.9)], gap, rungs, ladder)
+    check("S50 is the smallest rung at half the gap", read["S50"] == 10_000 and read["route"] == "cap_at_s50" and read["cap"] == 10_000)
+    check("half the gap is reached at exactly half", R.s50_read([s50_row("a", 10_000, 15.0)], gap, rungs, ladder)["S50"] == 10_000)
+    read = R.s50_read([s50_row("a", 10_000, 22.5)], gap, rungs, ladder)
+    check("ratio at 0.75 stays", read["route"] == "cap_at_s50" and read["ratio"] == 0.75)
+    read = R.s50_read([s50_row("a", 10_000, 22.6)], gap, rungs, ladder)
+    check("ratio above 0.75 steps down one rung", read["route"] == "step_down" and read["cap"] == 3160)
+    read = R.s50_read([s50_row("a", 10 ** 8, 14.0)], gap, rungs, ladder)
+    check("no rung reaches half: cap at 10⁸ with the fraction", read["route"] == "no_rung" and read["cap"] == 10 ** 8 and abs(read["best_fraction"] - 14 / 30) < 1e-9 and read["S50"] is None)
+    check("no rung and no entry", R.s50_read([], gap, rungs, ladder)["best_fraction"] == 0.0)
+    check("a gap at 0 has no half to reach", R.s50_read([s50_row("a", 1000, 5.0)], 0.0, rungs, ladder)["route"] == "no_rung")
+    read = R.s50_read([s50_row("a", 1000, 15.0)], gap, rungs, ladder)
+    check("S50 at 10³ extends", read["route"] == "extend")
+    read = R.s50_read([s50_row("a", 1000, 15.0), s50_row("b", 100, 2.0)], gap, ladder, ladder, extended=True)
+    check("the extension runs once", read["route"] == "cap_at_s50" and read["S50"] == 1000)
+    check("the best entry at a rung counts entries under it", R.s50_read([s50_row("a", 100, 15.0)], gap, rungs, ladder)["by_rung"]["3160"]["id"] == "a")
+    check("P0: largest G, then smallest N, then id", R.p0_at([s50_row("b", 50, 9.0), s50_row("a", 50, 9.0), s50_row("c", 10, 8.0), s50_row("d", 90, 9.0), s50_row("e", 500, 99.0)], 100)["id"] == "a")
+    check("caps: S50 and S50/10", R.caps_of(10_000_000, ladder) == [10_000_000, 1_000_000] and R.caps_of(31_600, ladder) == [31_600, 3160])
+    check("stage B: the rung below and S50", R.stage_b_rungs(10_000, ladder) == [3160, 10_000])
+    check("stage B with no S50: 3.16 × 10⁷ and 10⁸", R.stage_b_rungs(None, ladder) == [31_600_000, 100_000_000])
+    check("the best LR by dev, and the smaller on a tie", R.best_lr({1e-6: 1.0, 1e-5: 3.0, 1e-4: 2.0}) == 1e-5 and R.best_lr({1e-6: 3.0, 1e-5: 3.0}) == 1e-6)
+    check("a ladder has 11 rungs from 10³ to 10⁸", J.RUNGS[0] == 1000 and J.RUNGS[-1] == 10 ** 8 and len(J.RUNGS) == 11 and 3160 in J.RUNGS)
+
+
+def unit_rows(flags: dict, task: str = "spell") -> list:
+    return [{"id": f"{task}:{u}", "task": task, "unit": u, "correct": c, "gold": b"Yes" if int(u[1:]) % 2 else b"No", "stop": "L"} for u, c in flags.items()]
+
+
+def yes_no_rows(answer: str, n: int = 200) -> list:
+    rows = []
+    for i in range(n):
+        gold = "Yes" if i % 2 else "No"
+        rows.append({"id": f"contains_char:{i}", "task": "contains_char", "unit": f"w{i}", "correct": gold == answer, "gold": gold.encode(), "stop": "L"})
+    return rows
+
+
+def test_tables():
+    gap = 30.0
+    base = {"gap_f": gap, "gap": gap, "best_part_share": 0.6, "scalar": 1.0, "alpha": {0.2: 1.0, 0.8: 20.0}, "s50": 10 ** 6, "values": 10 ** 9, "nodelta_wins": False,
+            "disagreement": {"share_differ": 0.05, "mean_F_rank_in_S": 3.0}}
+    fired = {r["id"] for r in R.round1_table(base) if r["fired"]}
+    check("outcomes: a part, a late line off, sparse", fired == {"part_holds_half", "sparse_rerank"}, fired)
+    other = {**base, "best_part_share": 0.4, "scalar": 4.0, "alpha": {0.2: 16.0, 0.8: 10.0}, "s50": 6 * 10 ** 8, "nodelta_wins": True, "disagreement": {"share_differ": 0.5, "mean_F_rank_in_S": 40.0}}
+    fired = {r["id"] for r in R.round1_table(other) if r["fired"]}
+    check("outcomes: the other side of each row", fired == {"parts_together", "format_route", "line_early", "line_late", "s50_large", "no_delta_wins", "dense_change"}, fired)
+    check("an unread disagreement table fires nothing", not any(r["fired"] for r in R.round1_table({**base, "disagreement": None, "best_part_share": None}) if r["id"] in ("sparse_rerank", "dense_change")))
+    pair = lambda d, se=1.0: {"d": d, "se": se}     # noqa: E731
+    r = {"arms": {"none": pair(0.0), "gain_repair": pair(1.0), "gain_fit": pair(4.0), "masked_ce": pair(5.0), "masked_kl": pair(7.0), "masked_kl_anchor": pair(6.0)}, "dev_gain": {"masked_ce": 6.0, "masked_kl": 7.0, "masked_kl_anchor": 7.0},
+         "kl_vs_ce": pair(2.5), "closed_vs_default": pair(0.5), "retained_drop": 3.5, "default_vs_twin": pair(1.0)}
+    fired = {x["id"] for x in R.round2_table(r) if x["fired"]}
+    check("round 2 rows fire on their reads", fired == {"default_helps", "kl_beats_ce", "closed_matches", "gains_most", "retained_falls", "twin_matches"}, fired)
+    flat = {"arms": {a: pair(0.1) for a in ("none", "gain_repair", "gain_fit", "masked_ce", "masked_kl", "masked_kl_anchor")}, "dev_gain": {"masked_ce": 5.0, "masked_kl": 0.0, "masked_kl_anchor": 0.0}, "kl_vs_ce": pair(0.1), "default_vs_twin": pair(9.0)}
+    fired = {x["id"] for x in R.round2_table(flat) if x["fired"]}
+    check("round 2's flat rows", fired == {"ce_matches_kl", "fit_listed", "all_equal_none"}, fired)
+    check("the lessons file reads as tables", "| yes | part_holds_half |" in R.lessons_md("t", [("Outcomes", R.round1_table(base))]))
+    rows = [{"positions": [{"S": {"top": 1, "entropy": 1.0}, "F": {"top": 2, "entropy": 0.5}, "F_rank_in_S": 3}, {"S": {"top": 1, "entropy": 1.0}, "F": {"top": 1, "entropy": 0.5}, "F_rank_in_S": 1}]}]
+    d = R.disagreement_read(rows)
+    check("K6's table: share, rank among those that differ, entropy ratio", d == {"share_differ": 0.5, "mean_F_rank_in_S": 3.0, "entropy_ratio": 0.5}, d)
+
+
+def test_se():
+    f = unit_rows({f"w{i}": i % 2 == 0 for i in range(100)})
+    s = unit_rows({f"w{i}": False for i in range(100)})
+    k = R.clustered_k(f, s)
+    check("k: clustered over plain SE on one-item-per-unit rows sits near 1", 0.8 < k["k"] < 1.2, k)
+    check("§3.4: k past 1.25 raises `check`", R.clustered_k(f, s)["raise_check"] is False)
+    check("a pair with no difference has no k", R.clustered_k(s, s)["k"] is None)
+    bound = R.task_bound(f, s, "spell")
+    check("a task's bound sits under its gain", bound["lo"] < bound["gain"] == 50.0)
+    always = yes_no_rows("Yes")
+    none = [{**r, "correct": False} for r in always]
+    check("an always-Yes patch reads adjusted gain 0 or under", R.task_value(always, "contains_char") == 0.0 and R.task_bound(always, none, "contains_char")["gain"] <= 0)
+    t = R.task_set(f + unit_rows({f"w{i}": True for i in range(100)}, "del_char"), s + unit_rows({f"w{i}": True for i in range(100)}, "del_char"), ["spell", "del_char"])
+    check("T holds tasks with F's lower bound above 5", t["T"] == ["spell"] and t["short"])
+    check("80% of T, rounded up", [R.broad_need(n) for n in (5, 6, 7, 10, 12)] == [4, 5, 6, 8, 10])
+
+
+def test_fold():
+    make = lambda d, i, label=0, text=" a": SimpleNamespace(doc_id=d, idx=i, label=label, request=SimpleNamespace(continuation=text, context="ctx"))     # noqa: E731
+    instances = [make(1, 1), make(0, 0), make(0, 1), make(1, 0), make(O.UNCOND_OFFSET, 0), make(O.UNCOND_OFFSET + 1, 0)]
+    groups = O.group_requests(instances)
+    check("one group per doc, in order, with no unconditioned copy", [[x.idx for x in g] for g in groups] == [[0, 1], [0, 1]] and all(x.doc_id < O.UNCOND_OFFSET for g in groups for x in g))
+    raises("a hole in doc ids", AssertionError, lambda: O.group_requests([make(0, 0), make(2, 0)]))
+    long_wrong = [make(0, 0, 1, " aaaa"), make(0, 1, 1, " b")]
+    outs = [{"sum_logits": -2.0}, {"sum_logits": -3.0}]
+    raw = O.doc_row("t", 5, {"subtask": "s", "primary": "acc_raw", "group": long_wrong}, outs)
+    per = O.doc_row("t", 5, {"subtask": "s", "primary": "acc_per_char", "group": long_wrong}, outs)
+    check("acc_raw takes the largest sum", raw["chosen"] == 0 and not raw["correct"])
+    check("acc_per_char divides by characters, as MCAccuracy", per["chosen"] == 0 and per["scores"][0] == -0.4)
+    other = O.doc_row("t", 5, {"subtask": "s", "primary": "acc_per_char", "group": [make(0, 0, 1, " aaaa"), make(0, 1, 1, " bbbbbbbbb")]}, [{"sum_logits": -2.0}, {"sum_logits": -1.0}])
+    check("acc_per_char can differ from acc_raw", other["chosen"] == 1 and other["correct"])
+    greedy = O.doc_row("lambada", 1, {"subtask": "s", "primary": "greedy_acc", "group": [make(0, 0)]}, [{"sum_logits": -2.0, "is_greedy": True}])
+    check("Lambada reads greedy", greedy["correct"] is True)
+    raises("an unknown primary metric", AssertionError, lambda: O.doc_row("t", 1, {"subtask": "s", "primary": "acc_uncond", "group": [make(0, 0)]}, [{"sum_logits": 0.0}]))
+    item = O.as_item("arc", 3, {"primary": "acc_raw", "group": [make(0, 0, 1, " wrong"), make(0, 1, 1, " right")]}, "guard_proxy")
+    check("a document as an item takes the gold choice", item["gold"] == " right" and set(item) == I.ITEM_FIELDS)
+    check("subset reads are named by the retained battery", len(O.RETAINED) == 4)
+    check("a task from OLMES's id", O.cute_task("spell_inverse_spell_inverse_3") == "spell_inverse" and O.cute_task("spell_spell_3") == "spell" and O.cute_task("swap_word_swap_word_0") == "swap_word")
+    check("orth and sem are no task of the score", O.cute_task("orth_orth_1") is None and O.cute_task("sem_sem_1") is None)
+    reader = O.FoldReader.__new__(O.FoldReader)
+    asked = []
+
+    def stub(requests, disable_tqdm):
+        asked.append(len(requests))
+        return [{"sum_logits": -1.0 * i, "is_greedy": i % 2 == 0} for i in range(len(requests))]
+
+    reader.lm = SimpleNamespace(loglikelihood_verbose=stub)
+    doc = lambda native, i: {"subtask": "cute", "primary": "greedy_acc", "group": [SimpleNamespace(idx=0, label=["x"], native_id=native, request=SimpleNamespace(continuation=" a"))]}     # noqa: E731
+    reader.docs = {"cute": [doc("spell_spell_0", 0), doc("orth_orth_0", 1), doc("spell_spell_1", 2), doc("del_char_del_char_0", 3)]}
+    rows = reader.published()
+    check("published reads the 12 tasks, by order within each", [(r["task"], r["unit"]) for r in rows] == [("spell", "0"), ("spell", "1"), ("del_char", "0")] and asked == [3])
+    check("a greedy row reads its own flag", [r["correct"] for r in rows] == [True, False, True])
+    mc = {"subtask": "s", "primary": "acc_raw", "group": [make(0, 0, 1), make(0, 1, 1)]}
+    reader.docs["mmlu"] = [mc] * 500
+    rows = reader.read("mmlu", [7, 300])
+    check("a subset read takes those documents and no other", [r["id"] for r in rows] == ["mmlu:00007", "mmlu:00300"] and asked[-1] == 4)
+    fold_rows = [{"task": "spell", "correct": True}, {"task": "spell", "correct": False}]
+    round1 = importlib.import_module("infra.aws_pg.jobs.bytegraft_round1")
+    check("OLMES against our own read, item by item", round1.fold_agreement(fold_rows, [{"task": "spell", "correct": True}, {"task": "spell", "correct": True}]) == 0.5)
+    raises("a task with another count", AssertionError, lambda: round1.fold_agreement(fold_rows, [{"task": "spell", "correct": True}]))
+
+
+def test_seal_rows():
+    S = importlib.import_module("infra.aws_pg.jobs.bytegraft_seal")
+    check("level halves per season", S.season_level(1) == 0.0125 and S.season_level(2) == 0.00625)
+    check("draws are 10,000 or 100 / level", S.draws_for(0.0125) == 10_000 and S.draws_for(0.025 / 2 ** 4) == 64_000)
+    steps = S.holm({1000: 0.004, 100: 0.01}, 0.0125)
+    check("Holm: the smaller p at level / 2, then level", steps[1000]["step_level"] == 0.00625 and steps[100]["step_level"] == 0.0125 and steps[1000]["holds"] and steps[100]["holds"])
+    steps = S.holm({1000: 0.007, 100: 0.008}, 0.0125)
+    check("Holm: a miss stops the rest", not steps[1000]["holds"] and not steps[100]["holds"])
+    check("η stays above 0 on a tie", J.eta_for([{"id": "a", "correct": True}, {"id": "b", "correct": False}], [{"id": "a", "correct": True}, {"id": "b", "correct": False}], 1.0) > 0)
+    rows = [{"id": f"{t}:{i}", "task": t, "unit": f"u{i}", "correct": bool((i * 7) % 3), "gold": b"Yes" if i % 2 else b"No", "stop": "L"} for t in I.TASKS for i in range(40)]
+    p = Z.bootstrap_pair(rows, rows, 500, S.SEED)
+    check("identical patches give D = 0, and p 1", p["d"] == 0.0 and p["p"] == 1.0)
+    check("an LLM run that only calls fit fails `LLM adds`", S.adds_row(rows, rows)["holds"] is False)
+    check("no replay at a cap is no pass", S.adds_row(rows, None)["holds"] is False)
+    check("the twin itself fails `specific`", S.specific_row(rows, rows, False)["holds"] is False)
+    check("P4: a twin equal to the patch reads n/a", S.specific_row(rows, rows, True)["holds"] is None)
+    good = [{**r, "correct": True} for r in rows]
+    check("a pick above its twin passes", S.specific_row(good, rows, False)["holds"] is True)
+    fold = lambda v: [{"id": f"arc:{i}", "task": "arc", "unit": str(i), "correct": v(i)} for i in range(400)]     # noqa: E731
+    s_fold, zero = fold(lambda i: i % 2 == 0), fold(lambda i: False)
+    check("a zero head fails `retained`", S.retained_row(zero, s_fold, s_fold)["holds"] is False)
+    check("S against itself passes `retained`", S.retained_row(s_fold, s_fold, s_fold)["holds"] is True)
+    lam = lambda v: [{"id": f"l:{i}", "correct": v(i)} for i in range(400)]     # noqa: E731
+    keep = lam(lambda i: i % 2 == 0)
+    check("Lambada held, parse held", S.generation_row(keep, keep, keep, {"pick": 5.0, "F": 5.0, "S": 5.0})["holds"] is True)
+    check("the parse read moves past 3 points", S.generation_row(keep, keep, keep, {"pick": 8.1, "F": 5.0, "S": 5.0})["holds"] is False)
+    check("a row with no room for F reads no pass", S.generation_row(keep, lam(lambda i: False), keep, {"pick": 5.0, "F": 5.0, "S": 5.0})["holds"] is False)
+    check("one changed value fails `replays`", S.replays_row(False, 1.0, False)["holds"] is False)
+    check("FLOAT-DRIFT allows 99.9% of items and no less", S.replays_row(True, 0.999, True)["holds"] and not S.replays_row(True, 0.998, True)["holds"] and not S.replays_row(True, 0.999, False)["holds"])
+    patch = DC.sparse_patch("lm_head.weight", [0, 1], [1.0, 2.0])
+    shapes = {"lm_head.weight": (8, 4)}
+    check("one value over cap fails `size`", S.size_row(patch, shapes, 1)["holds"] is False and S.size_row(patch, shapes, 2)["holds"] is True)
+    broad = S.broad_row({"pick": rows, "F": rows, "S": rows}, ["spell"])
+    check("S against S fails `broad`", broad["holds"] is False and broad["S_passes"] is False)
+    up = {"pick": good, "F": good, "S": [{**r, "correct": False} for r in rows]}
+    check("F passing and S failing, on T", S.broad_row(up, list(I.TASKS)[:6])["holds"] is True)
+    always = yes_no_rows("Yes")
+    check("an always-Yes patch fails `broad` on its task", S.broad_row({"pick": always, "F": always, "S": yes_no_rows("No")}, ["contains_char"])["holds"] is False)
+    check("no tasks in T fail `broad`", S.broad_row(up, [])["holds"] is False)
+    check("F failing fails `broad`", S.broad_row({**up, "F": up["S"]}, list(I.TASKS)[:6])["holds"] is False)
+    check("a pick that gains on no task fails `broad`", S.broad_row({**up, "pick": up["S"]}, list(I.TASKS)[:6])["holds"] is False)
+    skill = S.skill_stamp((good, rows), (good, rows))
+    check("`SKILL` needs a lower bound above 0 on both", skill["holds"] and not S.skill_stamp((good, rows), (rows, rows))["holds"])
+    block = [{"block": "METHOD", "side": "L", "G_check": g} for g in (9, 8, 7, 6)] + [{"block": "METHOD", "side": "N", "G_check": g} for g in (4, 3, 2, 1)]
+    check("`METHOD` at U = 0 of 4 against 4", S.method_stamp(block)["holds"] and abs(S.method_stamp(block)["p"] - 1 / 70) < 1e-9)
+    check("`METHOD` with no block reads unread", S.method_stamp([])["read"] is False)
+    cap_read = lambda cap, p, rows: {"cap": cap, "pair": {"p": p, "d": 5.0, "lo": 1.0, "hi": 9.0}, "rows": rows, "stamps": {"R-BAR": {"p": 0.001}}}     # noqa: E731
+    season = SimpleNamespace(season=1)
+    good_row, no_row, na_row = S.row(True, "x"), S.row(False, "x"), S.row(None, "x")
+    caps = [cap_read(1000, 0.001, {"broad": good_row, "specific": na_row}), cap_read(100, 0.001, {"broad": no_row})]
+    verdict = S.settle(caps, season)
+    check("W1 reads every row, and n/a does not fail it", caps[0]["W1"] is True and caps[1]["W1"] is False and verdict["W1"] is True)
+    check("W1 needs `beats search`", S.settle([cap_read(1000, 0.5, {"broad": good_row})], season)["W1"] is False)
+    check("no contrast at a cap: no W1 there", S.settle([{"cap": 10, "pair": None, "rows": {}}], season)["W1"] is False)
+    check("`R-BAR` holds at the cap's Holm step", caps[0]["stamps"]["R-BAR"]["holds"] is True)
+    check("a stamp walks the lineage", S.lineage("c", {"a": {"parents": []}, "b": {"parents": ["a"]}, "c": {"parents": ["b"]}}) == ["c", "b", "a"])
+
+
+def test_hnet():
+    H = importlib.import_module("infra.aws_pg.jobs.bytegraft_hnetroom")
+    rng = np.random.default_rng(0)
+    log_b = np.log(rng.uniform(0.05, 0.9, (40, 64)))
+    log_z = np.zeros_like(log_b)
+    same = H.read_mix(log_b, log_b, log_z)
+    check("a model mixed with itself gains 0", abs(same["gain"]) < 1e-9)
+    better = H.read_mix(log_b, np.clip(log_b + 1.0, None, 0.0), log_z)
+    check("a better H takes weight and adds", better["w"] > 0.5 and better["adds"])
+    junk = H.read_mix(np.full((40, 64), np.log(0.9)), np.full((40, 64), np.log(1e-6)), np.zeros((40, 64)))
+    check("predictions from shuffled text get w near 0", junk["w"] <= H.WEIGHT_NEAR_ZERO)
+    check("w = 0 charges B alone, with its boundary bits", abs(H.mix_bits(log_b, log_b - 1, log_z - 1, 0.0).mean() - (-(log_b - 1).mean() / np.log(2))) < 1e-9)
+    check("w = 1 reads H alone", abs(H.mix_bits(log_b - 3, log_b, log_z, 1.0).mean() - (-log_b.mean() / np.log(2))) < 1e-9)
+    rows = np.arange(40, dtype=np.uint8).reshape(4, 10)
+    check("perturbing keeps the bytes", sorted(H.perturb(rows, 1, 0.3).ravel().tolist()) == sorted(rows.ravel().tolist()) and (H.perturb(rows, 1, 0.3) != rows).any())
+    check("a fixed seed is one fixed class", (H.perturb(rows) == H.perturb(rows)).all())
+    check("a chunk read holds whole chunks", H.chunks_of(b"x" * 25, 10, 100).shape == (2, 10))
+    raises("under 2 chunks", AssertionError, lambda: H.chunks_of(b"x" * 15, 10, 100))
+    side = {c: {"adds": False, "gain": 0.0, "bits_b": 1.0, "bits_h": 1.0} for c in H.CLASSES}
+    read = {"S": {**side, "chinese": {**side["chinese"], "adds": True, "gain": 0.1}}, "controls": {"chinese": {"gain": 0.5}, "code": {"gain": 0.5}}, "identity": {"gain": 0.0}, "shuffled": {"w": 0.0}}
+    v = H.verdict(read)
+    check("H-Net adds on some classes", v["adds"] == ["chinese"] and "W4" in v["next"] and v["stamp"] == "OK")
+    check("no class: W4 turns to rate", "rate" in H.verdict({**read, "S": side})["next"])
+    check("a control that did not fire cancels the read", H.verdict({**read, "controls": {"chinese": {"gain": 0.0}, "code": {"gain": 0.5}}})["stamp"] == "CANCELLED")
+    check("an identity read off 0 cancels it", H.verdict({**read, "identity": {"gain": 0.1}})["stamp"] == "CANCELLED")
+    check("a shuffled read with weight cancels it", H.verdict({**read, "shuffled": {"w": 0.5}})["stamp"] == "CANCELLED")
+
+
+def test_shared(tmp: pathlib.Path):
+    """Items 9, 10, 11 and the check file: a sidecar, its rollback, and the words the harness uses."""
+    route = tmp / "route_board"
+    route.mkdir()
+    W.add_entry(route, {"id": "a", "season": 1, "round": 1, "parents": [], "chain": ["x"], "tools": ["gradient"], "family": "f", "N": 1, "recipe_blob": "b"})
+    check("no freeze, no route column", "format_route" not in W.board_md(route))
+    (route / "freeze2.json").write_text(json.dumps({"scalar_gain": 3.0, "k": 1.0}))
+    check("a gain at the line prints no route", "format_route" not in W.board_md(route))
+    (route / "freeze2.json").write_text(json.dumps({"scalar_gain": 3.5, "k": 1.0}))
+    check("above the line it prints beside every entry", "format_route" in W.board_md(route) and "3.500" in W.board_md(route))
+    from infra.aws_pg.jobs import bytegraft_sandbox as sandbox
+    from infra.pg import bytegraft_kernel as kernel
+    from infra.pg import bytegraft_loop as loop
+    from infra.pg import bytegraft_scorer as scorer
+    p = DC.sparse_patch("lm_head.weight", [0], [1.0])
+    check("an op with no label reads LLM-written", p.op_tools() == ["LLM-written"])
+    both = A.join(A.labelled(DC.sparse_patch("lm_head.weight", [0], [1.0]), "closed-form"), p, A.labelled(DC.sparse_patch("model.norm.weight", [1], [2.0]), "gradient"))
+    check("a join keeps labels and shares no key", both.op_tools() == ["closed-form", "LLM-written", "gradient"] and len(both.arrays) == 6)
+    both.write(tmp / "sidecar")
+    read = M.Patch.read(tmp / "sidecar")
+    check("labels survive the disk", read.op_tools() == both.op_tools())
+    check("patch.json itself holds no label", all(set(op) == M.OP_FIELDS[op["op"]] for op in read.ops))
+    check("a patch with no labels writes no sidecar", p.write(tmp / "nolabel") is None and not (tmp / "nolabel" / M.META_FILE).exists())
+    subs = W.rollback_subsets(both.op_tools())
+    check("rollback: 2^c subsets", len(subs) == 8 and subs[0]["dropped"] == [] and subs[0]["keep"] == [0, 1, 2])
+    check("rollback flags a closed-form step that stays when another class goes", any(s["dependent"] for s in subs if "gradient" in s["dropped"] and "closed-form" not in s["dropped"]))
+    check("rollback does not flag it when it goes too", not any(s["dependent"] for s in subs if "closed-form" in s["dropped"]))
+    check("rollback keeps the right ops", read.select([s for s in subs if s["dropped"] == ["LLM-written"]][0]["keep"]).op_tools() == ["closed-form", "gradient"])
+    outbox = tmp / "outbox"
+    both.write(outbox / "good")
+    taken = scorer.take_patch(outbox, "good", tmp / "taken", 100)
+    check("the sidecar passes the outbox", M.Patch.read(taken).op_tools() == both.op_tools())
+    p.write(outbox / "plain")
+    check("a patch with no sidecar still passes", not (scorer.take_patch(outbox, "plain", tmp / "taken2", 100) / M.META_FILE).exists())
+    p.write(outbox / "bad")
+    (outbox / "bad" / M.META_FILE).write_text(json.dumps({"tools": ["magic"]}))
+    raises("an unknown label", kernel.Refused, lambda: scorer.take_patch(outbox, "bad", tmp / "taken3", 100))
+    p.write(outbox / "short")
+    (outbox / "short" / M.META_FILE).write_text(json.dumps({"tools": []}))
+    raises("a label list of the wrong length", kernel.Refused, lambda: scorer.take_patch(outbox, "short", tmp / "taken4", 100))
+    p.write(outbox / "link")
+    (outbox / "link" / M.META_FILE).symlink_to(tmp / "sidecar" / M.META_FILE)
+    raises("a symlinked sidecar", kernel.Refused, lambda: scorer.take_patch(outbox, "link", tmp / "taken5", 100))
+    check("quota 120 GB", sandbox.QUOTA_GB == 120)
+    commit = next(t for t in loop.TOOLS if t["name"] == "commit")
+    check("the commit field is evidence", "evidence" in commit["input_schema"]["required"] and "reason" not in commit["input_schema"]["properties"])
+    check("the word stays out of the harness's text", "reasoning" not in pathlib.Path(loop.__file__).read_text().lower().replace("reasoning_extraction", "") and "reasoning" not in loop.GOAL_V1.lower())
+    text = pathlib.Path(scorer.__file__).read_text()
+    check("the scorer has no way to a seed", "ssm" not in text and "seed_param" not in text and "season_draw" not in text)
+    editor = subprocess.run([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_editor", "--help"], capture_output=True, text=True, env={**os.environ, "PYTHONPATH": "."})
+    check("the editor takes --check-s3 and no seed", "--check-s3" in editor.stdout and "seed-param" not in editor.stdout and "--pool-s3" not in editor.stdout)
+    check("git's blob hash", J.git_blob(write_file(tmp / "blob", b"hello\n")) == "ce013625030ba8dba906f756967f9e9ca394464a")
+
+
+def write_file(path: pathlib.Path, data: bytes) -> pathlib.Path:
+    path.write_bytes(data)
+    return path
+
+
+def unit_job(root: pathlib.Path, bank: pathlib.Path):
+    a = SimpleNamespace(out=str(root / "unit" / "out"), work=str(root / "unit" / "work"), season=1, bank=str(bank), bank_s3=None, board=None, board_s3=None, core=CORE, device="cpu",
+                        guards="all", seed=1, rungs=RUNGS, fit_json=FIT)
+    return J.Job(a, "unit", 1)
+
+
+def test_selectors(job):
+    from infra.pg import bytegraft_lib as lib
+    s, f, shapes = job.s, job.f, job.shapes
+    items = job.dev[:8]
+    check("a neuron is 3H numbers", A.neuron_size(shapes) == 3 * H_SIZE)
+    g = lib.gradient(items, names=[n for n in s if n.endswith("mlp.gate_proj.weight") or n.endswith("mlp.up_proj.weight") or n.endswith("mlp.down_proj.weight")])
+    down = {k: (s[k] - 1e-3 * g[k] if k in g else s[k]) for k in s}
+    rows = lib.rank_delta("grad", 5, items=items, donor=down)
+    check("grad selector: a step down the gradient scores above 0", all(r["score"] > 0 for r in rows), rows)
+    rows = lib.rank_delta("grad", 5, items=items, donor={k: (s[k] + 1e-3 * g[k] if k in g else s[k]) for k in s})
+    check("grad selector: a step up scores under 0", all(r["score"] < 0 for r in rows), rows)
+    check("gnorm needs no donor", len(lib.rank_delta("gnorm", 5, items=items)) == 5)
+    rank = A.Rankings(s, f, 1000, "cpu", seed=1, items=items)
+    check("no legal neuron patch under one neuron", rank.keep("norm", 23) is None and rank.support("grad", 10) is None)
+    for sel in ("norm", "grad", "random"):
+        patch = rank.keep(sel, 240)
+        check(f"Keep {sel}: N is whole neurons", M.validate(patch, shapes, 240) == 240)
+        state = M.apply(s, patch)
+        support = rank.support(sel, 240)
+        check(f"Keep {sel}: F's values on the mask and S's off it", all(bool((state[k].view(-1)[i] == f[k].view(-1)[i]).all()) for k, i in support.items()) and A.count(A.changed_support(s, state)) <= 240)
+        check(f"Keep {sel}: nested masks", all(set(v.tolist()) <= set(rank.support(sel, 480)[k].tolist()) for k, v in rank.support(sel, 240).items()))
+    A.fit_on(rank.support("norm", 48), None, {**json.loads(FIT), "lr": 1.0, "read_dev": None})
+    after = A.Rankings(s, f, 1000, "cpu", seed=1, items=items)
+    check("a ranking reads S, whatever a fit left in the working state", after.neurons("grad", 240) == rank.neurons("grad", 240))
+    keep = rank.keep("norm", 240)
+    over = J.Cand("over", ["x"], ["closed-form"], "closed-form:x", patch=keep, cap=keep.size() - 1)
+    check("an entry over its cap is refused", raised(lambda: job.bank(over)))
+    check("mask ⊙ Δ carries with cos² 1", abs(W.carry(s, M.apply(s, keep), f, n_null=5)["carry"] - 1) < 1e-6)
+    a_support = neuron_grid(rank.support("norm", 24), shapes)
+    check("one neuron is a row of gate and up and a column of down", a_support)
+    table = rank.table = A.svd_table(s, f, "cpu")
+    patch = rank.keep("svd", 240)
+    check("Keep svd stays under the cap, by the validator", M.validate(patch, shapes, 240) <= 240 and all(op["op"] == "lowrank" for op in patch.ops))
+    check("no component fits a tiny cap", rank.keep("svd", 3) is None)
+    fake = [{"tensor": "a", "U": torch.eye(4), "S": torch.tensor([4.0, 1.0, 0.0, 0.0]), "V": torch.eye(4)}, {"tensor": "b", "U": torch.eye(2, 1), "S": torch.tensor([2.0]), "V": torch.eye(4, 1)}]
+    chosen = A.keep_svd(fake, 8)
+    check("components rank by σ² per stored number", [op["tensor"] for op in chosen.ops] == ["a"] and chosen.arrays["u0"].shape == (4, 1))
+    chosen = A.keep_svd(fake, 14)
+    check("a dear top component skips a cheap one only if it fits", chosen.size() == 14 and {op["tensor"] for op in chosen.ops} == {"a", "b"})
+    fake = [{"tensor": "a", "U": torch.eye(4, 1), "S": torch.tensor([4.0]), "V": torch.eye(4, 1)}, {"tensor": "b", "U": torch.eye(2, 1), "S": torch.tensor([3.6]), "V": torch.eye(3, 1)}]
+    check("the cheaper number wins over the larger σ", [op["tensor"] for op in A.keep_svd(fake, 8).ops] == ["b"])
+    check("the svd of a patch rebuilds it at full rank", float((table[0]["U"] * table[0]["S"] @ table[0]["V"].T - (f[table[0]["tensor"]] - s[table[0]["tensor"]])).abs().max()) < 1e-4)
+
+
+def neuron_grid(support: dict, shapes: dict) -> bool:
+    names = list(support)
+    gate = next(n for n in names if "gate_proj" in n)
+    down = next(n for n in names if "down_proj" in n)
+    n = int(support[gate][0]) // H_SIZE
+    return support[gate].tolist() == [n * H_SIZE + j for j in range(H_SIZE)] and support[down].tolist() == [r * I_SIZE + n for r in range(H_SIZE)]
+
+
+def test_forced_mask(job):
+    from infra.pg import bytegraft_lib as lib
+    round1 = importlib.import_module("infra.aws_pg.jobs.bytegraft_round1")
+    item = next(x for x in job.dev if x["task"] == "del_char")
+    model = lib._use(job.s)
+    ids = Z.prompt_ids(job.tok, item["context"]) + [b + Z.OFFSET for b in item["gold"].encode("utf-8")] + [Z.NEWLINE_ID]
+    original = Z.predictor_mask
+    first_only = torch.zeros((1, len(ids)), dtype=torch.bool)      # the fake's own predictor marks nearly every byte
+    first_only[0, 0] = True
+    Z.predictor_mask = lambda m, x: first_only
+    plain = first_only[0].tolist()
+    forced = round1.forced_mask(model, job.tok, item)
+    Z.predictor_mask = original
+    inside, want = False, []
+    for i, x in enumerate(ids):
+        inside = (not inside) if x == round1.QUOTE_ID else inside
+        want.append(plain[i] or (inside and x != round1.QUOTE_ID))
+    check("the forced parse covers each byte inside quotes", forced == want and sum(forced) > sum(plain))
+    text = bytes(i - Z.OFFSET for i in ids[1:-1])
+    last = text.rindex(b'Answer: "') + len(b'Answer: "') + 1
+    check("the forced parse covers the answer", all(forced[last:len(ids) - 1]))
+    text = item["context"] + item["gold"]
+    check("a read takes the mask", Z.joint(model, job.tok, text, forced) != Z.joint(model, job.tok, text, plain))
+
+
+def test_parse(job):
+    from infra.pg import bytegraft_lib as lib
+    lib._use(job.f)
+    held = job.fold
+    job.fold = None
+    job.reader()
+    check("starting the reader leaves the state the caller loaded", M.state_root(M.state_of(lib._bare_model())) == M.state_root(job.f))
+    job.fold = held
+    items = lib._ordinary()
+    base = J.parse_read(lib._use(job.s), job.tok, items)
+    state = dict(job.s)
+    head = job.s[A.HEAD].clone()
+    head[Z.BOUNDARY:] += 5.0
+    state[A.HEAD] = head
+    moved = J.parse_read(lib._use(state), job.tok, items)
+    check("an edit to the boundary classes moves the parse read", moved != base, (base, moved))
+    check("the parse read is a percent", 0 <= base <= 100 and 0 <= moved <= 100)
+
+
+def test_decode_both(job):
+    from infra.pg import bytegraft_lib as lib
+    model = lib._use(job.f)
+    for item in job.dev[:24]:
+        both, plain = Z.decode_both(model, job.tok, item), Z.decode(model, job.tok, item)
+        check("decode_both equals decode field by field", all(both[k] == plain[k] for k in Z.ROW_FIELDS), item["id"])
+    check("the strict read comes from the one generate", "strict_correct" in both)
+    early = {**plain, "stop": "eos", "generated": b"ab", "gold": b"abcd" + b' "', "gold_prob": [0.1] * 6, "gold_rank": [1] * 6, "gen_prob": [0.1] * 3, "boundaries": [], "first_error": 2, "correct": False}
+    original = Z.decode_strict
+    Z.decode_strict = lambda m, t, x: early
+    row = Z.decode_both(model, job.tok, {**item, "gold": "abcd"})
+    copied = {**plain, "stop": "L", "generated": b"abcdxy", "gold": b'abcd "', "gold_prob": [0.1] * 6, "gold_rank": [1] * 6, "gen_prob": [0.1] * 6, "boundaries": [0, len(plain["prompt"]) + 4, len(plain["prompt"]) + 5],
+              "first_error": 4, "correct": False}
+    Z.decode_strict = lambda m, t, x: copied
+    head = Z.decode_both(model, job.tok, {**item, "gold": "abcd"})
+    Z.decode_strict = original
+    check("a stop before L stays a stop", row["stop"] == "eos" and row["first_error"] == 2 and len(row["gen_prob"]) == 3 and not row["correct"])
+    check("the copy route: right on L bytes, wrong on the closing", head["correct"] and not head["strict_correct"] and head["stop"] == "L" and head["strict_stop"] == "L")
+    check("the parse stops at L", head["boundaries"] == [0, len(plain["prompt"]) + 4])
+
+
+def test_fits(job):
+    from infra.pg import bytegraft_lib as lib
+    s, f, shapes = job.s, job.f, job.shapes
+    cfg = {**json.loads(FIT), "seed": 3, "lr": 1e-2}
+    rank = A.Rankings(s, f, 1000, "cpu", seed=1, items=job.dev[:8])
+    support = rank.support("norm", 48)
+    patch, record = A.reset_fit(support, cfg)
+    check("Reset stays on the mask", M.validate(patch, shapes, 48) == 48 and record["changed_entries"] > 0)
+    check("Reset starts at 0, so it is not Keep", M.state_root(M.apply(s, patch)) != M.state_root(M.apply(s, rank.keep("norm", 48))))
+    check("a fit's patch holds gradient labels", set(patch.op_tools()) == {"gradient"})
+    empty, record = A.reset_fit({}, cfg)
+    check("a zero-size mask changes nothing", empty.size() == 0 and record["mask_size"] == 0)
+    still, record = A.fit_on(support, patch, {**cfg, "lr": 0.0})
+    check("LR 0 keeps the values, with no warmup drift", M.state_root(M.apply(s, still)) == M.state_root(M.apply(s, patch)))
+    noisy, record = A.fit_on(support, patch, {**cfg, "lr": 0.0, "noise": 0.5})
+    check("noise applies at gradient time and is never stored", M.state_root(M.apply(s, noisy)) == M.state_root(M.apply(s, patch)))
+    moved, _ = A.fit_on(support, patch, {**cfg, "noise": 0.5})
+    plain, _ = A.fit_on(support, patch, cfg)
+    check("noise moves the fit", M.state_root(M.apply(s, moved)) != M.state_root(M.apply(s, plain)))
+    table = A.svd_table(s, f, "cpu")
+    begin = A.keep_svd(table, 100)
+    fitted, record = A.reset_lowrank(begin, cfg)
+    check("a Reset of components keeps (m + n)·r", fitted.size() == begin.size() and M.validate(fitted, shapes, 100) == begin.size())
+    check("the factors moved from U = 0", any(np.abs(fitted.arrays[op["U"]]).sum() > 0 for op in fitted.ops))
+    check("a factor fit holds gradient labels", set(fitted.op_tools()) == {"gradient"})
+    held, _ = A.reset_lowrank(begin, {**cfg, "lr": 0.0})
+    check("Reset of components starts at U = 0 and V at the component", all(np.abs(held.arrays[op["U"]]).sum() == 0 and (held.arrays[op["V"]] == begin.arrays[op["V"]]).all() for op in held.ops))
+    both_move, _ = A.factor_fit(begin, cfg)
+    check("a factor fit moves U and V", all((both_move.arrays[op["U"]] != begin.arrays[op["U"]]).any() and (both_move.arrays[op["V"]] != begin.arrays[op["V"]]).any() for op in begin.ops))
+    check("a factor fit leaves the working state at S", M.state_root(M.state_of(lib.work_model())) == M.state_root(s))
+    check("noise on factors is never stored", all((A.factor_fit(begin, {**cfg, "lr": 0.0, "noise": 0.5})[0].arrays[k] == v).all() for k, v in begin.arrays.items()))
+    moved_a, _ = A.factor_fit(begin, {**cfg, "noise": 0.5})
+    moved_b, _ = A.factor_fit(begin, cfg)
+    check("noise moves a factor fit", any((moved_a.arrays[k] != moved_b.arrays[k]).any() for k in begin.arrays))
+    zero = M.Patch(begin.ops, {k: np.zeros_like(v) for k, v in begin.arrays.items()}, begin.tools)
+    check("both factors at 0 hold no gradient", np.abs(A.factor_fit(zero, {**cfg, "lr": 0.0})[0].arrays[begin.ops[0]["U"]]).sum() == 0)
+    candidates = A.scalar_candidates(s, job.dev[:8])
+    check("`scalar`: 20 entries × 3 doses × 2 signs", len(candidates) == 120 and all(c["patch"].size() == 1 for c in candidates))
+    check("`scalar` reads both signs", {c["sign"] for c in candidates} == {1, -1} and {c["tensor"] for c in candidates} <= {A.HEAD, A.NORM})
+    check("`scalar` picks by gradient on the two tensors", M.validate(candidates[0]["patch"], shapes, 1) == 1)
+    row = A.row_support(shapes)
+    check("`row`: 4 bytes, 2 class rows each, H values a row", A.count(row) == 8 * H_SIZE and set(row) == {A.HEAD})
+    check("`row` holds the class and its boundary form", {int(i) // H_SIZE for i in row[A.HEAD]} == {ord(c) + 4 for c in 'YN "'} | {ord(c) + 264 for c in 'YN "'})
+    patch, _ = A.gains_only(shapes, 10 ** 9, job.dev[:4], cfg)
+    check("gains-only at all gains", patch.size() == 2 * H_SIZE * DC.N_BODY_LAYERS)
+    patch, _ = A.gains_only(shapes, 10, job.dev[:4], cfg)
+    check("gains-only under all gains takes the top coordinates", patch.size() == 10 and all("layernorm" in op["tensor"] for op in patch.ops))
+    swaps = A.swap_states(s, f)
+    check("11 swap states", len(swaps) == 11)
+    check("a swap of an empty part equals S by hash", M.state_root(swaps["empty"]) == M.state_root(s))
+    check("leave-one-out of nothing left is F", M.state_root(M.compose(s, f, M.PARTS)) == M.state_root(f))
+    check("the swaps split the parts", M.state_root(M.compose(swaps["single_body"], f, [p for p in M.PARTS if p != "body"])) == M.state_root(f))
+    check("leave-one-out holds S on its part and F elsewhere", all(torch.equal(swaps["loo_body"][k], (s if M.part_of(k) == "body" else f)[k]) for k in s))
+    line = A.alpha_states(s, f, M.PARTS)
+    check("α line in 0.1 steps, 0 equals S, 1 equals F", len(line) == 11 and M.state_root(line[0.0]) == M.state_root(s) and M.state_root(line[1.0]) == M.state_root(f))
+    check("N of a reference reads as all entries", A.all_entries(s) == sum(t.numel() for t in s.values()) and A.all_entries(s, ["body"]) < A.all_entries(s))
+
+
+def test_arms(job):
+    from infra.pg import bytegraft_lib as lib
+    s, f, shapes = job.s, job.f, job.shapes
+    cfg = {**json.loads(FIT), "seed": 3, "lr": 1e-3}
+    rank = A.Rankings(s, f, 1000, "cpu", seed=1, items=job.dev[:8])
+    p0 = rank.keep("norm", 96)
+    head = A.labelled(DC.sparse_patch(A.HEAD, [0, 1], [1.0, 2.0]), "closed-form")
+    low = A.keep_svd(A.svd_table(s, f, "cpu"), 100)
+    for name in A.ARMS:
+        out = A.run_arm(name, p0, s, shapes, cfg, "cpu")
+        if out is None:
+            check(f"{name}: no legal form only where the arm names none", name == "neighbour_gains")
+            continue
+        patch, record = out
+        n = M.validate(patch, shapes, patch.size())
+        check(f"{name} on neurons: a legal patch", n >= 1 and len(patch.op_tools()) == len(patch.ops))
+        if name in ("none", "masked_ce", "masked_kl", "masked_kl_anchor", "noise", "closed_form"):
+            check(f"{name}: same mask, same N", n == p0.size())
+        if name == "lowrank_fit":
+            check("low-rank fit at equal size", n <= p0.size())
+        if name in ("gain_repair", "gain_fit"):
+            check(f"{name}: adds gains on the touched layers", n > p0.size())
+    check("the closed form runs on columns and changes them", M.state_root(M.apply(s, A.arm_resolve(p0, s, shapes, cfg)[0])) != M.state_root(M.apply(s, p0)))
+    check("the closed form has no form on a head patch", A.arm_resolve(head, s, shapes, cfg) is None)
+    solved = A.arm_resolve(low, s, shapes, cfg)
+    check("the closed form on low rank keeps N" if solved else "low rank here sits on no Linear", solved is None or solved[0].size() == low.size())
+    check("a partial column is not a column", list(A.full_columns(np.array([0, 4, 1]), (2, 4))) == [0])
+    check("a patch with one touched layer has neighbours", A.neighbour_layers(M.Patch([{"op": "sparse", "tensor": A.BODY_NEURON.format(3, "gate_proj"), "idx": "i", "values": "v"}], {}), shapes) == [2, 4])
+    two = M.Patch([{"op": "sparse", "tensor": A.BODY_NEURON.format(i, "gate_proj"), "idx": "i", "values": "v"} for i in (3, 4)], {})
+    check("a touched layer is no neighbour", A.neighbour_layers(two, shapes) == [2, 5])
+    plain = A.run_arm("masked_kl_anchor", p0, s, shapes, cfg, "cpu")[0]
+    noisy = A.run_arm("noise", p0, s, shapes, cfg, "cpu")[0]
+    check("the noise arm differs from the default step", M.state_root(M.apply(s, plain)) != M.state_root(M.apply(s, noisy)))
+    check("the last layer stands beside the head", A.gain_layers(head, shapes) == [layer_count(shapes) - 1])
+    check("the head's neighbour arm has a layer to take", A.arm_neighbour_gains(head, shapes, cfg) is not None)
+    twin = A.shuffled_start(p0, s, 1)
+    check("twin: same N", twin.size() == p0.size())
+    check("twin: another support, same tensors", A.support_of(twin).keys() == A.support_of(p0).keys() and any(not torch.equal(A.support_of(twin)[k], A.support_of(p0)[k]) for k in A.support_of(p0)))
+    p_change = sum(float(((p0.arrays[op["values"]] - s[op["tensor"]].view(-1)[p0.arrays[op["idx"]]].numpy()) ** 2).sum()) for op in p0.ops)
+    t_change = sum(float(((twin.arrays[op["values"]] - s[op["tensor"]].view(-1)[twin.arrays[op["idx"]]].numpy()) ** 2).sum()) for op in twin.ops)
+    check("twin: same norm", abs(p_change - t_change) < 1e-3 * p_change)
+    check("twin: a seed fixes it", M.state_root(M.apply(s, A.shuffled_start(p0, s, 1))) == M.state_root(M.apply(s, twin)))
+    check("twin: whole neurons stay whole", A.count(A.support_of(twin)) == p0.size() and bool(A.solvable(twin, lib.work_model(), shapes)))
+    other = A.shuffled_start(head, s, 1)
+    check("twin: outside the mlp, random entries of the same tensor", other.size() == 2 and {op["tensor"] for op in other.ops} == {A.HEAD})
+    low_twin = A.shuffled_start(low, s, 1)
+    check("twin of low rank keeps its tensors", low_twin.size() == low.size() and {op["tensor"] for op in low_twin.ops} == {op["tensor"] for op in low.ops})
+    grads = A.fit_gradient(p0, A.touched_tensors(p0), 2, cfg)
+    swapped = A.swap_support(p0, s, grads, 0.25)
+    check("drop and grow holds N", swapped.size() == p0.size() and M.validate(swapped, shapes, p0.size()) == p0.size())
+    check("drop and grow moves the support", any(not torch.equal(A.support_of(swapped)[k], A.support_of(p0)[k]) for k in A.support_of(p0)))
+    op = swapped.ops[0]
+    old = set(p0.arrays[op["idx"]].tolist())
+    new = [i for i in swapped.arrays[op["idx"]].tolist() if i not in old]
+    check("a grown entry starts at S", all(abs(v - float(s[op["tensor"]].view(-1)[i])) < 1e-7 for i, v in zip(swapped.arrays[op["idx"]].tolist(), swapped.arrays[op["values"]].tolist()) if i in new))
+    known = M.Patch([{"op": "sparse", "tensor": A.HEAD, "idx": "i", "values": "v"}], {"i": np.arange(5, dtype=np.int64), "v": (s[A.HEAD].view(-1)[:5] + torch.tensor([0.5, 0.1, 0.9, 0.2, 0.3])).numpy()}, ["closed-form"])
+    kept = A.top_atoms(known, s, 2)
+    check("top atoms keep the most change, to the number", sorted(kept.arrays["i"].tolist()) == [0, 2])
+    dropped = A.swap_support(known, s, {A.HEAD: torch.ones(s[A.HEAD].numel())}, 0.4)
+    check("drop and grow drops the least moved", sorted(set(dropped.arrays["i"].tolist()) & set(range(5))) == [0, 2, 4])
+    mixed = A.join(p0, low)
+    cut = A.top_atoms(mixed, s, 60)
+    check("top atoms keep to the cap", 0 < cut.size() <= 60 and M.validate(cut, shapes, 60) == cut.size())
+    forced, log = A.reduce_to(p0, s, 30, job.dev[:12], rounds=0)
+    check("reduce_to ends by the numbers when pruning stops short", forced.size() <= 30 and log[-1]["method"] == "top_atoms")
+    small, log = A.reduce_to(p0, s, 30, job.dev[:12])
+    check("reduce_to reaches the cap", small.size() <= 30 and log)
+    same, log = A.reduce_to(small, s, 30, job.dev[:12])
+    check("a patch at the cap stays", same.size() == small.size() and log == [])
+    final, record = next(A.default_replay(p0, s, 10 ** 6, shapes, cfg, job.dev[:12]))
+    check("default_replay runs fit, prune, gains", {"fit", "prune", "gains"} <= set(record) and record["prune"]["method"] == "ddmin" and M.validate(final, shapes, 10 ** 6) >= 1)
+    passes = A.default_replay(p0, s, p0.size(), shapes, cfg, job.dev[:12])
+    tight = [next(passes)[0], next(passes)[0]]
+    check("default_replay repeats and stays under the cap", all(x.size() <= p0.size() for x in tight))
+    meters = {"variance_ratio": {f"model.layers.{i}": (2.0 if i == 5 else 1.0) for i in range(16)}}
+    grown, log = A.gains_within(p0, p0.size() + 2 * H_SIZE, shapes, meters)
+    check("gain repair only outside the band, inside the cap", log["layers"] == [5] and grown.size() == p0.size() + 2 * H_SIZE)
+    grown, log = A.gains_within(p0, p0.size() + 8 * H_SIZE, shapes, meters)
+    check("room past the band buys no more gains", log["layers"] == [5] and grown.size() == p0.size() + 2 * H_SIZE)
+    grown, log = A.gains_within(p0, p0.size(), shapes, meters)
+    check("no room, no gains", grown is p0 and log["layers"] == [])
+    ladder = iter(A.drop_grow(p0, s, cfg, 1))
+    a_patch, _ = next(ladder)
+    b_patch, _ = next(ladder)
+    check("drop_grow yields fits at one size", a_patch.size() == b_patch.size() == p0.size())
+    scores = iter([5.0, 1.0, 2.0, 2.0, 2.0])
+    bases = []
+    original = A.swap_support
+    A.swap_support = lambda patch, *rest: (bases.append(patch), original(patch, *rest))[1]
+    trial = A.fit_swap(p0, s, cfg, 2, lambda p: next(scores))
+    seen = [next(trial)[0] for _ in range(3)]
+    A.swap_support = original
+    check("fit_swap keeps N", {x.size() for x in seen} == {p0.size()})
+    check("a swap that does not raise the score goes back to the best", bases[0] is seen[0] and bases[1] is seen[0])
+    low_runs = iter(A.drop_grow(low, s, cfg, 1))
+    check("a low-rank start keeps fitting factors", next(low_runs)[0].size() == low.size() and next(low_runs)[0].size() == low.size())
+    check("two seeds of one recipe read different data", next(A.segments(1, cfg))["seed"] != next(A.segments(2, cfg))["seed"])
+    check("a segment keeps its steps", next(A.segments(1, {}))["steps"] == A.SEGMENT_STEPS)
+    check("a cap over the validator is refused", raised(lambda: M.validate(p0, shapes, p0.size() - 1)))
+
+
+def raised(fn) -> bool:
+    try:
+        fn()
+    except M.PatchError:
+        return True
+    return False
+
+
+def layer_count(shapes: dict) -> int:
+    return A.layer_count(shapes)
+
+
+def test_leader():
+    C = importlib.import_module("infra.aws_pg.jobs.bytegraft_continue")
+    rows = [{"name": "a", "shown": 4.0, "score": 9.0}, {"name": "b", "shown": 6.0, "score": 1.0}, {"name": "c", "shown": 6.0, "score": 2.0}]
+    check("the recipe commits the leader on `check`, ties by `dev`", C.leader_of(rows)["name"] == "c")
+
+
+def test_in_fit(job):
+    doc = json.loads((job.bank_dir / "d_c.jsonl").read_text().splitlines()[0])
+    word = next(x for x in __import__("re").findall(r'" (.*?) "', doc["text"]) if " " not in x)
+    rows = [{"unit": word}, {"unit": "zzz"}, {"unit": 7}]
+    job.flag_in_fit(rows, {doc["id"]})
+    check("`in_fit` reads the words of the lineage's fit documents", [r["in_fit"] for r in rows] == [1, 0, 0])
+    job.flag_in_fit(rows, set())
+    check("`in_fit` with no fit reads 0", [r["in_fit"] for r in rows] == [0, 0, 0])
+
+
+def test_prune_blocks(job):
+    from infra.pg import bytegraft_lib as lib
+    big = DC.sparse_patch("model.layers.0.mlp.gate_proj.weight", list(range(10)), [0.0] * 10)
+    check("atoms stay single under the block size", len(lib._atoms(big)) == 10 and lib._atoms(big)[3] == (0, 3, 4))
+    lib_blocks, lib.MAX_BLOCKS = lib.MAX_BLOCKS, 4
+    check("past the block size they go in runs", [a[1:] for a in lib._atoms(big)] == [(0, 2), (2, 4), (4, 6), (6, 8), (8, 10)])
+    check("a run takes its entries", lib._take(big, [(0, 2, 4)]).arrays["i"].tolist() == [2, 3])
+    lib.MAX_BLOCKS = lib_blocks
+    labelled = A.labelled(DC.sparse_patch("lm_head.weight", [0, 1], [1.0, 2.0]), "closed-form")
+    check("pruning keeps labels", lib._take(labelled, [(0, 0, 1)]).tools == ["closed-form"])
+
+
+# ------------------------------------------------------------------------------------------------ a season
+def season_sources(root: pathlib.Path) -> pathlib.Path:
+    """Fake pinned lists and hub rows, in the files the job reads. Sizes are real, so the supply asserts run."""
+    folder = root / "sources"
+    (folder / "cute_data").mkdir(parents=True)
+    pool = DC.fake_pool(3500, 3500)
+    words = [w for w, _ in pool["words"]]
+    top = [f"topword{c}{d}{e}" for c in "abc" for d in I.ALPHABET for e in I.ALPHABET][:1000]
+    (folder / "unigram_freq.csv").write_text("word,count\n" + "".join(f"{w},1\n" for w in top + words))
+    (folder / "words_alpha.txt").write_text("\n".join(words) + "\n")
+    (folder / "train_words.txt").write_text("trainone\ntraintwo\n")
+    (folder / "train_rand_words.txt").write_text("bcdfgh\n")
+    (folder / "train_sentences.txt").write_text("A train sentence is here.\n")
+    for task in I.TASKS:
+        (folder / "cute_data" / f"{task}.tsv").write_text("a\tb\tc\tprompt\tanswer\nx\ty\tz\tfirst\tlast\n")
+    (folder / "cute_data" / "spell_rand.tsv").write_text("a\tb\nbcdfgh\tx\n")
+    rows = [{"split": t, "prompt": I.template(t).format(*[f"w{i}"] * I.template(t).count("{}")), "answer": f"x{i}"} for t in I.TASKS for i in range(180)]
+    sentences = pool["sentences"]
+    stories = [" ".join(sentences[i:i + 10]) for i in range(0, len(sentences), 10)]
+    d_c = [{"id": f"dc{i}", "text": f"Spell it. Answer: \"x{i} \"", "source": "CUTE"} for i in range(20)]
+    d_o = [{"id": f"do{i}", "text": f"An ordinary page number {i}. " * 200, "source": "web"} for i in range(40)]
+    docs = {name: [{"subtask": f"{name}:{i % 3}", "context": f"Doc {i} of {name} ends with", "gold": " word"} for i in range(2300)] for name in O.RETAINED}
+    (folder / "fake_inputs.json").write_text(json.dumps({"published": rows[:48], "execute": rows, "stories": stories, "d_c": d_c, "d_o": d_o, "retained": docs}))
+    (root / "seed.txt").write_text("a-season-seed-for-the-dry-run\n")
+    return folder
+
+
+def season(root: pathlib.Path, env: dict) -> None:
+    sources = season_sources(root / "season")
+    target, sealed = root / "season" / "bank", root / "season" / "sealed"
+    (root / "season" / "seed.txt").write_text("a-season-seed-for-the-dry-run\n")
+    said = {}
+    for k in (1, 2):
+        args = ["--out", str(root / "season" / f"out{k}"), "--work", str(root / "season" / f"work{k}"), "--season", str(k), "--seed-file", str(root / "season" / "seed.txt"), "--sources", str(sources),
+                "--bank-target", str(target / f"season_{k}"), "--sealed-target", str(sealed / f"season_{k}"), "--fake"]
+        said[k] = run("bytegraft_season", args, env)
+        check(f"season {k} ends", f"BYTEGRAFT_SEASON_OK {k}" in said[k])
+    one, two = target / "season_1", target / "season_2"
+    for name in ("dev.jsonl", "probe.jsonl", "guard_proxy.jsonl", "d_c.jsonl", "d_o.jsonl", "train_words.txt", "train_rand_words.txt", "vocab.txt", "published.jsonl", "manifest.json"):
+        check(f"bank holds {name}", (one / name).is_file())
+    want = json.loads((one / "manifest.json").read_text())
+    from infra.aws_pg.jobs.bytegraft_editor import BANK_FILES
+    check("the manifest covers what the editor fetches, by hash", all(want[f] == hashlib.sha256((one / f).read_bytes()).hexdigest() for f in BANK_FILES.values()))
+    scorer = one / "scorer"
+    check("each round's check under scorer/", all((scorer / f"check_r{r}.jsonl").is_file() for r in range(1, 6)))
+    check("the guard files a job reads", all((scorer / f).is_file() for f in ("guards.json", "rand_round.jsonl", "execute_round.jsonl", "lambada_round.jsonl", "revisions.json")))
+    check("nothing sealed in the bank", not [p for p in target.rglob("*") if "sealed" in p.name and "lambada" not in p.name and "rand" not in p.name and "execute" not in p.name])
+    check("sealed sets land in the sealed target only", all((sealed / "season_1" / f).is_file() for f in ("sealed.jsonl", "rand_sealed.jsonl", "execute_sealed.jsonl", "lambada_sealed.jsonl", "spent.json", "probe_spent.json")))
+    check("the sets have their sizes", len(I.load_set(one / "dev.jsonl")) == 1200 and len(I.load_set(scorer / "check_r3.jsonl")) == 2400 and len(I.load_set(sealed / "season_1" / "sealed.jsonl")) == 6000)
+    check("guard_proxy passes load_set, 100 per task", len(I.load_set(one / "guard_proxy.jsonl")) == 400)
+    check("Lambada by decode reads the same documents as the fold", len(I.load_set(scorer / "lambada_round.jsonl")) == 300 and len(I.load_set(sealed / "season_1" / "lambada_sealed.jsonl")) == 2000)
+    guards = json.loads((scorer / "guards.json").read_text())
+    check("the round read is the head of the sealed read", guards[O.RETAINED[0]]["round"] == guards[O.RETAINED[0]]["sealed"][:300])
+    check("D_o rows are windows", all(len(json.loads(x)["text"].encode()) <= 2048 for x in (one / "d_o.jsonl").read_text().splitlines()))
+    check("the probe is one set across seasons", (one / "probe.jsonl").read_text() == (two / "probe.jsonl").read_text())
+    units = lambda folder, name: {x["word_or_sentence"] for x in I.load_set(folder / name) if x["task"] in I.TASKS}     # noqa: E731
+    probe = units(one, "probe.jsonl")
+    a_words = units(one, "dev.jsonl") | units(scorer, "check_r1.jsonl") | units(sealed / "season_1", "sealed.jsonl")
+    b_words = units(two, "dev.jsonl") | units(two / "scorer", "check_r1.jsonl") | units(sealed / "season_2", "sealed.jsonl")
+    check("seasons share no word or sentence", not a_words & b_words and not probe & a_words and not probe & b_words)
+    contexts = lambda folder: {x["context"] for x in I.load_set(folder / "execute_round.jsonl")}     # noqa: E731
+    check("seasons share no EXECUTE row", not contexts(scorer) & contexts(two / "scorer"))
+    hidden = sorted(units(scorer, "check_r1.jsonl") | units(sealed / "season_1", "sealed.jsonl"))
+    pattern = W.leak_pattern(hidden)
+    seed = "a-season-seed-for-the-dry-run"
+    for k in (1, 2):
+        texts = [said[k]] + [p.read_text() for p in (root / "season" / f"out{k}").rglob("*") if p.is_file()]
+        check(f"season {k}: no item in stdout or out/", not any(pattern.search(t) for t in texts))
+        check(f"season {k}: no seed in stdout or out/", not any(seed in t for t in texts))
+        check(f"season {k}: the work folder is gone", not (root / "season" / f"work{k}" / "season").exists())
+    rows = [json.loads(x) for x in (one / "d_c.jsonl").read_text().splitlines()]
+    check("D_c rows are the form fit reads", set(rows[0]) == {"id", "text"} and B.cute_style_row(rows[0]["id"], rows[0]["text"])["answer"][1] > 0)
+
+
+def hnet_job(root: pathlib.Path, bank: pathlib.Path, env: dict) -> None:
+    fake = root / "hnet_inputs.json"
+    fake.write_text(json.dumps({"chinese": "汉字的文本在这里。" * 400, "code": "def f(x):\n    return x + 1\n" * 200}))
+    out = root / "jobs" / "hnet"
+    say = run("bytegraft_hnetroom", ["--out", str(out), "--work", str(root / "work" / "hnet"), "--bank", str(bank), "--core", CORE, "--device", "cpu", "--fake-inputs", str(fake), "--chunk", "64", "--text-bytes", "3200"], env)
+    check("hnetroom ends", "BYTEGRAFT_HNETROOM_OK" in say)
+    read = json.loads((out / "hnetroom.json").read_text())
+    check("hnetroom reads 5 classes on two recipients", set(read["S"]) == set(read["B7"]) == set(("ordinary", "perturbed", "chinese", "code", "cute")))
+    check("hnetroom banks its bits", all(k in read["S"]["ordinary"] for k in ("bits_b", "bits_h", "bits_mix", "gain", "w", "lo", "adds")))
+    check("hnetroom's identity read is 0", abs(read["identity"]["gain"]) < 1e-9 and read["verdict"]["identity"])
+    check("hnetroom stamps its verdict", read["verdict"]["stamp"] in ("OK", "CANCELLED") and (out / "LESSONS.md").is_file())
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--work", default=None)
+    ap.add_argument("--only", choices=("unit", "season"), default=None, help="pure logic and arms with no job as a process, or the season job alone")
+    a = ap.parse_args()
+    root = pathlib.Path(a.work or tempfile.mkdtemp(prefix="bytegraft_dryrun_arms_"))
+    bank = make_bank(root)
+    env = {**os.environ, "BG_FAKE_BANK": str(bank), "PYTHONPATH": "."}
+    os.environ["BG_FAKE_BANK"] = str(bank)
+    if a.only == "season":
+        season(root, env)
+        print("checks:", COUNT["checks"], "work", root)
+        print("BYTEGRAFT_DRYRUN_ARMS_SEASON_OK")
+        return
+    for test in (test_gap_routes, test_forced_routes, test_s50, test_tables, test_se, test_fold, test_seal_rows, test_hnet, test_leader):
+        test()
+    test_shared(root)
+    job = unit_job(root, bank)
+    for test in (test_selectors, test_forced_mask, test_parse, test_decode_both, test_fits, test_arms, test_in_fit, test_prune_blocks):
+        test(job)
+    if a.only == "unit":
+        print("checks:", COUNT["checks"], "work", root)
+        print("BYTEGRAFT_DRYRUN_ARMS_UNIT_OK")
+        return
+    shapes = job.shapes
+    board = round1(root, bank, env, shapes)
+    extended_stage(root, bank, env)
+    board = round2(root, bank, board, env, shapes)
+    runs = continuations(root, bank, board, env, shapes)
+    board = later_rounds(root, bank, board, env, runs)
+    hnet_job(root, bank, env)
+    (board / "rounds" / "R1").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(root / "jobs" / "hnet" / "hnetroom.json", board / "rounds" / "R1" / "hnetroom.json")
+    seal(root, bank, board, env, shapes)
+    season(root, env)
+    print("checks:", COUNT["checks"], "work", root)
+    print("BYTEGRAFT_DRYRUN_ARMS_OK")
+
+
+if __name__ == "__main__":
+    main()

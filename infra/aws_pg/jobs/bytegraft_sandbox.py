@@ -38,7 +38,7 @@ KERNEL_UID = 1000
 CGROUP_ROOT = Path("/sys/fs/cgroup")
 KERNEL_MEMORY_MAX = 40 << 30         # 9.1
 KERNEL_CPU_MAX = "600000 100000"     # 6 of 8 vCPU, 9.1
-QUOTA_GB = 200                       # 9.1
+QUOTA_GB = 120                       # on the 200 GB root, which also holds 35 GB of weights (NOTES_harness S6)
 SHM_NAME = "bytegraft_probe"
 CANARY = "BYTEGRAFT_PARENT_ENV_CANARY"
 PATTERN = 0x5ca1ab1e0ddba11          # the scorer's buffer in the residual scan
@@ -60,7 +60,7 @@ class Paths:
 def sandbox_env() -> list[str]:
     """--clearenv keeps nothing, so this is the kernel's whole environment."""
     env = {"HOME": "/work/scratch", "PATH": "/usr/bin:/bin", "PYTHONPATH": "/work/lib", "LANG": "C.UTF-8",
-           "TRITON_CACHE_DIR": "/work/scratch/.triton", "HF_HOME": "/work/hf", "HF_HUB_CACHE": "/work/hf/hub",
+           "CUDA_HOME": "/opt/pg/venv-bg", "TRITON_CACHE_DIR": "/work/scratch/.triton", "HF_HOME": "/work/hf", "HF_HUB_CACHE": "/work/hf/hub",
            "HF_MODULES_CACHE": "/work/scratch/.hf_modules", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
            "HF_DATASETS_OFFLINE": "1", "LD_LIBRARY_PATH": "/usr/lib/x86_64-linux-gnu"}
     return [x for k, v in env.items() for x in ("--setenv", k, v)]
@@ -510,4 +510,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    from infra.pg import bytegraft_venv
+    bytegraft_venv.ensure()
     main()

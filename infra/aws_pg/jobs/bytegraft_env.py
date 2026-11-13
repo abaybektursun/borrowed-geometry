@@ -664,4 +664,6 @@ def main():
 
 
 if __name__ == "__main__":
+    from infra.pg import bytegraft_venv
+    bytegraft_venv.ensure()
     main()

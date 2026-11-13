@@ -3,7 +3,7 @@
     ./infra/aws_pg/pg run infra.aws_pg.jobs.bytegraft_editor --type g6e.2xlarge --budget-min <m> \
         --weights models--allenai--Bolmo-1B-Stage1,... --s3-prefix results/bytegraft/<round>/<run>/attempt_<n> \
         --args " --run <run> --backend anthropic --cap 1000000 --start-patch s3://... --notes s3://... --route userns \
-                 --season 1 --round R3 --check-seed-param /bytegraft/check-seed --seed 1 --C-F 57.2 --C-S 26.2 ..." --json --detach
+                 --season 1 --round 3 --check-s3 s3://.../bank/season_1/scorer/check_r3.jsonl --seed 1 --C-F 57.2 --C-S 26.2 ..." --json --detach
 
 Everything the loop writes lands in --out, which run_job.sh syncs to S3 every 30 s. On a resumable exit (75)
 metrics.json says so, and the relaunch uses a fresh prefix attempt_<n+1> with --resume-from <old out prefix>.
@@ -113,9 +113,7 @@ def main() -> None:
     ap.add_argument("--notes", default=None, help="S3 file with notes from earlier rounds")
     ap.add_argument("--notes-withheld", action="store_true", help="no earlier notes and no bank mount")
     ap.add_argument("--seed", type=int, default=1, help="kernel seed")
-    ap.add_argument("--check-seed-param", default=None, help="SSM parameter of the check seed, SPEC 9.1")
-    ap.add_argument("--pool-s3", default=None, help="S3 file with the JSON pool the seed draws from")
-    ap.add_argument("--check-s3", default=None, help="S3 file of a prepared check set, in place of the seed")
+    ap.add_argument("--check-s3", required=True, help="the season job's scorer/check_r<k>.jsonl; no seed reaches this instance")
     ap.add_argument("--season", type=int, required=True)
     ap.add_argument("--round", type=int, required=True)
     ap.add_argument("--eta", type=float, required=True, help="Ladder step, SPEC 5.4")
@@ -145,8 +143,6 @@ def main() -> None:
     deadline = boot + (a.budget_min - a.stop_margin_min) * 60
     if a.notes_withheld and a.notes:
         raise ValueError("--notes with --notes-withheld")
-    if bool(a.check_s3) == bool(a.check_seed_param):
-        raise ValueError("give one of --check-s3 and --check-seed-param")
 
     out, work = Path(a.out), Path(a.work)
     private = work / "private"
@@ -163,12 +159,8 @@ def main() -> None:
     if a.notes:
         s3_get(a.notes, private / "notes.md")
         earlier = (private / "notes.md").read_text()
-    if a.check_s3:
-        s3_get(a.check_s3, private / "check.jsonl")
-        check = {"file": str(private / "check.jsonl")}
-    else:
-        s3_get(a.pool_s3, private / "pool.json")
-        check = {"seed_param": a.check_seed_param, "season": a.season, "pool": str(private / "pool.json"), "set": f"check_r{a.round}"}
+    s3_get(a.check_s3, private / "check.jsonl")
+    check = {"file": str(private / "check.jsonl")}
     resume_from = None
     if a.resume_from:
         resume_from = private / "resume_from"
@@ -242,4 +234,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    from infra.pg import bytegraft_venv
+    bytegraft_venv.ensure()
     main()

@@ -76,7 +76,7 @@ heartbeat() {
   # supervising parent can never out-accumulate the child it is blocked on, and on a single-step
   # (non-pack) job there is only one python to choose from, so the old behaviour is unchanged.
   pid=""; best=-1
-  for p in $(pgrep -f '/opt/pg/venv/bin/python' 2>/dev/null); do
+  for p in $(pgrep -f '/opt/pg/venv[^ ]*/bin/python' 2>/dev/null); do
     comm=$(cat "/proc/$p/comm" 2>/dev/null || echo "")
     case "$comm" in python*) ;; *) continue ;; esac
     t=$(awk '{print $14+$15}' "/proc/$p/stat" 2>/dev/null || echo 0)
