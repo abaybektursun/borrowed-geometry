@@ -471,7 +471,11 @@ Steps 1 to 30 (`pointer_1` to `route_1`, 2026-11-10 to 2026-11-12) are closed; e
     `spell` the letters of a word are inside one or two host tokens, so a pattern moved onto the host's rows can only say
     "look at the word", which the host already does; in `spell_inverse` the answer is a word to be put together, not a
     position to copy from. Moved means: on the 80 test items the pairs are at least 8 above H alone and at least 8 above
-    each control. On `main`, F alone reads 0.78 on both and the token model 0.62 and 0.57 (`join_3`). So far one
+    each control. On `main`, F alone reads 0.78 on both and the token model 0.62 and 0.57 (`join_3`).
+    First start (`wire_2t_h`, 00:13Z to 00:22Z): stopped at known answer 7, rightly. Of 100 dev items per task 29 qualify
+    as fit items on `spell` and 65 on `spell_inverse`; with 40 of each task's items held for the check and select lists,
+    fewer than 20 `spell` items qualified outside them and the selection took one from inside (`dev:spell:0001`). No
+    read. Fix asked: fit items only from the dev items not held for the lists, fewer when fewer qualify. So far one
     skill: the four word edits. F is also above the token model on other tasks (`join_3`, `main`, 40 items each: contains_word
     0.97 against 0.47, spell 0.78 against 0.62, spell_inverse 0.78 against 0.57), and nothing has been read on what a wiring
     does to the host's answers outside the skill.
