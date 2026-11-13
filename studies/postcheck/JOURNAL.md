@@ -340,3 +340,55 @@ this study's job was to make sure that every sentence in it would survive being 
 One gap stands, recorded in the row above and in the message's absence of any claim about it: `n2_base` was
 never re-measured after the hook was fixed. N2 is a write-up-only cell, so nothing in the message waits on
 it.
+
+---
+
+## 2026-09-09 (later) — P4 retagged: the scan stopped one file short of the dataset
+
+Found while DEPTHOPEN was reading the same dataset's layout for its training subset. `infra/aws_pg/jobs/
+postcheck_files.py:38` carries `N_DATA_FILES = 378` as a **hard-coded constant**, and the P4 child scanned
+`range(378)`, i.e. `file-000` … `file-377`.
+
+Three independent numbers say that list is one file short:
+
+| source | number |
+|---|---|
+| Hub `dataset_info(files_metadata=True)`, same revision `fe3ead44` | **379** entries under `data/chunk-000` |
+| dataset viewer `/size` | **273,465** rows, `num_bytes_parquet_files` 34,934,782,797 |
+| the recon listing's `bytes_by_top_dir["data"]` | 34,934,782,797 — the same bytes, so the viewer read every file |
+| POSTCHECK's own scan | 273,083 rows |
+
+273,465 − 273,083 = **382**, which is exactly the listed length of episodes 1690 + 1691 + 1692. So
+`file-378.parquet` exists, holds those three episodes, and was never opened.
+
+**Withdrawn:** "3 listed episodes are absent from the data files", the 382-frame gap against `info.json`,
+"the files are numbered 0–377", and "1,690 episodes present". Those were instrument artifacts.
+
+**Still standing:** the off-by-one itself. An unopened LAST file cannot change which file holds an episode
+that lives in files 0–377, and the 372 mismatches are episodes 3–1684 with `actual = listed + 1` in every
+one. It is re-measured anyway, over an ENUMERATED file list, in DEPTHOPEN's first job, which needs the true
+episode-to-file map to build its training subset. `MESSAGE.md` now carries the withdrawal at the top and at
+the claim; it was already unsent, and it must not be posted until the re-measure lands.
+
+**The lesson, in the register the repo keeps them:** a hand-typed count is the same defect class as a
+hand-typed weight list, which `CLAUDE.md` already bans for exactly this reason. The scanner took `n_files`
+as an argument and no caller ever checked it against the repository listing — and the shape of the error was
+a clean, plausible story (3 absent episodes whose lengths sum to the frame gap) rather than a crash.
+
+**Re-measure landed the same day.** DEPTHOPEN's first job enumerated the data files from the Hub listing
+(379: `file-000` … `file-378`) and re-ran this scanner over all of them. `results/depthopen/data/1/out/
+p4_recheck.json`:
+
+| count | POSTCHECK (378 files) | re-measured (379 files) |
+|---|---|---|
+| episodes listed | 1,693 | 1,693 |
+| episodes present | 1,690 | **1,693** |
+| rows present | 273,083 | **273,465**, exactly `info.json` |
+| `data/file_index` mismatches | 372 | **373**, every one off by +1 |
+| `dataset_from_index` / `length` mismatches | 0 | 0 |
+| episodes listed but absent | 3 | **0** |
+
+The mismatching episodes run 3 to 1690, the first being episode 3 (listed file 0, actual file 1). So the
+released metadata has exactly one bug, not two, and it is one episode larger than first reported.
+`MESSAGE.md` now carries the corrected sentence in place of the withdrawal, and the RESULTS row records
+both the retag and the re-measure. Still unsent.
