@@ -1,0 +1,1896 @@
+{
+ "checks": {
+  "G_repro_text14": {
+   "text_in_mean": 16.833173751831055,
+   "n_terms": 540,
+   "run2": 16.833171844482422
+  },
+  "G_arch": {
+   "pieces_vs_block_output_max_rel": 1.4698358654641197e-06,
+   "value_vs_vproj_max_rel": 0.0,
+   "prompts": "E2 template capital, 8 real prompts"
+  },
+  "layer_skip_max_abs_logit_diff": 6.4849853515625e-05,
+  "score_shuffle": {
+   "n": 21,
+   "unchanged": []
+  },
+  "E2_G_patch": {
+   "heads": [
+    {
+     "layer": 17,
+     "head": 4,
+     "screen_in_effect": 0.10727491184156768,
+     "max_abs_diff_route_i_vs_ii": 0.00022792816162109375,
+     "max_abs_change_vs_clean": 0.9245843887329102
+    },
+    {
+     "layer": 21,
+     "head": 18,
+     "screen_in_effect": 2.465691702706473,
+     "max_abs_diff_route_i_vs_ii": 0.0004918575286865234,
+     "max_abs_change_vs_clean": 5.925858974456787
+    },
+    {
+     "layer": 26,
+     "head": 2,
+     "screen_in_effect": 0.25497510481853874,
+     "max_abs_diff_route_i_vs_ii": 0.00022983551025390625,
+     "max_abs_change_vs_clean": 0.9017534255981445
+    },
+    {
+     "layer": 17,
+     "head": 2,
+     "screen_in_effect": 2.1843682113958867,
+     "max_abs_diff_route_i_vs_ii": 0.00022649765014648438,
+     "max_abs_change_vs_clean": 5.863731861114502
+    },
+    {
+     "layer": 4,
+     "head": 9,
+     "screen_in_effect": 0.0008294059305774922,
+     "max_abs_diff_route_i_vs_ii": 0.00016307830810546875,
+     "max_abs_change_vs_clean": 0.08957105875015259
+    },
+    {
+     "layer": 22,
+     "head": 10,
+     "screen_in_effect": -0.0010865762525675247,
+     "max_abs_diff_route_i_vs_ii": 0.00023174285888671875,
+     "max_abs_change_vs_clean": 0.03759002685546875
+    },
+    {
+     "layer": 4,
+     "head": 10,
+     "screen_in_effect": 0.004688914333071027,
+     "max_abs_diff_route_i_vs_ii": 0.00026416778564453125,
+     "max_abs_change_vs_clean": 0.37069034576416016
+    },
+    {
+     "layer": 29,
+     "head": 5,
+     "screen_in_effect": -0.00032255053520202637,
+     "max_abs_diff_route_i_vs_ii": 0.0002307891845703125,
+     "max_abs_change_vs_clean": 0.05832481384277344
+    }
+   ],
+   "n_screen_effect_above_0.1": 4
+  }
+ },
+ "timing": {
+  "E2_screen_s": 710.0850837230682,
+  "E2_total_s": 819.1740157604218,
+  "total_s": 966.1620767116547
+ },
+ "categories": {
+  "E2": {
+   "kind": "entity: country (E2 replica, G_repro only)",
+   "spec_name": "E2",
+   "rels": [
+    "capital",
+    "language",
+    "continent",
+    "currency"
+   ],
+   "templates": {
+    "capital": "Fact about {w}: the capital city of this country is",
+    "language": "Fact about {w}: the main language spoken in this country is",
+    "continent": "Fact about {w}: this country is located on the continent of",
+    "currency": "Fact about {w}: the currency used in this country is the"
+   },
+   "E": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "T": [
+    12,
+    13,
+    13,
+    13
+   ],
+   "candidates": [
+    "France",
+    "Germany",
+    "Italy",
+    "China",
+    "Japan",
+    "Brazil",
+    "Spain",
+    "India",
+    "Russia",
+    "Egypt",
+    "Canada",
+    "Turkey",
+    "Sweden",
+    "Greece"
+   ],
+   "selected": [
+    "France",
+    "Germany",
+    "Italy",
+    "China",
+    "Japan",
+    "Brazil",
+    "Spain",
+    "Greece"
+   ],
+   "sel_idx": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    13
+   ],
+   "n_valid_all": 8,
+   "per_class_valid": null,
+   "answer_ids": [
+    1561,
+    1972,
+    4606,
+    4892,
+    4987,
+    6063,
+    6498,
+    7904,
+    8690,
+    8753,
+    10384,
+    11002,
+    12152,
+    12366,
+    13936,
+    15155,
+    15506,
+    18140,
+    18341,
+    20026,
+    20437,
+    22463,
+    23223,
+    24666,
+    25048,
+    27286,
+    27647,
+    31209,
+    33266,
+    33589,
+    35217,
+    43288,
+    45080,
+    46926,
+    53182,
+    53650,
+    58440,
+    62224,
+    71344,
+    73383,
+    83871
+   ],
+   "answer_tokens": [
+    " New",
+    " real",
+    " Europe",
+    " North",
+    " South",
+    " German",
+    " English",
+    " Indian",
+    " Russian",
+    " French",
+    " Africa",
+    " Japanese",
+    " Canadian",
+    " Paris",
+    " Asia",
+    " Italian",
+    " Spanish",
+    " euro",
+    " Greek",
+    " Euro",
+    " Berlin",
+    " Rome",
+    " Moscow",
+    " Turkish",
+    " Madrid",
+    " Tokyo",
+    " Beijing",
+    " Swedish",
+    " Ottawa",
+    " Egyptian",
+    " Arabic",
+    " Portuguese",
+    " Hindi",
+    " Athens",
+    " Stockholm",
+    " Cairo",
+    " yen",
+    " Bras",
+    " Ankara",
+    " yuan",
+    " Mandarin"
+   ],
+   "prompt_tokens": [
+    [
+     "<|endoftext|>",
+     "Fact",
+     " about",
+     "{source}",
+     ":",
+     " the",
+     " capital",
+     " city",
+     " of",
+     " this",
+     " country",
+     " is"
+    ],
+    [
+     "<|endoftext|>",
+     "Fact",
+     " about",
+     "{source}",
+     ":",
+     " the",
+     " main",
+     " language",
+     " spoken",
+     " in",
+     " this",
+     " country",
+     " is"
+    ],
+    [
+     "<|endoftext|>",
+     "Fact",
+     " about",
+     "{source}",
+     ":",
+     " this",
+     " country",
+     " is",
+     " located",
+     " on",
+     " the",
+     " continent",
+     " of"
+    ],
+    [
+     "<|endoftext|>",
+     "Fact",
+     " about",
+     "{source}",
+     ":",
+     " the",
+     " currency",
+     " used",
+     " in",
+     " this",
+     " country",
+     " is",
+     " the"
+    ]
+   ],
+   "clean_top5": {
+    "France|capital": [
+     [
+      " Paris",
+      0.7987
+     ],
+     [
+      " called",
+      0.0179
+     ],
+     [
+      " the",
+      0.0145
+     ],
+     [
+      " named",
+      0.011
+     ],
+     [
+      " known",
+      0.0102
+     ]
+    ],
+    "Germany|capital": [
+     [
+      " Berlin",
+      0.7292
+     ],
+     [
+      " called",
+      0.0522
+     ],
+     [
+      " Bon",
+      0.0315
+     ],
+     [
+      " Munich",
+      0.0271
+     ],
+     [
+      " known",
+      0.0102
+     ]
+    ],
+    "Italy|capital": [
+     [
+      " Rome",
+      0.7113
+     ],
+     [
+      " Florence",
+      0.0343
+     ],
+     [
+      " called",
+      0.0229
+     ],
+     [
+      " Roma",
+      0.0137
+     ],
+     [
+      " the",
+      0.0121
+     ]
+    ],
+    "China|capital": [
+     [
+      " Beijing",
+      0.6999
+     ],
+     [
+      " called",
+      0.0404
+     ],
+     [
+      " Nan",
+      0.0279
+     ],
+     [
+      " N",
+      0.0179
+     ],
+     [
+      " not",
+      0.0099
+     ]
+    ],
+    "Japan|capital": [
+     [
+      " Tokyo",
+      0.6363
+     ],
+     [
+      " called",
+      0.1035
+     ],
+     [
+      " Kyoto",
+      0.0302
+     ],
+     [
+      " known",
+      0.0203
+     ],
+     [
+      " named",
+      0.0173
+     ]
+    ],
+    "Brazil|capital": [
+     [
+      " Bras",
+      0.6553
+     ],
+     [
+      " Rio",
+      0.0558
+     ],
+     [
+      " called",
+      0.031
+     ],
+     [
+      " named",
+      0.0208
+     ],
+     [
+      " Sao",
+      0.0204
+     ]
+    ],
+    "Spain|capital": [
+     [
+      " Madrid",
+      0.5637
+     ],
+     [
+      " Barcelona",
+      0.0674
+     ],
+     [
+      " named",
+      0.038
+     ],
+     [
+      " called",
+      0.0305
+     ],
+     [
+      " the",
+      0.0229
+     ]
+    ],
+    "India|capital": [
+     [
+      " New",
+      0.7113
+     ],
+     [
+      " Delhi",
+      0.0683
+     ],
+     [
+      " called",
+      0.0193
+     ],
+     [
+      " the",
+      0.011
+     ],
+     [
+      " Mumbai",
+      0.011
+     ]
+    ],
+    "Russia|capital": [
+     [
+      " Moscow",
+      0.587
+     ],
+     [
+      " called",
+      0.09
+     ],
+     [
+      " St",
+      0.0844
+     ],
+     [
+      " Saint",
+      0.0419
+     ],
+     [
+      " named",
+      0.0316
+     ]
+    ],
+    "Egypt|capital": [
+     [
+      " Cairo",
+      0.6772
+     ],
+     [
+      " called",
+      0.0611
+     ],
+     [
+      " Alexandria",
+      0.0507
+     ],
+     [
+      " the",
+      0.0191
+     ],
+     [
+      " named",
+      0.0181
+     ]
+    ],
+    "Canada|capital": [
+     [
+      " Ottawa",
+      0.8147
+     ],
+     [
+      " called",
+      0.0232
+     ],
+     [
+      " Toronto",
+      0.0192
+     ],
+     [
+      " named",
+      0.0117
+     ],
+     [
+      " O",
+      0.0099
+     ]
+    ],
+    "Turkey|capital": [
+     [
+      " Ankara",
+      0.8617
+     ],
+     [
+      " Istanbul",
+      0.0302
+     ],
+     [
+      " called",
+      0.0173
+     ],
+     [
+      " named",
+      0.0102
+     ],
+     [
+      " An",
+      0.0064
+     ]
+    ],
+    "Sweden|capital": [
+     [
+      " Stockholm",
+      0.5369
+     ],
+     [
+      " called",
+      0.0568
+     ],
+     [
+      " named",
+      0.0212
+     ],
+     [
+      " Mal",
+      0.0188
+     ],
+     [
+      " located",
+      0.0182
+     ]
+    ],
+    "Greece|capital": [
+     [
+      " Athens",
+      0.5362
+     ],
+     [
+      " named",
+      0.1038
+     ],
+     [
+      " called",
+      0.0792
+     ],
+     [
+      " Th",
+      0.0583
+     ],
+     [
+      " known",
+      0.0264
+     ]
+    ],
+    "France|language": [
+     [
+      " French",
+      0.8947
+     ],
+     [
+      " the",
+      0.009
+     ],
+     [
+      " called",
+      0.0076
+     ],
+     [
+      " not",
+      0.0069
+     ],
+     [
+      " french",
+      0.0061
+     ]
+    ],
+    "Germany|language": [
+     [
+      " German",
+      0.8389
+     ],
+     [
+      " called",
+      0.0255
+     ],
+     [
+      " the",
+      0.0192
+     ],
+     [
+      " not",
+      0.0126
+     ],
+     [
+      " English",
+      0.0121
+     ]
+    ],
+    "Italy|language": [
+     [
+      " Italian",
+      0.9182
+     ],
+     [
+      " the",
+      0.0111
+     ],
+     [
+      " called",
+      0.0082
+     ],
+     [
+      " a",
+      0.0054
+     ],
+     [
+      " italian",
+      0.0052
+     ]
+    ],
+    "China|language": [
+     [
+      " Mandarin",
+      0.7278
+     ],
+     [
+      " Chinese",
+      0.1154
+     ],
+     [
+      " called",
+      0.0284
+     ],
+     [
+      " mand",
+      0.0246
+     ],
+     [
+      " the",
+      0.0095
+     ]
+    ],
+    "Japan|language": [
+     [
+      " Japanese",
+      0.8222
+     ],
+     [
+      " called",
+      0.0427
+     ],
+     [
+      " the",
+      0.021
+     ],
+     [
+      " a",
+      0.0135
+     ],
+     [
+      " known",
+      0.0094
+     ]
+    ],
+    "Brazil|language": [
+     [
+      " Portuguese",
+      0.8822
+     ],
+     [
+      " Portug",
+      0.0241
+     ],
+     [
+      " port",
+      0.0148
+     ],
+     [
+      " Spanish",
+      0.0123
+     ],
+     [
+      " Brazilian",
+      0.0108
+     ]
+    ],
+    "Spain|language": [
+     [
+      " Spanish",
+      0.755
+     ],
+     [
+      " Cast",
+      0.0822
+     ],
+     [
+      " Catalan",
+      0.0466
+     ],
+     [
+      " not",
+      0.0189
+     ],
+     [
+      " the",
+      0.0104
+     ]
+    ],
+    "India|language": [
+     [
+      " Hindi",
+      0.8083
+     ],
+     [
+      " English",
+      0.0668
+     ],
+     [
+      " called",
+      0.0178
+     ],
+     [
+      " Hind",
+      0.0154
+     ],
+     [
+      " the",
+      0.0084
+     ]
+    ],
+    "Russia|language": [
+     [
+      " Russian",
+      0.8994
+     ],
+     [
+      " called",
+      0.0266
+     ],
+     [
+      " the",
+      0.0142
+     ],
+     [
+      " not",
+      0.0079
+     ],
+     [
+      " known",
+      0.006
+     ]
+    ],
+    "Egypt|language": [
+     [
+      " Arabic",
+      0.6152
+     ],
+     [
+      " Egyptian",
+      0.0981
+     ],
+     [
+      " Modern",
+      0.0358
+     ],
+     [
+      " called",
+      0.0335
+     ],
+     [
+      " the",
+      0.0245
+     ]
+    ],
+    "Canada|language": [
+     [
+      " English",
+      0.7911
+     ],
+     [
+      " French",
+      0.0993
+     ],
+     [
+      " english",
+      0.0091
+     ],
+     [
+      " the",
+      0.0064
+     ],
+     [
+      " not",
+      0.0059
+     ]
+    ],
+    "Turkey|language": [
+     [
+      " Turkish",
+      0.7786
+     ],
+     [
+      " English",
+      0.0284
+     ],
+     [
+      " called",
+      0.0251
+     ],
+     [
+      " the",
+      0.0188
+     ],
+     [
+      " not",
+      0.0141
+     ]
+    ],
+    "Sweden|language": [
+     [
+      " Swedish",
+      0.8221
+     ],
+     [
+      " English",
+      0.0334
+     ],
+     [
+      " the",
+      0.0145
+     ],
+     [
+      " not",
+      0.0133
+     ],
+     [
+      " a",
+      0.0125
+     ]
+    ],
+    "Greece|language": [
+     [
+      " Greek",
+      0.8113
+     ],
+     [
+      " Modern",
+      0.0402
+     ],
+     [
+      " modern",
+      0.028
+     ],
+     [
+      " a",
+      0.0157
+     ],
+     [
+      " English",
+      0.0153
+     ]
+    ],
+    "France|continent": [
+     [
+      " Europe",
+      0.9162
+     ],
+     [
+      " Euras",
+      0.0126
+     ],
+     [
+      "\n",
+      0.0101
+     ],
+     [
+      "\n\n",
+      0.0055
+     ],
+     [
+      " Asia",
+      0.0054
+     ]
+    ],
+    "Germany|continent": [
+     [
+      " Europe",
+      0.9573
+     ],
+     [
+      " Euras",
+      0.0111
+     ],
+     [
+      " Asia",
+      0.0056
+     ],
+     [
+      "\n",
+      0.0035
+     ],
+     [
+      " Europa",
+      0.003
+     ]
+    ],
+    "Italy|continent": [
+     [
+      " Europe",
+      0.9045
+     ],
+     [
+      " Euras",
+      0.0273
+     ],
+     [
+      " Asia",
+      0.01
+     ],
+     [
+      " Africa",
+      0.0094
+     ],
+     [
+      "\n",
+      0.0085
+     ]
+    ],
+    "China|continent": [
+     [
+      " Asia",
+      0.8965
+     ],
+     [
+      " Euras",
+      0.034
+     ],
+     [
+      " East",
+      0.0121
+     ],
+     [
+      "\n",
+      0.0083
+     ],
+     [
+      "\n\n",
+      0.0077
+     ]
+    ],
+    "Japan|continent": [
+     [
+      " Asia",
+      0.8991
+     ],
+     [
+      " East",
+      0.0234
+     ],
+     [
+      " Euras",
+      0.0117
+     ],
+     [
+      "\n",
+      0.009
+     ],
+     [
+      " the",
+      0.0057
+     ]
+    ],
+    "Brazil|continent": [
+     [
+      " South",
+      0.7241
+     ],
+     [
+      " America",
+      0.1204
+     ],
+     [
+      " North",
+      0.0366
+     ],
+     [
+      " Africa",
+      0.0268
+     ],
+     [
+      " the",
+      0.0172
+     ]
+    ],
+    "Spain|continent": [
+     [
+      " Europe",
+      0.8815
+     ],
+     [
+      " Africa",
+      0.0215
+     ],
+     [
+      " Euras",
+      0.0202
+     ],
+     [
+      " Europa",
+      0.0096
+     ],
+     [
+      "\n",
+      0.0064
+     ]
+    ],
+    "India|continent": [
+     [
+      " Asia",
+      0.9021
+     ],
+     [
+      " Africa",
+      0.0168
+     ],
+     [
+      " Euras",
+      0.0157
+     ],
+     [
+      " the",
+      0.0093
+     ],
+     [
+      " South",
+      0.006
+     ]
+    ],
+    "Russia|continent": [
+     [
+      " Asia",
+      0.3922
+     ],
+     [
+      " Europe",
+      0.3875
+     ],
+     [
+      " Euras",
+      0.1886
+     ],
+     [
+      " the",
+      0.0063
+     ],
+     [
+      " Eastern",
+      0.0036
+     ]
+    ],
+    "Egypt|continent": [
+     [
+      " Africa",
+      0.8281
+     ],
+     [
+      " Asia",
+      0.1062
+     ],
+     [
+      " North",
+      0.0079
+     ],
+     [
+      " Europe",
+      0.0054
+     ],
+     [
+      "\n",
+      0.0053
+     ]
+    ],
+    "Canada|continent": [
+     [
+      " North",
+      0.9452
+     ],
+     [
+      " America",
+      0.0296
+     ],
+     [
+      " the",
+      0.0042
+     ],
+     [
+      "\n",
+      0.0024
+     ],
+     [
+      "\n\n",
+      0.0018
+     ]
+    ],
+    "Turkey|continent": [
+     [
+      " Asia",
+      0.7507
+     ],
+     [
+      " Europe",
+      0.1241
+     ],
+     [
+      " Euras",
+      0.0747
+     ],
+     [
+      "\n",
+      0.0088
+     ],
+     [
+      " Africa",
+      0.0046
+     ]
+    ],
+    "Sweden|continent": [
+     [
+      " Europe",
+      0.8848
+     ],
+     [
+      " Northern",
+      0.0324
+     ],
+     [
+      " North",
+      0.0256
+     ],
+     [
+      "\n",
+      0.0083
+     ],
+     [
+      " Euras",
+      0.0066
+     ]
+    ],
+    "Greece|continent": [
+     [
+      " Europe",
+      0.7784
+     ],
+     [
+      " Asia",
+      0.1415
+     ],
+     [
+      " Euras",
+      0.0376
+     ],
+     [
+      " Africa",
+      0.0071
+     ],
+     [
+      "\n",
+      0.0051
+     ]
+    ],
+    "France|currency": [
+     [
+      " Euro",
+      0.5938
+     ],
+     [
+      " euro",
+      0.3746
+     ],
+     [
+      " French",
+      0.0048
+     ],
+     [
+      " Franc",
+      0.004
+     ],
+     [
+      " European",
+      0.0027
+     ]
+    ],
+    "Germany|currency": [
+     [
+      " Euro",
+      0.5415
+     ],
+     [
+      " euro",
+      0.3816
+     ],
+     [
+      " Deutsche",
+      0.0219
+     ],
+     [
+      " EURO",
+      0.0101
+     ],
+     [
+      " German",
+      0.0066
+     ]
+    ],
+    "Italy|currency": [
+     [
+      " Euro",
+      0.4648
+     ],
+     [
+      " euro",
+      0.4429
+     ],
+     [
+      " l",
+      0.0508
+     ],
+     [
+      " L",
+      0.0143
+     ],
+     [
+      " Italian",
+      0.0078
+     ]
+    ],
+    "China|currency": [
+     [
+      " yuan",
+      0.2649
+     ],
+     [
+      " Ren",
+      0.214
+     ],
+     [
+      " ren",
+      0.2133
+     ],
+     [
+      " Yuan",
+      0.1181
+     ],
+     [
+      " R",
+      0.0543
+     ]
+    ],
+    "Japan|currency": [
+     [
+      " yen",
+      0.7761
+     ],
+     [
+      " Y",
+      0.1455
+     ],
+     [
+      " Japanese",
+      0.0465
+     ],
+     [
+      " \"",
+      0.0077
+     ],
+     [
+      " “",
+      0.0047
+     ]
+    ],
+    "Brazil|currency": [
+     [
+      " real",
+      0.5043
+     ],
+     [
+      " Real",
+      0.2807
+     ],
+     [
+      " Brazilian",
+      0.1066
+     ],
+     [
+      " re",
+      0.0247
+     ],
+     [
+      " “",
+      0.0142
+     ]
+    ],
+    "Spain|currency": [
+     [
+      " Euro",
+      0.5043
+     ],
+     [
+      " euro",
+      0.4538
+     ],
+     [
+      " European",
+      0.0057
+     ],
+     [
+      " pes",
+      0.0043
+     ],
+     [
+      " \"",
+      0.0032
+     ]
+    ],
+    "India|currency": [
+     [
+      " Indian",
+      0.4282
+     ],
+     [
+      " ru",
+      0.4162
+     ],
+     [
+      " Ru",
+      0.0917
+     ],
+     [
+      " IN",
+      0.0195
+     ],
+     [
+      " \"",
+      0.0036
+     ]
+    ],
+    "Russia|currency": [
+     [
+      " Russian",
+      0.33
+     ],
+     [
+      " rub",
+      0.3119
+     ],
+     [
+      " r",
+      0.1429
+     ],
+     [
+      " Rub",
+      0.0766
+     ],
+     [
+      " R",
+      0.0607
+     ]
+    ],
+    "Egypt|currency": [
+     [
+      " Egyptian",
+      0.8919
+     ],
+     [
+      " pound",
+      0.0234
+     ],
+     [
+      " \"",
+      0.0082
+     ],
+     [
+      " Pound",
+      0.0078
+     ],
+     [
+      " E",
+      0.0044
+     ]
+    ],
+    "Canada|currency": [
+     [
+      " Canadian",
+      0.804
+     ],
+     [
+      " lo",
+      0.0348
+     ],
+     [
+      " Lo",
+      0.0241
+     ],
+     [
+      " dollar",
+      0.0241
+     ],
+     [
+      " \"",
+      0.0163
+     ]
+    ],
+    "Turkey|currency": [
+     [
+      " Turkish",
+      0.4177
+     ],
+     [
+      " l",
+      0.3579
+     ],
+     [
+      " L",
+      0.1086
+     ],
+     [
+      " New",
+      0.0197
+     ],
+     [
+      " new",
+      0.0185
+     ]
+    ],
+    "Sweden|currency": [
+     [
+      " Swedish",
+      0.6532
+     ],
+     [
+      " kron",
+      0.068
+     ],
+     [
+      " euro",
+      0.0665
+     ],
+     [
+      " Euro",
+      0.051
+     ],
+     [
+      " SE",
+      0.0371
+     ]
+    ],
+    "Greece|currency": [
+     [
+      " euro",
+      0.6751
+     ],
+     [
+      " Euro",
+      0.2655
+     ],
+     [
+      " dr",
+      0.0131
+     ],
+     [
+      " Dr",
+      0.0115
+     ],
+     [
+      " Greek",
+      0.007
+     ]
+    ]
+   },
+   "ok_run": true,
+   "pairs_disc": [
+    [
+     0,
+     3
+    ],
+    [
+     0,
+     4
+    ],
+    [
+     0,
+     7
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     5
+    ],
+    [
+     1,
+     6
+    ],
+    [
+     1,
+     7
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     2,
+     5
+    ],
+    [
+     2,
+     7
+    ],
+    [
+     3,
+     7
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     4,
+     6
+    ]
+   ],
+   "pairs_held": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     5
+    ],
+    [
+     0,
+     6
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     1,
+     4
+    ],
+    [
+     2,
+     6
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     3,
+     6
+    ],
+    [
+     4,
+     7
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     5,
+     7
+    ],
+    [
+     6,
+     7
+    ]
+   ],
+   "n_pairs": 28,
+   "rms_ref": 1.3328464031219482,
+   "source_token_ids": [
+    9822,
+    10057,
+    15704,
+    5734,
+    6457,
+    16327,
+    18157,
+    25431
+   ],
+   "top_order": [
+    690,
+    546,
+    803,
+    594,
+    578,
+    834,
+    706,
+    548,
+    671,
+    549,
+    614,
+    589,
+    779,
+    463,
+    640,
+    573,
+    1016,
+    721,
+    201,
+    651,
+    743,
+    593,
+    680,
+    719,
+    180,
+    459,
+    963,
+    108,
+    972,
+    58,
+    134,
+    867
+   ],
+   "top_in_effect": [
+    2.465691702706473,
+    2.1843682113958867,
+    1.7167230722855549,
+    1.5083702243104273,
+    0.4602898967509367,
+    0.25497510481853874,
+    0.2221830718371333,
+    0.10727491184156768,
+    0.0816463937564772,
+    0.07745705818643375,
+    0.07649350652889329,
+    0.06571942932751713,
+    0.06080636686208297,
+    0.0499450819832938,
+    0.04273991682091538,
+    0.04218916503750548,
+    0.037425415856497626,
+    0.03676294064035221,
+    0.03602595231970962,
+    0.03528081640905263,
+    0.03353413757012815,
+    0.03238133021763393,
+    0.03237678080188985,
+    0.029343960236529916,
+    0.02838387294691436,
+    0.025090514397134587,
+    0.024744530113375917,
+    0.02259673634353949,
+    0.02153237498536402,
+    0.02151406784446872,
+    0.01876829838266178,
+    0.01867476531437465
+   ],
+   "configs": [
+    "all",
+    "gself_all",
+    "gself_L0",
+    "gself_L1",
+    "gself_L2",
+    "gself_L3",
+    "gself_L4",
+    "gself_L5",
+    "gself_L6",
+    "gself_L7",
+    "gself_L8",
+    "gself_L9",
+    "gself_L10",
+    "gself_L11",
+    "gself_L12",
+    "gself_L13",
+    "gself_L14",
+    "gself_L15",
+    "gself_L16",
+    "gself_L17",
+    "gself_L18",
+    "gself_L19",
+    "gself_L20",
+    "gself_L21",
+    "gself_L22",
+    "gself_L23",
+    "gself_L24",
+    "gself_L25",
+    "gself_L26",
+    "gself_L27",
+    "gself_L28",
+    "gself_L29",
+    "gself_L30",
+    "gself_L31",
+    "top1",
+    "top2",
+    "top4",
+    "top8",
+    "top16",
+    "top32",
+    "w_fit1",
+    "w_fit2",
+    "w_fit4",
+    "w_fit8",
+    "w_fit16",
+    "w_fit32",
+    "w_id1",
+    "w_id2",
+    "w_id4",
+    "w_id8",
+    "w_id16",
+    "w_id32",
+    "w_rot1",
+    "w_rot2",
+    "w_rot4",
+    "w_rot8",
+    "w_rot16",
+    "w_rot32",
+    "w_maps1",
+    "w_maps2",
+    "w_maps4",
+    "w_maps8",
+    "w_maps16",
+    "w_maps32",
+    "w_copy1",
+    "w_copy2",
+    "w_copy4",
+    "w_copy8",
+    "w_copy16",
+    "w_copy32",
+    "w_sgn1",
+    "w_sgn2",
+    "w_sgn4",
+    "w_sgn8",
+    "w_sgn16",
+    "w_sgn32",
+    "w_paper1",
+    "w_paper2",
+    "w_paper4",
+    "w_paper8",
+    "w_paper16",
+    "w_paper32",
+    "w_shuf1",
+    "w_shuf2",
+    "w_shuf4",
+    "w_shuf8",
+    "w_shuf16",
+    "w_shuf32",
+    "w_fitatt1",
+    "w_fitatt2",
+    "w_fitatt4",
+    "w_fitatt8",
+    "w_fitatt16",
+    "w_fitatt32"
+   ]
+  }
+ },
+ "model": "allenai/Olmo-3-1025-7B",
+ "model_sha": "a81bae42db3975be1671e27b9c9a56da1a9f980f",
+ "lens": "neuronpedia/jacobian-lens@d2527c3cdbaa60dd4b65cbca1604921f044e989a/olmo-3-1025-7b/jlens/Salesforce-wikitext/Olmo-3-1025-7B_jacobian_lens.pt",
+ "dry": false,
+ "fail": "none",
+ "stage": "repro",
+ "dtype": "float32",
+ "attn_implementation": "eager",
+ "bos": 100257,
+ "nL": 32,
+ "nH": 32,
+ "head_dim": 128,
+ "K": [
+  1,
+  2,
+  4,
+  8,
+  16,
+  32
+ ],
+ "kmain": 32,
+ "kc1": 8,
+ "k_fit_rand": [
+  4,
+  8,
+  32
+ ],
+ "k_cross": [
+  8,
+  32
+ ],
+ "k_neg": [
+  8,
+  32
+ ],
+ "n_rand": 100,
+ "split_seed": 20261112,
+ "maps_k": 20,
+ "copy_k": 5,
+ "rankings": [
+  "fit",
+  "id",
+  "rot",
+  "maps",
+  "copy",
+  "paper",
+  "sgn",
+  "fitatt",
+  "shuf"
+ ],
+ "text14_run2": 16.833171844482422,
+ "torch": "2.12.1+cu130",
+ "transformers": "5.22.2",
+ "gpu": "NVIDIA RTX 6000 Ada Generation",
+ "arch": {
+  "num_attention_heads": 32,
+  "num_key_value_heads": 32,
+  "value_heads_per_group": 1
+ },
+ "weights_scores": {
+  "path": "weights_scores.npz",
+  "sha256": "be190b4b56e7c44e1bc30605844c6622fef0f2b0288efb64daf1fcdd0176b4af",
+  "mtime_utc": "2026-11-13T06:17:13Z",
+  "seconds": 8.883537530899048,
+  "maps_k": 20,
+  "copy_k": 5,
+  "ov": "diag(post_attention_layernorm.weight) W_O^H W_V^H",
+  "lens_layer": "max(L-1, 0)"
+ }
+}

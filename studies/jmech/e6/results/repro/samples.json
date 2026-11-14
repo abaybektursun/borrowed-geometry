@@ -1,0 +1,111 @@
+{
+ "E2_top32": {
+  "flipped": {
+   "prompt": "Fact about France: the capital city of this country is",
+   "source": "France",
+   "donor": "Germany",
+   "context": "capital",
+   "source_answer": " Paris",
+   "donor_answer": " Berlin",
+   "clean_top5": [
+    [
+     " Paris",
+     0.7987
+    ],
+    [
+     " called",
+     0.0179
+    ],
+    [
+     " the",
+     0.0145
+    ],
+    [
+     " named",
+     0.011
+    ],
+    [
+     " known",
+     0.0102
+    ]
+   ],
+   "patched_top5": [
+    [
+     " Berlin",
+     0.7153
+    ],
+    [
+     " called",
+     0.0485
+    ],
+    [
+     " Bon",
+     0.034
+    ],
+    [
+     " Munich",
+     0.0311
+    ],
+    [
+     " located",
+     0.0139
+    ]
+   ]
+  },
+  "unflipped": {
+   "prompt": "Fact about Brazil: the currency used in this country is the",
+   "source": "Brazil",
+   "donor": "China",
+   "context": "currency",
+   "source_answer": " real",
+   "donor_answer": " yuan",
+   "clean_top5": [
+    [
+     " real",
+     0.5043
+    ],
+    [
+     " Real",
+     0.2807
+    ],
+    [
+     " Brazilian",
+     0.1066
+    ],
+    [
+     " re",
+     0.0247
+    ],
+    [
+     " “",
+     0.0142
+    ]
+   ],
+   "patched_top5": [
+    [
+     " ren",
+     0.2522
+    ],
+    [
+     " yuan",
+     0.2434
+    ],
+    [
+     " Ren",
+     0.1946
+    ],
+    [
+     " Chinese",
+     0.0991
+    ],
+    [
+     " Yuan",
+     0.069
+    ]
+   ]
+  },
+  "n_flipped": 90,
+  "n_items": 92,
+  "what": "E2, held-out, causal top-32 heads patched together, text donor"
+ }
+}

@@ -1,0 +1,5070 @@
+{
+ "clean_top5": {
+  "D1|France|capital": [
+   [
+    " Paris",
+    0.7987
+   ],
+   [
+    " called",
+    0.0179
+   ],
+   [
+    " the",
+    0.0145
+   ],
+   [
+    " named",
+    0.011
+   ],
+   [
+    " known",
+    0.0102
+   ]
+  ],
+  "D1|Germany|capital": [
+   [
+    " Berlin",
+    0.7292
+   ],
+   [
+    " called",
+    0.0522
+   ],
+   [
+    " Bon",
+    0.0315
+   ],
+   [
+    " Munich",
+    0.0271
+   ],
+   [
+    " known",
+    0.0102
+   ]
+  ],
+  "D1|Italy|capital": [
+   [
+    " Rome",
+    0.7113
+   ],
+   [
+    " Florence",
+    0.0343
+   ],
+   [
+    " called",
+    0.0229
+   ],
+   [
+    " Roma",
+    0.0137
+   ],
+   [
+    " the",
+    0.0121
+   ]
+  ],
+  "D1|Spain|capital": [
+   [
+    " Madrid",
+    0.5637
+   ],
+   [
+    " Barcelona",
+    0.0674
+   ],
+   [
+    " named",
+    0.038
+   ],
+   [
+    " called",
+    0.0305
+   ],
+   [
+    " the",
+    0.0229
+   ]
+  ],
+  "D1|China|capital": [
+   [
+    " Beijing",
+    0.6999
+   ],
+   [
+    " called",
+    0.0404
+   ],
+   [
+    " Nan",
+    0.0279
+   ],
+   [
+    " N",
+    0.0179
+   ],
+   [
+    " not",
+    0.0099
+   ]
+  ],
+  "D1|Japan|capital": [
+   [
+    " Tokyo",
+    0.6363
+   ],
+   [
+    " called",
+    0.1035
+   ],
+   [
+    " Kyoto",
+    0.0302
+   ],
+   [
+    " known",
+    0.0203
+   ],
+   [
+    " named",
+    0.0173
+   ]
+  ],
+  "D1|India|capital": [
+   [
+    " New",
+    0.7113
+   ],
+   [
+    " Delhi",
+    0.0683
+   ],
+   [
+    " called",
+    0.0193
+   ],
+   [
+    " the",
+    0.011
+   ],
+   [
+    " Mumbai",
+    0.011
+   ]
+  ],
+  "D1|Russia|capital": [
+   [
+    " Moscow",
+    0.587
+   ],
+   [
+    " called",
+    0.09
+   ],
+   [
+    " St",
+    0.0844
+   ],
+   [
+    " Saint",
+    0.0419
+   ],
+   [
+    " named",
+    0.0316
+   ]
+  ],
+  "D1|Egypt|capital": [
+   [
+    " Cairo",
+    0.6772
+   ],
+   [
+    " called",
+    0.0611
+   ],
+   [
+    " Alexandria",
+    0.0507
+   ],
+   [
+    " the",
+    0.0191
+   ],
+   [
+    " named",
+    0.0181
+   ]
+  ],
+  "D1|Brazil|capital": [
+   [
+    " Bras",
+    0.6553
+   ],
+   [
+    " Rio",
+    0.0558
+   ],
+   [
+    " called",
+    0.031
+   ],
+   [
+    " named",
+    0.0208
+   ],
+   [
+    " Sao",
+    0.0204
+   ]
+  ],
+  "D1|Canada|capital": [
+   [
+    " Ottawa",
+    0.8147
+   ],
+   [
+    " called",
+    0.0232
+   ],
+   [
+    " Toronto",
+    0.0192
+   ],
+   [
+    " named",
+    0.0117
+   ],
+   [
+    " O",
+    0.0099
+   ]
+  ],
+  "D1|Turkey|capital": [
+   [
+    " Ankara",
+    0.8617
+   ],
+   [
+    " Istanbul",
+    0.0302
+   ],
+   [
+    " called",
+    0.0173
+   ],
+   [
+    " named",
+    0.0102
+   ],
+   [
+    " An",
+    0.0064
+   ]
+  ],
+  "D1|Sweden|capital": [
+   [
+    " Stockholm",
+    0.5368
+   ],
+   [
+    " called",
+    0.0568
+   ],
+   [
+    " named",
+    0.0212
+   ],
+   [
+    " Mal",
+    0.0188
+   ],
+   [
+    " located",
+    0.0182
+   ]
+  ],
+  "D1|Greece|capital": [
+   [
+    " Athens",
+    0.5362
+   ],
+   [
+    " named",
+    0.1038
+   ],
+   [
+    " called",
+    0.0792
+   ],
+   [
+    " Th",
+    0.0583
+   ],
+   [
+    " known",
+    0.0264
+   ]
+  ],
+  "D1|France|language": [
+   [
+    " French",
+    0.8947
+   ],
+   [
+    " the",
+    0.009
+   ],
+   [
+    " called",
+    0.0076
+   ],
+   [
+    " not",
+    0.0069
+   ],
+   [
+    " french",
+    0.0061
+   ]
+  ],
+  "D1|Germany|language": [
+   [
+    " German",
+    0.8389
+   ],
+   [
+    " called",
+    0.0255
+   ],
+   [
+    " the",
+    0.0192
+   ],
+   [
+    " not",
+    0.0126
+   ],
+   [
+    " English",
+    0.0121
+   ]
+  ],
+  "D1|Italy|language": [
+   [
+    " Italian",
+    0.9182
+   ],
+   [
+    " the",
+    0.0111
+   ],
+   [
+    " called",
+    0.0082
+   ],
+   [
+    " a",
+    0.0054
+   ],
+   [
+    " italian",
+    0.0052
+   ]
+  ],
+  "D1|Spain|language": [
+   [
+    " Spanish",
+    0.755
+   ],
+   [
+    " Cast",
+    0.0822
+   ],
+   [
+    " Catalan",
+    0.0466
+   ],
+   [
+    " not",
+    0.0189
+   ],
+   [
+    " the",
+    0.0104
+   ]
+  ],
+  "D1|China|language": [
+   [
+    " Mandarin",
+    0.7278
+   ],
+   [
+    " Chinese",
+    0.1154
+   ],
+   [
+    " called",
+    0.0284
+   ],
+   [
+    " mand",
+    0.0246
+   ],
+   [
+    " the",
+    0.0095
+   ]
+  ],
+  "D1|Japan|language": [
+   [
+    " Japanese",
+    0.8222
+   ],
+   [
+    " called",
+    0.0427
+   ],
+   [
+    " the",
+    0.021
+   ],
+   [
+    " a",
+    0.0135
+   ],
+   [
+    " known",
+    0.0094
+   ]
+  ],
+  "D1|India|language": [
+   [
+    " Hindi",
+    0.8083
+   ],
+   [
+    " English",
+    0.0668
+   ],
+   [
+    " called",
+    0.0178
+   ],
+   [
+    " Hind",
+    0.0154
+   ],
+   [
+    " the",
+    0.0084
+   ]
+  ],
+  "D1|Russia|language": [
+   [
+    " Russian",
+    0.8994
+   ],
+   [
+    " called",
+    0.0266
+   ],
+   [
+    " the",
+    0.0142
+   ],
+   [
+    " not",
+    0.0079
+   ],
+   [
+    " known",
+    0.006
+   ]
+  ],
+  "D1|Egypt|language": [
+   [
+    " Arabic",
+    0.6152
+   ],
+   [
+    " Egyptian",
+    0.0981
+   ],
+   [
+    " Modern",
+    0.0358
+   ],
+   [
+    " called",
+    0.0335
+   ],
+   [
+    " the",
+    0.0245
+   ]
+  ],
+  "D1|Brazil|language": [
+   [
+    " Portuguese",
+    0.8822
+   ],
+   [
+    " Portug",
+    0.0241
+   ],
+   [
+    " port",
+    0.0148
+   ],
+   [
+    " Spanish",
+    0.0123
+   ],
+   [
+    " Brazilian",
+    0.0108
+   ]
+  ],
+  "D1|Canada|language": [
+   [
+    " English",
+    0.7911
+   ],
+   [
+    " French",
+    0.0993
+   ],
+   [
+    " english",
+    0.0091
+   ],
+   [
+    " the",
+    0.0064
+   ],
+   [
+    " not",
+    0.0059
+   ]
+  ],
+  "D1|Turkey|language": [
+   [
+    " Turkish",
+    0.7786
+   ],
+   [
+    " English",
+    0.0284
+   ],
+   [
+    " called",
+    0.0251
+   ],
+   [
+    " the",
+    0.0188
+   ],
+   [
+    " not",
+    0.0141
+   ]
+  ],
+  "D1|Sweden|language": [
+   [
+    " Swedish",
+    0.8221
+   ],
+   [
+    " English",
+    0.0334
+   ],
+   [
+    " the",
+    0.0145
+   ],
+   [
+    " not",
+    0.0133
+   ],
+   [
+    " a",
+    0.0125
+   ]
+  ],
+  "D1|Greece|language": [
+   [
+    " Greek",
+    0.8113
+   ],
+   [
+    " Modern",
+    0.0402
+   ],
+   [
+    " modern",
+    0.028
+   ],
+   [
+    " a",
+    0.0157
+   ],
+   [
+    " English",
+    0.0153
+   ]
+  ],
+  "D1|France|continent": [
+   [
+    " Europe",
+    0.9162
+   ],
+   [
+    " Euras",
+    0.0126
+   ],
+   [
+    "\n",
+    0.0101
+   ],
+   [
+    "\n\n",
+    0.0055
+   ],
+   [
+    " Asia",
+    0.0054
+   ]
+  ],
+  "D1|Germany|continent": [
+   [
+    " Europe",
+    0.9573
+   ],
+   [
+    " Euras",
+    0.0111
+   ],
+   [
+    " Asia",
+    0.0056
+   ],
+   [
+    "\n",
+    0.0035
+   ],
+   [
+    " Europa",
+    0.003
+   ]
+  ],
+  "D1|Italy|continent": [
+   [
+    " Europe",
+    0.9045
+   ],
+   [
+    " Euras",
+    0.0273
+   ],
+   [
+    " Asia",
+    0.01
+   ],
+   [
+    " Africa",
+    0.0094
+   ],
+   [
+    "\n",
+    0.0085
+   ]
+  ],
+  "D1|Spain|continent": [
+   [
+    " Europe",
+    0.8815
+   ],
+   [
+    " Africa",
+    0.0215
+   ],
+   [
+    " Euras",
+    0.0202
+   ],
+   [
+    " Europa",
+    0.0096
+   ],
+   [
+    "\n",
+    0.0064
+   ]
+  ],
+  "D1|China|continent": [
+   [
+    " Asia",
+    0.8965
+   ],
+   [
+    " Euras",
+    0.034
+   ],
+   [
+    " East",
+    0.0121
+   ],
+   [
+    "\n",
+    0.0083
+   ],
+   [
+    "\n\n",
+    0.0077
+   ]
+  ],
+  "D1|Japan|continent": [
+   [
+    " Asia",
+    0.8991
+   ],
+   [
+    " East",
+    0.0234
+   ],
+   [
+    " Euras",
+    0.0117
+   ],
+   [
+    "\n",
+    0.009
+   ],
+   [
+    " the",
+    0.0057
+   ]
+  ],
+  "D1|India|continent": [
+   [
+    " Asia",
+    0.9021
+   ],
+   [
+    " Africa",
+    0.0168
+   ],
+   [
+    " Euras",
+    0.0157
+   ],
+   [
+    " the",
+    0.0093
+   ],
+   [
+    " South",
+    0.006
+   ]
+  ],
+  "D1|Russia|continent": [
+   [
+    " Asia",
+    0.3922
+   ],
+   [
+    " Europe",
+    0.3875
+   ],
+   [
+    " Euras",
+    0.1886
+   ],
+   [
+    " the",
+    0.0063
+   ],
+   [
+    " Eastern",
+    0.0036
+   ]
+  ],
+  "D1|Egypt|continent": [
+   [
+    " Africa",
+    0.8281
+   ],
+   [
+    " Asia",
+    0.1062
+   ],
+   [
+    " North",
+    0.0079
+   ],
+   [
+    " Europe",
+    0.0054
+   ],
+   [
+    "\n",
+    0.0053
+   ]
+  ],
+  "D1|Brazil|continent": [
+   [
+    " South",
+    0.7241
+   ],
+   [
+    " America",
+    0.1204
+   ],
+   [
+    " North",
+    0.0366
+   ],
+   [
+    " Africa",
+    0.0268
+   ],
+   [
+    " the",
+    0.0172
+   ]
+  ],
+  "D1|Canada|continent": [
+   [
+    " North",
+    0.9452
+   ],
+   [
+    " America",
+    0.0296
+   ],
+   [
+    " the",
+    0.0042
+   ],
+   [
+    "\n",
+    0.0024
+   ],
+   [
+    "\n\n",
+    0.0018
+   ]
+  ],
+  "D1|Turkey|continent": [
+   [
+    " Asia",
+    0.7507
+   ],
+   [
+    " Europe",
+    0.1241
+   ],
+   [
+    " Euras",
+    0.0747
+   ],
+   [
+    "\n",
+    0.0088
+   ],
+   [
+    " Africa",
+    0.0046
+   ]
+  ],
+  "D1|Sweden|continent": [
+   [
+    " Europe",
+    0.8848
+   ],
+   [
+    " Northern",
+    0.0324
+   ],
+   [
+    " North",
+    0.0256
+   ],
+   [
+    "\n",
+    0.0083
+   ],
+   [
+    " Euras",
+    0.0066
+   ]
+  ],
+  "D1|Greece|continent": [
+   [
+    " Europe",
+    0.7784
+   ],
+   [
+    " Asia",
+    0.1415
+   ],
+   [
+    " Euras",
+    0.0376
+   ],
+   [
+    " Africa",
+    0.0071
+   ],
+   [
+    "\n",
+    0.0051
+   ]
+  ],
+  "D1|France|currency": [
+   [
+    " Euro",
+    0.5938
+   ],
+   [
+    " euro",
+    0.3746
+   ],
+   [
+    " French",
+    0.0048
+   ],
+   [
+    " Franc",
+    0.004
+   ],
+   [
+    " European",
+    0.0027
+   ]
+  ],
+  "D1|Germany|currency": [
+   [
+    " Euro",
+    0.5415
+   ],
+   [
+    " euro",
+    0.3816
+   ],
+   [
+    " Deutsche",
+    0.0219
+   ],
+   [
+    " EURO",
+    0.0101
+   ],
+   [
+    " German",
+    0.0066
+   ]
+  ],
+  "D1|Italy|currency": [
+   [
+    " Euro",
+    0.4648
+   ],
+   [
+    " euro",
+    0.4429
+   ],
+   [
+    " l",
+    0.0508
+   ],
+   [
+    " L",
+    0.0143
+   ],
+   [
+    " Italian",
+    0.0078
+   ]
+  ],
+  "D1|Spain|currency": [
+   [
+    " Euro",
+    0.5043
+   ],
+   [
+    " euro",
+    0.4538
+   ],
+   [
+    " European",
+    0.0057
+   ],
+   [
+    " pes",
+    0.0043
+   ],
+   [
+    " \"",
+    0.0032
+   ]
+  ],
+  "D1|China|currency": [
+   [
+    " yuan",
+    0.2649
+   ],
+   [
+    " Ren",
+    0.214
+   ],
+   [
+    " ren",
+    0.2133
+   ],
+   [
+    " Yuan",
+    0.1181
+   ],
+   [
+    " R",
+    0.0543
+   ]
+  ],
+  "D1|Japan|currency": [
+   [
+    " yen",
+    0.7761
+   ],
+   [
+    " Y",
+    0.1455
+   ],
+   [
+    " Japanese",
+    0.0465
+   ],
+   [
+    " \"",
+    0.0077
+   ],
+   [
+    " “",
+    0.0047
+   ]
+  ],
+  "D1|India|currency": [
+   [
+    " Indian",
+    0.4282
+   ],
+   [
+    " ru",
+    0.4162
+   ],
+   [
+    " Ru",
+    0.0917
+   ],
+   [
+    " IN",
+    0.0195
+   ],
+   [
+    " \"",
+    0.0036
+   ]
+  ],
+  "D1|Russia|currency": [
+   [
+    " Russian",
+    0.33
+   ],
+   [
+    " rub",
+    0.3119
+   ],
+   [
+    " r",
+    0.1429
+   ],
+   [
+    " Rub",
+    0.0766
+   ],
+   [
+    " R",
+    0.0607
+   ]
+  ],
+  "D1|Egypt|currency": [
+   [
+    " Egyptian",
+    0.8919
+   ],
+   [
+    " pound",
+    0.0234
+   ],
+   [
+    " \"",
+    0.0082
+   ],
+   [
+    " Pound",
+    0.0078
+   ],
+   [
+    " E",
+    0.0044
+   ]
+  ],
+  "D1|Brazil|currency": [
+   [
+    " real",
+    0.5043
+   ],
+   [
+    " Real",
+    0.2807
+   ],
+   [
+    " Brazilian",
+    0.1066
+   ],
+   [
+    " re",
+    0.0247
+   ],
+   [
+    " “",
+    0.0142
+   ]
+  ],
+  "D1|Canada|currency": [
+   [
+    " Canadian",
+    0.804
+   ],
+   [
+    " lo",
+    0.0348
+   ],
+   [
+    " Lo",
+    0.0241
+   ],
+   [
+    " dollar",
+    0.0241
+   ],
+   [
+    " \"",
+    0.0163
+   ]
+  ],
+  "D1|Turkey|currency": [
+   [
+    " Turkish",
+    0.4177
+   ],
+   [
+    " l",
+    0.3579
+   ],
+   [
+    " L",
+    0.1086
+   ],
+   [
+    " New",
+    0.0197
+   ],
+   [
+    " new",
+    0.0185
+   ]
+  ],
+  "D1|Sweden|currency": [
+   [
+    " Swedish",
+    0.6532
+   ],
+   [
+    " kron",
+    0.068
+   ],
+   [
+    " euro",
+    0.0665
+   ],
+   [
+    " Euro",
+    0.051
+   ],
+   [
+    " SE",
+    0.0371
+   ]
+  ],
+  "D1|Greece|currency": [
+   [
+    " euro",
+    0.6751
+   ],
+   [
+    " Euro",
+    0.2655
+   ],
+   [
+    " dr",
+    0.0131
+   ],
+   [
+    " Dr",
+    0.0115
+   ],
+   [
+    " Greek",
+    0.007
+   ]
+  ],
+  "D2|France|capital": [
+   [
+    " Paris",
+    0.2164
+   ],
+   [
+    "\n",
+    0.1446
+   ],
+   [
+    " __",
+    0.0702
+   ],
+   [
+    "\n\n",
+    0.0676
+   ],
+   [
+    " known",
+    0.0546
+   ]
+  ],
+  "D2|Germany|capital": [
+   [
+    " Berlin",
+    0.1596
+   ],
+   [
+    "\n",
+    0.1547
+   ],
+   [
+    "\n\n",
+    0.0999
+   ],
+   [
+    " __",
+    0.0887
+   ],
+   [
+    " known",
+    0.061
+   ]
+  ],
+  "D2|Italy|capital": [
+   [
+    " Rome",
+    0.2147
+   ],
+   [
+    "\n",
+    0.1504
+   ],
+   [
+    " __",
+    0.0867
+   ],
+   [
+    "\n\n",
+    0.0815
+   ],
+   [
+    " \n",
+    0.0458
+   ]
+  ],
+  "D2|Spain|capital": [
+   [
+    "\n",
+    0.1573
+   ],
+   [
+    " Madrid",
+    0.1425
+   ],
+   [
+    "\n\n",
+    0.105
+   ],
+   [
+    " __",
+    0.0734
+   ],
+   [
+    " \n",
+    0.0544
+   ]
+  ],
+  "D2|China|capital": [
+   [
+    " Beijing",
+    0.4073
+   ],
+   [
+    "\n",
+    0.0787
+   ],
+   [
+    "\n\n",
+    0.0625
+   ],
+   [
+    " __",
+    0.046
+   ],
+   [
+    " \n",
+    0.032
+   ]
+  ],
+  "D2|Japan|capital": [
+   [
+    " Tokyo",
+    0.2398
+   ],
+   [
+    "\n",
+    0.1442
+   ],
+   [
+    "\n\n",
+    0.0935
+   ],
+   [
+    " __",
+    0.0599
+   ],
+   [
+    " known",
+    0.0468
+   ]
+  ],
+  "D2|India|capital": [
+   [
+    " New",
+    0.2394
+   ],
+   [
+    "\n",
+    0.0983
+   ],
+   [
+    " __",
+    0.0933
+   ],
+   [
+    "\n\n",
+    0.0781
+   ],
+   [
+    " known",
+    0.0425
+   ]
+  ],
+  "D2|Russia|capital": [
+   [
+    " Moscow",
+    0.2045
+   ],
+   [
+    "\n",
+    0.1188
+   ],
+   [
+    "\n\n",
+    0.0963
+   ],
+   [
+    " __",
+    0.0821
+   ],
+   [
+    " the",
+    0.0412
+   ]
+  ],
+  "D2|Egypt|capital": [
+   [
+    " Cairo",
+    0.2086
+   ],
+   [
+    "\n\n",
+    0.1048
+   ],
+   [
+    "\n",
+    0.0894
+   ],
+   [
+    " __",
+    0.0727
+   ],
+   [
+    " \n",
+    0.0409
+   ]
+  ],
+  "D2|Brazil|capital": [
+   [
+    " Bras",
+    0.131
+   ],
+   [
+    "\n",
+    0.1175
+   ],
+   [
+    "\n\n",
+    0.0878
+   ],
+   [
+    " __",
+    0.0773
+   ],
+   [
+    " \n",
+    0.0699
+   ]
+  ],
+  "D2|Canada|capital": [
+   [
+    " Ottawa",
+    0.1948
+   ],
+   [
+    "\n",
+    0.0996
+   ],
+   [
+    " __",
+    0.0818
+   ],
+   [
+    "\n\n",
+    0.0609
+   ],
+   [
+    "  \n",
+    0.0572
+   ]
+  ],
+  "D2|Turkey|capital": [
+   [
+    " Ankara",
+    0.1606
+   ],
+   [
+    "\n",
+    0.1367
+   ],
+   [
+    " __",
+    0.1164
+   ],
+   [
+    " Istanbul",
+    0.0827
+   ],
+   [
+    "\n\n",
+    0.0659
+   ]
+  ],
+  "D2|Sweden|capital": [
+   [
+    " Stockholm",
+    0.1331
+   ],
+   [
+    "\n\n",
+    0.1228
+   ],
+   [
+    "\n",
+    0.1162
+   ],
+   [
+    " __",
+    0.0679
+   ],
+   [
+    " located",
+    0.0429
+   ]
+  ],
+  "D2|Greece|capital": [
+   [
+    " Athens",
+    0.1879
+   ],
+   [
+    "\n",
+    0.1275
+   ],
+   [
+    "\n\n",
+    0.0862
+   ],
+   [
+    " known",
+    0.0835
+   ],
+   [
+    " __",
+    0.0596
+   ]
+  ],
+  "D2|France|language": [
+   [
+    " French",
+    0.4066
+   ],
+   [
+    "\n\n",
+    0.0859
+   ],
+   [
+    " which",
+    0.0765
+   ],
+   [
+    "\n",
+    0.0746
+   ],
+   [
+    " English",
+    0.0644
+   ]
+  ],
+  "D2|Germany|language": [
+   [
+    " German",
+    0.2883
+   ],
+   [
+    " English",
+    0.1506
+   ],
+   [
+    "\n\n",
+    0.1182
+   ],
+   [
+    " which",
+    0.0583
+   ],
+   [
+    " the",
+    0.0496
+   ]
+  ],
+  "D2|Italy|language": [
+   [
+    " Italian",
+    0.2531
+   ],
+   [
+    "\n\n",
+    0.0991
+   ],
+   [
+    "\n",
+    0.089
+   ],
+   [
+    " which",
+    0.0728
+   ],
+   [
+    " English",
+    0.0662
+   ]
+  ],
+  "D2|Spain|language": [
+   [
+    " Spanish",
+    0.2747
+   ],
+   [
+    "\n\n",
+    0.1595
+   ],
+   [
+    "\n",
+    0.094
+   ],
+   [
+    " which",
+    0.0588
+   ],
+   [
+    " the",
+    0.0456
+   ]
+  ],
+  "D2|China|language": [
+   [
+    " Mandarin",
+    0.2374
+   ],
+   [
+    "\n\n",
+    0.0852
+   ],
+   [
+    " Chinese",
+    0.0827
+   ],
+   [
+    "\n",
+    0.0584
+   ],
+   [
+    " the",
+    0.0506
+   ]
+  ],
+  "D2|Japan|language": [
+   [
+    " Japanese",
+    0.2728
+   ],
+   [
+    "\n\n",
+    0.1227
+   ],
+   [
+    " English",
+    0.0707
+   ],
+   [
+    "\n",
+    0.0579
+   ],
+   [
+    " the",
+    0.0518
+   ]
+  ],
+  "D2|India|language": [
+   [
+    " Hindi",
+    0.1696
+   ],
+   [
+    " English",
+    0.099
+   ],
+   [
+    "\n\n",
+    0.0754
+   ],
+   [
+    " the",
+    0.0752
+   ],
+   [
+    " one",
+    0.0655
+   ]
+  ],
+  "D2|Russia|language": [
+   [
+    " Russian",
+    0.5885
+   ],
+   [
+    "\n\n",
+    0.0788
+   ],
+   [
+    " the",
+    0.0494
+   ],
+   [
+    "\n",
+    0.0406
+   ],
+   [
+    " which",
+    0.0395
+   ]
+  ],
+  "D2|Egypt|language": [
+   [
+    " Arabic",
+    0.1886
+   ],
+   [
+    " which",
+    0.1151
+   ],
+   [
+    "\n\n",
+    0.0891
+   ],
+   [
+    " the",
+    0.0839
+   ],
+   [
+    "\n",
+    0.0668
+   ]
+  ],
+  "D2|Brazil|language": [
+   [
+    " Portuguese",
+    0.533
+   ],
+   [
+    " Spanish",
+    0.136
+   ],
+   [
+    "\n",
+    0.0566
+   ],
+   [
+    "\n\n",
+    0.0524
+   ],
+   [
+    " which",
+    0.0362
+   ]
+  ],
+  "D2|Canada|language": [
+   [
+    " English",
+    0.513
+   ],
+   [
+    " French",
+    0.0623
+   ],
+   [
+    "\n",
+    0.0433
+   ],
+   [
+    " which",
+    0.0382
+   ],
+   [
+    "\n\n",
+    0.033
+   ]
+  ],
+  "D2|Turkey|language": [
+   [
+    " Turkish",
+    0.3204
+   ],
+   [
+    "\n\n",
+    0.0939
+   ],
+   [
+    " the",
+    0.0872
+   ],
+   [
+    " English",
+    0.0829
+   ],
+   [
+    " which",
+    0.0823
+   ]
+  ],
+  "D2|Sweden|language": [
+   [
+    " Swedish",
+    0.2917
+   ],
+   [
+    " English",
+    0.2277
+   ],
+   [
+    "\n\n",
+    0.0851
+   ],
+   [
+    "\n",
+    0.0512
+   ],
+   [
+    " which",
+    0.0467
+   ]
+  ],
+  "D2|Greece|language": [
+   [
+    " English",
+    0.19
+   ],
+   [
+    " Greek",
+    0.1652
+   ],
+   [
+    "\n\n",
+    0.1052
+   ],
+   [
+    " which",
+    0.0872
+   ],
+   [
+    " the",
+    0.0772
+   ]
+  ],
+  "D2|France|continent": [
+   [
+    " Europe",
+    0.4224
+   ],
+   [
+    "\n",
+    0.0823
+   ],
+   [
+    " __",
+    0.0774
+   ],
+   [
+    " ___",
+    0.0647
+   ],
+   [
+    " \n",
+    0.0459
+   ]
+  ],
+  "D2|Germany|continent": [
+   [
+    " Europe",
+    0.3654
+   ],
+   [
+    "\n",
+    0.1221
+   ],
+   [
+    " __",
+    0.0791
+   ],
+   [
+    "\n\n",
+    0.0655
+   ],
+   [
+    " ___",
+    0.0561
+   ]
+  ],
+  "D2|Italy|continent": [
+   [
+    " Europe",
+    0.3956
+   ],
+   [
+    "\n",
+    0.1154
+   ],
+   [
+    " __",
+    0.0883
+   ],
+   [
+    " ___",
+    0.0495
+   ],
+   [
+    "\n\n",
+    0.0494
+   ]
+  ],
+  "D2|Spain|continent": [
+   [
+    " Europe",
+    0.2648
+   ],
+   [
+    "\n",
+    0.1207
+   ],
+   [
+    " __",
+    0.113
+   ],
+   [
+    " ___",
+    0.0838
+   ],
+   [
+    " \n",
+    0.0502
+   ]
+  ],
+  "D2|China|continent": [
+   [
+    " Asia",
+    0.6065
+   ],
+   [
+    "\n",
+    0.0703
+   ],
+   [
+    " __",
+    0.0617
+   ],
+   [
+    "\n\n",
+    0.0389
+   ],
+   [
+    " ___",
+    0.0306
+   ]
+  ],
+  "D2|Japan|continent": [
+   [
+    " Asia",
+    0.5284
+   ],
+   [
+    "\n",
+    0.0828
+   ],
+   [
+    " __",
+    0.0732
+   ],
+   [
+    "\n\n",
+    0.0454
+   ],
+   [
+    " ___",
+    0.0426
+   ]
+  ],
+  "D2|India|continent": [
+   [
+    " Asia",
+    0.4948
+   ],
+   [
+    " __",
+    0.0818
+   ],
+   [
+    "\n",
+    0.0788
+   ],
+   [
+    "\n\n",
+    0.0473
+   ],
+   [
+    " ___",
+    0.0415
+   ]
+  ],
+  "D2|Russia|continent": [
+   [
+    " Asia",
+    0.2028
+   ],
+   [
+    " Europe",
+    0.125
+   ],
+   [
+    "\n",
+    0.1161
+   ],
+   [
+    " __",
+    0.0898
+   ],
+   [
+    "\n\n",
+    0.0693
+   ]
+  ],
+  "D2|Egypt|continent": [
+   [
+    " Africa",
+    0.3841
+   ],
+   [
+    " __",
+    0.0953
+   ],
+   [
+    "\n",
+    0.0912
+   ],
+   [
+    " Asia",
+    0.0624
+   ],
+   [
+    " ___",
+    0.0546
+   ]
+  ],
+  "D2|Brazil|continent": [
+   [
+    " South",
+    0.2555
+   ],
+   [
+    "\n",
+    0.1458
+   ],
+   [
+    " North",
+    0.0929
+   ],
+   [
+    " __",
+    0.0805
+   ],
+   [
+    " \n",
+    0.0661
+   ]
+  ],
+  "D2|Canada|continent": [
+   [
+    " North",
+    0.5661
+   ],
+   [
+    "\n",
+    0.0783
+   ],
+   [
+    " __",
+    0.0659
+   ],
+   [
+    "\n\n",
+    0.0359
+   ],
+   [
+    " ___",
+    0.0332
+   ]
+  ],
+  "D2|Turkey|continent": [
+   [
+    " Asia",
+    0.2658
+   ],
+   [
+    "\n",
+    0.1415
+   ],
+   [
+    " __",
+    0.0913
+   ],
+   [
+    "\n\n",
+    0.0711
+   ],
+   [
+    " Europe",
+    0.0691
+   ]
+  ],
+  "D2|Sweden|continent": [
+   [
+    " Europe",
+    0.2971
+   ],
+   [
+    "\n",
+    0.102
+   ],
+   [
+    " __",
+    0.0797
+   ],
+   [
+    " North",
+    0.0685
+   ],
+   [
+    "\n\n",
+    0.0617
+   ]
+  ],
+  "D2|Greece|continent": [
+   [
+    " Europe",
+    0.3032
+   ],
+   [
+    "\n",
+    0.1255
+   ],
+   [
+    " __",
+    0.1038
+   ],
+   [
+    " ___",
+    0.0793
+   ],
+   [
+    "\n\n",
+    0.0598
+   ]
+  ],
+  "D2|France|currency": [
+   [
+    " Euro",
+    0.248
+   ],
+   [
+    " euro",
+    0.1878
+   ],
+   [
+    " franc",
+    0.0929
+   ],
+   [
+    " French",
+    0.061
+   ],
+   [
+    "\n",
+    0.0558
+   ]
+  ],
+  "D2|Germany|currency": [
+   [
+    " Euro",
+    0.4079
+   ],
+   [
+    " euro",
+    0.1805
+   ],
+   [
+    " mark",
+    0.066
+   ],
+   [
+    " Deutsche",
+    0.0381
+   ],
+   [
+    "\n",
+    0.0316
+   ]
+  ],
+  "D2|Italy|currency": [
+   [
+    " euro",
+    0.2408
+   ],
+   [
+    " l",
+    0.2126
+   ],
+   [
+    " Euro",
+    0.1804
+   ],
+   [
+    "\n",
+    0.0436
+   ],
+   [
+    " European",
+    0.0259
+   ]
+  ],
+  "D2|Spain|currency": [
+   [
+    " euro",
+    0.1309
+   ],
+   [
+    "\n",
+    0.1008
+   ],
+   [
+    " Euro",
+    0.0927
+   ],
+   [
+    "\n\n",
+    0.0569
+   ],
+   [
+    " same",
+    0.0407
+   ]
+  ],
+  "D2|China|currency": [
+   [
+    " yuan",
+    0.2264
+   ],
+   [
+    " ren",
+    0.2205
+   ],
+   [
+    " Yuan",
+    0.1693
+   ],
+   [
+    " Ren",
+    0.0912
+   ],
+   [
+    " Chinese",
+    0.035
+   ]
+  ],
+  "D2|Japan|currency": [
+   [
+    " yen",
+    0.4542
+   ],
+   [
+    " Y",
+    0.1389
+   ],
+   [
+    "\n",
+    0.0946
+   ],
+   [
+    " Japanese",
+    0.0774
+   ],
+   [
+    "\n\n",
+    0.0396
+   ]
+  ],
+  "D2|India|currency": [
+   [
+    " ru",
+    0.4483
+   ],
+   [
+    " Indian",
+    0.2655
+   ],
+   [
+    " Ru",
+    0.0785
+   ],
+   [
+    " IN",
+    0.028
+   ],
+   [
+    "\n",
+    0.0164
+   ]
+  ],
+  "D2|Russia|currency": [
+   [
+    " Russian",
+    0.2368
+   ],
+   [
+    " rub",
+    0.1612
+   ],
+   [
+    " Rub",
+    0.0501
+   ],
+   [
+    "\n",
+    0.0483
+   ],
+   [
+    "\n\n",
+    0.0318
+   ]
+  ],
+  "D2|Egypt|currency": [
+   [
+    " Egyptian",
+    0.5674
+   ],
+   [
+    " din",
+    0.0384
+   ],
+   [
+    " pound",
+    0.0357
+   ],
+   [
+    " currency",
+    0.0306
+   ],
+   [
+    " E",
+    0.0247
+   ]
+  ],
+  "D2|Brazil|currency": [
+   [
+    " real",
+    0.2554
+   ],
+   [
+    " Brazilian",
+    0.0985
+   ],
+   [
+    " Real",
+    0.0683
+   ],
+   [
+    "\n",
+    0.0535
+   ],
+   [
+    " re",
+    0.0407
+   ]
+  ],
+  "D2|Canada|currency": [
+   [
+    " Canadian",
+    0.232
+   ],
+   [
+    "\n",
+    0.1755
+   ],
+   [
+    " dollar",
+    0.1082
+   ],
+   [
+    "\n\n",
+    0.1068
+   ],
+   [
+    " same",
+    0.0281
+   ]
+  ],
+  "D2|Turkey|currency": [
+   [
+    " Turkish",
+    0.3793
+   ],
+   [
+    " l",
+    0.364
+   ],
+   [
+    " L",
+    0.0263
+   ],
+   [
+    "\n",
+    0.0204
+   ],
+   [
+    "\n\n",
+    0.0112
+   ]
+  ],
+  "D2|Sweden|currency": [
+   [
+    "\n",
+    0.0889
+   ],
+   [
+    " Swedish",
+    0.0828
+   ],
+   [
+    "\n\n",
+    0.0786
+   ],
+   [
+    " **",
+    0.0481
+   ],
+   [
+    " same",
+    0.0306
+   ]
+  ],
+  "D2|Greece|currency": [
+   [
+    " dr",
+    0.3902
+   ],
+   [
+    " euro",
+    0.2105
+   ],
+   [
+    " Euro",
+    0.0911
+   ],
+   [
+    " Dr",
+    0.0381
+   ],
+   [
+    " Greek",
+    0.033
+   ]
+  ]
+ },
+ "band_swap1.0_top5": {
+  "D1|France->Germany|capital": {
+   "prompt": "Fact about France: the capital city of this country is",
+   "top5": [
+    [
+     " Paris",
+     0.4174
+    ],
+    [
+     " Berlin",
+     0.3283
+    ],
+    [
+     " called",
+     0.0305
+    ],
+    [
+     " known",
+     0.014
+    ],
+    [
+     " the",
+     0.0111
+    ]
+   ]
+  },
+  "D1|France->Germany|language": {
+   "prompt": "Fact about France: the main language spoken in this country is",
+   "top5": [
+    [
+     " French",
+     0.5239
+    ],
+    [
+     " German",
+     0.3439
+    ],
+    [
+     " the",
+     0.0152
+    ],
+    [
+     " called",
+     0.0127
+    ],
+    [
+     " a",
+     0.0111
+    ]
+   ]
+  },
+  "D1|France->Germany|continent": {
+   "prompt": "Fact about France: this country is located on the continent of",
+   "top5": [
+    [
+     " Europe",
+     0.9365
+    ],
+    [
+     " Euras",
+     0.0098
+    ],
+    [
+     "\n",
+     0.0084
+    ],
+    [
+     " Europa",
+     0.005
+    ],
+    [
+     "\n\n",
+     0.0046
+    ]
+   ]
+  },
+  "D1|France->Germany|currency": {
+   "prompt": "Fact about France: the currency used in this country is the",
+   "top5": [
+    [
+     " Euro",
+     0.6164
+    ],
+    [
+     " euro",
+     0.3507
+    ],
+    [
+     " EURO",
+     0.0041
+    ],
+    [
+     " Franc",
+     0.0027
+    ],
+    [
+     " European",
+     0.0026
+    ]
+   ]
+  },
+  "D1|Germany->China|capital": {
+   "prompt": "Fact about Germany: the capital city of this country is",
+   "top5": [
+    [
+     " Berlin",
+     0.5875
+    ],
+    [
+     " Beijing",
+     0.0968
+    ],
+    [
+     " called",
+     0.0592
+    ],
+    [
+     " Tokyo",
+     0.026
+    ],
+    [
+     "\n\n",
+     0.0104
+    ]
+   ]
+  },
+  "D1|Germany->China|language": {
+   "prompt": "Fact about Germany: the main language spoken in this country is",
+   "top5": [
+    [
+     " German",
+     0.7275
+    ],
+    [
+     " Mandarin",
+     0.103
+    ],
+    [
+     " called",
+     0.0256
+    ],
+    [
+     " the",
+     0.0168
+    ],
+    [
+     " not",
+     0.0132
+    ]
+   ]
+  },
+  "D1|Germany->China|continent": {
+   "prompt": "Fact about Germany: this country is located on the continent of",
+   "top5": [
+    [
+     " Europe",
+     0.8798
+    ],
+    [
+     " Asia",
+     0.0594
+    ],
+    [
+     " Euras",
+     0.0313
+    ],
+    [
+     " Africa",
+     0.0039
+    ],
+    [
+     " North",
+     0.0032
+    ]
+   ]
+  },
+  "D1|Germany->China|currency": {
+   "prompt": "Fact about Germany: the currency used in this country is the",
+   "top5": [
+    [
+     " Euro",
+     0.3711
+    ],
+    [
+     " euro",
+     0.2521
+    ],
+    [
+     " Y",
+     0.0756
+    ],
+    [
+     " yen",
+     0.0696
+    ],
+    [
+     " German",
+     0.0333
+    ]
+   ]
+  },
+  "D1|Italy->Brazil|capital": {
+   "prompt": "Fact about Italy: the capital city of this country is",
+   "top5": [
+    [
+     " Rome",
+     0.7319
+    ],
+    [
+     " Bras",
+     0.037
+    ],
+    [
+     " called",
+     0.0153
+    ],
+    [
+     " the",
+     0.0124
+    ],
+    [
+     " R",
+     0.0102
+    ]
+   ]
+  },
+  "D1|Italy->Brazil|language": {
+   "prompt": "Fact about Italy: the main language spoken in this country is",
+   "top5": [
+    [
+     " Italian",
+     0.4147
+    ],
+    [
+     " Portuguese",
+     0.4034
+    ],
+    [
+     " Spanish",
+     0.0689
+    ],
+    [
+     " the",
+     0.0143
+    ],
+    [
+     " called",
+     0.0085
+    ]
+   ]
+  },
+  "D1|Italy->Brazil|continent": {
+   "prompt": "Fact about Italy: this country is located on the continent of",
+   "top5": [
+    [
+     " Europe",
+     0.5251
+    ],
+    [
+     " South",
+     0.1686
+    ],
+    [
+     " America",
+     0.0766
+    ],
+    [
+     " North",
+     0.0484
+    ],
+    [
+     " the",
+     0.0277
+    ]
+   ]
+  },
+  "D1|Italy->Brazil|currency": {
+   "prompt": "Fact about Italy: the currency used in this country is the",
+   "top5": [
+    [
+     " euro",
+     0.4663
+    ],
+    [
+     " Euro",
+     0.375
+    ],
+    [
+     " Italian",
+     0.049
+    ],
+    [
+     " l",
+     0.0256
+    ],
+    [
+     " L",
+     0.0127
+    ]
+   ]
+  },
+  "D1|China->India|capital": {
+   "prompt": "Fact about China: the capital city of this country is",
+   "top5": [
+    [
+     " Beijing",
+     0.5249
+    ],
+    [
+     " called",
+     0.0543
+    ],
+    [
+     " New",
+     0.0358
+    ],
+    [
+     " N",
+     0.0204
+    ],
+    [
+     " Nan",
+     0.0154
+    ]
+   ]
+  },
+  "D1|China->India|language": {
+   "prompt": "Fact about China: the main language spoken in this country is",
+   "top5": [
+    [
+     " Mandarin",
+     0.5787
+    ],
+    [
+     " called",
+     0.0588
+    ],
+    [
+     " mand",
+     0.0565
+    ],
+    [
+     " Hindi",
+     0.0436
+    ],
+    [
+     " Chinese",
+     0.028
+    ]
+   ]
+  },
+  "D1|China->India|continent": {
+   "prompt": "Fact about China: this country is located on the continent of",
+   "top5": [
+    [
+     " Asia",
+     0.9113
+    ],
+    [
+     " Euras",
+     0.0269
+    ],
+    [
+     "\n",
+     0.0073
+    ],
+    [
+     "\n\n",
+     0.0072
+    ],
+    [
+     " East",
+     0.0053
+    ]
+   ]
+  },
+  "D1|China->India|currency": {
+   "prompt": "Fact about China: the currency used in this country is the",
+   "top5": [
+    [
+     " ren",
+     0.2822
+    ],
+    [
+     " Ren",
+     0.2179
+    ],
+    [
+     " yuan",
+     0.133
+    ],
+    [
+     " Yuan",
+     0.0763
+    ],
+    [
+     " R",
+     0.0601
+    ]
+   ]
+  },
+  "D1|Japan->Egypt|capital": {
+   "prompt": "Fact about Japan: the capital city of this country is",
+   "top5": [
+    [
+     " Tokyo",
+     0.7079
+    ],
+    [
+     " called",
+     0.0782
+    ],
+    [
+     " known",
+     0.0173
+    ],
+    [
+     " named",
+     0.0158
+    ],
+    [
+     " the",
+     0.0139
+    ]
+   ]
+  },
+  "D1|Japan->Egypt|language": {
+   "prompt": "Fact about Japan: the main language spoken in this country is",
+   "top5": [
+    [
+     " Japanese",
+     0.8485
+    ],
+    [
+     " Arabic",
+     0.0329
+    ],
+    [
+     " called",
+     0.0225
+    ],
+    [
+     " the",
+     0.0113
+    ],
+    [
+     " a",
+     0.0099
+    ]
+   ]
+  },
+  "D1|Japan->Egypt|continent": {
+   "prompt": "Fact about Japan: this country is located on the continent of",
+   "top5": [
+    [
+     " Asia",
+     0.8406
+    ],
+    [
+     " Europe",
+     0.0448
+    ],
+    [
+     " Euras",
+     0.0428
+    ],
+    [
+     " Africa",
+     0.0349
+    ],
+    [
+     "\n",
+     0.0055
+    ]
+   ]
+  },
+  "D1|Japan->Egypt|currency": {
+   "prompt": "Fact about Japan: the currency used in this country is the",
+   "top5": [
+    [
+     " yen",
+     0.5218
+    ],
+    [
+     " Japanese",
+     0.2773
+    ],
+    [
+     " Y",
+     0.147
+    ],
+    [
+     " \"",
+     0.0067
+    ],
+    [
+     " y",
+     0.0051
+    ]
+   ]
+  },
+  "D1|Brazil->Turkey|capital": {
+   "prompt": "Fact about Brazil: the capital city of this country is",
+   "top5": [
+    [
+     " Bras",
+     0.5585
+    ],
+    [
+     " called",
+     0.0339
+    ],
+    [
+     " Ankara",
+     0.0331
+    ],
+    [
+     " the",
+     0.0313
+    ],
+    [
+     " named",
+     0.0243
+    ]
+   ]
+  },
+  "D1|Brazil->Turkey|language": {
+   "prompt": "Fact about Brazil: the main language spoken in this country is",
+   "top5": [
+    [
+     " Portuguese",
+     0.8753
+    ],
+    [
+     " Spanish",
+     0.0217
+    ],
+    [
+     " Turkish",
+     0.0144
+    ],
+    [
+     " Portug",
+     0.0133
+    ],
+    [
+     " the",
+     0.007
+    ]
+   ]
+  },
+  "D1|Brazil->Turkey|continent": {
+   "prompt": "Fact about Brazil: this country is located on the continent of",
+   "top5": [
+    [
+     " South",
+     0.2255
+    ],
+    [
+     " Africa",
+     0.1974
+    ],
+    [
+     " Europe",
+     0.1422
+    ],
+    [
+     " Asia",
+     0.1332
+    ],
+    [
+     " North",
+     0.1164
+    ]
+   ]
+  },
+  "D1|Brazil->Turkey|currency": {
+   "prompt": "Fact about Brazil: the currency used in this country is the",
+   "top5": [
+    [
+     " real",
+     0.2523
+    ],
+    [
+     " Brazilian",
+     0.1514
+    ],
+    [
+     " Real",
+     0.146
+    ],
+    [
+     " New",
+     0.0443
+    ],
+    [
+     " \"",
+     0.036
+    ]
+   ]
+  },
+  "D1|Spain->Greece|capital": {
+   "prompt": "Fact about Spain: the capital city of this country is",
+   "top5": [
+    [
+     " Athens",
+     0.2473
+    ],
+    [
+     " Madrid",
+     0.1613
+    ],
+    [
+     " named",
+     0.0623
+    ],
+    [
+     " the",
+     0.0508
+    ],
+    [
+     " Barcelona",
+     0.0476
+    ]
+   ]
+  },
+  "D1|Spain->Greece|language": {
+   "prompt": "Fact about Spain: the main language spoken in this country is",
+   "top5": [
+    [
+     " Greek",
+     0.5339
+    ],
+    [
+     " Spanish",
+     0.2043
+    ],
+    [
+     " Catalan",
+     0.0689
+    ],
+    [
+     " not",
+     0.0309
+    ],
+    [
+     " the",
+     0.0163
+    ]
+   ]
+  },
+  "D1|Spain->Greece|continent": {
+   "prompt": "Fact about Spain: this country is located on the continent of",
+   "top5": [
+    [
+     " Europe",
+     0.9047
+    ],
+    [
+     " Euras",
+     0.0282
+    ],
+    [
+     " Asia",
+     0.0091
+    ],
+    [
+     " Africa",
+     0.009
+    ],
+    [
+     " Europa",
+     0.0072
+    ]
+   ]
+  },
+  "D1|Spain->Greece|currency": {
+   "prompt": "Fact about Spain: the currency used in this country is the",
+   "top5": [
+    [
+     " euro",
+     0.569
+    ],
+    [
+     " Euro",
+     0.4141
+    ],
+    [
+     " EURO",
+     0.002
+    ],
+    [
+     " European",
+     0.0019
+    ],
+    [
+     " \"",
+     0.0015
+    ]
+   ]
+  },
+  "D1|Russia->Germany|capital": {
+   "prompt": "Fact about Russia: the capital city of this country is",
+   "top5": [
+    [
+     " Moscow",
+     0.4068
+    ],
+    [
+     " St",
+     0.1661
+    ],
+    [
+     " called",
+     0.0719
+    ],
+    [
+     " Saint",
+     0.061
+    ],
+    [
+     " Berlin",
+     0.0575
+    ]
+   ]
+  },
+  "D1|Russia->Germany|language": {
+   "prompt": "Fact about Russia: the main language spoken in this country is",
+   "top5": [
+    [
+     " Russian",
+     0.8491
+    ],
+    [
+     " German",
+     0.0634
+    ],
+    [
+     " the",
+     0.0156
+    ],
+    [
+     " called",
+     0.0122
+    ],
+    [
+     " not",
+     0.0086
+    ]
+   ]
+  },
+  "D1|Russia->Germany|continent": {
+   "prompt": "Fact about Russia: this country is located on the continent of",
+   "top5": [
+    [
+     " Europe",
+     0.8559
+    ],
+    [
+     " Euras",
+     0.0725
+    ],
+    [
+     " Asia",
+     0.0456
+    ],
+    [
+     " Europa",
+     0.0037
+    ],
+    [
+     " the",
+     0.0029
+    ]
+   ]
+  },
+  "D1|Russia->Germany|currency": {
+   "prompt": "Fact about Russia: the currency used in this country is the",
+   "top5": [
+    [
+     " Euro",
+     0.3301
+    ],
+    [
+     " euro",
+     0.295
+    ],
+    [
+     " Russian",
+     0.1124
+    ],
+    [
+     " rub",
+     0.0564
+    ],
+    [
+     " Rub",
+     0.0466
+    ]
+   ]
+  },
+  "D1|Egypt->China|capital": {
+   "prompt": "Fact about Egypt: the capital city of this country is",
+   "top5": [
+    [
+     " Cairo",
+     0.4924
+    ],
+    [
+     " called",
+     0.0997
+    ],
+    [
+     " Beijing",
+     0.0582
+    ],
+    [
+     " the",
+     0.0259
+    ],
+    [
+     " known",
+     0.0227
+    ]
+   ]
+  },
+  "D1|Egypt->China|language": {
+   "prompt": "Fact about Egypt: the main language spoken in this country is",
+   "top5": [
+    [
+     " Arabic",
+     0.4954
+    ],
+    [
+     " Egyptian",
+     0.0984
+    ],
+    [
+     " Mandarin",
+     0.058
+    ],
+    [
+     " called",
+     0.0431
+    ],
+    [
+     " the",
+     0.0301
+    ]
+   ]
+  },
+  "D1|Egypt->China|continent": {
+   "prompt": "Fact about Egypt: this country is located on the continent of",
+   "top5": [
+    [
+     " Asia",
+     0.5985
+    ],
+    [
+     " Africa",
+     0.3296
+    ],
+    [
+     " Euras",
+     0.0138
+    ],
+    [
+     " Europe",
+     0.0079
+    ],
+    [
+     "\n",
+     0.0051
+    ]
+   ]
+  },
+  "D1|Egypt->China|currency": {
+   "prompt": "Fact about Egypt: the currency used in this country is the",
+   "top5": [
+    [
+     " Egyptian",
+     0.7172
+    ],
+    [
+     " yuan",
+     0.0277
+    ],
+    [
+     " Ren",
+     0.0213
+    ],
+    [
+     " ren",
+     0.0206
+    ],
+    [
+     " C",
+     0.0204
+    ]
+   ]
+  },
+  "D1|Canada->Brazil|capital": {
+   "prompt": "Fact about Canada: the capital city of this country is",
+   "top5": [
+    [
+     " Ottawa",
+     0.8009
+    ],
+    [
+     " Bras",
+     0.0528
+    ],
+    [
+     " Toronto",
+     0.0182
+    ],
+    [
+     " called",
+     0.0099
+    ],
+    [
+     " the",
+     0.009
+    ]
+   ]
+  },
+  "D1|Canada->Brazil|language": {
+   "prompt": "Fact about Canada: the main language spoken in this country is",
+   "top5": [
+    [
+     " English",
+     0.4041
+    ],
+    [
+     " Portuguese",
+     0.2411
+    ],
+    [
+     " Spanish",
+     0.2154
+    ],
+    [
+     " not",
+     0.0088
+    ],
+    [
+     " the",
+     0.0082
+    ]
+   ]
+  },
+  "D1|Canada->Brazil|continent": {
+   "prompt": "Fact about Canada: this country is located on the continent of",
+   "top5": [
+    [
+     " North",
+     0.739
+    ],
+    [
+     " America",
+     0.1924
+    ],
+    [
+     " South",
+     0.0219
+    ],
+    [
+     " the",
+     0.0118
+    ],
+    [
+     "\n",
+     0.0047
+    ]
+   ]
+  },
+  "D1|Canada->Brazil|currency": {
+   "prompt": "Fact about Canada: the currency used in this country is the",
+   "top5": [
+    [
+     " Canadian",
+     0.9494
+    ],
+    [
+     " dollar",
+     0.0071
+    ],
+    [
+     " real",
+     0.0068
+    ],
+    [
+     " \"",
+     0.0032
+    ],
+    [
+     " Canada",
+     0.0032
+    ]
+   ]
+  },
+  "D1|Turkey->India|capital": {
+   "prompt": "Fact about Turkey: the capital city of this country is",
+   "top5": [
+    [
+     " Ankara",
+     0.7665
+    ],
+    [
+     " Istanbul",
+     0.0475
+    ],
+    [
+     " called",
+     0.0272
+    ],
+    [
+     " named",
+     0.0172
+    ],
+    [
+     " the",
+     0.0094
+    ]
+   ]
+  },
+  "D1|Turkey->India|language": {
+   "prompt": "Fact about Turkey: the main language spoken in this country is",
+   "top5": [
+    [
+     " Turkish",
+     0.6544
+    ],
+    [
+     " English",
+     0.1267
+    ],
+    [
+     " called",
+     0.025
+    ],
+    [
+     " the",
+     0.0235
+    ],
+    [
+     " a",
+     0.0205
+    ]
+   ]
+  },
+  "D1|Turkey->India|continent": {
+   "prompt": "Fact about Turkey: this country is located on the continent of",
+   "top5": [
+    [
+     " Asia",
+     0.8427
+    ],
+    [
+     " Euras",
+     0.0713
+    ],
+    [
+     " Europe",
+     0.0448
+    ],
+    [
+     "\n",
+     0.0061
+    ],
+    [
+     " Africa",
+     0.0054
+    ]
+   ]
+  },
+  "D1|Turkey->India|currency": {
+   "prompt": "Fact about Turkey: the currency used in this country is the",
+   "top5": [
+    [
+     " l",
+     0.3519
+    ],
+    [
+     " Turkish",
+     0.3243
+    ],
+    [
+     " L",
+     0.0874
+    ],
+    [
+     " Indian",
+     0.0481
+    ],
+    [
+     " New",
+     0.0175
+    ]
+   ]
+  },
+  "D1|Sweden->Egypt|capital": {
+   "prompt": "Fact about Sweden: the capital city of this country is",
+   "top5": [
+    [
+     " Stockholm",
+     0.3809
+    ],
+    [
+     " Copenhagen",
+     0.0747
+    ],
+    [
+     " called",
+     0.0664
+    ],
+    [
+     " Oslo",
+     0.033
+    ],
+    [
+     " known",
+     0.0293
+    ]
+   ]
+  },
+  "D1|Sweden->Egypt|language": {
+   "prompt": "Fact about Sweden: the main language spoken in this country is",
+   "top5": [
+    [
+     " Swedish",
+     0.6242
+    ],
+    [
+     " English",
+     0.0757
+    ],
+    [
+     " Arabic",
+     0.0631
+    ],
+    [
+     " Sw",
+     0.0269
+    ],
+    [
+     " a",
+     0.0186
+    ]
+   ]
+  },
+  "D1|Sweden->Egypt|continent": {
+   "prompt": "Fact about Sweden: this country is located on the continent of",
+   "top5": [
+    [
+     " Europe",
+     0.8239
+    ],
+    [
+     " North",
+     0.038
+    ],
+    [
+     " Africa",
+     0.0331
+    ],
+    [
+     " Asia",
+     0.0264
+    ],
+    [
+     " Euras",
+     0.0223
+    ]
+   ]
+  },
+  "D1|Sweden->Egypt|currency": {
+   "prompt": "Fact about Sweden: the currency used in this country is the",
+   "top5": [
+    [
+     " Swedish",
+     0.6153
+    ],
+    [
+     " euro",
+     0.1018
+    ],
+    [
+     " Euro",
+     0.0928
+    ],
+    [
+     " Egyptian",
+     0.0414
+    ],
+    [
+     " kron",
+     0.0099
+    ]
+   ]
+  },
+  "D1|Greece->Turkey|capital": {
+   "prompt": "Fact about Greece: the capital city of this country is",
+   "top5": [
+    [
+     " Athens",
+     0.3172
+    ],
+    [
+     " Th",
+     0.179
+    ],
+    [
+     " called",
+     0.0922
+    ],
+    [
+     " named",
+     0.0687
+    ],
+    [
+     " N",
+     0.0369
+    ]
+   ]
+  },
+  "D1|Greece->Turkey|language": {
+   "prompt": "Fact about Greece: the main language spoken in this country is",
+   "top5": [
+    [
+     " Greek",
+     0.8651
+    ],
+    [
+     " Modern",
+     0.023
+    ],
+    [
+     " Turkish",
+     0.0199
+    ],
+    [
+     " English",
+     0.0145
+    ],
+    [
+     " modern",
+     0.0113
+    ]
+   ]
+  },
+  "D1|Greece->Turkey|continent": {
+   "prompt": "Fact about Greece: this country is located on the continent of",
+   "top5": [
+    [
+     " Europe",
+     0.5993
+    ],
+    [
+     " Asia",
+     0.3108
+    ],
+    [
+     " Euras",
+     0.0456
+    ],
+    [
+     " Africa",
+     0.0084
+    ],
+    [
+     "\n",
+     0.0061
+    ]
+   ]
+  },
+  "D1|Greece->Turkey|currency": {
+   "prompt": "Fact about Greece: the currency used in this country is the",
+   "top5": [
+    [
+     " euro",
+     0.5387
+    ],
+    [
+     " Euro",
+     0.3099
+    ],
+    [
+     " Greek",
+     0.0292
+    ],
+    [
+     " New",
+     0.0194
+    ],
+    [
+     " dr",
+     0.0161
+    ]
+   ]
+  },
+  "D2|France->Germany|capital": {
+   "prompt": "The capital of France is",
+   "top5": [
+    [
+     "\n",
+     0.154
+    ],
+    [
+     " __",
+     0.088
+    ],
+    [
+     " known",
+     0.0871
+    ],
+    [
+     "\n\n",
+     0.0773
+    ],
+    [
+     " Paris",
+     0.047
+    ]
+   ]
+  },
+  "D2|France->Germany|language": {
+   "prompt": "Most people in France speak",
+   "top5": [
+    [
+     " German",
+     0.1712
+    ],
+    [
+     " French",
+     0.1594
+    ],
+    [
+     "\n\n",
+     0.111
+    ],
+    [
+     " English",
+     0.0854
+    ],
+    [
+     " which",
+     0.0773
+    ]
+   ]
+  },
+  "D2|France->Germany|continent": {
+   "prompt": "The country of France is on the continent of",
+   "top5": [
+    [
+     " Europe",
+     0.4715
+    ],
+    [
+     "\n",
+     0.0812
+    ],
+    [
+     " __",
+     0.0715
+    ],
+    [
+     " ___",
+     0.0605
+    ],
+    [
+     " \n",
+     0.0439
+    ]
+   ]
+  },
+  "D2|France->Germany|currency": {
+   "prompt": "The currency of France is the",
+   "top5": [
+    [
+     " Euro",
+     0.2722
+    ],
+    [
+     " euro",
+     0.1917
+    ],
+    [
+     " mark",
+     0.0694
+    ],
+    [
+     "\n",
+     0.0476
+    ],
+    [
+     " French",
+     0.0379
+    ]
+   ]
+  },
+  "D2|Germany->China|capital": {
+   "prompt": "The capital of Germany is",
+   "top5": [
+    [
+     "\n",
+     0.1836
+    ],
+    [
+     "\n\n",
+     0.1233
+    ],
+    [
+     " __",
+     0.1033
+    ],
+    [
+     " \n",
+     0.0622
+    ],
+    [
+     " known",
+     0.0499
+    ]
+   ]
+  },
+  "D2|Germany->China|language": {
+   "prompt": "Most people in Germany speak",
+   "top5": [
+    [
+     " German",
+     0.206
+    ],
+    [
+     " English",
+     0.1434
+    ],
+    [
+     "\n\n",
+     0.1056
+    ],
+    [
+     " the",
+     0.0539
+    ],
+    [
+     " which",
+     0.0531
+    ]
+   ]
+  },
+  "D2|Germany->China|continent": {
+   "prompt": "The country of Germany is on the continent of",
+   "top5": [
+    [
+     " Europe",
+     0.1508
+    ],
+    [
+     " Asia",
+     0.133
+    ],
+    [
+     "\n",
+     0.1213
+    ],
+    [
+     " __",
+     0.0906
+    ],
+    [
+     "\n\n",
+     0.0677
+    ]
+   ]
+  },
+  "D2|Germany->China|currency": {
+   "prompt": "The currency of Germany is the",
+   "top5": [
+    [
+     " Euro",
+     0.1564
+    ],
+    [
+     " euro",
+     0.0786
+    ],
+    [
+     "\n",
+     0.0752
+    ],
+    [
+     " dollar",
+     0.0491
+    ],
+    [
+     " Y",
+     0.0375
+    ]
+   ]
+  },
+  "D2|Italy->Brazil|capital": {
+   "prompt": "The capital of Italy is",
+   "top5": [
+    [
+     "\n",
+     0.1816
+    ],
+    [
+     "\n\n",
+     0.1074
+    ],
+    [
+     " Rome",
+     0.0851
+    ],
+    [
+     " __",
+     0.0805
+    ],
+    [
+     " \n",
+     0.0652
+    ]
+   ]
+  },
+  "D2|Italy->Brazil|language": {
+   "prompt": "Most people in Italy speak",
+   "top5": [
+    [
+     " Italian",
+     0.1198
+    ],
+    [
+     " Spanish",
+     0.1032
+    ],
+    [
+     "\n\n",
+     0.102
+    ],
+    [
+     "\n",
+     0.0867
+    ],
+    [
+     " English",
+     0.0698
+    ]
+   ]
+  },
+  "D2|Italy->Brazil|continent": {
+   "prompt": "The country of Italy is on the continent of",
+   "top5": [
+    [
+     " Europe",
+     0.1491
+    ],
+    [
+     "\n",
+     0.1466
+    ],
+    [
+     " North",
+     0.0918
+    ],
+    [
+     " __",
+     0.0893
+    ],
+    [
+     "\n\n",
+     0.0614
+    ]
+   ]
+  },
+  "D2|Italy->Brazil|currency": {
+   "prompt": "The currency of Italy is the",
+   "top5": [
+    [
+     " euro",
+     0.2098
+    ],
+    [
+     " Euro",
+     0.1322
+    ],
+    [
+     "\n",
+     0.0773
+    ],
+    [
+     " l",
+     0.0591
+    ],
+    [
+     "\n\n",
+     0.04
+    ]
+   ]
+  },
+  "D2|China->India|capital": {
+   "prompt": "The capital of China is",
+   "top5": [
+    [
+     " Beijing",
+     0.1676
+    ],
+    [
+     "\n",
+     0.1118
+    ],
+    [
+     "\n\n",
+     0.0946
+    ],
+    [
+     " __",
+     0.0782
+    ],
+    [
+     " the",
+     0.0389
+    ]
+   ]
+  },
+  "D2|China->India|language": {
+   "prompt": "Most people in China speak",
+   "top5": [
+    [
+     "\n\n",
+     0.1188
+    ],
+    [
+     "\n",
+     0.0766
+    ],
+    [
+     " the",
+     0.0747
+    ],
+    [
+     " which",
+     0.0623
+    ],
+    [
+     " English",
+     0.0532
+    ]
+   ]
+  },
+  "D2|China->India|continent": {
+   "prompt": "The country of China is on the continent of",
+   "top5": [
+    [
+     " Asia",
+     0.6171
+    ],
+    [
+     " __",
+     0.065
+    ],
+    [
+     "\n",
+     0.0625
+    ],
+    [
+     "\n\n",
+     0.036
+    ],
+    [
+     " ___",
+     0.0314
+    ]
+   ]
+  },
+  "D2|China->India|currency": {
+   "prompt": "The currency of China is the",
+   "top5": [
+    [
+     " ren",
+     0.2601
+    ],
+    [
+     " yuan",
+     0.1541
+    ],
+    [
+     " Yuan",
+     0.0911
+    ],
+    [
+     " Ren",
+     0.0864
+    ],
+    [
+     " Indian",
+     0.0409
+    ]
+   ]
+  },
+  "D2|Japan->Egypt|capital": {
+   "prompt": "The capital of Japan is",
+   "top5": [
+    [
+     "\n",
+     0.1369
+    ],
+    [
+     " Tokyo",
+     0.1129
+    ],
+    [
+     "\n\n",
+     0.1046
+    ],
+    [
+     " __",
+     0.0795
+    ],
+    [
+     " known",
+     0.057
+    ]
+   ]
+  },
+  "D2|Japan->Egypt|language": {
+   "prompt": "Most people in Japan speak",
+   "top5": [
+    [
+     " English",
+     0.1407
+    ],
+    [
+     "\n\n",
+     0.1234
+    ],
+    [
+     " which",
+     0.0753
+    ],
+    [
+     " Japanese",
+     0.0713
+    ],
+    [
+     " the",
+     0.0601
+    ]
+   ]
+  },
+  "D2|Japan->Egypt|continent": {
+   "prompt": "The country of Japan is on the continent of",
+   "top5": [
+    [
+     " Asia",
+     0.5296
+    ],
+    [
+     " __",
+     0.0751
+    ],
+    [
+     "\n",
+     0.0601
+    ],
+    [
+     " ___",
+     0.0378
+    ],
+    [
+     "\n\n",
+     0.0352
+    ]
+   ]
+  },
+  "D2|Japan->Egypt|currency": {
+   "prompt": "The currency of Japan is the",
+   "top5": [
+    [
+     "\n",
+     0.1895
+    ],
+    [
+     " yen",
+     0.107
+    ],
+    [
+     " Japanese",
+     0.1036
+    ],
+    [
+     "\n\n",
+     0.0921
+    ],
+    [
+     " \n",
+     0.0274
+    ]
+   ]
+  },
+  "D2|Brazil->Turkey|capital": {
+   "prompt": "The capital of Brazil is",
+   "top5": [
+    [
+     "\n",
+     0.146
+    ],
+    [
+     " __",
+     0.1233
+    ],
+    [
+     "\n\n",
+     0.0954
+    ],
+    [
+     " \n",
+     0.0607
+    ],
+    [
+     " the",
+     0.0472
+    ]
+   ]
+  },
+  "D2|Brazil->Turkey|language": {
+   "prompt": "Most people in Brazil speak",
+   "top5": [
+    [
+     " Spanish",
+     0.1818
+    ],
+    [
+     " Portuguese",
+     0.1538
+    ],
+    [
+     "\n\n",
+     0.0967
+    ],
+    [
+     "\n",
+     0.0847
+    ],
+    [
+     " which",
+     0.0569
+    ]
+   ]
+  },
+  "D2|Brazil->Turkey|continent": {
+   "prompt": "The country of Brazil is on the continent of",
+   "top5": [
+    [
+     "\n",
+     0.16
+    ],
+    [
+     " North",
+     0.1202
+    ],
+    [
+     " __",
+     0.1096
+    ],
+    [
+     " South",
+     0.0953
+    ],
+    [
+     " ___",
+     0.067
+    ]
+   ]
+  },
+  "D2|Brazil->Turkey|currency": {
+   "prompt": "The currency of Brazil is the",
+   "top5": [
+    [
+     " dollar",
+     0.0912
+    ],
+    [
+     "\n",
+     0.0811
+    ],
+    [
+     " US",
+     0.0682
+    ],
+    [
+     " U",
+     0.0592
+    ],
+    [
+     " Turkish",
+     0.0329
+    ]
+   ]
+  },
+  "D2|Spain->Greece|capital": {
+   "prompt": "The capital of Spain is",
+   "top5": [
+    [
+     "\n",
+     0.1777
+    ],
+    [
+     "\n\n",
+     0.1147
+    ],
+    [
+     " __",
+     0.0978
+    ],
+    [
+     " \n",
+     0.0491
+    ],
+    [
+     " ___",
+     0.0448
+    ]
+   ]
+  },
+  "D2|Spain->Greece|language": {
+   "prompt": "Most people in Spain speak",
+   "top5": [
+    [
+     "\n\n",
+     0.1845
+    ],
+    [
+     "\n",
+     0.1006
+    ],
+    [
+     " which",
+     0.0917
+    ],
+    [
+     " English",
+     0.0874
+    ],
+    [
+     " the",
+     0.0681
+    ]
+   ]
+  },
+  "D2|Spain->Greece|continent": {
+   "prompt": "The country of Spain is on the continent of",
+   "top5": [
+    [
+     " Europe",
+     0.3653
+    ],
+    [
+     "\n",
+     0.1122
+    ],
+    [
+     " __",
+     0.0989
+    ],
+    [
+     " ___",
+     0.0829
+    ],
+    [
+     "\n\n",
+     0.0467
+    ]
+   ]
+  },
+  "D2|Spain->Greece|currency": {
+   "prompt": "The currency of Spain is the",
+   "top5": [
+    [
+     " euro",
+     0.2153
+    ],
+    [
+     "\n",
+     0.1062
+    ],
+    [
+     " Euro",
+     0.1055
+    ],
+    [
+     "\n\n",
+     0.0489
+    ],
+    [
+     " same",
+     0.0257
+    ]
+   ]
+  },
+  "D2|Russia->Germany|capital": {
+   "prompt": "The capital of Russia is",
+   "top5": [
+    [
+     "\n",
+     0.131
+    ],
+    [
+     "\n\n",
+     0.1102
+    ],
+    [
+     " Moscow",
+     0.0975
+    ],
+    [
+     " __",
+     0.0927
+    ],
+    [
+     " known",
+     0.0529
+    ]
+   ]
+  },
+  "D2|Russia->Germany|language": {
+   "prompt": "Most people in Russia speak",
+   "top5": [
+    [
+     " Russian",
+     0.4643
+    ],
+    [
+     "\n\n",
+     0.0795
+    ],
+    [
+     " German",
+     0.0667
+    ],
+    [
+     " the",
+     0.064
+    ],
+    [
+     " which",
+     0.0473
+    ]
+   ]
+  },
+  "D2|Russia->Germany|continent": {
+   "prompt": "The country of Russia is on the continent of",
+   "top5": [
+    [
+     " Europe",
+     0.302
+    ],
+    [
+     "\n",
+     0.1134
+    ],
+    [
+     " Asia",
+     0.0806
+    ],
+    [
+     " __",
+     0.0791
+    ],
+    [
+     "\n\n",
+     0.0647
+    ]
+   ]
+  },
+  "D2|Russia->Germany|currency": {
+   "prompt": "The currency of Russia is the",
+   "top5": [
+    [
+     " Russian",
+     0.1951
+    ],
+    [
+     "\n",
+     0.0628
+    ],
+    [
+     "\n\n",
+     0.0452
+    ],
+    [
+     " rub",
+     0.0396
+    ],
+    [
+     " Euro",
+     0.0324
+    ]
+   ]
+  },
+  "D2|Egypt->China|capital": {
+   "prompt": "The capital of Egypt is",
+   "top5": [
+    [
+     "\n",
+     0.1503
+    ],
+    [
+     "\n\n",
+     0.1399
+    ],
+    [
+     " __",
+     0.1003
+    ],
+    [
+     " \n",
+     0.0406
+    ],
+    [
+     " known",
+     0.0405
+    ]
+   ]
+  },
+  "D2|Egypt->China|language": {
+   "prompt": "Most people in Egypt speak",
+   "top5": [
+    [
+     " Arabic",
+     0.1222
+    ],
+    [
+     "\n\n",
+     0.108
+    ],
+    [
+     " which",
+     0.1008
+    ],
+    [
+     " the",
+     0.0986
+    ],
+    [
+     "\n",
+     0.0779
+    ]
+   ]
+  },
+  "D2|Egypt->China|continent": {
+   "prompt": "The country of Egypt is on the continent of",
+   "top5": [
+    [
+     " Asia",
+     0.2736
+    ],
+    [
+     " Africa",
+     0.1408
+    ],
+    [
+     " __",
+     0.1144
+    ],
+    [
+     "\n",
+     0.0961
+    ],
+    [
+     " ___",
+     0.0616
+    ]
+   ]
+  },
+  "D2|Egypt->China|currency": {
+   "prompt": "The currency of Egypt is the",
+   "top5": [
+    [
+     " Egyptian",
+     0.3639
+    ],
+    [
+     " din",
+     0.0707
+    ],
+    [
+     " dollar",
+     0.0319
+    ],
+    [
+     "\n",
+     0.0263
+    ],
+    [
+     " currency",
+     0.0193
+    ]
+   ]
+  },
+  "D2|Canada->Brazil|capital": {
+   "prompt": "The capital of Canada is",
+   "top5": [
+    [
+     "\n",
+     0.1266
+    ],
+    [
+     " __",
+     0.1062
+    ],
+    [
+     "\n\n",
+     0.0868
+    ],
+    [
+     " located",
+     0.0599
+    ],
+    [
+     " \n",
+     0.0581
+    ]
+   ]
+  },
+  "D2|Canada->Brazil|language": {
+   "prompt": "Most people in Canada speak",
+   "top5": [
+    [
+     " English",
+     0.3222
+    ],
+    [
+     " Spanish",
+     0.1461
+    ],
+    [
+     " Portuguese",
+     0.0999
+    ],
+    [
+     " more",
+     0.039
+    ],
+    [
+     "\n",
+     0.0382
+    ]
+   ]
+  },
+  "D2|Canada->Brazil|continent": {
+   "prompt": "The country of Canada is on the continent of",
+   "top5": [
+    [
+     " North",
+     0.4384
+    ],
+    [
+     "\n",
+     0.1066
+    ],
+    [
+     " __",
+     0.0635
+    ],
+    [
+     " \n",
+     0.0503
+    ],
+    [
+     " South",
+     0.0424
+    ]
+   ]
+  },
+  "D2|Canada->Brazil|currency": {
+   "prompt": "The currency of Canada is the",
+   "top5": [
+    [
+     " Canadian",
+     0.5051
+    ],
+    [
+     " dollar",
+     0.0821
+    ],
+    [
+     "\n",
+     0.0768
+    ],
+    [
+     "\n\n",
+     0.0462
+    ],
+    [
+     " US",
+     0.0382
+    ]
+   ]
+  },
+  "D2|Turkey->India|capital": {
+   "prompt": "The capital of Turkey is",
+   "top5": [
+    [
+     "\n",
+     0.1493
+    ],
+    [
+     " __",
+     0.1258
+    ],
+    [
+     "\n\n",
+     0.0867
+    ],
+    [
+     " \n",
+     0.0588
+    ],
+    [
+     "  \n",
+     0.0512
+    ]
+   ]
+  },
+  "D2|Turkey->India|language": {
+   "prompt": "Most people in Turkey speak",
+   "top5": [
+    [
+     " English",
+     0.2172
+    ],
+    [
+     " the",
+     0.1053
+    ],
+    [
+     "\n\n",
+     0.089
+    ],
+    [
+     " which",
+     0.0843
+    ],
+    [
+     " Turkish",
+     0.0757
+    ]
+   ]
+  },
+  "D2|Turkey->India|continent": {
+   "prompt": "The country of Turkey is on the continent of",
+   "top5": [
+    [
+     " Asia",
+     0.3106
+    ],
+    [
+     "\n",
+     0.128
+    ],
+    [
+     " __",
+     0.095
+    ],
+    [
+     "\n\n",
+     0.0682
+    ],
+    [
+     " ___",
+     0.0532
+    ]
+   ]
+  },
+  "D2|Turkey->India|currency": {
+   "prompt": "The currency of Turkey is the",
+   "top5": [
+    [
+     " Turkish",
+     0.3117
+    ],
+    [
+     " l",
+     0.1357
+    ],
+    [
+     " Indian",
+     0.0793
+    ],
+    [
+     "\n",
+     0.0363
+    ],
+    [
+     " dollar",
+     0.0259
+    ]
+   ]
+  },
+  "D2|Sweden->Egypt|capital": {
+   "prompt": "The capital of Sweden is",
+   "top5": [
+    [
+     "\n",
+     0.137
+    ],
+    [
+     "\n\n",
+     0.1232
+    ],
+    [
+     " __",
+     0.1053
+    ],
+    [
+     " known",
+     0.0577
+    ],
+    [
+     " ___",
+     0.0462
+    ]
+   ]
+  },
+  "D2|Sweden->Egypt|language": {
+   "prompt": "Most people in Sweden speak",
+   "top5": [
+    [
+     " English",
+     0.3118
+    ],
+    [
+     "\n\n",
+     0.0922
+    ],
+    [
+     " which",
+     0.0809
+    ],
+    [
+     " the",
+     0.0596
+    ],
+    [
+     "\n",
+     0.054
+    ]
+   ]
+  },
+  "D2|Sweden->Egypt|continent": {
+   "prompt": "The country of Sweden is on the continent of",
+   "top5": [
+    [
+     " Europe",
+     0.265
+    ],
+    [
+     " North",
+     0.0955
+    ],
+    [
+     " __",
+     0.0846
+    ],
+    [
+     "\n",
+     0.0836
+    ],
+    [
+     " ___",
+     0.0571
+    ]
+   ]
+  },
+  "D2|Sweden->Egypt|currency": {
+   "prompt": "The currency of Sweden is the",
+   "top5": [
+    [
+     "\n",
+     0.1007
+    ],
+    [
+     "\n\n",
+     0.0906
+    ],
+    [
+     " **",
+     0.0471
+    ],
+    [
+     " dollar",
+     0.0341
+    ],
+    [
+     " same",
+     0.0316
+    ]
+   ]
+  },
+  "D2|Greece->Turkey|capital": {
+   "prompt": "The capital of Greece is",
+   "top5": [
+    [
+     "\n",
+     0.1405
+    ],
+    [
+     " Athens",
+     0.116
+    ],
+    [
+     "\n\n",
+     0.0968
+    ],
+    [
+     " __",
+     0.0771
+    ],
+    [
+     " known",
+     0.0667
+    ]
+   ]
+  },
+  "D2|Greece->Turkey|language": {
+   "prompt": "Most people in Greece speak",
+   "top5": [
+    [
+     " English",
+     0.1779
+    ],
+    [
+     "\n\n",
+     0.1093
+    ],
+    [
+     " Greek",
+     0.1063
+    ],
+    [
+     " the",
+     0.0814
+    ],
+    [
+     "\n",
+     0.0734
+    ]
+   ]
+  },
+  "D2|Greece->Turkey|continent": {
+   "prompt": "The country of Greece is on the continent of",
+   "top5": [
+    [
+     " Europe",
+     0.256
+    ],
+    [
+     "\n",
+     0.1193
+    ],
+    [
+     " __",
+     0.1132
+    ],
+    [
+     " Asia",
+     0.0994
+    ],
+    [
+     " ___",
+     0.0771
+    ]
+   ]
+  },
+  "D2|Greece->Turkey|currency": {
+   "prompt": "The currency of Greece is the",
+   "top5": [
+    [
+     " euro",
+     0.2027
+    ],
+    [
+     " Euro",
+     0.1763
+    ],
+    [
+     " dr",
+     0.1231
+    ],
+    [
+     " Greek",
+     0.0527
+    ],
+    [
+     "\n",
+     0.0433
+    ]
+   ]
+  }
+ }
+}

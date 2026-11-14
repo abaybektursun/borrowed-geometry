@@ -1,0 +1,16 @@
+2026-11-13T00:56:18Z loaded dry=False device=cuda layers=[6, 10, 14, 18, 22, 26] band=[12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29] lens_layers=31
+2026-11-13T00:56:20Z countries=['France', 'Germany', 'Italy', 'China', 'Japan', 'Brazil', 'Spain', 'India', 'Russia', 'Egypt', 'Canada', 'Turkey', 'Sweden', 'Greece'] n_answer_tokens=44 valid=98/112
+2026-11-13T00:56:21Z G_same max relative difference of entity-position residual across templates = 8.54e-07
+2026-11-13T00:57:35Z D1 edits layer 6 done
+2026-11-13T00:58:51Z D1 edits layer 10 done
+2026-11-13T01:00:10Z D1 edits layer 14 done
+2026-11-13T01:01:28Z D1 edits layer 18 done
+2026-11-13T01:02:47Z D1 edits layer 22 done
+2026-11-13T01:04:06Z D1 edits layer 26 done
+2026-11-13T01:04:15Z D1 gradients context capital done
+2026-11-13T01:04:25Z D1 gradients context language done
+2026-11-13T01:04:35Z D1 gradients context continent done
+2026-11-13T01:04:45Z D1 gradients context currency done
+2026-11-13T01:05:53Z band edits D1 done
+2026-11-13T01:06:30Z band edits D2 done
+2026-11-13T01:06:30Z DONE

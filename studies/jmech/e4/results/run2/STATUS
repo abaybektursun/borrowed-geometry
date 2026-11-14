@@ -1,0 +1,14 @@
+2026-11-13T02:48:37Z loaded dry=False device=cuda nL=32 nN=11008 d=4096 H=32 hd=128 layers=[10, 18, 14, 6, 22] tokens=40
+2026-11-13T02:48:37Z D1 clean: valid 50/56; all-4 valid countries ['France', 'Germany', 'Italy', 'China', 'Japan', 'Brazil', 'Spain', 'Greece']
+2026-11-13T02:48:53Z part4 done: l*=29 sum(c)-1 1.79e-06 mlp recompute 0.00e+00
+2026-11-13T02:48:53Z part6 scores written (before Part 5)
+2026-11-13T02:49:12Z part5 first prompt at layer 10: 17.0 s; projected Part 5 total 27.5 min
+2026-11-13T02:55:53Z part5 layer 10 done in 418 s; G_sum max rel so far 4.04e-08
+2026-11-13T03:01:24Z part5 layer 18 done in 331 s; G_sum max rel so far 5.91e-08
+2026-11-13T03:07:39Z part5 layer 14 done in 376 s; G_sum max rel so far 5.91e-08
+2026-11-13T03:15:25Z part5 layer 6 done in 465 s; G_sum max rel so far 5.91e-08
+2026-11-13T03:20:12Z part5 layer 22 done in 287 s; G_sum max rel so far 9.36e-08
+2026-11-13T03:20:43Z part5 done in 1908 s; G_sum max rel 9.36e-08
+2026-11-13T03:22:36Z part7 done: 16384 rows in 112 s
+2026-11-13T03:22:40Z part8 done: 224 swaps; identity max abs 1.63e-06
+2026-11-13T03:22:40Z DONE

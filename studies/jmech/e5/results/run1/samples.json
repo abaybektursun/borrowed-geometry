@@ -1,0 +1,1714 @@
+{
+ "France": {
+  "n_changed_top1": 7,
+  "n_target_prompts": 34,
+  "samples": [
+   {
+    "prompt": "Fact about France: the capital city of this country is",
+    "set": "D1",
+    "relation": "capital",
+    "top1_changed": true,
+    "clean_correct": true,
+    "edited_correct": false,
+    "clean_top5": [
+     [
+      " Paris",
+      0.7987
+     ],
+     [
+      " called",
+      0.0179
+     ],
+     [
+      " the",
+      0.0145
+     ],
+     [
+      " named",
+      0.011
+     ],
+     [
+      " known",
+      0.0102
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Rome",
+      0.4355
+     ],
+     [
+      " Berlin",
+      0.0671
+     ],
+     [
+      " Paris",
+      0.0575
+     ],
+     [
+      " called",
+      0.0325
+     ],
+     [
+      " Madrid",
+      0.0315
+     ]
+    ]
+   },
+   {
+    "prompt": "Fact about France: the main language spoken in this country is",
+    "set": "D1",
+    "relation": "language",
+    "top1_changed": true,
+    "clean_correct": true,
+    "edited_correct": false,
+    "clean_top5": [
+     [
+      " French",
+      0.8947
+     ],
+     [
+      " the",
+      0.009
+     ],
+     [
+      " called",
+      0.0076
+     ],
+     [
+      " not",
+      0.0069
+     ],
+     [
+      " french",
+      0.0061
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Italian",
+      0.4558
+     ],
+     [
+      " Spanish",
+      0.1454
+     ],
+     [
+      " German",
+      0.0506
+     ],
+     [
+      " French",
+      0.0386
+     ],
+     [
+      " the",
+      0.0328
+     ]
+    ]
+   },
+   {
+    "prompt": "Fact about France: this country is located on the continent of",
+    "set": "D1",
+    "relation": "continent",
+    "top1_changed": false,
+    "clean_correct": true,
+    "edited_correct": true,
+    "clean_top5": [
+     [
+      " Europe",
+      0.9162
+     ],
+     [
+      " Euras",
+      0.0126
+     ],
+     [
+      "\n",
+      0.0101
+     ],
+     [
+      "\n\n",
+      0.0055
+     ],
+     [
+      " Asia",
+      0.0054
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Europe",
+      0.8627
+     ],
+     [
+      " Euras",
+      0.0353
+     ],
+     [
+      " Asia",
+      0.0298
+     ],
+     [
+      "\n",
+      0.0104
+     ],
+     [
+      " North",
+      0.007
+     ]
+    ]
+   },
+   {
+    "prompt": "Fact about France: the currency used in this country is the",
+    "set": "D1",
+    "relation": "currency",
+    "top1_changed": false,
+    "clean_correct": true,
+    "edited_correct": true,
+    "clean_top5": [
+     [
+      " Euro",
+      0.5938
+     ],
+     [
+      " euro",
+      0.3746
+     ],
+     [
+      " French",
+      0.0048
+     ],
+     [
+      " Franc",
+      0.004
+     ],
+     [
+      " European",
+      0.0027
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Euro",
+      0.5145
+     ],
+     [
+      " euro",
+      0.4588
+     ],
+     [
+      " EURO",
+      0.005
+     ],
+     [
+      " \"",
+      0.0024
+     ],
+     [
+      " European",
+      0.0022
+     ]
+    ]
+   }
+  ]
+ },
+ "Germany": {
+  "n_changed_top1": 3,
+  "n_target_prompts": 34,
+  "samples": [
+   {
+    "prompt": "The capital of Germany is",
+    "set": "D2",
+    "relation": "capital",
+    "top1_changed": true,
+    "clean_correct": true,
+    "edited_correct": false,
+    "clean_top5": [
+     [
+      " Berlin",
+      0.1596
+     ],
+     [
+      "\n",
+      0.1547
+     ],
+     [
+      "\n\n",
+      0.0999
+     ],
+     [
+      " __",
+      0.0887
+     ],
+     [
+      " known",
+      0.061
+     ]
+    ],
+    "edited_top5": [
+     [
+      "\n",
+      0.204
+     ],
+     [
+      "\n\n",
+      0.1145
+     ],
+     [
+      " __",
+      0.1138
+     ],
+     [
+      " \n",
+      0.0635
+     ],
+     [
+      " known",
+      0.0563
+     ]
+    ]
+   },
+   {
+    "prompt": "Most people in Germany speak",
+    "set": "D2",
+    "relation": "language",
+    "top1_changed": true,
+    "clean_correct": true,
+    "edited_correct": false,
+    "clean_top5": [
+     [
+      " German",
+      0.2883
+     ],
+     [
+      " English",
+      0.1506
+     ],
+     [
+      "\n\n",
+      0.1182
+     ],
+     [
+      " which",
+      0.0583
+     ],
+     [
+      " the",
+      0.0496
+     ]
+    ],
+    "edited_top5": [
+     [
+      " English",
+      0.2156
+     ],
+     [
+      " German",
+      0.1622
+     ],
+     [
+      "\n\n",
+      0.1178
+     ],
+     [
+      " which",
+      0.0573
+     ],
+     [
+      " the",
+      0.0564
+     ]
+    ]
+   },
+   {
+    "prompt": "Fact about Germany: the capital city of this country is",
+    "set": "D1",
+    "relation": "capital",
+    "top1_changed": false,
+    "clean_correct": true,
+    "edited_correct": true,
+    "clean_top5": [
+     [
+      " Berlin",
+      0.7292
+     ],
+     [
+      " called",
+      0.0522
+     ],
+     [
+      " Bon",
+      0.0315
+     ],
+     [
+      " Munich",
+      0.0271
+     ],
+     [
+      " known",
+      0.0102
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Berlin",
+      0.3728
+     ],
+     [
+      " Rome",
+      0.1507
+     ],
+     [
+      " called",
+      0.0466
+     ],
+     [
+      " Madrid",
+      0.0254
+     ],
+     [
+      " Paris",
+      0.0237
+     ]
+    ]
+   },
+   {
+    "prompt": "Fact about Germany: the main language spoken in this country is",
+    "set": "D1",
+    "relation": "language",
+    "top1_changed": false,
+    "clean_correct": true,
+    "edited_correct": true,
+    "clean_top5": [
+     [
+      " German",
+      0.8389
+     ],
+     [
+      " called",
+      0.0255
+     ],
+     [
+      " the",
+      0.0192
+     ],
+     [
+      " not",
+      0.0126
+     ],
+     [
+      " English",
+      0.0121
+     ]
+    ],
+    "edited_top5": [
+     [
+      " German",
+      0.3524
+     ],
+     [
+      " Italian",
+      0.0913
+     ],
+     [
+      " Spanish",
+      0.0793
+     ],
+     [
+      " called",
+      0.0544
+     ],
+     [
+      " English",
+      0.0498
+     ]
+    ]
+   }
+  ]
+ },
+ "Italy": {
+  "n_changed_top1": 9,
+  "n_target_prompts": 34,
+  "samples": [
+   {
+    "prompt": "Fact about Italy: the main language spoken in this country is",
+    "set": "D1",
+    "relation": "language",
+    "top1_changed": true,
+    "clean_correct": true,
+    "edited_correct": false,
+    "clean_top5": [
+     [
+      " Italian",
+      0.9182
+     ],
+     [
+      " the",
+      0.0111
+     ],
+     [
+      " called",
+      0.0082
+     ],
+     [
+      " a",
+      0.0054
+     ],
+     [
+      " italian",
+      0.0052
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Spanish",
+      0.2459
+     ],
+     [
+      " Italian",
+      0.202
+     ],
+     [
+      " called",
+      0.0487
+     ],
+     [
+      " the",
+      0.0457
+     ],
+     [
+      " German",
+      0.0453
+     ]
+    ]
+   },
+   {
+    "prompt": "The capital of Italy is",
+    "set": "D2",
+    "relation": "capital",
+    "top1_changed": true,
+    "clean_correct": true,
+    "edited_correct": false,
+    "clean_top5": [
+     [
+      " Rome",
+      0.2147
+     ],
+     [
+      "\n",
+      0.1504
+     ],
+     [
+      " __",
+      0.0867
+     ],
+     [
+      "\n\n",
+      0.0815
+     ],
+     [
+      " \n",
+      0.0458
+     ]
+    ],
+    "edited_top5": [
+     [
+      "\n",
+      0.1699
+     ],
+     [
+      "\n\n",
+      0.1136
+     ],
+     [
+      " __",
+      0.0985
+     ],
+     [
+      " \n",
+      0.0449
+     ],
+     [
+      " ___",
+      0.0408
+     ]
+    ]
+   },
+   {
+    "prompt": "Fact about Italy: the capital city of this country is",
+    "set": "D1",
+    "relation": "capital",
+    "top1_changed": false,
+    "clean_correct": true,
+    "edited_correct": true,
+    "clean_top5": [
+     [
+      " Rome",
+      0.7113
+     ],
+     [
+      " Florence",
+      0.0343
+     ],
+     [
+      " called",
+      0.0229
+     ],
+     [
+      " Roma",
+      0.0137
+     ],
+     [
+      " the",
+      0.0121
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Rome",
+      0.3066
+     ],
+     [
+      " Berlin",
+      0.0739
+     ],
+     [
+      " Tokyo",
+      0.0706
+     ],
+     [
+      " called",
+      0.0432
+     ],
+     [
+      " Madrid",
+      0.0395
+     ]
+    ]
+   },
+   {
+    "prompt": "Fact about Italy: this country is located on the continent of",
+    "set": "D1",
+    "relation": "continent",
+    "top1_changed": false,
+    "clean_correct": true,
+    "edited_correct": true,
+    "clean_top5": [
+     [
+      " Europe",
+      0.9045
+     ],
+     [
+      " Euras",
+      0.0273
+     ],
+     [
+      " Asia",
+      0.01
+     ],
+     [
+      " Africa",
+      0.0094
+     ],
+     [
+      "\n",
+      0.0085
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Europe",
+      0.7797
+     ],
+     [
+      " Asia",
+      0.0787
+     ],
+     [
+      " Euras",
+      0.0583
+     ],
+     [
+      "\n",
+      0.011
+     ],
+     [
+      " Africa",
+      0.0096
+     ]
+    ]
+   }
+  ]
+ },
+ "China": {
+  "n_changed_top1": 6,
+  "n_target_prompts": 34,
+  "samples": [
+   {
+    "prompt": "Fact about China: the currency used in this country is the",
+    "set": "D1",
+    "relation": "currency",
+    "top1_changed": true,
+    "clean_correct": true,
+    "edited_correct": false,
+    "clean_top5": [
+     [
+      " yuan",
+      0.2649
+     ],
+     [
+      " Ren",
+      0.214
+     ],
+     [
+      " ren",
+      0.2133
+     ],
+     [
+      " Yuan",
+      0.1181
+     ],
+     [
+      " R",
+      0.0543
+     ]
+    ],
+    "edited_top5": [
+     [
+      " euro",
+      0.2857
+     ],
+     [
+      " Euro",
+      0.2684
+     ],
+     [
+      " Y",
+      0.1059
+     ],
+     [
+      " yen",
+      0.0645
+     ],
+     [
+      " yuan",
+      0.0455
+     ]
+    ]
+   },
+   {
+    "prompt": "Most people in China speak",
+    "set": "D2",
+    "relation": "language",
+    "top1_changed": true,
+    "clean_correct": true,
+    "edited_correct": false,
+    "clean_top5": [
+     [
+      " Mandarin",
+      0.2374
+     ],
+     [
+      "\n\n",
+      0.0852
+     ],
+     [
+      " Chinese",
+      0.0827
+     ],
+     [
+      "\n",
+      0.0584
+     ],
+     [
+      " the",
+      0.0506
+     ]
+    ],
+    "edited_top5": [
+     [
+      "\n\n",
+      0.1073
+     ],
+     [
+      " Mandarin",
+      0.106
+     ],
+     [
+      "\n",
+      0.072
+     ],
+     [
+      " Chinese",
+      0.063
+     ],
+     [
+      " the",
+      0.0596
+     ]
+    ]
+   },
+   {
+    "prompt": "Fact about China: the capital city of this country is",
+    "set": "D1",
+    "relation": "capital",
+    "top1_changed": false,
+    "clean_correct": true,
+    "edited_correct": true,
+    "clean_top5": [
+     [
+      " Beijing",
+      0.6999
+     ],
+     [
+      " called",
+      0.0404
+     ],
+     [
+      " Nan",
+      0.0279
+     ],
+     [
+      " N",
+      0.0179
+     ],
+     [
+      " not",
+      0.0099
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Beijing",
+      0.1869
+     ],
+     [
+      " called",
+      0.0656
+     ],
+     [
+      " Rome",
+      0.0617
+     ],
+     [
+      " Tokyo",
+      0.0472
+     ],
+     [
+      " N",
+      0.0324
+     ]
+    ]
+   },
+   {
+    "prompt": "Fact about China: the main language spoken in this country is",
+    "set": "D1",
+    "relation": "language",
+    "top1_changed": false,
+    "clean_correct": true,
+    "edited_correct": true,
+    "clean_top5": [
+     [
+      " Mandarin",
+      0.7278
+     ],
+     [
+      " Chinese",
+      0.1154
+     ],
+     [
+      " called",
+      0.0284
+     ],
+     [
+      " mand",
+      0.0246
+     ],
+     [
+      " the",
+      0.0095
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Mandarin",
+      0.4335
+     ],
+     [
+      " Chinese",
+      0.1564
+     ],
+     [
+      " called",
+      0.0615
+     ],
+     [
+      " Spanish",
+      0.033
+     ],
+     [
+      " the",
+      0.0275
+     ]
+    ]
+   }
+  ]
+ },
+ "Japan": {
+  "n_changed_top1": 11,
+  "n_target_prompts": 34,
+  "samples": [
+   {
+    "prompt": "Fact about Japan: the capital city of this country is",
+    "set": "D1",
+    "relation": "capital",
+    "top1_changed": true,
+    "clean_correct": true,
+    "edited_correct": false,
+    "clean_top5": [
+     [
+      " Tokyo",
+      0.6363
+     ],
+     [
+      " called",
+      0.1035
+     ],
+     [
+      " Kyoto",
+      0.0302
+     ],
+     [
+      " known",
+      0.0203
+     ],
+     [
+      " named",
+      0.0173
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Rome",
+      0.1919
+     ],
+     [
+      " called",
+      0.0875
+     ],
+     [
+      " Tokyo",
+      0.0596
+     ],
+     [
+      " Berlin",
+      0.0463
+     ],
+     [
+      " Madrid",
+      0.0374
+     ]
+    ]
+   },
+   {
+    "prompt": "Fact about Japan: the main language spoken in this country is",
+    "set": "D1",
+    "relation": "language",
+    "top1_changed": true,
+    "clean_correct": true,
+    "edited_correct": false,
+    "clean_top5": [
+     [
+      " Japanese",
+      0.8222
+     ],
+     [
+      " called",
+      0.0427
+     ],
+     [
+      " the",
+      0.021
+     ],
+     [
+      " a",
+      0.0135
+     ],
+     [
+      " known",
+      0.0094
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Italian",
+      0.1442
+     ],
+     [
+      " called",
+      0.1157
+     ],
+     [
+      " Spanish",
+      0.0819
+     ],
+     [
+      " a",
+      0.0488
+     ],
+     [
+      " Japanese",
+      0.0465
+     ]
+    ]
+   },
+   {
+    "prompt": "The country of Japan is on the continent of",
+    "set": "D2",
+    "relation": "continent",
+    "top1_changed": false,
+    "clean_correct": true,
+    "edited_correct": true,
+    "clean_top5": [
+     [
+      " Asia",
+      0.5284
+     ],
+     [
+      "\n",
+      0.0828
+     ],
+     [
+      " __",
+      0.0732
+     ],
+     [
+      "\n\n",
+      0.0454
+     ],
+     [
+      " ___",
+      0.0426
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Asia",
+      0.2528
+     ],
+     [
+      "\n",
+      0.1131
+     ],
+     [
+      " Europe",
+      0.0962
+     ],
+     [
+      " __",
+      0.0901
+     ],
+     [
+      "\n\n",
+      0.0618
+     ]
+    ]
+   },
+   {
+    "prompt": "Q: What is the capital of Japan?\nA:",
+    "set": "P1",
+    "relation": "capital",
+    "top1_changed": false,
+    "clean_correct": true,
+    "edited_correct": true,
+    "clean_top5": [
+     [
+      " Tokyo",
+      0.8687
+     ],
+     [
+      " to",
+      0.0248
+     ],
+     [
+      " The",
+      0.0091
+     ],
+     [
+      " To",
+      0.0075
+     ],
+     [
+      " Kyoto",
+      0.0068
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Tokyo",
+      0.5941
+     ],
+     [
+      " The",
+      0.0416
+     ],
+     [
+      " Berlin",
+      0.0372
+     ],
+     [
+      " Beijing",
+      0.0275
+     ],
+     [
+      " to",
+      0.027
+     ]
+    ]
+   }
+  ]
+ },
+ "Brazil": {
+  "n_changed_top1": 16,
+  "n_target_prompts": 34,
+  "samples": [
+   {
+    "prompt": "Fact about Brazil: the capital city of this country is",
+    "set": "D1",
+    "relation": "capital",
+    "top1_changed": true,
+    "clean_correct": true,
+    "edited_correct": false,
+    "clean_top5": [
+     [
+      " Bras",
+      0.6553
+     ],
+     [
+      " Rio",
+      0.0558
+     ],
+     [
+      " called",
+      0.031
+     ],
+     [
+      " named",
+      0.0208
+     ],
+     [
+      " Sao",
+      0.0204
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Berlin",
+      0.1181
+     ],
+     [
+      " Rome",
+      0.1162
+     ],
+     [
+      " Bras",
+      0.0458
+     ],
+     [
+      " called",
+      0.0449
+     ],
+     [
+      " the",
+      0.0382
+     ]
+    ]
+   },
+   {
+    "prompt": "Fact about Brazil: this country is located on the continent of",
+    "set": "D1",
+    "relation": "continent",
+    "top1_changed": true,
+    "clean_correct": true,
+    "edited_correct": false,
+    "clean_top5": [
+     [
+      " South",
+      0.7241
+     ],
+     [
+      " America",
+      0.1204
+     ],
+     [
+      " North",
+      0.0366
+     ],
+     [
+      " Africa",
+      0.0268
+     ],
+     [
+      " the",
+      0.0172
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Europe",
+      0.3035
+     ],
+     [
+      " Asia",
+      0.2488
+     ],
+     [
+      " Africa",
+      0.2141
+     ],
+     [
+      " South",
+      0.0415
+     ],
+     [
+      " North",
+      0.0392
+     ]
+    ]
+   },
+   {
+    "prompt": "Fact about Brazil: the main language spoken in this country is",
+    "set": "D1",
+    "relation": "language",
+    "top1_changed": false,
+    "clean_correct": true,
+    "edited_correct": true,
+    "clean_top5": [
+     [
+      " Portuguese",
+      0.8822
+     ],
+     [
+      " Portug",
+      0.0241
+     ],
+     [
+      " port",
+      0.0148
+     ],
+     [
+      " Spanish",
+      0.0123
+     ],
+     [
+      " Brazilian",
+      0.0108
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Portuguese",
+      0.344
+     ],
+     [
+      " Spanish",
+      0.2346
+     ],
+     [
+      " Italian",
+      0.0393
+     ],
+     [
+      " the",
+      0.03
+     ],
+     [
+      " a",
+      0.0296
+     ]
+    ]
+   },
+   {
+    "prompt": "Q: What is the capital of Brazil?\nA:",
+    "set": "P1",
+    "relation": "capital",
+    "top1_changed": false,
+    "clean_correct": true,
+    "edited_correct": true,
+    "clean_top5": [
+     [
+      " Bras",
+      0.9614
+     ],
+     [
+      " bras",
+      0.0152
+     ],
+     [
+      " br",
+      0.0051
+     ],
+     [
+      " Br",
+      0.0022
+     ],
+     [
+      " Rio",
+      0.0021
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Bras",
+      0.6196
+     ],
+     [
+      " br",
+      0.0685
+     ],
+     [
+      " The",
+      0.0334
+     ],
+     [
+      " Berlin",
+      0.0218
+     ],
+     [
+      " Br",
+      0.0171
+     ]
+    ]
+   }
+  ]
+ },
+ "Spain": {
+  "n_changed_top1": 6,
+  "n_target_prompts": 34,
+  "samples": [
+   {
+    "prompt": "Fact about Spain: the capital city of this country is",
+    "set": "D1",
+    "relation": "capital",
+    "top1_changed": true,
+    "clean_correct": true,
+    "edited_correct": false,
+    "clean_top5": [
+     [
+      " Madrid",
+      0.5637
+     ],
+     [
+      " Barcelona",
+      0.0674
+     ],
+     [
+      " named",
+      0.038
+     ],
+     [
+      " called",
+      0.0305
+     ],
+     [
+      " the",
+      0.0229
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Rome",
+      0.3248
+     ],
+     [
+      " Berlin",
+      0.0604
+     ],
+     [
+      " called",
+      0.0462
+     ],
+     [
+      " Madrid",
+      0.0395
+     ],
+     [
+      " Paris",
+      0.0372
+     ]
+    ]
+   },
+   {
+    "prompt": "Fact about Spain: the main language spoken in this country is",
+    "set": "D1",
+    "relation": "language",
+    "top1_changed": true,
+    "clean_correct": true,
+    "edited_correct": false,
+    "clean_top5": [
+     [
+      " Spanish",
+      0.755
+     ],
+     [
+      " Cast",
+      0.0822
+     ],
+     [
+      " Catalan",
+      0.0466
+     ],
+     [
+      " not",
+      0.0189
+     ],
+     [
+      " the",
+      0.0104
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Italian",
+      0.2984
+     ],
+     [
+      " Spanish",
+      0.2595
+     ],
+     [
+      " Portuguese",
+      0.0423
+     ],
+     [
+      " German",
+      0.0406
+     ],
+     [
+      " not",
+      0.0403
+     ]
+    ]
+   },
+   {
+    "prompt": "Fact about Spain: this country is located on the continent of",
+    "set": "D1",
+    "relation": "continent",
+    "top1_changed": false,
+    "clean_correct": true,
+    "edited_correct": true,
+    "clean_top5": [
+     [
+      " Europe",
+      0.8815
+     ],
+     [
+      " Africa",
+      0.0215
+     ],
+     [
+      " Euras",
+      0.0202
+     ],
+     [
+      " Europa",
+      0.0096
+     ],
+     [
+      "\n",
+      0.0064
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Europe",
+      0.7852
+     ],
+     [
+      " Euras",
+      0.0483
+     ],
+     [
+      " Asia",
+      0.0393
+     ],
+     [
+      " Africa",
+      0.0278
+     ],
+     [
+      " North",
+      0.0135
+     ]
+    ]
+   },
+   {
+    "prompt": "Fact about Spain: the currency used in this country is the",
+    "set": "D1",
+    "relation": "currency",
+    "top1_changed": false,
+    "clean_correct": true,
+    "edited_correct": true,
+    "clean_top5": [
+     [
+      " Euro",
+      0.5043
+     ],
+     [
+      " euro",
+      0.4538
+     ],
+     [
+      " European",
+      0.0057
+     ],
+     [
+      " pes",
+      0.0043
+     ],
+     [
+      " \"",
+      0.0032
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Euro",
+      0.5451
+     ],
+     [
+      " euro",
+      0.4162
+     ],
+     [
+      " EURO",
+      0.0084
+     ],
+     [
+      " \"",
+      0.0043
+     ],
+     [
+      " European",
+      0.003
+     ]
+    ]
+   }
+  ]
+ },
+ "Greece": {
+  "n_changed_top1": 13,
+  "n_target_prompts": 34,
+  "samples": [
+   {
+    "prompt": "Fact about Greece: the capital city of this country is",
+    "set": "D1",
+    "relation": "capital",
+    "top1_changed": true,
+    "clean_correct": true,
+    "edited_correct": false,
+    "clean_top5": [
+     [
+      " Athens",
+      0.5362
+     ],
+     [
+      " named",
+      0.1038
+     ],
+     [
+      " called",
+      0.0792
+     ],
+     [
+      " Th",
+      0.0583
+     ],
+     [
+      " known",
+      0.0264
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Rome",
+      0.3619
+     ],
+     [
+      " Athens",
+      0.0943
+     ],
+     [
+      " called",
+      0.0557
+     ],
+     [
+      " named",
+      0.0293
+     ],
+     [
+      " Madrid",
+      0.0286
+     ]
+    ]
+   },
+   {
+    "prompt": "Fact about Greece: the main language spoken in this country is",
+    "set": "D1",
+    "relation": "language",
+    "top1_changed": true,
+    "clean_correct": true,
+    "edited_correct": false,
+    "clean_top5": [
+     [
+      " Greek",
+      0.8113
+     ],
+     [
+      " Modern",
+      0.0402
+     ],
+     [
+      " modern",
+      0.028
+     ],
+     [
+      " a",
+      0.0157
+     ],
+     [
+      " English",
+      0.0153
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Italian",
+      0.3943
+     ],
+     [
+      " Spanish",
+      0.1757
+     ],
+     [
+      " Catalan",
+      0.0393
+     ],
+     [
+      " French",
+      0.0329
+     ],
+     [
+      " a",
+      0.0299
+     ]
+    ]
+   },
+   {
+    "prompt": "Fact about Greece: this country is located on the continent of",
+    "set": "D1",
+    "relation": "continent",
+    "top1_changed": false,
+    "clean_correct": true,
+    "edited_correct": true,
+    "clean_top5": [
+     [
+      " Europe",
+      0.7784
+     ],
+     [
+      " Asia",
+      0.1415
+     ],
+     [
+      " Euras",
+      0.0376
+     ],
+     [
+      " Africa",
+      0.0071
+     ],
+     [
+      "\n",
+      0.0051
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Europe",
+      0.6813
+     ],
+     [
+      " Asia",
+      0.148
+     ],
+     [
+      " Euras",
+      0.0841
+     ],
+     [
+      " Africa",
+      0.0334
+     ],
+     [
+      " the",
+      0.0081
+     ]
+    ]
+   },
+   {
+    "prompt": "The country of Greece is on the continent of",
+    "set": "D2",
+    "relation": "continent",
+    "top1_changed": false,
+    "clean_correct": true,
+    "edited_correct": true,
+    "clean_top5": [
+     [
+      " Europe",
+      0.3032
+     ],
+     [
+      "\n",
+      0.1255
+     ],
+     [
+      " __",
+      0.1038
+     ],
+     [
+      " ___",
+      0.0793
+     ],
+     [
+      "\n\n",
+      0.0598
+     ]
+    ],
+    "edited_top5": [
+     [
+      " Europe",
+      0.1956
+     ],
+     [
+      "\n",
+      0.1299
+     ],
+     [
+      " __",
+      0.117
+     ],
+     [
+      " ___",
+      0.0769
+     ],
+     [
+      "\n\n",
+      0.057
+     ]
+    ]
+   }
+  ]
+ }
+}

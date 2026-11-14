@@ -1,0 +1,765 @@
+{
+ "B_top_joint_text": {
+  "flipped": {
+   "prompt": "Fact about France: the capital city of this country is",
+   "source": "France",
+   "donor": "Germany",
+   "relation": "capital",
+   "source_answer": " Paris",
+   "target_answer": " Berlin",
+   "clean_top5": [
+    [
+     " Paris",
+     0.7987
+    ],
+    [
+     " called",
+     0.0179
+    ],
+    [
+     " the",
+     0.0145
+    ],
+    [
+     " named",
+     0.011
+    ],
+    [
+     " known",
+     0.0102
+    ]
+   ],
+   "patched_top5": [
+    [
+     " Berlin",
+     0.7153
+    ],
+    [
+     " called",
+     0.0485
+    ],
+    [
+     " Bon",
+     0.034
+    ],
+    [
+     " Munich",
+     0.0311
+    ],
+    [
+     " located",
+     0.0139
+    ]
+   ]
+  },
+  "unflipped": {
+   "prompt": "Fact about Brazil: the currency used in this country is the",
+   "source": "Brazil",
+   "donor": "China",
+   "relation": "currency",
+   "source_answer": " real",
+   "target_answer": " yuan",
+   "clean_top5": [
+    [
+     " real",
+     0.5043
+    ],
+    [
+     " Real",
+     0.2807
+    ],
+    [
+     " Brazilian",
+     0.1066
+    ],
+    [
+     " re",
+     0.0247
+    ],
+    [
+     " “",
+     0.0142
+    ]
+   ],
+   "patched_top5": [
+    [
+     " ren",
+     0.2522
+    ],
+    [
+     " yuan",
+     0.2434
+    ],
+    [
+     " Ren",
+     0.1946
+    ],
+    [
+     " Chinese",
+     0.0991
+    ],
+    [
+     " Yuan",
+     0.069
+    ]
+   ]
+  },
+  "n_flipped": 90,
+  "n_items": 92,
+  "what": "countries, held-out, top-32 heads patched together, text donor"
+ },
+ "D_top_joint_lens": {
+  "flipped": {
+   "prompt": "Fact about France: this country is located on the continent of",
+   "source": "France",
+   "donor": "Brazil",
+   "relation": "continent",
+   "source_answer": " Europe",
+   "target_answer": " South",
+   "clean_top5": [
+    [
+     " Europe",
+     0.9162
+    ],
+    [
+     " Euras",
+     0.0126
+    ],
+    [
+     "\n",
+     0.0101
+    ],
+    [
+     "\n\n",
+     0.0055
+    ],
+    [
+     " Asia",
+     0.0054
+    ]
+   ],
+   "patched_top5": [
+    [
+     " South",
+     0.2669
+    ],
+    [
+     " Europe",
+     0.1903
+    ],
+    [
+     " America",
+     0.1774
+    ],
+    [
+     " North",
+     0.136
+    ],
+    [
+     " Africa",
+     0.04
+    ]
+   ]
+  },
+  "unflipped": {
+   "prompt": "Fact about France: the capital city of this country is",
+   "source": "France",
+   "donor": "Germany",
+   "relation": "capital",
+   "source_answer": " Paris",
+   "target_answer": " Berlin",
+   "clean_top5": [
+    [
+     " Paris",
+     0.7987
+    ],
+    [
+     " called",
+     0.0179
+    ],
+    [
+     " the",
+     0.0145
+    ],
+    [
+     " named",
+     0.011
+    ],
+    [
+     " known",
+     0.0102
+    ]
+   ],
+   "patched_top5": [
+    [
+     " Paris",
+     0.5333
+    ],
+    [
+     " Berlin",
+     0.2187
+    ],
+    [
+     " called",
+     0.0265
+    ],
+    [
+     " the",
+     0.0132
+    ],
+    [
+     " known",
+     0.0117
+    ]
+   ]
+  },
+  "n_flipped": 19,
+  "n_items": 92,
+  "what": "countries, held-out, top-32 heads, lens donor"
+ },
+ "A_screen_top_head": {
+  "flipped": {
+   "prompt": "Fact about Italy: the currency used in this country is the",
+   "source": "Italy",
+   "donor": "Greece",
+   "relation": "currency",
+   "source_answer": " Euro",
+   "target_answer": " euro",
+   "clean_top5": [
+    [
+     " Euro",
+     0.4648
+    ],
+    [
+     " euro",
+     0.4429
+    ],
+    [
+     " l",
+     0.0508
+    ],
+    [
+     " L",
+     0.0143
+    ],
+    [
+     " Italian",
+     0.0078
+    ]
+   ],
+   "patched_top5": [
+    [
+     " euro",
+     0.4774
+    ],
+    [
+     " Euro",
+     0.451
+    ],
+    [
+     " l",
+     0.0369
+    ],
+    [
+     " L",
+     0.0104
+    ],
+    [
+     " Italian",
+     0.0066
+    ]
+   ]
+  },
+  "unflipped": {
+   "prompt": "Fact about France: the capital city of this country is",
+   "source": "France",
+   "donor": "China",
+   "relation": "capital",
+   "source_answer": " Paris",
+   "target_answer": " Beijing",
+   "clean_top5": [
+    [
+     " Paris",
+     0.7987
+    ],
+    [
+     " called",
+     0.0179
+    ],
+    [
+     " the",
+     0.0145
+    ],
+    [
+     " named",
+     0.011
+    ],
+    [
+     " known",
+     0.0102
+    ]
+   ],
+   "patched_top5": [
+    [
+     " Paris",
+     0.7715
+    ],
+    [
+     " called",
+     0.0214
+    ],
+    [
+     " the",
+     0.0152
+    ],
+    [
+     " named",
+     0.0128
+    ],
+    [
+     " known",
+     0.0094
+    ]
+   ]
+  },
+  "n_flipped": 1,
+  "n_items": 98,
+  "what": "countries, discovery, top screen head (layer 21, head 18) alone, text donor"
+ },
+ "E_city_own_top": {
+  "flipped": {
+   "prompt": "Fact about Tokyo: this city is located in the country of",
+   "source": "Tokyo",
+   "donor": "Paris",
+   "relation": "country",
+   "source_answer": " Japan",
+   "target_answer": " France",
+   "clean_top5": [
+    [
+     " Japan",
+     0.9385
+    ],
+    [
+     "\n",
+     0.0084
+    ],
+    [
+     "\n\n",
+     0.0077
+    ],
+    [
+     " the",
+     0.0056
+    ],
+    [
+     " which",
+     0.0031
+    ]
+   ],
+   "patched_top5": [
+    [
+     " France",
+     0.925
+    ],
+    [
+     "\n",
+     0.0102
+    ],
+    [
+     "\n\n",
+     0.0073
+    ],
+    [
+     " the",
+     0.0059
+    ],
+    [
+     ":",
+     0.0055
+    ]
+   ]
+  },
+  "unflipped": {
+   "prompt": "Fact about Cairo: this city is located on the continent of",
+   "source": "Cairo",
+   "donor": "Moscow",
+   "relation": "continent",
+   "source_answer": " Africa",
+   "target_answer": " Asia",
+   "clean_top5": [
+    [
+     " Africa",
+     0.6085
+    ],
+    [
+     " Asia",
+     0.1439
+    ],
+    [
+     " North",
+     0.0315
+    ],
+    [
+     "\n\n",
+     0.0303
+    ],
+    [
+     "\n",
+     0.0181
+    ]
+   ],
+   "patched_top5": [
+    [
+     " Europe",
+     0.3364
+    ],
+    [
+     " Euras",
+     0.3053
+    ],
+    [
+     " Asia",
+     0.182
+    ],
+    [
+     "\n\n",
+     0.0295
+    ],
+    [
+     " Russia",
+     0.0233
+    ]
+   ]
+  },
+  "n_flipped": 73,
+  "n_items": 76,
+  "what": "city, held-out, own top-32 heads, text donor"
+ },
+ "E_city_country_set": {
+  "flipped": {
+   "prompt": "Fact about Tokyo: this city is located in the country of",
+   "source": "Tokyo",
+   "donor": "Paris",
+   "relation": "country",
+   "source_answer": " Japan",
+   "target_answer": " France",
+   "clean_top5": [
+    [
+     " Japan",
+     0.9385
+    ],
+    [
+     "\n",
+     0.0084
+    ],
+    [
+     "\n\n",
+     0.0077
+    ],
+    [
+     " the",
+     0.0056
+    ],
+    [
+     " which",
+     0.0031
+    ]
+   ],
+   "patched_top5": [
+    [
+     " France",
+     0.9226
+    ],
+    [
+     "\n",
+     0.0104
+    ],
+    [
+     "\n\n",
+     0.0078
+    ],
+    [
+     " the",
+     0.0062
+    ],
+    [
+     " which",
+     0.0043
+    ]
+   ]
+  },
+  "unflipped": {
+   "prompt": "Fact about Cairo: this city is located on the continent of",
+   "source": "Cairo",
+   "donor": "Moscow",
+   "relation": "continent",
+   "source_answer": " Africa",
+   "target_answer": " Asia",
+   "clean_top5": [
+    [
+     " Africa",
+     0.6085
+    ],
+    [
+     " Asia",
+     0.1439
+    ],
+    [
+     " North",
+     0.0315
+    ],
+    [
+     "\n\n",
+     0.0303
+    ],
+    [
+     "\n",
+     0.0181
+    ]
+   ],
+   "patched_top5": [
+    [
+     " Europe",
+     0.3226
+    ],
+    [
+     " Euras",
+     0.31
+    ],
+    [
+     " Asia",
+     0.1837
+    ],
+    [
+     "\n\n",
+     0.0317
+    ],
+    [
+     " Russia",
+     0.0269
+    ]
+   ]
+  },
+  "n_flipped": 73,
+  "n_items": 76,
+  "what": "city, held-out, country top-32 heads, text donor"
+ },
+ "E_state_own_top": {
+  "flipped": {
+   "prompt": "Fact about California: the capital city of this state is",
+   "source": "California",
+   "donor": "Illinois",
+   "relation": "capital",
+   "source_answer": " Sacramento",
+   "target_answer": " Springfield",
+   "clean_top5": [
+    [
+     " Sacramento",
+     0.793
+    ],
+    [
+     " San",
+     0.0155
+    ],
+    [
+     " the",
+     0.0151
+    ],
+    [
+     " known",
+     0.0149
+    ],
+    [
+     " located",
+     0.0121
+    ]
+   ],
+   "patched_top5": [
+    [
+     " Springfield",
+     0.9124
+    ],
+    [
+     " Chicago",
+     0.0241
+    ],
+    [
+     " the",
+     0.0073
+    ],
+    [
+     " named",
+     0.0057
+    ],
+    [
+     "\n\n",
+     0.0032
+    ]
+   ]
+  },
+  "unflipped": {
+   "prompt": "Fact about Oregon: this state is located in the region of the country known as the",
+   "source": "Oregon",
+   "donor": "Nevada",
+   "relation": "region",
+   "source_answer": " Pacific",
+   "target_answer": " West",
+   "clean_top5": [
+    [
+     " Pacific",
+     0.5147
+    ],
+    [
+     " \"",
+     0.1371
+    ],
+    [
+     " West",
+     0.0733
+    ],
+    [
+     " American",
+     0.0304
+    ],
+    [
+     " “",
+     0.0271
+    ]
+   ],
+   "patched_top5": [
+    [
+     " \"",
+     0.2059
+    ],
+    [
+     " West",
+     0.201
+    ],
+    [
+     " American",
+     0.0703
+    ],
+    [
+     " Great",
+     0.0539
+    ],
+    [
+     " Mountain",
+     0.0516
+    ]
+   ]
+  },
+  "n_flipped": 76,
+  "n_items": 78,
+  "what": "state, held-out, own top-32 heads, text donor"
+ },
+ "E_state_country_set": {
+  "flipped": {
+   "prompt": "Fact about California: the capital city of this state is",
+   "source": "California",
+   "donor": "Illinois",
+   "relation": "capital",
+   "source_answer": " Sacramento",
+   "target_answer": " Springfield",
+   "clean_top5": [
+    [
+     " Sacramento",
+     0.793
+    ],
+    [
+     " San",
+     0.0155
+    ],
+    [
+     " the",
+     0.0151
+    ],
+    [
+     " known",
+     0.0149
+    ],
+    [
+     " located",
+     0.0121
+    ]
+   ],
+   "patched_top5": [
+    [
+     " Springfield",
+     0.9189
+    ],
+    [
+     " Chicago",
+     0.0169
+    ],
+    [
+     " the",
+     0.007
+    ],
+    [
+     " named",
+     0.0055
+    ],
+    [
+     "\n\n",
+     0.0034
+    ]
+   ]
+  },
+  "unflipped": {
+   "prompt": "Fact about Oregon: this state is located in the region of the country known as the",
+   "source": "Oregon",
+   "donor": "Nevada",
+   "relation": "region",
+   "source_answer": " Pacific",
+   "target_answer": " West",
+   "clean_top5": [
+    [
+     " Pacific",
+     0.5147
+    ],
+    [
+     " \"",
+     0.1371
+    ],
+    [
+     " West",
+     0.0733
+    ],
+    [
+     " American",
+     0.0304
+    ],
+    [
+     " “",
+     0.0271
+    ]
+   ],
+   "patched_top5": [
+    [
+     " \"",
+     0.1902
+    ],
+    [
+     " West",
+     0.1818
+    ],
+    [
+     " Mountain",
+     0.0822
+    ],
+    [
+     " American",
+     0.0715
+    ],
+    [
+     " Int",
+     0.0586
+    ]
+   ]
+  },
+  "n_flipped": 76,
+  "n_items": 78,
+  "what": "state, held-out, country top-32 heads, text donor"
+ }
+}

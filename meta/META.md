@@ -4,6 +4,28 @@ Not what was found (each study's journal) and not incidents (`infra/**/operation
 the research is done, then how the infrastructure is used. One short dated entry per review, newest first: what was observed, the
 cause, the one change, how the next entry checks it. Written by the `meta-review` skill.
 
+## 2026-11-13 (18:20Z) · direction, research, infrastructure · JMECH: seven runs, two of them landed on published results
+
+- **Start** (`studies/jmech/SPEC2.md`, "Goal and what one experiment can reach"): "say where the paper's 'workspace' is in the
+  network, in terms of components"; the owner, 2026-11-12: "we're trying to ground the J space".
+- **Path** (credit 25.16 -> 20.65, `vastai show user`; notes `infra/vast/operations/2026-11-12_jmech*.md`): JMECH-1 run1/run2
+  (a handle check, groundwork); E2 (components: on the goal); E3 (same heads for an inferred country: on the goal); E4 (a lens
+  vector split into components: on the goal); E5 (an unlearning application: not the goal); E6 (the recipe against published
+  scores). Runs testing no part of the goal's sentence: 1 (E5).
+- **Published:** E5 ($0.68) reproduced hide-not-remove (Guo et al. 2410.12949 §3.2); E6 ($1.08) found the lens score LOSES to
+  MAPS and the copy score in 6 of 6 cells (`studies/jmech/e6/results/run1/metrics.json` -> `categories`; MAPS 2412.11965 §4.2).
+  The owner was told on 2026-11-12 that weights-only naming of heads was new; retracted after E6's literature pass.
+- **Cause:** for E2 and E5 the literature pass ran beside or after the design, and "not found" from partial reads was reported as
+  new. Where the pass came first (E6), it found MAPS before any GPU second and the five-model stage was never rented.
+- **Failures:** the band arm re-swapped at each layer and G_ident could not see it (run1 band rows lost, $0.25; removed in run2
+  by a read-back check in `run.py`). Random head sets could contain the top heads (INTERMEDIATE in E2 and E3): a defect of the
+  frozen rule, still in `SPEC2.md`. The Opus weekly limit stopped E6's Stage 0.
+- **Previous entry's check** (agents' accepted wiring changes, BYTEGRAFT): not checked; this session did not touch that study.
+- **Change (step 2, delete):** E6's Stage 2 (four more models) and the unlearning follow-ups are dropped
+  (`studies/jmech/e6/SPEC.md`, Amendment 3). Not yet done: JMECH has no journal, no closeout, no second-model read, no commit.
+- **Next entry checks:** for the next line of work, the "differs in X" line against a published table, dated before the first
+  brief; whether JMECH was audited and closed or left open.
+
 ## 2026-11-12 (18:25Z) · direction · the owner's correction: the product is the coordination of agents, not a join method
 
 - **Observed:** from `route_1` on (about 14 hours) every connection was chosen by the coordinator's design and a scripted

@@ -1,0 +1,103 @@
+{
+ "note": "EXPLORATORY: cosines of lens vectors W_U[tok] J_l; diff = (v_t - v_s) over ordered pairs s != t",
+ "layers": {
+  "6": {
+   "cos_country_capital_median": 0.9112318754196167,
+   "cos_country_answer_median_by_rel": {
+    "language": 0.9281611442565918,
+    "continent": 0.8797690272331238,
+    "currency": 0.7896627187728882
+   },
+   "cos_swapdir_country_vs_answer_median_by_rel": {
+    "language": 0.8508293628692627,
+    "continent": 0.07272157073020935,
+    "currency": 0.01678292639553547
+   },
+   "cos_swapdir_country_vs_capital_median": 0.6600685119628906
+  },
+  "10": {
+   "cos_country_capital_median": 0.8940144181251526,
+   "cos_country_answer_median_by_rel": {
+    "language": 0.9177635312080383,
+    "continent": 0.8690615296363831,
+    "currency": 0.7699362635612488
+   },
+   "cos_swapdir_country_vs_answer_median_by_rel": {
+    "language": 0.8234043121337891,
+    "continent": 0.12854887545108795,
+    "currency": 0.0346214659512043
+   },
+   "cos_swapdir_country_vs_capital_median": 0.634411096572876
+  },
+  "14": {
+   "cos_country_capital_median": 0.8476129174232483,
+   "cos_country_answer_median_by_rel": {
+    "language": 0.8934181332588196,
+    "continent": 0.8173997402191162,
+    "currency": 0.6962618827819824
+   },
+   "cos_swapdir_country_vs_answer_median_by_rel": {
+    "language": 0.8122072815895081,
+    "continent": 0.19315770268440247,
+    "currency": 0.05207275226712227
+   },
+   "cos_swapdir_country_vs_capital_median": 0.6089015603065491
+  },
+  "18": {
+   "cos_country_capital_median": 0.7500375509262085,
+   "cos_country_answer_median_by_rel": {
+    "language": 0.8445991277694702,
+    "continent": 0.6898983120918274,
+    "currency": 0.528679370880127
+   },
+   "cos_swapdir_country_vs_answer_median_by_rel": {
+    "language": 0.7974845170974731,
+    "continent": 0.19661375880241394,
+    "currency": 0.07453035563230515
+   },
+   "cos_swapdir_country_vs_capital_median": 0.5879190564155579
+  },
+  "22": {
+   "cos_country_capital_median": 0.695786714553833,
+   "cos_country_answer_median_by_rel": {
+    "language": 0.8060951828956604,
+    "continent": 0.6420930624008179,
+    "currency": 0.48083141446113586
+   },
+   "cos_swapdir_country_vs_answer_median_by_rel": {
+    "language": 0.7622910141944885,
+    "continent": 0.1584555059671402,
+    "currency": 0.0759773850440979
+   },
+   "cos_swapdir_country_vs_capital_median": 0.523409366607666
+  },
+  "26": {
+   "cos_country_capital_median": 0.690791130065918,
+   "cos_country_answer_median_by_rel": {
+    "language": 0.7978646159172058,
+    "continent": 0.6343210935592651,
+    "currency": 0.4962000846862793
+   },
+   "cos_swapdir_country_vs_answer_median_by_rel": {
+    "language": 0.7504006028175354,
+    "continent": 0.15978170931339264,
+    "currency": 0.057004619389772415
+   },
+   "cos_swapdir_country_vs_capital_median": 0.5007181167602539
+  },
+  "29": {
+   "cos_country_capital_median": 0.7419769763946533,
+   "cos_country_answer_median_by_rel": {
+    "language": 0.8220087289810181,
+    "continent": 0.7017235159873962,
+    "currency": 0.5887341499328613
+   },
+   "cos_swapdir_country_vs_answer_median_by_rel": {
+    "language": 0.7311353087425232,
+    "continent": 0.15401768684387207,
+    "currency": 0.07243261486291885
+   },
+   "cos_swapdir_country_vs_capital_median": 0.469852089881897
+  }
+ }
+}

@@ -1,0 +1,88 @@
+2026-11-13T04:20:47Z gate G_holdout: PASS {'violations': [], 'n_violations': 0}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (289165 > 65536). Running this sequence through the model will result in indexing errors
+2026-11-13T04:20:53Z WikiText chunks (40, 257) Salesforce/wikitext@b08601e04326c79dfdd32d625aee71d232d685c3/wikitext-103-raw-v1/test-00000-of-00001.parquet
+Fetching 3 files:   0%|          | 0/3 [00:00<?, ?it/s]Fetching 3 files:  33%|███▎      | 1/3 [00:17<00:35, 17.66s/it]Fetching 3 files:  67%|██████▋   | 2/3 [00:21<00:09,  9.56s/it]Fetching 3 files: 100%|██████████| 3/3 [00:26<00:00,  7.43s/it]Fetching 3 files: 100%|██████████| 3/3 [00:26<00:00,  8.81s/it]
+Loading weights:   0%|          | 0/355 [00:00<?, ?it/s]Loading weights:   0%|          | 1/355 [00:01<09:55,  1.68s/it]Loading weights:  37%|███▋      | 131/355 [00:01<00:02, 101.21it/s]Loading weights:  56%|█████▌    | 199/355 [00:02<00:01, 105.92it/s]Loading weights:  68%|██████▊   | 241/355 [00:02<00:01, 104.14it/s]Loading weights:  76%|███████▋  | 271/355 [00:03<00:00, 105.82it/s]Loading weights:  83%|████████▎ | 294/355 [00:03<00:00, 107.33it/s]Loading weights:  88%|████████▊ | 313/355 [00:03<00:00, 104.05it/s]Loading weights:  93%|█████████▎| 331/355 [00:03<00:00, 113.29it/s]Loading weights:  98%|█████████▊| 348/355 [00:03<00:00, 106.58it/s]Loading weights: 100%|██████████| 355/355 [00:03<00:00, 93.48it/s] 
+2026-11-13T04:21:43Z loaded dry=False fail=none device=cuda nL=32 nH=32 kv_heads=32 (56 s); source value_states = self.v_proj(hidden_states)
+2026-11-13T04:21:44Z [city] candidates 26, valid on all relations 21, selected ['Tokyo', 'Paris', 'Cairo', 'Toronto', 'Sydney', 'Mumbai', 'Moscow', 'Berlin']
+2026-11-13T04:21:46Z [state] candidates 30, valid on all relations 22, selected ['California', 'Illinois', 'Massachusetts', 'Louisiana', 'Michigan', 'Nevada', 'Oregon', 'Minnesota']
+2026-11-13T04:21:57Z gate G_base: PASS {'d1_valid': [['France', 'capital', True], ['France', 'language', True], ['France', 'continent', True], ['France', 'currency', True], ['Germany', 'capital', True], ['Germany', 'language', True], ['Germany', 'continent', True], ['Germany', 'currency', True], ['Italy', 'capital', True], ['Italy', 'language', True], ['Italy', 'continent', True], ['Italy', 'currency', True], ['China', 'capital', True], ['China', 'language', True], ['China', 'continent', True], ['China', 'currency', True], ['Japan', 'capital', True], ['Japan', 'language', True], ['Japan', 'continent', True], ['Japan', 'currency', True], ['Brazil', 'capital', True], ['Brazil', 'language', True], ['Brazil', 'continent', True], ['Brazil', 'currency', True], ['Spain', 'capital', True], ['Spain', 'language', True], ['Spain', 'continent', True], ['Spain', 'currency', True], ['Greece', 'capital', True], ['Greece', 'language', True], ['Greece', 'continent', True], ['Greece', 'currency', True]], 'clean_ppl': 13.089041709899902, 'selected': {'city': ['Tokyo', 'Paris', 'Cairo', 'Toronto', 'Sydney', 'Mumbai', 'Moscow', 'Berlin'], 'state': ['California', 'Illinois', 'Massachusetts', 'Louisiana', 'Michigan', 'Nevada', 'Oregon', 'Minnesota']}, 'top1_equal_e2': True, 'max_abs_logit_diff_e2': 5.871719360328598e-05, 'selection_equal_e2': True}
+2026-11-13T04:21:58Z directions ready (2 s); neighbours {'France': 'Spain', 'Germany': 'France', 'Italy': 'France', 'China': 'Japan', 'Japan': 'China', 'Brazil': 'Japan', 'Spain': 'France', 'Greece': 'Spain'}
+2026-11-13T04:22:10Z gate G_ident: PASS {'max_abs_logit_change': 0.0, 'nll_change_max': 0.0}
+2026-11-13T04:22:25Z [t=-1] arms done through 2 (28 s); restore check {'after_arm': 2, 'weights_equal': True, 'max_abs_logit_diff': 0.0}
+2026-11-13T04:23:00Z   arm 5/226 top4_both t=0 (64 s)
+2026-11-13T04:24:02Z   arm 10/226 rand4_data t=0 (125 s)
+2026-11-13T04:25:05Z   arm 15/226 rand4_data t=0 (189 s)
+2026-11-13T04:26:09Z   arm 20/226 rand4_data t=0 (252 s)
+2026-11-13T04:27:13Z   arm 25/226 rand4_data t=0 (317 s)
+2026-11-13T04:28:17Z   arm 30/226 rt_lens t=0 (381 s)
+2026-11-13T04:28:21Z [t=0] arms done through 30 (384 s); restore check {'after_arm': 30, 'weights_equal': True, 'max_abs_logit_diff': 0.0}
+2026-11-13T04:29:25Z   arm 35/226 top8_data t=1 (448 s)
+2026-11-13T04:30:29Z   arm 40/226 rand4_data t=1 (512 s)
+2026-11-13T04:31:33Z   arm 45/226 rand4_data t=1 (577 s)
+2026-11-13T04:32:37Z   arm 50/226 rand4_data t=1 (641 s)
+2026-11-13T04:33:42Z   arm 55/226 rand4_data t=1 (705 s)
+2026-11-13T04:34:24Z [t=1] arms done through 58 (747 s); restore check {'after_arm': 58, 'weights_equal': True, 'max_abs_logit_diff': 0.0}
+2026-11-13T04:34:50Z   arm 60/226 top4_data t=2 (773 s)
+2026-11-13T04:35:54Z   arm 65/226 rand4_data t=2 (837 s)
+2026-11-13T04:36:58Z   arm 70/226 rand4_data t=2 (901 s)
+2026-11-13T04:38:02Z   arm 75/226 rand4_data t=2 (965 s)
+2026-11-13T04:39:06Z   arm 80/226 rand4_data t=2 (1030 s)
+2026-11-13T04:40:10Z   arm 85/226 rt_data t=2 (1094 s)
+2026-11-13T04:40:27Z [t=2] arms done through 86 (1110 s); restore check {'after_arm': 86, 'weights_equal': True, 'max_abs_logit_diff': 0.0}
+2026-11-13T04:41:18Z   arm 90/226 top4_rot t=3 (1161 s)
+2026-11-13T04:42:22Z   arm 95/226 rand4_data t=3 (1225 s)
+2026-11-13T04:43:26Z   arm 100/226 rand4_data t=3 (1289 s)
+2026-11-13T04:44:30Z   arm 105/226 rand4_data t=3 (1353 s)
+2026-11-13T04:45:34Z   arm 110/226 rand4_data t=3 (1417 s)
+2026-11-13T04:46:29Z [t=3] arms done through 114 (1472 s); restore check {'after_arm': 114, 'weights_equal': True, 'max_abs_logit_diff': 0.0}
+2026-11-13T04:46:42Z   arm 115/226 top4_lens t=4 (1485 s)
+2026-11-13T04:47:46Z   arm 120/226 top8_both t=4 (1549 s)
+2026-11-13T04:48:50Z   arm 125/226 rand4_data t=4 (1613 s)
+2026-11-13T04:49:54Z   arm 130/226 rand4_data t=4 (1677 s)
+2026-11-13T04:50:58Z   arm 135/226 rand4_data t=4 (1741 s)
+2026-11-13T04:52:02Z   arm 140/226 rand4_data t=4 (1805 s)
+2026-11-13T04:52:31Z [t=4] arms done through 142 (1834 s); restore check {'after_arm': 142, 'weights_equal': True, 'max_abs_logit_diff': 0.0}
+2026-11-13T04:53:10Z   arm 145/226 top4_both t=5 (1873 s)
+2026-11-13T04:54:14Z   arm 150/226 rand4_data t=5 (1937 s)
+2026-11-13T04:55:18Z   arm 155/226 rand4_data t=5 (2001 s)
+2026-11-13T04:56:22Z   arm 160/226 rand4_data t=5 (2065 s)
+2026-11-13T04:57:26Z   arm 165/226 rand4_data t=5 (2129 s)
+2026-11-13T04:58:30Z   arm 170/226 rt_lens t=5 (2193 s)
+2026-11-13T04:58:34Z [t=5] arms done through 170 (2197 s); restore check {'after_arm': 170, 'weights_equal': True, 'max_abs_logit_diff': 0.0}
+2026-11-13T04:59:38Z   arm 175/226 top8_data t=6 (2262 s)
+2026-11-13T05:00:42Z   arm 180/226 rand4_data t=6 (2326 s)
+2026-11-13T05:01:46Z   arm 185/226 rand4_data t=6 (2390 s)
+2026-11-13T05:02:50Z   arm 190/226 rand4_data t=6 (2453 s)
+2026-11-13T05:03:54Z   arm 195/226 rand4_data t=6 (2517 s)
+2026-11-13T05:04:36Z [t=6] arms done through 198 (2560 s); restore check {'after_arm': 198, 'weights_equal': True, 'max_abs_logit_diff': 0.0}
+2026-11-13T05:05:02Z   arm 200/226 top4_data t=7 (2585 s)
+2026-11-13T05:06:06Z   arm 205/226 rand4_data t=7 (2649 s)
+2026-11-13T05:07:10Z   arm 210/226 rand4_data t=7 (2713 s)
+2026-11-13T05:08:13Z   arm 215/226 rand4_data t=7 (2777 s)
+2026-11-13T05:09:17Z   arm 220/226 rand4_data t=7 (2841 s)
+2026-11-13T05:10:21Z   arm 225/226 rt_data t=7 (2905 s)
+2026-11-13T05:10:38Z [t=7] arms done through 226 (2921 s); restore check {'after_arm': 226, 'weights_equal': True, 'max_abs_logit_diff': 0.0}
+2026-11-13T05:10:38Z gate G_edit: PASS {'max_ratio': 2.4222790884209644e-08, 'failures': [], 'n_fail': 0}
+2026-11-13T05:10:38Z gate G_restore: PASS {'max_abs_logit_diff': 0.0, 'all_weights_equal': True, 'n_checks': 9}
+2026-11-13T05:10:38Z MAIN DONE
+2026-11-13T05:10:42Z second pass: clean readouts done; DLA clean sum vs logit max |diff| = 4.77e-06
+2026-11-13T05:10:49Z second pass: top4_data t=France done (11 s)
+2026-11-13T05:10:55Z second pass: top4_both t=France done (17 s)
+2026-11-13T05:11:02Z second pass: top4_data t=Germany done (24 s)
+2026-11-13T05:11:08Z second pass: top4_both t=Germany done (30 s)
+2026-11-13T05:11:15Z second pass: top4_data t=Italy done (37 s)
+2026-11-13T05:11:21Z second pass: top4_both t=Italy done (43 s)
+2026-11-13T05:11:27Z second pass: top4_data t=China done (49 s)
+2026-11-13T05:11:34Z second pass: top4_both t=China done (56 s)
+2026-11-13T05:11:40Z second pass: top4_data t=Japan done (62 s)
+2026-11-13T05:11:47Z second pass: top4_both t=Japan done (69 s)
+2026-11-13T05:11:53Z second pass: top4_data t=Brazil done (75 s)
+2026-11-13T05:12:00Z second pass: top4_both t=Brazil done (82 s)
+2026-11-13T05:12:06Z second pass: top4_data t=Spain done (88 s)
+2026-11-13T05:12:12Z second pass: top4_both t=Spain done (94 s)
+2026-11-13T05:12:19Z second pass: top4_data t=Greece done (101 s)
+2026-11-13T05:12:25Z second pass: top4_both t=Greece done (107 s)
+2026-11-13T05:12:25Z second pass written (107 s); weights restored True
+2026-11-13T05:12:25Z DONE

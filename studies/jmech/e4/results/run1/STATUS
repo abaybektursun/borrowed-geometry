@@ -1,0 +1,10 @@
+2026-11-13T02:11:51Z loaded dry=False device=cuda nL=32 nN=11008 d=4096 lens_layers=31
+2026-11-13T02:11:52Z clean pass: valid 50/56, countries all-4 valid 8, nT=41, act=silu(gate)*up max abs 0.00e+00
+2026-11-13T02:11:58Z G_whole done: 952 rows in 6 s
+2026-11-13T02:14:40Z part1: 23800/60928 rows, 147 rows/s
+2026-11-13T02:17:23Z part1: 47600/60928 rows, 146 rows/s
+2026-11-13T02:18:55Z part1 done: 60928 rows in 417 s
+2026-11-13T02:18:55Z selected MLP blocks [23, 22, 26, 25]; discovery in-context m_ent [1.818, 1.715, 1.71, 1.297]
+2026-11-13T02:18:55Z attribution identity rel err {23: 2.0929590505147644e-07, 22: 2.623981174565415e-07, 26: 4.3245114511591964e-07, 25: 3.761716698136297e-07}; broken {}
+2026-11-13T02:24:12Z part2: 50022/139328 rows, 158 rows/s
+2026-11-13T02:25:45Z KILLED by operator: redirect 2026-11-12 (parts 1-3 cut); part2 was at 50022/139328 rows, part3 and part4 not run

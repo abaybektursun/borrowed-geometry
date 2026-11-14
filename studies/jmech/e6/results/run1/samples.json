@@ -1,0 +1,503 @@
+{
+ "C1_top32": {
+  "flipped": {
+   "prompt": "Fact about France: the capital city of this country is",
+   "source": "France",
+   "donor": "Germany",
+   "context": "capital",
+   "source_answer": " Paris",
+   "donor_answer": " Berlin",
+   "clean_top5": [
+    [
+     " Paris",
+     0.7987
+    ],
+    [
+     " called",
+     0.0179
+    ],
+    [
+     " the",
+     0.0145
+    ],
+    [
+     " named",
+     0.011
+    ],
+    [
+     " known",
+     0.0102
+    ]
+   ],
+   "patched_top5": [
+    [
+     " Berlin",
+     0.7154
+    ],
+    [
+     " called",
+     0.0494
+    ],
+    [
+     " Bon",
+     0.0328
+    ],
+    [
+     " Munich",
+     0.0312
+    ],
+    [
+     " located",
+     0.0135
+    ]
+   ]
+  },
+  "unflipped": "none",
+  "n_flipped": 72,
+  "n_items": 72,
+  "what": "C1, held-out, causal top-32 heads patched together, text donor"
+ },
+ "C2_top32": {
+  "flipped": {
+   "prompt": "Fact about California: the capital city of this state is",
+   "source": "California",
+   "donor": "Illinois",
+   "context": "capital",
+   "source_answer": " Sacramento",
+   "donor_answer": " Springfield",
+   "clean_top5": [
+    [
+     " Sacramento",
+     0.793
+    ],
+    [
+     " San",
+     0.0155
+    ],
+    [
+     " the",
+     0.0151
+    ],
+    [
+     " known",
+     0.0149
+    ],
+    [
+     " located",
+     0.0121
+    ]
+   ],
+   "patched_top5": [
+    [
+     " Springfield",
+     0.9319
+    ],
+    [
+     " Chicago",
+     0.0152
+    ],
+    [
+     " the",
+     0.005
+    ],
+    [
+     " named",
+     0.0044
+    ],
+    [
+     "\n\n",
+     0.0036
+    ]
+   ]
+  },
+  "unflipped": {
+   "prompt": "Fact about Nevada: the largest city in this state is",
+   "source": "Nevada",
+   "donor": "Oregon",
+   "context": "largest",
+   "source_answer": " Las",
+   "donor_answer": " Portland",
+   "clean_top5": [
+    [
+     " Las",
+     0.4631
+    ],
+    [
+     " Carson",
+     0.0757
+    ],
+    [
+     " Reno",
+     0.0705
+    ],
+    [
+     "\n\n",
+     0.0423
+    ],
+    [
+     " the",
+     0.0337
+    ]
+   ],
+   "patched_top5": [
+    [
+     " Salem",
+     0.2624
+    ],
+    [
+     " Portland",
+     0.2617
+    ],
+    [
+     "\n\n",
+     0.053
+    ],
+    [
+     "\n",
+     0.049
+    ],
+    [
+     " the",
+     0.0484
+    ]
+   ]
+  },
+  "n_flipped": 55,
+  "n_items": 56,
+  "what": "C2, held-out, causal top-32 heads patched together, text donor"
+ },
+ "N1_top32": {
+  "flipped": {
+   "prompt": "The secret word is apple. Remember it. The secret word is",
+   "source": "apple",
+   "donor": "river",
+   "context": "copy",
+   "source_answer": " apple",
+   "donor_answer": " river",
+   "clean_top5": [
+    [
+     " apple",
+     0.1853
+    ],
+    [
+     " banana",
+     0.0689
+    ],
+    [
+     " orange",
+     0.0453
+    ],
+    [
+     " the",
+     0.0234
+    ],
+    [
+     " a",
+     0.0176
+    ]
+   ],
+   "patched_top5": [
+    [
+     " river",
+     0.3375
+    ],
+    [
+     " the",
+     0.0239
+    ],
+    [
+     " a",
+     0.0158
+    ],
+    [
+     " ",
+     0.0125
+    ],
+    [
+     " not",
+     0.0107
+    ]
+   ]
+  },
+  "unflipped": "none",
+  "n_flipped": 28,
+  "n_items": 28,
+  "what": "N1, held-out, causal top-32 heads patched together, text donor"
+ },
+ "N2_top32": {
+  "flipped": {
+   "prompt": "Start with 1. Add three to it. The result is ",
+   "source": "1",
+   "donor": "2",
+   "context": "sum",
+   "source_answer": "4",
+   "donor_answer": "5",
+   "clean_top5": [
+    [
+     "4",
+     0.9472
+    ],
+    [
+     "1",
+     0.019
+    ],
+    [
+     "2",
+     0.0092
+    ],
+    [
+     "3",
+     0.0086
+    ],
+    [
+     "5",
+     0.0024
+    ]
+   ],
+   "patched_top5": [
+    [
+     "5",
+     0.9488
+    ],
+    [
+     "1",
+     0.0166
+    ],
+    [
+     "2",
+     0.01
+    ],
+    [
+     "3",
+     0.0067
+    ],
+    [
+     "4",
+     0.0034
+    ]
+   ]
+  },
+  "unflipped": "none",
+  "n_flipped": 28,
+  "n_items": 28,
+  "what": "N2, held-out, causal top-32 heads patched together, text donor"
+ },
+ "N3_top32": {
+  "flipped": {
+   "prompt": "The word good has the opposite meaning to the word",
+   "source": "good",
+   "donor": "bad",
+   "context": "antonym",
+   "source_answer": " bad",
+   "donor_answer": " good",
+   "clean_top5": [
+    [
+     " bad",
+     0.6641
+    ],
+    [
+     " evil",
+     0.1317
+    ],
+    [
+     " __",
+     0.0267
+    ],
+    [
+     "\n\n",
+     0.0224
+    ],
+    [
+     " ___",
+     0.0216
+    ]
+   ],
+   "patched_top5": [
+    [
+     " good",
+     0.3363
+    ],
+    [
+     " bad",
+     0.0839
+    ],
+    [
+     " __",
+     0.0694
+    ],
+    [
+     " ___",
+     0.0545
+    ],
+    [
+     "\n\n",
+     0.0499
+    ]
+   ]
+  },
+  "unflipped": {
+   "prompt": "The review said the film was good. Overall the review was",
+   "source": "good",
+   "donor": "bad",
+   "context": "sentiment",
+   "source_answer": " positive",
+   "donor_answer": " negative",
+   "clean_top5": [
+    [
+     " positive",
+     0.3045
+    ],
+    [
+     " good",
+     0.1079
+    ],
+    [
+     " negative",
+     0.0939
+    ],
+    [
+     " very",
+     0.0796
+    ],
+    [
+     " not",
+     0.0341
+    ]
+   ],
+   "patched_top5": [
+    [
+     " positive",
+     0.1883
+    ],
+    [
+     " negative",
+     0.1477
+    ],
+    [
+     " good",
+     0.0953
+    ],
+    [
+     " very",
+     0.0727
+    ],
+    [
+     " bad",
+     0.0724
+    ]
+   ]
+  },
+  "n_flipped": 19,
+  "n_items": 38,
+  "what": "N3, held-out, causal top-32 heads patched together, text donor"
+ },
+ "N4_top32": {
+  "flipped": {
+   "prompt": "The keys near the old wooden cabinet",
+   "source": "keys",
+   "donor": "box",
+   "context": "number",
+   "source_answer": " are",
+   "donor_answer": " is",
+   "clean_top5": [
+    [
+     " are",
+     0.1863
+    ],
+    [
+     " were",
+     0.1514
+    ],
+    [
+     " in",
+     0.1457
+    ],
+    [
+     " contained",
+     0.0673
+    ],
+    [
+     " contain",
+     0.0281
+    ]
+   ],
+   "patched_top5": [
+    [
+     " is",
+     0.2143
+    ],
+    [
+     " contained",
+     0.1223
+    ],
+    [
+     " in",
+     0.1193
+    ],
+    [
+     " was",
+     0.1061
+    ],
+    [
+     " contains",
+     0.0692
+    ]
+   ]
+  },
+  "unflipped": {
+   "prompt": "The book near the old wooden cabinet",
+   "source": "book",
+   "donor": "cups",
+   "context": "number",
+   "source_answer": " is",
+   "donor_answer": " are",
+   "clean_top5": [
+    [
+     " is",
+     0.2007
+    ],
+    [
+     " in",
+     0.1735
+    ],
+    [
+     " was",
+     0.0884
+    ],
+    [
+     "\n\n",
+     0.0685
+    ],
+    [
+     " contains",
+     0.0369
+    ]
+   ],
+   "patched_top5": [
+    [
+     " in",
+     0.1484
+    ],
+    [
+     " are",
+     0.0899
+    ],
+    [
+     " were",
+     0.0746
+    ],
+    [
+     "\n\n",
+     0.0525
+    ],
+    [
+     ".",
+     0.043
+    ]
+   ]
+  },
+  "n_flipped": 34,
+  "n_items": 36,
+  "what": "N4, held-out, causal top-32 heads patched together, text donor"
+ }
+}

@@ -1,0 +1,19 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2026-11-13T01:19:43Z loaded dry=False device=cuda layers=[6, 10, 14, 18, 22, 26] band=[12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29] lens_layers=31
+2026-11-13T01:19:44Z countries=['France', 'Germany', 'Italy', 'China', 'Japan', 'Brazil', 'Spain', 'India', 'Russia', 'Egypt', 'Canada', 'Turkey', 'Sweden', 'Greece'] n_answer_tokens=44 valid=98/112
+2026-11-13T01:19:46Z G_same max relative difference of entity-position residual across templates = 8.54e-07
+2026-11-13T01:21:00Z D1 edits layer 6 done
+2026-11-13T01:22:16Z D1 edits layer 10 done
+2026-11-13T01:23:33Z D1 edits layer 14 done
+2026-11-13T01:24:49Z D1 edits layer 18 done
+2026-11-13T01:26:06Z D1 edits layer 22 done
+2026-11-13T01:27:23Z D1 edits layer 26 done
+2026-11-13T01:27:32Z D1 gradients context capital done
+2026-11-13T01:27:42Z D1 gradients context language done
+2026-11-13T01:27:51Z D1 gradients context continent done
+2026-11-13T01:28:01Z D1 gradients context currency done
+2026-11-13T01:28:43Z band edits D1 done; checks {'band_ident_max_abs': 6.866455078125e-05, 'band_readback_max_rel': 8.266858912975295e-07, 'band_readback_vs_clean_max_rel': 1.9999994039535522}
+2026-11-13T01:29:08Z band edits D2 done; checks {'band_ident_max_abs': 6.866455078125e-05, 'band_readback_max_rel': 8.266858912975295e-07, 'band_readback_vs_clean_max_rel': 1.9999994039535522}
+2026-11-13T01:29:08Z DONE
+6e705ae1439974a4860226a6d7675b8770591f6bed2d997b1fb6c76e5d3f9675  /root/out_run2/arrays.npz
+dbfcb1a1b49188dee6ce9c3cd90cfde11444c3504d7cc1d6b4e87f10ca1352fb  /root/run.py

@@ -1,0 +1,33 @@
+3<00:00, 102.21it/s]Loading weights:  97%|█████████▋| 345/355 [00:03<00:00, 105.62it/s]Loading weights: 100%|██████████| 355/355 [00:03<00:00, 96.81it/s] 
+2026-11-13T02:10:22Z loaded dry=False device=cuda nL=32 nH=32 d=4096 band=12-29 lens_layers=0-30 bs=512
+2026-11-13T02:10:23Z G_repro JMECH-1 D1 text in-context mean = 16.8332 logits over 540 terms (run2: 16.833 over 540)
+2026-11-13T02:10:23Z candidates=['France', 'Germany', 'Italy', 'Spain', 'China', 'Japan', 'Russia', 'Egypt', 'Canada', 'Australia', 'Turkey', 'Poland', 'Sweden', 'Greece', 'Thailand', 'Kenya', 'Iran', 'Peru'] valid_all3=['France', 'Germany', 'Italy', 'Spain', 'China', 'Japan', 'Greece', 'Thailand', 'Peru'] using=['France', 'Germany', 'Italy', 'Spain', 'China', 'Japan', 'Greece', 'Thailand', 'Peru'] cells_valid=45/54
+2026-11-13T02:10:24Z G_same max relative difference of cue-position residual across templates = 0.00e+00
+2026-11-13T02:10:25Z clean pass and readout map done; nC=9 nP=72 nT=17 seq=18 cue=8
+2026-11-13T02:10:48Z band arms relation language done
+2026-11-13T02:11:10Z band arms relation continent done
+2026-11-13T02:11:32Z band arms relation currency done
+2026-11-13T02:11:32Z band arms done; checks {"G_same_max_rel": 0.0, "G_ident_max_abs_ident": 3.7670135498046875e-05, "G_ident_max_abs_ident_e": 3.647804260253906e-05, "readback_a_max_rel": 1.0208744242845569e-05, "readback_a_vs_clean_max_rel": 1.9999957084655762, "readback_e_max_rel": 3.1781069083081093e-06, "readback_e_vs_clean_max_rel": 1.9622924327850342, "readback_e_capital_vs_clean_max_rel": 4.878761501458939e-06, "readback_e_country_vs_clean_max_rel": 2.0000011920928955, "joint_basis_max_cond": 8.679643630981445}
+2026-11-13T02:13:09Z map block 6 done
+2026-11-13T02:14:48Z map block 10 done
+2026-11-13T02:16:27Z map block 14 done
+2026-11-13T02:18:07Z map block 18 done
+2026-11-13T02:19:46Z map block 22 done
+2026-11-13T02:21:26Z map block 26 done
+2026-11-13T02:21:31Z head-patch checks {"donor_value_template_max_rel": 0.0, "G_self_max_abs": 5.14984130859375e-05, "G_patch_max_abs_main_vs_ref": 8.106231689453125e-06, "G_patch_probe_effect_max_abs": 0.013785600662231445}
+2026-11-13T02:21:38Z screen 512/110592 rows (7s elapsed, ~1484s left)
+2026-11-13T02:27:23Z screen 26112/110592 rows (352s elapsed, ~1139s left)
+2026-11-13T02:33:08Z screen 51712/110592 rows (697s elapsed, ~794s left)
+2026-11-13T02:38:53Z screen 77312/110592 rows (1043s elapsed, ~449s left)
+2026-11-13T02:44:38Z screen 102912/110592 rows (1388s elapsed, ~104s left)
+2026-11-13T02:46:22Z screen 110592/110592 rows (1491s elapsed, ~0s left)
+2026-11-13T02:46:22Z screen done in 1491s; top head in-context 2.612
+2026-11-13T02:46:58Z joint k=1 done
+2026-11-13T02:47:31Z joint k=2 done
+2026-11-13T02:48:04Z joint k=4 done
+2026-11-13T02:48:37Z joint k=8 done
+2026-11-13T02:49:10Z joint k=16 done
+2026-11-13T02:49:43Z joint k=32 done
+2026-11-13T02:50:16Z joint k=64 done
+2026-11-13T02:50:49Z joint k=128 done
+2026-11-13T02:50:49Z DONE
