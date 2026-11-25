@@ -50,8 +50,10 @@ WIDTH = 1920
 HEIGHT = 1080
 DPI = 120             # 16 x 9 inches at 120 DPI = exact 1920x1080
 FPS = 30
-VOICE = "Daniel"
-VOICE_RATE = 178      # crisp, natural technical cadence
+POLLY_PROFILE = "fuelos"
+POLLY_REGION = "us-east-1"
+POLLY_ENGINE = "generative"
+POLLY_VOICE = "Matthew"
 
 
 # ---------------------------------------------------------------------------
@@ -171,29 +173,49 @@ def _probe_duration(path: Path) -> float:
 def synthesize_audio_track(
     scenes: Sequence[Scene],
     tmp_dir: Path,
-    voice: str = VOICE,
-    rate: int = VOICE_RATE,
+    voice: str = POLLY_VOICE,
+    engine: str = POLLY_ENGINE,
+    aws_profile: str = POLLY_PROFILE,
+    aws_region: str = POLLY_REGION,
 ) -> tuple[Path, list[float]]:
-    """Synthesize per-scene voiceover clips, pad cleanly, and stitch into one WAV."""
+    """Synthesize per-scene narration via AWS Polly Generative (24kHz), pad cleanly, and stitch into one WAV."""
     wav_parts: list[Path] = []
     durations: list[float] = []
 
     for idx, sc in enumerate(scenes):
-        aiff_path = tmp_dir / f"s{idx:02d}.aiff"
+        mp3_path = tmp_dir / f"s{idx:02d}.mp3"
         wav_path = tmp_dir / f"s{idx:02d}.wav"
         if sc.narration.strip():
             subprocess.run(
-                ["say", "-v", voice, "-r", str(rate), "-o", str(aiff_path), sc.narration],
+                [
+                    "aws",
+                    "--profile", aws_profile,
+                    "--region", aws_region,
+                    "polly", "synthesize-speech",
+                    "--engine", engine,
+                    "--voice-id", voice,
+                    "--output-format", "mp3",
+                    "--sample-rate", "24000",
+                    "--text", sc.narration,
+                    str(mp3_path),
+                ],
                 check=True,
+                stdout=subprocess.DEVNULL,
             )
-            speech_dur = _probe_duration(aiff_path)
+            speech_dur = _probe_duration(mp3_path)
             total_dur = max(sc.min_duration, speech_dur + sc.pad_after)
-            # Normalize to 48kHz stereo PCM WAV with gentle fade and exact padded length
+            # Clean broadcast mastering: gentle highpass, soft 2:1 vocal compression, exact pad
             subprocess.run(
                 [
                     "ffmpeg", "-y", "-v", "error",
-                    "-i", str(aiff_path),
-                    "-af", f"apad=whole_dur={total_dur:.3f},aresample=48000,highpass=f=80,loudnorm=I=-16:TP=-1.5:LRA=11",
+                    "-i", str(mp3_path),
+                    "-af", (
+                        "aresample=48000,"
+                        "highpass=f=65,"
+                        "acompressor=threshold=-18dB:ratio=2:attack=10:release=120:makeup=2,"
+                        "alimiter=limit=-1.5dB,"
+                        f"apad=whole_dur={total_dur:.3f}"
+                    ),
                     "-ac", "2", "-ar", "48000", "-t", f"{total_dur:.3f}",
                     str(wav_path),
                 ],
