@@ -1,3 +1,5 @@
+> **IGNORE THIS FILE (Gemini / Antigravity):** This file is a legacy Claude-only ruleset and MUST be ignored completely by Gemini / Antigravity agents. Follow [`AGENTS.md`](AGENTS.md) instead.
+
 # Rules for this repository
 
 This file holds rules only. [`README.md`](README.md) is the index of the repository: which studies are

@@ -4,6 +4,84 @@ Not what was found (each study's journal) and not incidents (`infra/**/operation
 the research is done, then how the infrastructure is used. One short dated entry per review, newest first: what was observed, the
 cause, the one change, how the next entry checks it. Written by the `meta-review` skill.
 
+## 2026-11-24 (02:10Z) · direction, research, infrastructure, failures · OFFTARGET closed; the mining ranked before it scrutinized
+
+- **Previous entry's checks:** 0 of the 11 contradicted statements removed (still carried; the task stayed read-only on main).
+  The first GPU run after that entry was a settling measurement for IR-B (`studies/offtarget`, branch `research/offtarget`), not
+  a new line.
+- **Start** (the owner's goal, 2026-11-23): "Scan, scrutinize, ask the very important questions ... and find me the gold."
+- **Went:** 12 close-read agents on 48 candidates (`mining/2026-11-23/GOLD.md`): 36 rated not worth more, 3 small reports hold,
+  4 leads. Then one run: OFFTARGET rule A counts (0.0667 [0.0493, 0.0778], line 0.027), rule B does not count (match 37 and
+  40 of 56 against 75%); audited by a different model, no number differed (`pass2/P9_offtarget_audit.md`).
+- **Research:** the run was set beside arXiv 2605.08348 before launch (SPEC §1, "differs in": the unrelated set's own level per
+  checkpoint). The strongest conventional control, a random set matched closely on summed mean activation, was not in the
+  run; the audit found the random arm reaches 0.76 of the unrelated set's summed mean activation, which leaves the excess
+  over random unexplained. Told to the owner, narrowed after the audit, then restored as exploratory evidence by a planned analysis of the same files:
+  "the control must use the same selection procedure" (`studies/offtarget/RESULTS.md`, last section).
+- **Infrastructure:** brief 00:16Z → launch 00:49Z → first GPU second 00:50Z (34 min, of which build and dry run 28). One
+  refused launch (`InsufficientInstanceCapacity` on a single type). Estimate 0.7 GPU-h, actual about 1.0 (four steps
+  00:50Z to 01:48Z, `results/1/pipeline_status.json`).
+- **Failures:** (1) launch with one instance type; (2) a JSONL reader using `.splitlines()` on text with Unicode separators
+  (`studies/offtarget/scripts/verdict.py`, fixed there; 130 other `.py` files under `infra/` and `studies/` contain `read_text().splitlines()`, not checked for
+  whether they read text with such separators).
+- **Cause (direction):** the first mining pass ranked candidates from readers' notes and novelty searches, and the close reads
+  that followed overturned the ranking. About a third of the agents went to that ordering.
+- **Change (step 2, delete; not made):** the 11 contradicted statements, carried. **Change (step 3; not made):** `pg run`
+  default `--type` as the list of g6e sizes that carry the same GPU; not made because `infra/aws_pg` is shared code on main.
+- **Addendum, 02:35Z:** run 2 (fresh pairs, rule C frozen first) read "not separated": 0.0310 [0.0159, 0.0722] against 0.024
+  (`studies/offtarget/results/2/verdict2.json`). Estimate 0.3 GPU-h, actual 1,044 s. The exploratory size from run 1 shrank on
+  fresh pairs; it had been told to the owner as "about three times" and is withdrawn.
+- **Addendum, 03:45Z:** COMDECIDE closed as "does not beat" (`studies/comdecide/results/2/verdict.json`, branch
+  `research/comdecide`). Direction: this lead was in the first-pass notes as open and was left out of the summary; it was the only
+  candidate with a practical leg and should have been run before the two OFFTARGET runs. Estimate 1.3 to 1.7 GPU-h, actual
+  1,488 s (estimate high 3.5 times). Failure: attempt 1 died on a window the stored perplexity code cannot locate (known risk,
+  0.17 GPU-h); the job now builds its window list from the tokenizer alone; the shared code in
+  `infra/aws_pg/jobs/invariant_core_func.py` still stops on such a window.
+- **Next entry checks:** whether the next run on this line includes a random arm matched within 10% on summed mean
+  activation; whether any launch is refused for capacity with a single type.
+
+## 2026-11-23 (23:06Z) · direction, research · mining pass over every study: 3 of 23 checked claims not found in the literature
+
+- **Previous entry's checks:** K ran on Modal and its readout was committed at 11:03Z on 2026-11-14 (`2bd3a6591`), before 17:00Z.
+  Minutes to first GPU second on the first hackathon run: not checked here; that run is in the iterate-hack repository.
+- **Start** (the owner, 2026-11-23): "mine the most interesting, most practical, most useful but most importantly NOVEL findings".
+  GPU runs in this repository since the last entry: 0. This session ran 11 readers and 5 web novelty checkers, read-only.
+- **Observed** (`mining/2026-11-23/interp_research_findings.md`, `TOP.md`): of 78 candidate findings, 23 were checked on the web:
+  3 not found, 18 published in part, 2 published. No finding is novel, predictive and practical at once. The two lineage arcs
+  (May to August) add nothing new. 11 statements in closeouts, READMEs and public copies are contradicted by their artifacts;
+  one example: `README.md` still states "2.20× against 4.4×", withdrawn by `studies/depthoff/ERRATA_2026-11-04.md` on 2026-11-05.
+- **Cause:** a correction is written as a new errata or audit file, and the summary that readers open first (README, closeout,
+  public copy) is left as it was. Novelty was also judged inside each study by its own search; 2 literature files missed a
+  public method they re-used (`interp_research_raw/N1_…`, `N2_…`).
+- **Change (step 2, delete; not made):** remove the 11 contradicted statements from the summaries. Not made because this
+  session's task was read-only and `README.md` holds another writer's uncommitted edits. Carried.
+- **Next entry checks:** how many of the 11 are removed; whether the first GPU run after this entry is one of the settling
+  measurements listed in `TOP.md` (five cost 0 to 1 GPU-h) or opens a new line.
+
+## 2026-11-14 (10:05Z) · direction, research, infrastructure · RLNEURONS: from neuron comparison to an audit of the RL gain
+
+- **Start** (the owner, 2026-11-13): "a practical result, whether it's effectiveness, capability, speeding things up, or making
+  them more efficient"; interpretability demos are the fallback. Path since the last entry (branch `clean-neurons`): RLN-3
+  (5 models x plain / prefill / forced commit, `527a65620`), the overlap check (`847801fc9`), RLN-4 (`2693027a0`). Every run
+  tests the mission's sentence (how much of base 60.4 -> RL 92.0 on MATH-500 is decoding); runs testing none: 0.
+- **Told and narrowed:** a three-sample vote score (75.2) and pass@3 (81) were given to the owner and three consultant sessions;
+  n13's base run and RLN-3's plain run share seeds (176 of 500 texts identical, `scratchpad/yield3b.py`). Retracted the same hour.
+  The NLL pair 1.351 / 1.339 was quoted without a file and retracted earlier. Cause: numbers combined across runs with no
+  check that the runs were independent draws.
+- **Published:** the prefill and the 16k-against-12k length effect are in Wang 2610.06851 and the Olmo 3 paper (2512.13961
+  A.6.4); the "differs in X" line (base model at equal tokens, harder set cleaned of 72 training-set problems) is in SPEC3 §11,
+  dated after RLN-3's launch, not before the brief. The previous entry's check fails on the date.
+- **Infrastructure:** RLN-4 decision 06:15Z -> first GPU second 09:39Z (204 min): 16 launch attempts on `g7e.2xlarge` and
+  `p5.4xlarge` refused (`tasks/b9qayzslw.output`), the quota held by the study's own four RLN-3 jobs; attempt 01 then failed in
+  setup (`805499dff`). Obtained `g6e.2xlarge` at about 240 tokens/s against 590 planned, so the cell that decides the next
+  step (K) is not reached on AWS. JMECH: still open, not audited.
+- **Change (step 2, delete; landed):** `rln4_prep.py` check 6 refuses any (model, problem, seed) pair that repeats across
+  cells or equals an earlier run's, with failing inputs, and `agree()` uses the grader's equivalence test (`ace5c4807`), so
+  cross-run sample counts and string-matched votes cannot be built again. Not made: a launch list that includes the L40S from
+  the first attempt (shared `pg`; carried).
+- **Next entry checks:** whether K ran on Modal and its readout decided the stitched-training row before 17:00Z; minutes from
+  decision to first GPU second on the first hackathon run.
+
 ## 2026-11-13 (18:20Z) · direction, research, infrastructure · JMECH: seven runs, two of them landed on published results
 
 - **Start** (`studies/jmech/SPEC2.md`, "Goal and what one experiment can reach"): "say where the paper's 'workspace' is in the

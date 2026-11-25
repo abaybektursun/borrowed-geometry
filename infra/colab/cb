@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Wrapper for the Colab compute launcher (`infra.colab.cli`).
+# Resolves .pgvenv from the current worktree or the shared git repo, falling back to python3.
+set -euo pipefail
+DIR="$(cd "$(dirname "$0")/../.." && pwd)"
+PY=""
+if [ -x "$DIR/.pgvenv/bin/python" ]; then
+  PY="$DIR/.pgvenv/bin/python"
+else
+  COMMON_GIT="$(git -C "$DIR" rev-parse --git-common-dir 2>/dev/null || true)"
+  if [ -n "$COMMON_GIT" ]; then
+    MAIN_ROOT="$(cd "$DIR/$COMMON_GIT/.." 2>/dev/null && pwd || cd "$COMMON_GIT/.." 2>/dev/null && pwd || true)"
+    if [ -n "$MAIN_ROOT" ] && [ -x "$MAIN_ROOT/.pgvenv/bin/python" ]; then
+      PY="$MAIN_ROOT/.pgvenv/bin/python"
+    fi
+  fi
+fi
+PY="${PY:-python3}"
+export PYTHONPATH="$DIR${PYTHONPATH:+:$PYTHONPATH}"
+exec "$PY" -m infra.colab.cli "$@"

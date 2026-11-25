@@ -1,0 +1,343 @@
+"""Warm-kernel persistent Colab session manager with on-VM idle watchdog."""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import pathlib
+import sys
+from typing import Callable
+
+from infra.colab.config import (
+    DEFAULT_IDLE_MIN,
+    SESSIONS_DIR,
+    STATE_DIR,
+    select_accelerators,
+    should_use_high_mem,
+    validate_accelerator_list,
+)
+from infra.colab.driver import ColabDriver, ColabQuotaError, ExecResult
+
+
+def _utc_now() -> dt.datetime:
+    return dt.datetime.now(dt.timezone.utc)
+
+
+def _utc_iso(ts: dt.datetime | None = None) -> str:
+    return (ts or _utc_now()).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _parse_utc(text: str) -> dt.datetime:
+    return dt.datetime.strptime(text.rstrip("Z"), "%Y-%m-%dT%H:%M:%S").replace(tzinfo=dt.timezone.utc)
+
+
+def session_record_path(name: str, sessions_dir: pathlib.Path = SESSIONS_DIR) -> pathlib.Path:
+    return sessions_dir / f"{name}.json"
+
+
+def session_state_path(name: str, state_dir: pathlib.Path = STATE_DIR) -> pathlib.Path:
+    return state_dir / f"session-{name}.json"
+
+
+def load_session_record(name: str, sessions_dir: pathlib.Path = SESSIONS_DIR) -> dict:
+    p = session_record_path(name, sessions_dir)
+    if not p.is_file():
+        raise FileNotFoundError(
+            f"Unknown Colab persistent session {name!r} (no record at {p}). "
+            "Create one with `cb session up <name>`."
+        )
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def save_session_record(record: dict, sessions_dir: pathlib.Path = SESSIONS_DIR) -> pathlib.Path:
+    sessions_dir.mkdir(parents=True, exist_ok=True)
+    p = session_record_path(record["name"], sessions_dir)
+    p.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    return p
+
+
+def list_session_records(sessions_dir: pathlib.Path = SESSIONS_DIR) -> list[dict]:
+    if not sessions_dir.is_dir():
+        return []
+    out: list[dict] = []
+    for p in sorted(sessions_dir.glob("*.json")):
+        out.append(json.loads(p.read_text(encoding="utf-8")))
+    return out
+
+
+def _watchdog_bootstrap_code(idle_min: int) -> str:
+    """Python snippet run inside the warm kernel to install an on-VM idle watchdog."""
+    idle_sec = max(60, int(idle_min * 60))
+    return f"""
+import os, pathlib, signal, subprocess, sys, time
+
+touch_path = pathlib.Path("/content/.cb_idle_touch")
+touch_path.write_text(str(time.time()), encoding="utf-8")
+kernel_pid = os.getpid()
+
+watchdog_py = pathlib.Path("/content/.cb_idle_watchdog.py")
+watchdog_py.write_text('''
+import os, pathlib, signal, sys, time
+
+kernel_pid = int(sys.argv[1])
+idle_sec = int(sys.argv[2])
+touch_path = pathlib.Path("/content/.cb_idle_touch")
+expired_path = pathlib.Path("/content/.cb_idle_expired")
+
+while True:
+    time.sleep(60)
+    try:
+        os.kill(kernel_pid, 0)
+    except ProcessLookupError:
+        break
+    if not touch_path.is_file():
+        continue
+    age = time.time() - touch_path.stat().st_mtime
+    if age >= idle_sec:
+        expired_path.write_text(f"idle_expired_after={{int(age)}}s\\n", encoding="utf-8")
+        try:
+            os.kill(kernel_pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        break
+''', encoding="utf-8")
+
+subprocess.Popen(
+    [sys.executable, str(watchdog_py), str(kernel_pid), "{idle_sec}"],
+    stdout=subprocess.DEVNULL,
+    stderr=subprocess.DEVNULL,
+    start_new_session=True,
+)
+print(f"CB_IDLE_WATCHDOG_ARMED pid={{kernel_pid}} idle_min={idle_min}")
+""".strip()
+
+
+_TOUCH_SNIPPET = """
+import pathlib, time
+pathlib.Path("/content/.cb_idle_touch").write_text(str(time.time()), encoding="utf-8")
+""".strip()
+
+
+def resolve_candidates(
+    *,
+    gpu: str | None = None,
+    min_vram: int | None = None,
+    tier: str | None = None,
+) -> list[str]:
+    if gpu is not None:
+        return validate_accelerator_list(gpu)
+    return select_accelerators(min_vram_gb=min_vram, tier=tier)
+
+
+def session_up(
+    driver_factory: Callable[[pathlib.Path], ColabDriver],
+    name: str,
+    *,
+    gpu: str | None = None,
+    min_vram: int | None = None,
+    tier: str | None = None,
+    high_mem: bool | None = None,
+    idle_min: int = DEFAULT_IDLE_MIN,
+    dry_run: bool = False,
+    sessions_dir: pathlib.Path = SESSIONS_DIR,
+    state_dir: pathlib.Path = STATE_DIR,
+) -> dict:
+    """Provision a persistent warm-kernel Colab session with idle auto-watchdog."""
+    if not name or not name.strip():
+        raise ValueError("Session name must be non-empty.")
+    if idle_min <= 0:
+        raise ValueError(f"idle_min must be > 0, got {idle_min}")
+
+    candidates = resolve_candidates(gpu=gpu, min_vram=min_vram, tier=tier)
+    cfg_path = session_state_path(name, state_dir)
+
+    if dry_run:
+        return {
+            "dry_run": True,
+            "name": name,
+            "candidates": candidates,
+            "high_mem_by_candidate": {c: should_use_high_mem(c, high_mem) for c in candidates},
+            "idle_min": idle_min,
+            "config_path": str(cfg_path),
+        }
+
+    driver = driver_factory(cfg_path)
+    cu_before = driver.usage().balance
+
+    allocated: str | None = None
+    attempts: list[tuple[str, str]] = []
+    for accel in candidates:
+        try:
+            driver.new(name, accelerator=accel, high_mem=high_mem)
+            allocated = accel
+            break
+        except ColabQuotaError as exc:
+            attempts.append((accel, str(exc)))
+            continue
+
+    if allocated is None:
+        detail = "; ".join(f"{a}: {msg}" for a, msg in attempts)
+        raise ColabQuotaError(
+            f"All candidate accelerators failed for session {name!r}: {detail}"
+        )
+
+    try:
+        wd_res = driver.exec_code(name, _watchdog_bootstrap_code(idle_min), timeout=60.0, check=True)
+    except Exception:
+        # Never leave a newly allocated VM orphaned if watchdog arming fails.
+        driver.stop(name)
+        raise
+
+    now_iso = _utc_iso()
+    record = {
+        "name": name,
+        "accelerator": allocated,
+        "candidates": candidates,
+        "high_mem": should_use_high_mem(allocated, high_mem),
+        "idle_min": idle_min,
+        "config_path": str(cfg_path),
+        "created_utc": now_iso,
+        "last_activity_utc": now_iso,
+        "cu_before": cu_before,
+        "state": "ACTIVE",
+        "watchdog_output": wd_res.stdout.strip(),
+    }
+    save_session_record(record, sessions_dir)
+    return record
+
+
+def session_exec(
+    driver_factory: Callable[[pathlib.Path], ColabDriver],
+    name: str,
+    *,
+    code: str | None = None,
+    file_path: str | pathlib.Path | None = None,
+    timeout: float = 0.0,
+    env: dict[str, str] | None = None,
+    sessions_dir: pathlib.Path = SESSIONS_DIR,
+) -> ExecResult:
+    """Execute Python code or a local file in a warm persistent kernel."""
+    if (code is None) == (file_path is None):
+        raise ValueError("Provide exactly one of `code` or `file_path`.")
+    rec = load_session_record(name, sessions_dir)
+    if rec.get("state") != "ACTIVE":
+        raise RuntimeError(f"Session {name!r} is not ACTIVE (state={rec.get('state')!r}).")
+
+    driver = driver_factory(pathlib.Path(rec["config_path"]))
+    # Touch idle timer in the warm kernel before executing user code.
+    driver.exec_code(name, _TOUCH_SNIPPET, timeout=30.0, check=False)
+
+    if file_path is not None:
+        res = driver.exec_file(name, file_path, timeout=timeout, env=env, check=False)
+    else:
+        res = driver.exec_code(name, code or "", timeout=timeout, env=env, check=False)
+
+    rec["last_activity_utc"] = _utc_iso()
+    save_session_record(rec, sessions_dir)
+    return res
+
+
+def session_ssh(
+    driver_factory: Callable[[pathlib.Path], ColabDriver],
+    name: str,
+    cmd: list[str],
+    *,
+    sessions_dir: pathlib.Path = SESSIONS_DIR,
+) -> ExecResult:
+    """Run a one-shot shell command on a persistent Colab session."""
+    if not cmd:
+        raise ValueError("One-shot command is required for `cb session ssh <name> -- <cmd>`.")
+    rec = load_session_record(name, sessions_dir)
+    if rec.get("state") != "ACTIVE":
+        raise RuntimeError(f"Session {name!r} is not ACTIVE (state={rec.get('state')!r}).")
+    driver = driver_factory(pathlib.Path(rec["config_path"]))
+    res = driver.ssh_cmd(name, cmd, check=False)
+    rec["last_activity_utc"] = _utc_iso()
+    save_session_record(rec, sessions_dir)
+    return res
+
+
+def session_status(
+    driver_factory: Callable[[pathlib.Path], ColabDriver],
+    name: str | None = None,
+    *,
+    sessions_dir: pathlib.Path = SESSIONS_DIR,
+) -> list[dict]:
+    """Return status dicts for one session or all tracked persistent sessions."""
+    records = [load_session_record(name, sessions_dir)] if name else list_session_records(sessions_dir)
+    now = _utc_now()
+    out: list[dict] = []
+    for rec in records:
+        last_dt = _parse_utc(rec["last_activity_utc"])
+        idle_s = max(0.0, (now - last_dt).total_seconds())
+        live_status = ""
+        if rec.get("state") == "ACTIVE":
+            driver = driver_factory(pathlib.Path(rec["config_path"]))
+            try:
+                live_status = driver.status(rec["name"])
+            except Exception as exc:
+                live_status = f"error: {exc}"
+        out.append(
+            {
+                **rec,
+                "idle_seconds": round(idle_s, 1),
+                "idle_expired_local": idle_s >= float(rec.get("idle_min", DEFAULT_IDLE_MIN)) * 60.0,
+                "live_status": live_status,
+            }
+        )
+    return out
+
+
+def session_stop(
+    driver_factory: Callable[[pathlib.Path], ColabDriver],
+    name: str,
+    *,
+    force: bool = False,
+    sessions_dir: pathlib.Path = SESSIONS_DIR,
+) -> dict:
+    """Stop a persistent Colab session; refuses if live status reports BUSY unless `--force`."""
+    rec = load_session_record(name, sessions_dir)
+    driver = driver_factory(pathlib.Path(rec["config_path"]))
+
+    if not force and rec.get("state") == "ACTIVE":
+        try:
+            st_text = driver.status(name)
+        except Exception:
+            st_text = ""
+        if "BUSY" in st_text.upper():
+            raise RuntimeError(
+                f"REFUSED stopping session {name!r}: kernel reports BUSY ({st_text.strip()}). "
+                "Re-run with --force to terminate an active kernel."
+            )
+
+    driver.stop(name)
+    cu_after = driver.usage().balance
+    cu_before = float(rec.get("cu_before", cu_after))
+    rec["state"] = "STOPPED"
+    rec["stopped_utc"] = _utc_iso()
+    rec["cu_after"] = cu_after
+    rec["cu_spent"] = round(cu_before - cu_after, 4)
+    save_session_record(rec, sessions_dir)
+    return rec
+
+
+def session_reap(
+    driver_factory: Callable[[pathlib.Path], ColabDriver],
+    *,
+    now_utc: dt.datetime | None = None,
+    sessions_dir: pathlib.Path = SESSIONS_DIR,
+) -> list[dict]:
+    """Stop tracked ACTIVE sessions whose local idle time exceeded `idle_min`."""
+    now = now_utc or _utc_now()
+    reaped: list[dict] = []
+    for rec in list_session_records(sessions_dir):
+        if rec.get("state") != "ACTIVE":
+            continue
+        last_dt = _parse_utc(rec["last_activity_utc"])
+        idle_limit_s = float(rec.get("idle_min", DEFAULT_IDLE_MIN)) * 60.0
+        if (now - last_dt).total_seconds() >= idle_limit_s:
+            try:
+                stopped = session_stop(driver_factory, rec["name"], force=True, sessions_dir=sessions_dir)
+                reaped.append(stopped)
+            except Exception as exc:
+                print(f"[session reap] failed to stop {rec['name']}: {exc}", file=sys.stderr)
+    return reaped

@@ -1,0 +1,73 @@
+"""Core SCALEREGIME library exports."""
+
+from .gates import (
+    ALL_GATE_IDS,
+    GateResult,
+    compute_verdict,
+    gate_ident,
+    gate_match_i3,
+    gate_ortho,
+    gate_pos_i1,
+    gate_pos_i2,
+    gate_preflight,
+    gate_samples,
+    read_jsonl_strict,
+    run_failing_input_suite,
+    write_jsonl_strict,
+)
+from .hooks import (
+    InterventionConfig,
+    LayerStatsAccumulator,
+    LayerTarget,
+    ScaleRegimeHookController,
+    find_mlp_layers,
+)
+from .orth import (
+    ExactHaarTransform,
+    FastOrthogonalTransform,
+    dct2_ortho,
+    idct2_ortho,
+    verify_orthogonality,
+)
+from .stats import (
+    bh_fdr,
+    effective_rank_from_cov,
+    excess_kurtosis,
+    gini_coeff,
+    paired_bootstrap_ci,
+    sha256_seed,
+    theoretical_gauss_eta,
+)
+
+__all__ = [
+    "ALL_GATE_IDS",
+    "ExactHaarTransform",
+    "FastOrthogonalTransform",
+    "GateResult",
+    "InterventionConfig",
+    "LayerStatsAccumulator",
+    "LayerTarget",
+    "ScaleRegimeHookController",
+    "bh_fdr",
+    "compute_verdict",
+    "dct2_ortho",
+    "effective_rank_from_cov",
+    "excess_kurtosis",
+    "find_mlp_layers",
+    "gate_ident",
+    "gate_match_i3",
+    "gate_ortho",
+    "gate_pos_i1",
+    "gate_pos_i2",
+    "gate_preflight",
+    "gate_samples",
+    "gini_coeff",
+    "idct2_ortho",
+    "paired_bootstrap_ci",
+    "read_jsonl_strict",
+    "run_failing_input_suite",
+    "sha256_seed",
+    "theoretical_gauss_eta",
+    "verify_orthogonality",
+    "write_jsonl_strict",
+]
