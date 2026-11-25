@@ -123,3 +123,5 @@ studies/mechanics/results/
 archive/2026-11-25_reset/studies/**/results/
 archive/2026-11-25_reset/studies/reproductions/instruments_e2/
 studies/scaleregime/results/
+studies/scaleregime/videos/*.mp4
+studies/scaleregime/videos/contact_*.png
