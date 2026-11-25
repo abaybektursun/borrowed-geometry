@@ -118,3 +118,8 @@ studies/instruments/results/
 studies/realizednull/results/
 studies/reproductions/instruments_e2/
 studies/mechanics/results/
+
+# archived legacy study results & scaleregime raw outputs (synced to S3)
+archive/2026-11-25_reset/studies/**/results/
+archive/2026-11-25_reset/studies/reproductions/instruments_e2/
+studies/scaleregime/results/
