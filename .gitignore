@@ -44,6 +44,7 @@ results/**/rollouts.npz
 .envrc
 venv/
 .venv/
+.manim_venv/
 .pgvenv/
 env/
 
@@ -125,3 +126,5 @@ archive/2026-11-25_reset/studies/reproductions/instruments_e2/
 studies/scaleregime/results/
 studies/scaleregime/videos/*.mp4
 studies/scaleregime/videos/contact_*.png
+studies/scaleregime/videos/.tts_cache/
+studies/scaleregime/videos/media/

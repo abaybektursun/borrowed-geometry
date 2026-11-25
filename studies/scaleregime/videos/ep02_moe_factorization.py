@@ -1,910 +1,483 @@
-#!/usr/bin/env python3
-"""SCALEREGIME Episode 2: Scale vs. Routing — Inside the MoE Factorization.
-
-Renders 1080p@30fps beat-synced video `ep02_moe_factorization.mp4` and
-6-frame QA contact sheet `contact_ep02.png` using `engine.py`.
-"""
+"""Episode 2 of SCALEREGIME: Scale vs. Routing — Inside the MoE Factorization."""
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
-import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch, Rectangle
 import numpy as np
-
-from engine import (
-    AMBER,
-    BG,
-    BG_CARD,
-    BG_PANEL,
-    BORDER,
-    CYAN,
-    DIM,
-    GRID,
-    MINT,
-    MUTED,
-    ROSE,
-    TEXT,
-    VIOLET,
+from manim import (
+    BOLD,
+    DOWN,
+    LEFT,
+    ORIGIN,
+    RIGHT,
+    UP,
     WHITE,
-    Scene,
-    clamp01,
-    draw_card,
-    draw_glow_arrow,
-    draw_glow_line,
-    lerp,
-    render_episode,
-    subprogress,
+    Arrow,
+    Axes,
+    Create,
+    DashedLine,
+    Dot,
+    FadeIn,
+    FadeOut,
+    Indicate,
+    LaggedStart,
+    Line,
+    Rectangle,
+    ReplacementTransform,
+    RoundedRectangle,
+    Square,
+    VGroup,
+    Write,
 )
 
+VIDEOS_DIR = Path(__file__).resolve().parent
+if str(VIDEOS_DIR) not in sys.path:
+    sys.path.insert(0, str(VIDEOS_DIR))
 
-# ---------------------------------------------------------------------------
-# Shared Stage Chrome & Drawing Helpers
-# ---------------------------------------------------------------------------
+from engine import (  # noqa: E402
+    BLUE_3B,
+    DARK_CARD,
+    DIM_3B,
+    GOLD_3B,
+    GREEN_3B,
+    HAIRLINE,
+    MUTED_3B,
+    PURPLE_3B,
+    RED_3B,
+    BeatSpec,
+    ScaleregimeScene,
+    cspan,
+    fit_width,
+    glow_mobject,
+    math_text,
+    render_manim_episode,
+    rspan,
+    ui_text,
+)
 
-STAGE_RECT = (0.0, 0.13, 1.0, 0.76)  # Strict safe vertical area [0.13, 0.89]
+EP_TAG = "EP 02"
+EP_TITLE = "Scale vs. Routing: Inside the MoE Factorization"
+OUT_MP4 = VIDEOS_DIR / "ep02_moe_factorization.mp4"
+OUT_CONTACT = VIDEOS_DIR / "contact_ep02.png"
+
+BEATS: list[BeatSpec] = [
+    BeatSpec(
+        id="b1_mystery",
+        spoken=(
+            "At ninety percent pruning, Qwen three thirty-B A-three-B loses just eight-point-three percent: "
+            "roughly seventy-five percent less loss than active-matched one-point-seven-B or total-matched "
+            "thirty-two-B dense. Why does routing protect a mixture-of-experts layer so dramatically?"
+        ),
+        subtitle="Matched at 90% pruning: Qwen3-30B-A3B loses 72–75% less NLL than dense controls",
+        breath=1.2,
+    ),
+    BeatSpec(
+        id="b2_hypotheses",
+        spoken=(
+            "Two mechanisms compete across the eight active experts. Hypothesis A: conditional routing makes "
+            "individual neurons inside each expert sharper and cleaner. Or Hypothesis B: router weights "
+            "concentrate energy onto a few favored experts, while neurons inside each expert remain dense."
+        ),
+        subtitle="Hypothesis A: Within-expert cleanliness   vs.   Hypothesis B: Inter-expert router skew",
+        breath=1.2,
+    ),
+    BeatSpec(
+        id="b3_factorization",
+        spoken=(
+            "We separate them algebraically with two orthogonal rotations. A block-diagonal rotation, Q within, "
+            "scrambles neurons inside each expert while preserving the router's energy skew across experts. "
+            "A global rotation, Q across, mixes coordinates across all eight blocks simultaneously."
+        ),
+        subtitle="<i>Q</i><sub>within</sub> = diag(<i>Q</i><sub>1</sub>,…,<i>Q</i><sub>8</sub>) preserves block norms  ·  <i>Q</i><sub>across</sub> smears across blocks",
+        breath=1.2,
+    ),
+    BeatSpec(
+        id="b4_algebra",
+        spoken=(
+            "Because orthogonal losses compose as a ratio, total privilege factors cleanly into an exact product: "
+            "B P R across equals B P R within, measuring individual neuron cleanliness, times B P R inter, "
+            "measuring router energy skew."
+        ),
+        subtitle="BPR<sub>across</sub> = BPR<sub>within</sub> × BPR<sub>inter</sub>",
+        breath=1.4,
+    ),
+    BeatSpec(
+        id="b5_surprise",
+        spoken=(
+            "The measurements overturn intuition. Within-expert privilege on mixtures-of-experts sits at "
+            "two-point-seven to three-point-two, two to four times lower than dense models at six-point-six "
+            "and ten-point-seven. Meanwhile, inter-expert privilege climbs strictly with the routing ratio: "
+            "one-point-zero, one-point-six-five, two-point-two-eight, four-point-zero-nine."
+        ),
+        subtitle="BPR<sub>within</sub> is 2–4× lower on MoEs  ·  BPR<sub>inter</sub> scales monotonically with <i>E</i>/<i>K</i>",
+        breath=1.3,
+    ),
+    BeatSpec(
+        id="b6_shared",
+        spoken=(
+            "Qwen three-point-six confirms this with a built-in control. Adding its single shared dense expert "
+            "doubles pruning loss from three-point-six to seven-point-four percent at ninety percent sparsity, "
+            "and four-point-seven to nine-point-eight at ninety-two-point-two. Mixtures-of-experts gain sparsity "
+            "through coarse routing, while experts stay dense inside."
+        ),
+        subtitle="MoEs achieve extreme sparsity via coarse inter-expert routing — while experts stay dense inside",
+        breath=1.6,
+    ),
+]
 
 
-def make_stage(fig: plt.Figure) -> plt.Axes:
-    """Create clipped safe-zone stage axes [0, 1] x [0, 1] inside figure y in [0.13, 0.89]."""
-    ax = fig.add_axes(list(STAGE_RECT), facecolor="none")
-    ax.set_xlim(0.0, 1.0)
-    ax.set_ylim(0.0, 1.0)
-    ax.axis("off")
+class Episode02(ScaleregimeScene):
+    ep_tag = EP_TAG
+    ep_title = EP_TITLE
+    beats = BEATS
 
-    # Subtle 3Blue1Brown structural coordinate grid
-    for gx in np.linspace(0.05, 0.95, 19):
-        ax.plot([gx, gx], [0.02, 0.98], color=GRID, lw=0.6, alpha=0.22, zorder=0)
-    for gy in np.linspace(0.05, 0.95, 11):
-        ax.plot([0.03, 0.97], [gy, gy], color=GRID, lw=0.6, alpha=0.22, zorder=0)
-    return ax
+    def construct(self) -> None:
+        # ------------------------------------------------------------------
+        # Beat 1: The Matched Control Mystery
+        # ------------------------------------------------------------------
+        with self.narrate("b1_mystery", breath=1.2):
+            title = ui_text("Scale vs. Routing", size=44, color=WHITE, weight=BOLD).move_to(UP * 0.45)
+            sub = ui_text("Series Ep. 02 · Inside the MoE Factorization", size=22, color=GOLD_3B).next_to(title, DOWN, buff=0.28)
+            self.play(FadeIn(title, shift=UP * 0.12), FadeIn(sub, shift=UP * 0.08), run_time=0.9)
+            self.wait(0.8)
+            self.play(FadeOut(title), FadeOut(sub), run_time=0.6)
 
+            ax = Axes(
+                x_range=[0, 4, 1], y_range=[0, 42, 10],
+                x_length=8.8, y_length=4.1,
+                axis_config={"stroke_color": HAIRLINE, "include_tip": False},
+            ).move_to(DOWN * 0.15)
+            y_lbl = ui_text("90% Pruning Loss (Rel ΔNLL %)", size=19, color=MUTED_3B).next_to(ax.y_axis, UP, buff=0.18).shift(RIGHT * 1.2)
 
-def draw_header(ax: plt.Axes, title: str, subtitle: str, u: float) -> None:
-    alpha = subprogress(u, 0.0, 0.15)
-    ax.text(
-        0.50, 0.950, title,
-        color=TEXT, fontsize=17.0, fontweight="bold",
-        ha="center", va="center", alpha=alpha, zorder=10,
-    )
-    ax.text(
-        0.50, 0.896, subtitle,
-        color=MUTED, fontsize=11.5,
-        ha="center", va="center", alpha=alpha, zorder=10,
-    )
+            specs = [
+                (1.0, 33.4, BLUE_3B, "Qwen3-1.7B", "Active-matched dense\nd = 2,048 · 6,144 active"),
+                (2.0, 8.3, GOLD_3B, "Qwen3-30B-A3B", "16× MoE (Top-8 / 128)\nd = 2,048 · 6,144 active"),
+                (3.0, 29.1, BLUE_3B, "Qwen3-32B", "Total-matched dense\nd = 5,120 · 25,600 active"),
+            ]
+            bars = VGroup()
+            lbls = VGroup()
+            vals = VGroup()
+            for x_pos, val, col, name, desc in specs:
+                p0 = ax.c2p(x_pos, 0)
+                p1 = ax.c2p(x_pos, val)
+                bh = p1[1] - p0[1]
+                bar = Rectangle(width=1.15, height=bh, fill_color=col, fill_opacity=0.88, stroke_color=WHITE, stroke_width=0.8)
+                bar.move_to([p0[0], p0[1] + bh / 2, 0])
+                bars.add(bar)
+                t_name = ui_text(name, size=20, color=col, weight=BOLD).next_to(p0, DOWN, buff=0.18)
+                t_desc = ui_text(desc, size=14, color=MUTED_3B).next_to(t_name, DOWN, buff=0.08)
+                lbls.add(VGroup(t_name, t_desc))
+                v_txt = ui_text(f"+{val:.1f}%", size=26, color=GREEN_3B if val < 15 else RED_3B, weight=BOLD).next_to(bar, UP, buff=0.14)
+                vals.add(v_txt)
 
+            self.play(Create(ax), FadeIn(y_lbl), run_time=1.0)
+            self.play(
+                LaggedStart(*[FadeIn(b, shift=UP * 0.3) for b in bars], lag_ratio=0.25),
+                LaggedStart(*[FadeIn(l) for l in lbls], lag_ratio=0.25),
+                LaggedStart(*[FadeIn(v) for v in vals], lag_ratio=0.25),
+                run_time=3.2,
+            )
+            self.play(Indicate(bars[1], color=GOLD_3B, scale_factor=1.06), Indicate(vals[1], color=GREEN_3B), run_time=1.5)
 
-def draw_pill(
-    ax: plt.Axes,
-    xc: float,
-    yc: float,
-    w: float,
-    h: float,
-    text: str,
-    fg: str,
-    fc: str,
-    ec: str,
-    fontsize: float = 10.5,
-    bold: bool = True,
-    alpha: float = 1.0,
-    zorder: int = 8,
-) -> None:
-    if alpha <= 0.01:
-        return
-    draw_card(
-        ax, xc - w / 2.0, yc - h / 2.0, w, h,
-        fc=fc, ec=ec, lw=1.1, alpha=0.95 * alpha, radius=0.010, zorder=zorder - 1,
-    )
-    ax.text(
-        xc, yc, text,
-        color=fg, fontsize=fontsize, fontweight=("bold" if bold else "normal"),
-        ha="center", va="center", alpha=alpha, zorder=zorder,
-    )
+        self.clear_stage()
 
+        # ------------------------------------------------------------------
+        # Beat 2: Two Competing Hypotheses Across K = 8 Active Experts
+        # ------------------------------------------------------------------
+        with self.narrate("b2_hypotheses", breath=1.2):
+            def make_expert_panel(title_str: str, accent: str, gates: list[float], sparse: bool) -> VGroup:
+                hdr = ui_text(title_str, size=24, color=accent, weight=BOLD)
+                rows = VGroup()
+                rng = np.random.default_rng(11 if sparse else 23)
+                for k, g in enumerate(gates):
+                    elbl = math_text(f"<i>e</i><sub>{k+1}</sub>", size=18, color=MUTED_3B)
+                    g_bg = Rectangle(width=1.05, height=0.22, fill_color=DARK_CARD, fill_opacity=1.0, stroke_color=HAIRLINE, stroke_width=0.8)
+                    g_fill = Rectangle(width=max(0.05, 1.0 * g), height=0.18, fill_color=accent, fill_opacity=0.92, stroke_width=0)
+                    g_fill.align_to(g_bg, LEFT).shift(RIGHT * 0.025)
+                    gate_grp = VGroup(g_bg, g_fill)
 
-def style_chart_axes(ax: plt.Axes) -> None:
-    ax.set_facecolor(BG_PANEL)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    ax.spines["left"].set_color(BORDER)
-    ax.spines["bottom"].set_color(BORDER)
-    ax.tick_params(colors=MUTED, labelsize=10.5, length=3.5)
-    ax.grid(axis="y", color=GRID, linestyle="--", linewidth=0.8, alpha=0.55, zorder=0)
+                    box = Rectangle(width=2.8, height=0.26, fill_color=DARK_CARD, fill_opacity=0.95, stroke_color=accent if (not sparse and k < 2) else HAIRLINE, stroke_width=1.0)
+                    spikes = VGroup()
+                    n_s = 14
+                    for s_i in range(n_s):
+                        if sparse:
+                            is_hi = s_i == ((k * 3 + 2) % n_s)
+                            sh = 0.21 if is_hi else 0.03
+                            sc = GREEN_3B if is_hi else DIM_3B
+                        else:
+                            sh = float(rng.uniform(0.08, 0.20)) * (0.35 + 0.65 * g)
+                            sc = GOLD_3B if k < 2 else (BLUE_3B if k < 5 else DIM_3B)
+                        sp = Rectangle(width=0.12, height=sh, fill_color=sc, fill_opacity=0.90, stroke_width=0)
+                        sp.move_to([box.get_left()[0] + 0.14 + s_i * 0.19, box.get_bottom()[1] + 0.02 + sh / 2, 0])
+                        spikes.add(sp)
+                    row = VGroup(elbl, gate_grp, VGroup(box, spikes)).arrange(RIGHT, buff=0.16)
+                    rows.add(row)
+                rows.arrange(DOWN, buff=0.14)
+                hdr.next_to(rows, UP, buff=0.26)
+                return VGroup(hdr, rows)
 
+            left_panel = make_expert_panel("A · Within-Expert Cleanliness", BLUE_3B, [0.62, 0.58, 0.64, 0.56, 0.60, 0.55, 0.59, 0.57], sparse=True)
+            left_panel.move_to(LEFT * 3.15 + DOWN * 0.05)
+            right_panel = make_expert_panel("B · Inter-Expert Router Skew", GOLD_3B, [0.96, 0.70, 0.44, 0.28, 0.18, 0.12, 0.08, 0.05], sparse=False)
+            right_panel.move_to(RIGHT * 3.15 + DOWN * 0.05)
 
-# ---------------------------------------------------------------------------
-# Scene 1 — The MoE Sparsity Mystery
-# ---------------------------------------------------------------------------
+            self.play(FadeIn(left_panel[0]), LaggedStart(*[FadeIn(r, shift=RIGHT * 0.12) for r in left_panel[1]], lag_ratio=0.08), run_time=2.5)
+            self.wait(0.9)
+            self.play(FadeIn(right_panel[0]), LaggedStart(*[FadeIn(r, shift=LEFT * 0.12) for r in right_panel[1]], lag_ratio=0.08), run_time=2.5)
+            self.wait(0.8)
 
-def render_scene1(fig: plt.Figure, u: float, _gu: float) -> None:
-    stage = make_stage(fig)
-    draw_header(
-        stage,
-        "The MoE Sparsity Mystery: 90% Native Neuron Pruning",
-        "Active-width-matched (6,144 dims) & total-parameter-matched (~30B) Qwen3 controls",
-        u,
-    )
+        self.clear_stage()
 
-    cards = [
-        {
-            "x0": 0.035,
-            "badge": "ACTIVE-MATCHED DENSE",
-            "name": "Qwen3-1.7B",
-            "dims1": "d = 2,048   ·   6,144 active",
-            "dims2": "6,144 total neurons  (dense MLP)",
-            "accent": CYAN,
-            "loss_val": 33.4,
-            "loss_str": "+33.4%",
-            "loss_color": ROSE,
-            "is_moe": False,
-            "rows": 6,
-            "cols": 16,
-            "t_in": 0.00,
-        },
-        {
-            "x0": 0.3575,
-            "badge": "16× SPARSE MoE  (TOP-8 / 128)",
-            "name": "Qwen3-30B-A3B",
-            "dims1": "d = 2,048   ·   6,144 active",
-            "dims2": "98,304 total neurons  (16× pool)",
-            "accent": AMBER,
-            "loss_val": 8.3,
-            "loss_str": "+8.3%",
-            "loss_color": MINT,
-            "is_moe": True,
-            "rows": 8,
-            "cols": 16,
-            "t_in": 0.05,
-        },
-        {
-            "x0": 0.680,
-            "badge": "TOTAL-MATCHED DENSE",
-            "name": "Qwen3-32B",
-            "dims1": "d = 5,120   ·   25,600 active",
-            "dims2": "25,600 total neurons  (wide dense)",
-            "accent": CYAN,
-            "loss_val": 29.1,
-            "loss_str": "+29.1%",
-            "loss_color": ROSE,
-            "is_moe": False,
-            "rows": 8,
-            "cols": 24,
-            "t_in": 0.10,
-        },
-    ]
+        # ------------------------------------------------------------------
+        # Beat 3: Block-Diagonal Q_within vs Global Q_across
+        # ------------------------------------------------------------------
+        with self.narrate("b3_factorization", breath=1.2):
+            def make_8x8_matrix(mode: str, pos: np.ndarray) -> VGroup:
+                frame = Square(side_length=2.3, fill_color=DARK_CARD, fill_opacity=0.95, stroke_color=HAIRLINE, stroke_width=1.4).move_to(pos)
+                cells = VGroup()
+                cell_s = 2.10 / 8.0
+                rng = np.random.default_rng(19)
+                for r in range(8):
+                    for c in range(8):
+                        cx = pos[0] - 1.05 + (c + 0.5) * cell_s
+                        cy = pos[1] + 1.05 - (r + 0.5) * cell_s
+                        if mode == "I":
+                            if r == c:
+                                ln = Line([cx - cell_s * 0.35, cy + cell_s * 0.35, 0], [cx + cell_s * 0.35, cy - cell_s * 0.35, 0], color=BLUE_3B, stroke_width=2.6)
+                                cells.add(ln)
+                        elif mode == "within":
+                            if r == c:
+                                sq = Square(side_length=cell_s * 0.88, fill_color=GREEN_3B, fill_opacity=0.72, stroke_color=WHITE, stroke_width=0.6).move_to([cx, cy, 0])
+                                cells.add(sq)
+                            else:
+                                sq = Square(side_length=cell_s * 0.86, fill_color="#111A2C", fill_opacity=0.6, stroke_width=0).move_to([cx, cy, 0])
+                                cells.add(sq)
+                        else:
+                            col_m = GOLD_3B if (r + c) % 2 == 0 else RED_3B
+                            sq = Square(side_length=cell_s * 0.88, fill_color=col_m, fill_opacity=float(rng.uniform(0.35, 0.88)), stroke_width=0).move_to([cx, cy, 0])
+                            cells.add(sq)
+                return VGroup(frame, cells)
 
-    rng = np.random.default_rng(42)
-    prune_p = subprogress(u, 0.14, 0.50)
-    bar_p = subprogress(u, 0.18, 0.58)
+            def make_block_profile(energies: list[float], color: str, pos: np.ndarray) -> VGroup:
+                base = Line(LEFT * 1.4, RIGHT * 1.4, stroke_color=HAIRLINE, stroke_width=1.3).move_to(pos + DOWN * 0.65)
+                blocks = VGroup()
+                for k, e in enumerate(energies):
+                    bh = 1.25 * e
+                    b = Rectangle(width=0.26, height=bh, fill_color=color, fill_opacity=0.88, stroke_color=WHITE, stroke_width=0.6)
+                    b.move_to([pos[0] - 1.15 + k * 0.33, base.get_y() + bh / 2, 0])
+                    blocks.add(b)
+                return VGroup(base, blocks)
 
-    card_w = 0.285
-    card_y = 0.195
-    card_h = 0.635
+            skewed = [0.98, 0.72, 0.52, 0.36, 0.25, 0.18, 0.14, 0.11]
+            uniform = [0.41] * 8
 
-    for idx, c in enumerate(cards):
-        ca = subprogress(u, c["t_in"], c["t_in"] + 0.18)
-        if ca <= 0.01:
-            continue
-        x0 = c["x0"]
-        xc = x0 + card_w / 2.0
-        ec = c["accent"] if idx == 1 else BORDER
-        lw = 1.9 if idx == 1 else 1.2
-        draw_card(stage, x0, card_y, card_w, card_h, fc=BG_CARD, ec=ec, lw=lw, alpha=0.95 * ca, zorder=2)
+            m_nat = make_8x8_matrix("I", LEFT * 4.2 + UP * 0.75)
+            p_nat = make_block_profile(skewed, BLUE_3B, LEFT * 4.2 + DOWN * 1.25)
+            l_nat = math_text(f"1. Native ({cspan('I', BLUE_3B)})", size=22, color=BLUE_3B).next_to(m_nat, UP, buff=0.22)
 
-        # Badge & model title
-        draw_pill(
-            stage, xc, card_y + card_h - 0.050, card_w - 0.045, 0.046,
-            c["badge"], c["accent"], "#0E1728", c["accent"],
-            fontsize=9.2, alpha=ca, zorder=5,
-        )
-        stage.text(
-            xc, card_y + card_h - 0.105, c["name"],
-            color=TEXT, fontsize=16.5, fontweight="bold", ha="center", va="center", alpha=ca, zorder=6,
-        )
-        stage.text(
-            xc, card_y + card_h - 0.155, c["dims1"],
-            color=c["accent"], fontsize=10.8, fontweight="bold", ha="center", va="center", alpha=ca, zorder=6,
-        )
-        stage.text(
-            xc, card_y + card_h - 0.192, c["dims2"],
-            color=MUTED, fontsize=9.8, ha="center", va="center", alpha=ca, zorder=6,
-        )
+            m_wit = make_8x8_matrix("within", ORIGIN + UP * 0.75)
+            p_wit = make_block_profile(skewed, GREEN_3B, DOWN * 1.25)
+            l_wit = math_text(f"2. {cspan('Q', GREEN_3B)}<sub>within</sub> (Block-diag)", size=22, color=GREEN_3B).next_to(m_wit, UP, buff=0.22)
 
-        # Mini architecture cell grid (y in [0.425, 0.595])
-        gx0 = x0 + 0.025
-        gw = card_w - 0.050
-        gy0 = card_y + 0.235
-        gh = 0.155
-        draw_card(stage, gx0, gy0, gw, gh, fc=BG_PANEL, ec="#1F2D44", lw=0.9, alpha=0.95 * ca, radius=0.008, zorder=3)
+            m_acr = make_8x8_matrix("across", RIGHT * 4.2 + UP * 0.75)
+            p_acr = make_block_profile(uniform, RED_3B, RIGHT * 4.2 + DOWN * 1.25)
+            l_acr = math_text(f"3. {cspan('Q', RED_3B)}<sub>across</sub> (Global mix)", size=22, color=RED_3B).next_to(m_acr, UP, buff=0.22)
 
-        rows, cols = c["rows"], c["cols"]
-        pad_x, pad_y = 0.009, 0.010
-        cell_w = (gw - 2 * pad_x) / cols
-        cell_h = (gh - 2 * pad_y) / rows
-        scores = rng.uniform(0.0, 1.0, size=(rows, cols))
+            a12 = Arrow(m_nat.get_right(), m_wit.get_left(), buff=0.18, color=GREEN_3B, stroke_width=3.5)
+            a23 = Arrow(m_wit.get_right(), m_acr.get_left(), buff=0.18, color=RED_3B, stroke_width=3.5)
 
-        if c["is_moe"]:
-            # Pick 8 active experts out of 128 cells
-            active_cells = {(1, 3), (2, 10), (3, 5), (4, 13), (5, 2), (5, 8), (6, 11), (2, 1)}
-            for r in range(rows):
-                for col in range(cols):
-                    rx = gx0 + pad_x + col * cell_w + cell_w * 0.12
-                    ry = gy0 + pad_y + r * cell_h + cell_h * 0.12
-                    rw = cell_w * 0.76
-                    rh = cell_h * 0.76
-                    if (r, col) in active_cells:
-                        # Highlight active expert, then prune inside it visually
-                        col_fill = AMBER if prune_p < 0.5 else (MINT if (r + col) % 2 == 0 else AMBER)
-                        a_cell = ca * lerp(0.95, 0.70, prune_p)
-                        stage.add_patch(Rectangle((rx, ry), rw, rh, facecolor=col_fill, edgecolor=WHITE, lw=0.45, alpha=a_cell, zorder=4))
-                    else:
-                        stage.add_patch(Rectangle((rx, ry), rw, rh, facecolor="#1A263D", edgecolor="none", alpha=0.65 * ca, zorder=4))
-        else:
-            for r in range(rows):
-                for col in range(cols):
-                    rx = gx0 + pad_x + col * cell_w + cell_w * 0.12
-                    ry = gy0 + pad_y + r * cell_h + cell_h * 0.12
-                    rw = cell_w * 0.76
-                    rh = cell_h * 0.76
-                    kept = scores[r, col] >= 0.90
-                    col_fill = CYAN if kept else lerp(0.75, 0.10, prune_p)
-                    if kept:
-                        stage.add_patch(Rectangle((rx, ry), rw, rh, facecolor=CYAN, edgecolor="none", alpha=0.95 * ca, zorder=4))
-                    else:
-                        stage.add_patch(Rectangle((rx, ry), rw, rh, facecolor=CYAN, edgecolor="none", alpha=ca * col_fill * 0.65, zorder=4))
+            self.play(FadeIn(l_nat), FadeIn(m_nat), FadeIn(p_nat), run_time=1.8)
+            self.wait(0.7)
+            self.play(Create(a12), FadeIn(l_wit), FadeIn(m_wit), FadeIn(p_wit), run_time=2.2)
+            self.wait(0.8)
+            self.play(Create(a23), FadeIn(l_acr), FadeIn(m_acr), FadeIn(p_acr), run_time=2.2)
 
-        # Loss readout & vertical meter (y in [0.215, 0.395])
-        meter_x = x0 + 0.036
-        meter_w = 0.068
-        meter_y = card_y + 0.035
-        meter_h = 0.165
-        draw_card(stage, meter_x, meter_y, meter_w, meter_h, fc="#0B111C", ec="#24344D", lw=1.0, alpha=ca, radius=0.006, zorder=3)
-        fill_frac = (c["loss_val"] / 40.0) * bar_p
-        if fill_frac > 0.005:
-            draw_card(
-                stage, meter_x + 0.004, meter_y + 0.004,
-                meter_w - 0.008, max(0.012, (meter_h - 0.008) * fill_frac),
-                fc=c["loss_color"], ec="none", lw=0.0, alpha=0.92 * ca, radius=0.004, zorder=4,
+        self.clear_stage()
+
+        # ------------------------------------------------------------------
+        # Beat 4: Exact Algebraic Factorization Transform
+        # ------------------------------------------------------------------
+        with self.narrate("b4_algebra", breath=1.4):
+            eq1 = math_text(
+                f"{cspan('BPR', WHITE)}<sub>across</sub>  =  "
+                f"{rspan('ΔNLL<sub>across</sub>', RED_3B)} / {rspan('ΔNLL<sub>nat</sub>', BLUE_3B)}",
+                size=40,
+            ).move_to(UP * 0.85)
+            eq2 = math_text(
+                f"{cspan('BPR', WHITE)}<sub>across</sub>  =  "
+                f"({rspan('ΔNLL<sub>within</sub>', GREEN_3B)} / {rspan('ΔNLL<sub>nat</sub>', BLUE_3B)})"
+                f"  ×  "
+                f"({rspan('ΔNLL<sub>across</sub>', RED_3B)} / {rspan('ΔNLL<sub>within</sub>', GREEN_3B)})",
+                size=34,
+            ).move_to(UP * 0.25)
+            eq3 = math_text(
+                f"{cspan('BPR', WHITE)}<sub>across</sub>  =  "
+                f"{rspan('BPR<sub>within</sub>', BLUE_3B)}  ×  {rspan('BPR<sub>inter</sub>', GOLD_3B)}",
+                size=44,
+            ).move_to(UP * 0.40)
+            note = math_text(
+                f"{rspan('BPR<sub>within</sub>', BLUE_3B)}: internal neuron axes     ·     "
+                f"{rspan('BPR<sub>inter</sub>', GOLD_3B)}: inter-expert router skew",
+                size=23, color=MUTED_3B,
+            ).next_to(eq3, DOWN, buff=0.55)
+
+            self.play(Write(eq1), run_time=1.6)
+            self.wait(0.8)
+            self.play(ReplacementTransform(eq1, eq2), run_time=1.8)
+            self.wait(0.9)
+            self.play(ReplacementTransform(eq2, eq3), FadeIn(note, shift=UP * 0.1), run_time=1.8)
+            self.play(Indicate(eq3, color=GOLD_3B, scale_factor=1.04), run_time=1.2)
+
+        self.clear_stage()
+
+        # ------------------------------------------------------------------
+        # Beat 5: The Empirical Surprise Across the E/K Ladder
+        # ------------------------------------------------------------------
+        with self.narrate("b5_surprise", breath=1.3):
+            ax = Axes(
+                x_range=[-0.6, 3.6, 1], y_range=[0, 12.5, 3],
+                x_length=9.6, y_length=4.5,
+                axis_config={"stroke_color": HAIRLINE, "include_tip": False},
+            ).move_to(LEFT * 0.8 + DOWN * 0.20)
+            y_lbl = ui_text("BPR (p = 0.90)", size=18, color=MUTED_3B).next_to(ax.y_axis, UP, buff=0.14).shift(RIGHT * 0.5)
+
+            models = ["Qwen3-1.7B\n(1× Dense)", "OLMoE\n(8× MoE)", "30B-A3B\n(16× MoE)", "35B-A3B\n(32× MoE)"]
+            within_v = [6.61, 3.06, 3.22, 2.71]
+            inter_v = [1.00, 1.65, 2.28, 4.09]
+            across_v = [6.61, 5.05, 7.35, 11.07]
+
+            ref_y = ax.c2p(0, 10.74)[1]
+            ref_line = DashedLine([ax.c2p(-0.5, 10.74)[0], ref_y, 0], [ax.c2p(3.5, 10.74)[0], ref_y, 0], color=RED_3B, stroke_width=1.8)
+            ref_lbl = ui_text("Dense 14B within = 10.74", size=15, color=RED_3B, weight=BOLD).next_to(ref_line, UP, buff=0.06).shift(RIGHT * 2.2)
+
+            bw = 0.34
+            w_bars, i_bars, a_bars = VGroup(), VGroup(), VGroup()
+            w_lbls, i_lbls, a_lbls = VGroup(), VGroup(), VGroup()
+            x_lbls = VGroup()
+            inter_pts = []
+
+            for idx, (m, wv, iv, av) in enumerate(zip(models, within_v, inter_v, across_v)):
+                xl = ui_text(m, size=15, color=WHITE, weight=BOLD).next_to(ax.c2p(idx, 0), DOWN, buff=0.16)
+                x_lbls.add(xl)
+
+                for grp_b, grp_t, dx, val, col, fmt in [
+                    (w_bars, w_lbls, -0.27, wv, BLUE_3B, f"{wv:.2f}"),
+                    (i_bars, i_lbls, 0.0, iv, GOLD_3B, f"{iv:.2f}×"),
+                    (a_bars, a_lbls, 0.27, av, PURPLE_3B, f"{av:.2f}"),
+                ]:
+                    p0 = ax.c2p(idx + dx, 0)
+                    p1 = ax.c2p(idx + dx, val)
+                    bh = max(0.05, p1[1] - p0[1])
+                    bar = Rectangle(width=bw, height=bh, fill_color=col, fill_opacity=0.90, stroke_color=WHITE, stroke_width=0.5)
+                    bar.move_to([p0[0], p0[1] + bh / 2, 0])
+                    grp_b.add(bar)
+                    t = ui_text(fmt, size=13, color=col, weight=BOLD).next_to(bar, UP, buff=0.08)
+                    grp_t.add(t)
+                    if dx == 0.0:
+                        inter_pts.append(p1)
+
+            trend = VGroup(*[Line(inter_pts[k], inter_pts[k + 1], color=GOLD_3B, stroke_width=3.2) for k in range(3)])
+            trend_glow = glow_mobject(trend, color=GOLD_3B, width_mult=2.5, opacity=0.25)
+            dots = VGroup(*[Dot(pt, color=WHITE, radius=0.065) for pt in inter_pts])
+
+            # Minimal legend on right
+            leg = VGroup(
+                VGroup(Square(0.22, fill_color=BLUE_3B, fill_opacity=0.9, stroke_width=0), math_text("BPR<sub>within</sub>", size=20, color=BLUE_3B)).arrange(RIGHT, buff=0.14),
+                VGroup(Square(0.22, fill_color=GOLD_3B, fill_opacity=0.9, stroke_width=0), math_text("BPR<sub>inter</sub>", size=20, color=GOLD_3B)).arrange(RIGHT, buff=0.14),
+                VGroup(Square(0.22, fill_color=PURPLE_3B, fill_opacity=0.9, stroke_width=0), math_text("BPR<sub>across</sub>", size=20, color=PURPLE_3B)).arrange(RIGHT, buff=0.14),
+            ).arrange(DOWN, aligned_edge=LEFT, buff=0.22).move_to(RIGHT * 5.1 + UP * 1.1)
+
+            self.play(Create(ax), FadeIn(y_lbl), FadeIn(x_lbls), FadeIn(leg), Create(ref_line), FadeIn(ref_lbl), run_time=1.5)
+            self.play(
+                LaggedStart(*[FadeIn(b, shift=UP * 0.2) for b in w_bars], lag_ratio=0.12),
+                LaggedStart(*[FadeIn(t) for t in w_lbls], lag_ratio=0.12),
+                run_time=2.2,
+            )
+            self.wait(0.8)
+            self.play(
+                LaggedStart(*[FadeIn(b, shift=UP * 0.2) for b in i_bars], lag_ratio=0.14),
+                LaggedStart(*[FadeIn(t) for t in i_lbls], lag_ratio=0.14),
+                Create(trend_glow), Create(dots),
+                run_time=2.4,
+            )
+            self.play(
+                LaggedStart(*[FadeIn(b, shift=UP * 0.2) for b in a_bars], lag_ratio=0.12),
+                LaggedStart(*[FadeIn(t) for t in a_lbls], lag_ratio=0.12),
+                run_time=1.8,
             )
 
-        shown_val = c["loss_val"] * bar_p
-        stage.text(
-            x0 + 0.195, meter_y + 0.105, f"+{shown_val:.1f}%",
-            color=c["loss_color"], fontsize=23.5, fontweight="bold",
-            ha="center", va="center", alpha=ca, zorder=6,
-        )
-        stage.text(
-            x0 + 0.195, meter_y + 0.045, "NLL loss @ 90%",
-            color=MUTED, fontsize=10.2, ha="center", va="center", alpha=ca, zorder=6,
-        )
+        self.clear_stage()
 
-    # Bottom takeaway strip + arrows from dense controls to MoE
-    bot_a = subprogress(u, 0.60, 0.88)
-    if bot_a > 0.01:
-        draw_card(
-            stage, 0.08, 0.030, 0.84, 0.105,
-            fc="#111A2B", ec=AMBER, lw=1.5, alpha=0.96 * bot_a, radius=0.012, zorder=5,
-        )
-        stage.text(
-            0.50, 0.095,
-            "Qwen3-30B-A3B loses 72–75% less NLL than matched dense MLPs",
-            color=TEXT, fontsize=14.2, fontweight="bold", ha="center", va="center", alpha=bot_a, zorder=6,
-        )
-        stage.text(
-            0.50, 0.053,
-            "-75% vs. active-matched 1.7B (+33.4%)     ·     -72% vs. total-matched 32B (+29.1%)     ·     Why?",
-            color=AMBER, fontsize=11.0, fontweight="bold", ha="center", va="center", alpha=bot_a, zorder=6,
-        )
-        draw_glow_arrow(stage, 0.1775, 0.192, 0.30, 0.138, ROSE, lw=2.2, alpha=bot_a * 0.85, zorder=7)
-        draw_glow_arrow(stage, 0.8225, 0.192, 0.70, 0.138, ROSE, lw=2.2, alpha=bot_a * 0.85, zorder=7)
+        # ------------------------------------------------------------------
+        # Beat 6: Shared-Expert Control on Qwen3.6-35B-A3B
+        # ------------------------------------------------------------------
+        with self.narrate("b6_shared", breath=1.6):
+            ax_l = Axes(
+                x_range=[0, 3, 1], y_range=[0, 12, 3],
+                x_length=4.5, y_length=3.9,
+                axis_config={"stroke_color": HAIRLINE, "include_tip": False},
+            ).move_to(LEFT * 3.1 + DOWN * 0.25)
+            t_l = ui_text("Qwen3.6-35B-A3B Pruning Loss (%)", size=20, color=WHITE, weight=BOLD).next_to(ax_l, UP, buff=0.35)
 
+            # Pair 1: 90%, Pair 2: 92.2%
+            loss_bars = VGroup()
+            loss_lbls = VGroup()
+            for x_g, lbl_s, r_v, rs_v in [(1.0, "90% pruned", 3.64, 7.39), (2.2, "92.2% pruned", 4.72, 9.77)]:
+                xl = ui_text(lbl_s, size=16, color=WHITE, weight=BOLD).next_to(ax_l.c2p(x_g, 0), DOWN, buff=0.16)
+                loss_lbls.add(xl)
+                for dx, val, col in [(-0.24, r_v, GREEN_3B), (0.24, rs_v, RED_3B)]:
+                    p0 = ax_l.c2p(x_g + dx, 0)
+                    p1 = ax_l.c2p(x_g + dx, val)
+                    bh = p1[1] - p0[1]
+                    b = Rectangle(width=0.42, height=bh, fill_color=col, fill_opacity=0.90, stroke_width=0).move_to([p0[0], p0[1] + bh / 2, 0])
+                    loss_bars.add(b)
+                    loss_lbls.add(ui_text(f"{val:.1f}%", size=16, color=col, weight=BOLD).next_to(b, UP, buff=0.08))
 
-# ---------------------------------------------------------------------------
-# Scene 2 — Two Competing Mechanisms
-# ---------------------------------------------------------------------------
+            ax_r = Axes(
+                x_range=[0, 3, 1], y_range=[0, 10.5, 3],
+                x_length=3.8, y_length=3.9,
+                axis_config={"stroke_color": HAIRLINE, "include_tip": False},
+            ).move_to(RIGHT * 3.1 + DOWN * 0.25)
+            t_r = math_text("BPR<sub>within</sub> (90%)", size=22, color=WHITE).next_to(ax_r, UP, buff=0.35)
 
-def render_scene2(fig: plt.Figure, u: float, _gu: float) -> None:
-    stage = make_stage(fig)
-    draw_header(
-        stage,
-        "Inside an MoE Layer (K = 8 Active Experts): Two Competing Hypotheses",
-        "Does routing purify individual neurons — or concentrate gate energy across experts?",
-        u,
-    )
+            bpr_bars = VGroup()
+            bpr_lbls = VGroup()
+            for xp, lbl_s, val, col in [(1.0, "Routed\nOnly (R)", 2.71, BLUE_3B), (2.1, "Full MLP\n(R + Shared)", 8.89, RED_3B)]:
+                p0 = ax_r.c2p(xp, 0)
+                p1 = ax_r.c2p(xp, val)
+                bh = p1[1] - p0[1]
+                b = Rectangle(width=0.68, height=bh, fill_color=col, fill_opacity=0.90, stroke_width=0).move_to([p0[0], p0[1] + bh / 2, 0])
+                bpr_bars.add(b)
+                bpr_lbls.add(ui_text(lbl_s, size=15, color=col, weight=BOLD).next_to(p0, DOWN, buff=0.14))
+                bpr_lbls.add(ui_text(f"{val:.2f}", size=19, color=col, weight=BOLD).next_to(b, UP, buff=0.08))
 
-    hyp_a_alpha = subprogress(u, 0.00, 0.16)
-    hyp_b_alpha = subprogress(u, 0.24, 0.44)
-    pred_alpha = subprogress(u, 0.54, 0.80)
+            leg_r = VGroup(
+                VGroup(Square(0.2, fill_color=GREEN_3B, fill_opacity=0.9, stroke_width=0), ui_text("Routed Only (R)", size=16, color=GREEN_3B, weight=BOLD)).arrange(RIGHT, buff=0.12),
+                VGroup(Square(0.2, fill_color=RED_3B, fill_opacity=0.9, stroke_width=0), ui_text("+ 512d Shared Dense Expert (R+S)", size=16, color=RED_3B, weight=BOLD)).arrange(RIGHT, buff=0.12),
+            ).arrange(RIGHT, buff=0.45).move_to(UP * 2.75)
 
-    # Panel A (Left): Within-Expert Cleanliness
-    if hyp_a_alpha > 0.01:
-        x0, y0, w, h = 0.035, 0.045, 0.430, 0.790
-        xc = x0 + w / 2.0
-        draw_card(stage, x0, y0, w, h, fc=BG_CARD, ec=CYAN, lw=1.6, alpha=0.95 * hyp_a_alpha, zorder=2)
-        draw_pill(stage, xc, 0.785, 0.19, 0.044, "HYPOTHESIS A", CYAN, "#0B1626", CYAN, fontsize=10.0, alpha=hyp_a_alpha)
-        stage.text(xc, 0.728, "Within-Expert Cleanliness", color=TEXT, fontsize=15.5, fontweight="bold", ha="center", va="center", alpha=hyp_a_alpha, zorder=5)
-        stage.text(xc, 0.678, "Routing makes each expert's internal neurons sharper & cleaner", color=MUTED, fontsize=10.5, ha="center", va="center", alpha=hyp_a_alpha, zorder=5)
-
-        # Column headers
-        stage.text(x0 + 0.072, 0.618, r"Gate $g_k$", color=CYAN, fontsize=10.2, fontweight="bold", ha="center", va="center", alpha=hyp_a_alpha, zorder=5)
-        stage.text(x0 + 0.275, 0.618, "Neurons inside expert (sparse spikes)", color=MINT, fontsize=9.8, fontweight="bold", ha="center", va="center", alpha=hyp_a_alpha, zorder=5)
-
-        gate_vals_a = [0.64, 0.58, 0.62, 0.55, 0.60, 0.54, 0.59, 0.56]
-        spike_cols = [3, 11, 7, 14, 2, 9, 5, 12]
-        bars_p = subprogress(u, 0.05, 0.38)
-
-        for k in range(8):
-            ry = 0.560 - k * 0.048
-            stage.text(x0 + 0.024, ry + 0.016, f"e{k+1}", color=MUTED, fontsize=9.2, ha="center", va="center", alpha=hyp_a_alpha, zorder=5)
-            # Gate weight bar
-            draw_card(stage, x0 + 0.042, ry + 0.004, 0.068, 0.026, fc="#0B111C", ec="#21314A", lw=0.8, alpha=hyp_a_alpha, radius=0.004, zorder=3)
-            draw_card(stage, x0 + 0.044, ry + 0.006, 0.064 * gate_vals_a[k] * bars_p, 0.022, fc=CYAN, ec="none", alpha=0.88 * hyp_a_alpha, radius=0.003, zorder=4)
-
-            # Expert internal neuron box: 16 slots, 1-2 bright spikes, others near zero
-            bx0 = x0 + 0.130
-            bw = 0.275
-            draw_card(stage, bx0, ry, bw, 0.034, fc=BG_PANEL, ec="#243550", lw=0.9, alpha=hyp_a_alpha, radius=0.004, zorder=3)
-            slot_w = (bw - 0.010) / 16.0
-            for s_i in range(16):
-                is_spike = (s_i == spike_cols[k]) or (s_i == (spike_cols[k] + 6) % 16 and k % 2 == 0)
-                val_h = (0.026 if is_spike else 0.005) * bars_p
-                col_s = MINT if is_spike else DIM
-                a_s = (0.95 if is_spike else 0.35) * hyp_a_alpha
-                stage.add_patch(Rectangle(
-                    (bx0 + 0.005 + s_i * slot_w + 0.001, ry + 0.004),
-                    slot_w - 0.002, val_h,
-                    facecolor=col_s, edgecolor="none", alpha=a_s, zorder=4,
-                ))
-
-        # Prediction box
-        draw_pill(
-            stage, xc, 0.125, w - 0.06, 0.092,
-            "Predicts:  High BPR_within\n(each expert beats a dense MLP)",
-            MINT, "#0B1D1B", MINT, fontsize=11.0, alpha=0.35 + 0.65 * pred_alpha,
-        )
-
-    # Center VS badge
-    vs_a = subprogress(u, 0.26, 0.45)
-    if vs_a > 0.01:
-        draw_pill(stage, 0.500, 0.455, 0.048, 0.062, "VS", TEXT, "#162238", AMBER, fontsize=12.5, alpha=vs_a, zorder=12)
-
-    # Panel B (Right): Inter-Expert Router Skew
-    if hyp_b_alpha > 0.01:
-        x0, y0, w, h = 0.535, 0.045, 0.430, 0.790
-        xc = x0 + w / 2.0
-        draw_card(stage, x0, y0, w, h, fc=BG_CARD, ec=AMBER, lw=1.6, alpha=0.95 * hyp_b_alpha, zorder=2)
-        draw_pill(stage, xc, 0.785, 0.19, 0.044, "HYPOTHESIS B", AMBER, "#1E160B", AMBER, fontsize=10.0, alpha=hyp_b_alpha)
-        stage.text(xc, 0.728, "Inter-Expert Router Skew", color=TEXT, fontsize=15.5, fontweight="bold", ha="center", va="center", alpha=hyp_b_alpha, zorder=5)
-        stage.text(xc, 0.678, "Router gates skew energy onto few experts; internals stay dense", color=MUTED, fontsize=10.5, ha="center", va="center", alpha=hyp_b_alpha, zorder=5)
-
-        stage.text(x0 + 0.072, 0.618, r"Gate $g_k$", color=AMBER, fontsize=10.2, fontweight="bold", ha="center", va="center", alpha=hyp_b_alpha, zorder=5)
-        stage.text(x0 + 0.275, 0.618, "Neurons inside expert (dense & superposed)", color=AMBER, fontsize=9.8, fontweight="bold", ha="center", va="center", alpha=hyp_b_alpha, zorder=5)
-
-        gate_vals_b = [0.96, 0.68, 0.44, 0.28, 0.18, 0.12, 0.08, 0.05]
-        rng = np.random.default_rng(7)
-        bars_pb = subprogress(u, 0.28, 0.62)
-
-        for k in range(8):
-            ry = 0.560 - k * 0.048
-            g = gate_vals_b[k]
-            stage.text(x0 + 0.024, ry + 0.016, f"e{k+1}", color=(AMBER if k < 2 else MUTED), fontsize=9.2, fontweight=("bold" if k < 2 else "normal"), ha="center", va="center", alpha=hyp_b_alpha, zorder=5)
-            draw_card(stage, x0 + 0.042, ry + 0.004, 0.068, 0.026, fc="#0B111C", ec="#3A2D1A", lw=0.8, alpha=hyp_b_alpha, radius=0.004, zorder=3)
-            draw_card(stage, x0 + 0.044, ry + 0.006, 0.064 * g * bars_pb, 0.022, fc=AMBER, ec="none", alpha=(0.95 if k < 3 else 0.60) * hyp_b_alpha, radius=0.003, zorder=4)
-
-            # Expert internal box: dense noisy activations scaled by gate g
-            bx0 = x0 + 0.130
-            bw = 0.275
-            ec_box = AMBER if k < 2 else "#243550"
-            draw_card(stage, bx0, ry, bw, 0.034, fc=BG_PANEL, ec=ec_box, lw=(1.2 if k < 2 else 0.8), alpha=hyp_b_alpha, radius=0.004, zorder=3)
-            slot_w = (bw - 0.010) / 16.0
-            noise = rng.uniform(0.45, 0.95, size=16)
-            for s_i in range(16):
-                val_h = 0.025 * (0.28 + 0.72 * g) * noise[s_i] * bars_pb
-                col_s = AMBER if k < 2 else (CYAN if k < 5 else DIM)
-                a_s = (0.85 if k < 2 else (0.55 if k < 5 else 0.35)) * hyp_b_alpha
-                stage.add_patch(Rectangle(
-                    (bx0 + 0.005 + s_i * slot_w + 0.001, ry + 0.004),
-                    slot_w - 0.002, val_h,
-                    facecolor=col_s, edgecolor="none", alpha=a_s, zorder=4,
-                ))
-
-        draw_pill(
-            stage, xc, 0.125, w - 0.06, 0.092,
-            "Predicts:  High BPR_inter  &  Flat BPR_within\n(gain comes from coarse routing skew)",
-            AMBER, "#22180D", AMBER, fontsize=11.0, alpha=0.35 + 0.65 * pred_alpha,
-        )
-
-
-# ---------------------------------------------------------------------------
-# Scene 3 — Exact Algebraic Factorization (Q_within vs Q_across)
-# ---------------------------------------------------------------------------
-
-def _draw_expert_blocks_spectrum(
-    ax: plt.Axes,
-    x0: float,
-    y0: float,
-    w: float,
-    h: float,
-    block_energies: list[float],
-    internal_mode: str,
-    accent: str,
-    alpha: float,
-    rng: np.random.Generator,
-) -> None:
-    """Draw K=8 contiguous expert blocks showing outer block skew & internal neuron profile."""
-    draw_card(ax, x0, y0, w, h, fc=BG_PANEL, ec="#243550", lw=1.0, alpha=alpha, radius=0.008, zorder=3)
-    k_blocks = 8
-    pad_x = 0.008
-    usable_w = w - 2 * pad_x
-    gap = 0.0035
-    bw = (usable_w - (k_blocks - 1) * gap) / k_blocks
-
-    for k in range(k_blocks):
-        bx = x0 + pad_x + k * (bw + gap)
-        e_scale = block_energies[k]
-        bh = (h - 0.022) * e_scale
-
-        # Outer block envelope (shows inter-expert energy skew)
-        env_ec = accent if (internal_mode != "across" and k < 3) else BORDER
-        ax.add_patch(Rectangle(
-            (bx, y0 + 0.010), bw, bh,
-            facecolor="#101A2C", edgecolor=env_ec, lw=1.1, alpha=0.95 * alpha, zorder=4,
-        ))
-
-        # 5 internal bars per expert block
-        n_bars = 5
-        bar_w = (bw - 0.003) / n_bars
-        for j in range(n_bars):
-            if internal_mode == "native":
-                frac = 0.92 if j == (k * 2 + 1) % n_bars else rng.uniform(0.18, 0.45)
-                col = CYAN if frac > 0.7 else "#527196"
-            elif internal_mode == "within":
-                frac = rng.uniform(0.58, 0.85)
-                col = CYAN if k < 3 else "#5E7B9C"
-            else:  # across
-                frac = rng.uniform(0.62, 0.86)
-                col = ROSE
-            bar_h = max(0.005, (bh - 0.004) * frac)
-            ax.add_patch(Rectangle(
-                (bx + 0.0015 + j * bar_w, y0 + 0.011),
-                bar_w * 0.82, bar_h,
-                facecolor=col, edgecolor="none", alpha=0.88 * alpha, zorder=5,
-            ))
-
-
-def render_scene3(fig: plt.Figure, u: float, _gu: float) -> None:
-    stage = make_stage(fig)
-    draw_header(
-        stage,
-        "Exact Algebraic Factorization via Orthogonal Rotations",
-        r"Active state $\tilde{h} = [g_1 h^{(1)}, \dots, g_8 h^{(8)}] \in \mathbb{R}^{K \cdot d_{\mathrm{exp}}}$ across $K = 8$ active expert blocks",
-        u,
-    )
-
-    s1_a = subprogress(u, 0.00, 0.14)
-    s2_a = subprogress(u, 0.16, 0.38)
-    s3_a = subprogress(u, 0.40, 0.64)
-    eq_a = subprogress(u, 0.56, 0.84)
-
-    skewed = [0.98, 0.72, 0.52, 0.36, 0.25, 0.18, 0.14, 0.11]
-    uniform = [0.41] * 8
-    rng = np.random.default_rng(19)
-
-    panels = [
-        {
-            "x0": 0.035, "alpha": s1_a, "title": "1. Native Active Blocks",
-            "mat_label": r"$I$  (Unrotated)", "mode": "native",
-            "energies": skewed, "accent": CYAN,
-            "pill": "Skewed blocks + native neurons", "pill_col": CYAN, "pill_bg": "#0B1626",
-        },
-        {
-            "x0": 0.365, "alpha": s2_a, "title": r"2. Block-Diagonal $Q_{\mathrm{within}}$",
-            "mat_label": r"$\mathrm{diag}(Q_1, \dots, Q_8)$", "mode": "within",
-            "energies": skewed, "accent": MINT,
-            "pill": "Preserves expert norms!", "pill_col": MINT, "pill_bg": "#0B1E1B",
-        },
-        {
-            "x0": 0.695, "alpha": s3_a, "title": r"3. Global Mixing $Q_{\mathrm{across}}$",
-            "mat_label": r"$Q_{\mathrm{across}} \in O(K \cdot d_{\mathrm{exp}})$", "mode": "across",
-            "energies": uniform, "accent": ROSE,
-            "pill": "Smears energy across experts!", "pill_col": ROSE, "pill_bg": "#240F17",
-        },
-    ]
-
-    pw = 0.270
-    py = 0.355
-    ph = 0.485
-
-    for p in panels:
-        a = p["alpha"]
-        if a <= 0.01:
-            continue
-        x0 = p["x0"]
-        xc = x0 + pw / 2.0
-        draw_card(stage, x0, py, pw, ph, fc=BG_CARD, ec=p["accent"], lw=1.4, alpha=0.95 * a, zorder=2)
-        stage.text(xc, py + ph - 0.035, p["title"], color=TEXT, fontsize=13.0, fontweight="bold", ha="center", va="center", alpha=a, zorder=6)
-
-        # 8x8 block matrix visualization
-        mx0 = xc - 0.068
-        my0 = py + ph - 0.235
-        msize = 0.136
-        draw_card(stage, mx0, my0, msize, msize, fc="#090F1A", ec="#22324B", lw=0.9, alpha=a, radius=0.004, zorder=3)
-        cell = (msize - 0.008) / 8.0
-        for r in range(8):
-            for c_i in range(8):
-                cx = mx0 + 0.004 + c_i * cell + 0.001
-                cy = my0 + msize - 0.004 - (r + 1) * cell + 0.001
-                cs = cell - 0.002
-                if p["mode"] == "native":
-                    if r == c_i:
-                        # Crisp diagonal line for Identity I
-                        stage.plot([cx + cs * 0.12, cx + cs * 0.88], [cy + cs * 0.88, cy + cs * 0.12],
-                                   color=CYAN, lw=2.0, alpha=0.95 * a, zorder=4)
-                elif p["mode"] == "within":
-                    if r == c_i:
-                        # Distinct 3x3 textured orthogonal block inside each diagonal cell
-                        stage.add_patch(Rectangle((cx, cy), cs, cs, facecolor="#0B2239", edgecolor=MINT, lw=0.75, alpha=0.95 * a, zorder=4))
-                        sub_s = cs / 3.0
-                        for sr in range(3):
-                            for sc_i in range(3):
-                                v = rng.uniform(0.35, 0.95)
-                                sub_col = CYAN if (sr + sc_i + r) % 2 == 0 else MINT
-                                stage.add_patch(Rectangle(
-                                    (cx + sc_i * sub_s + 0.0005, cy + sr * sub_s + 0.0005),
-                                    sub_s - 0.001, sub_s - 0.001,
-                                    facecolor=sub_col, edgecolor="none", alpha=v * a, zorder=5,
-                                ))
-                    else:
-                        stage.add_patch(Rectangle((cx, cy), cs, cs, facecolor="#0E1625", alpha=0.55 * a, zorder=4))
-                else:
-                    val = rng.uniform(0.35, 0.90)
-                    col_m = AMBER if (r + c_i) % 2 == 0 else ROSE
-                    stage.add_patch(Rectangle((cx, cy), cs, cs, facecolor=col_m, alpha=val * 0.85 * a, zorder=4))
-
-        stage.text(xc, my0 - 0.025, p["mat_label"], color=p["accent"], fontsize=10.5, fontweight="bold", ha="center", va="center", alpha=a, zorder=6)
-
-        # 8-block vector profile below matrix
-        _draw_expert_blocks_spectrum(
-            stage, x0 + 0.018, py + 0.065, pw - 0.036, 0.128,
-            p["energies"], p["mode"], p["accent"], a, rng,
-        )
-        draw_pill(
-            stage, xc, py + 0.032, pw - 0.036, 0.042,
-            p["pill"], p["pill_col"], p["pill_bg"], p["pill_col"],
-            fontsize=9.8, alpha=a, zorder=7,
-        )
-
-    # Arrows between stages
-    if s2_a > 0.05:
-        draw_glow_arrow(stage, 0.312, 0.60, 0.358, 0.60, MINT, lw=2.5, alpha=s2_a, zorder=8)
-    if s3_a > 0.05:
-        draw_glow_arrow(stage, 0.642, 0.60, 0.688, 0.60, ROSE, lw=2.5, alpha=s3_a, zorder=8)
-
-    # Bottom exact factorization card
-    if eq_a > 0.01:
-        draw_card(stage, 0.055, 0.032, 0.890, 0.285, fc="#0D1627", ec=AMBER, lw=1.7, alpha=0.97 * eq_a, radius=0.014, zorder=4)
-        stage.text(
-            0.50, 0.275,
-            "EXACT ALGEBRAIC FACTORIZATION",
-            color=AMBER, fontsize=10.8, fontweight="bold", ha="center", va="center", alpha=eq_a, zorder=6,
-        )
-        stage.text(
-            0.50, 0.188,
-            r"$\mathrm{BPR}_{\mathrm{across}} \;=\; \mathrm{BPR}_{\mathrm{within}} \;\times\; \mathrm{BPR}_{\mathrm{inter}}, \qquad\quad \mathrm{BPR}_{\mathrm{inter}} \;=\; \frac{\Delta\mathrm{NLL}_{\mathrm{across}}}{\Delta\mathrm{NLL}_{\mathrm{within}}}$",
-            color=TEXT, fontsize=18.5, ha="center", va="center", alpha=eq_a, zorder=6,
-        )
-        stage.text(
-            0.50, 0.078,
-            r"$\mathrm{BPR}_{\mathrm{within}} = \frac{\Delta\mathrm{NLL}_{\mathrm{within}}}{\Delta\mathrm{NLL}_{\mathrm{nat}}}$  (within-expert neurons)        ·        $\mathrm{BPR}_{\mathrm{inter}}$  (inter-expert router skew)",
-            color=MUTED, fontsize=11.5, ha="center", va="center", alpha=eq_a, zorder=6,
-        )
-
-
-# ---------------------------------------------------------------------------
-# Scene 4 — The Empirical Surprise
-# ---------------------------------------------------------------------------
-
-def render_scene4(fig: plt.Figure, u: float, _gu: float) -> None:
-    stage = make_stage(fig)
-    draw_header(
-        stage,
-        "The Empirical Surprise: MoE Experts Are Dense Inside & Skewed Across",
-        "Measured at 90% pruning across the E / K routing ratio ladder (1× dense to 32× sparse MoE)",
-        u,
-    )
-
-    # Left Card framing the grouped bar chart
-    draw_card(stage, 0.035, 0.045, 0.605, 0.795, fc=BG_CARD, ec=BORDER, lw=1.3, alpha=0.95, zorder=2)
-
-    # Right Side Insight Cards (drawn on stage before sub-axes)
-    c1_a = subprogress(u, 0.08, 0.36)
-    if c1_a > 0.01:
-        draw_card(stage, 0.662, 0.458, 0.303, 0.382, fc=BG_CARD, ec=CYAN, lw=1.6, alpha=0.95 * c1_a, zorder=2)
-        draw_pill(stage, 0.8135, 0.800, 0.245, 0.042, "WITHIN-EXPERT PRIVILEGE", CYAN, "#0B1626", CYAN, fontsize=9.6, alpha=c1_a)
-        stage.text(0.8135, 0.732, "2–4× LOWER on MoEs", color=CYAN, fontsize=16.5, fontweight="bold", ha="center", va="center", alpha=c1_a, zorder=5)
-        rows_txt = [
-            ("OLMoE (8×):", "3.06"),
-            ("Qwen3-30B-A3B (16×):", "3.22"),
-            ("Qwen3.6-35B (32×):", "2.71"),
-            ("vs. Dense 1.7B:", "6.61"),
-            ("vs. Dense 14B:", "10.74"),
-        ]
-        for i, (lbl, val) in enumerate(rows_txt):
-            yy = 0.668 - i * 0.038
-            col_l = TEXT if i >= 3 else MUTED
-            col_v = ROSE if i >= 3 else CYAN
-            stage.text(0.685, yy, lbl, color=col_l, fontsize=10.2, ha="left", va="center", alpha=c1_a, zorder=5)
-            stage.text(0.942, yy, val, color=col_v, fontsize=10.8, fontweight="bold", ha="right", va="center", alpha=c1_a, zorder=5)
-        draw_pill(stage, 0.8135, 0.490, 0.255, 0.040, "Experts stay internally dense", MUTED, "#0E1728", BORDER, fontsize=9.8, bold=False, alpha=c1_a)
-
-    c2_a = subprogress(u, 0.38, 0.68)
-    if c2_a > 0.01:
-        draw_card(stage, 0.662, 0.045, 0.303, 0.382, fc=BG_CARD, ec=AMBER, lw=1.6, alpha=0.95 * c2_a, zorder=2)
-        draw_pill(stage, 0.8135, 0.387, 0.245, 0.042, "INTER-EXPERT ROUTER SKEW", AMBER, "#1F160A", AMBER, fontsize=9.6, alpha=c2_a)
-        stage.text(0.8135, 0.318, r"Climbs in Lockstep with $E/K$", color=AMBER, fontsize=15.0, fontweight="bold", ha="center", va="center", alpha=c2_a, zorder=5)
-        stage.text(0.8135, 0.236, r"$1.00\times \to 1.65\times \to 2.28\times \to 4.09\times$", color=TEXT, fontsize=12.6, fontweight="bold", ha="center", va="center", alpha=c2_a, zorder=5)
-        stage.text(0.8135, 0.184, "1× (1.7B)     8× (OLMoE)     16× (30B)     32× (35B)", color=MUTED, fontsize=9.0, ha="center", va="center", alpha=c2_a, zorder=5)
-        draw_pill(stage, 0.8135, 0.095, 0.255, 0.048, "Routing creates the BPR boost", AMBER, "#22180D", AMBER, fontsize=10.0, alpha=c2_a)
-
-    # Grouped bar chart axes inside left card (fig coords safely inside [0.13, 0.89])
-    ax = fig.add_axes([0.088, 0.220, 0.530, 0.475])
-    style_chart_axes(ax)
-
-    labels = [
-        "Qwen3-1.7B\n(Dense 1×)",
-        "OLMoE\n(MoE 8×)",
-        "Qwen3-30B-A3B\n(MoE 16×)",
-        "Qwen3.6-35B\n(MoE 32×)",
-    ]
-    within_vals = np.array([6.61, 3.06, 3.22, 2.71])
-    inter_vals = np.array([1.00, 1.65, 2.28, 4.09])
-    across_vals = np.array([6.61, 5.05, 7.35, 11.07])
-
-    pw = subprogress(u, 0.00, 0.32)
-    pi = subprogress(u, 0.28, 0.62)
-    pa = subprogress(u, 0.50, 0.80)
-
-    x = np.arange(4, dtype=float)
-    bw = 0.25
-
-    ax.axhline(1.0, color=MUTED, ls="--", lw=1.2, alpha=0.75, label="Null (1.0)", zorder=1)
-
-    b_w = ax.bar(x - bw, within_vals * pw, width=bw * 0.90, color=CYAN, alpha=0.92, label=r"$\mathrm{BPR}_{\mathrm{within}}$", zorder=3)
-    b_i = ax.bar(x, inter_vals * pi, width=bw * 0.90, color=AMBER, alpha=0.95, label=r"$\mathrm{BPR}_{\mathrm{inter}}$", zorder=3)
-    b_a = ax.bar(x + bw, across_vals * pa, width=bw * 0.90, color=VIOLET, alpha=0.88, label=r"$\mathrm{BPR}_{\mathrm{across}}$", zorder=3)
-
-    if pw > 0.15:
-        for rect, val in zip(b_w, within_vals):
-            ax.text(rect.get_x() + rect.get_width() / 2.0, rect.get_height() + 0.20, f"{val:.2f}", color=CYAN, fontsize=9.3, fontweight="bold", ha="center", va="bottom", alpha=pw, zorder=7)
-    if pi > 0.15:
-        if pi > 0.30:
-            draw_glow_line(ax, x, inter_vals * pi, AMBER, lw=2.0, alpha=0.82 * pi, zorder=4, ls="-")
-            ax.scatter(x, inter_vals * pi, color=WHITE, edgecolor=AMBER, s=34, linewidths=1.5, alpha=pi, zorder=5)
-        for rect, val in zip(b_i, inter_vals):
-            ax.text(
-                rect.get_x() + rect.get_width() / 2.0, rect.get_height() + 0.38,
-                f"{val:.2f}×", color=AMBER, fontsize=9.3, fontweight="bold",
-                ha="center", va="bottom", alpha=pi, zorder=8,
-                bbox=dict(boxstyle="round,pad=0.10", fc=BG_PANEL, ec="none", alpha=0.86 * pi),
+            self.play(FadeIn(leg_r), Create(ax_l), FadeIn(t_l), Create(ax_r), FadeIn(t_r), run_time=1.4)
+            self.play(
+                LaggedStart(*[FadeIn(b, shift=UP * 0.2) for b in loss_bars], lag_ratio=0.18),
+                FadeIn(loss_lbls),
+                run_time=2.6,
             )
-    if pa > 0.15:
-        for rect, val in zip(b_a, across_vals):
-            ax.text(rect.get_x() + rect.get_width() / 2.0, rect.get_height() + 0.20, f"{val:.2f}", color=VIOLET, fontsize=9.3, fontweight="bold", ha="center", va="bottom", alpha=pa, zorder=7)
-
-    # Dense 14B reference line near top
-    ref_a = subprogress(u, 0.18, 0.48)
-    if ref_a > 0.05:
-        ax.axhline(10.74, color=ROSE, ls=":", lw=1.3, alpha=0.75 * ref_a, zorder=1)
-        ax.text(-0.46, 11.02, "Dense Qwen3-14B BPR_within = 10.74", color=ROSE, fontsize=9.2, fontweight="bold", ha="left", va="bottom", alpha=ref_a)
-
-    ax.set_ylim(0.0, 12.8)
-    ax.set_xlim(-0.55, 3.55)
-    ax.set_xticks(x)
-    ax.set_xticklabels(labels, fontsize=10.0, fontweight="bold", color=TEXT)
-    ax.set_ylabel("Basis Privilege Ratio (p = 0.90)", color=TEXT, fontsize=11.0, fontweight="bold")
-    ax.legend(
-        bbox_to_anchor=(0.50, 1.02), loc="lower center",
-        frameon=True, facecolor=BG_PANEL, edgecolor=BORDER, fontsize=9.6, ncol=4,
-    )
-
-
-# ---------------------------------------------------------------------------
-# Scene 5 — The Shared-Expert Confound & Takeaway
-# ---------------------------------------------------------------------------
-
-def render_scene5(fig: plt.Figure, u: float, _gu: float) -> None:
-    stage = make_stage(fig)
-    draw_header(
-        stage,
-        "The Shared-Expert Confound & Core Mechanism",
-        "Qwen3.6-35B-A3B: Routed Experts Only (R) vs. Full MLP Including 512-dim Shared Dense Expert (R + S)",
-        u,
-    )
-
-    left_a = subprogress(u, 0.02, 0.25)
-    bars_p = subprogress(u, 0.12, 0.56)
-    right_a = subprogress(u, 0.36, 0.85)
-
-    # Left panel card
-    draw_card(stage, 0.035, 0.045, 0.490, 0.795, fc=BG_CARD, ec=BORDER, lw=1.4, alpha=0.95 * max(0.3, left_a), zorder=2)
-
-    # Top schematic comparison inside Left Card
-    stage.text(0.280, 0.805, "Qwen3.6-35B-A3B Architecture Control", color=TEXT, fontsize=13.0, fontweight="bold", ha="center", va="center", alpha=left_a, zorder=5)
-    draw_pill(stage, 0.152, 0.735, 0.195, 0.062, "Routed Only (R)\n8 / 256 routed (512d)", MINT, "#0B1D1B", MINT, fontsize=9.5, alpha=left_a)
-    stage.text(0.280, 0.735, "vs.", color=MUTED, fontsize=10.5, fontweight="bold", ha="center", va="center", alpha=left_a, zorder=5)
-    draw_pill(stage, 0.408, 0.735, 0.198, 0.062, "Full MLP (R + Shared)\n+ 512d dense expert", ROSE, "#240F17", ROSE, fontsize=9.5, alpha=left_a)
-
-    # Sub-titles above charts cleanly on stage
-    stage.text(0.192, 0.652, "Masked Loss (Rel ΔNLL)", color=TEXT, fontsize=11.0, fontweight="bold", ha="center", va="center", alpha=left_a, zorder=5)
-    stage.text(0.422, 0.652, r"$\mathrm{BPR}_{\mathrm{within}}$ (90%)", color=TEXT, fontsize=11.0, fontweight="bold", ha="center", va="center", alpha=left_a, zorder=5)
-
-    # Sub-chart A: Masked Loss (%) at 90% and 92.2%
-    ax_loss = fig.add_axes([0.085, 0.220, 0.210, 0.360])
-    style_chart_axes(ax_loss)
-    xp = np.array([0.0, 1.0])
-    w_bar = 0.34
-    r_loss = np.array([3.64, 4.72])
-    rs_loss = np.array([7.39, 9.77])
-
-    b_r = ax_loss.bar(xp - w_bar / 2, r_loss * bars_p, width=w_bar * 0.90, color=MINT, alpha=0.92, label="Routed (R)", zorder=3)
-    b_rs = ax_loss.bar(xp + w_bar / 2, rs_loss * bars_p, width=w_bar * 0.90, color=ROSE, alpha=0.92, label="Full (R+S)", zorder=3)
-    if bars_p > 0.25:
-        for rect, val in zip(b_r, r_loss):
-            ax_loss.text(rect.get_x() + rect.get_width() / 2.0, rect.get_height() + 0.28, f"{val:.1f}%", color=MINT, fontsize=9.4, fontweight="bold", ha="center", va="bottom", alpha=bars_p)
-        for rect, val in zip(b_rs, rs_loss):
-            ax_loss.text(rect.get_x() + rect.get_width() / 2.0, rect.get_height() + 0.28, f"{val:.1f}%", color=ROSE, fontsize=9.4, fontweight="bold", ha="center", va="bottom", alpha=bars_p)
-        ax_loss.text(0.08, 10.6, "2× higher loss", color=ROSE, fontsize=9.5, fontweight="bold", ha="center", va="center", alpha=bars_p, bbox=dict(boxstyle="round,pad=0.25", fc="#240F17", ec=ROSE, lw=0.9))
-
-    ax_loss.set_ylim(0, 12.2)
-    ax_loss.set_xlim(-0.55, 1.55)
-    ax_loss.set_xticks(xp)
-    ax_loss.set_xticklabels(["p = 90%", "p = 92.2%"], fontsize=10.0, fontweight="bold", color=TEXT)
-    ax_loss.legend(bbox_to_anchor=(0.50, 1.01), loc="lower center", frameon=True, facecolor=BG_PANEL, edgecolor=BORDER, fontsize=8.6, ncol=2)
-
-    # Sub-chart B: Within-Expert BPR_within
-    ax_bpr = fig.add_axes([0.348, 0.220, 0.148, 0.360])
-    style_chart_axes(ax_bpr)
-    xb = np.array([0.0, 1.0])
-    bpr_vals = np.array([2.71, 8.89])
-    b_cols = [CYAN, ROSE]
-    bars_b = ax_bpr.bar(xb, bpr_vals * bars_p, width=0.52, color=b_cols, alpha=0.92, zorder=3)
-    if bars_p > 0.25:
-        for rect, val, col in zip(bars_b, bpr_vals, b_cols):
-            ax_bpr.text(rect.get_x() + rect.get_width() / 2.0, rect.get_height() + 0.25, f"{val:.2f}", color=col, fontsize=10.5, fontweight="bold", ha="center", va="bottom", alpha=bars_p)
-        if bars_p > 0.55:
-            draw_glow_arrow(ax_bpr, 0.12, 3.7, 0.84, 8.3, ROSE, lw=2.0, head_scale=12.0, alpha=bars_p, zorder=6)
-            ax_bpr.text(0.28, 6.7, "3.3×", color=ROSE, fontsize=10.5, fontweight="bold", ha="center", va="center", alpha=bars_p)
-
-    ax_bpr.set_ylim(0, 10.6)
-    ax_bpr.set_xlim(-0.55, 1.55)
-    ax_bpr.set_xticks(xb)
-    ax_bpr.set_xticklabels(["Routed\n(R)", "Full\n(R+S)"], fontsize=9.8, fontweight="bold", color=TEXT)
-
-    # Right Panel: Synthesis & Final Takeaway
-    if right_a > 0.01:
-        rx0, ry0, rw, rh = 0.545, 0.045, 0.420, 0.795
-        rxc = rx0 + rw / 2.0
-        draw_card(stage, rx0, ry0, rw, rh, fc=BG_CARD, ec=CYAN, lw=1.6, alpha=0.96 * right_a, zorder=2)
-
-        draw_pill(stage, rxc, 0.785, 0.21, 0.042, "THE MECHANISM", CYAN, "#0B1626", CYAN, fontsize=10.0, alpha=right_a)
-        stage.text(rxc, 0.722, "Why MoEs Tolerate 90%+ Sparsity", color=TEXT, fontsize=15.0, fontweight="bold", ha="center", va="center", alpha=right_a, zorder=5)
-
-        pillars = [
-            (
-                0.605, AMBER,
-                "1. Coarse Router Skew Drives Savings",
-                r"Gate skew across E/K experts cuts loss 72–75%" + "\n" + r"and drives $\mathrm{BPR}_{\mathrm{inter}}$: $1.00\times \to 4.09\times$.",
-            ),
-            (
-                0.455, CYAN,
-                "2. Individual Experts Stay Dense Inside",
-                "Within-expert BPR_within is 2–4× lower (2.71–3.22)\nthan active-matched dense MLPs (6.61–10.74).",
-            ),
-            (
-                0.305, ROSE,
-                "3. Shared Dense Expert = Dense Scaffold",
-                "Adding a single 512d shared expert doubles loss\nand jumps BPR_within from 2.71 to 8.89.",
-            ),
-        ]
-
-        for idx_p, (py_c, col, head, body) in enumerate(pillars):
-            pa = subprogress(u, 0.42 + idx_p * 0.10, 0.68 + idx_p * 0.10)
-            if pa <= 0.01:
-                continue
-            draw_card(stage, rx0 + 0.025, py_c - 0.055, rw - 0.050, 0.115, fc=BG_PANEL, ec=BORDER, lw=1.0, alpha=0.95 * pa, radius=0.010, zorder=3)
-            draw_card(stage, rx0 + 0.025, py_c - 0.055, 0.008, 0.115, fc=col, ec="none", alpha=0.95 * pa, radius=0.003, zorder=4)
-            stage.text(rx0 + 0.048, py_c + 0.030, head, color=col, fontsize=11.8, fontweight="bold", ha="left", va="center", alpha=pa, zorder=6)
-            stage.text(rx0 + 0.048, py_c - 0.020, body, color=MUTED, fontsize=10.0, ha="left", va="center", linespacing=1.35, alpha=pa, zorder=6)
-
-        take_a = subprogress(u, 0.72, 0.94)
-        if take_a > 0.01:
-            draw_card(stage, rx0 + 0.025, 0.072, rw - 0.050, 0.125, fc="#0B1F1C", ec=MINT, lw=1.7, alpha=0.98 * take_a, radius=0.012, zorder=5)
-            stage.text(
-                rxc, 0.155,
-                "MoEs achieve extreme sparsity through coarse routing,",
-                color=TEXT, fontsize=11.6, fontweight="bold", ha="center", va="center", alpha=take_a, zorder=6,
+            self.wait(0.8)
+            self.play(
+                LaggedStart(*[FadeIn(b, shift=UP * 0.2) for b in bpr_bars], lag_ratio=0.25),
+                FadeIn(bpr_lbls),
+                run_time=2.2,
             )
-            stage.text(
-                rxc, 0.108,
-                "while keeping individual experts internally dense.",
-                color=MINT, fontsize=12.4, fontweight="bold", ha="center", va="center", alpha=take_a, zorder=6,
-            )
-
-
-# ---------------------------------------------------------------------------
-# Episode Assembly & Render Entrypoint
-# ---------------------------------------------------------------------------
-
-def build_scenes() -> list[Scene]:
-    return [
-        Scene(
-            name="The MoE Sparsity Mystery",
-            narration=(
-                "At ninety percent pruning, Qwen-3 30B-A3B loses just 8.3 percent: "
-                "72 to 75 percent less than active-matched 1.7B or total-matched 32B. Why?"
-            ),
-            caption="Matched at 90% pruning: MoE loses 72–75% less NLL than active- or total-matched dense MLPs.",
-            render_fn=render_scene1,
-            pad_after=0.50,
-        ),
-        Scene(
-            name="Two Competing Mechanisms",
-            narration=(
-                "With eight active experts, routing could either sharpen neurons inside each expert, "
-                "or simply skew energy across experts while experts stay dense."
-            ),
-            caption="Hypothesis A (Within-Expert Cleanliness) vs. Hypothesis B (Inter-Expert Router Skew across K = 8 experts).",
-            render_fn=render_scene2,
-            pad_after=0.50,
-        ),
-        Scene(
-            name="Exact Algebraic Factorization",
-            narration=(
-                "Block-diagonal rotations scramble within each expert while preserving expert norms. "
-                "A global rotation mixes across experts, factoring total privilege into within and inter-expert terms."
-            ),
-            caption="Block-diagonal Q_within preserves expert energy skew; global Q_across destroys both — yielding an exact product.",
-            render_fn=render_scene3,
-            pad_after=0.50,
-        ),
-        Scene(
-            name="The Empirical Surprise",
-            narration=(
-                "Surprisingly, within-expert privilege is two to four times lower on MoEs than on dense models. "
-                "Meanwhile, inter-expert privilege climbs with sparsity: 1.0, 1.65, 2.28, 4.09."
-            ),
-            caption="MoE experts stay dense inside (2–4× lower BPR_within); BPR_inter scales strictly with E/K (1.00 to 4.09×).",
-            render_fn=render_scene4,
-            pad_after=0.50,
-        ),
-        Scene(
-            name="Shared-Expert Confound & Takeaway",
-            narration=(
-                "Adding Qwen 3.6's shared expert doubles loss and jumps within-expert privilege to 8.89. "
-                "MoEs gain sparsity via coarse routing, while experts stay internally dense."
-            ),
-            caption="MoEs achieve extreme sparsity through coarse inter-expert routing — while keeping individual experts dense.",
-            render_fn=render_scene5,
-            pad_after=0.65,
-        ),
-    ]
-
-
-def main() -> None:
-    vid_dir = Path(__file__).resolve().parent
-    out_mp4 = vid_dir / "ep02_moe_factorization.mp4"
-    contact_png = vid_dir / "contact_ep02.png"
-
-    meta = render_episode(
-        out_mp4=out_mp4,
-        ep_tag="EP 02",
-        ep_title="SCALE VS. ROUTING  ·  Inside the MoE Factorization",
-        scenes=build_scenes(),
-        contact_sheet_png=contact_png,
-    )
-    print(meta)
 
 
 if __name__ == "__main__":
-    main()
+    meta = render_manim_episode(
+        script_path=Path(__file__).resolve(),
+        scene_name="Episode02",
+        beats=BEATS,
+        out_mp4=OUT_MP4,
+        contact_png=OUT_CONTACT,
+    )
+    print(meta)
