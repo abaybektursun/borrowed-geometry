@@ -6,6 +6,7 @@ Follow this file only. Ignore `CLAUDE.md` and everything under `archive/` unless
 - Think from first principles, move fast, parallelize aggressively with subagents, and follow surprising empirical signals.
 - Keep a live theory/mechanism thread alongside experiments: generate bold hypotheses and kill them ruthlessly with clean tests.
 - Write naturally and clearly—no bureaucratic templates, compliance rituals, or boilerplate ledgers.
+- Follow and continuously update the live multi-agent & audit harness in [`meta/HARNESS.md`](meta/HARNESS.md) and [`meta/LESSONS.md`](meta/LESSONS.md): pair Neon builders/theorists with scoped Claude Code bug/confound auditors under the **Verify-Don't-Veto** rule (never give Claude Code unilateral kill authority or let pessimism/scoop-stretching stall direction; verify every line-level claim at the metal).
 
 ## Compute & Hardware
 - **Laptop = control plane only.** Never download model weights/datasets or run heavy model passes locally.

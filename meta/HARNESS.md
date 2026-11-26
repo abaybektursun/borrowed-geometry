@@ -1,0 +1,65 @@
+# Meta-Level Research Harness (`meta/HARNESS.md`)
+
+A lean, living operating system for high-velocity, high-rigor parallel agent research in `interp_research`. Updated continuously as we discover faster workflows, catch subtle bugs, or upgrade compute/code tooling.
+
+---
+
+## 1. Multi-Agent Division of Labor (Parallel by Default)
+
+We run **as many independent agents in parallel as the task supports**, assigning each model family strictly to its comparative advantage:
+
+| Role | Engine | Owns | Hard Boundaries |
+|---|---|---|---|
+| **Coordinator & Synthesis** | **Gemini 4 Neon** | Research direction, bold hypotheses, experimental design, parallel orchestration, metal-verification of all claims, go/no-go calls | Never trusts any subagent or auditor without verifying code/data at the metal |
+| **Parallel Builders, Theorists & Literature Cartographers** | **Neon Subagents** (`invoke_subagent`, `Model: inherit`) | Full-text literature audits, mathematical derivation, module implementation, CPU synthetic tests, GPU run orchestration, plotting & synthesis | Use isolated git worktrees (`../interp_research-<name>`) if multiple agents write concurrently |
+| **Scoped Bug-Hunter & Confound Auditor** | **Claude Code** (`claude -p --allowedTools "Read,Glob,Grep" -- "<prompt>"`) | Line-numbered code bugs, tensor-shape/dtype/`fp32` checks, algebraic confounds (e.g. rank-share mismatch), tokenizer/norm traps, data-leakage checks | **Verify-Don't-Veto:** ZERO unilateral kill/veto authority; NEVER asked to decide research ambition or judge novelty/scoops without full-text verification |
+| **Independent Tie-Breaker** *(optional)* | **OpenAI Codex** (`codex`) | Third-family cross-check on high-stakes statistical verdicts or final paper claims | Invoked selectively on decisive results |
+
+### Working Effectively With Claude Code (Anti-Nerf / Anti-Pessimism Protocol)
+Claude agents are elite at catching subtle implementation bugs and mathematical confounds (e.g., catching `svd_within`'s `k_keep / r` confound in `studies/scaleregime/lib/hooks.py`), **but** on frontier AI research they exhibit documented epistemic pessimism, conservative framing, and scoop-stretching (`studies/claude-audit/MASTER_AUDIT_REPORT.md`). Therefore:
+1. **Scope every Claude prompt tightly:** State explicitly that research direction is locked; ask ONLY for concrete, verifiable `file:line` bugs, equation errors, leakage paths, or missing controls.
+2. **Require falsifiable claims:** Reject vague skepticism ("probably won't work"). Every Claude critique must name a specific line, variable, equation, or numerical discrepancy.
+3. **Verify at the metal:** Neon immediately inspects the cited line/tensor/output. Real bugs get fixed immediately; pessimistic framing or stretched scoops get discarded without slowing momentum.
+4. **Always run asynchronously in background:** Never stall Neon builders waiting on Claude audits; pair each build wave with a parallel Claude audit wave.
+
+---
+
+## 2. Continuous Check / Audit / Review Pipeline (4 Fast Gates)
+
+Every experiment passes four concrete, zero-bureaucracy gates before scaling compute:
+
+1. **Gate 1 — Pre-Flight Math & Full-Text Scoop Gate** *(before writing GPU code)*
+   - Neon `research` verifies full text of closest papers (exact methods, gaps, datasets — never abstracts).
+   - Scoped Claude Code pre-flight auditor flags exact tokenizer, norm, matrix-shape, and leakage traps.
+   - Pre-registered spec freezes exact pairs, splits, matched controls, and kill/win criteria.
+2. **Gate 2 — Local CPU Synthetic-Tensor & Parallel Code Audit Gate** *(before provisioning GPU)*
+   - Fast CPU unit tests verify: `fp32` orthogonality (`<1e-5`), exact planted-rotation recovery (`donor → Q·donor`), strict subject-disjoint splits, matched parameter/energy/rank-share invariants, and strict `\n`-only JSONL serialization.
+   - Parallel Claude Code diff/code review audits every hook, mask, Procrustes map, and grading function line-by-line; Neon verifies and patches every confirmed bug.
+3. **Gate 3 — GPU Smoke & Instrument Calibration Gate** *(first ~15–30 min on GPU)*
+   - Verify exact `identity` forward parity (hooked vs unhooked), exact `planted-rotation` positive control (recovers known `Q` and hits ceiling; wrong `Q'` collapses), and exact reproduction of ≥1 published anchor number before launching full sweeps.
+   - Startup sanity check logs `lm_head`/embedding tying, prompt formatting, and raw baseline NLL/accuracy so `-it` logit-sharpness artifacts never sneak in unnoticed.
+4. **Gate 4 — Metal-Check, Sample Inspection & Visual Audit Gate** *(after every GPU wave)*
+   - Open raw saved generation/token JSONL samples directly; never trust aggregate metrics alone.
+   - Visually inspect every generated figure.
+   - Run a scoped Claude Code artifact audit comparing final reported numbers/claims against code and saved JSON metrics.
+
+---
+
+## 3. Infrastructure & Velocity Engineering Rules
+
+Continuously fold tooling wins back into `infra/` and reusable `lib/` modules:
+- **Colab Ultra first (`./infra/colab/cb`), Vast.ai second, AWS third:** Use warm persistent sessions (`cb session up` → compact `tar.xz` upload via `cb session exec --file` → detached worker → monitor via `cb session ssh` + periodic `cb session exec <name> -c "pass"` every ~10 min to refresh `/content/.cb_idle_touch` and prevent the 45-min idle watchdog SIGTERM → pull lightweight summaries/metrics/samples excluding `*.pt` caches → `cb session stop` + verify `active_assignments == 0` and `live_count == 0` via `cb audit --json`). Never embed `HF_TOKEN` inside uploaded script text; prefer bit-exact ungated mirrors (`NousResearch/Meta-Llama-3.1-8B`).
+- **Layer-checkpointed prefix caching:** Cache residual streams at the earliest intervention layer once per model/split so multi-arm sweeps (`k`, `native` vs `Q_2Π` vs `SVD` vs controls) skip redundant prefix forward passes (3–10× faster).
+- **Resumable arm-level persistence:** Always write per-example JSONLs (`\n`-only) and per-arm `.npz`/`.json` checkpoints immediately so retries never recompute completed arms.
+- **Scale-normalized parity & matched controls:** Match rank share (`k_keep / r`), parameter count, and write-space energy explicitly; never compare unequal kept-rank fractions across architectures.
+- **Strict `fp32` math:** All Procrustes SVDs, orthogonal transforms (`Q_2Π`), RMSNorm folds, Jacobians, and loss/KL computations run in `fp32`.
+
+---
+
+## 4. Meta-Evolution Loop
+
+After every major milestone (spec lock, code gate, smoke run, wave completion), append concrete, non-redundant entries to [`meta/LESSONS.md`](LESSONS.md):
+- **Bugs caught early** (root cause + structural invariant preventing recurrence)
+- **Speed / infra upgrades landed** (measured speedup or friction removed)
+- **Claude-collaboration calibrations** (prompt patterns that yielded high-signal catches vs. noise)
+- **High-leverage opportunities discovered** (empirical surprises worth immediate follow-up)

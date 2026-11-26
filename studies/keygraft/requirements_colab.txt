@@ -1,0 +1,12 @@
+# Colab runtime requirements for KEYGRAFT (torch/cuda preinstalled on Colab VMs)
+transformers>=5.22.0
+datasets>=4.0.0
+accelerate>=1.0.0
+huggingface_hub>=0.30.0
+safetensors>=0.4.5
+scipy>=1.13.0
+scikit-learn>=1.5.0
+numpy>=1.26.0
+einops>=0.8.0
+sentencepiece>=0.2.0
+protobuf>=4.25.0
