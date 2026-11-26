@@ -1616,10 +1616,11 @@ def grade_answer_batch(
                     # Skip malformed distractor cleanly without corrupting gold scoring.
                     continue
 
-            if len(valid_cands) < 5 and not allow_small_pool:
+            min_cands = 2 if candidate_pool_by_relation is not None else 5
+            if len(valid_cands) < min_cands and not allow_small_pool:
                 raise ValueError(
                     f"Within-relation candidate pool for fact_id={fact.fact_id!r} "
-                    f"(relation={fact.relation!r}) has only {len(valid_cands)} < 5 valid candidates. "
+                    f"(relation={fact.relation!r}) has only {len(valid_cands)} < {min_cands} valid candidates. "
                     f"Pass `candidate_pool_by_relation=build_candidate_pool_by_relation(full_dataset)` "
                     f"or set `allow_small_pool=True` for tiny unit tests."
                 )

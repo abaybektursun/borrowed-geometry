@@ -1728,7 +1728,8 @@ def run_phase0(args: argparse.Namespace) -> dict[str, Any]:
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()
             if args.evict_donor_cache and not args.dryrun_synthetic:
-                evict_hf_model_cache(donor_name)
+                evict_info = maybe_evict_hf_cache(donor_name)
+                print(f"[Phase 0][Pass 1] Donor HF cache eviction: {evict_info}")
     else:
         print(f"[Phase 0][Pass 1] Loading donor {donor_name}...")
         if args.dryrun_synthetic:

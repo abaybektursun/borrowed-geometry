@@ -72,6 +72,8 @@ PULL_EXCLUDE_PATTERNS: tuple[str, ...] = (
     "donor_wdown.pt",
     "donor_graft_bundle.pt",
     "align_maps.pt",
+    "donor_phase0.npz",
+    "recip_acts.npz",
 )
 
 
