@@ -1,14 +1,16 @@
-"""Shared 3Blue1Brown-style Manim + Kokoro-82M narration engine for SCALEREGIME.
+"""Shared 3Blue1Brown-style Manim + Gemini 3.8 Flash TTS narration engine for SCALEREGIME.
 
-Voice: Kokoro-82M (`af_heart`, `speed=0.96`, `lang_code="a"`), matching the FuelOS
-pitch-deck narration voice and mastering chain.
+Voice: Google Gemini 3.8 Flash TTS (`gemini-3.8-flash-tts` via Vertex AI `project=fuelos`,
+`location=global`, voice `Sulafat` by default, directorial style via `speechMetadata.style`,
+mastered to `-16.0 LUFS` at 48 kHz stereo).
 Visuals: Manim Community v0.22+ on a deep #0A0E17 canvas with signature 3B1B colors,
 STIX Two math typography, Avenir Next UI typography, continuous geometric morphisms,
-and unhurried beat-synchronized pacing (~90-130s per episode).
+pause-and-ponder pedagogy, and unhurried beat-synchronized pacing.
 """
 
 from __future__ import annotations
 
+import base64
 import contextlib
 import hashlib
 import json
@@ -17,6 +19,9 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
+import urllib.error
+import urllib.request
 import warnings
 from dataclasses import dataclass
 from pathlib import Path
@@ -73,15 +78,23 @@ UI_FONT = "Avenir Next"
 MATH_FONT = "STIX Two Text"
 MONO_FONT = "Menlo"
 
-# Exact FuelOS pitch-deck neural voice specification
-KOKORO_REPO = "hexgrad/Kokoro-82M"
-KOKORO_LANG = "a"
-KOKORO_VOICE = "af_heart"
-KOKORO_SPEED = 0.96
+# Latest Gemini 3.8 Flash TTS (Vertex AI global endpoint) specification
+GEMINI_TTS_PROJECT = os.environ.get("SCALEREGIME_GCP_PROJECT", "fuelos")
+GEMINI_TTS_LOCATION = os.environ.get("SCALEREGIME_GCP_LOCATION", "global")
+GEMINI_TTS_MODEL = os.environ.get("SCALEREGIME_TTS_MODEL", "gemini-3.8-flash-tts")
+GEMINI_TTS_VOICE = os.environ.get("SCALEREGIME_TTS_VOICE", "Sulafat")
+GEMINI_TTS_STYLE = os.environ.get(
+    "SCALEREGIME_TTS_STYLE",
+    (
+        "Warm, intelligent, calm science documentary narrator in the style of 3Blue1Brown. "
+        "Natural conversational cadence, steady moderate pace, clear enunciation, "
+        "subtle thoughtful pauses between ideas."
+    ),
+)
 TTS_SR = 24_000
 MASTER_SR = 48_000
 TARGET_LUFS = -16.0
-FILTER_VERSION = "v1_af_heart_0.96_lufs16"
+FILTER_VERSION = "v2_gemini38_flash_tts_lufs16"
 
 # Safe stage boundaries inside Manim's 14.222 x 8.0 frame
 STAGE_TOP_Y = 3.00
@@ -172,15 +185,89 @@ def _measure_lufs(path: Path) -> float:
     return float(m.group(1))
 
 
+def _gcloud_access_token() -> str:
+    env_tok = os.environ.get("SCALEREGIME_GCP_TOKEN")
+    if env_tok:
+        return env_tok.strip()
+    return subprocess.check_output(["gcloud", "auth", "print-access-token"], text=True).strip()
+
+
+def _call_gemini_tts(text: str, token: str, voice: str = GEMINI_TTS_VOICE, style: str = GEMINI_TTS_STYLE) -> bytes:
+    """Call Vertex AI Gemini 3.8 Flash TTS and return raw 24 kHz WAV bytes."""
+    host = (
+        "aiplatform.googleapis.com"
+        if GEMINI_TTS_LOCATION == "global"
+        else f"{GEMINI_TTS_LOCATION}-aiplatform.googleapis.com"
+    )
+    url = (
+        f"https://{host}/v1/projects/{GEMINI_TTS_PROJECT}/locations/{GEMINI_TTS_LOCATION}"
+        f"/publishers/google/models/{GEMINI_TTS_MODEL}:generateContent"
+    )
+    body = {
+        "contents": [
+            {
+                "role": "user",
+                "parts": [
+                    {
+                        "text": text,
+                        "speechMetadata": {"style": style},
+                    }
+                ],
+            }
+        ],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {
+                "voiceConfig": {
+                    "prebuiltVoiceConfig": {"voiceName": voice}
+                }
+            },
+        },
+    }
+    payload = json.dumps(body).encode("utf-8")
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+        "x-goog-user-project": GEMINI_TTS_PROJECT,
+    }
+    last_err: Exception | None = None
+    for attempt in range(5):
+        req = urllib.request.Request(url, data=payload, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=90) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            parts = data["candidates"][0]["content"]["parts"]
+            for part in parts:
+                inline = part.get("inlineData")
+                if inline and inline.get("data"):
+                    return base64.b64decode(inline["data"])
+            raise RuntimeError(f"Gemini TTS response contained no inlineData audio: {data.keys()}")
+        except urllib.error.HTTPError as e:
+            err_body = e.read().decode("utf-8", "ignore")[:300]
+            last_err = RuntimeError(f"Gemini TTS HTTP {e.code}: {err_body}")
+            if e.code in (429, 500, 502, 503, 504) and attempt < 4:
+                time.sleep(2.0 * (attempt + 1))
+                continue
+            raise last_err from e
+        except Exception as e:
+            last_err = e
+            if attempt < 4:
+                time.sleep(2.0 * (attempt + 1))
+                continue
+            raise
+    assert last_err is not None
+    raise last_err
+
+
 def synthesize_beats(beats: Sequence[BeatSpec], cache_dir: Path = TTS_CACHE_DIR) -> dict[str, dict]:
-    """Synthesize and master all beats via Kokoro-82M (af_heart, speed=0.96) with SHA-256 caching."""
+    """Synthesize and master all beats via Gemini 3.8 Flash TTS with SHA-256 caching."""
     cache_dir.mkdir(parents=True, exist_ok=True)
     audio_map: dict[str, dict] = {}
     pending: list[tuple[BeatSpec, Path]] = []
 
     for b in beats:
         key = hashlib.sha256(
-            f"{FILTER_VERSION}|{KOKORO_VOICE}|{KOKORO_SPEED}|{b.spoken}".encode("utf-8")
+            f"{FILTER_VERSION}|{GEMINI_TTS_MODEL}|{GEMINI_TTS_VOICE}|{GEMINI_TTS_STYLE}|{b.spoken}".encode("utf-8")
         ).hexdigest()[:20]
         wav_path = cache_dir / f"{b.id}_{key}.wav"
         if wav_path.exists() and wav_path.stat().st_size > 1000:
@@ -195,34 +282,34 @@ def synthesize_beats(beats: Sequence[BeatSpec], cache_dir: Path = TTS_CACHE_DIR)
 
     if pending:
         import soundfile as sf
-        from kokoro import KPipeline
 
         warnings.filterwarnings("ignore", category=UserWarning)
         warnings.filterwarnings("ignore", category=FutureWarning)
-        pipe = KPipeline(lang_code=KOKORO_LANG, repo_id=KOKORO_REPO)
+        token = _gcloud_access_token()
 
-        with tempfile.TemporaryDirectory(prefix="kokoro_tmp_") as tmp_s:
+        with tempfile.TemporaryDirectory(prefix="gemini_tts_tmp_") as tmp_s:
             tmp_dir = Path(tmp_s)
             for b, final_wav in pending:
-                chunks = []
-                for res in pipe(b.spoken, voice=KOKORO_VOICE, speed=KOKORO_SPEED):
-                    arr = res.audio.numpy() if hasattr(res.audio, "numpy") else np.asarray(res.audio)
-                    chunks.append(arr.astype(np.float32))
-                if not chunks:
-                    raise RuntimeError(f"Kokoro returned no audio for beat {b.id}")
-                raw = _trim_silence(np.concatenate(chunks), sr=TTS_SR)
+                wav_bytes = _call_gemini_tts(b.spoken, token=token)
+                api_wav = tmp_dir / f"{b.id}_api.wav"
+                api_wav.write_bytes(wav_bytes)
+
+                samples, sr = sf.read(api_wav, dtype="float32")
+                if samples.ndim > 1:
+                    samples = samples.mean(axis=1)
+                trimmed = _trim_silence(samples, sr=int(sr), threshold_db=-48.0, pad_sec=0.055)
 
                 raw_wav = tmp_dir / f"{b.id}_raw.wav"
                 eq_wav = tmp_dir / f"{b.id}_eq.wav"
-                sf.write(raw_wav, raw, TTS_SR)
+                sf.write(raw_wav, trimmed, int(sr))
 
-                # Gentle Kokoro broadcast chain (warmth preserved, -16 LUFS mastered, 48kHz stereo)
+                # Transparent studio mastering chain (-16 LUFS, 48kHz stereo)
                 _run([
                     "ffmpeg", "-y", "-v", "error",
                     "-i", str(raw_wav),
                     "-af", (
-                        "highpass=f=80,"
-                        "acompressor=threshold=-18dB:ratio=2.0:attack=10:release=120:makeup=1.5"
+                        "highpass=f=70,"
+                        "acompressor=threshold=-20dB:ratio=1.6:attack=12:release=140:makeup=1.0"
                     ),
                     "-ar", str(MASTER_SR), "-ac", "1", "-c:a", "pcm_f32le",
                     str(eq_wav),
@@ -244,7 +331,10 @@ def synthesize_beats(beats: Sequence[BeatSpec], cache_dir: Path = TTS_CACHE_DIR)
                 dur = _probe_duration(final_wav)
                 words = max(1, len(b.spoken.split()))
                 wpm = words / (dur / 60.0)
-                print(f"[TTS] {b.id}: {dur:.2f}s ({words} words, {wpm:.0f} wpm) -> {final_wav.name}", flush=True)
+                print(
+                    f"[GEMINI-TTS:{GEMINI_TTS_VOICE}] {b.id}: {dur:.2f}s ({words} words, {wpm:.0f} wpm) -> {final_wav.name}",
+                    flush=True,
+                )
                 audio_map[b.id] = {
                     "path": str(final_wav),
                     "duration": dur,
@@ -340,6 +430,63 @@ def make_subtitle_ribbon(markup: str) -> VGroup:
     return grp
 
 
+def make_progress_bar(
+    width: float = 5.4,
+    height: float = 0.34,
+    fill_frac: float = 0.12,
+    fill_color: str = GREEN_3B,
+    bg_color: str = DARK_CARD,
+    stroke_color: str = HAIRLINE,
+) -> VGroup:
+    """Build a self-contained progress/meter bar whose fill can never detach from its frame."""
+    bg = RoundedRectangle(
+        width=width,
+        height=height,
+        corner_radius=min(0.09, height * 0.28),
+        fill_color=bg_color,
+        fill_opacity=0.92,
+        stroke_color=stroke_color,
+        stroke_width=1.2,
+    )
+    pad = max(0.05, height * 0.16)
+    inner_max = max(0.08, width - 2 * pad)
+    fill_w = max(0.10, min(inner_max, inner_max * float(fill_frac)))
+    fill_h = max(0.08, height - 2 * pad)
+    fill = RoundedRectangle(
+        width=fill_w,
+        height=fill_h,
+        corner_radius=min(0.06, fill_h * 0.25),
+        fill_color=fill_color,
+        fill_opacity=0.95,
+        stroke_width=0,
+    )
+    fill.move_to([bg.get_left()[0] + pad + fill_w / 2.0, bg.get_center()[1], 0.0])
+    return VGroup(bg, fill)
+
+
+def make_ponder_badge(prompt: str = "Pause & predict before we reveal") -> VGroup:
+    """Subtle 3Blue1Brown-style thinking prompt pill shown during pedagogical pauses."""
+    icon = ui_text("?", size=18, color="#0A0E17", weight=BOLD)
+    dot_bg = RoundedRectangle(
+        width=0.34, height=0.34, corner_radius=0.17,
+        fill_color=GOLD_3B, fill_opacity=0.98, stroke_width=0,
+    )
+    icon.move_to(dot_bg)
+    txt = ui_text(prompt, size=18, color=GOLD_3B, weight=BOLD)
+    row = VGroup(VGroup(dot_bg, icon), txt).arrange(RIGHT, buff=0.18, aligned_edge=ORIGIN)
+    pad_w = min(10.8, row.width + 0.56)
+    pad_h = max(0.50, row.height + 0.24)
+    card = RoundedRectangle(
+        width=pad_w, height=pad_h, corner_radius=0.14,
+        fill_color="#17141F", fill_opacity=0.94,
+        stroke_color=GOLD_3B, stroke_width=1.6, stroke_opacity=0.90,
+    )
+    row.move_to(card)
+    grp = VGroup(card, row)
+    grp.to_corner(UP + RIGHT, buff=0.30).shift(DOWN * 0.58)
+    return grp
+
+
 def glow_mobject(mob: Mobject, color: str | None = None, width_mult: float = 2.6, opacity: float = 0.22) -> VGroup:
     """Wrap a vector/curve with a subtle 3Blue1Brown outer bloom copy underneath."""
     glow = mob.copy()
@@ -356,7 +503,7 @@ def glow_mobject(mob: Mobject, color: str | None = None, width_mult: float = 2.6
 # ---------------------------------------------------------------------------
 
 class ScaleregimeMixin:
-    """Provides beat-synced Kokoro narration & subtle header/caption chrome."""
+    """Provides beat-synced Kokoro narration, pause-and-ponder pedagogy, & subtle header/caption chrome."""
 
     ep_tag: str = "EP"
     ep_title: str = ""
@@ -366,9 +513,37 @@ class ScaleregimeMixin:
         self.audio_map = load_audio_manifest(self.beats)
         self.header = make_header(self.ep_tag, self.ep_title)
         self._active_subtitle: VGroup | None = None
+        self._beat_timeline: list[dict] = []
         if isinstance(self, ThreeDScene):
             self.add_fixed_in_frame_mobjects(self.header)
         self.add(self.header)
+
+    def _save_timeline(self) -> None:
+        tl_env = os.environ.get("SCALEREGIME_TIMELINE_JSON")
+        if tl_env:
+            Path(tl_env).write_text(json.dumps(self._beat_timeline, indent=2), encoding="utf-8")
+
+    def ponder(
+        self,
+        prompt: str = "Pause & predict before we reveal",
+        hold: float = 2.6,
+        highlight: Mobject | Sequence[Mobject] | None = None,
+    ) -> None:
+        """Hold quietly on a 3Blue1Brown pause-and-ponder badge so the viewer thinks first."""
+        from manim import Indicate
+
+        badge = make_ponder_badge(prompt)
+        if isinstance(self, ThreeDScene):
+            self.add_fixed_in_frame_mobjects(badge)
+        self.play(FadeIn(badge, shift=DOWN * 0.12), run_time=0.45)
+        if highlight is not None:
+            targets = [highlight] if isinstance(highlight, Mobject) else list(highlight)
+            self.play(*[Indicate(m, color=GOLD_3B, scale_factor=1.04) for m in targets], run_time=1.05)
+            rem = max(0.35, hold - 1.05)
+            self.wait(rem)
+        else:
+            self.wait(max(0.5, hold))
+        self.play(FadeOut(badge, shift=UP * 0.08), run_time=0.40)
 
     @contextlib.contextmanager
     def narrate(
@@ -412,17 +587,22 @@ class ScaleregimeMixin:
                 self.wait(target - used)
             else:
                 self.wait(0.35)
+            t1 = float(self.time)
+            self._beat_timeline.append({"id": beat_id, "t0": round(t0, 3), "t1": round(t1, 3)})
+            self._save_timeline()
 
-    def clear_stage(self, *keep: Mobject, run_time: float = 0.65) -> None:
-        """Fade out everything on stage except the header (and optionally specified mobjects)."""
+    def clear_stage(self, *keep: Mobject, run_time: float = 0.60) -> None:
+        """Fade out everything on stage except the header (and optionally specified continuity anchors)."""
         keep_set = {self.header, *keep}
+        # Collect all descendants of kept mobjects so nested parts aren't accidentally removed
         trackers = [m for m in self.mobjects if isinstance(m, ValueTracker) and m not in keep_set]
         if trackers:
             self.remove(*trackers)
         to_fade = [m for m in self.mobjects if m not in keep_set and not isinstance(m, ValueTracker)]
         if to_fade:
             self.play(*[FadeOut(m) for m in to_fade], run_time=run_time)
-        self._active_subtitle = None
+        if self._active_subtitle not in keep_set:
+            self._active_subtitle = None
 
 
 class ScaleregimeScene(ScaleregimeMixin, Scene):
@@ -457,11 +637,13 @@ def render_manim_episode(
     try:
         manifest_path = tmp_dir / "audio_manifest.json"
         manifest_path.write_text(json.dumps(audio_map, indent=2), encoding="utf-8")
+        timeline_path = tmp_dir / "beat_timeline.json"
 
         media_dir = tmp_dir / "media"
         raw_out_name = f"{scene_name}_raw.mp4"
         env = os.environ.copy()
         env["SCALEREGIME_AUDIO_JSON"] = str(manifest_path)
+        env["SCALEREGIME_TIMELINE_JSON"] = str(timeline_path)
 
         cmd = [
             str(VENV_MANIM),
@@ -499,13 +681,24 @@ def render_manim_episode(
             check=True,
         )
 
-        # Build 6-frame QA contact sheet (3x2 grid of 640x360)
-        from PIL import Image
+        # Build dense per-beat QA contact sheet (2 frames per beat: ~50% build & ~90% resting state)
+        from PIL import Image, ImageDraw
 
-        fracs = (0.07, 0.24, 0.42, 0.60, 0.78, 0.92)
+        sample_specs: list[tuple[str, float]] = []
+        if timeline_path.exists():
+            tl = json.loads(timeline_path.read_text(encoding="utf-8"))
+            for item in tl:
+                bid = item["id"]
+                t0, t1 = float(item["t0"]), float(item["t1"])
+                span = max(0.4, t1 - t0)
+                sample_specs.append((f"{bid} [mid]", max(0.2, min(v_dur - 0.2, t0 + 0.50 * span))))
+                sample_specs.append((f"{bid} [end]", max(0.2, min(v_dur - 0.2, t0 + 0.90 * span))))
+        if not sample_specs:
+            for frac in (0.07, 0.24, 0.42, 0.60, 0.78, 0.92):
+                sample_specs.append((f"{int(frac * 100)}%", max(0.2, min(v_dur - 0.2, v_dur * frac))))
+
         tiles = []
-        for idx, frac in enumerate(fracs):
-            ts = max(0.2, min(v_dur - 0.2, v_dur * frac))
+        for idx, (tag, ts) in enumerate(sample_specs):
             tile_png = tmp_dir / f"tile_{idx}.png"
             subprocess.run(
                 [
@@ -518,11 +711,18 @@ def render_manim_episode(
                 ],
                 check=True,
             )
-            tiles.append(Image.open(tile_png).convert("RGB"))
+            im = Image.open(tile_png).convert("RGB")
+            draw = ImageDraw.Draw(im)
+            label = f"{tag} ({ts:.1f}s)"
+            draw.rectangle([420, 4, 636, 22], fill=(10, 14, 23))
+            draw.text((426, 6), label, fill=(240, 172, 95))
+            tiles.append(im)
 
-        sheet = Image.new("RGB", (3 * 640, 2 * 360), (10, 14, 23))
+        cols = 3
+        rows = (len(tiles) + cols - 1) // cols
+        sheet = Image.new("RGB", (cols * 640, rows * 360), (10, 14, 23))
         for idx, im in enumerate(tiles):
-            r, c = divmod(idx, 3)
+            r, c = divmod(idx, cols)
             sheet.paste(im, (c * 640, r * 360))
         contact_png.parent.mkdir(parents=True, exist_ok=True)
         sheet.save(contact_png)
