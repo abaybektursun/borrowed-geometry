@@ -60,3 +60,11 @@ Updated continuously as we execute experiments. Each entry captures a verified b
 25. **Relation-ordered head-slicing trap:** When a dataset loader groups facts by relation, slicing `[:N]` draws only from the first 1–2 relations. Always stratify/shuffle deterministically before subsampling fit/val/retention/falsifier subsets.
 26. **Retention denominator invariant:** Compute `Ret_known` strictly over `base_correct == True` facts so retention lies strictly in `[0, 1]` and never exceeds `1.0` on near-no-op arms.
 27. **Schema-key drift across phases:** Always verify downstream readers (`run_phase2.py`, `analyze.py`) against exact JSON keys emitted by upstream runners (`run_phase0.py`, `run_phase1.py`) — e.g. `phase0_verdict.verdict` and `procrustes_fit.best_l_A/best_l_B`.
+
+### Live GPU Launch Lesson (`kg-p0-repro`, 2026-11-26)
+28. **Syntax-compile generated remote worker strings:** Nested triple-quoted string templates in launcher scripts turn `"\\n"` into a literal newline inside the inner `.py` file, causing silent immediate `<defunct>` exit before `worker.log` opens! Always run `compile(worker_code, ...)` inside both `--dry-run` and remote bootstrapper before `Popen`.
+
+### Live Multi-GPU Telemetry Lessons (`kg-p0-repro/moe/square`, 2026-11-26)
+29. **Progress prints inside long eval loops:** Add periodic `[grade] i/N` progress logs inside `grade_answer_batch` so `worker.log` shows live ETA alongside `heartbeat.jsonl` GPU util (`86–100%`).
+30. **Shared-donor cache reuse across pairs:** When fanning out multiple pairs from the same donor (`Llama-3.1-8B -> Qwen2.5 / OLMoE / Qwen3-8B`), caching/mirroring Pass 1 donor outputs to S3 eliminates redundant donor forward passes across sessions.
+31. **Device normalization inside `nn.Module.__init__` (`hooks.py:1535`):** CPU `dryrun.py` cannot catch `index_select` CPU-vs-CUDA mismatches when `selected_indices` are built on CPU while donor weights live on CUDA. Always align `idx`, `R_fp32`, and `a_null_full` to `w_gate_full.device` inside `__init__`.

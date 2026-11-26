@@ -242,7 +242,7 @@ def _hb_loop(proc):
         except Exception:
             rec["gpu"] = "n/a"
         with open(hb_path, "a", encoding="utf-8") as f:
-            f.write(json.dumps(rec) + "\\n")
+            f.write(json.dumps(rec) + "\\\\n")
         stop_ev.wait(15.0)
 
 env = os.environ.copy()
@@ -257,9 +257,10 @@ with open(log_path, "wb") as lf:
     stop_ev.set()
     t.join(timeout=2.0)
 
-status_path.write_text(f"KEYGRAFT_STATUS=DONE:{{int(rc)}}\\n", encoding="utf-8")
+status_path.write_text(f"KEYGRAFT_STATUS=DONE:{{int(rc)}}\\\\n", encoding="utf-8")
 sys.exit(rc)
 """
+compile(worker_code, str(worker_wrapper), "exec")
 worker_wrapper.write_text(worker_code, encoding="utf-8")
 
 # Launch detached worker (start_new_session=True) so cb session exec returns immediately!

@@ -1529,17 +1529,20 @@ class ParallelDonorGraft(nn.Module):
             if idx.numel() == 0:
                 raise ValueError(f"Arm '{arm}' received empty selected_indices")
 
+            work_dev = w_gate_full.device
+            idx_dev = idx.to(device=work_dev)
+            R_dev = R_fp32.to(device=work_dev)
             self.k_active = int(idx.numel())
-            self.register_buffer("selected_idx", idx)
-            self.register_buffer("selected_global_idx", global_idx)
-            self.register_buffer("W_gate", w_gate_full.index_select(0, idx).contiguous())
-            self.register_buffer("W_up", w_up_full.index_select(0, idx).contiguous())
-            w_down_sub = w_down_full.index_select(1, idx).contiguous()  # [d_A, k]
+            self.register_buffer("selected_idx", idx_dev)
+            self.register_buffer("selected_global_idx", global_idx.to(device=work_dev))
+            self.register_buffer("W_gate", w_gate_full.index_select(0, idx_dev).contiguous())
+            self.register_buffer("W_up", w_up_full.to(device=work_dev).index_select(0, idx_dev).contiguous())
+            w_down_sub = w_down_full.to(device=work_dev).index_select(1, idx_dev).contiguous()  # [d_A, k]
             self.register_buffer("W_down_donor", w_down_sub)
-            w_down_tilde = (self.s_push * (R_fp32 @ w_down_sub)).contiguous()
+            w_down_tilde = (self.s_push * (R_dev @ w_down_sub)).contiguous()
             self.register_buffer("W_down_tilde", w_down_tilde)
             if a_null_full is not None:
-                self.register_buffer("a_null_sub", a_null_full.index_select(0, idx).contiguous())
+                self.register_buffer("a_null_sub", a_null_full.to(device=work_dev).index_select(0, idx_dev).contiguous())
             else:
                 self.a_null_sub = None
             self.graft_neuron_param_count = int(3 * self.k_active * self.d_model_B)
@@ -1551,14 +1554,17 @@ class ParallelDonorGraft(nn.Module):
             self.graft_param_count = self.graft_neuron_param_count
 
         elif arm in ("full_mlp_graft_add", "full_mlp_graft_replace"):
+            work_dev = w_gate_full.device
+            R_dev = R_fp32.to(device=work_dev)
+            w_down_dev = w_down_full.to(device=work_dev)
             self.k_active = d_rows
             self.register_buffer("W_gate", w_gate_full.contiguous())
-            self.register_buffer("W_up", w_up_full.contiguous())
-            self.register_buffer("W_down_donor", w_down_full.contiguous())
-            w_down_tilde = (self.s_push * (R_fp32 @ w_down_full)).contiguous()
+            self.register_buffer("W_up", w_up_full.to(device=work_dev).contiguous())
+            self.register_buffer("W_down_donor", w_down_dev.contiguous())
+            w_down_tilde = (self.s_push * (R_dev @ w_down_dev)).contiguous()
             self.register_buffer("W_down_tilde", w_down_tilde)
             if a_null_full is not None:
-                self.register_buffer("a_null_sub", a_null_full.contiguous())
+                self.register_buffer("a_null_sub", a_null_full.to(device=work_dev).contiguous())
             else:
                 self.a_null_sub = None
             self.graft_neuron_param_count = int(3 * d_rows * self.d_model_B)
@@ -1591,15 +1597,18 @@ class ParallelDonorGraft(nn.Module):
             if int(idx.max().item()) >= d_rows or int(idx.min().item()) < 0:
                 raise IndexError(f"rot_hidden_q2pi indices out of bounds [0, {d_rows})")
 
+            work_dev = w_gate_full.device
+            R_dev = R_fp32.to(device=work_dev)
+            w_down_dev = w_down_full.to(device=work_dev)
             self.k_active = int(idx.numel())
-            self.register_buffer("rot_selected_idx", idx)
+            self.register_buffer("rot_selected_idx", idx.to(device=work_dev))
             self.register_buffer("W_gate", w_gate_full.contiguous())
-            self.register_buffer("W_up", w_up_full.contiguous())
-            self.register_buffer("W_down_donor", w_down_full.contiguous())
-            w_down_tilde = (self.s_push * (R_fp32 @ w_down_full)).contiguous()
+            self.register_buffer("W_up", w_up_full.to(device=work_dev).contiguous())
+            self.register_buffer("W_down_donor", w_down_dev.contiguous())
+            w_down_tilde = (self.s_push * (R_dev @ w_down_dev)).contiguous()
             self.register_buffer("W_down_tilde", w_down_tilde)
             if a_null_full is not None:
-                self.register_buffer("a_null_sub", a_null_full.contiguous())
+                self.register_buffer("a_null_sub", a_null_full.to(device=work_dev).contiguous())
             else:
                 self.a_null_sub = None
             self._q2pi = make_q2pi_transform(
@@ -1636,7 +1645,7 @@ class ParallelDonorGraft(nn.Module):
                 # Recipient-space SVD: s_push * R @ W_down_A = U_B @ diag(S_B) @ Vh_B.
                 # True algebraic rank is bounded by r_recipient = min(d_B, d_A, d_rows)
                 # (truncate numerical-zero singular values when d_B > d_A!).
-                w_recip = self.s_push * (R_fp32 @ w_down_full)  # [d_B, d_rows]
+                w_recip = self.s_push * (R_fp32.to(device=w_down_full.device) @ w_down_full)  # [d_B, d_rows]
                 u_w, s_w, vh_w = torch.linalg.svd(w_recip, full_matrices=False)
                 r = r_recipient
                 u_w, s_w, vh_w = u_w[:, :r], s_w[:r], vh_w[:r, :]
@@ -1700,10 +1709,12 @@ class ParallelDonorGraft(nn.Module):
                 if int(s_idx.max().item()) >= r or int(s_idx.min().item()) < 0:
                     raise IndexError(f"SVD indices out of bounds [0, {r})")
 
+                work_dev = vh_w.device
+                s_idx_dev = s_idx.to(device=work_dev)
                 self.k_active = int(s_idx.numel())
-                self.register_buffer("svd_selected_idx", s_idx)
-                vh_sub = vh_w.index_select(0, s_idx).contiguous()  # [k_svd, d_rows]
-                u_s_sub = u_w.index_select(1, s_idx) * s_w.index_select(0, s_idx).unsqueeze(0)
+                self.register_buffer("svd_selected_idx", s_idx_dev)
+                vh_sub = vh_w.index_select(0, s_idx_dev).contiguous()  # [k_svd, d_rows]
+                u_s_sub = u_w.to(device=work_dev).index_select(1, s_idx_dev) * s_w.to(device=work_dev).index_select(0, s_idx_dev).unsqueeze(0)
                 if self.svd_space == "recipient":
                     w_down_svd_tilde = u_s_sub.contiguous()  # [d_B, k_svd] already includes s_push * R
                     self.W_down_donor = None
