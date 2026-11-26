@@ -12,17 +12,19 @@ run_phase2.py), then:
      (SPEC.md §6), returning explicit `"DRYRUN"` on synthetic runs and `"INCOMPLETE"` whenever
      required phases, `platos_key_act_swap`, or `G2_N_ABSENT` are missing/unmet.
   4. Prints human-readable raw sample excerpts from samples/*.jsonl (metal-verification gate).
-  5. Generates four publication-ready 300 DPI matplotlib figures:
+  5. Generates five publication-ready 300 DPI matplotlib figures:
        - fig1_phase0_repro_planted.png
        - fig2_phase1_neuron_moe_anatomy.png
        - fig3_phase2_graft_vs_controls.png
        - fig4_spillover_viability_tradeoff.png
+       - fig5_spectral_symmetry.png (Karkada et al., arXiv:2602.15029 dissociation)
 """
 
 from __future__ import annotations
 
 import argparse
 import math
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -33,13 +35,84 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from studies.keygraft.lib.cache import atomic_write_json, load_json, load_npz
+from studies.keygraft.lib.data import ALL_RELATIONS, RELATION_TO_TYPE, normalize_text_nfkc
 from studies.keygraft.lib.gates import read_jsonl_strict
 from studies.keygraft.lib.stats import (
     delong_roc_test,
     holm_bonferroni,
     mcnemar_exact,
     paired_bootstrap_ci,
+    sha256_seed,
 )
+
+
+# ---------------------------------------------------------------------------
+# Spectral-Symmetry Relation Taxonomy (Karkada et al., arXiv:2602.15029)
+# ---------------------------------------------------------------------------
+# Built-in cross-classification litmus controls vs Anthropic Type-I / Type-II:
+#   - `genre` is Type-II (creative-work) but S1 (low-rank categorical / high multiplicity).
+#   - `father` & `mother` are Type-I (person-subject) but S2 (near-injective / low multiplicity).
+SPECTRAL_S1_RELATIONS: set[str] = {
+    "capital",
+    "capital of",
+    "country",
+    "place of birth",
+    "color",
+    "sport",
+    "religion",
+    "occupation",
+    "genre",
+}
+
+SPECTRAL_S2_RELATIONS: set[str] = {
+    "author",
+    "director",
+    "composer",
+    "producer",
+    "screenwriter",
+    "father",
+    "mother",
+}
+
+SPECTRAL_RELATION_ORDER: tuple[str, ...] = (
+    "capital",
+    "capital of",
+    "country",
+    "place of birth",
+    "color",
+    "sport",
+    "religion",
+    "occupation",
+    "genre",
+    "author",
+    "director",
+    "composer",
+    "producer",
+    "screenwriter",
+    "father",
+    "mother",
+)
+
+SPECTRAL_LITMUS_CONTROLS: dict[str, dict[str, str]] = {
+    "genre": {
+        "anthropic_type": "Type-II",
+        "spectral_class": "S1",
+        "comparison_group": "other_Type-II",
+        "note": "Type-II creative-work relation with S1 low-rank categorical multiplicity",
+    },
+    "father": {
+        "anthropic_type": "Type-I",
+        "spectral_class": "S2",
+        "comparison_group": "other_Type-I",
+        "note": "Type-I person-subject relation with S2 near-injective low multiplicity",
+    },
+    "mother": {
+        "anthropic_type": "Type-I",
+        "spectral_class": "S2",
+        "comparison_group": "other_Type-I",
+        "note": "Type-I person-subject relation with S2 near-injective low multiplicity",
+    },
+}
 
 
 TREATMENT_ARMS: frozenset[str] = frozenset(
@@ -955,7 +1028,7 @@ def plot_fig1_phase0(phase0: dict[str, Any] | None, out_path: Path) -> Path:
         _style_ax(ax1)
 
     fig.tight_layout()
-    fig.savefig(out_path, dpi=300)
+    fig.savefig(out_path, dpi=300, bbox_inches="tight", pad_inches=0.12)
     plt.close(fig)
     return out_path
 
@@ -1031,7 +1104,7 @@ def plot_fig2_phase1(phase1: dict[str, Any] | None, out_path: Path) -> Path:
         _style_ax(axes[2])
 
     fig.tight_layout()
-    fig.savefig(out_path, dpi=300)
+    fig.savefig(out_path, dpi=300, bbox_inches="tight", pad_inches=0.12)
     plt.close(fig)
     return out_path
 
@@ -1134,7 +1207,7 @@ def plot_fig3_phase2_arms(
     _style_ax(axes[1])
 
     fig.tight_layout()
-    fig.savefig(out_path, dpi=300)
+    fig.savefig(out_path, dpi=300, bbox_inches="tight", pad_inches=0.12)
     plt.close(fig)
     return out_path
 
@@ -1198,7 +1271,955 @@ def plot_fig4_viability_tradeoff(phase2: dict[str, Any] | None, out_path: Path) 
     _style_ax(axes[1])
 
     fig.tight_layout()
-    fig.savefig(out_path, dpi=300)
+    fig.savefig(out_path, dpi=300, bbox_inches="tight", pad_inches=0.12)
+    plt.close(fig)
+    return out_path
+
+
+# ---------------------------------------------------------------------------
+# Spectral-Symmetry Dissociation Module (Karkada et al., arXiv:2602.15029)
+# ---------------------------------------------------------------------------
+
+
+def _linear_cka_fp64(Z_A: np.ndarray, Z_B: np.ndarray) -> float:
+    """Exact cross-model linear Gram alignment CKA_lin on centered matrices [N, d_A], [N, d_B]."""
+    if Z_A.ndim != 2 or Z_B.ndim != 2 or Z_A.shape[0] != Z_B.shape[0] or Z_A.shape[0] < 2:
+        return float("nan")
+    xa = Z_A.astype(np.float64, copy=False)
+    xb = Z_B.astype(np.float64, copy=False)
+    xa = xa - xa.mean(axis=0, keepdims=True)
+    xb = xb - xb.mean(axis=0, keepdims=True)
+    # ||X_B^T X_A||_F^2 / (||X_A^T X_A||_F * ||X_B^T X_B||_F) == <K_A, K_B>_F / (||K_A||_F ||K_B||_F)
+    num = float(np.sum((xb.T @ xa) ** 2))
+    denom_a = float(np.linalg.norm(xa.T @ xa, ord="fro"))
+    denom_b = float(np.linalg.norm(xb.T @ xb, ord="fro"))
+    denom = denom_a * denom_b
+    if not math.isfinite(denom) or denom <= 1e-30:
+        return float("nan")
+    return float(max(0.0, min(1.0, num / denom)))
+
+
+def _spectral_profile_fp64(Z: np.ndarray, top_k_subspace: int = 8) -> dict[str, Any]:
+    """Compute within-relation effective rank r_eff, top-8 variance ratio E_8, and top-k basis U_r."""
+    if Z.ndim != 2 or Z.shape[0] < 2:
+        return {"r_eff": float("nan"), "e8": float("nan"), "rank": 0, "basis": None}
+    x = Z.astype(np.float64, copy=False)
+    x = x - x.mean(axis=0, keepdims=True)
+    _, s, vt = np.linalg.svd(x, full_matrices=False)
+    s2 = s * s
+    total = float(s2.sum())
+    if not math.isfinite(total) or total <= 1e-30:
+        return {"r_eff": float("nan"), "e8": float("nan"), "rank": 0, "basis": None}
+
+    probs = s2 / total
+    nz = probs[probs > 1e-30]
+    r_eff = float(math.exp(-float(np.sum(nz * np.log(nz)))))
+    k_e8 = min(8, int(s2.size))
+    e8 = float(s2[:k_e8].sum() / total)
+
+    tol = max(x.shape) * np.finfo(np.float64).eps * float(s[0])
+    num_rank = int(np.sum(s > tol))
+    k_sub = min(int(top_k_subspace), num_rank)
+    basis = vt[:k_sub, :].T.copy() if k_sub >= 1 else None  # [d, k_sub], orthonormal columns
+    return {"r_eff": r_eff, "e8": e8, "rank": num_rank, "basis": basis}
+
+
+def _spearman_corr(x: Sequence[float], y: Sequence[float]) -> dict[str, Any]:
+    """Exact Spearman rank correlation rho and two-sided p-value across finite paired entries."""
+    pairs = [(float(a), float(b)) for a, b in zip(x, y) if math.isfinite(a) and math.isfinite(b)]
+    n = len(pairs)
+    if n < 3:
+        return {"n": n, "rho": float("nan"), "p_value": float("nan")}
+    xa = np.asarray([p[0] for p in pairs], dtype=np.float64)
+    ya = np.asarray([p[1] for p in pairs], dtype=np.float64)
+    if float(np.ptp(xa)) <= 1e-9 or float(np.ptp(ya)) <= 1e-9:
+        return {"n": n, "rho": float("nan"), "p_value": float("nan")}
+    try:
+        from scipy.stats import spearmanr
+
+        res = spearmanr(xa, ya)
+        rho = float(res.statistic)
+        pval = float(res.pvalue)
+        return {"n": n, "rho": rho, "p_value": pval}
+    except Exception:
+        # Pure-NumPy midrank fallback
+        def _midrank(arr: np.ndarray) -> np.ndarray:
+            order = np.argsort(arr, kind="mergesort")
+            z = arr[order]
+            r = np.empty(z.size, dtype=np.float64)
+            i = 0
+            while i < z.size:
+                j = i
+                while j < z.size and z[j] == z[i]:
+                    j += 1
+                r[i:j] = 0.5 * (i + j - 1) + 1.0
+                i = j
+            out = np.empty_like(r)
+            out[order] = r
+            return out
+
+        rx = _midrank(xa)
+        ry = _midrank(ya)
+        rx_c = rx - rx.mean()
+        ry_c = ry - ry.mean()
+        denom = float(np.linalg.norm(rx_c) * np.linalg.norm(ry_c))
+        rho = float(np.dot(rx_c, ry_c) / denom) if denom > 1e-30 else float("nan")
+        return {"n": n, "rho": rho, "p_value": float("nan")}
+
+
+def _s1_vs_s2_cluster_bootstrap(
+    vals_s1: np.ndarray,
+    clusters_s1: Sequence[str],
+    strata_s1: Sequence[str],
+    vals_s2: np.ndarray,
+    clusters_s2: Sequence[str],
+    strata_s2: Sequence[str],
+    *,
+    n_boot: int,
+    alpha: float,
+    seed: Sequence[Any],
+) -> dict[str, Any]:
+    """Stratified cluster bootstrap for S1 - S2 difference (resampling answer clusters within relation strata)."""
+    if vals_s1.size == 0 or vals_s2.size == 0:
+        return {"available": False, "n_s1": int(vals_s1.size), "n_s2": int(vals_s2.size)}
+    ci_s1 = paired_bootstrap_ci(
+        vals_s1, n_boot=n_boot, alpha=alpha, seed=(*seed, "s1"), clusters=clusters_s1, strata=strata_s1
+    )
+    ci_s2 = paired_bootstrap_ci(
+        vals_s2, n_boot=n_boot, alpha=alpha, seed=(*seed, "s2"), clusters=clusters_s2, strata=strata_s2
+    )
+    # Independent two-group stratified cluster bootstrap for exact S1 - S2 CI & two-sided p-value
+    rng = np.random.default_rng(sha256_seed("s1_vs_s2_diff", *seed))
+
+    def _group_draws(vals: np.ndarray, clusters: Sequence[str], strata: Sequence[str]) -> np.ndarray:
+        by_s: dict[str, dict[str, list[int]]] = {}
+        for i in range(vals.size):
+            by_s.setdefault(str(strata[i]), {}).setdefault(str(clusters[i]), []).append(i)
+        s_sums, s_cnts = [], []
+        for c_map in by_s.values():
+            arrs = [np.asarray(idxs, dtype=np.int64) for idxs in c_map.values()]
+            s_sums.append(np.array([float(vals[idx].sum()) for idx in arrs], dtype=np.float64))
+            s_cnts.append(np.array([float(idx.size) for idx in arrs], dtype=np.float64))
+        out = np.empty(n_boot, dtype=np.float64)
+        offset = 0
+        while offset < n_boot:
+            m = min(2048, n_boot - offset)
+            ts = np.zeros(m, dtype=np.float64)
+            tc = np.zeros(m, dtype=np.float64)
+            for sums, cnts in zip(s_sums, s_cnts):
+                g = sums.size
+                drawn = rng.integers(0, g, size=(m, g))
+                ts += sums[drawn].sum(axis=1)
+                tc += cnts[drawn].sum(axis=1)
+            out[offset : offset + m] = ts / tc
+            offset += m
+        return out
+
+    b1 = _group_draws(vals_s1, clusters_s1, strata_s1)
+    b2 = _group_draws(vals_s2, clusters_s2, strata_s2)
+    diff_b = b1 - b2
+    point = float(vals_s1.mean() - vals_s2.mean())
+    lo, hi = np.quantile(diff_b, [alpha / 2.0, 1.0 - alpha / 2.0])
+    p_le = (int(np.sum(diff_b <= 0.0)) + 1) / (n_boot + 1)
+    p_ge = (int(np.sum(diff_b >= 0.0)) + 1) / (n_boot + 1)
+    p_val = float(min(1.0, 2.0 * min(p_le, p_ge)))
+    return {
+        "available": True,
+        "s1_mean": float(ci_s1["point"]),
+        "s1_ci": [float(ci_s1["ci_low"]), float(ci_s1["ci_high"])],
+        "s2_mean": float(ci_s2["point"]),
+        "s2_ci": [float(ci_s2["ci_low"]), float(ci_s2["ci_high"])],
+        "diff_s1_minus_s2": point,
+        "diff_ci": [float(lo), float(hi)],
+        "p_value": p_val,
+        "n_s1": int(vals_s1.size),
+        "n_s2": int(vals_s2.size),
+    }
+
+
+def _relation_level_s1_vs_s2_boot(
+    per_relation: Mapping[str, Mapping[str, Any]],
+    metric_key: str,
+    *,
+    n_boot: int,
+    alpha: float,
+    seed: Sequence[Any],
+) -> dict[str, Any]:
+    s1_vals = np.array(
+        [
+            float(per_relation[r][metric_key])
+            for r in SPECTRAL_RELATION_ORDER
+            if r in SPECTRAL_S1_RELATIONS
+            and r in per_relation
+            and math.isfinite(_safe_float(per_relation[r].get(metric_key)))
+        ],
+        dtype=np.float64,
+    )
+    s2_vals = np.array(
+        [
+            float(per_relation[r][metric_key])
+            for r in SPECTRAL_RELATION_ORDER
+            if r in SPECTRAL_S2_RELATIONS
+            and r in per_relation
+            and math.isfinite(_safe_float(per_relation[r].get(metric_key)))
+        ],
+        dtype=np.float64,
+    )
+    if s1_vals.size < 2 or s2_vals.size < 2:
+        return {"available": False, "n_s1_rel": int(s1_vals.size), "n_s2_rel": int(s2_vals.size)}
+    rng = np.random.default_rng(sha256_seed("rel_s1_s2", metric_key, *seed))
+    i1 = rng.integers(0, s1_vals.size, size=(n_boot, s1_vals.size))
+    i2 = rng.integers(0, s2_vals.size, size=(n_boot, s2_vals.size))
+    diff_b = s1_vals[i1].mean(axis=1) - s2_vals[i2].mean(axis=1)
+    lo, hi = np.quantile(diff_b, [alpha / 2.0, 1.0 - alpha / 2.0])
+    p_le = (int(np.sum(diff_b <= 0.0)) + 1) / (n_boot + 1)
+    p_ge = (int(np.sum(diff_b >= 0.0)) + 1) / (n_boot + 1)
+    return {
+        "available": True,
+        "s1_mean": float(s1_vals.mean()),
+        "s2_mean": float(s2_vals.mean()),
+        "diff_s1_minus_s2": float(s1_vals.mean() - s2_vals.mean()),
+        "diff_ci": [float(lo), float(hi)],
+        "p_value": float(min(1.0, 2.0 * min(p_le, p_ge))),
+        "n_s1_rel": int(s1_vals.size),
+        "n_s2_rel": int(s2_vals.size),
+    }
+
+
+def analyze_spectral_symmetry_dissociation(
+    phase0_dir: Path | str | None,
+    phase1_dir: Path | str | None,
+    phase2_dir: Path | str | None,
+    *,
+    n_boot: int = 10000,
+    alpha: float = 0.05,
+    seed: int = 0,
+) -> dict[str, Any]:
+    """Zero-extra-GPU-cost Spectral-Symmetry Dissociation analysis (arXiv:2602.15029).
+
+    Reads only already-saved Phase 0/1/2 artifacts (`donor_phase0.npz`, `recip_acts.npz`,
+    `facts_filtered.jsonl`, `phase0_per_fact.npz`, `arms/*_per_fact.npz`), skipping cleanly
+    any component whose artifacts are absent.
+    """
+    p0_path = Path(phase0_dir) if phase0_dir else None
+    p2_path = Path(phase2_dir) if phase2_dir else None
+    if p0_path is not None and p0_path.is_file():
+        p0_path = p0_path.parent
+    if p2_path is not None and p2_path.is_file():
+        p2_path = p2_path.parent
+
+    # Initialize per-relation table in canonical S1-then-S2 order
+    per_rel: dict[str, dict[str, Any]] = {}
+    for rel in SPECTRAL_RELATION_ORDER:
+        per_rel[rel] = {
+            "relation": rel,
+            "spectral_class": "S1" if rel in SPECTRAL_S1_RELATIONS else "S2",
+            "anthropic_type": RELATION_TO_TYPE.get(rel, "Unknown"),
+            "is_litmus_control": rel in SPECTRAL_LITMUS_CONTROLS,
+        }
+
+    # ------------------------------------------------------------------
+    # Part A: Phase 0 Spectral Geometry, H_emp(r), PCA-256 Retention & Dark-Mem
+    # ------------------------------------------------------------------
+    phase0_acts_available = False
+    phase0_transfer_available = False
+    ortho_matrix_B: list[list[float | None]] | None = None
+    ortho_matrix_A: list[list[float | None]] | None = None
+    ortho_summary: dict[str, Any] = {}
+    s1_vs_s2_per_fact: dict[str, Any] = {}
+    pca_k_used: int | None = None
+    best_layer_pair: list[int] | None = None
+
+    if p0_path is not None and (p0_path / "phase0_summary.json").is_file():
+        p0_summ = load_json(p0_path / "phase0_summary.json")
+        pfit = p0_summ.get("procrustes_fit", {})
+        if "best_l_A" in pfit and "best_l_B" in pfit:
+            l_a_star = int(pfit["best_l_A"])
+            l_b_star = int(pfit["best_l_B"])
+            best_layer_pair = [l_a_star, l_b_star]
+        else:
+            l_a_star = l_b_star = -1
+
+        facts_path = p0_path / "facts_filtered.jsonl"
+        facts_rows: list[dict[str, Any]] = read_jsonl_strict(facts_path) if facts_path.is_file() else []
+        fact_by_id: dict[str, dict[str, Any]] = {str(r["fact_id"]): r for r in facts_rows}
+
+        # Empirical helper-multiplicity proxy H_emp(r) strictly on POOL_FIT
+        if facts_rows:
+            fit_ans_by_rel: dict[str, list[str]] = defaultdict(list)
+            for row in facts_rows:
+                if str(row.get("split", "")) == "POOL_FIT":
+                    rel = str(row.get("relation", ""))
+                    if rel in per_rel:
+                        fit_ans_by_rel[rel].append(normalize_text_nfkc(str(row.get("obj", ""))))
+            for rel, ans_list in fit_ans_by_rel.items():
+                n_fit_r = len(ans_list)
+                ctr = Counter(ans_list)
+                n_uniq = len(ctr)
+                probs = np.array([c / float(n_fit_r) for c in ctr.values()], dtype=np.float64)
+                ent = float(-np.sum(probs * np.log(np.clip(probs, 1e-30, 1.0))))
+                eff_ans = float(math.exp(ent))
+                per_rel[rel].update(
+                    {
+                        "n_fit": n_fit_r,
+                        "n_unique_ans_fit": n_uniq,
+                        "h_emp_subj_per_ans": float(n_fit_r / max(1, n_uniq)),
+                        "ans_entropy_fit": ent,
+                        "h_emp_inv_entropy": float(1.0 / max(ent, 1e-3)),
+                        "h_emp_eff_multiplicity": float(n_fit_r / max(eff_ans, 1e-6)),
+                    }
+                )
+
+        # Residual-stream spectral analysis from donor_phase0.npz & recip_acts.npz
+        donor_npz_p = p0_path / "donor_phase0.npz"
+        recip_npz_p = p0_path / "recip_acts.npz"
+        p0_pf_p = p0_path / "phase0_per_fact.npz"
+
+        if (
+            l_a_star >= 0
+            and donor_npz_p.is_file()
+            and recip_npz_p.is_file()
+            and p0_pf_p.is_file()
+        ):
+            d_acts = load_npz(donor_npz_p)
+            r_acts = load_npz(recip_npz_p)
+            pf0 = load_npz(p0_pf_p)
+            key_a = f"h_out_subj_L{l_a_star}"
+            key_b = f"h_out_subj_L{l_b_star}"
+
+            if key_a in d_acts and key_b in r_acts and "relations" in pf0 and "splits" in pf0:
+                phase0_acts_available = True
+                Z_A_all = d_acts[key_a].astype(np.float64, copy=False)
+                Z_B_all = r_acts[key_b].astype(np.float64, copy=False)
+                rels_all = pf0["relations"].astype(str)
+                splits_all = pf0["splits"].astype(str)
+
+                fit_mask = splits_all == "POOL_FIT"
+                if "donor_t0_acc_multi" in pf0 and "recip_t0_acc_multi" in pf0:
+                    both_fit = fit_mask & (pf0["donor_t0_acc_multi"] == 1) & (pf0["recip_t0_acc_multi"] == 1)
+                    if int(both_fit.sum()) >= 16:
+                        fit_mask = both_fit
+
+                # Fit global top-256 PCA basis strictly on POOL_FIT (no test leakage!)
+                Z_A_fit = Z_A_all[fit_mask]
+                Z_B_fit = Z_B_all[fit_mask]
+                mu_A_fit = Z_A_fit.mean(axis=0, keepdims=True)
+                mu_B_fit = Z_B_fit.mean(axis=0, keepdims=True)
+                _, _, vh_A = np.linalg.svd(Z_A_fit - mu_A_fit, full_matrices=False)
+                _, _, vh_B = np.linalg.svd(Z_B_fit - mu_B_fit, full_matrices=False)
+                k_pca_A = min(256, int(vh_A.shape[0]), max(1, int(Z_A_fit.shape[0]) - 1))
+                k_pca_B = min(256, int(vh_B.shape[0]), max(1, int(Z_B_fit.shape[0]) - 1))
+                pca_k_used = min(k_pca_A, k_pca_B)
+                P_A_256 = vh_A[:k_pca_A, :].T  # [d_A, k_pca_A]
+                P_B_256 = vh_B[:k_pca_B, :].T  # [d_B, k_pca_B]
+
+                # Prefer POOL_TEST keys for out-of-sample spectral geometry; fall back to all facts if tiny
+                eval_mask = splits_all == "POOL_TEST"
+                basis_A: dict[str, np.ndarray | None] = {}
+                basis_B: dict[str, np.ndarray | None] = {}
+
+                for rel in SPECTRAL_RELATION_ORDER:
+                    r_mask = eval_mask & (rels_all == rel)
+                    if int(r_mask.sum()) < 4:
+                        r_mask = rels_all == rel
+                    n_r = int(r_mask.sum())
+                    if n_r < 2:
+                        basis_A[rel] = None
+                        basis_B[rel] = None
+                        continue
+
+                    za_r = Z_A_all[r_mask]
+                    zb_r = Z_B_all[r_mask]
+                    cka = _linear_cka_fp64(za_r, zb_r)
+                    prof_a = _spectral_profile_fp64(za_r, top_k_subspace=8)
+                    prof_b = _spectral_profile_fp64(zb_r, top_k_subspace=8)
+                    basis_A[rel] = prof_a["basis"]
+                    basis_B[rel] = prof_b["basis"]
+
+                    # Global top-256 PC capture fraction f_256(r) on fit-centered keys
+                    za_c = za_r - mu_A_fit
+                    zb_c = zb_r - mu_B_fit
+                    e_tot_a = float(np.sum(za_c * za_c))
+                    e_tot_b = float(np.sum(zb_c * zb_c))
+                    f256_a = float(np.sum((za_c @ P_A_256) ** 2) / e_tot_a) if e_tot_a > 1e-30 else float("nan")
+                    f256_b = float(np.sum((zb_c @ P_B_256) ** 2) / e_tot_b) if e_tot_b > 1e-30 else float("nan")
+
+                    per_rel[rel].update(
+                        {
+                            "n_spectral": n_r,
+                            "cka_lin": cka,
+                            "r_eff_A": prof_a["r_eff"],
+                            "r_eff_B": prof_b["r_eff"],
+                            "r_eff": 0.5 * (prof_a["r_eff"] + prof_b["r_eff"]),
+                            "e8_A": prof_a["e8"],
+                            "e8_B": prof_b["e8"],
+                            "e8": 0.5 * (prof_a["e8"] + prof_b["e8"]),
+                            "f_256_A": f256_a,
+                            "f_256_B": f256_b,
+                            "f_256": 0.5 * (f256_a + f256_b),
+                        }
+                    )
+
+                # 16 x 16 cross-relation subspace orthogonality matrix O_{r1, r2} = (1/k) ||U_r1^T U_r2||_F^2
+                def _compute_ortho_mat(bases: Mapping[str, np.ndarray | None]) -> tuple[list[list[float | None]], dict[str, float]]:
+                    n_rel = len(SPECTRAL_RELATION_ORDER)
+                    mat: list[list[float | None]] = [[None for _ in range(n_rel)] for _ in range(n_rel)]
+                    off_all, off_s1_s1, off_s2_s2, off_s1_s2 = [], [], [], []
+                    for i, r1 in enumerate(SPECTRAL_RELATION_ORDER):
+                        u1 = bases.get(r1)
+                        for j, r2 in enumerate(SPECTRAL_RELATION_ORDER):
+                            u2 = bases.get(r2)
+                            if u1 is None or u2 is None:
+                                continue
+                            k_eff = min(int(u1.shape[1]), int(u2.shape[1]))
+                            if k_eff < 1:
+                                continue
+                            ov = float(np.sum((u1.T @ u2) ** 2) / float(k_eff))
+                            ov = max(0.0, min(1.0, ov))
+                            mat[i][j] = ov
+                            if i != j:
+                                off_all.append(ov)
+                                s1_1 = r1 in SPECTRAL_S1_RELATIONS
+                                s1_2 = r2 in SPECTRAL_S1_RELATIONS
+                                if s1_1 and s1_2:
+                                    off_s1_s1.append(ov)
+                                elif (not s1_1) and (not s1_2):
+                                    off_s2_s2.append(ov)
+                                else:
+                                    off_s1_s2.append(ov)
+                    stats = {
+                        "mean_off_diag": float(np.mean(off_all)) if off_all else float("nan"),
+                        "mean_within_S1": float(np.mean(off_s1_s1)) if off_s1_s1 else float("nan"),
+                        "mean_within_S2": float(np.mean(off_s2_s2)) if off_s2_s2 else float("nan"),
+                        "mean_between_S1_S2": float(np.mean(off_s1_s2)) if off_s1_s2 else float("nan"),
+                    }
+                    return mat, stats
+
+                ortho_matrix_B, ortho_stats_B = _compute_ortho_mat(basis_B)
+                ortho_matrix_A, ortho_stats_A = _compute_ortho_mat(basis_A)
+                ortho_summary = {"recipient_B": ortho_stats_B, "donor_A": ortho_stats_A}
+
+        # Join Phase 0 pca256 / full transfer retention & dark_mem unlock rate by relation
+        if p0_pf_p.is_file():
+            pf0 = load_npz(p0_pf_p)
+            if all(k in pf0 for k in ("test_pair_target_ids", "test_pair_rot_donor_key", "test_pair_pca256_donor_key")):
+                phase0_transfer_available = True
+                t_ids = pf0["test_pair_target_ids"].astype(str)
+                y_full = pf0["test_pair_rot_donor_key"].astype(np.float64)
+                y_pca = pf0["test_pair_pca256_donor_key"].astype(np.float64)
+
+                by_rel_full: dict[str, list[float]] = defaultdict(list)
+                by_rel_pca: dict[str, list[float]] = defaultdict(list)
+                s1_diff_p0, s1_c_p0, s1_r_p0 = [], [], []
+                s2_diff_p0, s2_c_p0, s2_r_p0 = [], [], []
+
+                for idx_p, tid in enumerate(t_ids):
+                    frec = fact_by_id.get(tid)
+                    if frec is None:
+                        continue
+                    rel = str(frec["relation"])
+                    if rel not in per_rel:
+                        continue
+                    by_rel_full[rel].append(float(y_full[idx_p]))
+                    by_rel_pca[rel].append(float(y_pca[idx_p]))
+                    # Per-pair drop: pca256 - full (0 = full retention, negative = loss under 256 PCs)
+                    d_pf = float(y_pca[idx_p] - y_full[idx_p])
+                    cl = normalize_text_nfkc(str(frec.get("obj", tid)))
+                    if rel in SPECTRAL_S1_RELATIONS:
+                        s1_diff_p0.append(d_pf)
+                        s1_c_p0.append(cl)
+                        s1_r_p0.append(rel)
+                    else:
+                        s2_diff_p0.append(d_pf)
+                        s2_c_p0.append(cl)
+                        s2_r_p0.append(rel)
+
+                for rel in SPECTRAL_RELATION_ORDER:
+                    if by_rel_full[rel]:
+                        m_full = float(np.mean(by_rel_full[rel]))
+                        m_pca = float(np.mean(by_rel_pca[rel]))
+                        per_rel[rel].update(
+                            {
+                                "n_phase0_pairs": len(by_rel_full[rel]),
+                                "rot_full_acc": m_full,
+                                "rot_pca256_acc": m_pca,
+                                "pca256_retention": float(m_pca / m_full) if m_full > 1e-8 else float("nan"),
+                            }
+                        )
+
+                s1_vs_s2_per_fact["phase0_pca256_minus_full_acc"] = _s1_vs_s2_cluster_bootstrap(
+                    np.asarray(s1_diff_p0, dtype=np.float64), s1_c_p0, s1_r_p0,
+                    np.asarray(s2_diff_p0, dtype=np.float64), s2_c_p0, s2_r_p0,
+                    n_boot=n_boot, alpha=alpha, seed=(seed, "spec_p0_pca"),
+                )
+
+            if all(k in pf0 for k in ("dark_mem_fact_ids", "dark_mem_rot_acc_multi")):
+                dm_ids = pf0["dark_mem_fact_ids"].astype(str)
+                dm_acc = pf0["dark_mem_rot_acc_multi"].astype(np.float64)
+                by_rel_dm: dict[str, list[float]] = defaultdict(list)
+                s1_dm, s1_c_dm, s1_r_dm = [], [], []
+                s2_dm, s2_c_dm, s2_r_dm = [], [], []
+                for idx_d, did in enumerate(dm_ids):
+                    frec = fact_by_id.get(did)
+                    if frec is None:
+                        continue
+                    rel = str(frec["relation"])
+                    if rel not in per_rel:
+                        continue
+                    v = float(dm_acc[idx_d])
+                    by_rel_dm[rel].append(v)
+                    cl = normalize_text_nfkc(str(frec.get("obj", did)))
+                    if rel in SPECTRAL_S1_RELATIONS:
+                        s1_dm.append(v)
+                        s1_c_dm.append(cl)
+                        s1_r_dm.append(rel)
+                    else:
+                        s2_dm.append(v)
+                        s2_c_dm.append(cl)
+                        s2_r_dm.append(rel)
+                for rel in SPECTRAL_RELATION_ORDER:
+                    if by_rel_dm[rel]:
+                        per_rel[rel]["n_dark_mem"] = len(by_rel_dm[rel])
+                        per_rel[rel]["dark_mem_unlock_rate"] = float(np.mean(by_rel_dm[rel]))
+                s1_vs_s2_per_fact["phase0_dark_mem_unlock"] = _s1_vs_s2_cluster_bootstrap(
+                    np.asarray(s1_dm, dtype=np.float64), s1_c_dm, s1_r_dm,
+                    np.asarray(s2_dm, dtype=np.float64), s2_c_dm, s2_r_dm,
+                    n_boot=n_boot, alpha=alpha, seed=(seed, "spec_p0_dark"),
+                )
+
+    # ------------------------------------------------------------------
+    # Part B: Phase 2 Per-Relation Native-minus-SVD Graft Gap (Acc & ΔLogP)
+    # ------------------------------------------------------------------
+    phase2_gap_available = False
+    phase2_pair_ids: dict[str, str | None] = {"native_arm_id": None, "svd_arm_id": None}
+
+    if p2_path is not None and (p2_path / "phase2_summary.json").is_file():
+        p2_summ = load_json(p2_path / "phase2_summary.json")
+        arms_meta = p2_summ.get("arms", {})
+        npz_map = _load_arm_npz_map(p2_path)
+
+        val_k = p2_summ.get("val_best_k")
+        nat_id = _find_exact_arm_id(
+            arms_meta, arm_type="native_topk_jlens", regime="2A", pos_mode="all_pos", k_val=val_k, ematched=False
+        )
+        if nat_id is None:
+            nat_id = _find_exact_arm_id(
+                arms_meta, arm_type="native_topk_jlens", regime="2A", pos_mode="all_pos", k_val=None, ematched=False
+            )
+        if nat_id is not None:
+            ref_k = arms_meta[nat_id].get("k")
+            ref_pm = arms_meta[nat_id].get("pos_mode", "all_pos")
+            # Prefer iso-energy matched svd_matched_rank_share; fall back to raw if ematched absent
+            svd_id = _find_exact_arm_id(
+                arms_meta, arm_type="svd_matched_rank_share", regime="2A", pos_mode=ref_pm, k_val=ref_k, ematched=True
+            ) or _find_exact_arm_id(
+                arms_meta, arm_type="svd_matched_rank_share", regime="2A", pos_mode=ref_pm, k_val=ref_k, ematched=False
+            )
+            phase2_pair_ids = {"native_arm_id": nat_id, "svd_arm_id": svd_id}
+
+            if svd_id is not None and nat_id in npz_map and svd_id in npz_map:
+                nat_npz = npz_map[nat_id]
+                svd_npz = npz_map[svd_id]
+                _assert_aligned_fact_ids(nat_npz, svd_npz, nat_id, svd_id)
+                phase2_gap_available = True
+
+                diff_acc = nat_npz["acc_multi_t1"].astype(np.float64) - svd_npz["acc_multi_t1"].astype(np.float64)
+                diff_dlp = nat_npz["delta_logp_t1"].astype(np.float64) - svd_npz["delta_logp_t1"].astype(np.float64)
+                rels_p2 = nat_npz["relations"].astype(str)
+                cl_p2 = nat_npz["clusters"].astype(str) if "clusters" in nat_npz else nat_npz["fact_ids"].astype(str)
+
+                for rel in SPECTRAL_RELATION_ORDER:
+                    m = rels_p2 == rel
+                    if int(m.sum()) > 0:
+                        per_rel[rel].update(
+                            {
+                                "n_phase2_absent": int(m.sum()),
+                                "p2_native_acc_t1": float(nat_npz["acc_multi_t1"][m].mean()),
+                                "p2_svd_acc_t1": float(svd_npz["acc_multi_t1"][m].mean()),
+                                "p2_native_minus_svd_acc_t1": float(diff_acc[m].mean()),
+                                "p2_native_dlp_t1": float(nat_npz["delta_logp_t1"][m].mean()),
+                                "p2_svd_dlp_t1": float(svd_npz["delta_logp_t1"][m].mean()),
+                                "p2_native_minus_svd_dlp_t1": float(diff_dlp[m].mean()),
+                            }
+                        )
+
+                s1_m = np.array([r in SPECTRAL_S1_RELATIONS for r in rels_p2], dtype=bool)
+                s2_m = np.array([r in SPECTRAL_S2_RELATIONS for r in rels_p2], dtype=bool)
+                s1_vs_s2_per_fact["phase2_native_minus_svd_acc_t1"] = _s1_vs_s2_cluster_bootstrap(
+                    diff_acc[s1_m], cl_p2[s1_m].tolist(), rels_p2[s1_m].tolist(),
+                    diff_acc[s2_m], cl_p2[s2_m].tolist(), rels_p2[s2_m].tolist(),
+                    n_boot=n_boot, alpha=alpha, seed=(seed, "spec_p2_acc"),
+                )
+                s1_vs_s2_per_fact["phase2_native_minus_svd_dlp_t1"] = _s1_vs_s2_cluster_bootstrap(
+                    diff_dlp[s1_m], cl_p2[s1_m].tolist(), rels_p2[s1_m].tolist(),
+                    diff_dlp[s2_m], cl_p2[s2_m].tolist(), rels_p2[s2_m].tolist(),
+                    n_boot=n_boot, alpha=alpha, seed=(seed, "spec_p2_dlp"),
+                )
+
+    # ------------------------------------------------------------------
+    # Part C: Relation-Level S1 vs S2 Bootstrap, Spearman Correlations & Litmus Controls
+    # ------------------------------------------------------------------
+    rel_level_s1_vs_s2: dict[str, Any] = {}
+    for mk in (
+        "cka_lin",
+        "r_eff",
+        "e8",
+        "f_256",
+        "h_emp_subj_per_ans",
+        "h_emp_inv_entropy",
+        "pca256_retention",
+        "dark_mem_unlock_rate",
+        "p2_native_minus_svd_acc_t1",
+        "p2_native_minus_svd_dlp_t1",
+    ):
+        res_m = _relation_level_s1_vs_s2_boot(per_rel, mk, n_boot=n_boot, alpha=alpha, seed=(seed, mk))
+        if res_m.get("available"):
+            rel_level_s1_vs_s2[mk] = res_m
+
+    spearman_table: dict[str, Any] = {}
+    x_keys = ("f_256", "cka_lin", "h_emp_subj_per_ans", "e8")
+    y_keys = ("pca256_retention", "dark_mem_unlock_rate", "p2_native_minus_svd_acc_t1", "p2_native_minus_svd_dlp_t1")
+    for xk in x_keys:
+        xs = [_safe_float(per_rel[r].get(xk)) for r in SPECTRAL_RELATION_ORDER]
+        for yk in y_keys:
+            ys = [_safe_float(per_rel[r].get(yk)) for r in SPECTRAL_RELATION_ORDER]
+            sp = _spearman_corr(xs, ys)
+            if sp["n"] >= 3:
+                spearman_table[f"{xk}__vs__{yk}"] = sp
+
+    # Explicit cross-classification litmus controls:
+    #   1. `genre` (Type-II & S1) vs other Type-II (`author`, `director`, `composer`, `producer`, `screenwriter`)
+    #   2. `father` & `mother` (Type-I & S2) vs other Type-I (`capital`, `capital of`, `country`, `place of birth`, `color`, `sport`, `religion`, `occupation`)
+    other_type2 = [r for r in SPECTRAL_RELATION_ORDER if RELATION_TO_TYPE.get(r) == "Type-II" and r != "genre"]
+    other_type1 = [r for r in SPECTRAL_RELATION_ORDER if RELATION_TO_TYPE.get(r) == "Type-I" and r not in ("father", "mother")]
+
+    litmus_metrics = (
+        "cka_lin",
+        "f_256",
+        "r_eff",
+        "e8",
+        "h_emp_subj_per_ans",
+        "pca256_retention",
+        "dark_mem_unlock_rate",
+        "p2_native_minus_svd_acc_t1",
+        "p2_native_minus_svd_dlp_t1",
+    )
+
+    def _mean_over(rels: Sequence[str], key: str) -> float | None:
+        vs = [_safe_float(per_rel[r].get(key)) for r in rels]
+        vs = [v for v in vs if math.isfinite(v)]
+        return float(np.mean(vs)) if vs else None
+
+    genre_vs_type2: dict[str, Any] = {}
+    parents_vs_type1: dict[str, Any] = {}
+    for mk in litmus_metrics:
+        g_v = _safe_float(per_rel["genre"].get(mk))
+        o2_v = _mean_over(other_type2, mk)
+        if math.isfinite(g_v) and o2_v is not None:
+            genre_vs_type2[mk] = {"genre": g_v, "other_type_II_mean": o2_v, "delta_genre_minus_other_II": g_v - o2_v}
+
+        p_v = _mean_over(("father", "mother"), mk)
+        o1_v = _mean_over(other_type1, mk)
+        if p_v is not None and o1_v is not None:
+            parents_vs_type1[mk] = {
+                "father_mother_mean": p_v,
+                "other_type_I_mean": o1_v,
+                "delta_parents_minus_other_I": p_v - o1_v,
+            }
+
+    return {
+        "available": bool(phase0_acts_available or phase0_transfer_available or phase2_gap_available),
+        "reference": "Karkada et al. (Jun 2026), arXiv:2602.15029",
+        "phase0_acts_available": phase0_acts_available,
+        "phase0_transfer_available": phase0_transfer_available,
+        "phase2_gap_available": phase2_gap_available,
+        "best_layer_pair": best_layer_pair,
+        "pca_k_used": pca_k_used,
+        "phase2_pair_ids": phase2_pair_ids,
+        "taxonomy": {
+            "S1": sorted(SPECTRAL_S1_RELATIONS),
+            "S2": sorted(SPECTRAL_S2_RELATIONS),
+            "relation_order": list(SPECTRAL_RELATION_ORDER),
+            "litmus_controls": SPECTRAL_LITMUS_CONTROLS,
+        },
+        "per_relation": per_rel,
+        "subspace_orthogonality_16x16": {
+            "relation_order": list(SPECTRAL_RELATION_ORDER),
+            "O_recipient_B": ortho_matrix_B,
+            "O_donor_A": ortho_matrix_A,
+            "summary": ortho_summary,
+        },
+        "s1_vs_s2_per_fact_cluster_bootstrap": s1_vs_s2_per_fact,
+        "s1_vs_s2_relation_level_bootstrap": rel_level_s1_vs_s2,
+        "spearman_correlations": spearman_table,
+        "litmus_checks": {
+            "genre_TypeII_S1_vs_other_TypeII": genre_vs_type2,
+            "father_mother_TypeI_S2_vs_other_TypeI": parents_vs_type1,
+        },
+    }
+
+
+def plot_fig5_spectral_symmetry(
+    spectral: dict[str, Any] | None,
+    out_path: Path,
+) -> Path:
+    """Render publication-ready 3-panel 300 DPI Spectral-Symmetry Dissociation figure (arXiv:2602.15029)."""
+    fig, axes = plt.subplots(1, 3, figsize=(16.0, 4.9), dpi=300)
+    fig.suptitle(
+        "KEYGRAFT Spectral-Symmetry Dissociation (Karkada et al., arXiv:2602.15029): S1 Subspace vs S2 Sparse",
+        fontsize=12,
+        fontweight="bold",
+    )
+
+    if not spectral or not spectral.get("available"):
+        titles = [
+            "A: f_256(r) vs Phase 0 PCA-256 Retention",
+            "B: f_256(r) vs Phase 2 Native - SVD Gap",
+            "C: 16x16 Cross-Relation Orthogonality O_{r1,r2}",
+        ]
+        for ax, t in zip(axes, titles):
+            ax.text(0.5, 0.5, "Spectral artifacts not available", ha="center", va="center", color="#666666")
+            ax.set_title(t, fontsize=10)
+            _style_ax(ax)
+        fig.tight_layout()
+        fig.savefig(out_path, dpi=300)
+        plt.close(fig)
+        return out_path
+
+    per_rel: dict[str, dict[str, Any]] = spectral.get("per_relation", {})
+    spear = spectral.get("spearman_correlations", {})
+
+    s1_color = "#00897b"  # Teal for S1 (low-rank symmetric / high multiplicity)
+    s2_color = "#d84315"  # Vermilion for S2 (sparse / low multiplicity)
+
+    def _scatter_panel(
+        ax: plt.Axes,
+        x_key: str,
+        x_label: str,
+        y_key: str,
+        y_label: str,
+        title: str,
+        y_scale: float = 1.0,
+    ) -> int:
+        plotted = 0
+        seen_legend: set[str] = set()
+        for rel in SPECTRAL_RELATION_ORDER:
+            rec = per_rel.get(rel, {})
+            xv = _safe_float(rec.get(x_key))
+            yv = _safe_float(rec.get(y_key))
+            if not (math.isfinite(xv) and math.isfinite(yv)):
+                continue
+            is_s1 = rel in SPECTRAL_S1_RELATIONS
+            is_t1 = RELATION_TO_TYPE.get(rel) == "Type-I"
+            col = s1_color if is_s1 else s2_color
+            mk = "o" if is_t1 else "D"
+            lbl = f"{'S1' if is_s1 else 'S2'} / {'Type-I' if is_t1 else 'Type-II'}"
+            show_lbl = lbl if lbl not in seen_legend else None
+            if show_lbl:
+                seen_legend.add(lbl)
+            is_litmus = rel in SPECTRAL_LITMUS_CONTROLS
+            ax.scatter(
+                xv,
+                yv * y_scale,
+                c=col,
+                marker=mk,
+                s=95 if is_litmus else 62,
+                edgecolors="#000000" if is_litmus else "#222222",
+                linewidths=1.4 if is_litmus else 0.5,
+                alpha=0.92,
+                label=show_lbl,
+                zorder=5 if is_litmus else 3,
+            )
+            if is_litmus:
+                offsets = {"genre": (7, 6), "father": (7, 4), "mother": (7, -12)}
+                ax.annotate(
+                    rel,
+                    (xv, yv * y_scale),
+                    xytext=offsets.get(rel, (6, 5)),
+                    textcoords="offset points",
+                    fontsize=8.3,
+                    fontweight="bold",
+                    color="#111111",
+                    bbox={"boxstyle": "round,pad=0.18", "fc": "#fffde7", "ec": col, "lw": 0.8, "alpha": 0.92},
+                    zorder=6,
+                )
+            plotted += 1
+
+        sp_rec = spear.get(f"{x_key}__vs__{y_key}", {})
+        rho = _safe_float(sp_rec.get("rho"))
+        pval = _safe_float(sp_rec.get("p_value"))
+        if math.isfinite(rho):
+            p_txt = f", p={pval:.3g}" if math.isfinite(pval) else ""
+            ax.text(
+                0.03,
+                0.96,
+                f"Spearman ρ = {rho:+.2f}{p_txt}",
+                transform=ax.transAxes,
+                va="top",
+                ha="left",
+                fontsize=8.5,
+                bbox={"boxstyle": "round,pad=0.22", "fc": "white", "ec": "#cccccc", "alpha": 0.9},
+            )
+        ax.set_xlabel(x_label, fontsize=9.5)
+        ax.set_ylabel(y_label, fontsize=9.5)
+        ax.set_title(title, fontsize=10.2)
+        if plotted > 0:
+            ax.legend(fontsize=7.6, frameon=False, loc="lower right")
+        _style_ax(ax)
+        return plotted
+
+    def _has_spread(key: str) -> bool:
+        vals = [_safe_float(per_rel[r].get(key)) for r in SPECTRAL_RELATION_ORDER]
+        vals = [v for v in vals if math.isfinite(v)]
+        return len(vals) >= 3 and (max(vals) - min(vals)) > 1e-6
+
+    # Pick f_256(r) on real models (d > 256); gracefully fall back to E_8(r) on tiny synthetic dryruns (d <= 256)
+    if _has_spread("f_256"):
+        spec_x_key = "f_256"
+        spec_x_lbl = "Global Top-256 PC Capture f_256(r)"
+        spec_x_short = "f_256(r)"
+    elif _has_spread("e8"):
+        spec_x_key = "e8"
+        spec_x_lbl = "Top-8 Variance Concentration E_8(r)"
+        spec_x_short = "E_8(r)"
+    elif _has_spread("cka_lin"):
+        spec_x_key = "cka_lin"
+        spec_x_lbl = "Cross-Model Linear CKA_lin(r)"
+        spec_x_short = "CKA_lin(r)"
+    else:
+        spec_x_key = ""
+        spec_x_lbl = ""
+        spec_x_short = ""
+
+    # Panel A: f_256(r) (or E_8) vs Phase 0 pca256/full retention -> dark_mem unlock -> CKA_lin(r)
+    has_p0_ret = any(math.isfinite(_safe_float(per_rel[r].get("pca256_retention"))) for r in SPECTRAL_RELATION_ORDER)
+    has_p0_dm = any(math.isfinite(_safe_float(per_rel[r].get("dark_mem_unlock_rate"))) for r in SPECTRAL_RELATION_ORDER)
+    has_cka = any(math.isfinite(_safe_float(per_rel[r].get("cka_lin"))) for r in SPECTRAL_RELATION_ORDER)
+
+    if spec_x_key and has_p0_ret:
+        _scatter_panel(
+            axes[0],
+            spec_x_key,
+            spec_x_lbl,
+            "pca256_retention",
+            "Phase 0 PCA-256 / Full Retention (%)",
+            f"A: {spec_x_short} vs Phase 0 PCA-256 Retention",
+            y_scale=100.0,
+        )
+        if has_p0_dm:
+            dm_boot = spectral.get("s1_vs_s2_per_fact_cluster_bootstrap", {}).get("phase0_dark_mem_unlock", {})
+            if dm_boot.get("available"):
+                axes[0].text(
+                    0.03,
+                    0.85,
+                    f"Dark-Mem: S1={dm_boot['s1_mean']*100:.1f}% vs S2={dm_boot['s2_mean']*100:.1f}%",
+                    transform=axes[0].transAxes,
+                    va="top",
+                    ha="left",
+                    fontsize=7.8,
+                    bbox={"boxstyle": "round,pad=0.2", "fc": "#f5f5f5", "ec": "#cccccc", "alpha": 0.9},
+                )
+    elif spec_x_key and has_p0_dm and _has_spread("dark_mem_unlock_rate"):
+        _scatter_panel(
+            axes[0],
+            spec_x_key,
+            spec_x_lbl,
+            "dark_mem_unlock_rate",
+            "Phase 0 Dark-Memory Unlock Rate (%)",
+            f"A: {spec_x_short} vs Phase 0 Dark-Memory Unlock",
+            y_scale=100.0,
+        )
+    elif spec_x_key and has_cka and spec_x_key != "cka_lin":
+        _scatter_panel(
+            axes[0],
+            spec_x_key,
+            spec_x_lbl,
+            "cka_lin",
+            "Cross-Model Linear CKA_lin(r)",
+            f"A: {spec_x_short} vs Cross-Model CKA_lin(r)",
+            y_scale=1.0,
+        )
+    else:
+        axes[0].text(0.5, 0.5, "Phase 0 activations not provided\n(supply --phase0-dir for Panel A)", ha="center", va="center", color="#666666", fontsize=9.5)
+        axes[0].set_title("A: f_256(r) vs Phase 0 PCA-256 Retention", fontsize=10.2)
+        _style_ax(axes[0])
+
+    # Panel B: f_256(r) (or E_8 / bar fallback if no Phase 0) vs Phase 2 Native-minus-SVD graft gap
+    has_p2_acc = any(
+        math.isfinite(_safe_float(per_rel[r].get("p2_native_minus_svd_acc_t1")))
+        and abs(_safe_float(per_rel[r].get("p2_native_minus_svd_acc_t1"), 0.0)) > 1e-9
+        for r in SPECTRAL_RELATION_ORDER
+    )
+    has_p2_dlp = any(math.isfinite(_safe_float(per_rel[r].get("p2_native_minus_svd_dlp_t1"))) for r in SPECTRAL_RELATION_ORDER)
+
+    if has_p2_acc and spec_x_key:
+        _scatter_panel(
+            axes[1],
+            spec_x_key,
+            spec_x_lbl,
+            "p2_native_minus_svd_acc_t1",
+            "Native - SVD Acc_multi(T1) (pp)",
+            f"B: {spec_x_short} vs Phase 2 Native - SVD Gap",
+            y_scale=100.0,
+        )
+        axes[1].axhline(0.0, color="#444444", linestyle="--", linewidth=0.9)
+    elif has_p2_dlp and spec_x_key:
+        _scatter_panel(
+            axes[1],
+            spec_x_key,
+            spec_x_lbl,
+            "p2_native_minus_svd_dlp_t1",
+            "Native - SVD ΔLogP(T1) (nats/tok)",
+            f"B: {spec_x_short} vs Phase 2 Native - SVD ΔLogP Gap",
+            y_scale=1.0,
+        )
+        axes[1].axhline(0.0, color="#444444", linestyle="--", linewidth=0.9)
+    elif has_p2_dlp:
+        # Phase 2 only (no Phase 0 spectral x): plot per-relation Native-minus-SVD ΔLogP bar chart colored S1 vs S2
+        rels_avail = [r for r in SPECTRAL_RELATION_ORDER if math.isfinite(_safe_float(per_rel[r].get("p2_native_minus_svd_dlp_t1")))]
+        vals_b = [float(per_rel[r]["p2_native_minus_svd_dlp_t1"]) for r in rels_avail]
+        cols_b = [s1_color if r in SPECTRAL_S1_RELATIONS else s2_color for r in rels_avail]
+        xb = np.arange(len(rels_avail))
+        axes[1].bar(xb, vals_b, color=cols_b, edgecolor="#222222", linewidth=0.5)
+        axes[1].axhline(0.0, color="#333333", linewidth=0.8)
+        axes[1].set_xticks(xb)
+        axes[1].set_xticklabels(rels_avail, rotation=40, ha="right", fontsize=7.5)
+        axes[1].set_ylabel("Native - SVD ΔLogP(T1) (nats/tok)", fontsize=9.0)
+        axes[1].set_title("B: Phase 2 Native - SVD Gap (S1 Teal vs S2 Red)", fontsize=10.0)
+        _style_ax(axes[1])
+    else:
+        axes[1].text(0.5, 0.5, "Phase 2 native/SVD arms not provided", ha="center", va="center", color="#666666", fontsize=9.5)
+        axes[1].set_title("B: f_256(r) vs Phase 2 Native - SVD Gap", fontsize=10.2)
+        _style_ax(axes[1])
+
+    # Panel C: 16 x 16 Cross-Relation Subspace Orthogonality Heatmap O_{r1, r2} (Theorem 5!)
+    ortho_raw = spectral.get("subspace_orthogonality_16x16", {}).get("O_recipient_B")
+    if ortho_raw is not None:
+        mat = np.array([[np.nan if v is None else float(v) for v in row] for row in ortho_raw], dtype=np.float64)
+        im = axes[2].imshow(mat, vmin=0.0, vmax=1.0, cmap="viridis", aspect="equal")
+        n_s1 = len(SPECTRAL_S1_RELATIONS)
+        # White block divider separating S1 (0..8) from S2 (9..15)
+        axes[2].axhline(n_s1 - 0.5, color="white", linewidth=1.8, linestyle="--")
+        axes[2].axvline(n_s1 - 0.5, color="white", linewidth=1.8, linestyle="--")
+        full_lbls = list(SPECTRAL_RELATION_ORDER)
+        ticks = np.arange(len(SPECTRAL_RELATION_ORDER))
+        axes[2].set_xticks(ticks)
+        axes[2].set_xticklabels(full_lbls, rotation=55, ha="right", fontsize=6.8)
+        axes[2].set_yticks(ticks)
+        axes[2].set_yticklabels(full_lbls, fontsize=6.8)
+        off_b = _safe_float(spectral["subspace_orthogonality_16x16"].get("summary", {}).get("recipient_B", {}).get("mean_off_diag"))
+        sub_t = f" (off-diag={off_b:.3f})" if math.isfinite(off_b) else ""
+        axes[2].set_title(f"C: 16×16 Subspace Overlap O_{{r1,r2}}{sub_t}", fontsize=10.0)
+        cbar = fig.colorbar(im, ax=axes[2], fraction=0.046, pad=0.04)
+        cbar.ax.tick_params(labelsize=7.5)
+        cbar.set_label("(1/k) ||U_r1^T U_r2||_F^2", fontsize=8.0)
+    else:
+        axes[2].text(0.5, 0.5, "Phase 0 residual matrices not provided\n(supply --phase0-dir for 16×16 heatmap)", ha="center", va="center", color="#666666", fontsize=9.2)
+        axes[2].set_title("C: 16×16 Subspace Overlap O_{r1,r2}", fontsize=10.0)
+        _style_ax(axes[2])
+
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=300, bbox_inches="tight", pad_inches=0.12)
     plt.close(fig)
     return out_path
 
@@ -1247,12 +2268,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    phase0, _ = _resolve_summary(args.phase0_dir, "phase0_summary.json")
+    phase0, p0_dir = _resolve_summary(args.phase0_dir, "phase0_summary.json")
     phase1, p1_dir = _resolve_summary(args.phase1_dir, "phase1_summary.json")
     phase2, p2_dir = _resolve_summary(args.phase2_dir, "phase2_summary.json")
 
     p1_stats = analyze_phase1_families(phase1, p1_dir, n_boot=args.n_boot, alpha=args.alpha, seed=args.seed)
     p2_stats = analyze_phase2_family_f3(phase2, p2_dir, n_boot=args.n_boot, alpha=args.alpha, seed=args.seed)
+    spectral_stats = analyze_spectral_symmetry_dissociation(
+        p0_dir, p1_dir, p2_dir, n_boot=args.n_boot, alpha=args.alpha, seed=args.seed
+    )
     verdict = classify_preregistered_outcome(phase0, phase1, phase2, p1_stats, p2_stats)
 
     preferred_arms = [p2_stats["primary_native_arm_id"]] if p2_stats.get("primary_native_arm_id") else None
@@ -1264,6 +2288,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         figures["fig2"] = str(plot_fig2_phase1(phase1, out_dir / "fig2_phase1_neuron_moe_anatomy.png"))
         figures["fig3"] = str(plot_fig3_phase2_arms(phase2, p2_stats, out_dir / "fig3_phase2_graft_vs_controls.png"))
         figures["fig4"] = str(plot_fig4_viability_tradeoff(phase2, out_dir / "fig4_spillover_viability_tradeoff.png"))
+        figures["fig5"] = str(plot_fig5_spectral_symmetry(spectral_stats, out_dir / "fig5_spectral_symmetry.png"))
 
     report = {
         "schema_version": "keygraft_analysis_v1",
@@ -1278,6 +2303,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "verdict": verdict,
         "phase1_stats": p1_stats,
         "phase2_stats": p2_stats,
+        "spectral_symmetry_2602_15029": spectral_stats,
         "figures": figures,
         "sample_excerpts_count": {k: len(v) for k, v in excerpts.items()},
     }

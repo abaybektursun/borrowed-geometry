@@ -56,9 +56,10 @@ Continuously fold tooling wins back into `infra/` and reusable `lib/` modules:
 
 ---
 
-## 4. Meta-Evolution Loop
+## 4. Meta-Evolution & Living Theory Loop
 
-After every major milestone (spec lock, code gate, smoke run, wave completion), append concrete, non-redundant entries to [`meta/LESSONS.md`](LESSONS.md):
+- **Living Theory Thread (`studies/<name>/THEORY_SYNTHESIS.md`):** Maintain a versioned (`v1.0 → v2.0 → ...`) first-principles theory document alongside every study with an explicit `OPEN / CONFIRMED / REFINED / REFUTED` hypothesis registry, exact equations, and blind quantitative predictions frozen *before* each GPU wave lands. Every empirical wave must explicitly validate or kill hypotheses from raw numbers and samples — never retrofit theory after the fact.
+- **Meta-Lessons Log (`meta/LESSONS.md`):** After every major milestone (spec lock, code gate, smoke run, wave completion), append concrete, non-redundant entries to [`meta/LESSONS.md`](LESSONS.md):
 - **Bugs caught early** (root cause + structural invariant preventing recurrence)
 - **Speed / infra upgrades landed** (measured speedup or friction removed)
 - **Claude-collaboration calibrations** (prompt patterns that yielded high-signal catches vs. noise)

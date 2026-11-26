@@ -1683,16 +1683,52 @@ def run_phase0(args: argparse.Namespace) -> dict[str, Any]:
     # ------------------------------------------------------------------
     # Pass 1: Donor Sequential Residency + G0_PLANTED
     # ------------------------------------------------------------------
-    if args.resume and donor_npz_path.is_file() and donor_meta_path.is_file() and g0_planted_path.is_file():
-        print("[Phase 0] Resuming Pass 1 from cached donor_phase0.npz & g0_planted.json")
+    if args.resume and donor_npz_path.is_file() and donor_meta_path.is_file():
+        print("[Phase 0] Resuming Pass 1 harvest from cached donor_phase0.npz & donor_pass1_meta.json")
         donor_acts = load_npz(donor_npz_path)
         donor_meta = load_json(donor_meta_path)
-        g0_planted_res = load_json(g0_planted_path)
         early_A = [int(x) for x in donor_meta["early_mid_layers"]]
         late_A = [int(x) for x in donor_meta["late_layers"]]
         donor_sanity = donor_meta["startup_sanity"]
         donor_pass_t0 = {facts[i].fact_id: bool(donor_acts["donor_t0_acc_multi"][i]) for i in range(len(facts))}
         donor_pass_t1 = {facts[i].fact_id: bool(donor_acts["donor_t1_acc_multi"][i]) for i in range(len(facts))}
+        if g0_planted_path.is_file():
+            print("[Phase 0] Resuming G0_PLANTED from cached g0_planted.json")
+            g0_planted_res = load_json(g0_planted_path)
+        else:
+            print(f"[Phase 0][Pass 1] Loading donor {donor_name} ONLY for missing G0_PLANTED...")
+            if args.dryrun_synthetic:
+                from studies.keygraft.dryrun import SyntheticCausalLM
+
+                donor = SyntheticCausalLM(
+                    vocab_size=1024, hidden_size=32, intermediate_size=96, num_layers=4, seed_tag="phase0_donor"
+                ).to(device)
+            else:
+                donor = load_hf_causal_lm(donor_name, device=device)
+            planted_layer = early_A[len(early_A) // 2]
+            print(f"[Phase 0][Pass 1] Running G0_PLANTED at layer {planted_layer}...")
+            g0_planted_res = run_g0_planted_suite(
+                donor,
+                tok_A,
+                facts,
+                donor_pass_t0,
+                planted_layer=planted_layer,
+                device=device,
+                dryrun_synthetic=args.dryrun_synthetic,
+                planted_mode=args.planted_mode,
+            )
+            atomic_write_json(g0_planted_path, _sanitize_for_strict_json(g0_planted_res))
+            print(
+                f"[Phase 0][G0_PLANTED] mode={g0_planted_res['planted_mode']} "
+                f"status={g0_planted_res['gate']['status']} | {g0_planted_res['gate']['reason']}"
+            )
+            free_model_vram(donor)
+            del donor
+            gc.collect()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            if args.evict_donor_cache and not args.dryrun_synthetic:
+                evict_hf_model_cache(donor_name)
     else:
         print(f"[Phase 0][Pass 1] Loading donor {donor_name}...")
         if args.dryrun_synthetic:
