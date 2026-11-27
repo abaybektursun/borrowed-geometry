@@ -59,7 +59,7 @@ import inspect
 import math
 import time
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -78,14 +78,17 @@ from studies.keygraft.lib.align import (
 )
 from studies.keygraft.lib.cache import (
     atomic_save_npz,
+    atomic_save_torch,
     atomic_write_json,
     atomic_write_jsonl,
+    load_torch,
 )
 from studies.keygraft.lib.data import (
     AnswerTokenizationError,
     FactRecord,
     assert_zero_subject_overlap,
     build_swap_pairs,
+    compute_dataset_manifest_sha256,
     compute_teacher_forced_answer_ids,
     filter_facts_for_tokenizers,
     grade_multi_match,
@@ -163,6 +166,25 @@ def _call_model_forward(
     if _model_accepts_use_cache(model):
         return model(input_ids=input_ids, use_cache=use_cache)
     return model(input_ids)
+
+
+def _ensure_tokenizer_pad_token(tok: Any) -> Any:
+    """Ensure pad_token and pad_token_id are set cleanly (e.g. Mistral-7B-v0.1 SentencePiece)."""
+    if getattr(tok, "pad_token", None) is None:
+        eos_tok = getattr(tok, "eos_token", None)
+        if eos_tok is not None:
+            tok.pad_token = eos_tok
+    if getattr(tok, "pad_token_id", None) is None:
+        eos_id = getattr(tok, "eos_token_id", None)
+        if eos_id is not None:
+            tok.pad_token_id = int(eos_id)
+    return tok
+
+
+def load_hf_tokenizer_v4(model_id: str) -> Any:
+    """Load HF tokenizer with SentencePiece / Mistral-7B-v0.1 pad_token safety."""
+    tok = load_hf_tokenizer(model_id)
+    return _ensure_tokenizer_pad_token(tok)
 
 
 def load_hf_causal_lm_v4(
@@ -541,37 +563,46 @@ def _resolve_live_routing_at_pos(
 
 @dataclass
 class TargetMoERef:
-    """Clean target reference routing & active-expert SwiGLU activations at `p_subj` for one fact."""
+    """Clean target reference routing & active-expert SwiGLU activations at `p_subj` (and optional `t_ans`)."""
 
-    top_idx_by_layer: dict[int, torch.Tensor]  # layer -> LongTensor [K] (CPU)
-    top_w_by_layer: dict[int, torch.Tensor]  # layer -> FloatTensor [K] (CPU)
-    top1_by_layer: dict[int, int]  # layer -> int
-    expert_acts_by_layer: dict[int, dict[int, torch.Tensor]]  # layer -> {e: FloatTensor [d_exp] (CPU)}
-    shared_out_by_layer: dict[int, torch.Tensor]  # optional layer -> FloatTensor [d_model] (CPU)
+    top_idx_by_layer: dict[int, torch.Tensor]  # layer -> LongTensor [K] (CPU) at p_subj
+    top_w_by_layer: dict[int, torch.Tensor]  # layer -> FloatTensor [K] (CPU) at p_subj
+    top1_by_layer: dict[int, int]  # layer -> int at p_subj
+    expert_acts_by_layer: dict[int, dict[int, torch.Tensor]]  # layer -> {e: FloatTensor [d_exp] (CPU)} at p_subj
+    shared_out_by_layer: dict[int, torch.Tensor]  # optional layer -> FloatTensor [d_model] (CPU) at p_subj
+    # Optional answer-position (t_ans = seq_len - 1) captures from the exact same forward pass:
+    ans_top_idx_by_layer: dict[int, torch.Tensor] = field(default_factory=dict)
+    ans_top_w_by_layer: dict[int, torch.Tensor] = field(default_factory=dict)
+    ans_top1_by_layer: dict[int, int] = field(default_factory=dict)
+    ans_expert_acts_by_layer: dict[int, dict[int, torch.Tensor]] = field(default_factory=dict)
+    ans_shared_out_by_layer: dict[int, torch.Tensor] = field(default_factory=dict)
 
 
 class CausalMoEClampHook:
-    """Bit-exact counterfactual MoE clamping hook at single token position `p_subj` across `post_layers`.
+    """Bit-exact counterfactual MoE clamping hook at `p_subj`, `t_ans`, or `[p_subj, t_ans]` across `post_layers`.
 
-    CRITICAL INVARIANT (Lesson #4):
-      - Hooks ONLY `spec.mlp_block` output at `[b, p_subj[b]]`, leaving ALL other token positions
-        `t != p_subj[b]` 100% untouched from `orig_out`!
-      - Recomputes the exact MoE output at `[b, p_subj[b]]` strictly in fp32 using the layer's exact
-        `router`, `norm_topk_prob`, `experts` (`fused_3d` OR `module_list`), and optional `shared_expert`.
+    CRITICAL INVARIANTS (Lesson #4 + EXP-5b Dual-Position Zero-Double-Clamping):
+      - Hooks ONLY `spec.mlp_block` output at the configured position(s), leaving EVERY other token
+        position `t not in active_positions(b)` bit-for-bit untouched from `orig_out` (`0.0` drift)!
+      - When `clamp_positions == "subj_and_ans"`, if `p_ans[b] == p_subj[b]` for any batch item `b`,
+        clamps ONLY ONCE using the `"subj"` slot (NEVER adds `delta_fp32` twice to the same token!).
+      - Recomputes the exact MoE output strictly in fp32 using the layer's exact `router`,
+        `norm_topk_prob`, `experts` (`fused_3d` OR `module_list`), and optional `shared_expert`.
         Any layer-level `post_ffn_norm` naturally runs AFTER `mlp_block` exits!
-      - KV-cache safe (`kv_cache_safe=True`): patches strictly on prompt prefill (`seq_len > 1` or first
-        pass), never touches `seq_len == 1` autoregressive decode steps.
+      - KV-cache safe (`kv_cache_safe=True`): patches strictly on prompt prefill, never touches
+        `seq_len == 1` autoregressive decode steps.
+      - Records BOTH `observed_routing` (at `p_subj`, when `positions` is given) AND
+        `observed_routing_ans` (at `t_ans`) on prefill.
 
     Modes:
-      - `"observe_only"`: returns `orig_out` 100% unmodified; only records live `(top_idx, top_w, top1)`
-        at `p_subj` on prefill (used by `C00` for exact per-layer routing overlap & top-1 match!).
-      - `"oracle_router_only"` (`C10`): overrides ONLY `(top_idx, top_w)` with `target_refs[b]` while
-        computing every selected expert's SwiGLU activation on the swapped hidden input `u_swap[b]`.
-      - `"oracle_shared_expert_acts_only"` (`C01`): keeps swapped router's `(swap_idx, swap_w)` untouched,
-        and for every shared expert `e in set(swap_idx) & set(tgt_idx)` replaces its unweighted SwiGLU
-        activation `a_e(u_swap)` with `target_refs[b].expert_acts_by_layer[l][e]`.
-      - `"oracle_both"` (`G_MOE_PARITY` self-clamp & `C11_clamp_both`): overrides BOTH `(top_idx, top_w)`
-        and every selected expert's SwiGLU activation with `target_refs[b]`.
+      - `"observe_only"`: returns `orig_out` 100% unmodified; records live `(top_idx, top_w, top1)`
+        at both `p_subj` and `t_ans` on prefill (used by `C00`!).
+      - `"oracle_router_only"` (`C10` / `C10_dual`): overrides ONLY `(top_idx, top_w)` with `target_refs[b]`.
+      - `"oracle_shared_expert_acts_only"` (`C01` / `C01_dual` / `C01_ans_only`): keeps swapped router's
+        `(swap_idx, swap_w)` untouched, clamping ONLY shared experts `e in set(swap_idx) & set(tgt_idx)`
+        to target post-gating SwiGLU activations.
+      - `"oracle_both"` (`G_MOE_PARITY` self-clamp & `C11_clamp_both` / `C11_clamp_both_dual`):
+        overrides BOTH `(top_idx, top_w)` and every selected expert's SwiGLU activation.
     """
 
     VALID_MODES = (
@@ -580,6 +611,11 @@ class CausalMoEClampHook:
         "oracle_shared_expert_acts_only",
         "oracle_both",
     )
+    VALID_CLAMP_POSITIONS = (
+        "subj",
+        "ans",
+        "subj_and_ans",
+    )
 
     def __init__(
         self,
@@ -587,29 +623,44 @@ class CausalMoEClampHook:
         layers: Sequence[int],
         *,
         mode: str,
-        positions: int | Sequence[int] | torch.Tensor,
+        positions: int | Sequence[int] | torch.Tensor | None = None,
         target_refs: Sequence[TargetMoERef] | None = None,
+        clamp_positions: str = "subj",
+        ans_positions: int | Sequence[int] | torch.Tensor | None = None,
         kv_cache_safe: bool = True,
         use_delta_clamp: bool = True,
         record_layer_diffs: bool = False,
     ) -> None:
         if mode not in self.VALID_MODES:
             raise ValueError(f"Unsupported CausalMoEClampHook mode {mode!r}; expected {self.VALID_MODES}")
+        if clamp_positions not in self.VALID_CLAMP_POSITIONS:
+            raise ValueError(
+                f"Unsupported clamp_positions {clamp_positions!r}; expected {self.VALID_CLAMP_POSITIONS}"
+            )
         if mode != "observe_only" and target_refs is None:
             raise ValueError(f"CausalMoEClampHook mode={mode!r} requires target_refs")
+        if clamp_positions in ("subj", "subj_and_ans") and positions is None:
+            raise ValueError(
+                f"CausalMoEClampHook clamp_positions={clamp_positions!r} requires `positions` (p_subj)"
+            )
         self.adapter = _ensure_adapter(model)
         self.layers = [int(l) for l in layers if self.adapter.get_layer(int(l)).is_moe]
         self.mode = mode
         self.positions = positions
+        self.clamp_positions = clamp_positions
+        self.ans_positions = ans_positions
         self.target_refs = list(target_refs) if target_refs is not None else None
         self.kv_cache_safe = bool(kv_cache_safe)
         self.use_delta_clamp = bool(use_delta_clamp)
         self.record_layer_diffs = bool(record_layer_diffs)
 
         self.observed_routing: dict[int, dict[str, torch.Tensor]] = {}
+        self.observed_routing_ans: dict[int, dict[str, torch.Tensor]] = {}
         self.fired_layers: set[int] = set()
         self.layer_max_abs_diffs: dict[int, float] = {}
         self.layer_max_rel_l2_errs: dict[int, float] = {}
+        self.layer_max_off_pos_drifts: dict[int, float] = {}
+        self.max_off_pos_drift: float = 0.0
 
         self._handles: list[Any] = []
         self._prefill_done: set[int] = set()
@@ -623,9 +674,12 @@ class CausalMoEClampHook:
         self._last_experts_cap.clear()
         self._last_router_cap.clear()
         self.observed_routing.clear()
+        self.observed_routing_ans.clear()
         self.fired_layers.clear()
         self.layer_max_abs_diffs.clear()
         self.layer_max_rel_l2_errs.clear()
+        self.layer_max_off_pos_drifts.clear()
+        self.max_off_pos_drift = 0.0
 
     @staticmethod
     def _eval_moe_rows_fp32(
@@ -638,7 +692,7 @@ class CausalMoEClampHook:
         require_all_clamped: bool = False,
         override_shared_out: torch.Tensor | None = None,
     ) -> torch.Tensor:
-        """Exact fp32 MoE output `[B, d_model]` at `p_subj` for given `(use_idx, use_w)` and optional act overrides."""
+        """Exact fp32 MoE output `[B, d_model]` at selected position(s) for `(use_idx, use_w)` and optional act overrides."""
         li = spec.layer_idx
         b_sz, d_model = int(u_p_fp32.shape[0]), int(u_p_fp32.shape[1])
         dev = u_p_fp32.device
@@ -705,42 +759,71 @@ class CausalMoEClampHook:
     def _compute_clamped_rows_fp32(
         self,
         spec: LayerSpec,
-        u_p_fp32: torch.Tensor,  # [B, d_model]
-        swap_idx: torch.Tensor,  # [B, K]
-        swap_w: torch.Tensor,  # [B, K]
+        u_p_fp32: torch.Tensor,  # [M, d_model]
+        swap_idx: torch.Tensor,  # [M, K]
+        swap_w: torch.Tensor,  # [M, K]
+        *,
+        slot: str = "subj",
+        refs: Sequence[TargetMoERef] | None = None,
     ) -> torch.Tensor:
-        """Compute exact clamped MoE output `[B, d_model]` in fp32 for `[b, p_subj]`."""
-        assert self.target_refs is not None
+        """Compute exact clamped MoE output `[M, d_model]` in fp32 for slot `'subj'` or `'ans'`."""
+        use_refs = self.target_refs if refs is None else refs
+        assert use_refs is not None
         li = spec.layer_idx
         b_sz = int(u_p_fp32.shape[0])
         dev = u_p_fp32.device
-        if len(self.target_refs) != b_sz:
+        if len(use_refs) != b_sz:
             raise ValueError(
-                f"Layer {li}: target_refs len ({len(self.target_refs)}) != batch size ({b_sz})"
+                f"Layer {li} slot={slot}: target_refs len ({len(use_refs)}) != rows ({b_sz})"
             )
 
+        if slot == "subj":
+            idx_attr = "top_idx_by_layer"
+            w_attr = "top_w_by_layer"
+            acts_attr = "expert_acts_by_layer"
+            se_attr = "shared_out_by_layer"
+        elif slot == "ans":
+            idx_attr = "ans_top_idx_by_layer"
+            w_attr = "ans_top_w_by_layer"
+            acts_attr = "ans_expert_acts_by_layer"
+            se_attr = "ans_shared_out_by_layer"
+        else:
+            raise ValueError(f"Unsupported slot {slot!r}; expected 'subj' or 'ans'")
+
         if self.mode in ("oracle_router_only", "oracle_both"):
+            for bi, ref in enumerate(use_refs):
+                if li not in getattr(ref, idx_attr) or li not in getattr(ref, w_attr):
+                    raise KeyError(
+                        f"Layer {li} b={bi}: TargetMoERef missing {slot!r} routing capture "
+                        f"(ensure capture_moe_targets_for_prompts ran with capture_ans=True)"
+                    )
             use_idx = torch.stack(
-                [ref.top_idx_by_layer[li] for ref in self.target_refs], dim=0
+                [getattr(ref, idx_attr)[li] for ref in use_refs], dim=0
             ).to(device=dev, dtype=torch.long)
             use_w = torch.stack(
-                [ref.top_w_by_layer[li] for ref in self.target_refs], dim=0
+                [getattr(ref, w_attr)[li] for ref in use_refs], dim=0
             ).to(device=dev, dtype=torch.float32)
         else:
             use_idx = swap_idx.to(device=dev, dtype=torch.long)
             use_w = swap_w.to(device=dev, dtype=torch.float32)
 
-        clamped_acts = (
-            [ref.expert_acts_by_layer[li] for ref in self.target_refs]
-            if self.mode in ("oracle_shared_expert_acts_only", "oracle_both")
-            else None
-        )
+        clamped_acts: list[dict[int, torch.Tensor]] | None = None
+        if self.mode in ("oracle_shared_expert_acts_only", "oracle_both"):
+            clamped_acts = []
+            for bi, ref in enumerate(use_refs):
+                amap = getattr(ref, acts_attr)
+                if li not in amap:
+                    raise KeyError(
+                        f"Layer {li} b={bi}: TargetMoERef missing {slot!r} expert_acts capture"
+                    )
+                clamped_acts.append(amap[li])
+
         override_se = (
-            torch.stack([ref.shared_out_by_layer[li] for ref in self.target_refs], dim=0)
+            torch.stack([getattr(ref, se_attr)[li] for ref in use_refs], dim=0)
             if (
                 spec.shared_expert is not None
                 and self.mode == "oracle_both"
-                and all(li in ref.shared_out_by_layer for ref in self.target_refs)
+                and all(li in getattr(ref, se_attr) for ref in use_refs)
             )
             else None
         )
@@ -811,23 +894,80 @@ class CausalMoEClampHook:
                             else:
                                 raise RuntimeError(f"Layer {li}: failed to capture mlp_block input tensor")
 
-                        pos_t = _normalize_positions(self.positions, b_sz, seq_len, hs_out.device)
-                        if pos_t.ndim != 1:
-                            raise ValueError(f"CausalMoEClampHook expects 1 position per batch item, got {pos_t.shape}")
-
                         b_idx = torch.arange(b_sz, device=hs_out.device)
                         u_3d = _reshape_token_tensor_to_3d(u_in, b_sz, seq_len)
-                        u_p_fp32 = u_3d[b_idx, pos_t].float()
 
-                        swap_idx, swap_w, swap_top1 = _resolve_live_routing_at_pos(
-                            sp, b_sz, seq_len, pos_t, u_p_fp32, exp_cap, rtr_cap
+                        pos_subj: torch.Tensor | None = None
+                        if self.positions is not None:
+                            pos_subj = _normalize_positions(self.positions, b_sz, seq_len, hs_out.device)
+                            if pos_subj.ndim != 1:
+                                raise ValueError(
+                                    f"CausalMoEClampHook expects 1 subj position per batch item, got {pos_subj.shape}"
+                                )
+
+                        if self.ans_positions is not None:
+                            pos_ans = _normalize_positions(self.ans_positions, b_sz, seq_len, hs_out.device)
+                            if pos_ans.ndim != 1:
+                                raise ValueError(
+                                    f"CausalMoEClampHook expects 1 ans position per batch item, got {pos_ans.shape}"
+                                )
+                        else:
+                            pos_ans = torch.full((b_sz,), seq_len - 1, dtype=torch.long, device=hs_out.device)
+
+                        is_prefill = li not in self._prefill_done
+                        need_subj = (pos_subj is not None) and (
+                            (self.clamp_positions in ("subj", "subj_and_ans")) or is_prefill
                         )
-                        if li not in self._prefill_done:
-                            self.observed_routing[li] = {
-                                "top_k_index": swap_idx.detach().cpu(),
-                                "top_k_weights": swap_w.detach().cpu(),
-                                "top1_index": swap_top1.detach().cpu(),
-                            }
+                        need_ans = (self.clamp_positions in ("ans", "subj_and_ans")) or is_prefill
+
+                        u_subj_fp32: torch.Tensor | None = None
+                        swap_idx_subj: torch.Tensor | None = None
+                        swap_w_subj: torch.Tensor | None = None
+                        swap_top1_subj: torch.Tensor | None = None
+                        if need_subj:
+                            assert pos_subj is not None
+                            u_subj_fp32 = u_3d[b_idx, pos_subj].float()
+                            swap_idx_subj, swap_w_subj, swap_top1_subj = _resolve_live_routing_at_pos(
+                                sp, b_sz, seq_len, pos_subj, u_subj_fp32, exp_cap, rtr_cap
+                            )
+
+                        u_ans_fp32: torch.Tensor | None = None
+                        swap_idx_ans: torch.Tensor | None = None
+                        swap_w_ans: torch.Tensor | None = None
+                        swap_top1_ans: torch.Tensor | None = None
+                        if need_ans:
+                            if (
+                                need_subj
+                                and pos_subj is not None
+                                and torch.equal(pos_ans, pos_subj)
+                                and u_subj_fp32 is not None
+                                and swap_idx_subj is not None
+                                and swap_w_subj is not None
+                                and swap_top1_subj is not None
+                            ):
+                                u_ans_fp32 = u_subj_fp32
+                                swap_idx_ans = swap_idx_subj
+                                swap_w_ans = swap_w_subj
+                                swap_top1_ans = swap_top1_subj
+                            else:
+                                u_ans_fp32 = u_3d[b_idx, pos_ans].float()
+                                swap_idx_ans, swap_w_ans, swap_top1_ans = _resolve_live_routing_at_pos(
+                                    sp, b_sz, seq_len, pos_ans, u_ans_fp32, exp_cap, rtr_cap
+                                )
+
+                        if is_prefill:
+                            if swap_idx_subj is not None and swap_w_subj is not None and swap_top1_subj is not None:
+                                self.observed_routing[li] = {
+                                    "top_k_index": swap_idx_subj.detach().cpu(),
+                                    "top_k_weights": swap_w_subj.detach().cpu(),
+                                    "top1_index": swap_top1_subj.detach().cpu(),
+                                }
+                            if swap_idx_ans is not None and swap_w_ans is not None and swap_top1_ans is not None:
+                                self.observed_routing_ans[li] = {
+                                    "top_k_index": swap_idx_ans.detach().cpu(),
+                                    "top_k_weights": swap_w_ans.detach().cpu(),
+                                    "top1_index": swap_top1_ans.detach().cpu(),
+                                }
 
                         self.fired_layers.add(li)
                         self._prefill_done.add(li)
@@ -835,29 +975,113 @@ class CausalMoEClampHook:
                             # Guaranteed zero-modification passthrough for C00!
                             return None
 
-                        recomp_unclamped_fp32 = self._eval_moe_rows_fp32(sp, u_p_fp32, swap_idx, swap_w)
-                        recomp_clamped_fp32 = self._compute_clamped_rows_fp32(sp, u_p_fp32, swap_idx, swap_w)
+                        assert self.target_refs is not None
+                        hs_mod = hs_out.clone()
+                        clamped_mask = torch.zeros((b_sz, seq_len), dtype=torch.bool, device=hs_out.device)
+
+                        def _apply_slot_update(
+                            row_b: torch.Tensor,
+                            row_pos: torch.Tensor,
+                            u_rows: torch.Tensor,
+                            s_idx: torch.Tensor,
+                            s_w: torch.Tensor,
+                            slot_name: str,
+                            slot_refs: Sequence[TargetMoERef],
+                        ) -> None:
+                            recomp_unclamped_fp32 = self._eval_moe_rows_fp32(sp, u_rows, s_idx, s_w)
+                            recomp_clamped_fp32 = self._compute_clamped_rows_fp32(
+                                sp, u_rows, s_idx, s_w, slot=slot_name, refs=slot_refs
+                            )
+                            if self.record_layer_diffs:
+                                orig_p_fp32 = hs_out[row_b, row_pos].detach().float()
+                                raw_err = recomp_unclamped_fp32 - orig_p_fp32
+                                abs_d = float(raw_err.abs().max().item())
+                                rel_l2 = float(
+                                    (
+                                        torch.linalg.norm(raw_err, dim=-1)
+                                        / torch.linalg.norm(orig_p_fp32, dim=-1).clamp_min(1e-8)
+                                    ).max().item()
+                                )
+                                self.layer_max_abs_diffs[li] = max(self.layer_max_abs_diffs.get(li, 0.0), abs_d)
+                                self.layer_max_rel_l2_errs[li] = max(
+                                    self.layer_max_rel_l2_errs.get(li, 0.0), rel_l2
+                                )
+                            if self.use_delta_clamp:
+                                # Exact residual delta-clamp: eliminates bf16/fp32 recompute drift when clamped==unclamped!
+                                delta_fp32 = recomp_clamped_fp32 - recomp_unclamped_fp32
+                                hs_mod[row_b, row_pos] = hs_out[row_b, row_pos] + delta_fp32.to(hs_out.dtype)
+                            else:
+                                hs_mod[row_b, row_pos] = recomp_clamped_fp32.to(hs_out.dtype)
+
+                        if self.clamp_positions in ("subj", "subj_and_ans"):
+                            assert (
+                                pos_subj is not None
+                                and u_subj_fp32 is not None
+                                and swap_idx_subj is not None
+                                and swap_w_subj is not None
+                            )
+                            _apply_slot_update(
+                                b_idx,
+                                pos_subj,
+                                u_subj_fp32,
+                                swap_idx_subj,
+                                swap_w_subj,
+                                "subj",
+                                self.target_refs,
+                            )
+                            clamped_mask[b_idx, pos_subj] = True
+
+                        if self.clamp_positions == "ans":
+                            assert (
+                                u_ans_fp32 is not None
+                                and swap_idx_ans is not None
+                                and swap_w_ans is not None
+                            )
+                            _apply_slot_update(
+                                b_idx,
+                                pos_ans,
+                                u_ans_fp32,
+                                swap_idx_ans,
+                                swap_w_ans,
+                                "ans",
+                                self.target_refs,
+                            )
+                            clamped_mask[b_idx, pos_ans] = True
+                        elif self.clamp_positions == "subj_and_ans":
+                            assert (
+                                pos_subj is not None
+                                and u_ans_fp32 is not None
+                                and swap_idx_ans is not None
+                                and swap_w_ans is not None
+                            )
+                            # CRITICAL INVARIANT — ZERO DOUBLE-CLAMPING:
+                            # If pos_ans[b] == pos_subj[b], clamp ONLY ONCE via the "subj" slot above!
+                            distinct_b = torch.nonzero(pos_ans != pos_subj, as_tuple=False).reshape(-1)
+                            if distinct_b.numel() > 0:
+                                distinct_list = distinct_b.detach().cpu().tolist()
+                                pos_ans_d = pos_ans.index_select(0, distinct_b)
+                                _apply_slot_update(
+                                    distinct_b,
+                                    pos_ans_d,
+                                    u_ans_fp32.index_select(0, distinct_b),
+                                    swap_idx_ans.index_select(0, distinct_b),
+                                    swap_w_ans.index_select(0, distinct_b),
+                                    "ans",
+                                    [self.target_refs[b] for b in distinct_list],
+                                )
+                                clamped_mask[distinct_b, pos_ans_d] = True
 
                         if self.record_layer_diffs:
-                            orig_p_fp32 = hs_out[b_idx, pos_t].detach().float()
-                            raw_err = recomp_unclamped_fp32 - orig_p_fp32
-                            abs_d = float(raw_err.abs().max().item())
-                            rel_l2 = float(
-                                (
-                                    torch.linalg.norm(raw_err, dim=-1)
-                                    / torch.linalg.norm(orig_p_fp32, dim=-1).clamp_min(1e-8)
-                                ).max().item()
+                            off_mask = ~clamped_mask
+                            if bool(off_mask.any().item()):
+                                off_drift = float((hs_mod[off_mask] - hs_out[off_mask]).abs().max().item())
+                            else:
+                                off_drift = 0.0
+                            self.layer_max_off_pos_drifts[li] = max(
+                                self.layer_max_off_pos_drifts.get(li, 0.0), off_drift
                             )
-                            self.layer_max_abs_diffs[li] = max(self.layer_max_abs_diffs.get(li, 0.0), abs_d)
-                            self.layer_max_rel_l2_errs[li] = max(self.layer_max_rel_l2_errs.get(li, 0.0), rel_l2)
+                            self.max_off_pos_drift = max(self.max_off_pos_drift, off_drift)
 
-                        hs_mod = hs_out.clone()
-                        if self.use_delta_clamp:
-                            # Exact residual delta-clamp: eliminates bf16/fp32 recompute drift when clamped==unclamped!
-                            delta_fp32 = recomp_clamped_fp32 - recomp_unclamped_fp32
-                            hs_mod[b_idx, pos_t] = hs_out[b_idx, pos_t] + delta_fp32.to(hs_out.dtype)
-                        else:
-                            hs_mod[b_idx, pos_t] = recomp_clamped_fp32.to(hs_out.dtype)
                         return (hs_mod, *out[1:]) if is_tuple else hs_mod
 
                     return _post
@@ -888,6 +1112,45 @@ class CausalMoEClampHook:
 # ---------------------------------------------------------------------------
 
 
+def _capture_moe_slot_at_pos(
+    sp: LayerSpec,
+    b_sz: int,
+    seq_len: int,
+    pos_dev: torch.Tensor,
+    u_3d: torch.Tensor,
+    exp_cap: tuple[torch.Tensor, torch.Tensor] | None,
+    rtr_cap: tuple[torch.Tensor, torch.Tensor | None, torch.Tensor | None] | None,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, list[dict[int, torch.Tensor]], torch.Tensor | None]:
+    """Capture `(idx_cpu, w_cpu, top1_cpu, acts_per_b, se_cpu)` at token position `pos_dev [B]`."""
+    b_idx = torch.arange(b_sz, device=pos_dev.device)
+    u_p_fp32 = u_3d[b_idx, pos_dev].float()
+    idx_p, w_p, top1_p = _resolve_live_routing_at_pos(
+        sp, b_sz, seq_len, pos_dev, u_p_fp32, exp_cap, rtr_cap
+    )
+    idx_cpu = idx_p.detach().cpu()
+    w_cpu = w_p.detach().cpu()
+    top1_cpu = top1_p.detach().cpu()
+    acts_per_b: list[dict[int, torch.Tensor]] = [{} for _ in range(b_sz)]
+
+    by_e: dict[int, list[int]] = defaultdict(list)
+    idx_list = idx_cpu.tolist()
+    for b in range(b_sz):
+        for e in idx_list[b]:
+            by_e[int(e)].append(b)
+    for e, b_rows in by_e.items():
+        uniq_b = sorted(set(b_rows))
+        b_t = torch.tensor(uniq_b, dtype=torch.long, device=u_p_fp32.device)
+        a_e = _compute_experts_act_batch_fp32(sp, e, u_p_fp32.index_select(0, b_t)).detach().cpu()
+        for j, b in enumerate(uniq_b):
+            acts_per_b[b][e] = a_e[j]
+
+    se_cpu: torch.Tensor | None = None
+    if sp.shared_expert is not None:
+        se_cpu = _compute_shared_expert_batch_fp32(sp, u_p_fp32).detach().cpu()
+
+    return idx_cpu, w_cpu, top1_cpu, acts_per_b, se_cpu
+
+
 @torch.no_grad()
 def capture_moe_targets_for_prompts(
     adapter: ModelAdapter,
@@ -897,10 +1160,16 @@ def capture_moe_targets_for_prompts(
     *,
     batch_size: int = 16,
     device: torch.device,
+    capture_ans: bool = True,
+    ans_pos_list: Sequence[int] | None = None,
 ) -> list[TargetMoERef]:
-    """Capture clean target `(top_idx, top_w, top1, expert_acts[K])` at `p_subj` for each prompt."""
+    """Capture clean target `(top_idx, top_w, top1, expert_acts[K])` at `p_subj` (and `t_ans`) in ONE forward pass."""
     moe_layers = [int(l) for l in layers if adapter.get_layer(int(l)).is_moe]
     n = len(prompt_ids_list)
+    if ans_pos_list is not None:
+        if len(ans_pos_list) != n:
+            raise ValueError(f"ans_pos_list len ({len(ans_pos_list)}) != prompt_ids_list len ({n})")
+        capture_ans = True
     refs: list[TargetMoERef | None] = [None] * n
 
     by_len: dict[int, list[int]] = defaultdict(list)
@@ -911,8 +1180,9 @@ def capture_moe_targets_for_prompts(
     last_mlp_in: dict[int, torch.Tensor] = {}
     last_exp_cap: dict[int, tuple[torch.Tensor, torch.Tensor]] = {}
     last_rtr_cap: dict[int, tuple[torch.Tensor, torch.Tensor | None, torch.Tensor | None]] = {}
-    batch_capture: dict[int, tuple[torch.Tensor, torch.Tensor, torch.Tensor, list[dict[int, torch.Tensor]], torch.Tensor | None]] = {}
-    current_pos_holder: dict[str, torch.Tensor | None] = {"pos": None}
+    SlotCap = tuple[torch.Tensor, torch.Tensor, torch.Tensor, list[dict[int, torch.Tensor]], torch.Tensor | None]
+    batch_capture: dict[int, tuple[SlotCap, SlotCap | None]] = {}
+    current_pos_holder: dict[str, torch.Tensor | None] = {"pos": None, "ans_pos": None}
     handles: list[Any] = []
 
     try:
@@ -954,36 +1224,23 @@ def capture_moe_targets_for_prompts(
                         return
                     hs_out = out[0] if isinstance(out, tuple) else out
                     b_sz, seq_len, _ = hs_out.shape
-                    pos_dev = pos_t.to(hs_out.device)
-                    b_idx = torch.arange(b_sz, device=hs_out.device)
+                    pos_dev = _normalize_positions(pos_t, b_sz, seq_len, hs_out.device)
                     u_3d = _reshape_token_tensor_to_3d(u_in, b_sz, seq_len)
-                    u_p_fp32 = u_3d[b_idx, pos_dev].float()
-                    idx_p, w_p, top1_p = _resolve_live_routing_at_pos(
-                        sp, b_sz, seq_len, pos_dev, u_p_fp32, exp_cap, rtr_cap
-                    )
-                    # Compute unweighted post-gating SwiGLU activations strictly for the active K experts!
-                    idx_cpu = idx_p.detach().cpu()
-                    w_cpu = w_p.detach().cpu()
-                    top1_cpu = top1_p.detach().cpu()
-                    acts_per_b: list[dict[int, torch.Tensor]] = [{} for _ in range(b_sz)]
 
-                    by_e: dict[int, list[int]] = defaultdict(list)
-                    idx_list = idx_cpu.tolist()
-                    for b in range(b_sz):
-                        for e in idx_list[b]:
-                            by_e[int(e)].append(b)
-                    for e, b_rows in by_e.items():
-                        uniq_b = sorted(set(b_rows))
-                        b_t = torch.tensor(uniq_b, dtype=torch.long, device=u_p_fp32.device)
-                        a_e = _compute_experts_act_batch_fp32(sp, e, u_p_fp32.index_select(0, b_t)).detach().cpu()
-                        for j, b in enumerate(uniq_b):
-                            acts_per_b[b][e] = a_e[j]
+                    subj_cap = _capture_moe_slot_at_pos(sp, b_sz, seq_len, pos_dev, u_3d, exp_cap, rtr_cap)
+                    ans_cap: SlotCap | None = None
+                    if capture_ans:
+                        ans_raw = current_pos_holder["ans_pos"]
+                        if ans_raw is not None:
+                            ans_dev = _normalize_positions(ans_raw, b_sz, seq_len, hs_out.device)
+                        else:
+                            ans_dev = torch.full((b_sz,), seq_len - 1, dtype=torch.long, device=hs_out.device)
+                        if torch.equal(ans_dev, pos_dev):
+                            ans_cap = subj_cap
+                        else:
+                            ans_cap = _capture_moe_slot_at_pos(sp, b_sz, seq_len, ans_dev, u_3d, exp_cap, rtr_cap)
 
-                    se_cpu: torch.Tensor | None = None
-                    if sp.shared_expert is not None:
-                        se_cpu = _compute_shared_expert_batch_fp32(sp, u_p_fp32).detach().cpu()
-
-                    batch_capture[li] = (idx_cpu, w_cpu, top1_cpu, acts_per_b, se_cpu)
+                    batch_capture[li] = (subj_cap, ans_cap)
                 return _post
 
             handles.append(spec.mlp_block.register_forward_hook(_mk_mlp_post(l_idx, spec)))
@@ -996,10 +1253,17 @@ def capture_moe_targets_for_prompts(
                     chunk = indices[start : start + batch_size]
                     inp = torch.tensor([prompt_ids_list[i] for i in chunk], dtype=torch.long, device=device)
                     pos_t = torch.tensor([int(subj_pos_list[i]) for i in chunk], dtype=torch.long, device=device)
+                    ans_t = (
+                        torch.tensor([int(ans_pos_list[i]) for i in chunk], dtype=torch.long, device=device)
+                        if ans_pos_list is not None
+                        else None
+                    )
                     batch_capture.clear()
                     current_pos_holder["pos"] = pos_t
+                    current_pos_holder["ans_pos"] = ans_t
                     _call_model_forward(adapter.model, inp, use_cache=False)
                     current_pos_holder["pos"] = None
+                    current_pos_holder["ans_pos"] = None
 
                     for bi, orig_i in enumerate(chunk):
                         t_idx: dict[int, torch.Tensor] = {}
@@ -1007,20 +1271,39 @@ def capture_moe_targets_for_prompts(
                         t_top1: dict[int, int] = {}
                         t_acts: dict[int, dict[int, torch.Tensor]] = {}
                         t_se: dict[int, torch.Tensor] = {}
+                        a_idx: dict[int, torch.Tensor] = {}
+                        a_w: dict[int, torch.Tensor] = {}
+                        a_top1: dict[int, int] = {}
+                        a_acts: dict[int, dict[int, torch.Tensor]] = {}
+                        a_se: dict[int, torch.Tensor] = {}
                         for li in moe_layers:
-                            idx_c, w_c, top1_c, acts_b, se_c = batch_capture[li]
+                            subj_cap, ans_cap = batch_capture[li]
+                            idx_c, w_c, top1_c, acts_b, se_c = subj_cap
                             t_idx[li] = idx_c[bi]
                             t_w[li] = w_c[bi]
                             t_top1[li] = int(top1_c[bi].item())
                             t_acts[li] = acts_b[bi]
                             if se_c is not None:
                                 t_se[li] = se_c[bi]
+                            if ans_cap is not None:
+                                a_idx_c, a_w_c, a_top1_c, a_acts_b, a_se_c = ans_cap
+                                a_idx[li] = a_idx_c[bi]
+                                a_w[li] = a_w_c[bi]
+                                a_top1[li] = int(a_top1_c[bi].item())
+                                a_acts[li] = a_acts_b[bi]
+                                if a_se_c is not None:
+                                    a_se[li] = a_se_c[bi]
                         refs[orig_i] = TargetMoERef(
                             top_idx_by_layer=t_idx,
                             top_w_by_layer=t_w,
                             top1_by_layer=t_top1,
                             expert_acts_by_layer=t_acts,
                             shared_out_by_layer=t_se,
+                            ans_top_idx_by_layer=a_idx,
+                            ans_top_w_by_layer=a_w,
+                            ans_top1_by_layer=a_top1,
+                            ans_expert_acts_by_layer=a_acts,
+                            ans_shared_out_by_layer=a_se,
                         )
         finally:
             if was_training:
@@ -1044,21 +1327,26 @@ def run_g_moe_parity_check(
     *,
     device: torch.device,
     n_prompts: int = 3,
+    check_dual_pos: bool = False,
 ) -> dict[str, Any]:
-    """Mandatory G_MOE_PARITY self-check (Lesson #4 — Bit-Exact MoE Forward Parity).
+    """Mandatory G_MOE_PARITY self-check (Lesson #4 — Bit-Exact MoE Forward Parity + EXP-5b Dual-Pos).
 
     Verifies BOTH:
       (a) Raw per-layer recompute accuracy on EVERY `l in moe_post_layers`:
-          compares `recomp_unclamped_fp32` vs `orig_out.float()` at `[b, p_subj]`, asserting
-          `max_rel_l2_err < 2e-2` in bf16 (`< 1e-4` in fp32) AND `fired_layers == set(moe_post_layers)`
-          (immediately catches square `gate_up_proj` transposes, wrong `norm_topk_prob`, or missed layers!).
+          compares `recomp_unclamped_fp32` vs `orig_out.float()` at `[b, p_subj]` (and `[b, t_ans]`
+          when `check_dual_pos=True`), asserting `max_rel_l2_err < 2e-2` in bf16 (`< 1e-4` in fp32)
+          AND `fired_layers == set(moe_post_layers)`.
       (b) End-to-end delta-clamped self-clamp logit parity:
           compares `B=1` hooked vs `B=1` unhooked across ALL 3 clamp modes (`oracle_both`,
-          `oracle_router_only`, `oracle_shared_expert_acts_only`) AND `B=2` hooked vs `B=2` unhooked
-          (NEVER `B=2` vs `B=1`!), asserting `max_abs_logit_diff < 1e-4` (fp32) / `< 1e-3` (bf16).
+          `oracle_router_only`, `oracle_shared_expert_acts_only`) AND `B=2` hooked vs `B=2` unhooked,
+          asserting `max_abs_logit_diff < 1e-4` (fp32) / `< 1e-3` (bf16).
       (c) Secondary raw-replacement (`use_delta_clamp=False`) end-to-end check on `oracle_both`,
           asserting `raw_recomp_mean_abs_logit_diff < 5e-2` (bf16) / `< 1e-4` (fp32) and
           `raw_recomp_top1_match_rate == 1.0`.
+      (d) When `check_dual_pos=True`, ALSO verifies `clamp_positions="subj_and_ans"` across `B=1` &
+          `B=2`, all 3 clamp modes, `all_layers_fired == True`, `off_pos_max_drift == 0.0` (both
+          internal across all layers AND external unhooked-vs-hooked perturbation test at layer 0!),
+          raw replacement, and dual-pos KV-cache equivalence.
     """
     moe_post_layers = [int(l) for l in post_layers if adapter.get_layer(int(l)).is_moe]
     if not moe_post_layers:
@@ -1068,12 +1356,14 @@ def run_g_moe_parity_check(
     sample_facts = list(test_facts[: max(1, min(int(n_prompts), len(test_facts)))])
     prompt_ids_list: list[list[int]] = []
     subj_pos_list: list[int] = []
+    ans_pos_list: list[int] = []
     for f in sample_facts:
         prompt, span = f.get_prompt_and_span("T0")
         p_subj = locate_subject_last_token(tokenizer, prompt, f.subj, char_span=span)
         ids = list(tokenizer(prompt, add_special_tokens=True)["input_ids"])
         prompt_ids_list.append(ids)
         subj_pos_list.append(p_subj)
+        ans_pos_list.append(len(ids) - 1)
 
     model = adapter.model
     model_dtype = next(model.parameters()).dtype
@@ -1082,7 +1372,7 @@ def run_g_moe_parity_check(
     raw_rel_l2_tol = 1e-4 if is_fp32 else 2e-2
     raw_mean_logit_tol = 1e-4 if is_fp32 else max(5e-2, 3e-3 * len(moe_post_layers))
 
-    # 1. Capture clean self-references across all `moe_post_layers`.
+    # 1. Capture clean self-references across all `moe_post_layers` (capturing BOTH p_subj and t_ans in one pass!).
     self_refs = capture_moe_targets_for_prompts(
         adapter,
         prompt_ids_list,
@@ -1090,6 +1380,7 @@ def run_g_moe_parity_check(
         moe_post_layers,
         batch_size=1,
         device=device,
+        capture_ans=True,
     )
 
     # 2. Collect unhooked baseline logits for B=1 prompts AND for B=2 duplicated prompt 0.
@@ -1104,7 +1395,7 @@ def run_g_moe_parity_check(
     out_b2_base = _call_model_forward(model, b2_inp, use_cache=False)
     base_logits_b2 = (out_b2_base.logits if hasattr(out_b2_base, "logits") else out_b2_base[0])[:, -1, :].detach().float().cpu()
 
-    # 3. Verify all 3 active clamp modes with exact residual delta-clamp + per-layer raw recompute check.
+    # 3. Verify all 3 active clamp modes (`subj`) with exact residual delta-clamp + per-layer raw recompute check.
     mode_reports: dict[str, Any] = {}
     worst_delta_logit_diff = 0.0
     worst_layer_abs_diffs: dict[int, float] = {}
@@ -1127,6 +1418,7 @@ def run_g_moe_parity_check(
                 mode=mode,
                 positions=[subj_pos_list[i]],
                 target_refs=[self_refs[i]],
+                clamp_positions="subj",
                 kv_cache_safe=False,
                 use_delta_clamp=True,
                 record_layer_diffs=True,
@@ -1178,6 +1470,7 @@ def run_g_moe_parity_check(
         moe_post_layers,
         batch_size=2,
         device=device,
+        capture_ans=True,
     )
     with CausalMoEClampHook(
         adapter,
@@ -1185,6 +1478,7 @@ def run_g_moe_parity_check(
         mode="oracle_both",
         positions=[subj_pos_list[0], subj_pos_list[0]],
         target_refs=self_refs_b2,
+        clamp_positions="subj",
         kv_cache_safe=False,
         use_delta_clamp=True,
     ) as hk_b2:
@@ -1210,6 +1504,7 @@ def run_g_moe_parity_check(
             mode="oracle_both",
             positions=[subj_pos_list[i]],
             target_refs=[self_refs[i]],
+            clamp_positions="subj",
             kv_cache_safe=False,
             use_delta_clamp=False,
         ):
@@ -1226,62 +1521,329 @@ def run_g_moe_parity_check(
     # 6. KV-cache greedy equivalence check on prompt 0 (3 steps; no broad except hiding hook bugs!).
     supports_kv_cache = False
     kv_parity_max_diff: float | None = None
+    kv_dual_parity_max_diff: float | None = None
+
+    def _run_kv_parity_once(clamp_pos_arg: str) -> tuple[bool, float]:
+        inp0 = torch.tensor([prompt_ids_list[0]], dtype=torch.long, device=device)
+        toks_uncached: list[int] = []
+        logits_uncached_last: torch.Tensor | None = None
+        cur_u = inp0.clone()
+        with CausalMoEClampHook(
+            adapter,
+            moe_post_layers,
+            mode="oracle_both",
+            positions=[subj_pos_list[0]],
+            ans_positions=[ans_pos_list[0]],
+            clamp_positions=clamp_pos_arg,
+            target_refs=[self_refs[0]],
+            kv_cache_safe=False,
+            use_delta_clamp=True,
+        ):
+            for _step in range(3):
+                ou = _call_model_forward(model, cur_u, use_cache=False)
+                lu = ou.logits[:, -1, :].detach().float().cpu()
+                nt = int(lu.argmax(dim=-1).item())
+                toks_uncached.append(nt)
+                logits_uncached_last = lu
+                cur_u = torch.cat([cur_u, torch.tensor([[nt]], dtype=torch.long, device=device)], dim=-1)
+
+        toks_cached: list[int] = []
+        logits_cached_last: torch.Tensor | None = None
+        with CausalMoEClampHook(
+            adapter,
+            moe_post_layers,
+            mode="oracle_both",
+            positions=[subj_pos_list[0]],
+            ans_positions=[ans_pos_list[0]],
+            clamp_positions=clamp_pos_arg,
+            target_refs=[self_refs[0]],
+            kv_cache_safe=True,
+            use_delta_clamp=True,
+        ):
+            oc = _call_model_forward(model, inp0, use_cache=True)
+            past_kv = oc.past_key_values
+            for _step in range(3):
+                lc = oc.logits[:, -1, :].detach().float().cpu()
+                nt = int(lc.argmax(dim=-1).item())
+                toks_cached.append(nt)
+                logits_cached_last = lc
+                if _step < 2:
+                    oc = _call_model_forward(
+                        model,
+                        torch.tensor([[nt]], dtype=torch.long, device=device),
+                        use_cache=True,
+                        past_key_values=past_kv,
+                    )
+                    past_kv = oc.past_key_values
+
+        assert logits_uncached_last is not None and logits_cached_last is not None
+        diff_v = float((logits_cached_last - logits_uncached_last).abs().max().item())
+        kv_tol = 1e-4 if is_fp32 else 1e-1
+        return bool(toks_cached == toks_uncached and diff_v < kv_tol), diff_v
+
     if _model_accepts_use_cache(model):
         inp0 = torch.tensor([prompt_ids_list[0]], dtype=torch.long, device=device)
         out_probe = _call_model_forward(model, inp0, use_cache=True)
         if getattr(out_probe, "past_key_values", None) is not None:
-            toks_uncached: list[int] = []
-            logits_uncached_last: torch.Tensor | None = None
-            cur_u = inp0.clone()
+            supports_kv_cache, kv_parity_max_diff = _run_kv_parity_once("subj")
+
+    # 7. Dual-Position `[p_subj, t_ans]` Verification (mandatory when `check_dual_pos=True`)
+    dual_pos_report: dict[str, Any] | None = None
+    dual_pos_passed = True
+    if check_dual_pos:
+        dual_mode_reports: dict[str, Any] = {}
+        dual_b2_mode_diffs: dict[str, float] = {}
+        dual_worst_delta = 0.0
+        dual_worst_layer_rel_l2 = 0.0
+        dual_worst_off_pos_drift = 0.0
+        dual_all_layers_fired = True
+
+        for mode in ("oracle_both", "oracle_router_only", "oracle_shared_expert_acts_only"):
+            d_max_abs = 0.0
+            d_mean_vals: list[float] = []
+            d_top1_hits = 0
+            d_layer_rel = 0.0
+            d_off_drift = 0.0
+
+            for i, ids in enumerate(prompt_ids_list):
+                inp = torch.tensor([ids], dtype=torch.long, device=device)
+                with CausalMoEClampHook(
+                    adapter,
+                    moe_post_layers,
+                    mode=mode,
+                    positions=[subj_pos_list[i]],
+                    ans_positions=[ans_pos_list[i]],
+                    clamp_positions="subj_and_ans",
+                    target_refs=[self_refs[i]],
+                    kv_cache_safe=False,
+                    use_delta_clamp=True,
+                    record_layer_diffs=True,
+                ) as hk_d:
+                    out_d = _call_model_forward(model, inp, use_cache=False)
+                    logits_d = (out_d.logits if hasattr(out_d, "logits") else out_d[0])[:, -1, :].detach().float().cpu()
+                    if hk_d.fired_layers != expected_layer_set:
+                        dual_all_layers_fired = False
+                        raise RuntimeError(
+                            f"[G_MOE_PARITY DUAL-POS FAILED] B=1 mode={mode} prompt={i}: "
+                            f"fired_layers={sorted(hk_d.fired_layers)} != expected={sorted(expected_layer_set)}"
+                        )
+                    if hk_d.layer_max_rel_l2_errs:
+                        d_layer_rel = max(d_layer_rel, max(hk_d.layer_max_rel_l2_errs.values()))
+                    d_off_drift = max(d_off_drift, hk_d.max_off_pos_drift)
+
+                dv = (logits_d - base_logits_list[i]).abs()
+                d_max_abs = max(d_max_abs, float(dv.max().item()))
+                d_mean_vals.append(float(dv.mean().item()))
+                if int(logits_d.argmax(dim=-1).item()) == int(base_logits_list[i].argmax(dim=-1).item()):
+                    d_top1_hits += 1
+
+            # B=2 check for EVERY dual-pos mode against `base_logits_b2`!
             with CausalMoEClampHook(
                 adapter,
                 moe_post_layers,
-                mode="oracle_both",
-                positions=[subj_pos_list[0]],
-                target_refs=[self_refs[0]],
+                mode=mode,
+                positions=[subj_pos_list[0], subj_pos_list[0]],
+                ans_positions=[ans_pos_list[0], ans_pos_list[0]],
+                clamp_positions="subj_and_ans",
+                target_refs=self_refs_b2,
                 kv_cache_safe=False,
                 use_delta_clamp=True,
-            ):
-                for _step in range(3):
-                    ou = _call_model_forward(model, cur_u, use_cache=False)
-                    lu = ou.logits[:, -1, :].detach().float().cpu()
-                    nt = int(lu.argmax(dim=-1).item())
-                    toks_uncached.append(nt)
-                    logits_uncached_last = lu
-                    cur_u = torch.cat([cur_u, torch.tensor([[nt]], dtype=torch.long, device=device)], dim=-1)
+                record_layer_diffs=True,
+            ) as hk_d2:
+                out_d2 = _call_model_forward(model, b2_inp, use_cache=False)
+                logits_d2 = (out_d2.logits if hasattr(out_d2, "logits") else out_d2[0])[:, -1, :].detach().float().cpu()
+                if hk_d2.fired_layers != expected_layer_set:
+                    dual_all_layers_fired = False
+                    raise RuntimeError(
+                        f"[G_MOE_PARITY DUAL-POS FAILED] B=2 mode={mode}: "
+                        f"fired_layers={sorted(hk_d2.fired_layers)} != expected={sorted(expected_layer_set)}"
+                    )
+                if hk_d2.layer_max_rel_l2_errs:
+                    d_layer_rel = max(d_layer_rel, max(hk_d2.layer_max_rel_l2_errs.values()))
+                d_off_drift = max(d_off_drift, hk_d2.max_off_pos_drift)
 
-            toks_cached: list[int] = []
-            logits_cached_last: torch.Tensor | None = None
+            d2_diff = float((logits_d2 - base_logits_b2).abs().max().item())
+            dual_b2_mode_diffs[mode] = d2_diff
+            dual_worst_delta = max(dual_worst_delta, d_max_abs, d2_diff)
+            dual_worst_layer_rel_l2 = max(dual_worst_layer_rel_l2, d_layer_rel)
+            dual_worst_off_pos_drift = max(dual_worst_off_pos_drift, d_off_drift)
+
+            dual_mode_reports[mode] = {
+                "b1_max_abs_logit_diff": d_max_abs,
+                "b1_mean_abs_logit_diff": float(np.mean(d_mean_vals)),
+                "b1_top1_exact_match": f"{d_top1_hits}/{len(prompt_ids_list)}",
+                "b2_max_abs_logit_diff": d2_diff,
+                "max_layer_raw_recomp_rel_l2_err": d_layer_rel,
+                "max_off_pos_drift": d_off_drift,
+            }
+
+        # Raw replacement (`use_delta_clamp=False`) for `subj_and_ans`
+        dual_raw_max_abs = 0.0
+        dual_raw_mean_vals: list[float] = []
+        dual_raw_top1_hits = 0
+        for i, ids in enumerate(prompt_ids_list):
+            inp = torch.tensor([ids], dtype=torch.long, device=device)
             with CausalMoEClampHook(
                 adapter,
                 moe_post_layers,
                 mode="oracle_both",
-                positions=[subj_pos_list[0]],
-                target_refs=[self_refs[0]],
-                kv_cache_safe=True,
-                use_delta_clamp=True,
+                positions=[subj_pos_list[i]],
+                ans_positions=[ans_pos_list[i]],
+                clamp_positions="subj_and_ans",
+                target_refs=[self_refs[i]],
+                kv_cache_safe=False,
+                use_delta_clamp=False,
             ):
-                oc = _call_model_forward(model, inp0, use_cache=True)
-                past_kv = oc.past_key_values
-                for _step in range(3):
-                    lc = oc.logits[:, -1, :].detach().float().cpu()
-                    nt = int(lc.argmax(dim=-1).item())
-                    toks_cached.append(nt)
-                    logits_cached_last = lc
-                    if _step < 2:
-                        oc = _call_model_forward(
-                            model,
-                            torch.tensor([[nt]], dtype=torch.long, device=device),
-                            use_cache=True,
-                            past_key_values=past_kv,
-                        )
-                        past_kv = oc.past_key_values
+                out_dr = _call_model_forward(model, inp, use_cache=False)
+                logits_dr = (out_dr.logits if hasattr(out_dr, "logits") else out_dr[0])[:, -1, :].detach().float().cpu()
+            dv = (logits_dr - base_logits_list[i]).abs()
+            dual_raw_max_abs = max(dual_raw_max_abs, float(dv.max().item()))
+            dual_raw_mean_vals.append(float(dv.mean().item()))
+            if int(logits_dr.argmax(dim=-1).item()) == int(base_logits_list[i].argmax(dim=-1).item()):
+                dual_raw_top1_hits += 1
+        dual_raw_mean_abs = float(np.mean(dual_raw_mean_vals))
+        dual_raw_top1_rate = float(dual_raw_top1_hits / len(prompt_ids_list))
 
-            assert logits_uncached_last is not None and logits_cached_last is not None
-            kv_parity_max_diff = float((logits_cached_last - logits_uncached_last).abs().max().item())
-            kv_tol = 1e-4 if is_fp32 else 1e-1
-            if toks_cached == toks_uncached and kv_parity_max_diff < kv_tol:
-                supports_kv_cache = True
+        # External non-zero perturbation off-position drift check at first MoE post-layer!
+        first_l = moe_post_layers[0]
+        first_spec = adapter.get_layer(first_l)
+        inp0 = torch.tensor([prompt_ids_list[0]], dtype=torch.long, device=device)
+        orig_l0_buf: dict[str, torch.Tensor] = {}
+
+        def _cap_orig_l0(mod: nn.Module, inp_a: Any, out_a: Any) -> None:
+            hs = out_a[0] if isinstance(out_a, tuple) else out_a
+            orig_l0_buf["val"] = hs.detach().clone()
+
+        h_orig = first_spec.mlp_block.register_forward_hook(_cap_orig_l0)
+        try:
+            _call_model_forward(model, inp0, use_cache=False)
+        finally:
+            h_orig.remove()
+        orig_l0 = orig_l0_buf["val"]
+
+        ref0 = self_refs[0]
+        pert_subj_acts = {
+            e: (a * 1.5 + 0.25) for e, a in ref0.expert_acts_by_layer[first_l].items()
+        }
+        pert_ans_acts = {
+            e: (a * 1.5 - 0.25) for e, a in ref0.ans_expert_acts_by_layer[first_l].items()
+        }
+        pert_ref = TargetMoERef(
+            top_idx_by_layer={first_l: ref0.top_idx_by_layer[first_l]},
+            top_w_by_layer={first_l: ref0.top_w_by_layer[first_l]},
+            top1_by_layer={first_l: ref0.top1_by_layer[first_l]},
+            expert_acts_by_layer={first_l: pert_subj_acts},
+            shared_out_by_layer=(
+                {first_l: ref0.shared_out_by_layer[first_l]} if first_l in ref0.shared_out_by_layer else {}
+            ),
+            ans_top_idx_by_layer={first_l: ref0.ans_top_idx_by_layer[first_l]},
+            ans_top_w_by_layer={first_l: ref0.ans_top_w_by_layer[first_l]},
+            ans_top1_by_layer={first_l: ref0.ans_top1_by_layer[first_l]},
+            ans_expert_acts_by_layer={first_l: pert_ans_acts},
+            ans_shared_out_by_layer=(
+                {first_l: ref0.ans_shared_out_by_layer[first_l]}
+                if first_l in ref0.ans_shared_out_by_layer
+                else {}
+            ),
+        )
+        mod_l0_buf: dict[str, torch.Tensor] = {}
+
+        def _cap_mod_l0(mod: nn.Module, inp_a: Any, out_a: Any) -> None:
+            hs = out_a[0] if isinstance(out_a, tuple) else out_a
+            mod_l0_buf["val"] = hs.detach().clone()
+
+        with CausalMoEClampHook(
+            adapter,
+            [first_l],
+            mode="oracle_both",
+            positions=[subj_pos_list[0]],
+            ans_positions=[ans_pos_list[0]],
+            clamp_positions="subj_and_ans",
+            target_refs=[pert_ref],
+            kv_cache_safe=False,
+            use_delta_clamp=True,
+            record_layer_diffs=True,
+        ) as hk_ext:
+            # Registered AFTER CausalMoEClampHook so it observes the hook-modified output directly!
+            h_mod = first_spec.mlp_block.register_forward_hook(_cap_mod_l0)
+            try:
+                _call_model_forward(model, inp0, use_cache=False)
+            finally:
+                h_mod.remove()
+            dual_worst_off_pos_drift = max(dual_worst_off_pos_drift, hk_ext.max_off_pos_drift)
+
+        mod_l0 = mod_l0_buf["val"]
+        seq_t = int(orig_l0.shape[1])
+        p_s0 = subj_pos_list[0]
+        p_a0 = ans_pos_list[0]
+        off_indices = [t for t in range(seq_t) if t not in (p_s0, p_a0)]
+        ext_off_pos_drift = (
+            float((mod_l0[0, off_indices] - orig_l0[0, off_indices]).abs().max().item())
+            if off_indices
+            else 0.0
+        )
+        ext_subj_delta = float((mod_l0[0, p_s0] - orig_l0[0, p_s0]).abs().max().item())
+        ext_ans_delta = float((mod_l0[0, p_a0] - orig_l0[0, p_a0]).abs().max().item())
+
+        # Also verify `clamp_positions="ans"` parity directly (covers `C01_ans_only` path!)
+        with CausalMoEClampHook(
+            adapter,
+            moe_post_layers,
+            mode="oracle_shared_expert_acts_only",
+            positions=[subj_pos_list[0]],
+            ans_positions=[ans_pos_list[0]],
+            clamp_positions="ans",
+            target_refs=[self_refs[0]],
+            kv_cache_safe=False,
+            use_delta_clamp=True,
+        ) as hk_ans:
+            out_ans = _call_model_forward(model, inp0, use_cache=False)
+            lg_ans = (out_ans.logits if hasattr(out_ans, "logits") else out_ans[0])[:, -1, :].detach().float().cpu()
+            ans_only_fired = hk_ans.fired_layers == expected_layer_set
+        ans_only_max_diff = float((lg_ans - base_logits_list[0]).abs().max().item())
+        dual_worst_delta = max(dual_worst_delta, ans_only_max_diff)
+        dual_all_layers_fired = dual_all_layers_fired and ans_only_fired
+
+        if supports_kv_cache:
+            dual_kv_ok, kv_dual_parity_max_diff = _run_kv_parity_once("subj_and_ans")
+            if not dual_kv_ok:
+                supports_kv_cache = False
+
+        dual_delta_ok = bool(math.isfinite(dual_worst_delta) and dual_worst_delta < delta_logit_tol)
+        dual_rel_ok = bool(math.isfinite(dual_worst_layer_rel_l2) and dual_worst_layer_rel_l2 < raw_rel_l2_tol)
+        dual_raw_ok = bool(
+            math.isfinite(dual_raw_mean_abs)
+            and dual_raw_mean_abs < raw_mean_logit_tol
+            and dual_raw_top1_rate == 1.0
+        )
+        ext_off_tol = 0.0 if is_fp32 else 1e-4
+        dual_off_ok = bool(dual_worst_off_pos_drift == 0.0 and ext_off_pos_drift <= ext_off_tol)
+        dual_active_ok = bool(ext_subj_delta > 0.0 and ext_ans_delta > 0.0)
+        dual_pos_passed = (
+            dual_all_layers_fired and dual_delta_ok and dual_rel_ok and dual_raw_ok and dual_off_ok and dual_active_ok
+        )
+
+        dual_pos_report = {
+            "passed": dual_pos_passed,
+            "all_layers_fired": dual_all_layers_fired,
+            "delta_clamp_ok": dual_delta_ok,
+            "raw_layer_rel_l2_ok": dual_rel_ok,
+            "raw_end2end_ok": dual_raw_ok,
+            "off_pos_zero_drift_ok": dual_off_ok,
+            "active_perturbation_ok": dual_active_ok,
+            "delta_max_abs_logit_diff": dual_worst_delta,
+            "batched_b2_max_abs_logit_diff": max(dual_b2_mode_diffs.values()) if dual_b2_mode_diffs else 0.0,
+            "max_layer_raw_recomp_rel_l2_err": dual_worst_layer_rel_l2,
+            "raw_recomp_max_abs_logit_diff": dual_raw_max_abs,
+            "raw_recomp_mean_abs_logit_diff": dual_raw_mean_abs,
+            "raw_recomp_top1_match_rate": dual_raw_top1_rate,
+            "internal_off_pos_max_drift": dual_worst_off_pos_drift,
+            "external_off_pos_max_drift": ext_off_pos_drift,
+            "external_perturb_subj_max_delta": ext_subj_delta,
+            "external_perturb_ans_max_delta": ext_ans_delta,
+            "kv_cache_parity_max_diff": kv_dual_parity_max_diff,
+            "modes": dual_mode_reports,
+        }
 
     max_layer_rel_l2 = max(worst_layer_rel_l2_errs.values()) if worst_layer_rel_l2_errs else float("inf")
     delta_ok = bool(math.isfinite(worst_delta_logit_diff) and worst_delta_logit_diff < delta_logit_tol)
@@ -1291,16 +1853,18 @@ def run_g_moe_parity_check(
         and raw_recomp_mean_abs < raw_mean_logit_tol
         and raw_recomp_top1_rate == 1.0
     )
-    passed = all_layers_fired and delta_ok and layer_rel_ok and raw_end2end_ok
+    passed = all_layers_fired and delta_ok and layer_rel_ok and raw_end2end_ok and dual_pos_passed
 
     l0_spec = adapter.get_layer(moe_post_layers[0])
     l0_w_sum = float(self_refs[0].top_w_by_layer[moe_post_layers[0]].sum().item())
-    diag = {
+    diag: dict[str, Any] = {
         "passed": passed,
         "all_layers_fired": all_layers_fired,
         "delta_clamp_ok": delta_ok,
         "raw_layer_rel_l2_ok": layer_rel_ok,
         "raw_end2end_ok": raw_end2end_ok,
+        "check_dual_pos": bool(check_dual_pos),
+        "dual_pos_passed": bool(dual_pos_passed),
         "model_dtype": str(model_dtype),
         "tol": float(delta_logit_tol),
         "raw_layer_rel_l2_tol": float(raw_rel_l2_tol),
@@ -1330,6 +1894,8 @@ def run_g_moe_parity_check(
         "per_layer_max_abs_moe_out_diff": {str(k): v for k, v in sorted(worst_layer_abs_diffs.items())},
         "per_layer_max_rel_l2_moe_out_err": {str(k): v for k, v in sorted(worst_layer_rel_l2_errs.items())},
     }
+    if dual_pos_report is not None:
+        diag["dual_pos"] = dual_pos_report
 
     if not passed:
         gu_shape = (
@@ -1346,12 +1912,13 @@ def run_g_moe_parity_check(
             f"[G_MOE_PARITY FAILED] delta_max_abs={worst_delta_logit_diff:.6e} (tol={delta_logit_tol:.1e}), "
             f"max_layer_rel_l2={max_layer_rel_l2:.6e} (tol={raw_rel_l2_tol:.1e}), "
             f"raw_mean_logit_diff={raw_recomp_mean_abs:.6e} (tol={raw_mean_logit_tol:.1e}), "
-            f"raw_top1_match={raw_recomp_top1_rate:.3f}!\n"
+            f"raw_top1_match={raw_recomp_top1_rate:.3f}, dual_pos_passed={dual_pos_passed}!\n"
             f"Diagnostics: dtype={model_dtype}, format={l0_spec.experts_format}, "
             f"mlp_cls={diag['mlp_block_class']}, router_cls={diag['router_class']}, "
             f"norm_topk_prob(spec={l0_spec.norm_topk_prob}, eff={diag['effective_norm_topk_prob']}), "
             f"topk_w_sum={l0_w_sum:.6f}, gate_up_shape={gu_shape}, down_shape={dn_shape}\n"
-            f"Modes={mode_reports}\nPer-layer rel L2 errs={diag['per_layer_max_rel_l2_moe_out_err']}"
+            f"Modes={mode_reports}\nDualPos={dual_pos_report}\n"
+            f"Per-layer rel L2 errs={diag['per_layer_max_rel_l2_moe_out_err']}"
         )
 
     return diag
@@ -1745,6 +2312,7 @@ def evaluate_exp5_arm(
     batch_size: int,
     device: torch.device,
     use_kv_cache: bool,
+    clamp_positions: str = "subj",
 ) -> dict[str, Any]:
     """Evaluate one EXP-5 arm across `pairs`: greedy decode, 4 clean alias modes, step-0 & full-obj logp."""
     n = len(pairs)
@@ -1774,11 +2342,14 @@ def evaluate_exp5_arm(
     logp_obj_mean = np.full(n, np.nan, dtype=np.float32)
     gen_texts: list[str] = [""] * n
 
-    # Routing overlap arrays (populated when moe_clamp_mode == "observe_only", i.e. C00)
+    # Routing overlap arrays (populated when moe_clamp_mode == "observe_only", i.e. C00) at BOTH p_subj and t_ans!
     n_ml = len(moe_post_layers)
     shared_frac_by_layer = np.full((n, n_ml), np.nan, dtype=np.float32)
     jaccard_by_layer = np.full((n, n_ml), np.nan, dtype=np.float32)
     top1_match_by_layer = np.full((n, n_ml), np.nan, dtype=np.float32)
+    ans_shared_frac_by_layer = np.full((n, n_ml), np.nan, dtype=np.float32)
+    ans_jaccard_by_layer = np.full((n, n_ml), np.nan, dtype=np.float32)
+    ans_top1_match_by_layer = np.full((n, n_ml), np.nan, dtype=np.float32)
 
     was_training = adapter.model.training
     adapter.model.eval()
@@ -1787,7 +2358,9 @@ def evaluate_exp5_arm(
         for _slen, indices in by_len.items():
             for start in range(0, len(indices), batch_size):
                 chunk = indices[start : start + batch_size]
+                p_len = len(host_ids_list[chunk[0]])
                 pos_t = torch.tensor([host_pos_list[i] for i in chunk], dtype=torch.long, device=device)
+                ans_pos_t = torch.full((len(chunk),), p_len - 1, dtype=torch.long, device=device)
                 chunk_refs = [target_refs_by_id[pairs[i][1].fact_id] for i in chunk]
 
                 swap_hook = (
@@ -1808,6 +2381,8 @@ def evaluate_exp5_arm(
                         moe_post_layers,
                         mode=moe_clamp_mode,
                         positions=pos_t,
+                        ans_positions=ans_pos_t,
+                        clamp_positions=clamp_positions,
                         target_refs=chunk_refs if moe_clamp_mode != "observe_only" else None,
                         kv_cache_safe=use_kv_cache,
                     )
@@ -1829,26 +2404,46 @@ def evaluate_exp5_arm(
                     )
                     step0_lp = F.log_softmax(step0_logits, dim=-1)
 
-                    # Record C00 routing diagnostics cleanly
+                    # Record C00 routing diagnostics cleanly at BOTH p_subj and t_ans!
                     if clamp_hook is not None and moe_clamp_mode == "observe_only":
                         for li_pos, li in enumerate(moe_post_layers):
                             obs = clamp_hook.observed_routing.get(li)
-                            if obs is None:
-                                continue
-                            obs_idx_list = obs["top_k_index"].tolist()
-                            obs_top1_list = obs["top1_index"].tolist()
-                            for bi, orig_i in enumerate(chunk):
-                                tgt_ref = chunk_refs[bi]
-                                s_set = set(int(e) for e in obs_idx_list[bi])
-                                t_set = set(int(e) for e in tgt_ref.top_idx_by_layer[li].tolist())
-                                k_eff = max(1, len(t_set))
-                                inter = len(s_set & t_set)
-                                union = max(1, len(s_set | t_set))
-                                shared_frac_by_layer[orig_i, li_pos] = float(inter / k_eff)
-                                jaccard_by_layer[orig_i, li_pos] = float(inter / union)
-                                top1_match_by_layer[orig_i, li_pos] = (
-                                    1.0 if int(obs_top1_list[bi]) == int(tgt_ref.top1_by_layer[li]) else 0.0
-                                )
+                            if obs is not None:
+                                obs_idx_list = obs["top_k_index"].tolist()
+                                obs_top1_list = obs["top1_index"].tolist()
+                                for bi, orig_i in enumerate(chunk):
+                                    tgt_ref = chunk_refs[bi]
+                                    s_set = set(int(e) for e in obs_idx_list[bi])
+                                    t_set = set(int(e) for e in tgt_ref.top_idx_by_layer[li].tolist())
+                                    k_eff = max(1, len(t_set))
+                                    inter = len(s_set & t_set)
+                                    union = max(1, len(s_set | t_set))
+                                    shared_frac_by_layer[orig_i, li_pos] = float(inter / k_eff)
+                                    jaccard_by_layer[orig_i, li_pos] = float(inter / union)
+                                    top1_match_by_layer[orig_i, li_pos] = (
+                                        1.0 if int(obs_top1_list[bi]) == int(tgt_ref.top1_by_layer[li]) else 0.0
+                                    )
+
+                            obs_ans = clamp_hook.observed_routing_ans.get(li)
+                            if obs_ans is not None:
+                                obs_a_idx_list = obs_ans["top_k_index"].tolist()
+                                obs_a_top1_list = obs_ans["top1_index"].tolist()
+                                for bi, orig_i in enumerate(chunk):
+                                    tgt_ref = chunk_refs[bi]
+                                    if li not in tgt_ref.ans_top_idx_by_layer:
+                                        continue
+                                    s_set = set(int(e) for e in obs_a_idx_list[bi])
+                                    t_set = set(int(e) for e in tgt_ref.ans_top_idx_by_layer[li].tolist())
+                                    k_eff = max(1, len(t_set))
+                                    inter = len(s_set & t_set)
+                                    union = max(1, len(s_set | t_set))
+                                    ans_shared_frac_by_layer[orig_i, li_pos] = float(inter / k_eff)
+                                    ans_jaccard_by_layer[orig_i, li_pos] = float(inter / union)
+                                    ans_top1_match_by_layer[orig_i, li_pos] = (
+                                        1.0
+                                        if int(obs_a_top1_list[bi]) == int(tgt_ref.ans_top1_by_layer[li])
+                                        else 0.0
+                                    )
                 finally:
                     if clamp_hook is not None:
                         clamp_hook.remove()
@@ -1883,6 +2478,8 @@ def evaluate_exp5_arm(
                     seqs = [host_ids_list[i] + gold_ans_ids_list[i][:-1] for i in m_idxs]
                     inp_tf = torch.tensor(seqs, dtype=torch.long, device=device)
                     pos_tf = torch.tensor([host_pos_list[i] for i in m_idxs], dtype=torch.long, device=device)
+                    # CRITICAL: In teacher-forced multi-token sequences, prompt t_ans is `p_len - 1`, NOT `seq_len - 1`!
+                    ans_pos_tf = torch.full((len(m_idxs),), p_len - 1, dtype=torch.long, device=device)
                     refs_tf = [target_refs_by_id[pairs[i][1].fact_id] for i in m_idxs]
 
                     sw_tf = (
@@ -1903,6 +2500,8 @@ def evaluate_exp5_arm(
                             moe_post_layers,
                             mode=moe_clamp_mode,
                             positions=pos_tf,
+                            ans_positions=ans_pos_tf,
+                            clamp_positions=clamp_positions,
                             target_refs=refs_tf if moe_clamp_mode != "observe_only" else None,
                             kv_cache_safe=False,
                         )
@@ -1950,6 +2549,7 @@ def evaluate_exp5_arm(
             {
                 "pair_idx": int(pair_indices_global[i]),
                 "arm": arm_name,
+                "clamp_positions": clamp_positions if moe_clamp_mode is not None else "none",
                 "host_fact_id": host_f.fact_id,
                 "target_fact_id": target_f.fact_id,
                 "relation": target_f.relation,
@@ -1974,6 +2574,7 @@ def evaluate_exp5_arm(
 
     return {
         "arm": arm_name,
+        "clamp_positions": clamp_positions,
         "n": n,
         "acc_raw": acc_raw,
         "acc_clean_no_cd": acc_no_cd,
@@ -1985,6 +2586,9 @@ def evaluate_exp5_arm(
         "shared_frac_by_layer": shared_frac_by_layer,
         "jaccard_by_layer": jaccard_by_layer,
         "top1_match_by_layer": top1_match_by_layer,
+        "ans_shared_frac_by_layer": ans_shared_frac_by_layer,
+        "ans_jaccard_by_layer": ans_jaccard_by_layer,
+        "ans_top1_match_by_layer": ans_top1_match_by_layer,
         "samples": samples,
     }
 
@@ -2140,6 +2744,148 @@ def _compute_factorial_stats_block(
             "frac_ceiling_gap_within_shared": (within_lift / self_gap) if self_denom_ok else None,
             "frac_ceiling_gap_synergy": (syn_self_pt / self_gap) if self_denom_ok else None,
         },
+    }
+
+
+def _compute_dual_pos_stats_block(
+    vals_by_arm: Mapping[str, np.ndarray],
+    clusters: Sequence[str],
+    strata: Sequence[str],
+    *,
+    is_binary: bool,
+    n_boot: int,
+    seed_prefix: str,
+) -> dict[str, Any]:
+    """Compute paired dual-position `[p_subj, t_ans]` 2x2 factorial, paired contrasts, and ceiling-gap closure shares."""
+    n = int(vals_by_arm["C00"].size)
+    if n < 2:
+        return {"status": "too_few_samples", "n": n}
+
+    # 1. Core matched 2x2 factorial over `[base, C_shuf, C00, C10_dual, C01_dual, C11_clamp_both_dual, C11_self_swap]`
+    dual_factorial_vals = {
+        "base": vals_by_arm["base"],
+        "C_shuf": vals_by_arm["C_shuf"],
+        "C00": vals_by_arm["C00"],
+        "C10": vals_by_arm["C10_dual"],
+        "C01": vals_by_arm["C01_dual"],
+        "C11_clamp_both": vals_by_arm["C11_clamp_both_dual"],
+        "C11_self_swap": vals_by_arm["C11_self_swap"],
+    }
+    base_block = _compute_factorial_stats_block(
+        dual_factorial_vals,
+        clusters=clusters,
+        strata=strata,
+        is_binary=is_binary,
+        n_boot=n_boot,
+        seed_prefix=f"{seed_prefix}__dual",
+    )
+
+    # 2. Explicit per-arm summary table for all dual-pos + reference arms
+    all_arm_names = (
+        "base",
+        "C_shuf",
+        "C00",
+        "C10",
+        "C01",
+        "C11_clamp_both",
+        "C10_dual",
+        "C01_dual",
+        "C11_clamp_both_dual",
+        "C01_ans_only",
+        "C11_self_swap",
+    )
+    arms_explicit: dict[str, Any] = {}
+    for a in all_arm_names:
+        arr = np.asarray(vals_by_arm[a], dtype=np.float64)
+        ci_a = paired_bootstrap_ci(
+            arr,
+            n_boot=n_boot,
+            seed=(seed_prefix, "dual_arm", a),
+            clusters=clusters,
+            strata=strata,
+        )
+        arms_explicit[a] = {
+            "mean": float(arr.mean()),
+            "ci_low": float(ci_a["ci_low"]),
+            "ci_high": float(ci_a["ci_high"]),
+            "se": float(ci_a["se"]),
+            "n_hits": int(arr.sum()) if is_binary else None,
+        }
+
+    def _pair_contrast(a_name: str, b_name: str, tag: str) -> dict[str, Any]:
+        xa = np.asarray(vals_by_arm[a_name], dtype=np.float64)
+        xb = np.asarray(vals_by_arm[b_name], dtype=np.float64)
+        ci = paired_bootstrap_ci(
+            xa,
+            xb,
+            n_boot=n_boot,
+            seed=(seed_prefix, "dual_cmp", tag),
+            clusters=clusters,
+            strata=strata,
+        )
+        res: dict[str, Any] = {
+            "diff": float(ci["point"]),
+            "ci_low": float(ci["ci_low"]),
+            "ci_high": float(ci["ci_high"]),
+            "se": float(ci["se"]),
+            "cluster_boot_p": float(ci["p_value"]),
+        }
+        if is_binary:
+            mc = mcnemar_exact(xa.astype(np.int64), xb.astype(np.int64))
+            res["mcnemar"] = mc
+            res["mcnemar_p"] = float(mc["p_value"])
+        return res
+
+    paired_comparisons = {
+        "C01_dual_minus_C01": _pair_contrast("C01_dual", "C01", "c01_dual_vs_c01"),
+        "C10_dual_minus_C10": _pair_contrast("C10_dual", "C10", "c10_dual_vs_c10"),
+        "C11_clamp_both_dual_minus_C11_clamp_both": _pair_contrast(
+            "C11_clamp_both_dual", "C11_clamp_both", "c11_dual_vs_c11"
+        ),
+        "C11_self_swap_minus_C11_clamp_both_dual": _pair_contrast(
+            "C11_self_swap", "C11_clamp_both_dual", "self_vs_c11_dual"
+        ),
+        "C01_ans_only_minus_C00": _pair_contrast("C01_ans_only", "C00", "c01_ans_vs_c00"),
+        "C01_dual_minus_C01_ans_only": _pair_contrast("C01_dual", "C01_ans_only", "c01_dual_vs_c01_ans"),
+        "C01_dual_minus_C00": _pair_contrast("C01_dual", "C00", "c01_dual_vs_c00"),
+        "C10_dual_minus_C00": _pair_contrast("C10_dual", "C00", "c10_dual_vs_c00"),
+        "C11_clamp_both_dual_minus_C00": _pair_contrast("C11_clamp_both_dual", "C00", "c11_dual_vs_c00"),
+        "C10_dual_minus_C01_dual": _pair_contrast("C10_dual", "C01_dual", "c10_dual_vs_c01_dual"),
+    }
+
+    c00 = np.asarray(vals_by_arm["C00"], dtype=np.float64)
+    c01 = np.asarray(vals_by_arm["C01"], dtype=np.float64)
+    c11_s = np.asarray(vals_by_arm["C11_clamp_both"], dtype=np.float64)
+    c10_d = np.asarray(vals_by_arm["C10_dual"], dtype=np.float64)
+    c01_d = np.asarray(vals_by_arm["C01_dual"], dtype=np.float64)
+    c11_d = np.asarray(vals_by_arm["C11_clamp_both_dual"], dtype=np.float64)
+    c01_a = np.asarray(vals_by_arm["C01_ans_only"], dtype=np.float64)
+    c_self = np.asarray(vals_by_arm["C11_self_swap"], dtype=np.float64)
+
+    self_gap = float((c_self - c00).mean())
+    denom_ok = abs(self_gap) > 1e-12
+
+    def _share(num: float) -> float | None:
+        return (num / self_gap) if denom_ok else None
+
+    ceiling_gap_closure = {
+        "total_ceiling_gap_C11_self_swap_minus_C00": self_gap,
+        "C01_subj_gap_closure_share": _share(float((c01 - c00).mean())),
+        "C01_ans_only_gap_closure_share": _share(float((c01_a - c00).mean())),
+        "C01_dual_gap_closure_share": _share(float((c01_d - c00).mean())),
+        "C10_dual_gap_closure_share": _share(float((c10_d - c00).mean())),
+        "C11_clamp_both_subj_gap_closure_share": _share(float((c11_s - c00).mean())),
+        "C11_clamp_both_dual_gap_closure_share": _share(float((c11_d - c00).mean())),
+        "remaining_non_moe_dual_gap_share": _share(float((c_self - c11_d).mean())),
+        "incremental_C01_dual_minus_C01_closure_share": _share(float((c01_d - c01).mean())),
+        "incremental_C11_dual_minus_C11_closure_share": _share(float((c11_d - c11_s).mean())),
+    }
+
+    return {
+        **base_block,
+        "arms_all": arms_explicit,
+        "paired_comparisons": paired_comparisons,
+        "ceiling_gap_closure": ceiling_gap_closure,
     }
 
 
@@ -2491,6 +3237,8 @@ def run_v4_e15_moe_dictionary(
 def _verify_synthetic_fused3d_moe_parity(
     device: torch.device,
     dtype: torch.dtype = torch.float32,
+    *,
+    check_dual_pos: bool = False,
 ) -> dict[str, Any]:
     """Verify `CausalMoEClampHook` & `G_MOE_PARITY` on synthetic transformers-5.x `fused_3d` MoE blocks.
 
@@ -2613,13 +3361,25 @@ def _verify_synthetic_fused3d_moe_parity(
         ad = inspect_model(m, warn_on_post_norm=False)
         assert ad.get_layer(1).experts_format == "fused_3d"
         assert ad.get_layer(1).norm_topk_prob == ntp
-        rep = run_g_moe_parity_check(ad, tok, syn_facts, post_layers=[1, 2], device=device, n_prompts=3)
+        rep = run_g_moe_parity_check(
+            ad,
+            tok,
+            syn_facts,
+            post_layers=[1, 2],
+            device=device,
+            n_prompts=3,
+            check_dual_pos=check_dual_pos,
+        )
         reports[tag] = {
             "passed": rep["passed"],
+            "dual_pos_passed": rep.get("dual_pos_passed", True),
             "experts_format": rep["experts_format"],
             "norm_topk_prob": rep["effective_norm_topk_prob"],
             "has_shared_expert": rep["has_shared_expert"],
             "max_abs_logit_diff": rep["max_abs_logit_diff"],
+            "dual_pos_max_abs_logit_diff": (
+                rep["dual_pos"]["delta_max_abs_logit_diff"] if "dual_pos" in rep else None
+            ),
         }
     return reports
 
@@ -2631,7 +3391,7 @@ def _verify_synthetic_fused3d_moe_parity(
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="KEYGRAFT v4 EXP-5 (2x2 Causal MoE Router x Shared-Expert Clamp) & Active-Expert E1.5"
+        description="KEYGRAFT v4 EXP-5 / EXP-5b (2x2 Causal MoE Router x Shared-Expert Clamp, Dual-Pos & Active-Expert E1.5)"
     )
     parser.add_argument("--donor", type=str, default="NousResearch/Meta-Llama-3.1-8B")
     parser.add_argument("--recipient", type=str, default="allenai/OLMoE-1B-7B-0924")
@@ -2641,6 +3401,32 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--n-fit", type=int, default=2000, help="Stratified POOL_FIT count for Procrustes (e.g. 500 or 2000)")
     parser.add_argument("--max-pairs", type=int, default=350, help="Max TEST_BOTH_KNOWN swap pairs for EXP-5")
     parser.add_argument("--max-new-tokens", type=int, default=12, help="Greedy decode length for screening & EXP-5")
+    parser.add_argument(
+        "--clamp-positions",
+        type=str,
+        choices=("subj", "ans", "subj_and_ans"),
+        default="subj",
+        help="Token position(s) for MoE clamping in the primary 7-arm factorial ('subj', 'ans', or 'subj_and_ans')",
+    )
+    parser.add_argument(
+        "--also-eval-dual-pos",
+        action="store_true",
+        help=(
+            "After canonical 7-arm p_subj factorial, immediately evaluate paired dual-position [p_subj, t_ans] "
+            "arms (C10_dual, C01_dual, C11_clamp_both_dual) + C01_ans_only on the exact same model and test_pairs"
+        ),
+    )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Resume Donor Pass 1 from cached stage_donor.pt if present and matching (donor, l_A, n_fit, manifest_sha256)",
+    )
+    parser.add_argument(
+        "--donor-cache",
+        type=str,
+        default=None,
+        help="Optional explicit path to stage_donor.pt cache file (default: <out_dir>/stage_donor.pt)",
+    )
     parser.add_argument("--skip-e15", action="store_true", help="Skip active-expert E1.5 dictionary alignment")
     parser.add_argument("--dryrun-synthetic", action="store_true", help="Fast synthetic end-to-end verification")
     parser.add_argument(
@@ -2664,6 +3450,104 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def _summarize_routing_overlap_arrays(
+    moe_post_layers: Sequence[int],
+    sf_mat: np.ndarray,
+    jc_mat: np.ndarray,
+    t1_mat: np.ndarray,
+) -> dict[str, Any]:
+    """Summarize `[n_pairs, n_ml]` routing overlap arrays across layers."""
+    per_layer: dict[str, Any] = {}
+    for li_pos, li in enumerate(moe_post_layers):
+        col_sf = sf_mat[:, li_pos]
+        col_jc = jc_mat[:, li_pos]
+        col_t1 = t1_mat[:, li_pos]
+        fin = np.isfinite(col_sf)
+        per_layer[str(li)] = {
+            "mean_shared_expert_frac": float(col_sf[fin].mean()) if fin.any() else None,
+            "mean_router_jaccard": float(col_jc[fin].mean()) if fin.any() else None,
+            "top1_match_rate": float(col_t1[fin].mean()) if fin.any() else None,
+            "frac_any_shared_expert": float((col_sf[fin] > 0.0).mean()) if fin.any() else None,
+        }
+    return {
+        "mean_shared_expert_frac_all_post_layers": float(np.nanmean(sf_mat)) if np.isfinite(sf_mat).any() else None,
+        "mean_router_jaccard_all_post_layers": float(np.nanmean(jc_mat)) if np.isfinite(jc_mat).any() else None,
+        "mean_top1_match_rate_all_post_layers": float(np.nanmean(t1_mat)) if np.isfinite(t1_mat).any() else None,
+        "per_layer": per_layer,
+    }
+
+
+DONOR_STAGE_CACHE_SCHEMA_VERSION = "keygraft_v4_exp5_donor_cache_v1"
+
+
+def _try_load_donor_stage_cache(
+    cache_path: Path,
+    *,
+    donor_name: str,
+    l_A: int,
+    n_fit: int,
+    dataset_manifest_sha256: str,
+    fit_fact_ids: Sequence[str],
+    test_fact_ids: Sequence[str],
+    max_new_tokens: int,
+    skip_e15: bool,
+    is_syn: bool,
+    dryrun_dtype: str,
+) -> tuple[dict[str, Any] | None, str]:
+    """Validate and load `stage_donor.pt` if it matches `(donor, l_A, n_fit, manifest_sha256, ...)`."""
+    if not cache_path.is_file():
+        return None, f"cache file not found at {cache_path}"
+    cached = load_torch(cache_path, map_location="cpu")
+    if not isinstance(cached, dict):
+        return None, "cache payload is not a dict"
+    required_keys = (
+        "donor_pass_t0",
+        "donor_fit_ext",
+        "donor_test_ext",
+        "w_down_A_cpu",
+        "donor_active_energy_cpu",
+        "donor_meta",
+        "dataset_manifest_sha256",
+    )
+    missing = [k for k in required_keys if k not in cached]
+    if missing:
+        return None, f"missing keys {missing}"
+
+    ck = cached.get("cache_key", {})
+    if not isinstance(ck, dict):
+        return None, "missing cache_key metadata"
+    if cached.get("schema_version") != DONOR_STAGE_CACHE_SCHEMA_VERSION:
+        return None, f"schema_version mismatch ({cached.get('schema_version')!r})"
+
+    if ck.get("donor") != donor_name:
+        return None, f"donor mismatch ({ck.get('donor')!r} != {donor_name!r})"
+    if ck.get("l_A") != int(l_A):
+        return None, f"l_A mismatch ({ck.get('l_A')!r} != {int(l_A)!r})"
+    if ck.get("n_fit") != int(n_fit):
+        return None, f"n_fit mismatch ({ck.get('n_fit')!r} != {int(n_fit)!r})"
+    if cached.get("dataset_manifest_sha256") != dataset_manifest_sha256:
+        return (
+            None,
+            f"manifest_sha256 mismatch ({cached.get('dataset_manifest_sha256')!r} != {dataset_manifest_sha256!r})",
+        )
+    if bool(ck.get("dryrun_synthetic", False)) != bool(is_syn):
+        return None, f"dryrun_synthetic mismatch ({ck.get('dryrun_synthetic')!r} != {is_syn!r})"
+    if is_syn and str(ck.get("dryrun_dtype", "float32")) != str(dryrun_dtype):
+        return None, f"dryrun_dtype mismatch ({ck.get('dryrun_dtype')!r} != {dryrun_dtype!r})"
+    if ck.get("max_new_tokens") is not None and int(ck["max_new_tokens"]) != int(max_new_tokens):
+        return None, f"max_new_tokens mismatch ({ck.get('max_new_tokens')!r} != {int(max_new_tokens)!r})"
+    if list(ck.get("fit_fact_ids", [])) != list(fit_fact_ids):
+        return None, "fit_fact_ids sequence mismatch"
+    if list(ck.get("test_fact_ids", [])) != list(test_fact_ids):
+        return None, "test_fact_ids sequence mismatch"
+    if (not skip_e15) and (
+        cached["w_down_A_cpu"] is None or cached["donor_active_energy_cpu"] is None
+    ):
+        return None, "cache created with --skip-e15 but current run requires E1.5 donor tensors"
+
+    return cached, "ok"
+
+
 def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
     configure_blas_threads(8)
     t_start = time.perf_counter()
@@ -2671,7 +3555,21 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
     if args.dryrun_synthetic and args.device == "auto":
         device = torch.device("cpu")
     linalg_dev = resolve_linalg_device(device)
-    syn_dtype = torch.bfloat16 if str(getattr(args, "dryrun_dtype", "float32")) == "bfloat16" else torch.float32
+    dryrun_dtype_str = str(getattr(args, "dryrun_dtype", "float32"))
+    syn_dtype = torch.bfloat16 if dryrun_dtype_str == "bfloat16" else torch.float32
+    clamp_positions = str(getattr(args, "clamp_positions", "subj"))
+    also_eval_dual_pos = bool(getattr(args, "also_eval_dual_pos", False))
+    resume_flag = bool(getattr(args, "resume", False))
+    donor_cache_arg = getattr(args, "donor_cache", None)
+
+    if clamp_positions not in CausalMoEClampHook.VALID_CLAMP_POSITIONS:
+        raise ValueError(
+            f"Unsupported --clamp-positions={clamp_positions!r}; expected {CausalMoEClampHook.VALID_CLAMP_POSITIONS}"
+        )
+    if also_eval_dual_pos and clamp_positions != "subj":
+        raise ValueError(
+            f"--also-eval-dual-pos requires --clamp-positions subj (got --clamp-positions {clamp_positions!r})"
+        )
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -2687,8 +3585,9 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
     recip_name = "synthetic_recip_moe_d40" if is_syn else str(args.recipient)
     print(
         f"[v4 EXP-5 MoE] donor={donor_name} (L{l_A}) -> recipient={recip_name} (L{l_B}) | "
-        f"n_fit={args.n_fit} | max_pairs={args.max_pairs} | device={device} | "
-        f"linalg_dev={linalg_dev} | dryrun_dtype={getattr(args, 'dryrun_dtype', 'float32')} | out_dir={out_dir}"
+        f"n_fit={args.n_fit} | max_pairs={args.max_pairs} | clamp_positions={clamp_positions} | "
+        f"also_eval_dual_pos={also_eval_dual_pos} | resume={resume_flag} | device={device} | "
+        f"linalg_dev={linalg_dev} | dryrun_dtype={dryrun_dtype_str} | out_dir={out_dir}"
     )
 
     # ------------------------------------------------------------------
@@ -2699,11 +3598,14 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
         tok_B = build_synthetic_tokenizer(add_bos=False, vocab_size=1024)
     else:
         print("[v4 EXP-5] Loading donor & recipient tokenizers...")
-        tok_A = load_hf_tokenizer(donor_name)
-        tok_B = load_hf_tokenizer(recip_name)
+        tok_A = load_hf_tokenizer_v4(donor_name)
+        tok_B = load_hf_tokenizer_v4(recip_name)
 
     facts, drop_report = load_popqa_filtered(tok_A, tok_B, dryrun_synthetic=is_syn)
     dataset_summary = summarize_dataset(facts)
+    dataset_manifest_sha256 = str(
+        dataset_summary.get("manifest_sha256") or compute_dataset_manifest_sha256(facts)
+    )
     pool_fit_all = [f for f in facts if f.split == "POOL_FIT"]
     pool_test_all = [f for f in facts if f.split == "POOL_TEST"]
     fit_facts = select_stratified_fit_facts(pool_fit_all, n_fit=int(args.n_fit))
@@ -2711,100 +3613,175 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
     if is_syn:
         test_facts = test_facts[:48]
     test_idx_map = {f.fact_id: i for i, f in enumerate(test_facts)}
+    fit_fact_ids = [f.fact_id for f in fit_facts]
+    test_fact_ids = [f.fact_id for f in test_facts]
 
     print(
         f"[v4 EXP-5] PopQA filtered: total={len(facts)} | POOL_FIT_sel={len(fit_facts)}/{len(pool_fit_all)} "
-        f"| POOL_TEST={len(test_facts)}"
+        f"| POOL_TEST={len(test_facts)} | manifest={dataset_manifest_sha256[:12]}..."
     )
 
     # ------------------------------------------------------------------
-    # Step 1: Load Donor A -> Screen T0 -> Extract (h_mid, d_mlp, h_out) & W_down_A -> FREE DONOR A!
+    # Step 1: Load Donor A (or Resume from `stage_donor.pt`) -> FREE DONOR A!
     # ------------------------------------------------------------------
-    print(f"[v4 EXP-5][Pass 1] Loading Donor A: {donor_name}...")
-    if is_syn:
-        from studies.keygraft.dryrun import SyntheticCausalLM
+    default_donor_cache_path = out_dir / "stage_donor.pt"
+    donor_cache_read_path = Path(donor_cache_arg) if donor_cache_arg else default_donor_cache_path
+    donor_cache_hit = False
 
-        donor: nn.Module = SyntheticCausalLM(
-            vocab_size=1024,
-            hidden_size=32,
-            intermediate_size=96,
-            num_layers=4,
-            is_moe=False,
-            seed_tag="v4_exp5_donor",
-        ).to(device=device, dtype=syn_dtype)
-    else:
-        donor = load_hf_causal_lm_v4(donor_name, device=device, device_map_mode=args.device_map)
+    donor_pass_t0: dict[str, bool]
+    donor_fit_ext: dict[str, Any]
+    donor_test_ext: dict[str, Any]
+    w_down_A_cpu: torch.Tensor | None
+    donor_active_energy_cpu: torch.Tensor | None
+    donor_meta: dict[str, Any]
 
-    donor_adapter = inspect_model(donor, warn_on_post_norm=True)
-    if not (0 <= l_A < donor_adapter.n_layers):
-        raise ValueError(f"l_A={l_A} out of range for donor with {donor_adapter.n_layers} layers")
-    donor_sanity = run_startup_sanity(donor, tok_A, device=device)
-    donor_meta = {
-        "donor": donor_name,
-        "l_A": l_A,
-        "arch": donor_adapter.arch,
-        "d_model": donor_adapter.d_model,
-        "n_layers": donor_adapter.n_layers,
-        "startup_sanity_passed": bool(donor_sanity["passed"]),
-    }
+    if resume_flag:
+        cached_donor, cache_reason = _try_load_donor_stage_cache(
+            donor_cache_read_path,
+            donor_name=donor_name,
+            l_A=l_A,
+            n_fit=int(args.n_fit),
+            dataset_manifest_sha256=dataset_manifest_sha256,
+            fit_fact_ids=fit_fact_ids,
+            test_fact_ids=test_fact_ids,
+            max_new_tokens=int(args.max_new_tokens),
+            skip_e15=bool(args.skip_e15),
+            is_syn=is_syn,
+            dryrun_dtype=dryrun_dtype_str,
+        )
+        if cached_donor is not None:
+            donor_cache_hit = True
+            donor_pass_t0 = cached_donor["donor_pass_t0"]
+            donor_fit_ext = cached_donor["donor_fit_ext"]
+            donor_test_ext = cached_donor["donor_test_ext"]
+            w_down_A_cpu = cached_donor["w_down_A_cpu"]
+            donor_active_energy_cpu = cached_donor["donor_active_energy_cpu"]
+            donor_meta = dict(cached_donor["donor_meta"])
+            print(
+                f"[v4 EXP-5][Pass 1] RESUME CACHE HIT ({donor_cache_read_path}) — "
+                f"skipping Donor A load, screening & extraction completely!"
+            )
+        else:
+            print(
+                f"[v4 EXP-5][Pass 1] Resume requested but donor cache missed ({cache_reason}); "
+                "running fresh Donor A Pass 1..."
+            )
 
-    print("[v4 EXP-5][Pass 1] Screening Donor A T0 recall on POOL_TEST...")
-    donor_pass_t0, _ = screen_t0_recall_batched(
-        donor,
-        tok_A,
-        test_facts,
-        max_new_tokens=int(args.max_new_tokens),
-        batch_size=int(args.batch_size),
-        device=device,
-        use_kv_cache=not is_syn,
-        label="donor_A",
-    )
+    if not donor_cache_hit:
+        print(f"[v4 EXP-5][Pass 1] Loading Donor A: {donor_name}...")
+        if is_syn:
+            from studies.keygraft.dryrun import SyntheticCausalLM
 
-    print(f"[v4 EXP-5][Pass 1] Extracting Donor A L{l_A} (h_mid, d_mlp, h_out) on POOL_FIT ({len(fit_facts)})...")
-    donor_fit_ext = extract_layer_states_and_active_energy(
-        donor_adapter,
-        tok_A,
-        fit_facts,
-        l_A,
-        batch_size=int(args.batch_size),
-        device=device,
-        accumulate_active_energy=False,
-        label="donor_A_fit",
-    )
-    print(f"[v4 EXP-5][Pass 1] Extracting Donor A L{l_A} (h_mid, d_mlp, h_out) + active energy on POOL_TEST ({len(test_facts)})...")
-    donor_test_ext = extract_layer_states_and_active_energy(
-        donor_adapter,
-        tok_A,
-        test_facts,
-        l_A,
-        batch_size=int(args.batch_size),
-        device=device,
-        accumulate_active_energy=not bool(args.skip_e15),
-        label="donor_A_test",
-    )
+            donor: nn.Module = SyntheticCausalLM(
+                vocab_size=1024,
+                hidden_size=32,
+                intermediate_size=96,
+                num_layers=4,
+                is_moe=False,
+                seed_tag="v4_exp5_donor",
+            ).to(device=device, dtype=syn_dtype)
+        else:
+            donor = load_hf_causal_lm_v4(donor_name, device=device, device_map_mode=args.device_map)
 
-    # Save Donor A W_down & active energy to CPU BEFORE freeing Donor A!
-    w_down_A_cpu: torch.Tensor | None = None
-    donor_active_energy_cpu: torch.Tensor | None = donor_test_ext["active_energy"]
-    if not bool(args.skip_e15):
-        spec_a = donor_adapter.get_layer(l_A)
-        if spec_a.dense_mlp is not None:
-            w_a = spec_a.dense_mlp.down_proj.weight.detach().float().cpu()
-            if spec_a.post_ffn_norm is not None:
-                ga, _, _ = get_effective_rmsnorm_weight_fp32(spec_a.post_ffn_norm)
-                w_a = w_a * ga.cpu().unsqueeze(1)
-            w_down_A_cpu = w_a
-        elif spec_a.is_moe:
-            w_down_A_cpu = _extract_moe_wdown_flat_fp32(spec_a)
+        donor_adapter = inspect_model(donor, warn_on_post_norm=True)
+        if not (0 <= l_A < donor_adapter.n_layers):
+            raise ValueError(f"l_A={l_A} out of range for donor with {donor_adapter.n_layers} layers")
+        donor_sanity = run_startup_sanity(donor, tok_A, device=device)
+        donor_meta = {
+            "donor": donor_name,
+            "l_A": l_A,
+            "arch": donor_adapter.arch,
+            "d_model": donor_adapter.d_model,
+            "n_layers": donor_adapter.n_layers,
+            "startup_sanity_passed": bool(donor_sanity["passed"]),
+        }
 
-    # CRITICAL (Lesson #21): Free Donor A completely in caller scope BEFORE loading Recipient B!
-    print("[v4 EXP-5][Pass 1] Freeing Donor A completely from VRAM & RAM...")
-    free_model_vram(donor)
-    del donor_adapter
-    del donor
-    gc.collect()
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
+        print("[v4 EXP-5][Pass 1] Screening Donor A T0 recall on POOL_TEST...")
+        donor_pass_t0, _ = screen_t0_recall_batched(
+            donor,
+            tok_A,
+            test_facts,
+            max_new_tokens=int(args.max_new_tokens),
+            batch_size=int(args.batch_size),
+            device=device,
+            use_kv_cache=not is_syn,
+            label="donor_A",
+        )
+
+        print(f"[v4 EXP-5][Pass 1] Extracting Donor A L{l_A} (h_mid, d_mlp, h_out) on POOL_FIT ({len(fit_facts)})...")
+        donor_fit_ext = extract_layer_states_and_active_energy(
+            donor_adapter,
+            tok_A,
+            fit_facts,
+            l_A,
+            batch_size=int(args.batch_size),
+            device=device,
+            accumulate_active_energy=False,
+            label="donor_A_fit",
+        )
+        print(f"[v4 EXP-5][Pass 1] Extracting Donor A L{l_A} (h_mid, d_mlp, h_out) + active energy on POOL_TEST ({len(test_facts)})...")
+        donor_test_ext = extract_layer_states_and_active_energy(
+            donor_adapter,
+            tok_A,
+            test_facts,
+            l_A,
+            batch_size=int(args.batch_size),
+            device=device,
+            accumulate_active_energy=not bool(args.skip_e15),
+            label="donor_A_test",
+        )
+
+        # Save Donor A W_down & active energy to CPU BEFORE freeing Donor A!
+        w_down_A_cpu = None
+        donor_active_energy_cpu = donor_test_ext["active_energy"]
+        if not bool(args.skip_e15):
+            spec_a = donor_adapter.get_layer(l_A)
+            if spec_a.dense_mlp is not None:
+                w_a = spec_a.dense_mlp.down_proj.weight.detach().float().cpu()
+                if spec_a.post_ffn_norm is not None:
+                    ga, _, _ = get_effective_rmsnorm_weight_fp32(spec_a.post_ffn_norm)
+                    w_a = w_a * ga.cpu().unsqueeze(1)
+                w_down_A_cpu = w_a
+            elif spec_a.is_moe:
+                w_down_A_cpu = _extract_moe_wdown_flat_fp32(spec_a)
+
+        # CRITICAL (Lesson #21): Free Donor A completely in caller scope BEFORE loading Recipient B!
+        print("[v4 EXP-5][Pass 1] Freeing Donor A completely from VRAM & RAM...")
+        free_model_vram(donor)
+        del donor_adapter
+        del donor
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+        donor_stage_payload = {
+            "schema_version": DONOR_STAGE_CACHE_SCHEMA_VERSION,
+            "donor_pass_t0": donor_pass_t0,
+            "donor_fit_ext": donor_fit_ext,
+            "donor_test_ext": donor_test_ext,
+            "w_down_A_cpu": w_down_A_cpu,
+            "donor_active_energy_cpu": donor_active_energy_cpu,
+            "donor_meta": donor_meta,
+            "dataset_manifest_sha256": dataset_manifest_sha256,
+            "cache_key": {
+                "donor": donor_name,
+                "l_A": int(l_A),
+                "n_fit": int(args.n_fit),
+                "n_fit_actual": len(fit_facts),
+                "n_test_actual": len(test_facts),
+                "max_new_tokens": int(args.max_new_tokens),
+                "dryrun_synthetic": is_syn,
+                "dryrun_dtype": dryrun_dtype_str,
+                "dataset_manifest_sha256": dataset_manifest_sha256,
+                "fit_fact_ids": fit_fact_ids,
+                "test_fact_ids": test_fact_ids,
+            },
+        }
+        atomic_save_torch(default_donor_cache_path, donor_stage_payload)
+        print(f"[v4 EXP-5][Pass 1] Saved atomic donor stage cache -> {default_donor_cache_path}")
+        if donor_cache_arg and donor_cache_read_path != default_donor_cache_path and not donor_cache_read_path.exists():
+            atomic_save_torch(donor_cache_read_path, donor_stage_payload)
+            print(f"[v4 EXP-5][Pass 1] Also populated requested --donor-cache -> {donor_cache_read_path}")
 
     # ------------------------------------------------------------------
     # Step 2: Load MoE Recipient B -> MANDATORY G_MOE_PARITY CHECK (fail fast!)
@@ -2841,7 +3818,11 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
 
     recip_sanity = run_startup_sanity(recipient, tok_B, device=device)
 
-    print(f"[v4 EXP-5][G_MOE_PARITY] Verifying bit-exact MoE forward parity across {len(moe_post_layers)} post_layers...")
+    need_dual_pos_parity = (clamp_positions != "subj") or also_eval_dual_pos
+    print(
+        f"[v4 EXP-5][G_MOE_PARITY] Verifying bit-exact MoE forward parity across {len(moe_post_layers)} post_layers "
+        f"(check_dual_pos={need_dual_pos_parity})..."
+    )
     g_moe_parity = run_g_moe_parity_check(
         adapter_B,
         tok_B,
@@ -2849,19 +3830,31 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
         moe_post_layers,
         device=device,
         n_prompts=3,
+        check_dual_pos=need_dual_pos_parity,
+    )
+    dual_msg = (
+        f" | dual_pos_max_abs={g_moe_parity['dual_pos']['delta_max_abs_logit_diff']:.3e} "
+        f"(off_pos_drift={g_moe_parity['dual_pos']['external_off_pos_max_drift']:.1e})"
+        if "dual_pos" in g_moe_parity
+        else ""
     )
     print(
         f"[v4 EXP-5][G_MOE_PARITY] PASSED! max_abs_logit_diff={g_moe_parity['max_abs_logit_diff']:.3e} "
-        f"< tol={g_moe_parity['tol']:.1e} | format={g_moe_parity['experts_format']} | "
+        f"< tol={g_moe_parity['tol']:.1e}{dual_msg} | format={g_moe_parity['experts_format']} | "
         f"norm_topk_prob={g_moe_parity['effective_norm_topk_prob']} | kv_cache={g_moe_parity['supports_kv_cache']}"
     )
 
     fused3d_synthetic_parity: dict[str, Any] | None = None
     if is_syn:
         print("[v4 EXP-5][G_MOE_PARITY] Also verifying synthetic transformers-5.x fused_3d MoE parity (OLMoE + Qwen3-MoE)...")
-        fused3d_synthetic_parity = _verify_synthetic_fused3d_moe_parity(device, dtype=syn_dtype)
+        fused3d_synthetic_parity = _verify_synthetic_fused3d_moe_parity(
+            device, dtype=syn_dtype, check_dual_pos=need_dual_pos_parity
+        )
         for tag, rep in fused3d_synthetic_parity.items():
-            print(f"  [{tag}] passed={rep['passed']} max_abs_logit_diff={rep['max_abs_logit_diff']:.3e}")
+            print(
+                f"  [{tag}] passed={rep['passed']} max_abs_logit_diff={rep['max_abs_logit_diff']:.3e} "
+                f"dual_pos_max={rep['dual_pos_max_abs_logit_diff']}"
+            )
 
     use_kv_cache = bool(g_moe_parity["supports_kv_cache"])
 
@@ -2948,7 +3941,7 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
     )
 
     # ------------------------------------------------------------------
-    # Step 4: Capture Clean Target Reference Routing & Expert Activations for `test_pairs`
+    # Step 4: Capture Clean Target Reference Routing & Expert Activations at BOTH `p_subj` & `t_ans`
     # ------------------------------------------------------------------
     unique_targets: dict[str, FactRecord] = {}
     for _, t_f in test_pairs:
@@ -2963,8 +3956,8 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
         uniq_prompt_ids.append(list(tok_B(pr, add_special_tokens=True)["input_ids"]))
 
     print(
-        f"[v4 EXP-5] Capturing clean target MoE routing & active-expert SwiGLU acts for "
-        f"{len(uniq_target_ids)} unique targets across {len(moe_post_layers)} layers..."
+        f"[v4 EXP-5] Capturing clean target MoE routing & active-expert SwiGLU acts at [p_subj, t_ans] for "
+        f"{len(uniq_target_ids)} unique targets across {len(moe_post_layers)} layers (single forward pass)..."
     )
     uniq_refs = capture_moe_targets_for_prompts(
         adapter_B,
@@ -2973,11 +3966,12 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
         moe_post_layers,
         batch_size=int(args.batch_size),
         device=device,
+        capture_ans=True,
     )
     target_refs_by_id = {tid: ref for tid, ref in zip(uniq_target_ids, uniq_refs)}
 
     # ------------------------------------------------------------------
-    # Step 5: Run EXP-5 — Full Matched 2 x 2 MoE Factorial (7 Arms on ALL `n_pairs`)
+    # Step 5: Run EXP-5 — Canonical 7-Arm 2x2 MoE Factorial (+ Optional Dual-Pos Arms!)
     # ------------------------------------------------------------------
     target_indices_p = [test_idx_map[t.fact_id] for _, t in test_pairs]
     z_A_targets = torch.from_numpy(donor_test_ext["h_out"][target_indices_p])
@@ -2986,22 +3980,37 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
     z_hat_out = map_key(z_A_targets, map_out, mode="push")
     z_hat_shuf = map_key(z_A_targets, map_shuf, mode="push")
 
-    arm_specs: list[tuple[str, torch.Tensor | None, str | None]] = [
-        ("base", None, None),
-        ("C_shuf", z_hat_shuf, None),
-        ("C00", z_hat_out, "observe_only"),
-        ("C10", z_hat_out, "oracle_router_only"),
-        ("C01", z_hat_out, "oracle_shared_expert_acts_only"),
-        ("C11_clamp_both", z_hat_out, "oracle_both"),
-        ("C11_self_swap", z_B_targets, None),
+    arm_specs: list[tuple[str, torch.Tensor | None, str | None, str]] = [
+        ("base", None, None, clamp_positions),
+        ("C_shuf", z_hat_shuf, None, clamp_positions),
+        ("C00", z_hat_out, "observe_only", clamp_positions),
+        ("C10", z_hat_out, "oracle_router_only", clamp_positions),
+        ("C01", z_hat_out, "oracle_shared_expert_acts_only", clamp_positions),
+        ("C11_clamp_both", z_hat_out, "oracle_both", clamp_positions),
+        ("C11_self_swap", z_B_targets, None, clamp_positions),
     ]
+
+    dual_arm_specs: list[tuple[str, torch.Tensor | None, str | None, str]] = (
+        [
+            ("C10_dual", z_hat_out, "oracle_router_only", "subj_and_ans"),
+            ("C01_dual", z_hat_out, "oracle_shared_expert_acts_only", "subj_and_ans"),
+            ("C11_clamp_both_dual", z_hat_out, "oracle_both", "subj_and_ans"),
+            ("C01_ans_only", z_hat_out, "oracle_shared_expert_acts_only", "ans"),
+        ]
+        if also_eval_dual_pos
+        else []
+    )
+    all_arm_specs = arm_specs + dual_arm_specs
 
     arm_results: dict[str, dict[str, Any]] = {}
     all_samples: list[dict[str, Any]] = []
     all_pair_indices = list(range(n_pairs))
 
-    for arm_name, z_swap_mat, clamp_mode in arm_specs:
-        print(f"[v4 EXP-5] Running arm `{arm_name}` (n={n_pairs}, clamp_mode={clamp_mode})...")
+    for arm_name, z_swap_mat, clamp_mode, arm_clamp_pos in all_arm_specs:
+        print(
+            f"[v4 EXP-5] Running arm `{arm_name}` (n={n_pairs}, clamp_mode={clamp_mode}, "
+            f"clamp_positions={arm_clamp_pos})..."
+        )
         res = evaluate_exp5_arm(
             adapter_B,
             tok_B,
@@ -3017,13 +4026,14 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
             batch_size=int(args.batch_size),
             device=device,
             use_kv_cache=use_kv_cache,
+            clamp_positions=arm_clamp_pos,
         )
         arm_results[arm_name] = res
 
     # Attach delta_logp (relative to `base`) to every sample record before saving JSONL
     base_lp0 = arm_results["base"]["logp_step0"]
     base_lpm = arm_results["base"]["logp_obj_mean"]
-    for arm_name, _, _ in arm_specs:
+    for arm_name, _, _, _ in all_arm_specs:
         res = arm_results[arm_name]
         for i, rec in enumerate(res["samples"]):
             rec["delta_logp_step0"] = float(res["logp_step0"][i] - base_lp0[i])
@@ -3031,7 +4041,7 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
         all_samples.extend(res["samples"])
 
     # ------------------------------------------------------------------
-    # Step 6: Compute Exact EXP-5 Statistics & Per-Layer C00 Routing Diagnostics
+    # Step 6: Compute Exact EXP-5 Statistics, Dual-Pos Stats & Per-Layer C00 Routing Diagnostics
     # ------------------------------------------------------------------
     pair_clusters = [t.obj_id for _, t in test_pairs]
     pair_strata = [t.relation for _, t in test_pairs]
@@ -3072,64 +4082,125 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
         )
 
     all_mask = np.ones(n_pairs, dtype=bool)
+    slice_defs: tuple[tuple[str, str, np.ndarray, bool, bool, str], ...] = (
+        ("all_pairs__raw", "acc_raw", all_mask, True, False, "all_raw"),
+        ("all_pairs__clean_no_cd", "acc_clean_no_cd", all_mask, True, False, "all_nocd"),
+        ("all_pairs__clean_no_bcd", "acc_clean_no_bcd", all_mask, True, False, "all_nobcd"),
+        ("all_pairs__obj_only", "acc_obj_only", all_mask, True, False, "all_obj"),
+        ("type_I__raw", "acc_raw", type_i_mask, True, False, "t1_raw"),
+        ("type_I__clean_no_bcd", "acc_clean_no_bcd", type_i_mask, True, False, "t1_nobcd"),
+        ("type_II__raw", "acc_raw", type_ii_mask, True, False, "t2_raw"),
+        ("type_II__clean_no_bcd", "acc_clean_no_bcd", type_ii_mask, True, False, "t2_nobcd"),
+        ("clean_facts_no_bcd_subset__clean_no_bcd", "acc_clean_no_bcd", no_bcd_fact_mask, True, False, "sub_nobcd"),
+        ("continuous_all__delta_logp_step0", "logp_step0", all_mask, False, True, "all_dlp0"),
+        ("continuous_type_I__delta_logp_step0", "logp_step0", type_i_mask, False, True, "t1_dlp0"),
+        ("continuous_all__delta_logp_obj_mean", "logp_obj_mean", all_mask, False, True, "all_dlpm"),
+        ("continuous_all__delta_logp_obj_sum", "logp_obj_sum", all_mask, False, True, "all_dlps"),
+    )
     stats_blocks = {
-        "all_pairs__raw": _slice_stats("acc_raw", all_mask, is_binary=True, subtract_base=False, seed_tag="all_raw"),
-        "all_pairs__clean_no_cd": _slice_stats(
-            "acc_clean_no_cd", all_mask, is_binary=True, subtract_base=False, seed_tag="all_nocd"
-        ),
-        "all_pairs__clean_no_bcd": _slice_stats(
-            "acc_clean_no_bcd", all_mask, is_binary=True, subtract_base=False, seed_tag="all_nobcd"
-        ),
-        "all_pairs__obj_only": _slice_stats(
-            "acc_obj_only", all_mask, is_binary=True, subtract_base=False, seed_tag="all_obj"
-        ),
-        "type_I__raw": _slice_stats("acc_raw", type_i_mask, is_binary=True, subtract_base=False, seed_tag="t1_raw"),
-        "type_I__clean_no_bcd": _slice_stats(
-            "acc_clean_no_bcd", type_i_mask, is_binary=True, subtract_base=False, seed_tag="t1_nobcd"
-        ),
-        "type_II__raw": _slice_stats("acc_raw", type_ii_mask, is_binary=True, subtract_base=False, seed_tag="t2_raw"),
-        "type_II__clean_no_bcd": _slice_stats(
-            "acc_clean_no_bcd", type_ii_mask, is_binary=True, subtract_base=False, seed_tag="t2_nobcd"
-        ),
-        "clean_facts_no_bcd_subset__clean_no_bcd": _slice_stats(
-            "acc_clean_no_bcd", no_bcd_fact_mask, is_binary=True, subtract_base=False, seed_tag="sub_nobcd"
-        ),
-        "continuous_all__delta_logp_step0": _slice_stats(
-            "logp_step0", all_mask, is_binary=False, subtract_base=True, seed_tag="all_dlp0"
-        ),
-        "continuous_type_I__delta_logp_step0": _slice_stats(
-            "logp_step0", type_i_mask, is_binary=False, subtract_base=True, seed_tag="t1_dlp0"
-        ),
-        "continuous_all__delta_logp_obj_mean": _slice_stats(
-            "logp_obj_mean", all_mask, is_binary=False, subtract_base=True, seed_tag="all_dlpm"
-        ),
-        "continuous_all__delta_logp_obj_sum": _slice_stats(
-            "logp_obj_sum", all_mask, is_binary=False, subtract_base=True, seed_tag="all_dlps"
-        ),
+        sname: _slice_stats(mkey, msk, is_binary=is_bin, subtract_base=sub_b, seed_tag=stag)
+        for sname, mkey, msk, is_bin, sub_b, stag in slice_defs
     }
 
-    # C00 per-layer routing overlap summary
+    # C00 per-layer routing overlap summary at BOTH `p_subj` and `t_ans`!
     c00_sf = arm_results["C00"]["shared_frac_by_layer"]  # [n_pairs, n_ml]
     c00_jc = arm_results["C00"]["jaccard_by_layer"]
     c00_t1 = arm_results["C00"]["top1_match_by_layer"]
-    c00_routing_per_layer: dict[str, Any] = {}
-    for li_pos, li in enumerate(moe_post_layers):
-        col_sf = c00_sf[:, li_pos]
-        col_jc = c00_jc[:, li_pos]
-        col_t1 = c00_t1[:, li_pos]
-        fin = np.isfinite(col_sf)
-        c00_routing_per_layer[str(li)] = {
-            "mean_shared_expert_frac": float(col_sf[fin].mean()) if fin.any() else None,
-            "mean_router_jaccard": float(col_jc[fin].mean()) if fin.any() else None,
-            "top1_match_rate": float(col_t1[fin].mean()) if fin.any() else None,
-            "frac_any_shared_expert": float((col_sf[fin] > 0.0).mean()) if fin.any() else None,
+    c00_routing_summary = _summarize_routing_overlap_arrays(moe_post_layers, c00_sf, c00_jc, c00_t1)
+
+    c00_ans_sf = arm_results["C00"]["ans_shared_frac_by_layer"]  # [n_pairs, n_ml]
+    c00_ans_jc = arm_results["C00"]["ans_jaccard_by_layer"]
+    c00_ans_t1 = arm_results["C00"]["ans_top1_match_by_layer"]
+    c00_routing_summary_ans = _summarize_routing_overlap_arrays(
+        moe_post_layers, c00_ans_sf, c00_ans_jc, c00_ans_t1
+    )
+
+    # Optional EXP-5b Dual-Position `[p_subj, t_ans]` statistical block
+    exp5_dual_pos_summary: dict[str, Any] | None = None
+    if also_eval_dual_pos:
+        dual_arm_keys = (
+            "base",
+            "C_shuf",
+            "C00",
+            "C10",
+            "C01",
+            "C11_clamp_both",
+            "C10_dual",
+            "C01_dual",
+            "C11_clamp_both_dual",
+            "C01_ans_only",
+            "C11_self_swap",
+        )
+
+        def _slice_dual_stats(
+            metric_key: str,
+            mask: np.ndarray,
+            *,
+            is_binary: bool,
+            subtract_base: bool,
+            seed_tag: str,
+        ) -> dict[str, Any]:
+            idxs = np.where(mask)[0]
+            if idxs.size < 2:
+                return {"status": "too_few_samples", "n": int(idxs.size)}
+            base_v = arm_results["base"][metric_key][idxs].astype(np.float64)
+            vals = {
+                a: (
+                    arm_results[a][metric_key][idxs].astype(np.float64) - base_v
+                    if subtract_base
+                    else arm_results[a][metric_key][idxs].astype(np.float64)
+                )
+                for a in dual_arm_keys
+            }
+            return _compute_dual_pos_stats_block(
+                vals,
+                clusters=[pair_clusters[i] for i in idxs],
+                strata=[pair_strata[i] for i in idxs],
+                is_binary=is_binary,
+                n_boot=n_boot,
+                seed_prefix=seed_tag,
+            )
+
+        dual_stats_blocks = {
+            sname: _slice_dual_stats(mkey, msk, is_binary=is_bin, subtract_base=sub_b, seed_tag=stag)
+            for sname, mkey, msk, is_bin, sub_b, stag in slice_defs
         }
-    c00_routing_summary = {
-        "mean_shared_expert_frac_all_post_layers": float(np.nanmean(c00_sf)) if c00_sf.size else None,
-        "mean_router_jaccard_all_post_layers": float(np.nanmean(c00_jc)) if c00_jc.size else None,
-        "mean_top1_match_rate_all_post_layers": float(np.nanmean(c00_t1)) if c00_t1.size else None,
-        "per_layer": c00_routing_per_layer,
-    }
+        headline_slices = (
+            "all_pairs__clean_no_bcd",
+            "type_I__clean_no_bcd",
+            "type_II__clean_no_bcd",
+            "continuous_all__delta_logp_step0",
+            "continuous_all__delta_logp_obj_mean",
+        )
+        headline_closure: dict[str, Any] = {}
+        for hs in headline_slices:
+            blk = dual_stats_blocks.get(hs, {})
+            if blk.get("status") == "ok":
+                headline_closure[hs] = {
+                    "n": blk["n"],
+                    "ceiling_gap_closure": blk["ceiling_gap_closure"],
+                    "C01_dual_minus_C01": blk["paired_comparisons"]["C01_dual_minus_C01"],
+                    "C11_clamp_both_dual_minus_C11_clamp_both": blk["paired_comparisons"][
+                        "C11_clamp_both_dual_minus_C11_clamp_both"
+                    ],
+                    "C11_self_swap_minus_C11_clamp_both_dual": blk["paired_comparisons"][
+                        "C11_self_swap_minus_C11_clamp_both_dual"
+                    ],
+                    "C01_ans_only_minus_C00": blk["paired_comparisons"]["C01_ans_only_minus_C00"],
+                }
+            else:
+                headline_closure[hs] = blk
+
+        exp5_dual_pos_summary = {
+            "n_pairs": n_pairs,
+            "n_type_I": int(type_i_mask.sum()),
+            "n_type_II": int(type_ii_mask.sum()),
+            "n_pairs_without_bcd_aliases": int(no_bcd_fact_mask.sum()),
+            "arms_evaluated": [a for a, _, _, _ in dual_arm_specs],
+            "c00_routing_overlap_ans": c00_routing_summary_ans,
+            "headline_ceiling_closure": headline_closure,
+            "statistics": dual_stats_blocks,
+        }
 
     # Summary comparison: matched MoE `(1,1)` (`C11_clamp_both`) vs full key-swap ceiling (`C11_self_swap`) across ALL `n_pairs`
     c11_clamp_vs_ceiling_summary = {
@@ -3257,8 +4328,13 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
         "c00_top1_match_by_layer": c00_t1,
         "c00_shared_frac_mean": np.nanmean(c00_sf, axis=1).astype(np.float32),
         "c00_top1_match_mean": np.nanmean(c00_t1, axis=1).astype(np.float32),
+        "c00_ans_shared_frac_by_layer": c00_ans_sf,
+        "c00_ans_jaccard_by_layer": c00_ans_jc,
+        "c00_ans_top1_match_by_layer": c00_ans_t1,
+        "c00_ans_shared_frac_mean": np.nanmean(c00_ans_sf, axis=1).astype(np.float32),
+        "c00_ans_top1_match_mean": np.nanmean(c00_ans_t1, axis=1).astype(np.float32),
     }
-    for arm_name, _, _ in arm_specs:
+    for arm_name, _, _, _ in all_arm_specs:
         r = arm_results[arm_name]
         npz_payload[f"{arm_name}_acc_raw"] = r["acc_raw"]
         npz_payload[f"{arm_name}_acc_clean_no_cd"] = r["acc_clean_no_cd"]
@@ -3281,7 +4357,7 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
         "schema_version": "keygraft_v4_exp5_moe_v1",
         "elapsed_sec": round(time.perf_counter() - t_start, 2),
         "dryrun_synthetic": is_syn,
-        "dryrun_dtype": str(getattr(args, "dryrun_dtype", "float32")),
+        "dryrun_dtype": dryrun_dtype_str,
         "synthetic_both_known_fallback": synthetic_bk_fallback,
         "device": str(device),
         "linalg_device": str(linalg_dev),
@@ -3302,6 +4378,11 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
             "device_map": str(args.device_map),
             "swap_scale_mode": "push",
             "causal_clamp_mode": "residual_delta_fp32",
+            "clamp_positions": clamp_positions,
+            "also_eval_dual_pos": also_eval_dual_pos,
+            "resume": resume_flag,
+            "donor_cache_hit": donor_cache_hit,
+            "donor_cache_path": str(donor_cache_read_path if donor_cache_hit else default_donor_cache_path),
         },
         "dataset": dataset_summary,
         "tokenizer_drop_report": drop_report,
@@ -3360,7 +4441,9 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
             "n_type_I": int(type_i_mask.sum()),
             "n_type_II": int(type_ii_mask.sum()),
             "n_pairs_without_bcd_aliases": int(no_bcd_fact_mask.sum()),
+            "clamp_positions": clamp_positions,
             "c00_routing_overlap": c00_routing_summary,
+            "c00_routing_overlap_ans": c00_routing_summary_ans,
             "statistics": stats_blocks,
             "c11_clamp_both_vs_self_swap": c11_clamp_vs_ceiling_summary,
         },
@@ -3370,8 +4453,11 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
             "summary_json": str(summary_path),
             "per_fact_npz": str(per_fact_path),
             "samples_jsonl": str(samples_path),
+            "stage_donor_pt": str(donor_cache_read_path if donor_cache_hit else default_donor_cache_path),
         },
     }
+    if exp5_dual_pos_summary is not None:
+        summary["exp5_dual_pos_2x2"] = exp5_dual_pos_summary
 
     atomic_write_json(summary_path, _sanitize_for_strict_json(summary))
     print(f"[v4 EXP-5] Completed in {summary['elapsed_sec']:.1f}s -> {summary_path}")

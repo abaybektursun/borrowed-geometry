@@ -1,8 +1,9 @@
 """Unified, zero-KeyError metal-inspection CLI for KEYGRAFT v4 result directories.
 
 Auto-detects `exp12` (`v4_exp12_summary.json`), `exp34` (`v4_exp34_summary.json`),
-and `exp5_moe` (`exp5_moe_summary.json`) and renders crisp GitHub-flavored Markdown
-tables + raw decoded sample hits directly from disk artifacts.
+`exp5_moe` (`exp5_moe_summary.json`), and `exp6_cascade` (`v4_exp6_cascade_summary.json`)
+and renders crisp GitHub-flavored Markdown tables + raw decoded sample hits directly
+from disk artifacts.
 
 Usage:
   python3 -m studies.keygraft.report_v4 results/keygraft/v4_exp12_qwen25 results/keygraft/v4_exp5_olmoe
@@ -30,6 +31,7 @@ SUMMARY_FILENAMES: tuple[str, ...] = (
     "v4_exp12_summary.json",
     "v4_exp34_summary.json",
     "exp5_moe_summary.json",
+    "v4_exp6_cascade_summary.json",
 )
 
 
@@ -1012,6 +1014,170 @@ def render_exp5_moe_report(
             )
         )
 
+    # 2b. Optional Dual-Position (`[p_subj, t_ans]`) MoE Clamp Table (EXP-5b)
+    all_bcd_arms_map = _g(stats, "all_pairs__clean_no_bcd", "arms", default={})
+    inline_dual_arms = (
+        [
+            aname
+            for aname in all_bcd_arms_map.keys()
+            if aname not in arm_order
+            and any(tok in str(aname).lower() for tok in ("dual", "ans_pos", "t_ans", "two_pos"))
+        ]
+        if isinstance(all_bcd_arms_map, Mapping)
+        else []
+    )
+    if inline_dual_arms:
+        dp_inline_rows: list[list[str]] = []
+        for aname in inline_dual_arms:
+            a_all_bcd = _g(stats, "all_pairs__clean_no_bcd", "arms", aname, default={})
+            a_all_raw = _g(stats, "all_pairs__raw", "arms", aname, default={})
+            a_all_obj = _g(stats, "all_pairs__obj_only", "arms", aname, default={})
+            a_t1_bcd = _g(stats, "type_I__clean_no_bcd", "arms", aname, default={})
+            a_t2_bcd = _g(stats, "type_II__clean_no_bcd", "arms", aname, default={})
+            a_lp0 = _g(stats, "continuous_all__delta_logp_step0", "arms", aname, default={})
+            a_lpm = _g(stats, "continuous_all__delta_logp_obj_mean", "arms", aname, default={})
+            hits_str = f" ({a_all_bcd['n_hits']})" if isinstance(a_all_bcd.get("n_hits"), int) else ""
+            dp_inline_rows.append(
+                [
+                    str(aname),
+                    f"{_pct(_g(a_all_bcd, 'mean'), 2)}{hits_str}",
+                    _pct(_g(a_all_raw, "mean"), 2),
+                    _pct(_g(a_all_obj, "mean"), 2),
+                    _pct(_g(a_t1_bcd, "mean"), 2),
+                    _pct(_g(a_t2_bcd, "mean"), 2),
+                    _f(_g(a_lp0, "mean"), 3, signed=True),
+                    _f(_g(a_lpm, "mean"), 3, signed=True),
+                ]
+            )
+        lines.append("\n**Dual-Position `[p_subj, t_ans]` MoE Clamp Arms (`dual_pos`):**")
+        lines.append(
+            _md_table(
+                ["Arm", "All Clean -[B+C+D] (hits)", "All Raw", "All Obj-Only", "Type-I Clean", "Type-II Clean", "ΔLogP step0", "ΔLogP obj_mean"],
+                dp_inline_rows,
+            )
+        )
+
+    dp_block: Any = None
+    for cand_dp in (
+        _g(data, "dual_pos"),
+        _g(data, "exp5_dual_pos"),
+        _g(data, "exp5_dual_pos_moe_2x2"),
+        _g(data, "exp5_causal_moe_dual_pos"),
+        _g(e5, "dual_pos"),
+        _g(e5, "dual_pos_clamp"),
+    ):
+        if isinstance(cand_dp, Mapping) and cand_dp and not cand_dp.get("skipped"):
+            dp_block = cand_dp
+            break
+
+    if isinstance(dp_block, Mapping):
+        dp_n = _g(dp_block, "n_pairs", default=_g(e5, "n_pairs", default="?"))
+        dp_pos = _g(dp_block, "positions", default="[p_subj, t_ans]")
+        lines.append(f"\n### EXP-5b: Dual-Position MoE Clamp (`dual_pos`, positions=`{dp_pos}`, `n_pairs={dp_n}`)")
+
+        dp_parity = _g(dp_block, "parity", default=_g(dp_block, "G_MOE_PARITY_dual_pos", default=_g(data, "G_MOE_PARITY_dual_pos")))
+        if isinstance(dp_parity, Mapping) and dp_parity:
+            lines.append(
+                f"- **Dual-Pos Parity:** passed=`{_g(dp_parity, 'passed', default='?')}` | "
+                f"delta_max_logit=`{_sci(_g(dp_parity, 'max_abs_logit_diff'))}` | "
+                f"raw_mean_logit=`{_f(_g(dp_parity, 'raw_recomp_mean_abs_logit_diff'), 5)}`"
+            )
+
+        dp_stats = _g(dp_block, "statistics")
+        if isinstance(dp_stats, Mapping) and isinstance(_g(dp_stats, "all_pairs__clean_no_bcd", "arms"), Mapping):
+            dp_arm_names = list(_g(dp_stats, "all_pairs__clean_no_bcd", "arms").keys())
+            dp_rows: list[list[str]] = []
+            for aname in dp_arm_names:
+                a_all_bcd = _g(dp_stats, "all_pairs__clean_no_bcd", "arms", aname, default={})
+                a_all_raw = _g(dp_stats, "all_pairs__raw", "arms", aname, default={})
+                a_all_obj = _g(dp_stats, "all_pairs__obj_only", "arms", aname, default={})
+                a_t1_bcd = _g(dp_stats, "type_I__clean_no_bcd", "arms", aname, default={})
+                a_t2_bcd = _g(dp_stats, "type_II__clean_no_bcd", "arms", aname, default={})
+                a_lp0 = _g(dp_stats, "continuous_all__delta_logp_step0", "arms", aname, default={})
+                a_lpm = _g(dp_stats, "continuous_all__delta_logp_obj_mean", "arms", aname, default={})
+                hits_str = f" ({a_all_bcd['n_hits']})" if isinstance(a_all_bcd.get("n_hits"), int) else ""
+                dp_rows.append(
+                    [
+                        str(aname),
+                        f"{_pct(_g(a_all_bcd, 'mean'), 2)}{hits_str}",
+                        _pct(_g(a_all_raw, "mean"), 2),
+                        _pct(_g(a_all_obj, "mean"), 2),
+                        _pct(_g(a_t1_bcd, "mean"), 2),
+                        _pct(_g(a_t2_bcd, "mean"), 2),
+                        _f(_g(a_lp0, "mean"), 3, signed=True),
+                        _f(_g(a_lpm, "mean"), 3, signed=True),
+                    ]
+                )
+            lines.append(
+                _md_table(
+                    ["Arm", "All Clean -[B+C+D] (hits)", "All Raw", "All Obj-Only", "Type-I Clean", "Type-II Clean", "ΔLogP step0", "ΔLogP obj_mean"],
+                    dp_rows,
+                )
+            )
+            dp_lift_rows: list[list[str]] = []
+            for skey, slabel in (
+                ("all_pairs__clean_no_bcd", "All (Clean -[B+C+D])"),
+                ("type_I__clean_no_bcd", "Type-I (Clean)"),
+                ("type_II__clean_no_bcd", "Type-II (Clean)"),
+                ("continuous_all__delta_logp_step0", "All (ΔLogP step0)"),
+            ):
+                sb = _g(dp_stats, skey)
+                if not isinstance(sb, Mapping):
+                    continue
+                is_cont = skey.startswith("continuous_")
+                fmt_d = (lambda v: _f(v, 3, signed=True)) if is_cont else (lambda v: _pp(v, 2))
+                rl = _g(sb, "router_lift_C10_minus_C00", default={})
+                wl = _g(sb, "within_shared_lift_C01_minus_C00", default={})
+                gd = _g(sb, "gap_decomposition_moe", default={})
+                if rl or wl or gd:
+                    dp_lift_rows.append(
+                        [
+                            slabel,
+                            f"{fmt_d(_g(rl, 'diff', default=_g(rl, 'point')))} (p={_p(_g(rl, 'cluster_boot_p', default=_g(rl, 'p_value')))})",
+                            f"{fmt_d(_g(wl, 'diff', default=_g(wl, 'point')))} (p={_p(_g(wl, 'cluster_boot_p', default=_g(wl, 'p_value')))})",
+                            _pct(_g(gd, "frac_moe_gap_router"), 1),
+                            _pct(_g(gd, "frac_moe_gap_within_shared"), 1),
+                        ]
+                    )
+            if dp_lift_rows:
+                lines.append("\n**Dual-Pos Lifts & Gap Attribution:**")
+                lines.append(
+                    _md_table(["Slice", "Router Lift", "Within-Shared Lift", "% Router", "% Within-Shared"], dp_lift_rows)
+                )
+        elif isinstance(_g(dp_block, "arms"), Mapping):
+            dp_rows = []
+            for aname, ab in _g(dp_block, "arms").items():
+                if not isinstance(ab, Mapping):
+                    continue
+                dp_rows.append(
+                    [
+                        str(aname),
+                        _pct(_g(ab, "acc_clean_no_bcd", default=_g(ab, "clean_no_bcd", default=_g(ab, "mean"))), 2),
+                        _pct(_g(ab, "acc_raw", default=_g(ab, "raw")), 2),
+                        _pct(_g(ab, "acc_obj_only", default=_g(ab, "obj_only")), 2),
+                        _f(_g(ab, "delta_logp_step0", default=_g(ab, "dlogp_mean", default=_g(ab, "mean_dlogp"))), 3, signed=True),
+                        _pct(_g(ab, "ceiling_closure_clean_no_bcd", default=_g(ab, "ceiling_closure")), 1),
+                    ]
+                )
+            if dp_rows:
+                lines.append(
+                    _md_table(["Arm", "Clean -[B+C+D]", "Raw", "Obj-Only", "ΔLogP", "Ceiling Closure"], dp_rows)
+                )
+
+        # Optional dual-pos vs single-pos lift summary block
+        dp_cmp = _g(dp_block, "dual_vs_subj_only", default=_g(dp_block, "contrasts"))
+        if isinstance(dp_cmp, Mapping) and dp_cmp:
+            cmp_rows: list[list[str]] = []
+            for cname, cb in dp_cmp.items():
+                if not isinstance(cb, Mapping):
+                    continue
+                diff_v = _g(cb, "diff", default=_g(cb, "point", default=_g(cb, "clean_no_bcd", "diff")))
+                pval = _g(cb, "mcnemar_p", default=_g(cb, "p_value", default=_g(cb, "cluster_boot_p", default=_g(cb, "clean_no_bcd", "mcnemar_p"))))
+                cmp_rows.append([str(cname), _pp(diff_v, 2), _p(pval)])
+            if cmp_rows:
+                lines.append("\n**Dual-Pos vs Single-Pos Contrasts:**")
+                lines.append(_md_table(["Contrast", "Δ Clean -[B+C+D]", "p-value"], cmp_rows))
+
     # 3. C00 Routing Overlap
     ov = _g(e5, "c00_routing_overlap", default={})
     if isinstance(ov, Mapping) and ov:
@@ -1138,6 +1304,319 @@ def render_exp5_moe_report(
 
 
 # ---------------------------------------------------------------------------
+# EXP-6 Multi-Layer `R_joint` Prefix Cascade Report Renderer
+# ---------------------------------------------------------------------------
+
+
+def render_exp6_cascade_report(
+    data: Mapping[str, Any],
+    run_dir: Path,
+    *,
+    top_samples: int = 10,
+) -> str:
+    lines: list[str] = []
+    cfg = _g(data, "config", default={})
+    donor = _g(cfg, "donor", default="?")
+    recip = _g(cfg, "recipient", default="?")
+    l_end = _g(cfg, "l_end", default="?")
+    n_cas = _g(cfg, "n_cascade_layers", default="?")
+    dev = _g(cfg, "device", default="?")
+    is_syn = _g(cfg, "dryrun_synthetic", default=False)
+    elapsed = _g(data, "elapsed_sec")
+
+    lines.append(f"## KEYGRAFT v4 Report (`exp6_cascade`): `{run_dir.name}`")
+    lines.append(
+        f"- **Pair:** `{donor}` -> `{recip}` | **Cascade Layers:** `L0..L{l_end}` (`{n_cas}` layers) "
+        f"| **Device:** `{dev}` | **Synthetic:** `{is_syn}` | **Elapsed:** `{_f(elapsed, 1)}s`"
+    )
+    lines.append(
+        f"- **Sizes:** `N_fit={_g(cfg, 'n_fit_actual', default='?')}`, "
+        f"`N_test={_g(cfg, 'n_test_actual', default='?')}`, "
+        f"`N_absent={_g(cfg, 'n_absent_actual', default='?')}` (`{_g(cfg, 'absent_screening_mode', default='?')}`), "
+        f"`N_known_viab={_g(cfg, 'n_known_viability_actual', default='?')}`"
+    )
+
+    # 1. `G_PLANTED_CASCADE` & Runtime Hook Parity Gates
+    gp = _g(data, "G_PLANTED_CASCADE", default={})
+    rt = _g(data, "runtime_hook_parity", default={})
+    lines.append("\n### `G_PLANTED_CASCADE` & Runtime Hook Parity Gates")
+    gate_rows: list[list[str]] = []
+    for k_case, label in (("square_twin", "Planted Square (dA=dB)"), ("rectangular_padded_twin", "Planted Rect (dB>dA)")):
+        cb = _g(gp, k_case)
+        if isinstance(cb, Mapping):
+            gate_rows.append(
+                [
+                    label,
+                    str(_g(cb, "passed", default="?")),
+                    _f(_g(cb, "min_trace"), 6),
+                    _sci(_g(cb, "M2a_live_mlp_cascade_tsubj_max_logit_diff")),
+                    _sci(_g(cb, "M2b_live_mlp_cascade_subj_span_max_logit_diff")),
+                    _sci(_g(cb, "M3a_sublayer_sum_Rjoint_max_logit_diff")),
+                    _sci(_g(cb, "M3a_sublayer_sum_Rfull3_max_logit_diff")),
+                    _sci(_g(cb, "single_layer_off_pos_max_drift")),
+                ]
+            )
+    if gate_rows:
+        lines.append(
+            _md_table(
+                ["Control", "Pass", "Min Trace", "M2a Logit Diff", "M2b Logit Diff", "M3a(R_joint)", "M3a(R_full3)", "Off-Pos Drift"],
+                gate_rows,
+            )
+        )
+    rd = _g(gp, "rectangular_down_geometry", default={})
+    lines.append(
+        f"- **Rect Down-Geom (`dB<dA`):** pass=`{_g(rd, 'passed', default='?')}` (`min_trace={_f(_g(rd, 'min_trace'), 6)}`) | "
+        f"**Real Runtime Parity (`{_g(rt, 'model_dtype', default='?')}`):** pass=`{_g(rt, 'passed', default='?')}`, "
+        f"exact_oracle=`{_sci(_g(rt, 'exact_oracle_mlp_ident_max_logit_diff'))}`, "
+        f"exact_M3a=`{_sci(_g(rt, 'exact_sublayer_sum_ident_max_logit_diff'))}`, "
+        f"live_self=`{_sci(_g(rt, 'live_self_weight_tsubj_max_logit_diff'))}`, "
+        f"1tok_M2a==M2b=`{_sci(_g(rt, 'm2a_eq_m2b_1tok_max_logit_diff'))}`, "
+        f"off_pos=`{_sci(_g(rt, 'single_layer_off_pos_max_drift'))}`, "
+        f"pre_subj=`{_sci(_g(rt, 'cascade_pre_subj_off_pos_max_drift'))}`, "
+        f"kv_cache=`{_g(rt, 'kv_cache_decode_verified', default='?')}`"
+    )
+
+    # 2. Multi-Layer Geometry (`L0..l_end`)
+    geom = _g(data, "exp6_multilayer_geometry", default={})
+    by_l = _g(geom, "by_layer", default={})
+    adj_j_list = _g(geom, "adjacent_layer_gauge_similarity", "R_joint", default=[])
+    adj_by_prev = {
+        int(x["l_prev"]): x.get("norm_trace")
+        for x in adj_j_list
+        if isinstance(x, Mapping) and "l_prev" in x
+    }
+    if isinstance(by_l, Mapping) and by_l:
+        lines.append(
+            f"\n### Multi-Layer Frame Geometry (`L0..L{_g(geom, 'l_end', default=l_end)}`, "
+            f"`N_fit={_g(geom, 'n_fit', default='?')}`, `N_test={_g(geom, 'n_test', default='?')}`)"
+        )
+        g_rows: list[list[str]] = []
+        for lk in sorted(by_l.keys(), key=lambda x: int(x) if str(x).isdigit() else 9999):
+            lb_d = by_l[lk]
+            li = int(_g(lb_d, "layer", default=int(lk) if str(lk).isdigit() else 0))
+            hc_j = _g(lb_d, "heldout_centered_cos", "R_joint", default={})
+            hc_f = _g(lb_d, "heldout_centered_cos", "R_full3", default={})
+            hc_d = _g(lb_d, "heldout_centered_cos", "dedicated", default={})
+            hc_g = _g(lb_d, "heldout_centered_cos", "R_global", default={})
+            adj_val = adj_by_prev.get(li)
+            g_rows.append(
+                [
+                    f"L{li}",
+                    f"{_f(_g(hc_j, 'kappa_mid'), 3)} / {_f(_g(hc_j, 'rho_dmlp'), 3)} / {_f(_g(hc_j, 'kappa_out'), 3)}",
+                    f"{_f(_g(hc_f, 'kappa_in'), 3)} / {_f(_g(hc_f, 'rho_dattn'), 3)} / {_f(_g(hc_f, 'rho_dmlp'), 3)}",
+                    f"{_f(_g(hc_d, 'kappa_mid'), 3)} / {_f(_g(hc_d, 'rho_dmlp'), 3)} / {_f(_g(hc_d, 'kappa_out'), 3)}",
+                    f"{_f(_g(hc_g, 'kappa_mid'), 3)} / {_f(_g(hc_g, 'rho_dmlp'), 3)} / {_f(_g(hc_g, 'kappa_out'), 3)}",
+                    _f(_g(lb_d, "trace_vs_R_global", "R_joint"), 4),
+                    _f(adj_val, 4) if adj_val is not None else "—",
+                ]
+            )
+        lines.append(
+            _md_table(
+                [
+                    "Layer",
+                    "R_joint (κ_mid/ρ_mlp/κ_out)",
+                    "R_full3 (κ_in/ρ_attn/ρ_mlp)",
+                    "Dedicated (κ_mid/ρ_mlp/κ_out)",
+                    "R_global (κ_mid/ρ_mlp/κ_out)",
+                    "tr(R_j, R_glob)",
+                    "Adj tr(L,L+1)",
+                ],
+                g_rows,
+            )
+        )
+        gms = _g(geom, "global_map_summary", default={})
+        adjs = _g(geom, "adjacent_layer_gauge_similarity", "summary", default={})
+        lines.append(
+            f"- **Depth Summary:** mean `κ_mid` ded=`{_f(_g(gms, 'mean_kappa_mid_dedicated'), 4)}` vs "
+            f"`R_joint={_f(_g(gms, 'mean_kappa_mid_R_joint'), 4)}` vs `R_global={_f(_g(gms, 'mean_kappa_mid_R_global'), 4)}` | "
+            f"mean `ρ_dmlp` ded=`{_f(_g(gms, 'mean_rho_dmlp_dedicated'), 4)}` vs "
+            f"`R_joint={_f(_g(gms, 'mean_rho_dmlp_R_joint'), 4)}` vs `R_global={_f(_g(gms, 'mean_rho_dmlp_R_global'), 4)}` | "
+            f"adj `tr(R_joint)` mean=`{_f(_g(adjs, 'R_joint_mean'), 4)}`, min=`{_f(_g(adjs, 'R_joint_min'), 4)}`"
+        )
+
+    # 3. 9-Arm Multi-Layer Causal Table (`T0` & `T1`) + Contrasts
+    causal = _g(data, "exp6_causal_cascade", default={})
+    if isinstance(causal, Mapping) and not causal.get("skipped"):
+        lines.append(
+            f"\n### EXP-6: 9-Arm Multi-Layer Causal Cascade (`TEST_TRULY_ABSENT`, "
+            f"`n={_g(causal, 'n_absent', default='?')}`, `S1={_g(causal, 'n_S1', default='?')}`, "
+            f"`S2={_g(causal, 'n_S2', default='?')}`, "
+            f"T0 1tok/multi/both1=`{_g(causal, 'n_subj_1tok_T0', default='?')}/"
+            f"{_g(causal, 'n_subj_multitok_T0', default='?')}/{_g(causal, 'n_exact_1tok_both_T0', default='?')}`)"
+        )
+        bzh = _g(causal, "base_zero_hits_verified", default={})
+        aud = _g(causal, "m2a_eq_m2b_on_1tok_audit", default={})
+        lines.append(
+            f"- **Sanity Audits:** base hits `T0(raw/clean)={_g(bzh, 'T0_raw_hits', default='?')}/{_g(bzh, 'T0_clean_no_bcd_hits', default='?')}`, "
+            f"`T1={_g(bzh, 'T1_raw_hits', default='?')}/{_g(bzh, 'T1_clean_no_bcd_hits', default='?')}` | "
+            f"1-tok `M2a==M2b` T0=`{_g(aud, 'T0', 'passed', default='?')}` (max Δlogp `{_sci(_g(aud, 'T0', 'max_abs_logp_diff'))}`), "
+            f"T1=`{_g(aud, 'T1', 'passed', default='?')}` (max Δlogp `{_sci(_g(aud, 'T1', 'max_abs_logp_diff'))}`)"
+        )
+
+        preferred = (
+            "base",
+            "M1_single_last_Rjoint",
+            "M2a_live_mlp_cascade_tsubj",
+            "M2b_live_mlp_cascade_subj_span",
+            "M2c_oracle_mlp_cascade_tsubj",
+            "M2d_wrong_subj_same_rel_mlp_cascade",
+            "M3a_sublayer_sum_Rfull3",
+            "M3b_attn_only_cascade_tsubj",
+            "K4_hout_swap",
+        )
+        by_t = _g(causal, "by_template", default={})
+        for tmpl in ("T0", "T1"):
+            tblock = _g(by_t, tmpl)
+            if not isinstance(tblock, Mapping):
+                continue
+            arms = _g(tblock, "arms", default={})
+            ordered = [a for a in preferred if a in arms] + [a for a in arms.keys() if a not in preferred]
+            c_rows: list[list[str]] = []
+            for aname in ordered:
+                ov = _g(arms, aname, "overall", default={})
+                s1 = _g(arms, aname, "S1", default={})
+                s2 = _g(arms, aname, "S2", default={})
+                t1k = _g(arms, aname, "subj_1tok", default={})
+                tmk = _g(arms, aname, "subj_multitok", default={})
+                e1k = _g(arms, aname, "exact_1tok_both", default={})
+                c_rows.append(
+                    [
+                        aname,
+                        str(_g(ov, "n", default="—")),
+                        _pct(_g(ov, "raw"), 2),
+                        _pct(_g(ov, "clean_no_bcd"), 2),
+                        _pct(_g(ov, "obj_only"), 2),
+                        _f(_g(ov, "mean_dlogp"), 3, signed=True),
+                        _pct(_g(s1, "clean_no_bcd"), 2),
+                        _pct(_g(s2, "clean_no_bcd"), 2),
+                        f"{_pct(_g(t1k, 'clean_no_bcd'), 1)} ({_g(t1k, 'n', default=0)})",
+                        f"{_pct(_g(tmk, 'clean_no_bcd'), 1)} ({_g(tmk, 'n', default=0)})",
+                        f"{_pct(_g(e1k, 'clean_no_bcd'), 1)} ({_g(e1k, 'n', default=0)})",
+                    ]
+                )
+            lines.append(f"\n**Template `{tmpl}`:**")
+            lines.append(
+                _md_table(
+                    ["Arm", "n", "Raw", "Clean -[B+C+D]", "Obj-Only", "ΔLogP", "S1 Clean", "S2 Clean", "1-tok Clean (n)", "Multi-tok (n)", "Exact-1tok-Both (n)"],
+                    c_rows,
+                )
+            )
+
+            contrasts = _g(tblock, "contrasts", default={})
+            key_contrasts = (
+                "M2a_minus_base",
+                "M2b_minus_base",
+                "M2a_minus_M1",
+                "M2b_minus_M2a",
+                "M2c_minus_M2d",
+                "M2c_minus_M2a",
+                "M3a_minus_M2c",
+                "M3a_minus_M3b",
+                "M3b_minus_base",
+                "K4_minus_M3a",
+                "K4_minus_M2b",
+            )
+            k_rows: list[list[str]] = []
+            for ck in key_contrasts:
+                cb = _g(contrasts, ck)
+                if not isinstance(cb, Mapping):
+                    continue
+                for strat in ("overall", "S1", "subj_1tok", "subj_multitok"):
+                    sb = _g(cb, strat)
+                    if not isinstance(sb, Mapping) or not sb.get("available"):
+                        continue
+                    bcd = _g(sb, "clean_no_bcd", default={})
+                    dlp = _g(sb, "dlogp", default={})
+                    n10 = _g(bcd, "mcnemar_n10", default="?")
+                    n01 = _g(bcd, "mcnemar_n01", default="?")
+                    k_rows.append(
+                        [
+                            ck,
+                            strat,
+                            f"{_pp(_g(bcd, 'diff'))} ({n10}/{n01}, McN p={_p(_g(bcd, 'mcnemar_p'))})",
+                            f"{_f(_g(dlp, 'diff'), 3, signed=True)} [{_f(_g(dlp, 'ci_low'), 3)}, {_f(_g(dlp, 'ci_high'), 3)}] (p={_p(_g(dlp, 'boot_p'))})",
+                        ]
+                    )
+            if k_rows:
+                lines.append(f"\n**Key Contrasts (`{tmpl}`):**")
+                lines.append(
+                    _md_table(["Contrast", "Stratum", "Clean -[B+C+D] Δ (n10/n01, McN p)", "ΔLogP Δ [95% CI] (boot p)"], k_rows)
+                )
+
+    # 4. Viability Check (`H_KG7`)
+    viab = _g(data, "viability_h_kg7", default={})
+    if isinstance(viab, Mapping) and viab.get("applicable"):
+        lines.append(
+            f"\n### Viability Check (`H_KG7`, `TEST_BOTH_KNOWN` on `T0`, "
+            f"`n={_g(viab, 'n_known', default='?')}`, 1-tok=`{_g(viab, 'n_subj_1tok', default='?')}`, "
+            f"multi-tok=`{_g(viab, 'n_subj_multitok', default='?')}`, "
+            f"syn_fallback=`{_g(viab, 'synthetic_fallback', default=False)}`)"
+        )
+        v_arms = _g(viab, "arms", default={})
+        v_rows: list[list[str]] = []
+        for aname in ("base", "M2a_live_mlp_cascade_tsubj", "M2b_live_mlp_cascade_subj_span"):
+            ab = _g(v_arms, aname)
+            if not isinstance(ab, Mapping):
+                continue
+            ov = _g(ab, "overall", default={})
+            v1 = _g(ab, "subj_1tok", default={})
+            vm = _g(ab, "subj_multitok", default={})
+            v_rows.append(
+                [
+                    aname,
+                    str(_g(ov, "n", default="—")),
+                    _pct(_g(ov, "clean_no_bcd"), 2),
+                    _pct(_g(ov, "ret_known_cond_clean_no_bcd"), 1),
+                    f"{_f(_g(ov, 'kl_known_mean'), 4)} / {_f(_g(ov, 'kl_known_median'), 4)} / {_f(_g(ov, 'kl_known_p90'), 4)}",
+                    _f(_g(ov, "mean_dlogp"), 3, signed=True),
+                    _pct(_g(ov, "top1_agree_with_base"), 1),
+                    f"{_f(_g(v1, 'kl_known_mean'), 4)} / {_f(_g(vm, 'kl_known_mean'), 4)}",
+                ]
+            )
+        lines.append(
+            _md_table(
+                ["Arm", "n", "Clean -[B+C+D]", "Ret_known (cond)", "KL_known (mean/med/p90)", "ΔLogP", "Top-1 Agree", "KL (1tok / multi)"],
+                v_rows,
+            )
+        )
+
+    # 5. Top Raw Decoded Clean -[B+C+D] Hits
+    samp_path = run_dir / "samples" / "exp6_cascade_samples.jsonl"
+    samples = _read_jsonl_strict(samp_path)
+    if samples and top_samples > 0:
+        priority_arms = {
+            "M2b_live_mlp_cascade_subj_span",
+            "M2a_live_mlp_cascade_tsubj",
+            "M2c_oracle_mlp_cascade_tsubj",
+            "M3a_sublayer_sum_Rfull3",
+            "M3b_attn_only_cascade_tsubj",
+            "K4_hout_swap",
+            "M1_single_last_Rjoint",
+        }
+        hits = [s for s in samples if bool(s.get("clean_no_bcd")) and str(s.get("arm")) in priority_arms]
+        if not hits:
+            hits = [s for s in samples if bool(s.get("clean_no_bcd"))]
+        hits.sort(key=lambda s: float(s.get("dlogp", 0.0) or 0.0), reverse=True)
+        if hits:
+            s_rows = [
+                [
+                    str(s.get("template", "?")),
+                    str(s.get("arm", "?")),
+                    str(s.get("spectral_class", "?")),
+                    f"{s.get('subj_len_A', '?')}/{s.get('subj_len_B', '?')}",
+                    _clean_text(f"{s.get('subject', '')} [{s.get('relation', '')}] -> {s.get('gold_obj', '')}", 48),
+                    _f(s.get("dlogp"), 3, signed=True),
+                    f"`{_clean_text(s.get('generated_text', ''), 44)}`",
+                ]
+                for s in hits[:top_samples]
+            ]
+            lines.append(f"\n**Top Raw Decoded `Clean -[B+C+D]` Hits (`{samp_path.name}`, {len(hits)} hits):**")
+            lines.append(_md_table(["Tmpl", "Arm", "Class", "BPE(A/B)", "Subject [rel] -> Gold", "ΔLogP", "Generated Text"], s_rows))
+
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
 # Dispatcher & CLI Entry Point
 # ---------------------------------------------------------------------------
 
@@ -1174,6 +1653,8 @@ def render_report_for_target(
         body = render_exp34_report(data, run_dir, top_samples=top_samples)
     elif rtype == "exp5_moe":
         body = render_exp5_moe_report(data, run_dir, top_samples=top_samples)
+    elif rtype == "exp6_cascade":
+        body = render_exp6_cascade_report(data, run_dir, top_samples=top_samples)
     else:
         raise ValueError(f"Unsupported runner_type={rtype!r}")
     return banner + body
@@ -1182,7 +1663,7 @@ def render_report_for_target(
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="report_v4",
-        description="Unified zero-KeyError metal-inspection CLI for KEYGRAFT v4 runs (exp12, exp34, exp5_moe).",
+        description="Unified zero-KeyError metal-inspection CLI for KEYGRAFT v4 runs (exp12, exp34, exp5_moe, exp6_cascade).",
     )
     p.add_argument(
         "targets",
