@@ -25,9 +25,9 @@ Claude agents are elite at catching subtle implementation bugs, algebraic confou
 
 ---
 
-## 2. Continuous Check / Audit / Review Pipeline (4 Fast Gates)
+## 2. Continuous Check / Audit / Review Pipeline (Fast Gates)
 
-Every experiment passes four concrete, zero-bureaucracy gates before scaling compute:
+Every experiment passes concrete, zero-bureaucracy gates before scaling compute:
 
 1. **Gate 1 — Pre-Flight Math & Full-Text Scoop Gate** *(before writing GPU code)*
    - Neon `research` verifies full text of closest papers (exact methods, gaps, datasets — never abstracts).
@@ -36,14 +36,16 @@ Every experiment passes four concrete, zero-bureaucracy gates before scaling com
 2. **Gate 2 — Local CPU Synthetic-Tensor & Parallel Code Audit Gate** *(before provisioning GPU)*
    - Fast CPU unit tests verify: `fp32` orthogonality (`<1e-5`), exact planted-rotation recovery (`donor → Q·donor`), strict subject-disjoint splits, matched parameter/energy/rank-share invariants, and strict `\n`-only JSONL serialization.
    - Parallel Claude Code diff/code review audits every hook, mask, Procrustes map, and grading function line-by-line; Neon verifies and patches every confirmed bug.
-3. **Gate 3 — GPU Smoke & Instrument Calibration Gate** *(first ~15–30 min on GPU)*
+3. **Gate 2.5 — Live-Container Preflight Gate (`infra/preflight_gpu.py`)** *(immediately after VM boot, BEFORE downloading HF weights)*
+   - Runs in `< 20s` inside the actual remote Colab/Vast container: verifies `torch`/`transformers` imports (auto-removing broken `torchvision`/`torchaudio` C++ ABI clashes), enforces `OPENBLAS_NUM_THREADS=8` / `OMP_NUM_THREADS=8`, checks free disk (`>= 2.5×` model size) and VRAM, benchmarks HF ingress (`>= 1 Gbps` on Vast; abort slow nodes immediately), and executes `--dryrun-synthetic --device cuda --dtype bfloat16` inside the live container so PyTorch API deltas (e.g., `2.5` vs `2.6+` `randn_like(generator=)`) and `bf16` parity bugs fail in 15s instead of 49 minutes into a run.
+4. **Gate 3 — GPU Smoke & Instrument Calibration Gate** *(first ~15–30 min on GPU)*
    - Verify exact `identity` forward parity (hooked vs unhooked), exact `planted-rotation` positive control (recovers known `Q` and hits ceiling; wrong `Q'` collapses), and exact reproduction of ≥1 published anchor number before launching full sweeps.
    - Startup sanity check logs `lm_head`/embedding tying, prompt formatting, and raw baseline NLL/accuracy so `-it` logit-sharpness artifacts never sneak in unnoticed.
-4. **Gate 4 — Metal-Check, Sample Inspection & Visual Audit Gate** *(after every GPU wave)*
-   - Open raw saved generation/token JSONL samples directly; never trust aggregate metrics alone.
+5. **Gate 4 — Metal-Check, Sample Inspection & Visual Audit Gate** *(after every GPU wave)*
+   - Open raw saved generation/token JSONL samples directly via the study's unified inspector (`report_<study>.py`); never trust aggregate metrics alone.
    - Visually inspect every generated figure.
    - Run a scoped dry Claude Code artifact audit comparing final reported numbers/claims against code and saved JSON metrics.
-5. **Gate 5 — Multi-Model Clean-Context Epistemic & Literature Panel** *(before claiming any general "Law"/"Theorem" or writing a paper)*
+6. **Gate 5 — Multi-Model Clean-Context Epistemic & Literature Panel** *(before claiming any general "Law"/"Theorem" or writing a paper)*
    - Launch **4 independent clean-context model families in parallel** (zero prior history): **Neon** (exhaustive frontier literature & novelty overlap), **Carbon High** (adversarial mathematical proof & RMT/epistemic stress-test), **Opus 5.5** (dry code/data/statistical confound audit), and **Fable 5.2** (dry disk-provenance traceability & missing-control matrix).
    - Metal-verify every catch across all 4 reports; immediately downgrade any single-pair, post-hoc, unpersisted, or confounded claim before spending more compute or drafting prose.
 
@@ -52,19 +54,29 @@ Every experiment passes four concrete, zero-bureaucracy gates before scaling com
 ## 3. Infrastructure & Velocity Engineering Rules
 
 Continuously fold tooling wins back into `infra/` and reusable `lib/` modules:
-- **Colab Ultra first (`./infra/colab/cb`), Vast.ai second, AWS third:** Use warm persistent sessions (`cb session up` → compact `tar.xz` upload via `cb session exec --file` → detached worker → monitor via `cb session ssh` + non-overlapping `timeout 12s ./infra/colab/cb session exec <name> -c "pass"` every ~10 min to refresh `/content/.cb_idle_touch` and prevent the 45-min idle watchdog SIGTERM → pull lightweight summaries/metrics/samples excluding `*.pt`/multi-GB `.npz` caches using `tar -czf - ... | base64 -w0` over `cb session ssh` decoded locally via `tr -d '\r\n' | base64 -d | tar -xzf -` → `cb session stop` + verify `active_assignments == 0`, `usage_rate == 0.00/hr`, and `live_count == 0` via `cb audit --json` and `vastai show instances`). Never embed `HF_TOKEN` inside uploaded script text; prefer bit-exact ungated mirrors (`NousResearch/Meta-Llama-3.1-8B`); always commit/save remote analysis scripts in-repo rather than running untracked inline SSH one-liners for durable result JSONs.
+- **Colab Ultra first (`./infra/colab/cb`), Vast.ai second, AWS third:** Use warm persistent sessions (`cb session up` → compact `tar.xz` upload via `cb session exec --file` → universal keepalive worker → pull lightweight summaries/metrics/samples excluding `*.pt`/multi-GB `.npz` caches → `cb session stop` + verify `active_assignments == 0`, `usage_rate == 0.00/hr`, and `live_count == 0` via `cb audit --json` and `vastai show instances`). On Vast.ai, filter `verified=true inet_down>=2000 disk_space>=180`, pin PyTorch `>= 2.6`, and enable `hf_transfer`. Never embed `HF_TOKEN` inside uploaded script text; prefer bit-exact ungated mirrors (`NousResearch/Meta-Llama-3.1-8B`).
+- **Universal on-VM keepalive wrapper (`infra/remote_worker.py`):** Launch every detached Colab/Vast job (including ad-hoc verification runs) through `infra/remote_worker.py`, which touches `/content/.cb_idle_touch` on a 15s background thread and emits structured single-line `progress.json` status—eliminating ad-hoc `nohup` launches and manual 10-min `cb session exec` keepalive polling loops.
+- **CUDA `fp64` SVD default + `OPENBLAS_NUM_THREADS=8`:** Never hardcode `device="cpu"` on `fit_procrustes`, `fit_joint_procrustes`, `torch.linalg.svd`, or batched Gram `eigvalsh` when a CUDA GPU is available (route only Apple MPS/CPU to CPU for `fp64` safety), and always cap `OPENBLAS_NUM_THREADS=8`, `OMP_NUM_THREADS=8`, `MKL_NUM_THREADS=8` at process entry to avoid 256-vCPU futex thrashing on cloud hosts.
+- **Stage-level `--resume` & shared donor screening/activation cache:** Every multi-stage GPU runner must write atomic stage checkpoints (`stage_*.done.json` / `.pt`) so crashes resume without recomputing completed stages, and reuse a shared per-model/layer donor screening + activation cache (`POOL_FIT` + `POOL_TEST` `T0` bitmask and states) across sibling scripts (`EXP-1/2`, `EXP-3/4`, `EXP-5`) instead of re-screening the same donor repeatedly.
+- **Fail-fast recipient parity before Donor Pass 1 & depth-scaled `bf16` tolerances:** Run recipient runtime hook/MoE parity gates (`G_MOE_PARITY`, hook identity checks) at T+30s *before* spending 10+ minutes on Donor Pass 1 screening, and scale end-to-end `bf16` logit tolerances with hooked layer depth (`max(base_tol, per_layer_tol * n_layers)`).
+- **Frozen schema contract + unified `report_<study>.py` before parallel fan-out:** Before launching parallel builder subagents, freeze a canonical `TypedDict`/dataclass schema (`lib/schema_<study>.py`) and a single zero-KeyError `report_<study>.py` CLI so inspecting any completed run takes one command instead of ad-hoc JSON guessing.
 - **Layer-checkpointed prefix caching:** Cache residual streams at the earliest intervention layer once per model/split so multi-arm sweeps (`k`, `native` vs `Q_2Π` vs `SVD` vs controls) skip redundant prefix forward passes (3–10× faster).
-- **Resumable arm-level persistence:** Always write per-example JSONLs (`\n`-only) and per-arm `.npz`/`.json` checkpoints immediately so retries never recompute completed arms.
-- **Scale-normalized parity & matched controls:** Match rank share (`k_keep / r`), parameter count, and write-space energy explicitly; never compare unequal kept-rank fractions across architectures.
-- **Strict `fp32` math:** All Procrustes SVDs, orthogonal transforms (`Q_2Π`), RMSNorm folds, Jacobians, and loss/KL computations run in `fp32`.
+- **Scale-normalized parity & matched controls:** Match rank share (`k_keep / r`), parameter count, and write-space energy (`‖W_down δa‖₂`) explicitly; never compare unequal kept-rank fractions across architectures.
+- **Strict `fp32`/`fp64` math:** Run all residual-stream hooks, `Q_2Π` transforms, RMSNorm folds, Jacobians, and loss/KL math in `fp32`, and all Procrustes SVDs / Gram eigendecompositions in `fp64`.
 
 ---
 
-## 4. Meta-Evolution & Living Theory Loop
+## 4. Meta-Evolution, Living Theory & Epistemic Promotion Rules
 
 - **Living Theory Thread (`studies/<name>/THEORY_SYNTHESIS.md`):** Maintain a versioned (`v1.0 → v2.0 → ...`) first-principles theory document alongside every study with an explicit `OPEN / CONFIRMED / REFINED / REFUTED` hypothesis registry, exact equations, and blind quantitative predictions frozen *before* each GPU wave lands. Every empirical wave must explicitly validate or kill hypotheses from raw numbers and samples — never retrofit theory after the fact.
+- **4-Tier Epistemic Promotion Ladder:** Never inflate single-pair fixes into grand laws. Enforce strict promotion tiers across all prose and theory docs:
+  1. **`Observation (N=1)`** — Single model pair, single layer, or descriptive/correlational result.
+  2. **`Working Hypothesis`** — Mechanistic explanation or exploratory/post-hoc split with a clean falsifiable prediction.
+  3. **`Replicated Finding`** — Pre-registered effect reproduced cleanly across `>= 2` architecture pairs or causal controls with clean-graded metrics and cluster CIs.
+  4. **`Law / Theorem`** — Reserved strictly for mathematically proven identities OR causal mechanisms replicated across `>= 2` distinct architecture families that have survived **Gate 5 (4-Model Clean-Context Panel)**.
+- **Disk Provenance & Numeric Equation Verification:** Ban unpersisted inline-SSH numbers from `THEORY_SYNTHESIS.md` — every number cited must trace to a committed repo script and a persisted disk JSON/NPZ artifact. Before committing any closed-form analytical approximation or scaling bound in markdown, run a 5-line Python numeric cross-check against exact synthetic/empirical values (catching factor-of-2 or `|c|` vs `c²` typos at the metal).
 - **Meta-Lessons Log (`meta/LESSONS.md`):** After every major milestone (spec lock, code gate, smoke run, wave completion), append concrete, non-redundant entries to [`meta/LESSONS.md`](LESSONS.md):
-- **Bugs caught early** (root cause + structural invariant preventing recurrence)
-- **Speed / infra upgrades landed** (measured speedup or friction removed)
-- **Claude-collaboration calibrations** (prompt patterns that yielded high-signal catches vs. noise)
-- **High-leverage opportunities discovered** (empirical surprises worth immediate follow-up)
+  - **Bugs caught early** (root cause + structural invariant preventing recurrence)
+  - **Speed / infra upgrades landed** (measured speedup or friction removed)
+  - **Claude-collaboration calibrations** (prompt patterns that yielded high-signal catches vs. noise)
+  - **High-leverage opportunities discovered** (empirical surprises worth immediate follow-up)

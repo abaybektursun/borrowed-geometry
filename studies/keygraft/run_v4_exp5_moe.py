@@ -117,9 +117,13 @@ from studies.keygraft.lib.stats import (
     sha256_seed,
 )
 from studies.keygraft.lib.v4_utils import (
+    configure_blas_threads,
     fact_alias_profile,
     grade_all_clean_modes,
+    resolve_linalg_device,
 )
+
+configure_blas_threads(8)
 from studies.keygraft.run_phase0 import (
     _sanitize_for_strict_json,
     build_synthetic_tokenizer,
@@ -2150,31 +2154,35 @@ def _fit_joint_procrustes_fp64(
     D_mlp_A: np.ndarray,
     D_mlp_B: np.ndarray,
     eps: float = 1e-8,
+    *,
+    device: str | torch.device | None = None,
 ) -> ProcrustesMap:
     """Fit ONE single global fp64 orthogonal/semi-orthogonal map R_joint on variance-normalized [h_mid ; d_mlp]."""
-    xm_a = torch.as_tensor(X_mid_A, dtype=torch.float64)
-    xm_b = torch.as_tensor(X_mid_B, dtype=torch.float64)
-    dm_a = torch.as_tensor(D_mlp_A, dtype=torch.float64)
-    dm_b = torch.as_tensor(D_mlp_B, dtype=torch.float64)
+    linalg_dev = resolve_linalg_device(device)
+    with torch.no_grad():
+        xm_a = torch.as_tensor(X_mid_A, dtype=torch.float64, device=linalg_dev)
+        xm_b = torch.as_tensor(X_mid_B, dtype=torch.float64, device=linalg_dev)
+        dm_a = torch.as_tensor(D_mlp_A, dtype=torch.float64, device=linalg_dev)
+        dm_b = torch.as_tensor(D_mlp_B, dtype=torch.float64, device=linalg_dev)
 
-    xm_a_c = xm_a - xm_a.mean(dim=0)
-    xm_b_c = xm_b - xm_b.mean(dim=0)
-    dm_a_c = dm_a - dm_a.mean(dim=0)
-    dm_b_c = dm_b - dm_b.mean(dim=0)
+        xm_a_c = xm_a - xm_a.mean(dim=0)
+        xm_b_c = xm_b - xm_b.mean(dim=0)
+        dm_a_c = dm_a - dm_a.mean(dim=0)
+        dm_b_c = dm_b - dm_b.mean(dim=0)
 
-    nx_a = float(torch.linalg.norm(xm_a_c).clamp_min(eps).item())
-    nx_b = float(torch.linalg.norm(xm_b_c).clamp_min(eps).item())
-    nd_a = float(torch.linalg.norm(dm_a_c).clamp_min(eps).item())
-    nd_b = float(torch.linalg.norm(dm_b_c).clamp_min(eps).item())
+        nx_a = float(torch.linalg.norm(xm_a_c).clamp_min(eps).item())
+        nx_b = float(torch.linalg.norm(xm_b_c).clamp_min(eps).item())
+        nd_a = float(torch.linalg.norm(dm_a_c).clamp_min(eps).item())
+        nd_b = float(torch.linalg.norm(dm_b_c).clamp_min(eps).item())
 
-    z_joint_a = torch.cat([xm_a_c / nx_a, dm_a_c / nd_a], dim=0)
-    z_joint_b = torch.cat([xm_b_c / nx_b, dm_b_c / nd_b], dim=0)
-    return fit_procrustes(z_joint_a, z_joint_b, device="cpu")
+        z_joint_a = torch.cat([xm_a_c / nx_a, dm_a_c / nd_a], dim=0)
+        z_joint_b = torch.cat([xm_b_c / nx_b, dm_b_c / nd_b], dim=0)
+        return fit_procrustes(z_joint_a, z_joint_b, device=linalg_dev).to("cpu")
 
 
 def _norm_frob_cos(R1: torch.Tensor, R2: torch.Tensor) -> float:
-    r1 = R1.detach().to(torch.float64)
-    r2 = R2.detach().to(torch.float64)
+    r1 = R1.detach().to(device="cpu", dtype=torch.float64)
+    r2 = R2.detach().to(device="cpu", dtype=torch.float64)
     denom = float((torch.linalg.norm(r1) * torch.linalg.norm(r2)).clamp_min(1e-12).item())
     return float((r1 * r2).sum().item() / denom)
 
@@ -2191,7 +2199,7 @@ def _centered_heldout_metrics(
     zb_f = torch.as_tensor(Z_B_fit, dtype=torch.float64)
     za_t = torch.as_tensor(Z_A_test, dtype=torch.float64)
     zb_t = torch.as_tensor(Z_B_test, dtype=torch.float64)
-    R64 = R_mat.detach().to(torch.float64)
+    R64 = R_mat.detach().to(device="cpu", dtype=torch.float64)
 
     mu_a = za_f.mean(dim=0)
     mu_b = zb_f.mean(dim=0)
@@ -2235,8 +2243,10 @@ def compute_moe_frame_geometry(
     map_out: ProcrustesMap,
     map_joint: ProcrustesMap,
     map_shuf: ProcrustesMap,
+    device: str | torch.device | None = None,
 ) -> dict[str, Any]:
     """Compute MoE Barrier-3 frame geometry: matrix traces, split-half reliability, and centered POOL_TEST cosines."""
+    linalg_dev = resolve_linalg_device(device)
     traces = {
         "cos_R_mid_vs_R_delta": _norm_frob_cos(map_mid.R, map_delta.R),
         "cos_R_mid_vs_R_out": _norm_frob_cos(map_mid.R, map_out.R),
@@ -2252,12 +2262,12 @@ def compute_moe_frame_geometry(
     if n_fit >= 8:
         h1 = slice(0, n_fit // 2)
         h2 = slice(n_fit // 2, 2 * (n_fit // 2))
-        r_mid_1 = fit_procrustes(h_mid_A_fit[h1], h_mid_B_fit[h1], device="cpu").R
-        r_mid_2 = fit_procrustes(h_mid_A_fit[h2], h_mid_B_fit[h2], device="cpu").R
-        r_del_1 = fit_procrustes(d_mlp_A_fit[h1], d_mlp_B_fit[h1], device="cpu").R
-        r_del_2 = fit_procrustes(d_mlp_A_fit[h2], d_mlp_B_fit[h2], device="cpu").R
-        r_out_1 = fit_procrustes(h_out_A_fit[h1], h_out_B_fit[h1], device="cpu").R
-        r_out_2 = fit_procrustes(h_out_A_fit[h2], h_out_B_fit[h2], device="cpu").R
+        r_mid_1 = fit_procrustes(h_mid_A_fit[h1], h_mid_B_fit[h1], device=linalg_dev).R.cpu()
+        r_mid_2 = fit_procrustes(h_mid_A_fit[h2], h_mid_B_fit[h2], device=linalg_dev).R.cpu()
+        r_del_1 = fit_procrustes(d_mlp_A_fit[h1], d_mlp_B_fit[h1], device=linalg_dev).R.cpu()
+        r_del_2 = fit_procrustes(d_mlp_A_fit[h2], d_mlp_B_fit[h2], device=linalg_dev).R.cpu()
+        r_out_1 = fit_procrustes(h_out_A_fit[h1], h_out_B_fit[h1], device=linalg_dev).R.cpu()
+        r_out_2 = fit_procrustes(h_out_A_fit[h2], h_out_B_fit[h2], device=linalg_dev).R.cpu()
         split_half = {
             "available": True,
             "n_half": n_fit // 2,
@@ -2478,7 +2488,10 @@ def run_v4_e15_moe_dictionary(
 # ---------------------------------------------------------------------------
 
 
-def _verify_synthetic_fused3d_moe_parity(device: torch.device) -> dict[str, Any]:
+def _verify_synthetic_fused3d_moe_parity(
+    device: torch.device,
+    dtype: torch.dtype = torch.float32,
+) -> dict[str, Any]:
     """Verify `CausalMoEClampHook` & `G_MOE_PARITY` on synthetic transformers-5.x `fused_3d` MoE blocks.
 
     Exercises BOTH:
@@ -2596,7 +2609,7 @@ def _verify_synthetic_fused3d_moe_parity(device: torch.device) -> dict[str, Any]
         ("fused_3d_olmoe_style_norm_false", False, False, 101),
         ("fused_3d_qwen3_style_norm_true_shared", True, True, 202),
     ):
-        m = _SynthFusedLM(norm_topk_prob=ntp, with_shared=sh, seed=sd).to(device)
+        m = _SynthFusedLM(norm_topk_prob=ntp, with_shared=sh, seed=sd).to(device=device, dtype=dtype)
         ad = inspect_model(m, warn_on_post_norm=False)
         assert ad.get_layer(1).experts_format == "fused_3d"
         assert ad.get_layer(1).norm_topk_prob == ntp
@@ -2629,7 +2642,15 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--max-pairs", type=int, default=350, help="Max TEST_BOTH_KNOWN swap pairs for EXP-5")
     parser.add_argument("--max-new-tokens", type=int, default=12, help="Greedy decode length for screening & EXP-5")
     parser.add_argument("--skip-e15", action="store_true", help="Skip active-expert E1.5 dictionary alignment")
-    parser.add_argument("--dryrun-synthetic", action="store_true", help="Fast CPU synthetic end-to-end verification")
+    parser.add_argument("--dryrun-synthetic", action="store_true", help="Fast synthetic end-to-end verification")
+    parser.add_argument(
+        "--dryrun-dtype",
+        "--dtype",
+        dest="dryrun_dtype",
+        choices=("float32", "bfloat16"),
+        default="float32",
+        help="Weight dtype for --dryrun-synthetic models ('float32' or 'bfloat16'; alias: --dtype)",
+    )
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--n-boot", type=int, default=5000, help="Cluster bootstrap draws (capped to 500 in synthetic dryrun)")
     parser.add_argument("--device", type=str, default="auto")
@@ -2644,10 +2665,13 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
+    configure_blas_threads(8)
     t_start = time.perf_counter()
     device = resolve_device(args.device)
     if args.dryrun_synthetic and args.device == "auto":
         device = torch.device("cpu")
+    linalg_dev = resolve_linalg_device(device)
+    syn_dtype = torch.bfloat16 if str(getattr(args, "dryrun_dtype", "float32")) == "bfloat16" else torch.float32
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -2663,7 +2687,8 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
     recip_name = "synthetic_recip_moe_d40" if is_syn else str(args.recipient)
     print(
         f"[v4 EXP-5 MoE] donor={donor_name} (L{l_A}) -> recipient={recip_name} (L{l_B}) | "
-        f"n_fit={args.n_fit} | max_pairs={args.max_pairs} | device={device} | out_dir={out_dir}"
+        f"n_fit={args.n_fit} | max_pairs={args.max_pairs} | device={device} | "
+        f"linalg_dev={linalg_dev} | dryrun_dtype={getattr(args, 'dryrun_dtype', 'float32')} | out_dir={out_dir}"
     )
 
     # ------------------------------------------------------------------
@@ -2706,7 +2731,7 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
             num_layers=4,
             is_moe=False,
             seed_tag="v4_exp5_donor",
-        ).to(device)
+        ).to(device=device, dtype=syn_dtype)
     else:
         donor = load_hf_causal_lm_v4(donor_name, device=device, device_map_mode=args.device_map)
 
@@ -2798,7 +2823,7 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
             top_k=2,
             expert_intermediate_size=24,
             seed_tag="v4_exp5_recip_moe",
-        ).to(device)
+        ).to(device=device, dtype=syn_dtype)
     else:
         recipient = load_hf_causal_lm_v4(recip_name, device=device, device_map_mode=args.device_map)
 
@@ -2834,7 +2859,7 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
     fused3d_synthetic_parity: dict[str, Any] | None = None
     if is_syn:
         print("[v4 EXP-5][G_MOE_PARITY] Also verifying synthetic transformers-5.x fused_3d MoE parity (OLMoE + Qwen3-MoE)...")
-        fused3d_synthetic_parity = _verify_synthetic_fused3d_moe_parity(device)
+        fused3d_synthetic_parity = _verify_synthetic_fused3d_moe_parity(device, dtype=syn_dtype)
         for tag, rep in fused3d_synthetic_parity.items():
             print(f"  [{tag}] passed={rep['passed']} max_abs_logit_diff={rep['max_abs_logit_diff']:.3e}")
 
@@ -2903,19 +2928,20 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
         label="recip_B_test",
     )
 
-    print("[v4 EXP-5] Fitting fp64 Procrustes maps (R_out, R_mid, R_delta, R_joint, R_shuffled)...")
-    map_out = fit_procrustes(donor_fit_ext["h_out"], recip_fit_ext["h_out"], device="cpu")
-    map_mid = fit_procrustes(donor_fit_ext["h_mid"], recip_fit_ext["h_mid"], device="cpu")
-    map_delta = fit_procrustes(donor_fit_ext["d_mlp"], recip_fit_ext["d_mlp"], device="cpu")
+    print(f"[v4 EXP-5] Fitting fp64 Procrustes maps on {linalg_dev} (R_out, R_mid, R_delta, R_joint, R_shuffled)...")
+    map_out = fit_procrustes(donor_fit_ext["h_out"], recip_fit_ext["h_out"], device=linalg_dev).to("cpu")
+    map_mid = fit_procrustes(donor_fit_ext["h_mid"], recip_fit_ext["h_mid"], device=linalg_dev).to("cpu")
+    map_delta = fit_procrustes(donor_fit_ext["d_mlp"], recip_fit_ext["d_mlp"], device=linalg_dev).to("cpu")
     map_joint = _fit_joint_procrustes_fp64(
         donor_fit_ext["h_mid"],
         recip_fit_ext["h_mid"],
         donor_fit_ext["d_mlp"],
         recip_fit_ext["d_mlp"],
+        device=linalg_dev,
     )
     map_shuf = fit_shuffled_procrustes(
-        donor_fit_ext["h_out"], recip_fit_ext["h_out"], seed="keygraft_v4_exp5_moe_shuf", device="cpu"
-    )
+        donor_fit_ext["h_out"], recip_fit_ext["h_out"], seed="keygraft_v4_exp5_moe_shuf", device=linalg_dev
+    ).to("cpu")
     print(
         f"  R_out: s_pk={map_out.s_pk:.4f}, s_push={map_out.s_push:.4f}, rho_push={map_out.metadata['rho_push']:.4f} | "
         f"cos(R_mid, R_delta)={_norm_frob_cos(map_mid.R, map_delta.R):.4f}"
@@ -3141,6 +3167,7 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
         map_out=map_out,
         map_joint=map_joint,
         map_shuf=map_shuf,
+        device=linalg_dev,
     )
 
     e15_results: dict[str, Any] = {"skipped": bool(args.skip_e15)}
@@ -3254,8 +3281,10 @@ def run_exp5_moe(args: argparse.Namespace) -> dict[str, Any]:
         "schema_version": "keygraft_v4_exp5_moe_v1",
         "elapsed_sec": round(time.perf_counter() - t_start, 2),
         "dryrun_synthetic": is_syn,
+        "dryrun_dtype": str(getattr(args, "dryrun_dtype", "float32")),
         "synthetic_both_known_fallback": synthetic_bk_fallback,
         "device": str(device),
+        "linalg_device": str(linalg_dev),
         "config": {
             "donor": donor_name,
             "recipient": recip_name,

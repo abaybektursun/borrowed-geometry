@@ -89,8 +89,10 @@ from studies.keygraft.lib.stats import (
 )
 from studies.keygraft.lib.v4_utils import (
     V4RecipientRestoreHook,
+    configure_blas_threads,
     exact_permutation_diff_p,
     grade_all_clean_modes,
+    resolve_linalg_device,
 )
 from studies.keygraft.run_phase0 import (
     MAX_NEW_TOKENS_SPEC,
@@ -101,6 +103,8 @@ from studies.keygraft.run_phase0 import (
     load_hf_tokenizer,
     resolve_device,
 )
+
+configure_blas_threads(8)
 from studies.keygraft.run_phase1 import (
     E14_Q2PI_SEED,
     _build_design_matrix,
@@ -722,6 +726,8 @@ def fit_band_procrustes_map(
     Z_B_fit: np.ndarray,
     k_start: int,
     k_end: int,
+    *,
+    device: str | torch.device | None = None,
 ) -> tuple[ProcrustesMap | None, dict[str, Any]]:
     """Construct exact fp64 Procrustes projection onto singular modes [k_start : k_end] (0-indexed)."""
     if k_end <= k_start:
@@ -732,9 +738,10 @@ def fit_band_procrustes_map(
             "k_end": int(k_end),
             "band_rank": 0,
         }
+    linalg_dev = resolve_linalg_device(device)
     with torch.no_grad():
-        za64 = torch.as_tensor(Z_A_fit, dtype=torch.float64)
-        zb64 = torch.as_tensor(Z_B_fit, dtype=torch.float64)
+        za64 = torch.as_tensor(Z_A_fit, dtype=torch.float64, device=linalg_dev)
+        zb64 = torch.as_tensor(Z_B_fit, dtype=torch.float64, device=linalg_dev)
         n, d_a = int(za64.shape[0]), int(za64.shape[1])
         d_b = int(zb64.shape[1])
         mu_a64 = za64.mean(dim=0)
@@ -769,9 +776,9 @@ def fit_band_procrustes_map(
         var_a_band_frac = float((push_norm ** 2) / max(norm_a ** 2, 1e-30))
 
         pm = ProcrustesMap(
-            R=R_band64.to(torch.float32).contiguous(),
-            mu_A=mu_a64.to(torch.float32).contiguous(),
-            mu_B=mu_b64.to(torch.float32).contiguous(),
+            R=R_band64.detach().cpu().to(torch.float32).contiguous(),
+            mu_A=mu_a64.detach().cpu().to(torch.float32).contiguous(),
+            mu_B=mu_b64.detach().cpu().to(torch.float32).contiguous(),
             s_pk=float(s_pk),
             s_pull=float(s_pull),
             s_push=float(s_push),
@@ -806,21 +813,24 @@ def compute_lemma1_nullspace_metrics(
     Z_B_test: np.ndarray,
     map_full: ProcrustesMap,
     map_trunc: ProcrustesMap,
+    *,
+    device: str | torch.device | None = None,
 ) -> dict[str, Any]:
     """Compute exact fp64 omega_A, r_span, rho_span, empirical nullspace leak, and Lemma 1 prediction."""
+    linalg_dev = resolve_linalg_device(device)
     with torch.no_grad():
-        za_fit64 = torch.as_tensor(Z_A_fit, dtype=torch.float64)
-        zb_fit64 = torch.as_tensor(Z_B_fit, dtype=torch.float64)
-        za_te64 = torch.as_tensor(Z_A_test, dtype=torch.float64)
-        zb_te64 = torch.as_tensor(Z_B_test, dtype=torch.float64)
+        za_fit64 = torch.as_tensor(Z_A_fit, dtype=torch.float64, device=linalg_dev)
+        zb_fit64 = torch.as_tensor(Z_B_fit, dtype=torch.float64, device=linalg_dev)
+        za_te64 = torch.as_tensor(Z_A_test, dtype=torch.float64, device=linalg_dev)
+        zb_te64 = torch.as_tensor(Z_B_test, dtype=torch.float64, device=linalg_dev)
 
         n_fit, d_a = int(za_fit64.shape[0]), int(za_fit64.shape[1])
         d_b = int(zb_fit64.shape[1])
         mu_a64 = za_fit64.mean(dim=0)
         mu_b64 = zb_fit64.mean(dim=0)
 
-        oos_a = compute_out_of_span_energy(za_te64, za_fit64, mu_train=mu_a64)
-        oos_b = compute_out_of_span_energy(zb_te64, zb_fit64, mu_train=mu_b64)
+        oos_a = compute_out_of_span_energy(za_te64, za_fit64, mu_train=mu_a64, device=linalg_dev)
+        oos_b = compute_out_of_span_energy(zb_te64, zb_fit64, mu_train=mu_b64, device=linalg_dev)
 
         r_span_a = int(oos_a["train_span_rank"])
         r_span_b = int(oos_b["train_span_rank"])
@@ -838,8 +848,8 @@ def compute_lemma1_nullspace_metrics(
         zt_par = (zt_c @ basis_a.transpose(0, 1)) @ basis_a
         zt_perp = zt_c - zt_par
 
-        R_full64 = map_full.R.detach().cpu().to(torch.float64)
-        R_trunc64 = map_trunc.R.detach().cpu().to(torch.float64)
+        R_full64 = map_full.R.detach().to(device=linalg_dev, dtype=torch.float64)
+        R_trunc64 = map_trunc.R.detach().to(device=linalg_dev, dtype=torch.float64)
         R_perp64 = R_full64 - R_trunc64
 
         tot_e = float((zt_c * zt_c).sum().item())
@@ -2256,13 +2266,16 @@ def run_exp4d_copy_scissors(
     }
     samples_out: list[dict[str, Any]] = []
 
+    linalg_dev = resolve_linalg_device(device)
     for li, (la, lb) in enumerate(scissors_layer_pairs):
         layer_entry: dict[str, Any] = {"l_A": int(la), "l_B": int(lb), "positions": {}}
         for pos_name, site_key, is_ans in (("last_subj", "h_out_subj", False), ("ans_pos", "h_out_ans", True)):
             za_fit = donor_scissors_fit[f"{site_key}_L{la}"]
             zb_fit = recip_scissors_fit[f"{site_key}_L{lb}"]
-            pm = fit_procrustes(za_fit, zb_fit, device="cpu", truncate_to_sample_rank=False)
-            pm_shuf = fit_shuffled_procrustes(za_fit, zb_fit, seed=f"exp4d_shuf_{pos_name}_L{lb}", device="cpu")
+            pm = fit_procrustes(za_fit, zb_fit, device=linalg_dev, truncate_to_sample_rank=False).to("cpu")
+            pm_shuf = fit_shuffled_procrustes(
+                za_fit, zb_fit, seed=f"exp4d_shuf_{pos_name}_L{lb}", device=linalg_dev
+            ).to("cpu")
 
             za_ev = torch.from_numpy(donor_scissors_eval[f"{site_key}_L{la}"][target_d_idxs])
             zb_ev = torch.from_numpy(recip_scissors_eval[f"{site_key}_L{lb}"][target_r_idxs])
@@ -2381,7 +2394,15 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="Run EXP-4a/4b/4d (auto-skipped if recipient is MoE)",
     )
     parser.add_argument("--no-run-exp4", action="store_false", dest="run_exp4", help="Skip EXP-4")
-    parser.add_argument("--dryrun-synthetic", action="store_true", help="Fast CPU synthetic end-to-end verification")
+    parser.add_argument("--dryrun-synthetic", action="store_true", help="Fast synthetic end-to-end verification")
+    parser.add_argument(
+        "--dryrun-dtype",
+        "--dtype",
+        dest="dryrun_dtype",
+        choices=("float32", "bfloat16"),
+        default="float32",
+        help="Weight dtype for --dryrun-synthetic models ('float32' or 'bfloat16'; alias: --dtype)",
+    )
     parser.add_argument("--synthetic-moe", action="store_true", help="Use synthetic MoE recipient in dryrun")
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--device", type=str, default="auto")
@@ -2392,10 +2413,13 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def run_v4_exp34(args: argparse.Namespace) -> dict[str, Any]:
+    configure_blas_threads(8)
     t_start = time.perf_counter()
     device = resolve_device(args.device)
     if args.dryrun_synthetic and args.device == "auto":
         device = torch.device("cpu")
+    linalg_dev = resolve_linalg_device(device)
+    syn_dtype = torch.bfloat16 if str(getattr(args, "dryrun_dtype", "float32")) == "bfloat16" else torch.float32
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -2413,7 +2437,11 @@ def run_v4_exp34(args: argparse.Namespace) -> dict[str, Any]:
         else args.recipient
     )
 
-    print(f"[v4 EXP-3/4] donor={donor_name} -> recipient={recip_name} | device={device} | out_dir={out_dir}")
+    print(
+        f"[v4 EXP-3/4] donor={donor_name} -> recipient={recip_name} | "
+        f"device={device} | linalg_dev={linalg_dev} | "
+        f"dryrun_dtype={getattr(args, 'dryrun_dtype', 'float32')} | out_dir={out_dir}"
+    )
 
     # ------------------------------------------------------------------
     # Pass 0: Load BOTH tokenizers + Wave-1 filtered PopQA + peek L_B
@@ -2486,7 +2514,7 @@ def run_v4_exp34(args: argparse.Namespace) -> dict[str, Any]:
             num_heads=4,
             is_moe=False,
             seed_tag="v4_exp34_donor_d48",
-        ).to(device)
+        ).to(device=device, dtype=syn_dtype)
     else:
         donor = load_hf_causal_lm(donor_name, device=device)
 
@@ -2611,7 +2639,7 @@ def run_v4_exp34(args: argparse.Namespace) -> dict[str, Any]:
             top_k=2,
             expert_intermediate_size=24,
             seed_tag="v4_exp34_recip_moe_d36" if is_syn_moe else "v4_exp34_recip_dense_d36",
-        ).to(device)
+        ).to(device=device, dtype=syn_dtype)
     else:
         recipient = load_hf_causal_lm(recip_name, device=device)
 
@@ -2773,8 +2801,8 @@ def run_v4_exp34(args: argparse.Namespace) -> dict[str, Any]:
         # 2. Fixed null: shuffled_R (once, fit on max N_fit)
         n_max = n_fit_grid[-1]
         map_shuf_max = fit_shuffled_procrustes(
-            Z_A_fit_all[:n_max], Z_B_fit_all[:n_max], seed="v4_exp3_shuf_fixed", device="cpu"
-        )
+            Z_A_fit_all[:n_max], Z_B_fit_all[:n_max], seed="v4_exp3_shuf_fixed", device=linalg_dev
+        ).to("cpu")
         res_shuf = evaluate_swap_with_dlogp_and_clean(
             recipient,
             adapter_B,
@@ -2814,15 +2842,19 @@ def run_v4_exp34(args: argparse.Namespace) -> dict[str, Any]:
             zb_sub = Z_B_fit_all[:n_fit]
             n_bk_in_prefix = int(fit_bk_mask[:n_fit].sum())
 
-            map_full = fit_procrustes(za_sub, zb_sub, device="cpu", truncate_to_sample_rank=False)
-            map_trunc = fit_procrustes(za_sub, zb_sub, device="cpu", truncate_to_sample_rank=True)
-            map_shuf_n = fit_shuffled_procrustes(za_sub, zb_sub, seed=f"v4_exp3_shuf_N{n_fit}", device="cpu")
+            map_full = fit_procrustes(za_sub, zb_sub, device=linalg_dev, truncate_to_sample_rank=False).to("cpu")
+            map_trunc = fit_procrustes(za_sub, zb_sub, device=linalg_dev, truncate_to_sample_rank=True).to("cpu")
+            map_shuf_n = fit_shuffled_procrustes(za_sub, zb_sub, seed=f"v4_exp3_shuf_N{n_fit}", device=linalg_dev).to("cpu")
             k_pca_eff = min(pca_k_used, n_fit - 1, d_A, d_B)
-            map_pca = fit_pca_procrustes(za_sub, zb_sub, n_components=k_pca_eff, device="cpu")
+            map_pca = fit_pca_procrustes(za_sub, zb_sub, n_components=k_pca_eff, device=linalg_dev).to("cpu")
 
-            geom = compute_lemma1_nullspace_metrics(za_sub, zb_sub, Z_A_test_np, Z_B_test_np, map_full, map_trunc)
+            geom = compute_lemma1_nullspace_metrics(
+                za_sub, zb_sub, Z_A_test_np, Z_B_test_np, map_full, map_trunc, device=linalg_dev
+            )
             r_band_end = min(int(geom["r_eff"]), int(geom["r_span"]))
-            map_band, band_meta = fit_band_procrustes_map(za_sub, zb_sub, k_start=k_pca_eff, k_end=r_band_end)
+            map_band, band_meta = fit_band_procrustes_map(
+                za_sub, zb_sub, k_start=k_pca_eff, k_end=r_band_end, device=linalg_dev
+            )
 
             res_full = evaluate_swap_with_dlogp_and_clean(
                 recipient,
@@ -3111,10 +3143,10 @@ def run_v4_exp34(args: argparse.Namespace) -> dict[str, Any]:
         if n_fit_bk_total >= 4:
             za_bk = Z_A_fit_all[fit_bk_mask]
             zb_bk = Z_B_fit_all[fit_bk_mask]
-            map_bk_full = fit_procrustes(za_bk, zb_bk, device="cpu", truncate_to_sample_rank=False)
-            map_bk_trunc = fit_procrustes(za_bk, zb_bk, device="cpu", truncate_to_sample_rank=True)
+            map_bk_full = fit_procrustes(za_bk, zb_bk, device=linalg_dev, truncate_to_sample_rank=False).to("cpu")
+            map_bk_trunc = fit_procrustes(za_bk, zb_bk, device=linalg_dev, truncate_to_sample_rank=True).to("cpu")
             geom_bk = compute_lemma1_nullspace_metrics(
-                za_bk, zb_bk, Z_A_test_np, Z_B_test_np, map_bk_full, map_bk_trunc
+                za_bk, zb_bk, Z_A_test_np, Z_B_test_np, map_bk_full, map_bk_trunc, device=linalg_dev
             )
             res_bk_full = evaluate_swap_with_dlogp_and_clean(
                 recipient,
@@ -3209,8 +3241,8 @@ def run_v4_exp34(args: argparse.Namespace) -> dict[str, Any]:
             )
         if cached_e14_map_full is None or cached_e14_rot_res is None:
             cached_e14_map_full = fit_procrustes(
-                Z_A_fit_all[:e14_n_fit], Z_B_fit_all[:e14_n_fit], device="cpu", truncate_to_sample_rank=False
-            )
+                Z_A_fit_all[:e14_n_fit], Z_B_fit_all[:e14_n_fit], device=linalg_dev, truncate_to_sample_rank=False
+            ).to("cpu")
             cached_e14_rot_res = evaluate_swap_with_dlogp_and_clean(
                 recipient,
                 adapter_B,
@@ -3378,9 +3410,11 @@ def run_v4_exp34(args: argparse.Namespace) -> dict[str, Any]:
         "l_A": l_A,
         "l_B": l_B,
         "dryrun_synthetic": is_syn,
+        "dryrun_dtype": str(getattr(args, "dryrun_dtype", "float32")),
         "synthetic_moe": is_syn_moe,
         "synthetic_stratum_override": synthetic_stratum_override,
         "device": str(device),
+        "linalg_device": str(linalg_dev),
         "elapsed_sec": elapsed,
         "dataset_summary": ds_summary,
         "drop_report": {

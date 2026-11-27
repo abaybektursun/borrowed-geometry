@@ -1230,7 +1230,13 @@ def _verify_k2_and_k3_identities_synthetic(
 
         # Check 2 (positive liveness): K2 with random key != K1
         gen = torch.Generator(device="cpu").manual_seed(999)
-        x_hat_A_rand = x_hat_A_self + torch.randn_like(x_hat_A_self, generator=gen) * 3.0
+        x_hat_A_rand = (
+            x_hat_A_self
+            + torch.randn(x_hat_A_self.shape, dtype=x_hat_A_self.dtype, device="cpu", generator=gen).to(
+                x_hat_A_self.device
+            )
+            * 3.0
+        )
         g_k2_rand = RoundTripKeyFedParallelGraft(
             sl_full, k=int(sel_idx.numel()), selected_indices=sel_idx, x_hat_A_proj=x_hat_A_rand, subj_pos=pos_subj
         )
@@ -1245,7 +1251,10 @@ def _verify_k2_and_k3_identities_synthetic(
         k3_self_err = float((lg_k3_self - base_logits).abs().max().item())
 
         # Check 4 (positive liveness): K3 with random pre_mlp key != base
-        x_B_rand = x_B_self + torch.randn_like(x_B_self, generator=gen) * 3.0
+        x_B_rand = (
+            x_B_self
+            + torch.randn(x_B_self.shape, dtype=x_B_self.dtype, device="cpu", generator=gen).to(x_B_self.device) * 3.0
+        )
         swap_rand = PreMlpResidualKeySwapHook(recip_adapter, layer_idx=l_B, x_patched_B=x_B_rand, subj_pos=pos_subj)
         with swap_rand:
             lg_k3_rand = recip_model(input_ids=inp).logits[0, -1].float()

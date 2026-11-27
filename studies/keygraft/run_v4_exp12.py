@@ -113,10 +113,15 @@ from studies.keygraft.lib.stats import (
     sha256_seed,
 )
 from studies.keygraft.lib.v4_utils import (
+    configure_blas_threads,
     exact_permutation_diff_p,
     fact_alias_profile,
     fit_joint_procrustes,
     grade_all_clean_modes,
+    resolve_linalg_device,
+    spectral_effective_rank_and_e8_from_gram,
+    spectral_effective_rank_and_e8_gram,
+    spectral_effective_rank_and_e8_indexed_gram,
 )
 from studies.keygraft.run_bootstrap_split import (
     SPECTRAL_S1_RELATIONS,
@@ -130,6 +135,8 @@ from studies.keygraft.run_phase0 import (
     load_hf_tokenizer,
     resolve_device,
 )
+
+configure_blas_threads(8)
 
 
 HUMAN_S1_RELATIONS: tuple[str, ...] = ("sport", "occupation", "religion", "place of birth")
@@ -1125,44 +1132,28 @@ def run_exp1a_e15_and_act_matching(
 # ---------------------------------------------------------------------------
 
 
-def _spectral_profile_fp64(Z: np.ndarray) -> tuple[float, float]:
-    """Compute exact fp64 Roy-Vetterli effective rank r_eff and top-8 variance fraction e_8."""
+def _spectral_profile_fp64(
+    Z: np.ndarray,
+    *,
+    device: str | torch.device | None = None,
+) -> tuple[float, float]:
+    """Compute exact fp64 Roy-Vetterli effective rank r_eff and top-8 variance fraction e_8 via Gram eigvalsh."""
     if Z.ndim != 2 or Z.shape[0] < 2:
         return float("nan"), float("nan")
-    x = Z.astype(np.float64, copy=False)
-    x = x - x.mean(axis=0, keepdims=True)
-    s = np.linalg.svd(x, full_matrices=False, compute_uv=False)
-    s2 = s * s
-    total = float(s2.sum())
-    if not math.isfinite(total) or total <= 1e-30:
-        return float("nan"), float("nan")
-    probs = s2 / total
-    nz = probs[probs > 1e-30]
-    r_eff = float(math.exp(-float(np.sum(nz * np.log(nz)))))
-    e8 = float(s2[: min(8, s2.size)].sum() / total)
-    return r_eff, e8
+    r_eff, e8 = spectral_effective_rank_and_e8_gram(Z, center=True, device=device)
+    return float(r_eff), float(e8)
 
 
-def _spectral_profile_from_gram_fp64(G_sub: np.ndarray) -> tuple[float, float]:
-    """Exact fp64 (r_eff, e_8) from an uncentered [m, m] Gram submatrix via double-centering."""
-    m = int(G_sub.shape[0])
-    if m < 2:
+def _spectral_profile_from_gram_fp64(
+    G_sub: np.ndarray,
+    *,
+    device: str | torch.device | None = None,
+) -> tuple[float, float]:
+    """Exact fp64 (r_eff, e_8) from an uncentered [m, m] Gram submatrix via double-centering + eigvalsh."""
+    if G_sub.ndim != 2 or int(G_sub.shape[0]) < 2:
         return float("nan"), float("nan")
-    row_mean = G_sub.mean(axis=1, keepdims=True)
-    col_mean = G_sub.mean(axis=0, keepdims=True)
-    grand_mean = float(G_sub.mean())
-    Gc = G_sub - row_mean - col_mean + grand_mean
-    Gc = 0.5 * (Gc + Gc.T)
-    eigvals = np.linalg.eigvalsh(Gc)[::-1]
-    s2 = np.maximum(eigvals, 0.0)
-    total = float(s2.sum())
-    if not math.isfinite(total) or total <= 1e-30:
-        return float("nan"), float("nan")
-    probs = s2 / total
-    nz = probs[probs > 1e-30]
-    r_eff = float(math.exp(-float(np.sum(nz * np.log(nz)))))
-    e8 = float(s2[: min(8, s2.size)].sum() / total)
-    return r_eff, e8
+    r_eff, e8 = spectral_effective_rank_and_e8_from_gram(G_sub, double_center=True, device=device)
+    return float(r_eff), float(e8)
 
 
 def identify_2tok_human_facts(
@@ -1218,9 +1209,11 @@ def run_exp1b_matched_2tok_spectral(
     n_boot_pooled: int = 400,
     n_perm_pooled: int = 2000,
     seed: int = 0,
+    device: str | torch.device | None = None,
 ) -> dict[str, Any]:
     """Run EXP-1b: matched-2-BPE-token human-subject S1 vs S2 spectral test (H_KG4)."""
     t0 = time.perf_counter()
+    linalg_dev = resolve_linalg_device(device)
     meta_by_fid: Mapping[str, dict[str, Any]] = human_2tok_info["meta_by_fid"]
     fact_by_id = {f.fact_id: f for f in facts}
 
@@ -1262,6 +1255,8 @@ def run_exp1b_matched_2tok_spectral(
             per_rel: dict[str, Any] = {}
             za_by_rel: dict[str, np.ndarray] = {}
             zb_by_rel: dict[str, np.ndarray] = {}
+            ga_by_rel: dict[str, torch.Tensor] = {}
+            gb_by_rel: dict[str, torch.Tensor] = {}
 
             for r in HUMAN_ALL_RELATIONS:
                 fids = fids_by_rel[r]
@@ -1276,22 +1271,35 @@ def run_exp1b_matched_2tok_spectral(
                 za_by_rel[r] = za
                 zb_by_rel[r] = zb
 
-                reff_a_raw, e8_a_raw = _spectral_profile_fp64(za)
-                reff_b_raw, e8_b_raw = _spectral_profile_fp64(zb)
+                za_t = torch.from_numpy(za).to(device=linalg_dev, dtype=torch.float64)
+                zb_t = torch.from_numpy(zb).to(device=linalg_dev, dtype=torch.float64)
+                ga_r = za_t @ za_t.T
+                gb_r = zb_t @ zb_t.T
+                ga_by_rel[r] = ga_r
+                gb_by_rel[r] = gb_r
+
+                reff_a_raw, e8_a_raw = spectral_effective_rank_and_e8_from_gram(
+                    ga_r, double_center=True, device=linalg_dev
+                )
+                reff_b_raw, e8_b_raw = spectral_effective_rank_and_e8_from_gram(
+                    gb_r, double_center=True, device=linalg_dev
+                )
 
                 if n_r >= n_sub:
-                    ra_list, rb_list, e8a_list, e8b_list = [], [], [], []
-                    for _ in range(n_draws):
-                        sub = rng.choice(n_r, size=n_sub, replace=False)
-                        ra, ea = _spectral_profile_fp64(za[sub])
-                        rb, eb = _spectral_profile_fp64(zb[sub])
-                        ra_list.append(ra)
-                        rb_list.append(rb)
-                        e8a_list.append(ea)
-                        e8b_list.append(eb)
-                    ra_m, rb_m = float(np.mean(ra_list)), float(np.mean(rb_list))
-                    ea_m, eb_m = float(np.mean(e8a_list)), float(np.mean(e8b_list))
-                    ra_sd, rb_sd = float(np.std(ra_list, ddof=1)), float(np.std(rb_list, ddof=1))
+                    sub_idx = np.stack(
+                        [rng.choice(n_r, size=n_sub, replace=False) for _ in range(n_draws)],
+                        axis=0,
+                    )
+                    ra_arr, ea_arr = spectral_effective_rank_and_e8_indexed_gram(
+                        ga_r, sub_idx, double_center=True, device=linalg_dev
+                    )
+                    rb_arr, eb_arr = spectral_effective_rank_and_e8_indexed_gram(
+                        gb_r, sub_idx, double_center=True, device=linalg_dev
+                    )
+                    ra_m, rb_m = float(np.mean(ra_arr)), float(np.mean(rb_arr))
+                    ea_m, eb_m = float(np.mean(ea_arr)), float(np.mean(eb_arr))
+                    ra_sd = float(np.std(ra_arr, ddof=1)) if ra_arr.size > 1 else 0.0
+                    rb_sd = float(np.std(rb_arr, ddof=1)) if rb_arr.size > 1 else 0.0
                     elig = True
                 else:
                     ra_m = rb_m = ea_m = eb_m = ra_sd = rb_sd = float("nan")
@@ -1314,10 +1322,10 @@ def run_exp1b_matched_2tok_spectral(
                     "e8_A": ea_m,
                     "e8_B": eb_m,
                     "e8_avg": 0.5 * (ea_m + eb_m) if (math.isfinite(ea_m) and math.isfinite(eb_m)) else float("nan"),
-                    "r_eff_A_raw": reff_a_raw,
-                    "r_eff_B_raw": reff_b_raw,
-                    "e8_A_raw": e8_a_raw,
-                    "e8_B_raw": e8_b_raw,
+                    "r_eff_A_raw": float(reff_a_raw),
+                    "r_eff_B_raw": float(reff_b_raw),
+                    "e8_A_raw": float(e8_a_raw),
+                    "e8_B_raw": float(e8_b_raw),
                 }
 
             # 1. Relation-level exact permutation test (S1 human vs S2 human)
@@ -1338,7 +1346,7 @@ def run_exp1b_matched_2tok_spectral(
                 )
 
             # 2. Pooled relation-demeaned 2-token subject bootstrap (replace=True, duplicate-rate matched)
-            #    + pooled 2-token fact-level permutation test (2,000 draws; not capped at C(6,4)=15!)
+            #    + pooled 2-token fact-level permutation test (2,000 draws; batched Gram eigvalsh!)
             s1_elig = [r for r in HUMAN_S1_RELATIONS if r in za_by_rel and za_by_rel[r].shape[0] >= 4]
             s2_elig = [r for r in HUMAN_S2_RELATIONS if r in za_by_rel and za_by_rel[r].shape[0] >= 4]
             pooled_boot: dict[str, Any] = {"available": False}
@@ -1355,9 +1363,13 @@ def run_exp1b_matched_2tok_spectral(
                 n2_pool = int(s2_a_pool.shape[0])
                 m_pool = min(64, n1_pool, n2_pool)
                 if m_pool >= 6:
-                    # Precompute exact fp64 Gram matrices for fast O(m_pool^3) spectral profiles
-                    Z_A_all = np.concatenate([s1_a_pool, s2_a_pool], axis=0)
-                    Z_B_all = np.concatenate([s1_b_pool, s2_b_pool], axis=0)
+                    # Precompute exact fp64 Gram matrices on linalg_dev for batched O(m_pool^3) eigvalsh
+                    Z_A_all = torch.from_numpy(np.concatenate([s1_a_pool, s2_a_pool], axis=0)).to(
+                        device=linalg_dev, dtype=torch.float64
+                    )
+                    Z_B_all = torch.from_numpy(np.concatenate([s1_b_pool, s2_b_pool], axis=0)).to(
+                        device=linalg_dev, dtype=torch.float64
+                    )
                     G_A_all = Z_A_all @ Z_A_all.T
                     G_B_all = Z_B_all @ Z_B_all.T
                     G_A_s1 = G_A_all[:n1_pool, :n1_pool]
@@ -1367,47 +1379,50 @@ def run_exp1b_matched_2tok_spectral(
 
                     metric_keys_1b = ("r_eff_A", "r_eff_B", "r_eff_avg", "e8_A", "e8_B", "e8_avg")
 
-                    # Unbiased matched-m_pool point estimate (20 draws without replacement)
+                    # Unbiased matched-m_pool point estimate (20 draws without replacement, batched)
                     rng_pt = np.random.default_rng(sha256_seed("exp1b_pool_pt", split_mode, cohort_name, seed))
                     n_pt_draws = 1 if (n1_pool == m_pool and n2_pool == m_pool) else 20
-                    pt_vals = {k: [] for k in metric_keys_1b}
-                    for _ in range(n_pt_draws):
-                        u1 = np.arange(n1_pool) if n1_pool == m_pool else rng_pt.choice(n1_pool, size=m_pool, replace=False)
-                        u2 = np.arange(n2_pool) if n2_pool == m_pool else rng_pt.choice(n2_pool, size=m_pool, replace=False)
-                        ra1, ea1 = _spectral_profile_from_gram_fp64(G_A_s1[np.ix_(u1, u1)])
-                        ra2, ea2 = _spectral_profile_from_gram_fp64(G_A_s2[np.ix_(u2, u2)])
-                        rb1, eb1 = _spectral_profile_from_gram_fp64(G_B_s1[np.ix_(u1, u1)])
-                        rb2, eb2 = _spectral_profile_from_gram_fp64(G_B_s2[np.ix_(u2, u2)])
-                        pt_vals["r_eff_A"].append(ra1 - ra2)
-                        pt_vals["r_eff_B"].append(rb1 - rb2)
-                        pt_vals["r_eff_avg"].append(0.5 * ((ra1 + rb1) - (ra2 + rb2)))
-                        pt_vals["e8_A"].append(ea1 - ea2)
-                        pt_vals["e8_B"].append(eb1 - eb2)
-                        pt_vals["e8_avg"].append(0.5 * ((ea1 + eb1) - (ea2 + eb2)))
-                    pt_unbiased = {k: float(np.mean(v)) for k, v in pt_vals.items()}
+                    pt_u1 = np.empty((n_pt_draws, m_pool), dtype=np.int64)
+                    pt_u2 = np.empty((n_pt_draws, m_pool), dtype=np.int64)
+                    for di in range(n_pt_draws):
+                        pt_u1[di] = np.arange(n1_pool) if n1_pool == m_pool else rng_pt.choice(n1_pool, size=m_pool, replace=False)
+                        pt_u2[di] = np.arange(n2_pool) if n2_pool == m_pool else rng_pt.choice(n2_pool, size=m_pool, replace=False)
+                    ra1_pt, ea1_pt = spectral_effective_rank_and_e8_indexed_gram(G_A_s1, pt_u1, device=linalg_dev)
+                    ra2_pt, ea2_pt = spectral_effective_rank_and_e8_indexed_gram(G_A_s2, pt_u2, device=linalg_dev)
+                    rb1_pt, eb1_pt = spectral_effective_rank_and_e8_indexed_gram(G_B_s1, pt_u1, device=linalg_dev)
+                    rb2_pt, eb2_pt = spectral_effective_rank_and_e8_indexed_gram(G_B_s2, pt_u2, device=linalg_dev)
+                    pt_unbiased = {
+                        "r_eff_A": float(np.mean(ra1_pt - ra2_pt)),
+                        "r_eff_B": float(np.mean(rb1_pt - rb2_pt)),
+                        "r_eff_avg": float(np.mean(0.5 * ((ra1_pt + rb1_pt) - (ra2_pt + rb2_pt)))),
+                        "e8_A": float(np.mean(ea1_pt - ea2_pt)),
+                        "e8_B": float(np.mean(eb1_pt - eb2_pt)),
+                        "e8_avg": float(np.mean(0.5 * ((ea1_pt + eb1_pt) - (ea2_pt + eb2_pt)))),
+                    }
 
                     # 2a. Pooled bootstrap WITH replacement (`replace=True`), duplicate-rate matched
-                    #     across S1 and S2 (first draw m_pool base items without replacement, then
-                    #     resample m_pool with replacement from that m_pool-sized pool so both groups
-                    #     have identical duplicate multiplicity even when n1_pool >> n2_pool!).
                     n_bp = int(n_boot_pooled)
                     rng_p = np.random.default_rng(sha256_seed("exp1b_pool_boot_rep", split_mode, cohort_name, seed))
-                    diffs = {k: np.empty(n_bp, dtype=np.float64) for k in metric_keys_1b}
+                    boot_i1 = np.empty((n_bp, m_pool), dtype=np.int64)
+                    boot_i2 = np.empty((n_bp, m_pool), dtype=np.int64)
                     for bi in range(n_bp):
                         base1 = np.arange(n1_pool) if n1_pool == m_pool else rng_p.choice(n1_pool, size=m_pool, replace=False)
                         base2 = np.arange(n2_pool) if n2_pool == m_pool else rng_p.choice(n2_pool, size=m_pool, replace=False)
-                        i1 = base1[rng_p.integers(0, m_pool, size=m_pool)]
-                        i2 = base2[rng_p.integers(0, m_pool, size=m_pool)]
-                        ra1, ea1 = _spectral_profile_from_gram_fp64(G_A_s1[np.ix_(i1, i1)])
-                        ra2, ea2 = _spectral_profile_from_gram_fp64(G_A_s2[np.ix_(i2, i2)])
-                        rb1, eb1 = _spectral_profile_from_gram_fp64(G_B_s1[np.ix_(i1, i1)])
-                        rb2, eb2 = _spectral_profile_from_gram_fp64(G_B_s2[np.ix_(i2, i2)])
-                        diffs["r_eff_A"][bi] = ra1 - ra2
-                        diffs["r_eff_B"][bi] = rb1 - rb2
-                        diffs["r_eff_avg"][bi] = 0.5 * ((ra1 + rb1) - (ra2 + rb2))
-                        diffs["e8_A"][bi] = ea1 - ea2
-                        diffs["e8_B"][bi] = eb1 - eb2
-                        diffs["e8_avg"][bi] = 0.5 * ((ea1 + eb1) - (ea2 + eb2))
+                        boot_i1[bi] = base1[rng_p.integers(0, m_pool, size=m_pool)]
+                        boot_i2[bi] = base2[rng_p.integers(0, m_pool, size=m_pool)]
+
+                    ra1_b, ea1_b = spectral_effective_rank_and_e8_indexed_gram(G_A_s1, boot_i1, device=linalg_dev)
+                    ra2_b, ea2_b = spectral_effective_rank_and_e8_indexed_gram(G_A_s2, boot_i2, device=linalg_dev)
+                    rb1_b, eb1_b = spectral_effective_rank_and_e8_indexed_gram(G_B_s1, boot_i1, device=linalg_dev)
+                    rb2_b, eb2_b = spectral_effective_rank_and_e8_indexed_gram(G_B_s2, boot_i2, device=linalg_dev)
+                    diffs = {
+                        "r_eff_A": ra1_b - ra2_b,
+                        "r_eff_B": rb1_b - rb2_b,
+                        "r_eff_avg": 0.5 * ((ra1_b + rb1_b) - (ra2_b + rb2_b)),
+                        "e8_A": ea1_b - ea2_b,
+                        "e8_B": eb1_b - eb2_b,
+                        "e8_avg": 0.5 * ((ea1_b + eb1_b) - (ea2_b + eb2_b)),
+                    }
 
                     pooled_stats: dict[str, Any] = {
                         "available": True,
@@ -1432,38 +1447,47 @@ def run_exp1b_matched_2tok_spectral(
                         }
                     pooled_boot = pooled_stats
 
-                    # 2b. Pooled 2-token fact-level permutation test (permuting S1/S2 labels across
-                    #     all N_tot = n1_pool + n2_pool 2-token human facts at matched m_pool!)
+                    # 2b. Pooled 2-token fact-level permutation test (batched Gram eigvalsh!)
                     n_tot_pool = n1_pool + n2_pool
                     n_perm_eff = int(n_perm_pooled)
                     k_eval = 1 if (n1_pool == m_pool and n2_pool == m_pool) else 5
                     rng_perm = np.random.default_rng(sha256_seed("exp1b_pool_perm", split_mode, cohort_name, seed))
 
-                    def _eval_split_stat(g1_idx: np.ndarray, g2_idx: np.ndarray) -> dict[str, float]:
-                        acc = {k: 0.0 for k in metric_keys_1b}
-                        for _ in range(k_eval):
-                            u1 = g1_idx if g1_idx.size == m_pool else rng_perm.choice(g1_idx, size=m_pool, replace=False)
-                            u2 = g2_idx if g2_idx.size == m_pool else rng_perm.choice(g2_idx, size=m_pool, replace=False)
-                            ra1, ea1 = _spectral_profile_from_gram_fp64(G_A_all[np.ix_(u1, u1)])
-                            ra2, ea2 = _spectral_profile_from_gram_fp64(G_A_all[np.ix_(u2, u2)])
-                            rb1, eb1 = _spectral_profile_from_gram_fp64(G_B_all[np.ix_(u1, u1)])
-                            rb2, eb2 = _spectral_profile_from_gram_fp64(G_B_all[np.ix_(u2, u2)])
-                            acc["r_eff_A"] += ra1 - ra2
-                            acc["r_eff_B"] += rb1 - rb2
-                            acc["r_eff_avg"] += 0.5 * ((ra1 + rb1) - (ra2 + rb2))
-                            acc["e8_A"] += ea1 - ea2
-                            acc["e8_B"] += eb1 - eb2
-                            acc["e8_avg"] += 0.5 * ((ea1 + eb1) - (ea2 + eb2))
-                        inv_k = 1.0 / float(k_eval)
-                        return {k: v * inv_k for k, v in acc.items()}
+                    # Pre-draw indices in exact RNG order: first obs (k_eval), then n_perm_eff * k_eval
+                    n_perm_rows = (1 + n_perm_eff) * k_eval
+                    perm_u1 = np.empty((n_perm_rows, m_pool), dtype=np.int64)
+                    perm_u2 = np.empty((n_perm_rows, m_pool), dtype=np.int64)
 
-                    obs_perm = _eval_split_stat(np.arange(n1_pool), np.arange(n1_pool, n_tot_pool))
-                    perm_null = {k: np.empty(n_perm_eff, dtype=np.float64) for k in metric_keys_1b}
-                    for pi in range(n_perm_eff):
+                    g1_obs = np.arange(n1_pool, dtype=np.int64)
+                    g2_obs = np.arange(n1_pool, n_tot_pool, dtype=np.int64)
+                    row_ptr = 0
+                    for _ in range(k_eval):
+                        perm_u1[row_ptr] = g1_obs if n1_pool == m_pool else rng_perm.choice(g1_obs, size=m_pool, replace=False)
+                        perm_u2[row_ptr] = g2_obs if n2_pool == m_pool else rng_perm.choice(g2_obs, size=m_pool, replace=False)
+                        row_ptr += 1
+
+                    for _ in range(n_perm_eff):
                         perm = rng_perm.permutation(n_tot_pool)
-                        st = _eval_split_stat(perm[:n1_pool], perm[n1_pool:])
-                        for mk in metric_keys_1b:
-                            perm_null[mk][pi] = st[mk]
+                        g1_p = perm[:n1_pool]
+                        g2_p = perm[n1_pool:]
+                        for _ in range(k_eval):
+                            perm_u1[row_ptr] = g1_p if n1_pool == m_pool else rng_perm.choice(g1_p, size=m_pool, replace=False)
+                            perm_u2[row_ptr] = g2_p if n2_pool == m_pool else rng_perm.choice(g2_p, size=m_pool, replace=False)
+                            row_ptr += 1
+
+                    ra1_pm, ea1_pm = spectral_effective_rank_and_e8_indexed_gram(G_A_all, perm_u1, device=linalg_dev)
+                    ra2_pm, ea2_pm = spectral_effective_rank_and_e8_indexed_gram(G_A_all, perm_u2, device=linalg_dev)
+                    rb1_pm, eb1_pm = spectral_effective_rank_and_e8_indexed_gram(G_B_all, perm_u1, device=linalg_dev)
+                    rb2_pm, eb2_pm = spectral_effective_rank_and_e8_indexed_gram(G_B_all, perm_u2, device=linalg_dev)
+
+                    perm_all_diffs = {
+                        "r_eff_A": (ra1_pm - ra2_pm).reshape(1 + n_perm_eff, k_eval).mean(axis=1),
+                        "r_eff_B": (rb1_pm - rb2_pm).reshape(1 + n_perm_eff, k_eval).mean(axis=1),
+                        "r_eff_avg": (0.5 * ((ra1_pm + rb1_pm) - (ra2_pm + rb2_pm))).reshape(1 + n_perm_eff, k_eval).mean(axis=1),
+                        "e8_A": (ea1_pm - ea2_pm).reshape(1 + n_perm_eff, k_eval).mean(axis=1),
+                        "e8_B": (eb1_pm - eb2_pm).reshape(1 + n_perm_eff, k_eval).mean(axis=1),
+                        "e8_avg": (0.5 * ((ea1_pm + eb1_pm) - (ea2_pm + eb2_pm))).reshape(1 + n_perm_eff, k_eval).mean(axis=1),
+                    }
 
                     perm_stats: dict[str, Any] = {
                         "available": True,
@@ -1474,43 +1498,63 @@ def run_exp1b_matched_2tok_spectral(
                         "n_s2_pool": n2_pool,
                     }
                     for mk in metric_keys_1b:
-                        obs_v = obs_perm[mk]
-                        null_arr = perm_null[mk]
+                        obs_v = float(perm_all_diffs[mk][0])
+                        null_arr = perm_all_diffs[mk][1:]
                         extreme = int(np.sum(np.abs(null_arr) >= abs(obs_v) - 1e-12))
                         p_val = float((extreme + 1) / (n_perm_eff + 1))
                         perm_stats[mk] = {
-                            "obs_diff_s1_minus_s2": float(obs_v),
+                            "obs_diff_s1_minus_s2": obs_v,
                             "null_mean": float(null_arr.mean()),
                             "null_std": float(null_arr.std(ddof=1)) if null_arr.size > 1 else 0.0,
                             "p_value": p_val,
                         }
                     pooled_perm = perm_stats
 
-                # 3. Within-relation subject bootstrap at fixed n_sub (for relation-level mean S1 - S2)
+                # 3. Within-relation subject bootstrap at fixed n_sub (batched Gram eigvalsh!)
                 s1_m = [r for r in s1_elig if za_by_rel[r].shape[0] >= n_sub]
                 s2_m = [r for r in s2_elig if za_by_rel[r].shape[0] >= n_sub]
                 if s1_m and s2_m:
                     n_bw = min(200, int(n_boot_pooled))
                     rng_w = np.random.default_rng(sha256_seed("exp1b_within", split_mode, cohort_name, seed))
-                    w_diffs = {k: np.empty(n_bw, dtype=np.float64) for k in ("r_eff_A", "r_eff_B", "r_eff_avg", "e8_A", "e8_B", "e8_avg")}
+                    # Pre-draw indices in exact RNG order (for bi -> s1_m -> s2_m)
+                    w_idx_by_rel: dict[str, np.ndarray] = {
+                        r: np.empty((n_bw, n_sub), dtype=np.int64) for r in (s1_m + s2_m)
+                    }
                     for bi in range(n_bw):
-                        def _grp_mean(rlist: Sequence[str]) -> tuple[float, float, float, float]:
-                            ras, rbs, eas, ebs = [], [], [], []
-                            for r in rlist:
-                                nr = za_by_rel[r].shape[0]
-                                idx_b = rng_w.integers(0, nr, size=n_sub)
-                                ra, ea = _spectral_profile_fp64(za_by_rel[r][idx_b])
-                                rb, eb = _spectral_profile_fp64(zb_by_rel[r][idx_b])
-                                ras.append(ra); rbs.append(rb); eas.append(ea); ebs.append(eb)
-                            return float(np.mean(ras)), float(np.mean(rbs)), float(np.mean(eas)), float(np.mean(ebs))
-                        ra1, rb1, ea1, eb1 = _grp_mean(s1_m)
-                        ra2, rb2, ea2, eb2 = _grp_mean(s2_m)
-                        w_diffs["r_eff_A"][bi] = ra1 - ra2
-                        w_diffs["r_eff_B"][bi] = rb1 - rb2
-                        w_diffs["r_eff_avg"][bi] = 0.5 * ((ra1 + rb1) - (ra2 + rb2))
-                        w_diffs["e8_A"][bi] = ea1 - ea2
-                        w_diffs["e8_B"][bi] = eb1 - eb2
-                        w_diffs["e8_avg"][bi] = 0.5 * ((ea1 + eb1) - (ea2 + eb2))
+                        for r in s1_m:
+                            w_idx_by_rel[r][bi] = rng_w.integers(0, za_by_rel[r].shape[0], size=n_sub)
+                        for r in s2_m:
+                            w_idx_by_rel[r][bi] = rng_w.integers(0, za_by_rel[r].shape[0], size=n_sub)
+
+                    def _batched_grp_mean(rlist: Sequence[str]) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+                        ra_sum = np.zeros(n_bw, dtype=np.float64)
+                        rb_sum = np.zeros(n_bw, dtype=np.float64)
+                        ea_sum = np.zeros(n_bw, dtype=np.float64)
+                        eb_sum = np.zeros(n_bw, dtype=np.float64)
+                        for r in rlist:
+                            ra_r, ea_r = spectral_effective_rank_and_e8_indexed_gram(
+                                ga_by_rel[r], w_idx_by_rel[r], double_center=True, device=linalg_dev
+                            )
+                            rb_r, eb_r = spectral_effective_rank_and_e8_indexed_gram(
+                                gb_by_rel[r], w_idx_by_rel[r], double_center=True, device=linalg_dev
+                            )
+                            ra_sum += ra_r
+                            rb_sum += rb_r
+                            ea_sum += ea_r
+                            eb_sum += eb_r
+                        inv_n = 1.0 / float(len(rlist))
+                        return ra_sum * inv_n, rb_sum * inv_n, ea_sum * inv_n, eb_sum * inv_n
+
+                    ra1_w, rb1_w, ea1_w, eb1_w = _batched_grp_mean(s1_m)
+                    ra2_w, rb2_w, ea2_w, eb2_w = _batched_grp_mean(s2_m)
+                    w_diffs = {
+                        "r_eff_A": ra1_w - ra2_w,
+                        "r_eff_B": rb1_w - rb2_w,
+                        "r_eff_avg": 0.5 * ((ra1_w + rb1_w) - (ra2_w + rb2_w)),
+                        "e8_A": ea1_w - ea2_w,
+                        "e8_B": eb1_w - eb2_w,
+                        "e8_avg": 0.5 * ((ea1_w + eb1_w) - (ea2_w + eb2_w)),
+                    }
 
                     w_stats: dict[str, Any] = {
                         "available": True,
@@ -1610,24 +1654,26 @@ def compute_frame_geometry(
     *,
     seed: int = 0,
     compute_extended: bool = True,
+    device: str | torch.device | None = None,
 ) -> dict[str, Any]:
-    """Fit R_mid, R_out, R_delta, R_joint, R_rand in fp64 and compute full frame geometry diagnostics."""
+    """Fit R_mid, R_out, R_delta, R_joint, R_rand in fp64 (on CUDA when available) and compute frame geometry."""
     t0 = time.perf_counter()
+    linalg_dev = resolve_linalg_device(device)
     H_out_A_fit = (X_mid_A_fit.to(torch.float64) + D_mlp_A_fit.to(torch.float64)).float()
     H_out_B_fit = (X_mid_B_fit.to(torch.float64) + D_mlp_B_fit.to(torch.float64)).float()
     H_out_A_test = (X_mid_A_test.to(torch.float64) + D_mlp_A_test.to(torch.float64)).float()
     H_out_B_test = (X_mid_B_test.to(torch.float64) + D_mlp_B_test.to(torch.float64)).float()
 
-    pm_mid = fit_procrustes(X_mid_A_fit, X_mid_B_fit, device="cpu", truncate_to_sample_rank=False)
-    pm_out = fit_procrustes(H_out_A_fit, H_out_B_fit, device="cpu", truncate_to_sample_rank=False)
-    pm_delta = fit_procrustes(D_mlp_A_fit, D_mlp_B_fit, device="cpu", truncate_to_sample_rank=False)
+    pm_mid = fit_procrustes(X_mid_A_fit, X_mid_B_fit, device=linalg_dev, truncate_to_sample_rank=False).to("cpu")
+    pm_out = fit_procrustes(H_out_A_fit, H_out_B_fit, device=linalg_dev, truncate_to_sample_rank=False).to("cpu")
+    pm_delta = fit_procrustes(D_mlp_A_fit, D_mlp_B_fit, device=linalg_dev, truncate_to_sample_rank=False).to("cpu")
     joint_res = fit_joint_procrustes(
-        X_mid_A_fit, X_mid_B_fit, D_mlp_A_fit, D_mlp_B_fit, truncate_to_sample_rank=False
+        X_mid_A_fit, X_mid_B_fit, D_mlp_A_fit, D_mlp_B_fit, device=linalg_dev, truncate_to_sample_rank=False
     )
     pm_rand = make_random_orth_map(
         pm_mid, seed=("exp2_rand_orth", seed), Z_A=X_mid_A_fit, Z_B=X_mid_B_fit
     )
-    pm_shuf = fit_shuffled_procrustes(X_mid_A_fit, X_mid_B_fit, seed=("exp2_shuf", seed), device="cpu")
+    pm_shuf = fit_shuffled_procrustes(X_mid_A_fit, X_mid_B_fit, seed=("exp2_shuf", seed), device=linalg_dev).to("cpu")
 
     map_names = ("R_mid", "R_out", "R_delta", "R_joint", "R_rand")
     R_dict = {
@@ -1747,11 +1793,15 @@ def compute_frame_geometry(
     principal_angles_res: dict[str, Any] = {}
 
     if compute_extended:
-        # Compute POOL_FIT SVDs once (shared by top-PC split-half reliability, top-PC overlaps, & principal angles)
-        _, _, vh_mid_A = torch.linalg.svd(xm_a_fc, full_matrices=False)
-        _, _, vh_del_A = torch.linalg.svd(dm_a_fc, full_matrices=False)
-        _, _, vh_mid_B = torch.linalg.svd(xm_b_fc, full_matrices=False)
-        _, _, vh_del_B = torch.linalg.svd(dm_b_fc, full_matrices=False)
+        # Compute POOL_FIT SVDs once on linalg_dev (CUDA when available -> ~100x faster!)
+        _, _, vh_mid_A = torch.linalg.svd(xm_a_fc.to(linalg_dev), full_matrices=False)
+        _, _, vh_del_A = torch.linalg.svd(dm_a_fc.to(linalg_dev), full_matrices=False)
+        _, _, vh_mid_B = torch.linalg.svd(xm_b_fc.to(linalg_dev), full_matrices=False)
+        _, _, vh_del_B = torch.linalg.svd(dm_b_fc.to(linalg_dev), full_matrices=False)
+        vh_mid_A = vh_mid_A.cpu()
+        vh_del_A = vh_del_A.cpu()
+        vh_mid_B = vh_mid_B.cpu()
+        vh_del_B = vh_del_B.cpu()
         max_rank = min(int(vh_mid_A.shape[0]), int(vh_del_A.shape[0]), int(vh_mid_B.shape[0]), int(vh_del_B.shape[0]))
 
         # 3. Split-half reliability (disjoint interleaved halves H1, H2 of N_fit // 2 each):
@@ -1771,15 +1821,17 @@ def compute_frame_geometry(
         d_min = min(int(X_mid_A_fit.shape[1]), int(X_mid_B_fit.shape[1]))
 
         def _fit_half(idx: torch.Tensor, q_idx: torch.Tensor, *, truncate: bool) -> dict[str, torch.Tensor]:
-            m_mid = fit_procrustes(X_mid_A_fit[idx], X_mid_B_fit[idx], device="cpu", truncate_to_sample_rank=truncate)
-            m_out = fit_procrustes(H_out_A_fit[idx], H_out_B_fit[idx], device="cpu", truncate_to_sample_rank=truncate)
-            m_del = fit_procrustes(D_mlp_A_fit[idx], D_mlp_B_fit[idx], device="cpu", truncate_to_sample_rank=truncate)
+            m_mid = fit_procrustes(X_mid_A_fit[idx], X_mid_B_fit[idx], device=linalg_dev, truncate_to_sample_rank=truncate)
+            m_out = fit_procrustes(H_out_A_fit[idx], H_out_B_fit[idx], device=linalg_dev, truncate_to_sample_rank=truncate)
+            m_del = fit_procrustes(D_mlp_A_fit[idx], D_mlp_B_fit[idx], device=linalg_dev, truncate_to_sample_rank=truncate)
             m_jnt_full = fit_joint_procrustes(
                 X_mid_A_fit[idx], X_mid_B_fit[idx], D_mlp_A_fit[idx], D_mlp_B_fit[idx],
+                device=linalg_dev,
                 truncate_to_sample_rank=truncate,
             )
             m_jnt_rm = fit_joint_procrustes(
                 X_mid_A_fit[q_idx], X_mid_B_fit[q_idx], D_mlp_A_fit[q_idx], D_mlp_B_fit[q_idx],
+                device=linalg_dev,
                 truncate_to_sample_rank=truncate,
             )
             return {
@@ -2006,6 +2058,7 @@ def run_planted_twin_positive_controls(
     D_mlp_B_test: torch.Tensor,
     *,
     seed: int = 0,
+    device: str | torch.device | None = None,
 ) -> dict[str, Any]:
     """Run exact planted-twin positive controls via `sample_haar_orthogonal` + `compute_frame_geometry`.
 
@@ -2018,12 +2071,13 @@ def run_planted_twin_positive_controls(
     Asserts all pairwise normalized traces across {R_mid, R_out, R_delta, R_joint} >= 0.999 AND
     all held-out centered cosines (kappa_mid, rho_cent) >= 0.999!
     """
+    linalg_dev = resolve_linalg_device(device)
     d_A = int(X_mid_A_fit.shape[1])
     d_B = int(X_mid_B_fit.shape[1])
 
     def _refine_haar_fp64(q_fp32: torch.Tensor) -> torch.Tensor:
-        u, _, vh = torch.linalg.svd(q_fp32.to(torch.float64), full_matrices=False)
-        return u @ vh
+        u, _, vh = torch.linalg.svd(q_fp32.to(device=linalg_dev, dtype=torch.float64), full_matrices=False)
+        return (u @ vh).cpu()
 
     def _check_twin(label: str, geom_summary: dict[str, Any]) -> dict[str, Any]:
         tr = geom_summary["pairwise_normalized_traces"]
@@ -2059,7 +2113,7 @@ def run_planted_twin_positive_controls(
     g_sq = compute_frame_geometry(
         X_mid_A_fit, xm_tw_f, D_mlp_A_fit, dm_tw_f,
         X_mid_A_test, xm_tw_t, D_mlp_A_test, dm_tw_t,
-        seed=seed + 11, compute_extended=False,
+        seed=seed + 11, compute_extended=False, device=linalg_dev,
     )
     res_sq = _check_twin("square_dA_to_dA", g_sq["summary"])
 
@@ -2081,7 +2135,7 @@ def run_planted_twin_positive_controls(
     g_rect = compute_frame_geometry(
         xa_mf, xb_mf, da_mf, db_mf,
         xa_mt, xb_mt, da_mt, db_mt,
-        seed=seed + 17, compute_extended=False,
+        seed=seed + 17, compute_extended=False, device=linalg_dev,
     )
     res_rect = _check_twin(f"matched_dims_{d_A}_to_{d_B}_{rect_mode}", g_rect["summary"])
 
@@ -3177,7 +3231,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--max-new-tokens", type=int, default=12, help="Greedy decode length (default 12)")
     p.add_argument("--batch-size", type=int, default=16, help="Batch size for extraction & eval (default 16)")
     p.add_argument("--skip-causal-absent", action="store_true", help="Skip EXP-2 causal absent 8-arm eval (fast geometry-only)")
-    p.add_argument("--dryrun-synthetic", action="store_true", help="Run fast CPU synthetic verification end-to-end")
+    p.add_argument("--dryrun-synthetic", action="store_true", help="Run fast synthetic verification end-to-end")
+    p.add_argument(
+        "--dryrun-dtype",
+        "--dtype",
+        dest="dryrun_dtype",
+        choices=("float32", "bfloat16"),
+        default="float32",
+        help="Weight dtype for --dryrun-synthetic models ('float32' or 'bfloat16'; alias: --dtype)",
+    )
     p.add_argument("--seed", type=int, default=0, help="Deterministic seed (default 0)")
     p.add_argument("--n-boot", type=int, default=2000, help="Bootstrap draws (default 2000)")
     p.add_argument("--hf-dtype", default="bfloat16", help="HF weight dtype on GPU (default bfloat16)")
@@ -3186,11 +3248,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    configure_blas_threads(8)
     parser = build_parser()
     args = parser.parse_args(argv)
     t_global = time.perf_counter()
 
     device = torch.device("cpu") if (args.dryrun_synthetic and args.device == "auto") else resolve_device(args.device)
+    linalg_dev = resolve_linalg_device(device)
+    syn_dtype = torch.bfloat16 if str(args.dryrun_dtype) == "bfloat16" else torch.float32
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     samples_dir = out_dir / "samples"
@@ -3206,7 +3271,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(
         f"[v4_exp12] mode={'DRYRUN-SYNTHETIC' if args.dryrun_synthetic else 'HF-GPU'} | "
         f"donor={args.donor} (L{l_A}) -> recipient={args.recipient} (L{l_B}) | "
-        f"device={device} | out_dir={out_dir}"
+        f"device={device} | linalg_dev={linalg_dev} | "
+        f"dtype={args.dryrun_dtype if args.dryrun_synthetic else args.hf_dtype} | out_dir={out_dir}"
     )
 
     # ------------------------------------------------------------------
@@ -3278,7 +3344,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             num_layers=6,
             num_heads=4,
             seed_tag=f"v4_donor_{args.seed}",
-        ).to(device)
+        ).to(device=device, dtype=syn_dtype)
     else:
         donor_model = _load_hf_causal_lm(args.donor, device=device, dtype_str=args.hf_dtype)
 
@@ -3367,7 +3433,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             num_layers=6,
             num_heads=4,
             seed_tag=f"v4_recip_{args.seed}",
-        ).to(device)
+        ).to(device=device, dtype=syn_dtype)
     else:
         recip_model = _load_hf_causal_lm(args.recipient, device=device, dtype_str=args.hf_dtype)
 
@@ -3450,6 +3516,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         X_mid_A_fit, X_mid_B_fit, D_mlp_A_fit, D_mlp_B_fit,
         X_mid_A_test, X_mid_B_test, D_mlp_A_test, D_mlp_B_test,
         seed=args.seed,
+        device=linalg_dev,
     )
     print(
         f"[EXP-2] Planted-Twin PASS: square min_tr={planted_twin_res['square_dA']['min_pairwise_trace']:.6f}, "
@@ -3460,7 +3527,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     geom_real = compute_frame_geometry(
         X_mid_A_fit, X_mid_B_fit, D_mlp_A_fit, D_mlp_B_fit,
         X_mid_A_test, X_mid_B_test, D_mlp_A_test, D_mlp_B_test,
-        seed=args.seed, compute_extended=True,
+        seed=args.seed, compute_extended=True, device=linalg_dev,
     )
     g_sum = geom_real["summary"]
     tr_g = g_sum["pairwise_normalized_traces"]
@@ -3549,6 +3616,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         n_boot_pooled=n_boot_e1b,
         n_perm_pooled=n_perm_e1b,
         seed=args.seed,
+        device=linalg_dev,
     )
     inter_pt = exp1b_summary["splits"]["POOL_TEST"]["intersection_2tok"]
     if inter_pt.get("available"):
@@ -3643,9 +3711,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             "batch_size": int(args.batch_size),
             "skip_causal_absent": bool(args.skip_causal_absent),
             "dryrun_synthetic": bool(args.dryrun_synthetic),
+            "dryrun_dtype": str(args.dryrun_dtype),
             "seed": int(args.seed),
             "n_boot": int(n_boot),
             "device": str(device),
+            "linalg_device": str(linalg_dev),
             "hf_dtype": str(args.hf_dtype),
             "total_elapsed_sec": round(time.perf_counter() - t_global, 3),
         },

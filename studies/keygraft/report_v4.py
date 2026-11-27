@@ -1,0 +1,1222 @@
+"""Unified, zero-KeyError metal-inspection CLI for KEYGRAFT v4 result directories.
+
+Auto-detects `exp12` (`v4_exp12_summary.json`), `exp34` (`v4_exp34_summary.json`),
+and `exp5_moe` (`exp5_moe_summary.json`) and renders crisp GitHub-flavored Markdown
+tables + raw decoded sample hits directly from disk artifacts.
+
+Usage:
+  python3 -m studies.keygraft.report_v4 results/keygraft/v4_exp12_qwen25 results/keygraft/v4_exp5_olmoe
+  python3 -m studies.keygraft.report_v4 results/keygraft/v4_* --top-samples 8 --validate
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from collections import defaultdict
+from pathlib import Path
+from typing import Any, Mapping, Sequence
+
+import numpy as np
+
+from studies.keygraft.lib.schema_v4 import (
+    detect_runner_type,
+    normalize_v4_summary_to_envelope,
+    validate_envelope,
+)
+
+SUMMARY_FILENAMES: tuple[str, ...] = (
+    "v4_exp12_summary.json",
+    "v4_exp34_summary.json",
+    "exp5_moe_summary.json",
+)
+
+
+# ---------------------------------------------------------------------------
+# Zero-KeyError Accessors & Formatting Helpers
+# ---------------------------------------------------------------------------
+
+
+def _g(obj: Any, *keys: str, default: Any = None) -> Any:
+    """Safely traverse nested dicts without ever raising KeyError/TypeError."""
+    cur = obj
+    for k in keys:
+        if not isinstance(cur, Mapping) or k not in cur:
+            return default
+        cur = cur[k]
+    return cur
+
+
+def _is_num(v: Any) -> bool:
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return False
+    return math.isfinite(float(v))
+
+
+def _f(v: Any, digits: int = 4, signed: bool = False) -> str:
+    if not _is_num(v):
+        return "—"
+    fmt = f"{{:{'+' if signed else ''}.{digits}f}}"
+    return fmt.format(float(v))
+
+
+def _pct(v: Any, digits: int = 2, signed: bool = False) -> str:
+    if not _is_num(v):
+        return "—"
+    fmt = f"{{:{'+' if signed else ''}.{digits}f}}%"
+    return fmt.format(100.0 * float(v))
+
+
+def _pp(v: Any, digits: int = 2) -> str:
+    if not _is_num(v):
+        return "—"
+    return f"{100.0 * float(v):+.{digits}f} pp"
+
+
+def _p(v: Any) -> str:
+    if not _is_num(v):
+        return "—"
+    fv = float(v)
+    if fv < 1e-4:
+        return f"{fv:.2e}"
+    return f"{fv:.4f}"
+
+
+def _sci(v: Any) -> str:
+    if not _is_num(v):
+        return "—"
+    return f"{float(v):.2e}"
+
+
+def _clean_text(s: Any, max_len: int = 72) -> str:
+    txt = str(s if s is not None else "").replace("\r", " ").replace("\n", "\\n").replace("|", "\\|").strip()
+    if len(txt) > max_len:
+        return txt[: max_len - 3] + "..."
+    return txt
+
+
+def _md_table(headers: Sequence[str], rows: Sequence[Sequence[Any]]) -> str:
+    if not rows:
+        return "_(no rows available)_"
+    lines = [
+        "| " + " | ".join(str(h) for h in headers) + " |",
+        "|" + "|".join("---" for _ in headers) + "|",
+    ]
+    for row in rows:
+        lines.append("| " + " | ".join(str(c) for c in row) + " |")
+    return "\n".join(lines)
+
+
+def _read_jsonl_strict(path: Path) -> list[dict[str, Any]]:
+    """Read strict `\\n`-only JSONL safely (never `.splitlines()`)."""
+    if not path.is_file():
+        return []
+    out: list[dict[str, Any]] = []
+    text = path.read_text(encoding="utf-8", errors="replace")
+    for line in text.split("\n"):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+            if isinstance(obj, dict):
+                out.append(obj)
+        except json.JSONDecodeError:
+            continue
+    return out
+
+
+def resolve_summary_path(target: str | Path) -> tuple[Path, Path]:
+    """Resolve either a result directory or summary JSON path to `(summary_path, run_dir)`."""
+    p = Path(target)
+    if p.is_file():
+        return p, p.parent
+    if p.is_dir():
+        for name in SUMMARY_FILENAMES:
+            cand = p / name
+            if cand.is_file():
+                return cand, p
+        jsons = sorted(p.glob("*summary*.json"))
+        if jsons:
+            return jsons[0], p
+    raise FileNotFoundError(f"No KEYGRAFT v4 summary JSON found at {p}")
+
+
+# ---------------------------------------------------------------------------
+# EXP-1/2 Report Renderer
+# ---------------------------------------------------------------------------
+
+
+def render_exp12_report(
+    data: Mapping[str, Any],
+    run_dir: Path,
+    *,
+    top_samples: int = 10,
+) -> str:
+    lines: list[str] = []
+    cfg = _g(data, "config", default={})
+    donor = _g(cfg, "donor", default="?")
+    recip = _g(cfg, "recipient", default="?")
+    la = _g(cfg, "l_a", default="?")
+    lb = _g(cfg, "l_b", default="?")
+    dev = _g(cfg, "device", default="?")
+    is_syn = _g(cfg, "dryrun_synthetic", default=False)
+    tot_s = _g(cfg, "total_elapsed_sec")
+    lines.append(f"## KEYGRAFT v4 Report (`exp12`): `{run_dir.name}`")
+    lines.append(
+        f"- **Pair:** `{donor}` (L{la}) -> `{recip}` (L{lb}) | **Device:** `{dev}` "
+        f"| **Synthetic:** `{is_syn}` | **Elapsed:** `{_f(tot_s, 1)}s`"
+    )
+    lines.append(
+        f"- **Sizes:** `N_fit={_g(cfg, 'n_fit_actual', default='?')}`, "
+        f"`N_test={_g(cfg, 'n_test_actual', default='?')}`, "
+        f"`N_absent={_g(cfg, 'n_absent_actual', default='?')}` (`{_g(cfg, 'absent_screening_mode', default='?')}`)"
+    )
+
+    # Verification gates
+    ver = _g(data, "verification", default={})
+    pt_ok = _g(ver, "planted_twin_positive_controls", "all_passed")
+    sq_tr = _g(ver, "planted_twin_positive_controls", "square_dA", "min_pairwise_trace")
+    md_tr = _g(ver, "planted_twin_positive_controls", "matched_dims", "min_pairwise_trace")
+    hk = _g(ver, "causal_hooks_runtime_parity", default={})
+    lines.append(
+        f"- **Gates:** Planted-Twin=`{pt_ok}` (sq `{_f(sq_tr, 6)}`, rect `{_f(md_tr, 6)}`) | "
+        f"Hooks K3_ident=`{_sci(_g(hk, 'k3_bypass_identity_max_logit_diff'))}`, "
+        f"K2_ident=`{_sci(_g(hk, 'k2_pos_gated_identity_max_logit_diff'))}`, "
+        f"off_pos=`{_sci(_g(hk, 'k2_pos_gated_off_pos_max_drift'))}`"
+    )
+
+    # 1. EXP-1a: W_down E1.5 + ActMatch
+    lines.append("\n### EXP-1a: `W_down` E1.5 (`R_delta` / `R_mid` / `R_out`) & Activation Matching")
+    wdown = _g(data, "exp1a", "wdown_e15", default={})
+    e15_rows: list[list[str]] = []
+    for crit in ("raw_active_energy", "rel_centered_active_energy"):
+        modes = _g(wdown, crit, "modes", default={})
+        for mode in ("column_demeaned", "raw_columns"):
+            mblock = _g(modes, mode, default={})
+            for rname in ("R_delta", "R_mid", "R_out"):
+                rb = _g(mblock, rname)
+                if not isinstance(rb, Mapping):
+                    continue
+                obs_h = _g(rb, "true", "hungarian_mean_cos")
+                qnb_h = _g(rb, "Q_sub_nb", "hungarian_mean_cos")
+                ci_h = _g(rb, "ci_hung_vs_Q_nb", default={})
+                dh = _g(ci_h, "point", default=_g(rb, "excess_vs_Q_nb", "delta_hungarian"))
+                p_h = _g(ci_h, "p_value")
+                q999_obs = _g(rb, "true", "q999_colmax")
+                q999_null = _g(rb, "Q_sub_nb", "q999_colmax_null")
+                n_gt_q999 = _g(rb, "excess_vs_Q_nb", "n_colmax_gt_q999_null")
+                mbm_obs = _g(rb, "true", "mbm_count")
+                mbm_null = _g(rb, "Q_sub_nb", "mbm_count_mean")
+                e15_rows.append(
+                    [
+                        "raw_E" if crit == "raw_active_energy" else "rel_E",
+                        "demean" if mode == "column_demeaned" else "raw_col",
+                        rname,
+                        _f(obs_h, 5),
+                        _f(qnb_h, 5),
+                        f"{_f(dh, 5, signed=True)} (p={_p(p_h)})",
+                        f"{_f(q999_obs, 4)} vs {_f(q999_null, 4)}" + (f" (>{n_gt_q999})" if n_gt_q999 is not None else ""),
+                        f"{mbm_obs if mbm_obs is not None else '—'} vs {_f(mbm_null, 1)}",
+                    ]
+                )
+    lines.append(
+        _md_table(
+            ["Select", "Cols", "Map", "Hung(obs)", "Q_nb", "ΔHung vs Q_nb (p)", "q999 (obs vs null)", "MBM (obs vs Q)"],
+            e15_rows,
+        )
+    )
+
+    am = _g(data, "exp1a", "activation_correlation_matching", default={})
+    am_rows: list[list[str]] = []
+    for crit in ("raw_active_energy", "rel_centered_active_energy"):
+        for act_mode in ("raw_activations", "rel_centered_activations"):
+            ab = _g(am, crit, act_mode)
+            if not isinstance(ab, Mapping):
+                continue
+            obs_h = _g(ab, "true", "hungarian_mean_abs_r")
+            qstd_h = _g(ab, "Q_on_standardized", "hungarian_mean_abs_r")
+            qraw_h = _g(ab, "Q_on_raw", "hungarian_mean_abs_r")
+            shuf_h = _g(ab, "fact_shuffled_null", "hungarian_mean_abs_r", default=_g(ab, "fact_shuffled", "hungarian_mean_abs_r"))
+            ci_std = _g(ab, "ci_hung_vs_Q_std", default={})
+            ci_raw = _g(ab, "ci_hung_vs_Q_raw", default={})
+            q999_o = _g(ab, "true", "q999_colmax")
+            q999_n = _g(ab, "Q_on_standardized", "q999_colmax_null")
+            am_rows.append(
+                [
+                    "raw_E" if crit == "raw_active_energy" else "rel_E",
+                    "raw_act" if act_mode == "raw_activations" else "rel_cent",
+                    _f(obs_h, 5),
+                    _f(qstd_h, 5),
+                    f"{_f(_g(ci_std, 'point'), 5, signed=True)} (p={_p(_g(ci_std, 'p_value'))})",
+                    f"{_f(_g(ci_raw, 'point'), 5, signed=True)} (p={_p(_g(ci_raw, 'p_value'))})",
+                    _f(shuf_h, 5),
+                    f"{_f(q999_o, 4)} vs {_f(q999_n, 4)}",
+                ]
+            )
+    if am_rows:
+        lines.append("\n**Gauge-Free Activation-Correlation Matching (`ActMatch`):**")
+        lines.append(
+            _md_table(
+                ["Select", "Acts", "Hung(obs)", "Q_std", "ΔHung vs Q_std (p)", "ΔHung vs Q_raw (p)", "Shuf", "q999 (obs vs Q_std)"],
+                am_rows,
+            )
+        )
+
+    # 2. EXP-1b: Matched 2-BPE-Token Human Spectral Test
+    lines.append("\n### EXP-1b: Matched 2-BPE-Token Human-Subject Spectral Test (`H_KG4`)")
+    splits_1b = _g(data, "exp1b", "splits", default={})
+    e1b_rows: list[list[str]] = []
+    for split_mode in ("POOL_TEST", "ALL_SPLITS"):
+        for cohort in ("intersection_2tok", "in_prompt_span_intersection_2tok", "donor_A_2tok", "recipient_B_2tok"):
+            cb = _g(splits_1b, split_mode, cohort)
+            if not isinstance(cb, Mapping) or not cb.get("available"):
+                continue
+            # Keep primary intersection always, and other cohorts only on POOL_TEST/ALL_SPLITS if intersection exists
+            if cohort != "intersection_2tok":
+                continue
+            n_sub = _g(cb, "n_sub_matched", default="?")
+            for mk in ("r_eff_avg", "e8_avg"):
+                rp = _g(cb, "exact_permutation_relation_level", mk, default={})
+                fp = _g(cb, "pooled_fact_level_permutation", mk, default={})
+                pb = _g(cb, "pooled_rel_demeaned_subject_bootstrap", mk, default={})
+                wb = _g(cb, "within_relation_subject_bootstrap", mk, default={})
+                e1b_rows.append(
+                    [
+                        split_mode,
+                        cohort,
+                        mk,
+                        str(n_sub),
+                        f"{_f(_g(rp, 'diff'), 4, signed=True)} (p={_p(_g(rp, 'p_value'))})",
+                        f"{_f(_g(fp, 'obs_diff_s1_minus_s2'), 4, signed=True)} (p={_p(_g(fp, 'p_value'))})",
+                        f"{_f(_g(pb, 'point_diff_unbiased_no_replace'), 4, signed=True)} / "
+                        f"[{_f(_g(pb, 'ci_low'), 3)}, {_f(_g(pb, 'ci_high'), 3)}] (p={_p(_g(pb, 'p_two_sided'))})",
+                        f"{_f(_g(wb, 'mean_diff_s1_minus_s2'), 4, signed=True)} (p={_p(_g(wb, 'p_two_sided'))})",
+                    ]
+                )
+    lines.append(
+        _md_table(
+            ["Split", "Cohort", "Metric", "n_sub", "rel_perm (diff, p)", "fact_perm (diff, p)", "pool_boot (pt / CI, p)", "within_boot (diff, p)"],
+            e1b_rows,
+        )
+    )
+
+    # 3. EXP-2 Geometry
+    lines.append("\n### EXP-2 Geometry: Global `R_joint` vs Sublayer Maps, Top-PC, Principal Angles & Split-Half")
+    geom = _g(data, "exp2_geometry", default={})
+    hc = _g(geom, "heldout_test_cosines", default={})
+    tr = _g(geom, "pairwise_normalized_traces", default={})
+    g_rows: list[list[str]] = []
+    for mname in ("R_mid", "R_delta", "R_joint", "R_out", "R_rand", "const_mu_B_d"):
+        mb = _g(hc, mname)
+        if not isinstance(mb, Mapping):
+            continue
+        g_rows.append(
+            [
+                mname,
+                _f(_g(mb, "kappa_mid_centered", "mean"), 4),
+                _f(_g(mb, "rho_cent_delta", "mean"), 4),
+                _f(_g(mb, "centered_cos_hout", "mean"), 4),
+                _f(_g(mb, "raw_cos_delta", "mean"), 4),
+                _f(_g(tr, mname, "R_mid"), 4),
+                _f(_g(tr, mname, "R_delta"), 4),
+                _f(_g(tr, mname, "R_joint"), 4),
+            ]
+        )
+    lines.append(
+        _md_table(
+            ["Map", "κ_mid (cent)", "ρ_cent (ΔMLP)", "cent(h_out)", "raw(ΔMLP)", "tr(·, R_mid)", "tr(·, R_delta)", "tr(·, R_joint)"],
+            g_rows,
+        )
+    )
+
+    # Top-128 overlaps, Principal Angles & Split-Half compact block
+    top_pc = _g(geom, "top_pc_restricted_traces", default={})
+    k_pick = "128" if "128" in top_pc else (sorted(top_pc.keys(), key=lambda x: int(x) if str(x).isdigit() else 9999)[0] if top_pc else None)
+    if k_pick is not None:
+        tblock = top_pc[k_pick]
+        t_rows = []
+        for sub_name, sk in (("h_mid top-k", "on_h_mid_A_top_k"), ("d_mlp top-k", "on_d_mlp_A_top_k")):
+            sb = _g(tblock, sk, default={})
+            t_rows.append(
+                [
+                    f"{sub_name} (k={k_pick})",
+                    _f(_g(sb, "R_mid_vs_R_delta", "norm_trace_overlap"), 4),
+                    _f(_g(sb, "R_mid_vs_R_joint", "norm_trace_overlap"), 4),
+                    _f(_g(sb, "R_delta_vs_R_joint", "norm_trace_overlap"), 4),
+                    _f(_g(sb, "R_mid_vs_R_out", "norm_trace_overlap", default=_g(sb, "R_delta_vs_R_out", "norm_trace_overlap")), 4),
+                ]
+            )
+        lines.append("\n**Top-PC Restricted Overlaps (`norm_trace_overlap`):**")
+        lines.append(_md_table(["Subspace", "R_mid vs R_delta", "R_mid vs R_joint", "R_delta vs R_joint", "vs R_out"], t_rows))
+
+    pa = _g(geom, "principal_angles", default={})
+    if isinstance(pa, Mapping) and pa:
+        k_pa = _g(pa, "k_subspace", default="?")
+        pa_rows = []
+        for pname in (
+            "h_mid_B_vs_d_mlp_B",
+            "h_mid_A_vs_d_mlp_A",
+            "R_mid_midA_vs_midB",
+            "R_joint_midA_vs_midB",
+            "R_delta_delA_vs_delB",
+            "R_joint_delA_vs_delB",
+            "R_mid_delA_vs_delB",
+        ):
+            pb = _g(pa, pname)
+            if isinstance(pb, Mapping):
+                pa_rows.append(
+                    [
+                        pname,
+                        _f(_g(pb, "mean_cos"), 4),
+                        _f(_g(pb, "mean_cos2_overlap"), 4),
+                        _f(_g(pb, "median_cos"), 4),
+                        _pct(_g(pb, "frac_gt_0p5"), 1),
+                    ]
+                )
+        lines.append(f"\n**Principal Angles (`k={k_pa}`):**")
+        lines.append(_md_table(["Subspace Pair", "mean cos", "mean cos²", "median cos", "frac > 0.5"], pa_rows))
+
+    sh = _g(geom, "split_half_reliability", default={})
+    if isinstance(sh, Mapping) and sh:
+        sq = _g(sh, "same_quantity", default={})
+        lines.append(
+            f"\n- **Split-Half Reliability (`n_half={_g(sh, 'n_half', default='?')}`):** "
+            f"`R_mid={_f(_g(sq, 'R_mid'), 4)}`, `R_delta={_f(_g(sq, 'R_delta'), 4)}`, "
+            f"`R_out={_f(_g(sq, 'R_out'), 4)}`, `R_joint={_f(_g(sq, 'R_joint'), 4)}`, "
+            f"`R_joint_rm={_f(_g(sq, 'R_joint_rank_matched'), 4)}` | "
+            f"`mid×delta cross={_f(_g(sh, 'mid_vs_delta_mean_cross_trace'), 4)}`, "
+            f"`disattenuated r={_f(_g(sh, 'mid_vs_delta_disattenuated_corr'), 4)}`"
+        )
+
+    # 4. EXP-2 Causal 9-Arm Table (T0 & T1) + Contrasts + Raw Samples
+    causal = _g(data, "exp2_causal", default={})
+    if isinstance(causal, Mapping) and not causal.get("skipped"):
+        lines.append("\n### EXP-2 Causal 9-Arm Evaluation (`TEST_TRULY_ABSENT`, `T0` & `T1`)")
+        by_t = _g(causal, "by_template", default={})
+        for tmpl in ("T0", "T1"):
+            tblock = _g(by_t, tmpl)
+            if not isinstance(tblock, Mapping):
+                continue
+            arms = _g(tblock, "arms", default={})
+            arm_order = list(arms.keys())
+            preferred = [
+                "base",
+                "K3_live_mlpB",
+                "K3_bypass_frozen_mlpB",
+                "K3_wrong_subject_same_rel",
+                "K3_bypass_wrong_subject_same_rel",
+                "K3_shuffled_R",
+                "K4_hout_swap",
+                "K2_pos_gated_Rdelta_centered",
+                "K2_pos_gated_Rjoint_centered",
+            ]
+            ordered = [a for a in preferred if a in arms] + [a for a in arm_order if a not in preferred]
+            c_rows: list[list[str]] = []
+            for aname in ordered:
+                ov = _g(arms, aname, "overall", default={})
+                s1 = _g(arms, aname, "S1", default={})
+                c_rows.append(
+                    [
+                        aname,
+                        str(_g(ov, "n", default="—")),
+                        _pct(_g(ov, "raw"), 2),
+                        _pct(_g(ov, "clean_no_cd"), 2),
+                        _pct(_g(ov, "clean_no_bcd"), 2),
+                        _pct(_g(ov, "obj_only"), 2),
+                        _f(_g(ov, "mean_dlogp"), 4, signed=True),
+                        f"{_pct(_g(s1, 'clean_no_bcd'), 2)} (n={_g(s1, 'n', default=0)})",
+                        _f(_g(s1, "mean_dlogp"), 4, signed=True),
+                    ]
+                )
+            lines.append(f"\n**Template `{tmpl}`:**")
+            lines.append(
+                _md_table(
+                    ["Arm", "n", "Raw", "Clean -[C+D]", "Clean -[B+C+D]", "Obj-Only", "ΔLogP (All)", "S1 Clean -[B+C+D]", "S1 ΔLogP"],
+                    c_rows,
+                )
+            )
+
+            contrasts = _g(tblock, "contrasts", default={})
+            key_contrasts = (
+                "K3_bypass_minus_K3_bypass_wrong_subj",
+                "K3_live_minus_K3_bypass",
+                "K4_minus_K3_bypass",
+                "K4_minus_K3_live",
+                "K3_live_minus_K3_shuffled_R",
+                "K2_Rdelta_minus_base",
+                "K2_Rjoint_minus_base",
+                "K2_Rdelta_minus_K2_Rjoint",
+            )
+            k_rows: list[list[str]] = []
+            for ck in key_contrasts:
+                cb = _g(contrasts, ck)
+                if not isinstance(cb, Mapping):
+                    continue
+                for strat in ("overall", "S1"):
+                    sb = _g(cb, strat)
+                    if not isinstance(sb, Mapping) or not sb.get("available", True):
+                        continue
+                    bcd = _g(sb, "clean_no_bcd", default={})
+                    dlp = _g(sb, "dlogp", default={})
+                    k_rows.append(
+                        [
+                            ck,
+                            strat,
+                            f"{_pp(_g(bcd, 'diff'))} (McN p={_p(_g(bcd, 'mcnemar_p'))})",
+                            f"{_f(_g(dlp, 'diff'), 4, signed=True)} [{_f(_g(dlp, 'ci_low'), 3)}, {_f(_g(dlp, 'ci_high'), 3)}] (p={_p(_g(dlp, 'boot_p'))})",
+                        ]
+                    )
+            if k_rows:
+                lines.append(f"\n**Key Contrasts (`{tmpl}`):**")
+                lines.append(_md_table(["Contrast", "Stratum", "Clean -[B+C+D] Δ (McNemar p)", "ΔLogP Δ [95% CI] (boot p)"], k_rows))
+
+        # Top raw decoded Clean -[B+C+D] hits from samples/exp2_causal_samples.jsonl
+        samp_path = run_dir / "samples" / "exp2_causal_samples.jsonl"
+        samples = _read_jsonl_strict(samp_path)
+        if samples and top_samples > 0:
+            priority_arms = {
+                "K3_bypass_frozen_mlpB",
+                "K4_hout_swap",
+                "K2_pos_gated_Rdelta_centered",
+                "K2_pos_gated_Rjoint_centered",
+                "K3_live_mlpB",
+            }
+            hits = [
+                s for s in samples
+                if bool(s.get("clean_no_bcd")) and str(s.get("arm")) in priority_arms
+            ]
+            if not hits:
+                hits = [s for s in samples if bool(s.get("clean_no_bcd"))]
+            hits.sort(key=lambda s: float(s.get("dlogp", 0.0) or 0.0), reverse=True)
+            s_rows = [
+                [
+                    str(s.get("template", "?")),
+                    str(s.get("arm", "?")),
+                    str(s.get("spectral_class", "?")),
+                    _clean_text(f"{s.get('subject', '')} [{s.get('relation', '')}] -> {s.get('gold_obj', '')}", 54),
+                    _f(s.get("dlogp"), 3, signed=True),
+                    f"`{_clean_text(s.get('generated_text', ''), 48)}`",
+                ]
+                for s in hits[:top_samples]
+            ]
+            lines.append(f"\n**Top Raw Decoded `Clean -[B+C+D]` Hits (`{samp_path.name}`, {len(hits)} priority hits):**")
+            lines.append(_md_table(["Tmpl", "Arm", "Class", "Subject [rel] -> Gold", "ΔLogP", "Generated Text"], s_rows))
+
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# EXP-3/4 Report Renderer
+# ---------------------------------------------------------------------------
+
+
+def render_exp34_report(
+    data: Mapping[str, Any],
+    run_dir: Path,
+    *,
+    top_samples: int = 10,
+) -> str:
+    lines: list[str] = []
+    donor = _g(data, "donor", default="?")
+    recip = _g(data, "recipient", default="?")
+    la = _g(data, "l_A", default="?")
+    lb = _g(data, "l_B", default="?")
+    dev = _g(data, "device", default="?")
+    is_syn = _g(data, "dryrun_synthetic", default=False)
+    elapsed = _g(data, "elapsed_sec")
+    lines.append(f"## KEYGRAFT v4 Report (`exp34`): `{run_dir.name}`")
+    lines.append(
+        f"- **Pair:** `{donor}` (L{la}) -> `{recip}` (L{lb}) | **MoE Recip:** `{_g(data, 'recipient_is_moe', default=False)}` "
+        f"| **Device:** `{dev}` | **Synthetic:** `{is_syn}` | **Elapsed:** `{_f(elapsed, 1)}s`"
+    )
+
+    # 1. EXP-3: N_fit scaling + Lemma 1 + EXP-4c dark_mem
+    exp3 = _g(data, "exp3_nfit_scaling", default={})
+    if isinstance(exp3, Mapping) and exp3.get("applicable"):
+        lines.append("\n### EXP-3: Within-Pair `N_fit` Scaling & Lemma 1 Nullspace Leak")
+        self_s = _g(exp3, "self_swap", default={})
+        shuf_s = _g(exp3, "shuffled_R", default={})
+        lines.append(
+            f"- **Fixed Anchors (`n_pairs={_g(exp3, 'n_eval_pairs', default='?')}`):** "
+            f"`self_swap` Raw={_pct(_g(self_s, 'acc_raw'))} / Clean-[B+C+D]={_pct(_g(self_s, 'acc_clean_no_bcd'))} / ΔLogP={_f(_g(self_s, 'dlogp_norm_mean'), 3, signed=True)} | "
+            f"`shuffled_R(N_max)` Raw={_pct(_g(shuf_s, 'acc_raw'))} / Clean-[B+C+D]={_pct(_g(shuf_s, 'acc_clean_no_bcd'))} / ΔLogP={_f(_g(shuf_s, 'dlogp_norm_mean'), 3, signed=True)}"
+        )
+
+        by_n = _g(exp3, "by_n_fit", default={})
+        n_keys = sorted(by_n.keys(), key=lambda x: int(x) if str(x).isdigit() else 0)
+        e3_rows: list[list[str]] = []
+        for nk in n_keys:
+            nb = by_n[nk]
+            gm = _g(nb, "geometry_lemma1", default={})
+            arms = _g(nb, "arms", default={})
+            r_full = _g(arms, "rot_full", default={})
+            r_tr = _g(arms, "rot_trunc", default={})
+            r_pca = _g(arms, "pca256", default={})
+            r_sh = _g(arms, "shuffled_R_matched_N", default={})
+            e3_rows.append(
+                [
+                    str(nk),
+                    _f(_g(gm, "rho_span"), 4),
+                    _f(_g(gm, "omega_A"), 4),
+                    _f(_g(gm, "emp_nullspace_leak"), 4),
+                    _f(_g(gm, "lemma1_pred_leak"), 4),
+                    f"{_pct(_g(r_full, 'acc_clean_no_bcd'), 1)} ({_pct(_g(r_full, 'acc_raw'), 1)})",
+                    f"{_pct(_g(r_tr, 'acc_clean_no_bcd'), 1)} ({_pct(_g(r_tr, 'acc_raw'), 1)})",
+                    f"{_pct(_g(r_pca, 'acc_clean_no_bcd'), 1)} ({_pct(_g(r_pca, 'acc_raw'), 1)})",
+                    f"{_pct(_g(r_sh, 'acc_clean_no_bcd'), 1)} ({_pct(_g(r_sh, 'acc_raw'), 1)})",
+                    _pct(_g(self_s, "acc_clean_no_bcd"), 1),
+                ]
+            )
+        bk = _g(exp3, "both_known_only_comparison", default={})
+        if isinstance(bk, Mapping) and "rot_full" in bk:
+            gm = _g(bk, "geometry_lemma1", default={})
+            e3_rows.append(
+                [
+                    f"bk_only ({_g(bk, 'n_fit_both_known_total', default='?')})",
+                    _f(_g(gm, "rho_span"), 4),
+                    _f(_g(gm, "omega_A"), 4),
+                    _f(_g(gm, "emp_nullspace_leak"), 4),
+                    _f(_g(gm, "lemma1_pred_leak"), 4),
+                    f"{_pct(_g(bk, 'rot_full', 'acc_clean_no_bcd'), 1)} ({_pct(_g(bk, 'rot_full', 'acc_raw'), 1)})",
+                    f"{_pct(_g(bk, 'rot_trunc', 'acc_clean_no_bcd'), 1)} ({_pct(_g(bk, 'rot_trunc', 'acc_raw'), 1)})",
+                    "—",
+                    "—",
+                    _pct(_g(self_s, "acc_clean_no_bcd"), 1),
+                ]
+            )
+        lines.append(
+            _md_table(
+                ["N_fit", "rho_span", "omega_A", "emp_leak", "lemma1", "full clean(raw)", "trunc clean(raw)", "pca256 clean(raw)", "shuf_N clean(raw)", "self clean"],
+                e3_rows,
+            )
+        )
+
+        # EXP-4c Net Dark-Mem
+        dm = _g(exp3, "exp4c_dark_mem", "by_n_fit", default={})
+        if isinstance(dm, Mapping) and dm:
+            lines.append("\n### EXP-4c: Net Dark-Memory (`rot - shuffled_R`, `Clean -[B+C+D]` & `ΔLogP`)")
+            dm_rows: list[list[str]] = []
+            for nk in sorted(dm.keys(), key=lambda x: int(x) if str(x).isdigit() else 0):
+                dmb = dm[nk]
+                if not isinstance(dmb, Mapping) or not dmb.get("applicable"):
+                    continue
+                for rkey, label in (("net_rot_full_minus_shuffled", "rot_full"), ("net_rot_trunc_minus_shuffled", "rot_trunc")):
+                    nb = _g(dmb, rkey, default={})
+                    for strat in ("overall", "S1", "S2"):
+                        sb = _g(nb, strat, default={})
+                        bcd = _g(sb, "by_clean_mode", "clean_no_bcd", default={})
+                        dm_rows.append(
+                            [
+                                str(nk),
+                                label,
+                                strat,
+                                str(_g(sb, "n", default=0)),
+                                _pct(_g(bcd, "rot_acc"), 2),
+                                _pct(_g(bcd, "shuffled_acc"), 2),
+                                f"{_pp(_g(bcd, 'net_acc'))} (McN p={_p(_g(bcd, 'mcnemar', 'p_value'))})",
+                                _f(_g(sb, "dlogp_norm_net"), 4, signed=True),
+                            ]
+                        )
+            lines.append(
+                _md_table(
+                    ["N_fit", "Arm", "Stratum", "n", "rot Clean", "shuf Clean", "Net Clean (McN p)", "Net ΔLogP"],
+                    dm_rows,
+                )
+            )
+
+    # 2. EXP-4a: E1.4 Write-Space vs Hidden-Space Rescue
+    e4a = _g(data, "exp4a_write_space_rescue", default={})
+    if isinstance(e4a, Mapping) and e4a.get("applicable"):
+        lines.append("\n### EXP-4a: `E1.4` Write-Space vs Hidden-Space Causal Restoration")
+        by_k = _g(e4a, "by_k", default={})
+        gate_rows: list[list[str]] = []
+        mode_rows: list[list[str]] = []
+        for kk in sorted(by_k.keys(), key=lambda x: int(x) if str(x).isdigit() else 0):
+            kb = by_k[kk]
+            gate_rows.append(
+                [
+                    str(kk),
+                    str(_g(kb, "n_failed_swaps", default="?")),
+                    str(_g(kb, "model_dtype", default="?")),
+                    _sci(_g(kb, "max_write_energy_rel_err_fp32")),
+                    f"{_sci(_g(kb, 'max_realized_write_energy_rel_err'))} (<{_sci(_g(kb, 'realized_write_energy_tol'))})",
+                    _sci(_g(kb, "max_hidden_energy_rel_err")),
+                    _f(_g(kb, "write_norm_ratio_nat_over_rot_hidden", "live_mean"), 3),
+                    _f(_g(kb, "no_key_write_energy_audit", "no_key_over_native_realized_write_norm_ratio_mean"), 3),
+                ]
+            )
+            modes = _g(kb, "modes", default={})
+            for mn in (
+                "restore_native_k",
+                "restore_rot_q2pi_write_matched",
+                "restore_rot_q2pi_hidden_matched",
+                "restore_random_write_matched",
+                "restore_no_key_k",
+            ):
+                mb = _g(modes, mn)
+                if not isinstance(mb, Mapping):
+                    continue
+                mode_rows.append(
+                    [
+                        str(kk),
+                        mn,
+                        _pct(_g(mb, "acc_raw"), 2),
+                        _pct(_g(mb, "acc_clean_no_cd"), 2),
+                        _pct(_g(mb, "acc_clean_no_bcd"), 2),
+                        _pct(_g(mb, "acc_obj_only"), 2),
+                        _f(_g(mb, "dlogp_norm_mean"), 4, signed=True),
+                    ]
+                )
+        lines.append("**Realized Post-Cast Energy Gates & Norm Ratios:**")
+        lines.append(
+            _md_table(
+                ["k", "n_fail", "dtype", "fp32 write err", "realized write err (tol)", "hidden err", "nat/rot_hid ratio", "no_key/nat ratio"],
+                gate_rows,
+            )
+        )
+        lines.append("\n**Restoration Modes:**")
+        lines.append(_md_table(["k", "Mode", "Raw", "Clean -[C+D]", "Clean -[B+C+D]", "Obj-Only", "ΔLogP"], mode_rows))
+    elif isinstance(e4a, Mapping):
+        lines.append(f"\n### EXP-4a: _(not applicable: `{_g(e4a, 'reason', default='skipped')}`)_")
+
+    # 3. EXP-4b: Unconfounded Mid-Window E1.3
+    e4b = _g(data, "exp4b_unconfounded_e13_mid", default={})
+    if isinstance(e4b, Mapping) and e4b.get("applicable"):
+        lines.append(
+            f"\n### EXP-4b: Unconfounded Mid-Window `E1.3` "
+            f"(mid=`{_g(e4b, 'mid_window')}`, full=`{_g(e4b, 'full_window')}`)"
+        )
+        cv_rows: list[list[str]] = []
+        for cv_key, label in (
+            ("cv_200seed_raw", "raw"),
+            ("cv_200seed_clean_no_bcd", "clean_no_bcd"),
+            ("synthetic_label_smoke_cv", "syn_smoke"),
+        ):
+            cvb = _g(e4b, cv_key)
+            if not isinstance(cvb, Mapping) or cvb.get("status") != "ok":
+                continue
+            contrasts = _g(cvb, "contrasts", default={})
+            for cname in (
+                "M0_res_ans_mid_vs_M0",
+                "M1_neuron_ans_mid_vs_M0_res_ans_mid",
+                "M1_neuron_ans_mid_vs_M0",
+                "M1_neuron_ans_full_vs_M0",
+                "M1_neuron_over_res_full_vs_M0_res_ans_full",
+            ):
+                cb = _g(contrasts, cname)
+                if not isinstance(cb, Mapping):
+                    continue
+                ma = _g(cb, "model_a", default="")
+                mb = _g(cb, "model_b", default="")
+                au_a = _g(cvb, "models", ma, "auroc_mean")
+                au_b = _g(cvb, "models", mb, "auroc_mean")
+                cv_rows.append(
+                    [
+                        label,
+                        cname,
+                        f"{_f(au_a, 4)} vs {_f(au_b, 4)}",
+                        f"{_f(_g(cb, 'delta_auroc_mean'), 4, signed=True)} ± {_f(_g(cb, 'delta_auroc_sd'), 4)}",
+                        f"{_g(cb, 'n_le_0', default='?')}/{_g(cb, 'n_seeds', default='?')}",
+                        _p(_g(cb, "delong_pooled_oof", "p_value")),
+                        _p(_g(cb, "lr_p_value")),
+                    ]
+                )
+        lines.append(
+            _md_table(
+                ["Target", "Contrast", "AUROC (A vs B)", "ΔAUROC mean ± sd", "n<=0 / seeds", "DeLong p", "LR p"],
+                cv_rows,
+            )
+        )
+    elif isinstance(e4b, Mapping):
+        lines.append(f"\n### EXP-4b: _(not applicable: `{_g(e4b, 'reason', default='skipped')}`)_")
+
+    # 4. EXP-4d: Copy-Scissors Layer Curve
+    e4d = _g(data, "exp4d_copy_scissors", default={})
+    if isinstance(e4d, Mapping) and e4d.get("applicable"):
+        lines.append(f"\n### EXP-4d: Copy-Scissors Late-Layer Curve (`n_pairs={_g(e4d, 'n_pairs', default='?')}`)")
+        by_l = _g(e4d, "by_layer", default={})
+        l_rows: list[list[str]] = []
+        for lk in sorted(by_l.keys(), key=lambda x: int(str(x).lstrip("L")) if str(x).lstrip("L").isdigit() else 0):
+            lb_d = by_l[lk]
+            pos = _g(lb_d, "positions", default={})
+            ls = _g(pos, "last_subj", default={})
+            ap = _g(pos, "ans_pos", default={})
+            l_rows.append(
+                [
+                    f"L{_g(lb_d, 'l_A', default='?')}->L{_g(lb_d, 'l_B', default='?')}",
+                    f"{_pct(_g(ls, 'self_swap', 'acc_clean_no_bcd'), 1)} / {_pct(_g(ap, 'self_swap', 'acc_clean_no_bcd'), 1)}",
+                    f"{_pct(_g(ls, 'rot_donor_key', 'acc_clean_no_bcd'), 1)} / {_pct(_g(ap, 'rot_donor_key', 'acc_clean_no_bcd'), 1)}",
+                    f"{_f(_g(ls, 'rot_donor_key', 'dlogp_norm_mean'), 3, signed=True)} / {_f(_g(ap, 'rot_donor_key', 'dlogp_norm_mean'), 3, signed=True)}",
+                    f"{_pct(_g(ls, 'shuffled_R', 'acc_clean_no_bcd'), 1)} / {_pct(_g(ap, 'shuffled_R', 'acc_clean_no_bcd'), 1)}",
+                ]
+            )
+        lines.append(
+            _md_table(
+                ["Layer (A->B)", "self Clean (subj / ans)", "rot Clean (subj / ans)", "rot ΔLogP (subj / ans)", "shuf Clean (subj / ans)"],
+                l_rows,
+            )
+        )
+        cr = _g(e4d, "copy_scissors_crossings", default={})
+        cr_rows: list[list[str]] = []
+        for arm in ("self_swap", "rot_donor_key"):
+            for met in ("clean_no_bcd", "raw", "dlogp_norm"):
+                for grp in ("overall", "Type-I", "Type-II"):
+                    cb = _g(cr, arm, met, grp)
+                    if not isinstance(cb, Mapping):
+                        continue
+                    cr_rows.append(
+                        [
+                            arm,
+                            met,
+                            grp,
+                            _f(_g(cb, "crossing_layer"), 2),
+                            f"[{_f(_g(cb, 'ci_low'), 2)}, {_f(_g(cb, 'ci_high'), 2)}]",
+                            _pct(_g(cb, "frac_boot_crossed"), 1),
+                        ]
+                    )
+        if cr_rows:
+            lines.append("\n**Interpolated Crossing Layer `l_copy`:**")
+            lines.append(_md_table(["Arm", "Metric", "Group", "l_copy", "95% CI", "Boot Crossed"], cr_rows))
+    elif isinstance(e4d, Mapping):
+        lines.append(f"\n### EXP-4d: _(not applicable: `{_g(e4d, 'reason', default='skipped')}`)_")
+
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# EXP-5 MoE Report Renderer
+# ---------------------------------------------------------------------------
+
+
+def _compute_exp5_discordant_rescues(
+    run_dir: Path,
+    *,
+    top_samples: int = 10,
+) -> dict[str, Any]:
+    """Compute exact C01-only vs C10-only rescue counts + raw samples from JSONL (or NPZ fallback)."""
+    samp_path = run_dir / "samples" / "exp5_moe_samples.jsonl"
+    samples = _read_jsonl_strict(samp_path)
+    out: dict[str, Any] = {"source": None, "counts": {}, "c01_only_examples": [], "c10_only_examples": []}
+
+    if samples:
+        by_pair: dict[int, dict[str, dict[str, Any]]] = defaultdict(dict)
+        for row in samples:
+            pidx = row.get("pair_idx")
+            arm = row.get("arm")
+            if isinstance(pidx, int) and isinstance(arm, str):
+                by_pair[pidx][arm] = row
+        out["source"] = samp_path.name
+        for mkey, acc_field in (("clean_no_bcd", "acc_clean_no_bcd"), ("raw", "acc_raw")):
+            c01_only: list[dict[str, Any]] = []
+            c10_only: list[dict[str, Any]] = []
+            both_rescued = 0
+            c00_hits = 0
+            c00_lost_c01 = 0
+            c00_lost_c10 = 0
+            n_pairs = 0
+            for pidx in sorted(by_pair.keys()):
+                pmap = by_pair[pidx]
+                if not all(a in pmap for a in ("C00", "C10", "C01")):
+                    continue
+                n_pairs += 1
+                y00 = bool(pmap["C00"].get(acc_field))
+                y10 = bool(pmap["C10"].get(acc_field))
+                y01 = bool(pmap["C01"].get(acc_field))
+                if y00:
+                    c00_hits += 1
+                    if not y01:
+                        c00_lost_c01 += 1
+                    if not y10:
+                        c00_lost_c10 += 1
+                else:
+                    if y01 and not y10:
+                        c01_only.append(pmap)
+                    elif y10 and not y01:
+                        c10_only.append(pmap)
+                    elif y01 and y10:
+                        both_rescued += 1
+            out["counts"][mkey] = {
+                "n_pairs": n_pairs,
+                "c00_hits": c00_hits,
+                "c01_only_rescued": len(c01_only),
+                "c10_only_rescued": len(c10_only),
+                "both_rescued": both_rescued,
+                "c00_lost_in_c01": c00_lost_c01,
+                "c00_lost_in_c10": c00_lost_c10,
+            }
+            if mkey == "clean_no_bcd":
+                c01_only.sort(
+                    key=lambda pm: float(pm["C01"].get("delta_logp_step0", 0.0) or 0.0)
+                    - float(pm["C00"].get("delta_logp_step0", 0.0) or 0.0),
+                    reverse=True,
+                )
+                c10_only.sort(
+                    key=lambda pm: float(pm["C10"].get("delta_logp_step0", 0.0) or 0.0)
+                    - float(pm["C00"].get("delta_logp_step0", 0.0) or 0.0),
+                    reverse=True,
+                )
+                out["c01_only_examples"] = c01_only[:top_samples]
+                out["c10_only_examples"] = c10_only[:top_samples]
+        return out
+
+    npz_path = run_dir / "exp5_moe_per_fact.npz"
+    if npz_path.is_file():
+        z = np.load(npz_path, allow_pickle=False)
+        out["source"] = npz_path.name
+        for mkey in ("clean_no_bcd", "raw"):
+            k00, k10, k01 = f"C00_acc_{mkey}", f"C10_acc_{mkey}", f"C01_acc_{mkey}"
+            if k00 in z and k10 in z and k01 in z:
+                y00 = z[k00].astype(bool)
+                y10 = z[k10].astype(bool)
+                y01 = z[k01].astype(bool)
+                out["counts"][mkey] = {
+                    "n_pairs": int(y00.size),
+                    "c00_hits": int(y00.sum()),
+                    "c01_only_rescued": int((~y00 & y01 & ~y10).sum()),
+                    "c10_only_rescued": int((~y00 & y10 & ~y01).sum()),
+                    "both_rescued": int((~y00 & y01 & y10).sum()),
+                    "c00_lost_in_c01": int((y00 & ~y01).sum()),
+                    "c00_lost_in_c10": int((y00 & ~y10).sum()),
+                }
+    return out
+
+
+def render_exp5_moe_report(
+    data: Mapping[str, Any],
+    run_dir: Path,
+    *,
+    top_samples: int = 10,
+) -> str:
+    lines: list[str] = []
+    cfg = _g(data, "config", default={})
+    donor = _g(cfg, "donor", default="?")
+    recip = _g(cfg, "recipient", default="?")
+    la = _g(cfg, "l_A", default="?")
+    lb = _g(cfg, "l_B", default="?")
+    dev = _g(data, "device", default="?")
+    is_syn = _g(data, "dryrun_synthetic", default=False)
+    elapsed = _g(data, "elapsed_sec")
+    lines.append(f"## KEYGRAFT v4 Report (`exp5_moe`): `{run_dir.name}`")
+    lines.append(
+        f"- **Pair:** `{donor}` (L{la}) -> `{recip}` (L{lb}) | **Device:** `{dev}` "
+        f"| **Synthetic:** `{is_syn}` | **Elapsed:** `{_f(elapsed, 1)}s`"
+    )
+
+    # 1. G_MOE_PARITY
+    gp = _g(data, "G_MOE_PARITY", default={})
+    lines.append("\n### `G_MOE_PARITY` Gate")
+    lines.append(
+        _md_table(
+            ["Passed", "Format", "norm_topk", "Post Layers", "Delta Max Logit", "B=2 Max Logit", "Raw Mean Logit (Tol)", "Max Layer Rel L2", "Raw Top1"],
+            [
+                [
+                    str(_g(gp, "passed", default="?")),
+                    str(_g(gp, "experts_format", default="?")),
+                    str(_g(gp, "effective_norm_topk_prob", default="?")),
+                    str(_g(gp, "n_moe_post_layers", default="?")),
+                    _sci(_g(gp, "max_abs_logit_diff")),
+                    _sci(_g(gp, "batched_b2_max_abs_logit_diff")),
+                    f"{_f(_g(gp, 'raw_recomp_mean_abs_logit_diff'), 5)} (<{_f(_g(gp, 'raw_mean_logit_tol'), 4)})",
+                    _f(_g(gp, "max_layer_raw_recomp_rel_l2_err"), 5),
+                    _pct(_g(gp, "raw_recomp_top1_match_rate"), 1),
+                ]
+            ],
+        )
+    )
+
+    # 2. EXP-5 7-Arm 2x2 Causal MoE Clamp Table
+    e5 = _g(data, "exp5_causal_moe_2x2", default={})
+    stats = _g(e5, "statistics", default={})
+    arm_order = ("base", "C_shuf", "C00", "C10", "C01", "C11_clamp_both", "C11_self_swap")
+    lines.append(
+        f"\n### EXP-5: 7-Arm `2×2` Causal MoE Clamp "
+        f"(`n_pairs={_g(e5, 'n_pairs', default='?')}`, Type-I=`{_g(e5, 'n_type_I', default='?')}`, Type-II=`{_g(e5, 'n_type_II', default='?')}`)"
+    )
+
+    arm_rows: list[list[str]] = []
+    for aname in arm_order:
+        a_all_bcd = _g(stats, "all_pairs__clean_no_bcd", "arms", aname, default={})
+        a_all_raw = _g(stats, "all_pairs__raw", "arms", aname, default={})
+        a_all_obj = _g(stats, "all_pairs__obj_only", "arms", aname, default={})
+        a_t1_bcd = _g(stats, "type_I__clean_no_bcd", "arms", aname, default={})
+        a_t2_bcd = _g(stats, "type_II__clean_no_bcd", "arms", aname, default={})
+        a_lp0 = _g(stats, "continuous_all__delta_logp_step0", "arms", aname, default={})
+        a_lpm = _g(stats, "continuous_all__delta_logp_obj_mean", "arms", aname, default={})
+        hits_str = f" ({a_all_bcd['n_hits']})" if isinstance(a_all_bcd.get("n_hits"), int) else ""
+        arm_rows.append(
+            [
+                aname,
+                f"{_pct(_g(a_all_bcd, 'mean'), 2)}{hits_str}",
+                _pct(_g(a_all_raw, "mean"), 2),
+                _pct(_g(a_all_obj, "mean"), 2),
+                _pct(_g(a_t1_bcd, "mean"), 2),
+                _pct(_g(a_t2_bcd, "mean"), 2),
+                _f(_g(a_lp0, "mean"), 3, signed=True),
+                _f(_g(a_lpm, "mean"), 3, signed=True),
+            ]
+        )
+    lines.append(
+        _md_table(
+            ["Arm", "All Clean -[B+C+D] (hits)", "All Raw", "All Obj-Only", "Type-I Clean", "Type-II Clean", "ΔLogP step0", "ΔLogP obj_mean"],
+            arm_rows,
+        )
+    )
+
+    # Lifts & MoE Gap Attribution across slices
+    lift_rows: list[list[str]] = []
+    for skey, slabel in (
+        ("all_pairs__clean_no_bcd", "All (Clean -[B+C+D])"),
+        ("all_pairs__raw", "All (Raw)"),
+        ("type_I__clean_no_bcd", "Type-I (Clean)"),
+        ("type_II__clean_no_bcd", "Type-II (Clean)"),
+        ("continuous_all__delta_logp_step0", "All (ΔLogP step0)"),
+    ):
+        sb = _g(stats, skey)
+        if not isinstance(sb, Mapping):
+            continue
+        is_cont = skey.startswith("continuous_")
+        fmt_d = (lambda v: _f(v, 3, signed=True)) if is_cont else (lambda v: _pp(v, 2))
+        rl = _g(sb, "router_lift_C10_minus_C00", default={})
+        wl = _g(sb, "within_shared_lift_C01_minus_C00", default={})
+        syn_m = _g(
+            sb,
+            "synergy_delta_moe",
+            default=_g(sb, "synergy_vs_clamp_both", default=_g(sb, "synergy_delta_vs_self_swap", default={})),
+        )
+        gd = _g(sb, "gap_decomposition_moe", default={})
+        rl_val = _g(rl, "diff", default=_g(rl, "point"))
+        rl_p = _g(rl, "cluster_boot_p", default=_g(rl, "p_value"))
+        wl_val = _g(wl, "diff", default=_g(wl, "point"))
+        wl_p = _g(wl, "cluster_boot_p", default=_g(wl, "p_value"))
+        syn_val = _g(syn_m, "point", default=_g(syn_m, "diff"))
+        syn_p = _g(syn_m, "p_value", default=_g(syn_m, "cluster_boot_p"))
+        lift_rows.append(
+            [
+                slabel,
+                f"{fmt_d(rl_val)} (p={_p(rl_p)})",
+                f"{fmt_d(wl_val)} (p={_p(wl_p)})",
+                f"{fmt_d(syn_val)} (p={_p(syn_p)})",
+                _pct(_g(gd, "frac_moe_gap_router"), 1),
+                _pct(_g(gd, "frac_moe_gap_within_shared"), 1),
+                _pct(_g(gd, "frac_moe_gap_synergy"), 1),
+            ]
+        )
+    if lift_rows:
+        lines.append("\n**Causal `2×2` Lifts & MoE Gap Attribution (`C11_clamp_both - C00`):**")
+        lines.append(
+            _md_table(
+                ["Slice", "Router Lift (C10-C00)", "Within-Shared Lift (C01-C00)", "Synergy", "% Router", "% Within-Shared", "% Synergy"],
+                lift_rows,
+            )
+        )
+
+    # 3. C00 Routing Overlap
+    ov = _g(e5, "c00_routing_overlap", default={})
+    if isinstance(ov, Mapping) and ov:
+        lines.append(
+            f"\n- **`C00` Routing Overlap (all post-layers):** "
+            f"`shared_expert_frac={_pct(_g(ov, 'mean_shared_expert_frac_all_post_layers'), 2)}`, "
+            f"`router_jaccard={_f(_g(ov, 'mean_router_jaccard_all_post_layers'), 4)}`, "
+            f"`top1_match={_pct(_g(ov, 'mean_top1_match_rate_all_post_layers'), 2)}`"
+        )
+
+    # 4. Discordant C01-only vs C10-only rescues + raw examples
+    disc = _compute_exp5_discordant_rescues(run_dir, top_samples=top_samples)
+    if disc["counts"]:
+        lines.append(f"\n### Discordant Rescue Audit (`C01`-only vs `C10`-only, source=`{disc['source']}`)")
+        d_rows = []
+        for mkey in ("clean_no_bcd", "raw"):
+            c = disc["counts"].get(mkey)
+            if not c:
+                continue
+            d_rows.append(
+                [
+                    mkey,
+                    str(c["n_pairs"]),
+                    str(c["c00_hits"]),
+                    str(c["c01_only_rescued"]),
+                    str(c["c10_only_rescued"]),
+                    str(c["both_rescued"]),
+                    f"C01:-{c['c00_lost_in_c01']} / C10:-{c['c00_lost_in_c10']}",
+                ]
+            )
+        lines.append(
+            _md_table(
+                ["Mode", "n_pairs", "C00 hits", "C01-only rescued", "C10-only rescued", "Both rescued", "C00->lost"],
+                d_rows,
+            )
+        )
+
+        for label, ex_list in (
+            ("Top `C01`-only Raw Rescues (`C00=0, C10=0, C01=1`)", disc["c01_only_examples"]),
+            ("Top `C10`-only Raw Rescues (`C00=0, C01=0, C10=1`)", disc["c10_only_examples"]),
+        ):
+            if not ex_list:
+                continue
+            s_rows = []
+            for pmap in ex_list:
+                r00, r10, r01 = pmap["C00"], pmap["C10"], pmap["C01"]
+                s_rows.append(
+                    [
+                        str(r00.get("relation_type", "?")),
+                        _clean_text(f"{r00.get('host_subj', '')} -> {r00.get('target_subj', '')} ({r00.get('target_obj', '')})", 46),
+                        f"`{_clean_text(r00.get('generated_text', ''), 28)}`",
+                        f"`{_clean_text(r10.get('generated_text', ''), 28)}`",
+                        f"`{_clean_text(r01.get('generated_text', ''), 28)}`",
+                    ]
+                )
+            lines.append(f"\n**{label}:**")
+            lines.append(_md_table(["Type", "Host -> Target (Gold)", "C00 Gen", "C10 Gen", "C01 Gen"], s_rows))
+
+    # 5. MoE Barrier-3 Geometry
+    fg = _g(data, "moe_barrier3_frame_geometry", default={})
+    if isinstance(fg, Mapping) and fg:
+        lines.append("\n### MoE Barrier-3 Frame Geometry")
+        mt = _g(fg, "matrix_traces", default={})
+        sh = _g(fg, "split_half_reliability", default={})
+        lines.append(
+            f"- **Traces:** `<R_mid, R_delta>={_f(_g(mt, 'cos_R_mid_vs_R_delta'), 4)}`, "
+            f"`<R_mid, R_out>={_f(_g(mt, 'cos_R_mid_vs_R_out'), 4)}`, "
+            f"`<R_joint, R_mid>={_f(_g(mt, 'cos_R_joint_vs_R_mid'), 4)}`, "
+            f"`<R_joint, R_delta>={_f(_g(mt, 'cos_R_joint_vs_R_delta'), 4)}`"
+        )
+        if isinstance(sh, Mapping) and sh.get("available"):
+            lines.append(
+                f"- **Split-Half (`n_half={_g(sh, 'n_half')}`):** "
+                f"`self_mid={_f(_g(sh, 'self_mid_h1_h2'), 4)}`, `self_delta={_f(_g(sh, 'self_delta_h1_h2'), 4)}`, "
+                f"`self_out={_f(_g(sh, 'self_out_h1_h2'), 4)}`, "
+                f"`cross_mid_delta={_f(_g(sh, 'cross_mid_h1_vs_delta_h2'), 4)}`"
+            )
+        ho = _g(fg, "heldout_centered_pool_test", default={})
+        ho_rows = []
+        for mname in ("R_mid", "R_delta", "R_joint", "R_out", "R_shuf"):
+            ho_rows.append(
+                [
+                    mname,
+                    _f(_g(ho, "h_mid", mname, "mean_centered_cos"), 4),
+                    _f(_g(ho, "d_mlp", mname, "mean_centered_cos"), 4),
+                    _f(_g(ho, "h_out", mname, "mean_centered_cos"), 4),
+                ]
+            )
+        lines.append(_md_table(["Map", "h_mid cent cos", "d_mlp cent cos", "h_out cent cos"], ho_rows))
+
+    # 6. Active-Expert E1.5
+    e15 = _g(data, "e15_active_expert_wdown", default={})
+    if isinstance(e15, Mapping) and not e15.get("skipped"):
+        lines.append("\n### Active-Expert `E1.5` Dictionary Alignment")
+        e15_rows = []
+        for mname in ("R_delta", "R_mid", "R_out"):
+            mb = _g(e15, mname)
+            if not isinstance(mb, Mapping):
+                continue
+            for vname in ("col_demeaned", "raw"):
+                vb = _g(mb, vname)
+                if not isinstance(vb, Mapping):
+                    continue
+                dh_q = _g(vb, "delta_hungarian_vs_q_norm_before", default={})
+                dh_r = _g(vb, "delta_hungarian_vs_rand", default={})
+                e15_rows.append(
+                    [
+                        mname,
+                        vname,
+                        _f(_g(vb, "R_Wdown_A", "hungarian_mean_cos_topN"), 5),
+                        _f(_g(vb, "R_Wdown_A_Q_topN_norm_before_5draws", "hungarian_mean_cos_topN"), 5),
+                        f"{_f(_g(dh_q, 'point'), 5, signed=True)} (p={_p(_g(dh_q, 'p_value'))})",
+                        f"{_f(_g(dh_r, 'point'), 5, signed=True)} (p={_p(_g(dh_r, 'p_value'))})",
+                    ]
+                )
+        lines.append(
+            _md_table(
+                ["Map", "Variant", "Hung(obs)", "Q_nb (5-draw)", "ΔHung vs Q_nb (p)", "ΔHung vs R_rand (p)"],
+                e15_rows,
+            )
+        )
+
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# Dispatcher & CLI Entry Point
+# ---------------------------------------------------------------------------
+
+
+def render_report_for_target(
+    target: str | Path,
+    *,
+    top_samples: int = 10,
+    validate: bool = False,
+) -> str:
+    summary_path, run_dir = resolve_summary_path(target)
+    data = json.loads(summary_path.read_text(encoding="utf-8"))
+    rtype = detect_runner_type(data)
+    if rtype is None:
+        raise ValueError(f"Unrecognized KEYGRAFT v4 summary schema in {summary_path}")
+
+    banner = ""
+    if validate:
+        ok, errs = validate_envelope(data, strict=False)
+        env = normalize_v4_summary_to_envelope(data)
+        env_ok, env_errs = validate_envelope(env, strict=False)
+        banner = (
+            f"> Schema validation (`{summary_path.name}`): native=`{'PASS' if ok else 'FAIL'}` "
+            f"| envelope=`{'PASS' if env_ok else 'FAIL'}` (`{len(env.get('arms', {}))}` normalized arms)\n\n"
+        )
+        if not ok:
+            banner += f"> Native errors: {errs}\n\n"
+        if not env_ok:
+            banner += f"> Envelope errors: {env_errs}\n\n"
+
+    if rtype == "exp12":
+        body = render_exp12_report(data, run_dir, top_samples=top_samples)
+    elif rtype == "exp34":
+        body = render_exp34_report(data, run_dir, top_samples=top_samples)
+    elif rtype == "exp5_moe":
+        body = render_exp5_moe_report(data, run_dir, top_samples=top_samples)
+    else:
+        raise ValueError(f"Unsupported runner_type={rtype!r}")
+    return banner + body
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="report_v4",
+        description="Unified zero-KeyError metal-inspection CLI for KEYGRAFT v4 runs (exp12, exp34, exp5_moe).",
+    )
+    p.add_argument(
+        "targets",
+        nargs="+",
+        help="Result directories (e.g. results/keygraft/v4_exp12_qwen25) or paths to summary JSON files",
+    )
+    p.add_argument(
+        "--top-samples",
+        type=int,
+        default=8,
+        help="Max raw decoded sample hits / discordant rescues to print per section (default 8; 0 disables)",
+    )
+    p.add_argument(
+        "--validate",
+        action="store_true",
+        help="Also validate native summary + normalized ExperimentSummaryEnvelope via schema_v4",
+    )
+    return p
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    reports: list[str] = []
+    for target in args.targets:
+        reports.append(
+            render_report_for_target(
+                target,
+                top_samples=max(0, int(args.top_samples)),
+                validate=bool(args.validate),
+            )
+        )
+    print("\n\n---\n\n".join(reports))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
