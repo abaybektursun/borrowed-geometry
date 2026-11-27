@@ -364,7 +364,7 @@ class TestVastProvisionDryRun:
         assert idx_pre < idx_wrk
         assert "{ python3 -c 'import hf_transfer' >/dev/null 2>&1 || python3 -m pip install -q hf_transfer; }" in boot
         assert "OPENBLAS_NUM_THREADS=8" in boot
-        assert "HF_HUB_ENABLE_HF_TRANSFER=1" in boot
+        assert "HF_XET_HIGH_PERFORMANCE=1" in boot
         assert "--fix-torchvision" in boot
         assert "--dryrun-synthetic --device cuda --dtype bfloat16" in boot
 

@@ -177,7 +177,7 @@ def build_bootstrap_cmd(
         f"OPENBLAS_NUM_THREADS={int(blas_threads)} "
         f"OMP_NUM_THREADS={int(blas_threads)} "
         f"MKL_NUM_THREADS={int(blas_threads)} "
-        f"HF_HUB_ENABLE_HF_TRANSFER=1"
+        f"HF_XET_HIGH_PERFORMANCE=1"
     )
 
     preflight_argv = [
@@ -396,7 +396,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "OPENBLAS_NUM_THREADS": str(int(args.blas_threads)),
         "OMP_NUM_THREADS": str(int(args.blas_threads)),
         "MKL_NUM_THREADS": str(int(args.blas_threads)),
-        "HF_HUB_ENABLE_HF_TRANSFER": "1",
+        "HF_XET_HIGH_PERFORMANCE": "1",
     }
     offer_placeholder = args.offer_id or "<OFFER_ID>"
     create_cmd = build_create_cmd(

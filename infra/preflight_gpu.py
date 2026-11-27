@@ -352,21 +352,27 @@ def _pkg_info(module_name: str, dist_name: str | None = None) -> dict[str, Any]:
 
 
 def check_hf_accelerators() -> dict[str, Any]:
-    """Check `hf_xet` and `hf_transfer` availability without heavy imports."""
+    """Check `hf_xet` (primary in huggingface_hub >= 1.x) and legacy `hf_transfer` availability."""
     hf_xet = _pkg_info("hf_xet", "hf-xet")
     hf_transfer = _pkg_info("hf_transfer", "hf-transfer")
+    hf_xet_hp_env = os.environ.get("HF_XET_HIGH_PERFORMANCE")
     hf_transfer_env = os.environ.get("HF_HUB_ENABLE_HF_TRANSFER")
     warnings: list[str] = []
     if not hf_xet["available"] and not hf_transfer["available"]:
         warnings.append(
             "Neither hf_xet nor hf_transfer is installed; large HuggingFace model pulls may be bandwidth-limited."
         )
-    elif hf_transfer["available"] and hf_transfer_env not in ("1", "true", "TRUE"):
+    elif hf_xet["available"] and hf_xet_hp_env not in ("1", "true", "TRUE"):
+        warnings.append(
+            "hf_xet is installed; export HF_XET_HIGH_PERFORMANCE=1 to unlock multi-Gbps Xet transfers."
+        )
+    elif (not hf_xet["available"]) and hf_transfer["available"] and hf_transfer_env not in ("1", "true", "TRUE"):
         warnings.append("hf_transfer is installed; export HF_HUB_ENABLE_HF_TRANSFER=1 to activate it.")
     return {
         "ok": True,
         "hf_xet": hf_xet,
         "hf_transfer": hf_transfer,
+        "HF_XET_HIGH_PERFORMANCE": hf_xet_hp_env,
         "HF_HUB_ENABLE_HF_TRANSFER": hf_transfer_env,
         "warnings": warnings,
     }
