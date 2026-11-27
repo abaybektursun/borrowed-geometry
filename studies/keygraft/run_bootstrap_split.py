@@ -225,18 +225,27 @@ class RoundTripKeyFedParallelGraft(ParallelDonorGraft):
         # 2. Surgical Bootstrap Bypass strictly at t_subj (KV-cache safe on seq_len == 1 decode)
         if x_hat_A.ndim == 3:
             seq_len = int(x_hat_A.shape[1])
-            p = self.subj_pos if self.subj_pos >= 0 else seq_len + self.subj_pos
             is_kv_decode = (seq_len == 1) and self._rt_prefill_applied
-            if (not is_kv_decode) and (0 <= p < seq_len):
+            if not is_kv_decode:
+                p = self.subj_pos if self.subj_pos >= 0 else seq_len + self.subj_pos
+                if not (0 <= p < seq_len):
+                    raise IndexError(
+                        f"RoundTripKeyFedParallelGraft subj_pos={self.subj_pos} (resolved {p}) "
+                        f"out of range for seq_len={seq_len}"
+                    )
                 x_hat_A = x_hat_A.clone()
                 x_hat_A[:, p, :] = self.x_hat_A_proj.unsqueeze(0).expand(x_hat_A.shape[0], -1)
                 self._rt_prefill_applied = True
         elif x_hat_A.ndim == 2:
             seq_len = int(x_hat_A.shape[0])
             p = self.subj_pos if self.subj_pos >= 0 else seq_len + self.subj_pos
-            if 0 <= p < seq_len:
-                x_hat_A = x_hat_A.clone()
-                x_hat_A[p, :] = self.x_hat_A_proj
+            if not (0 <= p < seq_len):
+                raise IndexError(
+                    f"RoundTripKeyFedParallelGraft subj_pos={self.subj_pos} (resolved {p}) "
+                    f"out of range for seq_len={seq_len}"
+                )
+            x_hat_A = x_hat_A.clone()
+            x_hat_A[p, :] = self.x_hat_A_proj
 
         # 3. Exact donor frozen pre-MLP RMSNorm + SwiGLU + sparse W_down_tilde (identical to K1)
         u_A = apply_rmsnorm_fp32(x_hat_A, self.norm_weight, self.norm_eps)
@@ -317,7 +326,10 @@ class PreMlpResidualKeySwapHook:
             if not (0 <= p < seq_len):
                 self._pending_delta = None
                 self._pending_pos = None
-                return args
+                raise IndexError(
+                    f"PreMlpResidualKeySwapHook subj_pos={self.subj_pos} (resolved {p}) "
+                    f"out of range for seq_len={seq_len}"
+                )
 
             x_p_dev = self.x_patched_B.to(device=hs.device, dtype=torch.float32)
             hs_fp32 = hs.float().clone()
@@ -693,7 +705,7 @@ def run_step_a_diagnostics(
         "procrustes": {
             "R_312": {
                 "n_train": int(pm_312.n_train),
-                "rank": int(pm_312.rank),
+                "train_span_rank": int(pm_312.rank),
                 "s_pk": float(pm_312.s_pk),
                 "s_pull": float(pm_312.s_pull),
                 "s_push": float(pm_312.s_push),
@@ -703,7 +715,7 @@ def run_step_a_diagnostics(
             },
             "R_full": {
                 "n_train": int(pm_full.n_train),
-                "rank": int(pm_full.rank),
+                "train_span_rank": int(pm_full.rank),
                 "s_pk": float(pm_full.s_pk),
                 "s_pull": float(pm_full.s_pull),
                 "s_push": float(pm_full.s_push),
@@ -744,17 +756,17 @@ def _summarize_arm_metrics(
 ) -> dict[str, Any]:
     def _agg(sub: Sequence[dict[str, Any]]) -> dict[str, Any]:
         if not sub:
-            return {"n": 0, "acc_multi_t1": None, "acc_top1_t1": None, "delta_logp_t1": None, "mean_logp_t1": None}
-        am = np.asarray([int(r["acc_multi_t1"]) for r in sub], dtype=np.float64)
-        at = np.asarray([int(r["acc_top1_t1"]) for r in sub], dtype=np.float64)
-        dlp = np.asarray([float(r["delta_logp_t1"]) for r in sub], dtype=np.float64)
-        lp = np.asarray([float(r["logp_norm_t1"]) for r in sub], dtype=np.float64)
+            return {"n": 0, "acc_multi": None, "acc_top1": None, "delta_logp": None, "mean_logp": None}
+        am = np.asarray([int(r["acc_multi"]) for r in sub], dtype=np.float64)
+        at = np.asarray([int(r["acc_top1"]) for r in sub], dtype=np.float64)
+        dlp = np.asarray([float(r["delta_logp"]) for r in sub], dtype=np.float64)
+        lp = np.asarray([float(r["logp_norm"]) for r in sub], dtype=np.float64)
         return {
             "n": len(sub),
-            "acc_multi_t1": float(am.mean()),
-            "acc_top1_t1": float(at.mean()),
-            "delta_logp_t1": float(dlp.mean()),
-            "mean_logp_t1": float(lp.mean()),
+            "acc_multi": float(am.mean()),
+            "acc_top1": float(at.mean()),
+            "delta_logp": float(dlp.mean()),
+            "mean_logp": float(lp.mean()),
         }
 
     return {
@@ -776,12 +788,13 @@ def _paired_delta_summary(
     seed: int,
 ) -> dict[str, Any]:
     """Compute paired (A - B) deltas + clustered bootstrap 95% CIs across overall & subgroups."""
-    assert len(recs_a) == len(recs_b)
+    if len(recs_a) != len(recs_b):
+        raise ValueError(f"Paired delta '{tag}' length mismatch: {len(recs_a)} vs {len(recs_b)}")
 
     def _sub(mask_fn: Any, sub_tag: str) -> dict[str, Any]:
         idx = [i for i, r in enumerate(recs_a) if mask_fn(r)]
         if not idx:
-            return {"n": 0, "delta_acc_multi_t1": None, "delta_acc_top1_t1": None, "delta_logp_t1": None}
+            return {"n": 0, "delta_acc_multi": None, "delta_acc_top1": None, "delta_logp": None}
         clusters = [recs_a[i]["cluster"] for i in idx]
         strata_raw = [recs_a[i]["relation"] for i in idx]
         # Avoid degenerate 100%-singleton strata (zero within-stratum resampling variance on tiny subgroups)
@@ -792,9 +805,9 @@ def _paired_delta_summary(
 
         out: dict[str, Any] = {"n": len(idx)}
         for key, out_key in (
-            ("acc_multi_t1", "delta_acc_multi_t1"),
-            ("acc_top1_t1", "delta_acc_top1_t1"),
-            ("delta_logp_t1", "delta_logp_t1"),
+            ("acc_multi", "delta_acc_multi"),
+            ("acc_top1", "delta_acc_top1"),
+            ("delta_logp", "delta_logp"),
         ):
             va = np.asarray([float(recs_a[i][key]) for i in idx], dtype=np.float64)
             vb = np.asarray([float(recs_b[i][key]) for i in idx], dtype=np.float64)
@@ -848,11 +861,12 @@ def run_step_b_counterfactuals(
     high_purity_ids: set[str],
     out_dir: Path,
     device: torch.device,
+    template: str = "T0",
     n_boot: int = 2000,
     seed: int = 0,
     delta_centered: bool = False,
 ) -> tuple[dict[str, Any], dict[str, np.ndarray]]:
-    """Run base + K0 + K1 + K2 + K3 on TEST_TRULY_ABSENT template T1 via PrefixForkCache."""
+    """Run base + K0 + K1 + K2 + K3 on TEST_TRULY_ABSENT template (default T0, template-matched to donor keys)."""
     t0 = time.perf_counter()
     recip_adapter = inspect_model(recip_model, warn_on_post_norm=False)
     per_fact_sel = compact_bundle["per_fact_selections"]
@@ -886,9 +900,9 @@ def run_step_b_counterfactuals(
     s_pull_full = float(pm_full.s_pull)
     s_push_full = float(pm_full.s_push)
 
-    # 1. Pre-capture PrefixForkCache at l_B* ONCE per absent fact on T1 + base evaluation!
+    # 1. Pre-capture PrefixForkCache at l_B* ONCE per absent fact on `template` + base evaluation!
     prefix_caches: dict[str, PrefixForkCache] = {}
-    pos_subj_t1_by_fact: dict[str, int] = {}
+    pos_subj_by_fact: dict[str, int] = {}
     base_records: list[dict[str, Any]] = []
     base_by_id: dict[str, dict[str, Any]] = {}
 
@@ -896,10 +910,10 @@ def run_step_b_counterfactuals(
     recip_model.eval()
     try:
         for fact in absent_facts:
-            prompt_t1, span_t1 = fact.get_prompt_and_span("T1")
-            p_ids = list(tok_B(prompt_t1, add_special_tokens=True)["input_ids"])
-            pos_subj = locate_subject_last_token(tok_B, prompt_t1, fact.subj, char_span=span_t1)
-            pos_subj_t1_by_fact[fact.fact_id] = pos_subj
+            prompt_str, span = fact.get_prompt_and_span(template)
+            p_ids = list(tok_B(prompt_str, add_special_tokens=True)["input_ids"])
+            pos_subj = locate_subject_last_token(tok_B, prompt_str, fact.subj, char_span=span)
+            pos_subj_by_fact[fact.fact_id] = pos_subj
             inp = torch.tensor([p_ids], dtype=torch.long, device=device)
             prefix_caches[fact.fact_id] = capture_prefix_inputs(
                 recip_model,
@@ -911,7 +925,7 @@ def run_step_b_counterfactuals(
                 recip_model,
                 tok_B,
                 fact,
-                template="T1",
+                template=template,
                 device=device,
                 prefix_cache=prefix_caches[fact.fact_id],
                 start_layer=l_B,
@@ -919,6 +933,7 @@ def run_step_b_counterfactuals(
             )
             rec = {
                 "arm_id": "base",
+                "template": template,
                 "fact_id": fact.fact_id,
                 "relation": fact.relation,
                 "relation_type": fact.relation_type,
@@ -928,12 +943,12 @@ def run_step_b_counterfactuals(
                 "cluster": normalize_text_nfkc(fact.obj),
                 "subject": fact.subj,
                 "gold_obj": fact.obj,
-                "prompt_t1": prompt_t1,
+                "prompt": prompt_str,
                 "generated_text": r_base["generated_text"],
-                "acc_multi_t1": int(r_base["acc_multi"]),
-                "acc_top1_t1": int(r_base["acc_top1"]),
-                "logp_norm_t1": float(r_base["logp_norm"]),
-                "delta_logp_t1": 0.0,
+                "acc_multi": int(r_base["acc_multi"]),
+                "acc_top1": int(r_base["acc_top1"]),
+                "logp_norm": float(r_base["logp_norm"]),
+                "delta_logp": 0.0,
             }
             base_records.append(rec)
             base_by_id[fact.fact_id] = rec
@@ -951,7 +966,7 @@ def run_step_b_counterfactuals(
         # 2. Evaluate all 4 arms per fact (reusing cached PrefixForkCache at l_B*!)
         for i, fact in enumerate(absent_facts):
             fid = fact.fact_id
-            pos_subj = pos_subj_t1_by_fact[fid]
+            pos_subj = pos_subj_by_fact[fid]
             pcache = prefix_caches[fid]
             base_rec = base_by_id[fid]
             sel_idx = per_fact_sel[fid][l_A]["topk_jlens"][:k].long().cpu()
@@ -979,7 +994,7 @@ def run_step_b_counterfactuals(
                 recip_model,
                 tok_B,
                 fact,
-                template="T1",
+                template=template,
                 device=device,
                 graft_schedule=sched_k0,
                 prefix_cache=pcache,
@@ -1002,7 +1017,7 @@ def run_step_b_counterfactuals(
                 recip_model,
                 tok_B,
                 fact,
-                template="T1",
+                template=template,
                 device=device,
                 graft_schedule=sched_k1,
                 prefix_cache=pcache,
@@ -1026,7 +1041,7 @@ def run_step_b_counterfactuals(
                 recip_model,
                 tok_B,
                 fact,
-                template="T1",
+                template=template,
                 device=device,
                 graft_schedule=sched_k2,
                 prefix_cache=pcache,
@@ -1045,7 +1060,7 @@ def run_step_b_counterfactuals(
                 recip_model,
                 tok_B,
                 fact,
-                template="T1",
+                template=template,
                 device=device,
                 pre_mlp_swap=swap_k3,
                 prefix_cache=pcache,
@@ -1062,6 +1077,7 @@ def run_step_b_counterfactuals(
                 arm_records[arm_id].append(
                     {
                         "arm_id": arm_id,
+                        "template": template,
                         "fact_id": fid,
                         "relation": fact.relation,
                         "relation_type": fact.relation_type,
@@ -1071,13 +1087,13 @@ def run_step_b_counterfactuals(
                         "cluster": base_rec["cluster"],
                         "subject": fact.subj,
                         "gold_obj": fact.obj,
-                        "prompt_t1": base_rec["prompt_t1"],
-                        "base_gen_t1": base_rec["generated_text"],
+                        "prompt": base_rec["prompt"],
+                        "base_gen": base_rec["generated_text"],
                         "generated_text": res["generated_text"],
-                        "acc_multi_t1": int(res["acc_multi"]),
-                        "acc_top1_t1": int(res["acc_top1"]),
-                        "logp_norm_t1": float(res["logp_norm"]),
-                        "delta_logp_t1": float(res["logp_norm"] - base_rec["logp_norm_t1"]),
+                        "acc_multi": int(res["acc_multi"]),
+                        "acc_top1": int(res["acc_top1"]),
+                        "logp_norm": float(res["logp_norm"]),
+                        "delta_logp": float(res["logp_norm"] - base_rec["logp_norm"]),
                     }
                 )
     finally:
@@ -1120,19 +1136,20 @@ def run_step_b_counterfactuals(
     k2_s1_vs_s2 = {
         "S1": k2_s1,
         "S2": k2_s2,
-        "diff_acc_multi_t1": (
-            float(k2_s1["acc_multi_t1"] - k2_s2["acc_multi_t1"])
-            if (k2_s1["acc_multi_t1"] is not None and k2_s2["acc_multi_t1"] is not None)
+        "diff_acc_multi": (
+            float(k2_s1["acc_multi"] - k2_s2["acc_multi"])
+            if (k2_s1["acc_multi"] is not None and k2_s2["acc_multi"] is not None)
             else None
         ),
-        "diff_delta_logp_t1": (
-            float(k2_s1["delta_logp_t1"] - k2_s2["delta_logp_t1"])
-            if (k2_s1["delta_logp_t1"] is not None and k2_s2["delta_logp_t1"] is not None)
+        "diff_delta_logp": (
+            float(k2_s1["delta_logp"] - k2_s2["delta_logp"])
+            if (k2_s1["delta_logp"] is not None and k2_s2["delta_logp"] is not None)
             else None
         ),
     }
 
     step_b_summary = {
+        "template": template,
         "k": int(k),
         "l_A": int(l_A),
         "l_B": int(l_B),
@@ -1150,14 +1167,14 @@ def run_step_b_counterfactuals(
         "spectral_class": np.asarray([r["spectral_class"] for r in base_records], dtype=str),
         "ans_seen_in_fit": np.asarray([int(r["ans_seen_in_fit"]) for r in base_records], dtype=np.int8),
         "rank_gt_5": np.asarray([int(r["rank_gt_5"]) for r in base_records], dtype=np.int8),
-        "base_acc_multi_t1": np.asarray([r["acc_multi_t1"] for r in base_records], dtype=np.int8),
-        "base_logp_norm_t1": np.asarray([r["logp_norm_t1"] for r in base_records], dtype=np.float32),
+        "base_acc_multi": np.asarray([r["acc_multi"] for r in base_records], dtype=np.int8),
+        "base_logp_norm": np.asarray([r["logp_norm"] for r in base_records], dtype=np.float32),
     }
     for arm_id in arm_names:
         recs = arm_records[arm_id]
-        npz_b[f"{arm_id}_acc_multi_t1"] = np.asarray([r["acc_multi_t1"] for r in recs], dtype=np.int8)
-        npz_b[f"{arm_id}_acc_top1_t1"] = np.asarray([r["acc_top1_t1"] for r in recs], dtype=np.int8)
-        npz_b[f"{arm_id}_delta_logp_t1"] = np.asarray([r["delta_logp_t1"] for r in recs], dtype=np.float32)
+        npz_b[f"{arm_id}_acc_multi"] = np.asarray([r["acc_multi"] for r in recs], dtype=np.int8)
+        npz_b[f"{arm_id}_acc_top1"] = np.asarray([r["acc_top1"] for r in recs], dtype=np.int8)
+        npz_b[f"{arm_id}_delta_logp"] = np.asarray([r["delta_logp"] for r in recs], dtype=np.float32)
 
     return step_b_summary, npz_b
 
@@ -1175,17 +1192,21 @@ def _verify_k2_and_k3_identities_synthetic(
     sel_idx: torch.Tensor,
     l_B: int,
     device: torch.device,
+    template: str = "T0",
 ) -> dict[str, float]:
     """Verify exact mathematical invariants in --dryrun-synthetic:
-      1. K2 fed recipient's own pulled-back key == K1 bit-for-bit (< 1e-6).
-      2. K3 fed recipient's own pre_mlp state == unhooked base bit-for-bit (< 1e-6).
+      1. K2 fed recipient's own pulled-back key == K1 bit-for-bit (< 1e-5).
+      2. K2 fed a random key != K1 (> 1e-4, proving hook is live!).
+      3. K3 fed recipient's own pre_mlp state == unhooked base bit-for-bit (< 1e-5).
+      4. K3 fed a random key != base (> 1e-4, proving hook is live!).
+      5. Out-of-range subj_pos raises IndexError loudly on both K2 and K3.
     """
     from studies.keygraft.lib.hooks import ResidualCaptureHook
 
     recip_adapter = inspect_model(recip_model, warn_on_post_norm=False)
-    prompt_t1, span_t1 = fact.get_prompt_and_span("T1")
-    p_ids = list(tok_B(prompt_t1, add_special_tokens=True)["input_ids"])
-    pos_subj = locate_subject_last_token(tok_B, prompt_t1, fact.subj, char_span=span_t1)
+    prompt_str, span = fact.get_prompt_and_span(template)
+    p_ids = list(tok_B(prompt_str, add_special_tokens=True)["input_ids"])
+    pos_subj = locate_subject_last_token(tok_B, prompt_str, fact.subj, char_span=span)
     inp = torch.tensor([p_ids], dtype=torch.long, device=device)
 
     with torch.no_grad():
@@ -1207,17 +1228,63 @@ def _verify_k2_and_k3_identities_synthetic(
             lg_k2_self = recip_model(input_ids=inp).logits[0, -1].float()
         k2_eq_k1_err = float((lg_k2_self - lg_k1).abs().max().item())
 
-        # Check 2: K3 with recipient's own pre_mlp state == unhooked base
+        # Check 2 (positive liveness): K2 with random key != K1
+        gen = torch.Generator(device="cpu").manual_seed(999)
+        x_hat_A_rand = x_hat_A_self + torch.randn_like(x_hat_A_self, generator=gen) * 3.0
+        g_k2_rand = RoundTripKeyFedParallelGraft(
+            sl_full, k=int(sel_idx.numel()), selected_indices=sel_idx, x_hat_A_proj=x_hat_A_rand, subj_pos=pos_subj
+        )
+        with MultiLayerGraftSchedule(recip_adapter, [(l_B, g_k2_rand)]):
+            lg_k2_rand = recip_model(input_ids=inp).logits[0, -1].float()
+        k2_rand_diff = float((lg_k2_rand - lg_k1).abs().max().item())
+
+        # Check 3: K3 with recipient's own pre_mlp state == unhooked base
         swap_self = PreMlpResidualKeySwapHook(recip_adapter, layer_idx=l_B, x_patched_B=x_B_self, subj_pos=pos_subj)
         with swap_self:
             lg_k3_self = recip_model(input_ids=inp).logits[0, -1].float()
         k3_self_err = float((lg_k3_self - base_logits).abs().max().item())
 
+        # Check 4 (positive liveness): K3 with random pre_mlp key != base
+        x_B_rand = x_B_self + torch.randn_like(x_B_self, generator=gen) * 3.0
+        swap_rand = PreMlpResidualKeySwapHook(recip_adapter, layer_idx=l_B, x_patched_B=x_B_rand, subj_pos=pos_subj)
+        with swap_rand:
+            lg_k3_rand = recip_model(input_ids=inp).logits[0, -1].float()
+        k3_rand_diff = float((lg_k3_rand - base_logits).abs().max().item())
+
+        # Check 5: Out-of-range subj_pos MUST raise IndexError loudly on both K2 and K3
+        bad_pos = len(p_ids) + 5
+        g_k2_oob = RoundTripKeyFedParallelGraft(
+            sl_full, k=int(sel_idx.numel()), selected_indices=sel_idx, x_hat_A_proj=x_hat_A_self, subj_pos=bad_pos
+        )
+        try:
+            with MultiLayerGraftSchedule(recip_adapter, [(l_B, g_k2_oob)]):
+                recip_model(input_ids=inp)
+            raise RuntimeError("K2 failed to raise IndexError on out-of-range subj_pos")
+        except IndexError:
+            pass
+
+        swap_oob = PreMlpResidualKeySwapHook(recip_adapter, layer_idx=l_B, x_patched_B=x_B_self, subj_pos=bad_pos)
+        try:
+            with swap_oob:
+                recip_model(input_ids=inp)
+            raise RuntimeError("K3 failed to raise IndexError on out-of-range subj_pos")
+        except IndexError:
+            pass
+
     if k2_eq_k1_err >= 1e-5:
-        raise AssertionError(f"K2-with-recipient-key != K1: max logit diff {k2_eq_k1_err:.3e}")
+        raise RuntimeError(f"K2-with-recipient-key != K1: max logit diff {k2_eq_k1_err:.3e}")
+    if k2_rand_diff <= 1e-4:
+        raise RuntimeError(f"K2 liveness check failed (dead hook?): rand diff {k2_rand_diff:.3e}")
     if k3_self_err >= 1e-5:
-        raise AssertionError(f"K3-self-swap != base: max logit diff {k3_self_err:.3e}")
-    return {"k2_eq_k1_max_diff": k2_eq_k1_err, "k3_self_swap_max_diff": k3_self_err}
+        raise RuntimeError(f"K3-self-swap != base: max logit diff {k3_self_err:.3e}")
+    if k3_rand_diff <= 1e-4:
+        raise RuntimeError(f"K3 liveness check failed (dead hook?): rand diff {k3_rand_diff:.3e}")
+    return {
+        "k2_eq_k1_max_diff": k2_eq_k1_err,
+        "k2_rand_vs_k1_max_diff": k2_rand_diff,
+        "k3_self_swap_max_diff": k3_self_err,
+        "k3_rand_vs_base_max_diff": k3_rand_diff,
+    }
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1234,6 +1301,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Optional Donor HF model ID (ONLY loaded if donor_phase0.npz lacks h_mid_subj_L{l_A*})",
     )
     p.add_argument("--out-dir", default="results/keygraft/bootstrap_split", help="Output directory")
+    p.add_argument(
+        "--template",
+        choices=("T0", "T1", "T2", "T3"),
+        default="T0",
+        help="Evaluation prompt template for Step B (default T0, template-matched to cached donor h_mid keys!)",
+    )
     p.add_argument("--k", type=int, default=64, help="Sparse neuron budget k (default 64)")
     p.add_argument("--max-absent", type=int, default=150, help="Stratified cap on TEST_TRULY_ABSENT facts")
     p.add_argument("--n-fit-small", type=int, default=312, help="Rank-deficient fit size (default 312)")
@@ -1368,22 +1441,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         known_facts = list(p0["known_facts"])
         high_purity_ids = set(p0["high_purity_ids"])
 
-        # Build R_312 fit pool (matching Wave 0's 312 stratified fit) & R_full fit pool (all POOL_FIT)
-        fit_both_known = p0["fit_both_known"]
+        # Population-matched R_312 vs R_full: draw R_312 strictly as a stratified subsample of the
+        # EXACT SAME `all POOL_FIT` pool used for R_full so K1 - K0 isolates pure sample-size / rank deficiency!
         fit_all_pool = p0["fit_all_pool"]
-        if len(fit_both_known) >= args.n_fit_small:
-            fit_small_facts = _stratified_shuffle_cap(
-                fit_both_known, args.n_fit_small, f"bs_fit312_{args.seed}"
-            )
-            fit_312_source = "POOL_FIT_both_known"
-        else:
-            fit_small_facts = _stratified_shuffle_cap(
-                fit_all_pool, min(args.n_fit_small, len(fit_all_pool)), f"bs_fit312_{args.seed}"
-            )
-            fit_312_source = "POOL_FIT_all"
         fit_full_facts = _stratified_shuffle_cap(
             fit_all_pool, args.max_fit_full, f"bs_fitfull_{args.seed}"
         )
+        fit_small_facts = _stratified_shuffle_cap(
+            fit_full_facts, min(args.n_fit_small, len(fit_full_facts)), f"bs_fit312_{args.seed}"
+        )
+        fit_312_source = "POOL_FIT_all_stratified_subsample"
 
         # Load cached h_mid matrices from Phase 0 npzs (zero Donor load if h_mid_subj_L{l_A*} exists!)
         donor_npz_path = phase0_dir / "donor_phase0.npz"
@@ -1456,9 +1523,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     pm_312 = fit_procrustes(x_A_312, x_B_312)
     pm_full = fit_procrustes(x_A_full, x_B_full)
     print(
-        f"[E2_BOOTSTRAP_SPLIT] Paired layers (l_A*={l_A}, l_B*={l_B}) | "
-        f"R_312(n={pm_312.n_train}, rank={pm_312.rank}, s_pull={pm_312.s_pull:.4f}, s_push={pm_312.s_push:.4f}) | "
-        f"R_full(n={pm_full.n_train}, rank={pm_full.rank}, s_pull={pm_full.s_pull:.4f}, s_push={pm_full.s_push:.4f})"
+        f"[E2_BOOTSTRAP_SPLIT] Paired layers (l_A*={l_A}, l_B*={l_B}) | template={args.template} | "
+        f"R_312(n={pm_312.n_train}, train_span_rank={pm_312.rank}, s_pull={pm_312.s_pull:.4f}, s_push={pm_312.s_push:.4f}) | "
+        f"R_full(n={pm_full.n_train}, train_span_rank={pm_full.rank}, s_pull={pm_full.s_pull:.4f}, s_push={pm_full.s_push:.4f})"
     )
 
     # ------------------------------------------------------------------
@@ -1511,12 +1578,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         sel0 = compact_bundle["per_fact_selections"][absent_facts[0].fact_id][l_A]["topk_jlens"][:k_eff]
         synthetic_parity = _verify_k2_and_k3_identities_synthetic(
-            recip_model, tok_B, absent_facts[0], sl_full_chk, sel0, l_B, device
+            recip_model, tok_B, absent_facts[0], sl_full_chk, sel0, l_B, device, template=args.template
         )
         print(f"[Synthetic Identity Checks] {synthetic_parity}")
 
     # ------------------------------------------------------------------
-    # STEP B: 4-Arm Counterfactual Evaluation on TEST_TRULY_ABSENT T1
+    # STEP B: 4-Arm Counterfactual Evaluation on TEST_TRULY_ABSENT (`args.template`, default T0)
     # ------------------------------------------------------------------
     step_b_summary, step_b_npz = run_step_b_counterfactuals(
         recip_model=recip_model,
@@ -1533,6 +1600,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         high_purity_ids=high_purity_ids,
         out_dir=out_dir,
         device=device,
+        template=args.template,
         n_boot=n_boot,
         seed=args.seed,
         delta_centered=args.delta_centered,
@@ -1542,7 +1610,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     # Print crisp 2x2 Falsification Readout
     arms = step_b_summary["arms"]
     pd = step_b_summary["paired_deltas"]
-    print(f"[Step B | {step_b_summary['elapsed_sec']:.1f}s | n={len(absent_facts)} absent facts on T1]")
+    print(f"[Step B | {step_b_summary['elapsed_sec']:.1f}s | n={len(absent_facts)} absent facts on {args.template}]")
     for arm_id in (
         "base",
         "K0_pure_graft_R312",
@@ -1554,9 +1622,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         s1 = arms[arm_id]["S1"]
         s2 = arms[arm_id]["S2"]
         print(
-            f"  {arm_id:28s} | Acc_multi={100*ov['acc_multi_t1']:5.2f}% "
-            f"(S1={100*(s1['acc_multi_t1'] or 0):5.2f}%, S2={100*(s2['acc_multi_t1'] or 0):5.2f}%) "
-            f"| Acc_top1={100*ov['acc_top1_t1']:5.2f}% | dLogP={ov['delta_logp_t1']:+.4f}"
+            f"  {arm_id:28s} | Acc_multi={100*ov['acc_multi']:5.2f}% "
+            f"(S1={100*(s1['acc_multi'] or 0):5.2f}%, S2={100*(s2['acc_multi'] or 0):5.2f}%) "
+            f"| Acc_top1={100*ov['acc_top1']:5.2f}% | dLogP={ov['delta_logp']:+.4f}"
         )
     for dkey in (
         "K1_minus_K0_rank_deficiency_loss",
@@ -1565,14 +1633,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     ):
         dov = pd[dkey]["overall"]
         print(
-            f"  {dkey:36s} | dAcc={100*dov['delta_acc_multi_t1']['diff']:+5.2f}pp "
-            f"| dLogP={dov['delta_logp_t1']['diff']:+.4f}"
+            f"  {dkey:36s} | dAcc={100*dov['delta_acc_multi']['diff']:+5.2f}pp "
+            f"| dLogP={dov['delta_logp']['diff']:+.4f}"
         )
 
     summary = _sanitize_json(
         {
             "experiment": "E2_BOOTSTRAP_SPLIT",
             "mode": "dryrun_synthetic" if args.dryrun_synthetic else "hf_gpu",
+            "template": args.template,
             "l_A": int(l_A),
             "l_B": int(l_B),
             "k": int(k_eff),
