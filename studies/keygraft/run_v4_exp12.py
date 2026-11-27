@@ -2478,7 +2478,7 @@ def verify_causal_hooks_runtime(
 
     # 2. K3_bypass liveness + exact layer output equation: h_out_new(p) - h_out_base(p) == delta
     gen = torch.Generator(device="cpu").manual_seed(sha256_seed("v4_hook_verify", layer_idx))
-    delta_probe = torch.randn_like(x_b_self, generator=gen) * 1.5
+    delta_probe = torch.randn(x_b_self.shape, dtype=x_b_self.dtype, device="cpu", generator=gen).to(x_b_self.device) * 1.5
     x_probe = x_b_self + delta_probe
     cap_p: dict[str, torch.Tensor] = {}
 
