@@ -1,13 +1,14 @@
 """Subprocess wrapper around the official `colab` CLI (v0.8.0)."""
 from __future__ import annotations
 
+import inspect
 import os
 import pathlib
 import re
 import shutil
 import subprocess
 from dataclasses import dataclass
-from typing import Callable, Sequence
+from typing import Any, Callable, Sequence
 
 from infra.colab.config import (
     DEFAULT_COLAB_BIN,
@@ -27,7 +28,7 @@ class ColabAuthError(ColabError):
 
 
 class ColabQuotaError(ColabError):
-    """Raised when Colab refuses an accelerator allocation (HTTP 400 / quota / capacity)."""
+    """Raised when Colab refuses an accelerator allocation (HTTP 400 / 502 / 503 / 504 / quota / capacity)."""
 
 
 class ColabCommandError(ColabError):
@@ -68,13 +69,33 @@ class ExecResult:
     """Result of a `colab exec`, `colab run`, `colab ssh`, or `colab install` call."""
 
     returncode: int
-    stdout: str
-    stderr: str
+    stdout: str | bytes
+    stderr: str | bytes
 
+
+_TRANSIENT_AVAIL_STATUS_RE = re.compile(
+    r"(?:"
+    r"(?:\bhttp(?:/\d(?:\.\d)?)?\s+|\bstatus(?:\s+code)?[:=\s]+|\breturned\s+|\bcode[:=\s]+|\berror[:\s]+|\bresponse[:\s]+)(?:502|503|504)\b"
+    r"|^\s*(?:502|503|504)\b"
+    r"|\b(?:502|503|504)\s+(?:service\s+unavailable|bad\s+gateway|gateway\s+timeout|error)\b"
+    r"|\bservice\s+unavailable\b"
+    r"|\bbad\s+gateway\b"
+    r"|\bgateway\s+timeout\b"
+    r"|\btemporarily\s+unavailable\b"
+    r")",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+_AUTH_STATUS_RE = re.compile(
+    r"(?:"
+    r"(?:\bhttp(?:/\d(?:\.\d)?)?\s+|\bstatus(?:\s+code)?[:=\s]+|\breturned\s+|\bcode[:=\s]+|\berror[:\s]+|\bresponse[:\s]+)(?:401|403)\b"
+    r"|^\s*(?:401|403)\b"
+    r"|\b(?:401|403)\s+(?:unauthorized|forbidden|unauthenticated|error)\b"
+    r")",
+    re.IGNORECASE | re.MULTILINE,
+)
 
 _AUTH_MARKERS = (
-    "401",
-    "403",
     "unauthorized",
     "unauthenticated",
     "invalid_grant",
@@ -86,9 +107,16 @@ _AUTH_MARKERS = (
 
 _QUOTA_MARKERS = (
     "400",
+    "502",
+    "503",
+    "504",
     "quota",
     "capacity",
     "unavailable",
+    "service unavailable",
+    "bad gateway",
+    "gateway timeout",
+    "temporarily unavailable",
     "entitlement",
     "cannot connect to gpu",
     "no backend",
@@ -235,19 +263,59 @@ def parse_sessions_output(text: str) -> list[LiveSession]:
 def _default_runner(
     cmd: Sequence[str],
     *,
-    input_text: str | None = None,
+    input_text: str | bytes | None = None,
     timeout: float | None = None,
     env: dict[str, str] | None = None,
-) -> subprocess.CompletedProcess[str]:
+    text: bool = True,
+) -> subprocess.CompletedProcess[Any]:
+    proc_input: str | bytes | None = input_text
+    if not text and isinstance(input_text, str):
+        proc_input = input_text.encode("utf-8")
     return subprocess.run(
         list(cmd),
-        input=input_text,
+        input=proc_input,
         capture_output=True,
-        text=True,
+        text=text,
         timeout=timeout,
         env=env,
         check=False,
     )
+
+
+def _resolve_binary_mode(*, binary: bool = False, text: bool | None = None) -> bool:
+    """Resolve explicit `binary`/`text` flags while keeping `text=True` (`binary=False`) default."""
+    if text is not None:
+        if binary and text:
+            raise ValueError("Conflicting arguments: binary=True and text=True.")
+        return not text
+    return bool(binary)
+
+
+def _runner_accepts_kwarg(runner: Callable[..., Any], kwarg_name: str) -> bool:
+    try:
+        sig = inspect.signature(runner)
+    except (TypeError, ValueError):
+        return False
+    for param in sig.parameters.values():
+        if param.kind == inspect.Parameter.VAR_KEYWORD or param.name == kwarg_name:
+            return True
+    return False
+
+
+def _to_text(payload: str | bytes | None) -> str:
+    if payload is None:
+        return ""
+    if isinstance(payload, bytes):
+        return payload.decode("utf-8", errors="replace")
+    return payload
+
+
+def _to_bytes(payload: str | bytes | None) -> bytes:
+    if payload is None:
+        return b""
+    if isinstance(payload, bytes):
+        return payload
+    return payload.encode("utf-8")
 
 
 class ColabDriver:
@@ -258,7 +326,7 @@ class ColabDriver:
         colab_bin: str | None = None,
         config_path: str | pathlib.Path | None = None,
         auth: str | None = None,
-        runner: Callable[..., subprocess.CompletedProcess[str]] | None = None,
+        runner: Callable[..., subprocess.CompletedProcess[Any]] | None = None,
     ):
         self.colab_bin = resolve_colab_bin(colab_bin) if runner is None else (colab_bin or DEFAULT_COLAB_BIN)
         self.config_path = pathlib.Path(config_path) if config_path is not None else None
@@ -281,15 +349,35 @@ class ColabDriver:
         self,
         subargs: Sequence[str],
         *,
-        input_text: str | None = None,
+        input_text: str | bytes | None = None,
         timeout: float | None = None,
         check: bool = True,
         allocation_call: bool = False,
         secrets: Sequence[str] = (),
+        binary: bool = False,
+        text: bool | None = None,
     ) -> ExecResult:
+        use_binary = _resolve_binary_mode(binary=binary, text=text)
         cmd = self._build_cmd(subargs)
-        proc = self._runner(cmd, input_text=input_text, timeout=timeout, env=None)
-        res = ExecResult(returncode=proc.returncode, stdout=proc.stdout or "", stderr=proc.stderr or "")
+        if not use_binary:
+            proc = self._runner(cmd, input_text=input_text, timeout=timeout, env=None)
+            res = ExecResult(
+                returncode=proc.returncode,
+                stdout=_to_text(proc.stdout),
+                stderr=_to_text(proc.stderr),
+            )
+        else:
+            if _runner_accepts_kwarg(self._runner, "text"):
+                proc = self._runner(cmd, input_text=input_text, timeout=timeout, env=None, text=False)
+            elif _runner_accepts_kwarg(self._runner, "binary"):
+                proc = self._runner(cmd, input_text=input_text, timeout=timeout, env=None, binary=True)
+            else:
+                proc = self._runner(cmd, input_text=input_text, timeout=timeout, env=None)
+            res = ExecResult(
+                returncode=proc.returncode,
+                stdout=_to_bytes(proc.stdout),
+                stderr=_to_bytes(proc.stderr),
+            )
         if check and res.returncode != 0:
             self._raise_for_error(cmd, res, allocation_call=allocation_call, secrets=secrets)
         return res
@@ -302,13 +390,20 @@ class ColabDriver:
         allocation_call: bool,
         secrets: Sequence[str],
     ) -> None:
-        combined = f"{res.stderr}\n{res.stdout}"
+        out_str = _to_text(res.stdout)
+        err_str = _to_text(res.stderr)
+        combined = f"{err_str}\n{out_str}"
         low = combined.lower()
         safe_cmd = _sanitize_cmd_for_log(cmd, secrets)
-        safe_out = redact_secrets(res.stdout, secrets)
-        safe_err = redact_secrets(res.stderr, secrets)
+        safe_out = redact_secrets(out_str, secrets)
+        safe_err = redact_secrets(err_str, secrets)
         detail = f"`{safe_cmd}` exited {res.returncode}: {(safe_err or safe_out).strip()}"
-        if any(m in low for m in _AUTH_MARKERS):
+        # On assignment creation, transient 502/503/504 / Service Unavailable errors must
+        # classify as ColabQuotaError so multi-accelerator fallback (G4 -> A100 -> L4) works
+        # even if debug/traceback output mentions oauth/credentials or unrelated 401/403 digits.
+        if allocation_call and _TRANSIENT_AVAIL_STATUS_RE.search(combined):
+            raise ColabQuotaError(f"Colab accelerator temporarily unavailable: {detail}")
+        if _AUTH_STATUS_RE.search(combined) or any(m in low for m in _AUTH_MARKERS):
             raise ColabAuthError(f"Colab authentication error: {detail}")
         if allocation_call and any(m in low for m in _QUOTA_MARKERS):
             raise ColabQuotaError(f"Colab accelerator quota/capacity error: {detail}")
@@ -448,11 +543,24 @@ class ColabDriver:
         *,
         process_timeout: float | None = None,
         check: bool = False,
+        binary: bool = False,
+        text: bool | None = None,
     ) -> ExecResult:
         if not cmd:
             raise ValueError("ssh_cmd requires a non-empty command list; interactive shell is disallowed here.")
         args = ["ssh", "-s", session, "--", *cmd]
-        return self._invoke(args, timeout=process_timeout, check=check)
+        return self._invoke(args, timeout=process_timeout, check=check, binary=binary, text=text)
+
+    def ssh_pull_bytes(
+        self,
+        session: str,
+        cmd: Sequence[str],
+        *,
+        process_timeout: float | None = None,
+    ) -> bytes:
+        """Run a remote SSH command in binary mode (e.g. `tar -czf - ...`) and return raw stdout bytes."""
+        res = self.ssh_cmd(session, cmd, process_timeout=process_timeout, check=True, binary=True)
+        return _to_bytes(res.stdout)
 
     def upload(self, session: str, local_path: str | pathlib.Path, remote_path: str) -> str:
         p = pathlib.Path(local_path)

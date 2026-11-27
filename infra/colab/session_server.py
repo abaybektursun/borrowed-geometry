@@ -4,8 +4,9 @@ from __future__ import annotations
 import datetime as dt
 import json
 import pathlib
+import shlex
 import sys
-from typing import Callable
+from typing import Callable, Sequence
 
 from infra.colab.config import (
     DEFAULT_IDLE_MIN,
@@ -16,6 +17,8 @@ from infra.colab.config import (
     validate_accelerator_list,
 )
 from infra.colab.driver import ColabDriver, ColabQuotaError, ExecResult
+
+IDLE_TOUCH_PATH = "/content/.cb_idle_touch"
 
 
 def _utc_now() -> dt.datetime:
@@ -236,21 +239,59 @@ def session_exec(
     return res
 
 
+_SHELL_BINARIES = frozenset({"bash", "sh", "/bin/bash", "/bin/sh"})
+_SHELL_CMD_FLAGS = frozenset({"-c", "-lc", "-cl"})
+
+
+def build_ssh_idle_touch_cmd(
+    cmd: Sequence[str],
+    *,
+    touch_path: str = IDLE_TOUCH_PATH,
+) -> list[str]:
+    """Wrap an SSH command so it silently refreshes `/content/.cb_idle_touch` on the VM.
+
+    stdout and stderr of the touch side-effect are redirected to `/dev/null`, preserving raw
+    binary streams (e.g., `tar -czf -`) and the wrapped command's exact exit status.
+    """
+    if not cmd:
+        raise ValueError("One-shot command is required for `cb session ssh <name> -- <cmd>`.")
+    touch_stmt = f"touch {shlex.quote(touch_path)} >/dev/null 2>&1 || true"
+    cmd_list = list(cmd)
+    if len(cmd_list) >= 3 and cmd_list[0] in _SHELL_BINARIES and cmd_list[1] in _SHELL_CMD_FLAGS:
+        script = cmd_list[2]
+        wrapped = f"{touch_stmt}; {script}" if script.strip() else touch_stmt
+        return [cmd_list[0], cmd_list[1], wrapped, *cmd_list[3:]]
+    return ["sh", "-c", f"{touch_stmt}; exec {shlex.join(cmd_list)}"]
+
+
 def session_ssh(
     driver_factory: Callable[[pathlib.Path], ColabDriver],
     name: str,
     cmd: list[str],
     *,
     sessions_dir: pathlib.Path = SESSIONS_DIR,
+    binary: bool = False,
+    text: bool | None = None,
+    touch_idle: bool = True,
 ) -> ExecResult:
     """Run a one-shot shell command on a persistent Colab session."""
     if not cmd:
         raise ValueError("One-shot command is required for `cb session ssh <name> -- <cmd>`.")
+    if text is not None:
+        if binary and text:
+            raise ValueError("Conflicting arguments: binary=True and text=True.")
+        use_binary = not text
+    else:
+        use_binary = bool(binary)
     rec = load_session_record(name, sessions_dir)
     if rec.get("state") != "ACTIVE":
         raise RuntimeError(f"Session {name!r} is not ACTIVE (state={rec.get('state')!r}).")
     driver = driver_factory(pathlib.Path(rec["config_path"]))
-    res = driver.ssh_cmd(name, cmd, check=False)
+    effective_cmd = build_ssh_idle_touch_cmd(cmd) if touch_idle else list(cmd)
+    if use_binary:
+        res = driver.ssh_cmd(name, effective_cmd, check=False, binary=True)
+    else:
+        res = driver.ssh_cmd(name, effective_cmd, check=False)
     rec["last_activity_utc"] = _utc_iso()
     save_session_record(rec, sessions_dir)
     return res

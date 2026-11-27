@@ -1090,6 +1090,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     ssh_p = ssub.add_parser("ssh", help="run a one-shot shell command via `colab ssh -s <name> -- <cmd>`")
     ssh_p.add_argument("name")
+    ssh_p.add_argument("--binary", action="store_true", help="preserve raw binary stdout (e.g., tar streams)")
+    ssh_p.add_argument("--no-touch-idle", action="store_true", help="skip touching /content/.cb_idle_touch on VM")
 
     sst = ssub.add_parser("status", help="show persistent session status")
     sst.add_argument("name", nargs="?", default=None)
@@ -1190,11 +1192,21 @@ def main(
                 args.name,
                 extra_after_dash,
                 sessions_dir=sessions_dir,
+                binary=bool(getattr(args, "binary", False)),
+                touch_idle=not bool(getattr(args, "no_touch_idle", False)),
             )
             if res.stdout:
-                sys.stdout.write(res.stdout)
+                if isinstance(res.stdout, bytes):
+                    sys.stdout.buffer.write(res.stdout)
+                    sys.stdout.buffer.flush()
+                else:
+                    sys.stdout.write(res.stdout)
             if res.stderr:
-                sys.stderr.write(res.stderr)
+                if isinstance(res.stderr, bytes):
+                    sys.stderr.buffer.write(res.stderr)
+                    sys.stderr.buffer.flush()
+                else:
+                    sys.stderr.write(res.stderr)
             return res.returncode
         if args.session_cmd == "status":
             print(json.dumps(session_status(lambda p: drv_factory(p), args.name, sessions_dir=sessions_dir), indent=2))
