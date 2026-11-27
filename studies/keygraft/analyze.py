@@ -1339,7 +1339,8 @@ def _spearman_corr(x: Sequence[float], y: Sequence[float]) -> dict[str, Any]:
 
         res = spearmanr(xa, ya)
         rho = float(res.statistic)
-        pval = float(res.pvalue)
+        # Asymptotic t-approximation is invalid for n < 5 (e.g. returns p=0.0 for n=3 when exact p=1/3).
+        pval = float(res.pvalue) if n >= 5 else float("nan")
         return {"n": n, "rho": rho, "p_value": pval}
     except Exception:
         # Pure-NumPy midrank fallback
@@ -1594,15 +1595,30 @@ def analyze_spectral_symmetry_dissociation(
                 rels_all = pf0["relations"].astype(str)
                 splits_all = pf0["splits"].astype(str)
 
-                fit_mask = splits_all == "POOL_FIT"
-                if "donor_t0_acc_multi" in pf0 and "recip_t0_acc_multi" in pf0:
-                    both_fit = fit_mask & (pf0["donor_t0_acc_multi"] == 1) & (pf0["recip_t0_acc_multi"] == 1)
-                    if int(both_fit.sum()) >= 16:
-                        fit_mask = both_fit
+                # CONFOUND FIX (Gate-4 Audit): Fit global top-256 PCA basis on a RELATION-BALANCED
+                # sample of POOL_FIT (equal cap per relation), NOT on the skewed both_known subset
+                # (which was 92% geographic in Wave 0 and confounded f_256 with fit_share!).
+                rng_spec = np.random.default_rng(sha256_seed("spectral_balanced_pca", int(seed), l_a_star, l_b_star))
+                fit_base_mask = splits_all == "POOL_FIT"
+                fit_counts_by_rel = {
+                    rel: int(np.sum(fit_base_mask & (rels_all == rel))) for rel in SPECTRAL_RELATION_ORDER
+                }
+                eligible_fit_counts = [c for c in fit_counts_by_rel.values() if c >= 16]
+                per_rel_cap = min(64, min(eligible_fit_counts)) if eligible_fit_counts else max(1, min(c for c in fit_counts_by_rel.values() if c > 0))
+                bal_fit_indices: list[np.ndarray] = []
+                for rel in SPECTRAL_RELATION_ORDER:
+                    r_fit_idx = np.flatnonzero(fit_base_mask & (rels_all == rel))
+                    if r_fit_idx.size == 0:
+                        continue
+                    if eligible_fit_counts and r_fit_idx.size < 16:
+                        continue  # Exclude ultra-tiny relations (e.g. color n=8) from global balanced basis
+                    k_take = min(per_rel_cap, r_fit_idx.size)
+                    chosen = rng_spec.choice(r_fit_idx, size=k_take, replace=False)
+                    bal_fit_indices.append(chosen)
+                fit_idx = np.concatenate(bal_fit_indices, axis=0) if bal_fit_indices else np.flatnonzero(fit_base_mask)
 
-                # Fit global top-256 PCA basis strictly on POOL_FIT (no test leakage!)
-                Z_A_fit = Z_A_all[fit_mask]
-                Z_B_fit = Z_B_all[fit_mask]
+                Z_A_fit = Z_A_all[fit_idx]
+                Z_B_fit = Z_B_all[fit_idx]
                 mu_A_fit = Z_A_fit.mean(axis=0, keepdims=True)
                 mu_B_fit = Z_B_fit.mean(axis=0, keepdims=True)
                 _, _, vh_A = np.linalg.svd(Z_A_fit - mu_A_fit, full_matrices=False)
@@ -1618,6 +1634,18 @@ def analyze_spectral_symmetry_dissociation(
                 basis_A: dict[str, np.ndarray | None] = {}
                 basis_B: dict[str, np.ndarray | None] = {}
 
+                # CONFOUND FIX (Gate-4 Audit): Matched-n subsampling eliminates n_spectral sample-size
+                # bias in r_eff (bounded by n-1) and e8 (floor 8/(n-1))!
+                eval_counts = {}
+                for rel in SPECTRAL_RELATION_ORDER:
+                    rm = eval_mask & (rels_all == rel)
+                    if int(rm.sum()) < 4:
+                        rm = rels_all == rel
+                    eval_counts[rel] = int(rm.sum())
+                large_counts = [c for c in eval_counts.values() if c >= 64]
+                n_sub_matched = 64 if large_counts else max(4, min([c for c in eval_counts.values() if c >= 4] or [4]))
+                n_sub_draws = 20
+
                 for rel in SPECTRAL_RELATION_ORDER:
                     r_mask = eval_mask & (rels_all == rel)
                     if int(r_mask.sum()) < 4:
@@ -1631,12 +1659,37 @@ def analyze_spectral_symmetry_dissociation(
                     za_r = Z_A_all[r_mask]
                     zb_r = Z_B_all[r_mask]
                     cka = _linear_cka_fp64(za_r, zb_r)
-                    prof_a = _spectral_profile_fp64(za_r, top_k_subspace=8)
-                    prof_b = _spectral_profile_fp64(zb_r, top_k_subspace=8)
-                    basis_A[rel] = prof_a["basis"]
-                    basis_B[rel] = prof_b["basis"]
+                    prof_a_raw = _spectral_profile_fp64(za_r, top_k_subspace=8)
+                    prof_b_raw = _spectral_profile_fp64(zb_r, top_k_subspace=8)
 
-                    # Global top-256 PC capture fraction f_256(r) on fit-centered keys
+                    # Matched-n_sub unbiased r_eff, e8, and matched-n basis (when n_r >= n_sub_matched)
+                    if n_r >= n_sub_matched:
+                        reff_a_d, reff_b_d, e8_a_d, e8_b_d = [], [], [], []
+                        for draw_i in range(n_sub_draws):
+                            sub_idx = rng_spec.choice(n_r, size=n_sub_matched, replace=False)
+                            pa = _spectral_profile_fp64(za_r[sub_idx], top_k_subspace=8)
+                            pb = _spectral_profile_fp64(zb_r[sub_idx], top_k_subspace=8)
+                            reff_a_d.append(pa["r_eff"])
+                            reff_b_d.append(pb["r_eff"])
+                            e8_a_d.append(pa["e8"])
+                            e8_b_d.append(pb["e8"])
+                            if draw_i == 0:
+                                basis_A[rel] = pa["basis"]
+                                basis_B[rel] = pb["basis"]
+                        reff_a_m = float(np.mean(reff_a_d))
+                        reff_b_m = float(np.mean(reff_b_d))
+                        e8_a_m = float(np.mean(e8_a_d))
+                        e8_b_m = float(np.mean(e8_b_d))
+                    else:
+                        # Exclude under-powered relations (< n_sub_matched, e.g. color n=18) from matched-n primary metrics!
+                        basis_A[rel] = None
+                        basis_B[rel] = None
+                        reff_a_m = float("nan")
+                        reff_b_m = float("nan")
+                        e8_a_m = float("nan")
+                        e8_b_m = float("nan")
+
+                    # Global top-256 PC capture fraction f_256(r) on relation-balanced fit-centered keys
                     za_c = za_r - mu_A_fit
                     zb_c = zb_r - mu_B_fit
                     e_tot_a = float(np.sum(za_c * za_c))
@@ -1647,13 +1700,16 @@ def analyze_spectral_symmetry_dissociation(
                     per_rel[rel].update(
                         {
                             "n_spectral": n_r,
+                            "n_sub_matched": int(n_sub_matched),
                             "cka_lin": cka,
-                            "r_eff_A": prof_a["r_eff"],
-                            "r_eff_B": prof_b["r_eff"],
-                            "r_eff": 0.5 * (prof_a["r_eff"] + prof_b["r_eff"]),
-                            "e8_A": prof_a["e8"],
-                            "e8_B": prof_b["e8"],
-                            "e8": 0.5 * (prof_a["e8"] + prof_b["e8"]),
+                            "r_eff_A": reff_a_m,
+                            "r_eff_B": reff_b_m,
+                            "r_eff": 0.5 * (reff_a_m + reff_b_m) if (math.isfinite(reff_a_m) and math.isfinite(reff_b_m)) else float("nan"),
+                            "r_eff_raw": 0.5 * (prof_a_raw["r_eff"] + prof_b_raw["r_eff"]),
+                            "e8_A": e8_a_m,
+                            "e8_B": e8_b_m,
+                            "e8": 0.5 * (e8_a_m + e8_b_m) if (math.isfinite(e8_a_m) and math.isfinite(e8_b_m)) else float("nan"),
+                            "e8_raw": 0.5 * (prof_a_raw["e8"] + prof_b_raw["e8"]),
                             "f_256_A": f256_a,
                             "f_256_B": f256_b,
                             "f_256": 0.5 * (f256_a + f256_b),

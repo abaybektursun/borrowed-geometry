@@ -374,7 +374,9 @@ def _load_wikitext_windows(
 
     from datasets import load_dataset
 
-    ds = load_dataset("wikitext", "wikitext-103-raw-v1", split="validation")
+    # Use canonical namespaced repo "Salesforce/wikitext" (huggingface_hub v1.x rejects
+    # legacy un-namespaced "wikitext" with HfUriError).
+    ds = load_dataset("Salesforce/wikitext", "wikitext-103-raw-v1", split="validation")
     token_stream: list[int] = []
     needed = n_windows * window_len + 256
     for row in ds:
@@ -1056,6 +1058,7 @@ def run_pass1_donor_export(
     tok_A: Any,
     layer_pairs: Sequence[tuple[int, int]],
     fit_facts: Sequence[FactRecord],
+    hmid_fit_facts: Sequence[FactRecord] | None = None,
     val_facts: Sequence[FactRecord],
     absent_facts: Sequence[FactRecord],
     neither_facts: Sequence[FactRecord],
@@ -1074,10 +1077,11 @@ def run_pass1_donor_export(
     t0 = time.perf_counter()
     adapter_A = inspect_model(donor_model, warn_on_post_norm=False)
     layers_A = sorted({la for la, _ in layer_pairs})
+    hmid_pool = hmid_fit_facts if hmid_fit_facts is not None else fit_facts
 
     # 1. Donor POOL_FIT residual states: h_mid (pre_mlp) for Phase 2 graft, h_out for Plato's Key ref
     Z_A_hmid_fit = _extract_residual_matrix(
-        donor_model, tok_A, fit_facts, layers_A, site="pre_mlp", template="T0", pos_kind="last_subj", device=device
+        donor_model, tok_A, hmid_pool, layers_A, site="pre_mlp", template="T0", pos_kind="last_subj", device=device
     )
     Z_A_hout_fit = _extract_residual_matrix(
         donor_model, tok_A, fit_facts, [swap_layer_A], site="layer_output", template="T0", pos_kind="last_subj", device=device
@@ -2086,6 +2090,7 @@ def _load_phase0_artifacts(
         "best_pair": best_pair,
         "all_facts": facts,
         "fit_both_known": fit_both_known,
+        "fit_all_pool": [f for f in facts if f.split == "POOL_FIT"],
         "val_facts": val_facts,
         "absent_facts": absent_facts,
         "neither_facts": neither_facts,
@@ -2121,6 +2126,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--max-bundle-mb", type=float, default=512.0, help="Compact donor_graft_bundle.pt size cap in MB")
     p.add_argument("--max-facts", type=int, default=None, help="Optional cap on absent facts (for smoke runs)")
     p.add_argument("--max-fit-facts", type=int, default=5000, help="Max POOL_FIT facts for Procrustes")
+    p.add_argument(
+        "--hmid-fit-mode",
+        choices=("auto", "both_known", "all_pool_fit"),
+        default="auto",
+        help="Fit pool for h_mid pre-MLP Procrustes ('auto' uses all POOL_FIT when both_known < 2048 to avoid rank deficiency)",
+    )
     p.add_argument("--n-ret", type=int, default=200, help="Known-fact retention pool size (100 same + 100 other)")
     p.add_argument("--n-wiki-windows", type=int, default=64, help="Number of WikiText-103 windows for KL_wiki")
     p.add_argument("--wiki-window-len", type=int, default=128, help="Tokens per WikiText window")
@@ -2303,10 +2314,29 @@ def main(argv: Sequence[str] | None = None) -> int:
     swap_layer_A, swap_layer_B = best_pair_opt if best_pair_opt is not None else layer_pairs[0]
     k_max = max(k_list)
 
+    # Determine h_mid pre-MLP Procrustes fit pool (strictly inside POOL_FIT, zero test leakage!):
+    # When both_known POOL_FIT is smaller than ambient dim d_B, fitting O(d_B, d_A) on only
+    # both_known leaves >50% of absent-fact energy out-of-span! Using all POOL_FIT facts restores
+    # full-rank alignment across all 16 relations while keeping h_out Plato's Key map on both_known.
+    all_pool_fit_raw = (
+        phase0_loaded["fit_all_pool"]
+        if (phase0_loaded is not None and "fit_all_pool" in phase0_loaded)
+        else [f for f in all_facts if f.split == "POOL_FIT"]
+    )
+    if args.dryrun_synthetic or args.hmid_fit_mode == "both_known":
+        hmid_fit_facts = list(fit_facts)
+        hmid_fit_mode_used = "both_known"
+    elif args.hmid_fit_mode == "all_pool_fit" or len(fit_facts) < 2048:
+        hmid_fit_facts = _stratified_shuffle_cap(all_pool_fit_raw, args.max_fit_facts, f"p2_hmid_all_{args.seed}")
+        hmid_fit_mode_used = "all_pool_fit"
+    else:
+        hmid_fit_facts = list(fit_facts)
+        hmid_fit_mode_used = "both_known"
+
     print(f"[phase2] Layer schedule ({args.schedule}): {layer_pairs}; Plato's Key swap ref: ({swap_layer_A}, {swap_layer_B})")
     print(
-        f"[phase2] Splits: POOL_FIT={len(fit_facts)}, POOL_VAL={len(val_facts)}, "
-        f"TEST_TRULY_ABSENT={len(absent_facts)} (rank>5: {len(high_purity_ids)}), "
+        f"[phase2] Splits: POOL_FIT_both={len(fit_facts)}, POOL_FIT_hmid={len(hmid_fit_facts)} ({hmid_fit_mode_used}), "
+        f"POOL_VAL={len(val_facts)}, TEST_TRULY_ABSENT={len(absent_facts)} (rank>5: {len(high_purity_ids)}), "
         f"TEST_NEITHER_KNOWN={len(neither_facts)}, TEST_BOTH_KNOWN={len(known_facts)}"
     )
 
@@ -2336,6 +2366,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             tok_A=tok_A,
             layer_pairs=layer_pairs,
             fit_facts=fit_facts,
+            hmid_fit_facts=hmid_fit_facts,
             val_facts=val_facts,
             absent_facts=absent_facts,
             neither_facts=neither_facts,
@@ -2378,7 +2409,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     min_l_B = min(layers_B)
 
     Z_B_hmid_fit = _extract_residual_matrix(
-        recip_model, tok_B, fit_facts, layers_B, site="pre_mlp", template="T0", pos_kind="last_subj", device=device
+        recip_model, tok_B, hmid_fit_facts, layers_B, site="pre_mlp", template="T0", pos_kind="last_subj", device=device
     )
     Z_B_hout_fit = _extract_residual_matrix(
         recip_model, tok_B, fit_facts, [swap_layer_B], site="layer_output", template="T0", pos_kind="last_subj", device=device

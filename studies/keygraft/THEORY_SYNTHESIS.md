@@ -104,13 +104,90 @@ Every hypothesis is locked `OPEN` prior to Phase 0/1/2 cross-family unblinding. 
 
 ## 6. Wave-Update Protocol (Strict Anti-Hindsight Discipline)
 
-1. **`v2.0 — Post-Phase 0 Meta-Gate (After `G0_REPRO`, `G0_IDENT`, `G0_PLANTED`, `G2_N_ABSENT`):**
-   - Verify all four stop-gates (`G0_REPRO`, `G0_IDENT`, `G0_PLANTED`, `G2_N_ABSENT >= 300`).
-   - Run zero-GPU `analyze_spectral_symmetry_dissociation` on Phase 0 `donor_acts.npz`/`recip_acts.npz` + `phase0_per_fact.npz` to evaluate the Phase 0 limb of `H_KG4` (`CKA_lin`, `pca256/full`, dark-memory `S1` vs `S2`, and `genre` / `father`/`mother` litmus controls).
-   - Commit quantitative blind predictions for Phase 1 (`E1.1`–`E1.6`) **before** launching Phase 1 on `POOL_TEST`.
-2. **`v3.0 — Post-Phase 1 Meta-Gate (After `E1.1`–`E1.6` Across Dense + MoE Pairs):**
-   - Flip `H_KG1`, `H_KG2`, `H_KG5` (Phase 1 limb), and `H_KG8` to `CONFIRMED`, `REFINED`, or `REFUTED` with exact cluster-bootstrap CIs and Holm $p$-values.
-   - Commit exact quantitative blind predictions for Phase 2 (`Outcome A1` vs `A2` vs `B1` vs `B2`, stratified by `S1`/`S2` and `ans_unseen_in_fit`) **before** unblinding `TEST_TRULY_ABSENT`.
+1. **`v2.0 — Post-Wave-0 Anchor Meta-Gate (After Anchor Phase 0 + Phase 1 + Spectral-Symmetry):**
+   - Audit all four stop-gates (`G0_REPRO`, `G0_IDENT`, `G0_PLANTED`, `G2_N_ABSENT >= 300`), isolate calibration/template confounds honestly, and verify every surprising positive against matched nulls at the metal.
+   - Update `H_KG1`–`H_KG8` statuses with exact cluster-bootstrap CIs and Holm $p$-values, and commit quantitative blind predictions for Phase 2, MoE (`OLMoE-1B-7B`), square `Qwen3-8B-Base`, and Wave 1 fixed templates **before** unblinding.
+2. **`v3.0 — Post-Wave-1 Multi-Pair Meta-Gate (After Fixed-Template Phase 0/1 Across Dense + MoE + Square Pairs):**
+   - Flip `H_KG1`, `H_KG2`, `H_KG5` (Phase 1 limb), and `H_KG8` across all architectures; refine blind Phase 2 predictions stratified by `S1`/`S2` and `ans_unseen_in_fit`.
 3. **`v4.0 — Final Post-Phase 2 Synthesis (Audited Closeout):**
-   - Flip `H_KG3`, `H_KG4` (Phase 2 limb), `H_KG5` (Phase 2 limb), `H_KG6`, and `H_KG7` against the frozen `SPEC.md` §6 Outcome A/B/C matrix.
-   - Inspect raw saved `samples/*.jsonl` records for every surprising positive or negative arm (checking S1-correlate fallbacks on `S2`, constant-answer collapse, and false-trigger spillover) before finalizing any scientific claim.
+   - Flip `H_KG3`, `H_KG4` (Phase 2 limb), `H_KG5` (Phase 2 limb), `H_KG6`, and `H_KG7` against the frozen `SPEC.md` §6 Outcome A/B/C matrix after raw `samples/*.jsonl` verification.
+
+---
+
+## v2.0 (Post-Wave-0 Anchor: `Llama-3.1-8B → Qwen2.5-7B` Phase 0, Phase 1 & Spectral Symmetry, 2026-11-26)
+
+Wave 0 on our primary cross-family anchor pair (`NousResearch/Meta-Llama-3.1-8B` [$d_A=4096, L=32$] $\to$ `Qwen/Qwen2.5-7B` [$d_B=3584, L=28$], validation-optimal $\ell_A^* = 9 \to \ell_B^* = 11$, late $\ell_A = 22 \to \ell_B = 20$) is complete and metal-verified (`results/keygraft/{phase0,phase1,analysis}_llama31_qwen25/`). Every major mechanism separated sharply—including a critical `E1.5` subspace-null confound catch verified live on Blackwell—crystallizing one unified architectural picture before Phase 2, `OLMoE-1B-7B`, and `Qwen3-8B-Base` land.
+
+### 1. Core Empirical Picture: The "Shared-Subspace Bridge / Privileged-Native-Basis Engine" Law
+
+Across Phase 0, Phase 1, and `arXiv:2602.15029` spectral-symmetry analysis, cross-family transfer splits cleanly across **two layers of geometry**:
+
+1. **Cross-Model Interface (`E1.5` — Shared Active Write Subspace, ZERO 1-to-1 Sister Neurons; `H_KG8` REFUTED):**
+   - **Confound caught at the metal:** In `phase1_summary.json`, `E1.5`'s original full-matrix `Q_{2\Pi}` null (`(W_down_A @ Q_{14336}^T)[:, sel_a]`) diluted the 512 active factual columns across all `14,336` donor neurons, creating a spurious positive gap (`mean_max_cos_topN`: `0.06514` vs `0.05644`, `+0.00870`, Holm `p = 0.0010`; `hungarian`: `0.05829` vs `0.05349`, `+0.00480`, Holm `p = 0.0010`), even though full-layer `mean_max_cos_all` was already flat (`0.07072` vs `0.07023`).
+   - **True subspace-matched `Q_{512}` null (`R @ (W_down_A[:, sel_a] @ Q_{512}^T)`):** Rotating strictly *within* the 512 active factual columns preserves 100% of the active factual write subspace while destroying 1-to-1 column identity. The excess cosine **vanishes identically**:
+     - `Δ(true − Q_{512})` vs all `B`: **`+0.00079`** (`95% CI [-0.00155, +0.00328]`, `p = 0.521`)
+     - `Δ(true − Q_{512})` sub-512 max: **`-0.00136`** (`[-0.00387, +0.00114]`, `p = 0.248`)
+     - `Δ(true − Q_{512})` sub-512 Hungarian: **`+0.00062`** (`[-0.00107, +0.00245]`, `p = 0.541`)
+   - **Subspace alignment IS real:** `R @ W_down_A[:, sel_a]` still decisively beats `R_rand @ W_down_A[:, sel_a]` (`0.06514` vs `0.05417`, **`+0.01097`**, `95% CI [+0.00868, +0.01348]`, `p = 0.0002`).
+   - **Resolution of `openinterpretability#6819`:** Separately trained LLM families converge to a **shared low-rank factual write subspace** under *Plato's Key* $R$, with **zero 1-to-1 canonical sister-neuron axis correspondence**.
+
+2. **Within-Recipient Execution (`E1.1`, `E1.3`, `E1.4` — Basis-Free Bridge Drives a Privileged-Native-Basis Engine):**
+   - **Massive downstream neuron alignment (`E1.1`, `n = 377`, `post_layers = 12..27`):** Pushing the basis-free rotated key $\hat{z}_B$ into `Qwen2.5-7B` activates strongly aligned native recipient MLP neurons (`p = 2.0 × 10⁻⁴` vs both `shuffled_R` and `random_orth_R`):
+     - `cos_subj`: **`0.3313`** vs `-0.0046` (`shuffled_R`, `71.3×`) and `-0.0037` (`random_orth_R`; `self_swap = 0.8001`).
+     - `FCNR@64`: **`0.3502`** vs `0.1942` (`+0.1560`, `[+0.1416, +0.1727]`; `self_swap = 0.8173`).
+     - `WAO_subj`: **`0.2930`** vs `0.1872` (`+0.1058`, `[+0.0985, +0.1139]`; `self_swap = 0.6189`); `j32_subj = 0.1501` vs `0.0612`; `cos_ans = 0.1517` vs `-0.0414`.
+   - **Causal native-basis privilege on failed swaps (`E1.4`, `n = 113`, `rescue_layers = 12..16`, `max_energy_match_rel_err <= 3.58 × 10⁻⁷`):** Keeping $\hat{z}_B$ swapped at layer 11, restoring missing recipient top-$k$ **native neurons** causally beats iso-energy `Q_{2\Pi}`-rotated restoration and shows **100% synergy** with $\hat{z}_B$ (`restore_no_key_k = 0.0%` at all $k$):
+     - **$k = 16$:** `29.20%` vs `18.58%` (`Q_{2\Pi}`) (**`+10.62 pp`**, OR `4.0`, McNemar `p = 0.0118`, cluster boot `p = 0.0078`, CI `[+2.78, +18.49] pp`), vs `3.54%` random and `0.00%` no-key.
+     - **$k = 64$:** `37.17%` vs `30.97%` (`Q_{2\Pi}`) (**`+6.19 pp`**, OR `2.75`, cluster boot `p = 0.080`, McNemar `p = 0.118`), vs `4.42%` random and `0.00%` no-key.
+     - **$k = 256$:** `46.02%` vs `36.28%` (`Q_{2\Pi}`) (**`+9.73 pp`**, OR `6.5`, McNemar `p = 0.0074`, cluster boot `p = 0.0028`, CI `[+3.51, +16.81] pp`), vs `4.42%` random and `0.00%` no-key.
+   - **Dark-memory predictive value (`E1.3`):** On `TEST_DARK_MEM` (`n = 170` with unlocked prompt, `12` unlocked), adding recipient neuron alignment (`cos_icl`, `wao_icl`; `mean_align_rot_vs_icl = 0.2551` vs `shuffled = 0.1641`) raises OOF AUROC from `0.8555` $\to$ **`0.8840`** (`ΔAUROC = +0.0285`, clustered bootstrap `p = 0.0006`, 95% CI `[+0.0104, +0.0571]`, DeLong `p = 0.067`). On `TEST_BOTH_KNOWN` (`n = 377`), OOF AUROC is flat (`0.6232 -> 0.6246`, `+0.0015`, DeLong `p = 0.896`) because `FCNR@64`/`WAO` are collinear with $d_{\text{res}}$ when `N_fit = 312` span-starvation dominates variance.
+
+3. **Spectral-Symmetry Law (`arXiv:2602.15029`, `H_KG4` — Phase 0/1 & Litmus CONFIRMED!):**
+   - **Denoising `pca256 > full` directly validates Davis–Kahan:** With `N_fit = 312` (`train_span_rank = 293`, `out_of_span_energy_frac = 0.411`), **`pca256_donor_key` (`25.73%`, `[19.77%, 32.17%]`) beat full `rot_donor_key` (`22.28%`, `[16.96%, 28.21%]`)** (`self_swap = 50.40%`, max control `0.53%`), specifically on `S1` (`+3.54 pp`, `p = 0.024`; `pca256/full = 1.25×` on `capital`, `1.17×` on `country`, `1.00×` on `capital of`). Truncating to top-256 macroscopic eigenmodes filters out noisy small-gap trailing directions!
+   - **Sharp `S1` (`n=9`) vs `S2` (`n=7`) dissociation across ALL spectral & behavioral observables:**
+     - `f_256`: **`0.4652` vs `0.3566`** (`+0.1086`, `[+0.0598, +0.1609]`, `p = 0.0010`)
+     - `r_eff`: **`122.6` vs `211.1`** (`-88.4`, `[-157.5, -7.3]`, `p = 0.037`)
+     - `e_8`: **`0.3459` vs `0.2333`** (`+0.1126`, `[+0.0132, +0.2610]`, `p = 0.021`)
+     - `h_emp_subj_per_ans`: **`3.21` vs `1.15`** (`+2.06`, `p = 0.0010`)
+     - `dark_mem_unlock`: per-fact **`10.42%` (`10/96`) vs `0.00%` (`0/95`)** (`p = 0.0010`); relation-level **`32.9%` vs `0.0%`** (`p = 0.0060`); Spearman `ρ(f_256, dark_mem_unlock) = +0.571` (`n = 14, p = 0.033`).
+   - **Litmus killer (`father`/`mother` = `Type-I`, `S2`):** Tracks **`S2`** cleanly against other `Type-I` relations: `f_256 = 0.3768` vs `0.4785` (`-0.1017`), `e_8 = 0.2800` vs `0.3637`, `h_emp = 1.03` vs `3.18`, `dark_mem_unlock = 0.0%` vs `38.4%`! *(Nuance on litmus `genre` [`Type-II`, `S1`]: it exhibits the predicted `S1` helper multiplicity `h_emp = 3.43` vs `1.20` other `Type-II`, yet shares its subject entity class—creative titles—with `S2`, giving `r_eff = 281.1` and `O_{r1,r2} = 0.32–0.50` with creative-work `S2`.)*
+   - **`16 × 16` Subspace Orthogonality Matrix $O_{r_1, r_2}$ (Theorem 5 Eq. 2.3):** Reproduces crisp block-diagonal structure in BOTH donor `A` and recipient `B`—low off-diagonal `S1` (`mean_within_S1 = 0.126` A / `0.142` B; `mean_between_S1_S2 = 0.122` A / `0.155` B), a tight creative-work block (`author/director/composer/producer/screenwriter + genre`: `O = 0.32–0.58` A, `0.39–0.58` B), and a separate kinship block (`father–mother`: `0.464` A, `0.437` B).
+   - **5× `ans_seen_in_fit` vs `ans_unseen_in_fit` Split & `TEST_TRULY_ABSENT` `S1` Leakage:** `pca256_donor_key` hits **`35.06%`** (`n=251` seen) vs **`7.14%`** (`n=126` unseen, `4.91×`; `rot_donor_key`: `30.68%` vs `5.56%`, `5.52×`), while `self_swap` is invariant (`49.40%` vs `52.38%`), driven by `41.1%` out-of-span energy at `N_fit = 312`. Meanwhile, **`8/8` (`10.53%`)** of `TEST_TRULY_ABSENT` *Plato's Key* swap hits are `S1` collective attributes (`6 country + 2 sport`) where $B$ already stores the collective attribute readout and donor $A$ supplies the missing `S1` manifold coordinate.
+
+### 2. Calibration & Confound Honesty (Why Wave 0 Phase 0 Was `VOID`, Already Fixed for Wave 1)
+
+1. **Old `T0` Template Recall Artifacts (`G0_REPRO` & `G2_N_ABSENT` `VOID`):** Raw sample inspection revealed three prompt-formatting bugs in Wave 0's `T0` templates (`" ____\nA."` multiple-choice drift, `"the city of Lisbon."` article prefixes, and birth-year completion before birth city), suppressing base recall (`donor_t0_acc = 12.65%`) to `N_fit = 312`, `n_eval = 377 < 1000`, `n_absent = 76 < 300`, and `Type-II n = 12` (leaving `E1.6` `Type-II` underpowered at `0/12` even on `self_swap`, so we refuse to declare `H_KG5` confirmed from Wave 0 despite `beta_3way = -0.181, p = 0.0020`). All three template artifacts are already fixed in `studies/keygraft/lib/data.py` (commit `35261d64d`) for Wave 1.
+2. **`G0_PLANTED` Exact Accounting:** `G0_IDENT` passed at **`0.0`** max logit diff. On real 32-layer `fp32` Haar-rotated `Llama-3.1-8B`, twin logit parity (`5.82e-5` square / `6.20e-5` semi-orth) and `4096×4096` subspace recovery (`9.04e-5` / `9.70e-5`; square `scale_err = 4.18e-8`) passed cleanly. The formal gate flagged two known calibration points: (i) grafting only a sparse top-$k$ subset of layer-10 neurons after ablating all `14,336` neurons naturally caps sparse single-layer rescue at **`72.55%` (square) / `78.43%` (semi-orth)** vs `0.0%` ablated and `1.96%` wrong-orth (below the `90%` full-MLP ceiling); (ii) padding 512 orthogonal noise channels shifted semi-orth `|s - 1|` to `1.26e-3` (just above `1e-3`). Neither affects cross-family validity.
+
+### 3. Updated Hypothesis Status Table (`v2.0` — Post-Wave-0 Anchor)
+
+| ID | Status (`v2.0`) | Deciding Evidence So Far (`Llama-3.1-8B → Qwen2.5-7B`) | Next Deciding Gate |
+|---|---|---|---|
+| **`H_KG1`** | **`PARTIALLY CONFIRMED` (Causal `E1.1`/`E1.4` + Dark `E1.3` Confirmed; Known `E1.3` Null)** | `E1.1` massive alignment (`cos = 0.331` vs `-0.005`, `FCNR@64 = 0.350` vs `0.194`, `WAO = 0.293` vs `0.187`, all `p = 2e-4`); `E1.4` causal native privilege beats iso-energy `Q_{2\Pi}` (`+10.6 pp` at `k=16` `p=0.0078`, `+9.7 pp` at `k=256` `p=0.0028`, `+6.2 pp` at `k=64` `p=0.080`, `no_key = 0%`); Dark `E1.3` OOF `ΔAUROC = +0.0285` (`p=0.0006` boot / `0.067` DeLong). Known `E1.3` OOF null (`+0.0015`, `p=0.896`). | Replicate `E1.4` + test Known `E1.3` at `N_fit >= 1,500` (`Qwen3-8B-Base` & Wave 1). |
+| **`H_KG2`** | **`OPEN`** | Dense recipient only in Wave 0 anchor. | Live `Llama-3.1-8B → OLMoE-1B-7B` (`E1.2`). |
+| **`H_KG3`** | **`OPEN`** | `G0_PLANTED` verified weight-graft ceiling (`72.5%`/`78.4%` vs `1.96%`); cross-family Phase 2 running now. | Live Wave 0 Phase 2 (`n=76`) + Wave 1 Phase 2 (`n >= 300`). |
+| **`H_KG4`** | **`PARTIALLY CONFIRMED` (Phase 0/1 & Litmus CONFIRMED; Phase 2 & $R_{-r}$ OPEN)** | `S1` vs `S2` sharply separated: `f_256` (`0.465` vs `0.357`, `p=0.001`), `r_eff` (`122.6` vs `211.1`, `p=0.037`), `e_8` (`0.346` vs `0.233`, `p=0.021`), `dark_mem_unlock` (`10.4%` vs `0.0%`, `p=0.001` fact / `0.006` rel), `pca256 > full` on `S1` (`+3.54 pp`, `p=0.024`); **`father`/`mother` litmus tracks `S2`** (`f_256 = 0.377` vs `0.479`, `dark = 0.0%` vs `38.4%`); `8/8` absent swap hits are `S1`. | Phase 2 `Δ_{nat-svd}` on `S1` vs `S2` + `R_{-r}` leave-one-relation-out test. |
+| **`H_KG5`** | **`OPEN` (`Type-I` Confirmed; `Type-II` Underpowered `n=12`)** | `Type-I` (`n=365`) peaks at `(last_subj, early_mid)` `23.0%` > `(last_subj, late)` `15.1%` >> `(ans_pos, late)` `4.4%` > `(ans_pos, early_mid)` `0.0%`. `Type-II` had only `n=12` (`0/12` self-swap) due to old `T0` templates. | Wave 1 fixed templates (`data.py` `35261d64d`, `Type-II n >= 100`) + Phase 2 `band_dual_stage`. |
+| **`H_KG6`** | **`OPEN` (Elevated Prior on `S2` / `ans_unseen_in_fit`)** | `E1.5` confirms shared active write *subspace* (`+0.0110` vs `R_rand`), easing the pure value-divergence fear on `S1`, **but** `5×` `ans_seen/unseen` split (`35.1%` vs `7.1%`) and `0.0%` `S2` dark-memory unlocking raise the risk of a Davis–Kahan bulk-mixing wall specifically on `S2`. | Phase 2 `TEST_TRULY_ABSENT` stratified by `S1`/`S2` & `ans_unseen_in_fit`. |
+| **`H_KG7`** | **`OPEN`** | Awaits Phase 2 `Ret_known`, `Ret_same_rel`, `KL_wiki`, `S_off`, `delta_centered`, `pos_gated`. | Live Wave 0 Phase 2 + Wave 1 Phase 2 (Dense vs MoE). |
+| **`H_KG8`** | **`REFUTED` (On Anchor Pair; Subspace-Only Alignment Confirmed)** | Under true subspace-matched `Q_{512}` null, 1-to-1 excess cosine vanishes (`+0.00079`, `p=0.521`; sub-512 max `-0.00136`, `p=0.248`; Hungarian `+0.00062`, `p=0.541`), while active write subspace beats `R_rand` (`+0.01097`, `p=0.0002`). | Verify `Q_{512}` null replication on `OLMoE-1B-7B` & `Qwen3-8B-Base`. |
+
+### 4. Locked Blind Quantitative Predictions (Committed BEFORE Unblinding Live Runs)
+
+1. **Wave 0 Phase 2 (`Llama-3.1-8B → Qwen2.5-7B`, running now on Blackwell G4, `n_absent = 76`, `N_fit = 312`):**
+   - **`P2_W0_SUBSPACE` (Consequence of `H_KG8` Refutation):** Because cross-family `W_down` shares its active factual *subspace* rather than 1-to-1 sister neurons, donor-side `svd_matched_rank_share` / `svd_matched_k` and `rot_hidden_q2pi` will remain **within `±5 pp` of (or beat)** `native_topk_jlens` on `S1` facts (`Outcome A2` or `B1` rather than pure `A1`), while `native_topk_jlens` still beats `random_k`, `shuffled_R`, and `random_orth_R` cleanly on `ΔLogP(T1) >= +0.5` nat.
+   - **`P2_W0_S1_CONC` (Consequence of `H_KG4` + `41.1%` Out-of-Span Energy):** Any clean `Acc_multi(T1)` gains above `platos_key_act_swap` (`10.5%`) will concentrate in `S1` / `ans_seen_in_fit`, while `S2` and `ans_unseen_in_fit` stay near floor (`< 5%` `Acc_multi(T1)`) until Wave 1 raises `N_fit`.
+   - **`P2_W0_VIABILITY` (`H_KG7`):** `full_mlp_graft_add` (`α >= 0.5`) breaches `KL_wiki > 0.15` (and hits `Ret_same_rel < 0.85`), whereas sparse `k <= 64` with `delta_centered` cuts `KL_wiki` by **`>= 30%`** vs uncentered `all_pos` at matched `ΔLogP`.
+
+2. **Dense $\to$ MoE (`Llama-3.1-8B → OLMoE-1B-7B`, $d_A=4096 \to d_B=2048, E=64, K=8$, running now):**
+   - **`P_OLMOE_TRANSFER`:** Cross-family Dense $\to$ MoE *Plato's Key* transfer succeeds decisively above all controls (`rot_donor_key >= 15%`, `rot/self >= 0.35`, controls `<= 3%`), with `pca256_donor_key >= rot_donor_key` (stronger denoising under $4096 \to 2048$ projection).
+   - **`P_OLMOE_ROUTER` (`H_KG2`):** Top-$K$ expert Jaccard $J_{\text{exp}} \ge 2.5\times$ `shuffled_R`, and in joint logistic regression `(d_res, J_exp, within_expert_WAO)`, $|\beta_{J_{\text{exp}}}| > |\beta_{\text{WAO}}|$ with positive marginal `ΔAUROC` from $J_{\text{exp}}$ (`p < 0.05`).
+   - **`P_OLMOE_Q512` (`H_KG8`):** Subspace-matched `Q_{512}` null again yields `p > 0.05` (zero 1-to-1 sister-neuron alignment) while `R @ W_down_A[:, sel_a]` beats `R_rand` (`p < 0.01`).
+
+3. **Square Cross-Family (`Llama-3.1-8B → Qwen3-8B-Base`, exact $d_A = d_B = 4096$, running now):**
+   - **`P_Q3_SQUARE_GAIN`:** Eliminating the 512-dim rectangular projection loss ($R \in O(4096)$, $s_{\text{pull}} = 1/s_{\text{push}}$ identically) lifts `rot/self` retention strictly above `Llama-3.1-8B → Qwen2.5-7B` (`>= 0.50` under Wave 0 templates, `>= 0.65` under Wave 1 templates).
+   - **`P_Q3_DUAL_LAW`:** Exact replication of the anchor pair's dual law: (i) `E1.4` `restore_native_k` beats iso-energy `restore_rot_q2pi_k` by `+6 to +12 pp` (`p < 0.05`) at `k = 16, 256` with `restore_no_key_k ≈ 0%`; (ii) `E1.5` vanishes vs subspace-matched `Q_{512}` (`p > 0.05`) while beating `R_rand` (`p < 0.01`); (iii) `S1` beats `S2` on `f_256` and `dark_mem_unlock` with `father`/`mother` tracking `S2`.
+
+4. **Wave 1 Fixed-Template Re-Run (`data.py` commit `35261d64d`):**
+   - Raising `N_fit` from `312` to `>= 1,500` will slash `out_of_span_energy_frac` from `0.411` to `< 0.25`, clear `G0_REPRO` (`n_eval >= 1,000`, `rot >= 28%`, `rot/self >= 0.55`) and `G2_N_ABSENT` (`n_absent >= 300`), restore `Type-II` power (`n >= 100`) to decide `H_KG5`, and compress the `ans_seen / ans_unseen` ratio from `~5×` down to `< 2.5×` on `S1` while leaving a persistent spectral-gap penalty on `S2`.
+

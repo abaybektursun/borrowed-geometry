@@ -237,9 +237,10 @@ def select_candidate_layers(n_layers: int) -> tuple[list[int], list[int]]:
         late = [max_valid]
         return sorted(set(early)), sorted(set(late))
 
-    lo_e = max(1, int(round(0.15 * n_layers)))
+    # Cover ~8-45% depth (including L2-L5 Entity Cells per arXiv:2604.01404)
+    lo_e = max(1, int(round(0.08 * n_layers)))
     hi_e = min(max_valid, max(lo_e + 1, int(round(0.45 * n_layers))))
-    n_early = min(6, hi_e - lo_e + 1)
+    n_early = min(7, hi_e - lo_e + 1)
     early = sorted({int(round(x)) for x in np.linspace(lo_e, hi_e, n_early)})
 
     lo_l = min(max_valid, max(early[-1] + 1, int(round(0.55 * n_layers))))
@@ -939,10 +940,15 @@ def _collect_planted_items_on_model(
     d_a = adapter.d_model
     donor_w = adapter.extract_dense_mlp_weights_fp32(planted_layer)
 
-    fit_facts = [f for f in facts if f.split == "POOL_FIT" and (use_self_predicted_targets or donor_pass_t0.get(f.fact_id, False))]
-    if len(fit_facts) < 64:
-        fit_facts = [f for f in facts if f.split == "POOL_FIT"]
-    fit_calib = fit_facts[: min(512, len(fit_facts))]
+    fit_facts_known = [f for f in facts if f.split == "POOL_FIT" and (use_self_predicted_targets or donor_pass_t0.get(f.fact_id, False))]
+    all_fit_facts = [f for f in facts if f.split == "POOL_FIT"]
+    # Full-rank calibration fix (Lesson #39): fitting O(4096) on only 512 short PopQA prompts
+    # leaves out-of-span directions unconstrained (~25% top-1 drop on held-out prompts!).
+    # Top up with diverse POOL_FIT prompts up to 1,600 prompts (~16k tokens -> full rank d=4096).
+    seen_fids = {f.fact_id for f in fit_facts_known}
+    fit_calib_pool = list(fit_facts_known) + [f for f in all_fit_facts if f.fact_id not in seen_fids]
+    target_calib_prompts = 1600 if d_a >= 1024 else 512
+    fit_calib = fit_calib_pool[: min(target_calib_prompts, len(fit_calib_pool))]
 
     calib_batches: list[torch.Tensor] = []
     z_a_chunks: list[torch.Tensor] = []

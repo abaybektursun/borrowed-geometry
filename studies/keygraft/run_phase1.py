@@ -492,13 +492,19 @@ def compute_moe_layer_overlap(
 
     within_wao = float("nan")
     within_cos = float("nan")
+    within_wao_rw = float("nan")
+    within_cos_rw = float("nan")
     if shared and acts_swap is not None and acts_target is not None:
         raw_s = _unweight_moe_acts(acts_swap, router_swap["top_k_weights"])
         raw_t = _unweight_moe_acts(acts_target, router_target["top_k_weights"])
+        rw_s = acts_swap.reshape(len(idx_s), -1).float()
+        rw_t = acts_target.reshape(len(idx_t), -1).float()
         pos_s = {e: i for i, e in enumerate(idx_s)}
         pos_t = {e: i for i, e in enumerate(idx_t)}
         vecs_s: list[torch.Tensor] = []
         vecs_t: list[torch.Tensor] = []
+        vecs_rw_s: list[torch.Tensor] = []
+        vecs_rw_t: list[torch.Tensor] = []
         for e in shared:
             vs = raw_s[pos_s[e]]
             vt = raw_t[pos_t[e]]
@@ -508,10 +514,24 @@ def compute_moe_layer_overlap(
                 vt = vt - mu_e
             vecs_s.append(vs)
             vecs_t.append(vt)
+            # Goodfire Nov 10, 2026 definition: router-weighted SwiGLU_out * w_router
+            w_s_e = float(router_swap["top_k_weights"].reshape(-1)[pos_s[e]].item())
+            w_t_e = float(router_target["top_k_weights"].reshape(-1)[pos_t[e]].item())
+            if expert_rel_means is not None and e in expert_rel_means:
+                mu_e = expert_rel_means[e]
+                vecs_rw_s.append(rw_s[pos_s[e]] - w_s_e * mu_e)
+                vecs_rw_t.append(rw_t[pos_t[e]] - w_t_e * mu_e)
+            else:
+                vecs_rw_s.append(rw_s[pos_s[e]])
+                vecs_rw_t.append(rw_t[pos_t[e]])
         cat_s = torch.cat(vecs_s, dim=0)
         cat_t = torch.cat(vecs_t, dim=0)
         within_wao = compute_wao(cat_s, cat_t)
         within_cos = compute_centered_cosine(cat_s, cat_t)
+        cat_rw_s = torch.cat(vecs_rw_s, dim=0)
+        cat_rw_t = torch.cat(vecs_rw_t, dim=0)
+        within_wao_rw = compute_wao(cat_rw_s, cat_rw_t)
+        within_cos_rw = compute_centered_cosine(cat_rw_s, cat_rw_t)
 
     return {
         "moe_j_exp": j_exp,
@@ -519,6 +539,8 @@ def compute_moe_layer_overlap(
         "moe_1_minus_jsd": sim_jsd,
         "moe_within_wao": within_wao,
         "moe_within_cos": within_cos,
+        "moe_within_wao_rw": within_wao_rw,
+        "moe_within_cos_rw": within_cos_rw,
     }
 
 
@@ -686,7 +708,7 @@ def run_e15_wdown_alignment(
     ).R.detach().float().cpu()
 
     q2pi = make_q2pi_transform(layer_idx=l_A, d_act=d_act_a, seed=0, device="cpu")
-    w_a_q2pi = q2pi.forward(w_a)  # W_a @ Q_{2Pi}^T
+    w_a_q2pi_full = q2pi.forward(w_a)  # W_a @ Q_{2Pi}^T across all d_act_a columns
 
     u_b = F.normalize(w_b, dim=0)
 
@@ -706,6 +728,30 @@ def run_e15_wdown_alignment(
         sel_a = torch.topk(torch.linalg.norm(w_a, dim=0), k=n_h, largest=True).indices
         sel_b = torch.topk(torch.linalg.norm(w_b, dim=0), k=n_h, largest=True).indices
 
+    # CRITICAL CONFOUND FIX (Subspace-Matched Q_{topN} Null + Column-Norm-Controlled Multi-Draw):
+    # 1. Rotating all d_act_a columns dilutes the top-N active factual subspace across inactive columns.
+    # 2. Normalizing AFTER Q_{topN} lets high-norm columns dominate every rotated column; we therefore
+    #    compute BOTH normalize-before-Q (exact spherical null inside span(W_a[:, sel_a])) AND
+    #    normalize-after-Q averaged across 5 independent Q_{topN} draws (seed=0..4).
+    w_a_sub = w_a.index_select(1, sel_a)
+    u_a_sub = F.normalize(w_a_sub, dim=0)
+    u_b_sub = u_b.index_select(1, sel_b)
+
+    def _eval_sub_matrix(w_sub_mapped: torch.Tensor) -> dict[str, Any]:
+        u_m_sub = F.normalize(w_sub_mapped, dim=0)
+        sim_all = (u_m_sub.transpose(0, 1) @ u_b).abs().max(dim=1).values.numpy().astype(np.float64)
+        sim_sub = (u_m_sub.transpose(0, 1) @ u_b_sub).abs().numpy()
+        row_ind, col_ind = linear_sum_assignment(-sim_sub)
+        hungarian_vals = sim_sub[row_ind, col_ind].astype(np.float64)
+        max_cos_sub = sim_sub.max(axis=1).astype(np.float64)
+        return {
+            "mean_max_cos_topN_vs_allB": float(sim_all.mean()),
+            "mean_max_cos_topN": float(max_cos_sub.mean()),
+            "hungarian_mean_cos_topN": float(hungarian_vals.mean()),
+            "_max_cos_sub": max_cos_sub,
+            "_hungarian_vals": hungarian_vals,
+        }
+
     def _eval_mapped(w_mapped: torch.Tensor) -> dict[str, Any]:
         u_m = F.normalize(w_mapped, dim=0)
         max_cos_all = np.empty(d_act_a, dtype=np.float32)
@@ -715,30 +761,60 @@ def run_e15_wdown_alignment(
             sim = (u_m[:, s:e].transpose(0, 1) @ u_b).abs()
             max_cos_all[s:e] = sim.max(dim=1).values.numpy()
 
-        u_m_sub = u_m.index_select(1, sel_a)
-        u_b_sub = u_b.index_select(1, sel_b)
-        sim_sub = (u_m_sub.transpose(0, 1) @ u_b_sub).abs().numpy()
-        row_ind, col_ind = linear_sum_assignment(-sim_sub)
-        hungarian_vals = sim_sub[row_ind, col_ind].astype(np.float64)
-        max_cos_sub = sim_sub.max(axis=1).astype(np.float64)
-        return {
-            "mean_max_cos_all": float(max_cos_all.mean()),
-            "median_max_cos_all": float(np.median(max_cos_all)),
-            "mean_max_cos_topN": float(max_cos_sub.mean()),
-            "hungarian_mean_cos_topN": float(hungarian_vals.mean()),
-            "_max_cos_sub": max_cos_sub,
-            "_hungarian_vals": hungarian_vals,
-        }
+        sub_res = _eval_sub_matrix(w_mapped.index_select(1, sel_a))
+        sub_res["mean_max_cos_all"] = float(max_cos_all.mean())
+        sub_res["median_max_cos_all"] = float(np.median(max_cos_all))
+        return sub_res
 
     res_true = _eval_mapped(R @ w_a)
-    res_q2pi = _eval_mapped(R @ w_a_q2pi)
+
+    # Multi-draw subspace-matched Q_{topN} nulls (both normalize-before-Q and normalize-after-Q)
+    n_q_draws = 5
+    q_sub_norm_before_runs = []
+    q_sub_norm_after_runs = []
+    for q_seed in range(n_q_draws):
+        q2pi_sub = make_q2pi_transform(layer_idx=l_A, d_act=n_h, seed=q_seed, device="cpu")
+        q_sub_norm_before_runs.append(_eval_sub_matrix(R @ q2pi_sub.forward(u_a_sub)))
+        q_sub_norm_after_runs.append(_eval_sub_matrix(R @ q2pi_sub.forward(w_a_sub)))
+
+    def _avg_q_runs(runs: list[dict[str, Any]]) -> dict[str, Any]:
+        return {
+            "n_q_draws": len(runs),
+            "mean_max_cos_topN_vs_allB": float(np.mean([r["mean_max_cos_topN_vs_allB"] for r in runs])),
+            "mean_max_cos_topN": float(np.mean([r["mean_max_cos_topN"] for r in runs])),
+            "hungarian_mean_cos_topN": float(np.mean([r["hungarian_mean_cos_topN"] for r in runs])),
+            "std_max_cos_topN_across_draws": float(np.std([r["mean_max_cos_topN"] for r in runs], ddof=1)) if len(runs) > 1 else 0.0,
+            "std_hungarian_across_draws": float(np.std([r["hungarian_mean_cos_topN"] for r in runs], ddof=1)) if len(runs) > 1 else 0.0,
+            "_max_cos_sub": np.mean([r["_max_cos_sub"] for r in runs], axis=0),
+            "_hungarian_vals": np.mean([r["_hungarian_vals"] for r in runs], axis=0),
+        }
+
+    res_q2pi_sub_norm_before = _avg_q_runs(q_sub_norm_before_runs)
+    res_q2pi_sub_norm_after = _avg_q_runs(q_sub_norm_after_runs)
+    res_q2pi_full = _eval_mapped(R @ w_a_q2pi_full)
     res_rand = _eval_mapped(R_rand @ w_a)
 
+    # Primary Q_{2Pi} null is SUBSPACE-MATCHED, COLUMN-NORM-CONTROLLED (normalize-before-Q) Q_{topN}
+    # Subtracting the scalar multi-draw null mean avoids spurious index-pairing between unrelated rotated columns.
+    null_max_scalar = np.full_like(res_true["_max_cos_sub"], res_q2pi_sub_norm_before["mean_max_cos_topN"])
+    null_hung_scalar = np.full_like(res_true["_hungarian_vals"], res_q2pi_sub_norm_before["hungarian_mean_cos_topN"])
     ci_max_vs_q2pi = paired_bootstrap_ci(
-        res_true["_max_cos_sub"], res_q2pi["_max_cos_sub"], n_boot=n_boot, seed="e15_max_vs_q2pi"
+        res_true["_max_cos_sub"], null_max_scalar, n_boot=n_boot, seed="e15_max_vs_q2pi_sub_nb"
     )
     ci_hung_vs_q2pi = paired_bootstrap_ci(
-        res_true["_hungarian_vals"], res_q2pi["_hungarian_vals"], n_boot=n_boot, seed="e15_hung_vs_q2pi"
+        res_true["_hungarian_vals"], null_hung_scalar, n_boot=n_boot, seed="e15_hung_vs_q2pi_sub_nb"
+    )
+    ci_max_vs_q2pi_norm_after = paired_bootstrap_ci(
+        res_true["_max_cos_sub"],
+        np.full_like(res_true["_max_cos_sub"], res_q2pi_sub_norm_after["mean_max_cos_topN"]),
+        n_boot=n_boot,
+        seed="e15_max_vs_q2pi_sub_na",
+    )
+    ci_max_vs_q2pi_full = paired_bootstrap_ci(
+        res_true["_max_cos_sub"],
+        np.full_like(res_true["_max_cos_sub"], res_q2pi_full["mean_max_cos_topN"]),
+        n_boot=n_boot,
+        seed="e15_max_vs_q2pi_full",
     )
     ci_max_vs_rand = paired_bootstrap_ci(
         res_true["_max_cos_sub"], res_rand["_max_cos_sub"], n_boot=n_boot, seed="e15_max_vs_rand"
@@ -755,12 +831,17 @@ def run_e15_wdown_alignment(
         "d_act_B": int(d_act_b),
         "recipient_wdown_source": b_source,
         "col_selection_criterion": col_selection_criterion,
+        "q2pi_null_mode": "subspace_matched_topN_norm_before_Q_5draws",
         "top_n_hungarian": int(n_h),
         "R_Wdown_A": _strip(res_true),
-        "R_Wdown_A_Q2Pi_null": _strip(res_q2pi),
+        "R_Wdown_A_Q2Pi_null": _strip(res_q2pi_sub_norm_before),
+        "R_Wdown_A_Q2Pi_sub_norm_after_null": _strip(res_q2pi_sub_norm_after),
+        "R_Wdown_A_Q2Pi_full_null": _strip(res_q2pi_full),
         "R_rand_Wdown_A_null": _strip(res_rand),
         "delta_max_cos_vs_q2pi": ci_max_vs_q2pi,
         "delta_hungarian_vs_q2pi": ci_hung_vs_q2pi,
+        "delta_max_cos_vs_q2pi_norm_after": ci_max_vs_q2pi_norm_after,
+        "delta_max_cos_vs_q2pi_full": ci_max_vs_q2pi_full,
         "delta_max_cos_vs_rand": ci_max_vs_rand,
     }
 
@@ -873,7 +954,12 @@ def run_e16_factorial_disaggregation(
         return w_f, ll_f
 
     all_idx = np.arange(n_pairs, dtype=np.int64)
-    full_fit = _fit_3way_on_pair_indices(all_idx)
+    # Complete-separation guard (caught by Gate-4 audit): when Type-I or Type-II has 0 positives
+    # across all 4 cells, L2-regularized logistic beta_3way is purely a penalty artifact and
+    # cluster bootstrap yields a spurious floor p-value (e.g. 2/1001). Report underpowered explicitly!
+    n_pos_type1 = int(y_rot_by_cell[:, type_is_ii == 0].sum()) if (type_is_ii == 0).any() else 0
+    n_pos_type2 = int(y_rot_by_cell[:, type_is_ii == 1].sum()) if (type_is_ii == 1).any() else 0
+    full_fit = _fit_3way_on_pair_indices(all_idx) if (n_pos_type1 >= 2 and n_pos_type2 >= 2) else None
     if full_fit is not None:
         w_full, ll_full = full_fit
         y_all = y_rot_by_cell.reshape(-1)
@@ -1177,7 +1263,9 @@ def run_phase1(args: argparse.Namespace) -> dict[str, Any]:
     }
     moe_exp_rel_mean: dict[tuple[str, int], dict[int, torch.Tensor]] = defaultdict(dict)
     for (rel, l, eid), s_vec in moe_exp_sum.items():
-        moe_exp_rel_mean[(rel, l)][eid] = s_vec / float(max(1, moe_exp_cnt[(rel, l, eid)]))
+        # Guard against count-1 self-inclusion where vt - mu_e == 0 produces spurious finite 0.0 cosine/WAO
+        if moe_exp_cnt[(rel, l, eid)] >= 2:
+            moe_exp_rel_mean[(rel, l)][eid] = s_vec / float(moe_exp_cnt[(rel, l, eid)])
 
     recip_lB_active_energy: torch.Tensor | None = None
     if recip_lB_abs_act_sum is not None and l_b_star in wdown_norms_B:
@@ -1246,7 +1334,15 @@ def run_phase1(args: argparse.Namespace) -> dict[str, Any]:
     metric_keys_dense = (
         "cos_subj", "cos_ans", "cos_vs_orig_subj", "wao_subj", "wao_ans", "j32_subj", "j128_subj", "j512_subj", "fcnr64_subj"
     )
-    metric_keys_moe = ("moe_j_exp", "moe_top1_match", "moe_1_minus_jsd", "moe_within_wao", "moe_within_cos")
+    metric_keys_moe = (
+        "moe_j_exp",
+        "moe_top1_match",
+        "moe_1_minus_jsd",
+        "moe_within_wao",
+        "moe_within_cos",
+        "moe_within_wao_rw",
+        "moe_within_cos_rw",
+    )
     e11_arrays: dict[str, dict[str, np.ndarray]] = {
         c: {mk: np.full(n_pairs, np.nan, dtype=np.float32) for mk in metric_keys_dense} for c in cond_names
     }
@@ -1352,7 +1448,7 @@ def run_phase1(args: argparse.Namespace) -> dict[str, Any]:
                         if cname == "rot_donor_key":
                             swap_acts_for_rescue[pi] = {l: step0_dense[l][0] for l in rescue_layers if l in step0_dense}
                     else:
-                        je_l, t1_l, jsd_l, ww_l, wc_l = [], [], [], [], []
+                        je_l, t1_l, jsd_l, ww_l, wc_l, wwrw_l, wcrw_l = [], [], [], [], [], [], []
                         for l in post_layers:
                             if l in step0_moe_router and l in ref_moe_router_subj[target_f.fact_id]:
                                 m_ov = compute_moe_layer_overlap(
@@ -1370,11 +1466,17 @@ def run_phase1(args: argparse.Namespace) -> dict[str, Any]:
                                     ww_l.append(m_ov["moe_within_wao"])
                                 if math.isfinite(m_ov["moe_within_cos"]):
                                     wc_l.append(m_ov["moe_within_cos"])
+                                if math.isfinite(m_ov["moe_within_wao_rw"]):
+                                    wwrw_l.append(m_ov["moe_within_wao_rw"])
+                                if math.isfinite(m_ov["moe_within_cos_rw"]):
+                                    wcrw_l.append(m_ov["moe_within_cos_rw"])
                         e12_arrays[cname]["moe_j_exp"][pi] = float(np.mean(je_l)) if je_l else np.nan
                         e12_arrays[cname]["moe_top1_match"][pi] = float(np.mean(t1_l)) if t1_l else np.nan
                         e12_arrays[cname]["moe_1_minus_jsd"][pi] = float(np.mean(jsd_l)) if jsd_l else np.nan
                         e12_arrays[cname]["moe_within_wao"][pi] = float(np.mean(ww_l)) if ww_l else np.nan
                         e12_arrays[cname]["moe_within_cos"][pi] = float(np.mean(wc_l)) if wc_l else np.nan
+                        e12_arrays[cname]["moe_within_wao_rw"][pi] = float(np.mean(wwrw_l)) if wwrw_l else np.nan
+                        e12_arrays[cname]["moe_within_cos_rw"][pi] = float(np.mean(wcrw_l)) if wcrw_l else np.nan
 
                     if pi < 32:
                         rec_s: dict[str, Any] = {
