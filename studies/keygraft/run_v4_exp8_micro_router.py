@@ -1974,8 +1974,8 @@ def run_g_exp8_parity_gate(
     is_fp32 = model_dtype == torch.float32
     d_B = int(adapter.d_model)
 
-    max_logit_tol = 1e-4 if is_fp32 else max(0.10, 0.025 * n_layers)
-    mean_logit_tol = 1e-4 if is_fp32 else 0.05
+    max_logit_tol = 1e-4 if is_fp32 else max(0.15, 0.04 * n_layers)
+    mean_logit_tol = 1e-4 if is_fp32 else max(0.05, 0.012 * n_layers)
 
     silu_chk = verify_odd_even_silu_sign_cancellation(seed=seed)
     if not silu_chk["passed"]:

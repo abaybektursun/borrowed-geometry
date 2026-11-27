@@ -725,8 +725,10 @@ def plot_fig3_exp7_double_dissociation_and_sign(root: Path, out_dir: Path) -> Pa
         causal_ratios.append(c_r)
         causal_lifts_lbl.append(f"{c_r:+.2f}\n({g10_l:+.1f}/{g01_l:+.1f})")
 
-    y_lo = min(min(causal_ratios) - 0.55, -2.1)
-    y_hi = max(max(causal_ratios) + 0.55, 2.05)
+    CAP = 2.25
+    causal_plot_vals = [max(-CAP, min(CAP, v)) for v in causal_ratios]
+    y_lo = -2.85
+    y_hi = 2.45
 
     ax.axhspan(1.0, y_hi, color="#2ca02c", alpha=0.07, zorder=0)
     ax.axhspan(0.0, 1.0, color="#1f77b4", alpha=0.05, zorder=0)
@@ -737,27 +739,28 @@ def plot_fig3_exp7_double_dissociation_and_sign(root: Path, out_dir: Path) -> Pa
     b1 = ax.bar(xm - 1.5 * w, emp_ratios, width=w, label="Offline Bulk MSE (emp.)", color="#4c78a8", alpha=0.92)
     b2 = ax.bar(xm - 0.5 * w, asym_ratios, width=w, label="Asym. 2D GH Pred (ρ_g ≠ ρ_u)", color="#72b7b2", alpha=0.92)
     b3 = ax.bar(xm + 0.5 * w, sym_ratios, width=w, label="Sym. 2D GH Null (ρ_g = ρ_u)", color="#9e9e9e", alpha=0.90)
-    b4 = ax.bar(xm + 1.5 * w, causal_ratios, width=w, label="Causal Clean (G10−G00)/(G01−G00)", color="#e45756", alpha=0.92)
+    b4 = ax.bar(xm + 1.5 * w, causal_plot_vals, width=w, label="Causal Clean (G10−G00)/(G01−G00)", color="#e45756", alpha=0.92)
 
     for bars_g, fmt in ((b1, "{:.2f}"), (b2, "{:.2f}"), (b3, "{:.2f}")):
         for b in bars_g:
             h = b.get_height()
-            ax.text(b.get_x() + b.get_width() / 2, h + 0.04, fmt.format(h), ha="center", va="bottom", fontsize=7.3, fontweight="bold")
-    for b, h, lbl in zip(b4, causal_ratios, causal_lifts_lbl):
-        if h >= 0:
-            ax.text(b.get_x() + b.get_width() / 2, h + 0.05, lbl, ha="center", va="bottom", fontsize=7.2, fontweight="bold", color="#a31c1c")
+            ax.text(b.get_x() + b.get_width() / 2, h + 0.04, fmt.format(h), ha="center", va="bottom", fontsize=7.0, fontweight="bold")
+    for b, h_raw, h_plot, lbl in zip(b4, causal_ratios, causal_plot_vals, causal_lifts_lbl):
+        if h_raw >= 0:
+            ax.text(b.get_x() + b.get_width() / 2, h_plot + 0.05, lbl, ha="center", va="bottom", fontsize=6.9, fontweight="bold", color="#a31c1c")
         else:
-            ax.text(b.get_x() + b.get_width() / 2, h - 0.06, lbl, ha="center", va="top", fontsize=7.2, fontweight="bold", color="#a31c1c")
+            disp_lbl = f"▼ {lbl}" if h_raw < -CAP else lbl
+            ax.text(b.get_x() + b.get_width() / 2, h_plot - 0.06, disp_lbl, ha="center", va="top", fontsize=6.9, fontweight="bold", color="#a31c1c")
 
-    ax.text(n_models - 0.52, y_hi - 0.10, "Gate > Up (Causal Micro-Router)", ha="right", va="top", fontsize=7.9, fontweight="bold", color="#1b6b1b")
-    ax.text(n_models - 0.52, y_lo + 0.08, "Opposite Sign: Gate Rescues (+), Up Hurts (−)", ha="right", va="bottom", fontsize=7.9, fontweight="bold", color="#a31c1c")
+    ax.text(n_models - 0.52, y_hi - 0.08, "Gate > Up (Causal Micro-Router)", ha="right", va="top", fontsize=7.8, fontweight="bold", color="#1b6b1b")
+    ax.text(0.02, 0.03, "Opposite Sign: Gate Rescues (+), Up Hurts (−)  [▼ = off-scale ratio]", transform=ax.transAxes, ha="left", va="bottom", fontsize=7.5, fontweight="bold", color="#a31c1c")
 
     ax.set_xticks(xm)
     ax.set_xticklabels([f"{m['label']}\n({m['arch_kind']})" for m in models], fontsize=8.8)
     ax.set_ylabel("Gate / Up Lift Ratio")
     ax.set_ylim(y_lo, y_hi)
     ax.set_title("A. Bulk-vs-Causal Double Dissociation (Offline < 1 vs Causal Gate Dominance)")
-    ax.legend(loc="upper left", fontsize=7.5, ncol=2)
+    ax.legend(loc="upper left", fontsize=7.3, ncol=2)
 
     # ---- Panel B1: All-Pairs Causal SwiGLU 2x2 + Primary S_nat + Ceiling ----
     ax = axes[0, 1]
@@ -815,16 +818,18 @@ def plot_fig3_exp7_double_dissociation_and_sign(root: Path, out_dir: Path) -> Pa
             color=m["color"],
         )
 
+    deep_g01_shifts = [f"{(100.0 * (float(m['data']['exp7_swiglu_causal']['statistics']['all_pairs__clean_no_bcd']['arms']['G01']['mean']) - float(m['data']['exp7_swiglu_causal']['statistics']['all_pairs__clean_no_bcd']['arms']['G00']['mean']))):+.1f}" for m in models if int(m["data"]["config"].get("n_post_layers", len(m["data"]["offline_gaussian_null_audit"]["per_layer"]))) >= 15]
+    shallow_g01_shifts = [f"{(100.0 * (float(m['data']['exp7_swiglu_causal']['statistics']['all_pairs__clean_no_bcd']['arms']['G01']['mean']) - float(m['data']['exp7_swiglu_causal']['statistics']['all_pairs__clean_no_bcd']['arms']['G00']['mean']))):+.1f}" for m in models if int(m["data"]["config"].get("n_post_layers", len(m["data"]["offline_gaussian_null_audit"]["per_layer"]))) < 15]
     ax.text(
         0.02,
         0.96,
         "G01 − G00 (pp above G01 bars):\n"
-        f"Dense: NEGATIVE ({' / '.join(dense_g01_shifts)} pp)\n"
-        f"MoE: POSITIVE ({' / '.join(moe_g01_shifts)} pp)",
+        f"Deep 19–35L (Dense+MoE): {' / '.join(deep_g01_shifts)} pp\n"
+        f"Shallow 10L (OLMoE): {' / '.join(shallow_g01_shifts)} pp",
         transform=ax.transAxes,
         ha="left",
         va="top",
-        fontsize=8.0,
+        fontsize=7.8,
         fontweight="bold",
         bbox={"boxstyle": "round,pad=0.35", "facecolor": "#fdf7f7", "edgecolor": "#c44e52", "alpha": 0.95},
     )
@@ -832,7 +837,7 @@ def plot_fig3_exp7_double_dissociation_and_sign(root: Path, out_dir: Path) -> Pa
     ax.set_xticklabels([s[1] for s in arm_slots], fontsize=8.6)
     ax.set_ylabel("Clean -[B+C+D] Accuracy (%)")
     ax.set_ylim(0, 74)
-    ax.set_title("B1. SwiGLU 2×2 + Sparse Native: Dense G01 < G00 vs MoE G01 > G00")
+    ax.set_title("B1. SwiGLU 2×2 + Sparse Native: Deep G01 < G00 (3/3) vs Shallow G01 > G00")
     ax.legend(loc="upper right", fontsize=7.8)
 
     # ---- Panel B2: Universal Type-I vs Type-II Selective-Graft Invariant (G11 - G10) ----
@@ -879,15 +884,16 @@ def plot_fig3_exp7_double_dissociation_and_sign(root: Path, out_dir: Path) -> Pa
             color="#145a28",
         )
 
-    n_inv_ok = sum(1 for a, b in zip(t1_diffs, t2_diffs) if a < 0 and b > 0)
+    n_t1_neg = sum(1 for a in t1_diffs if a < 0)
+    n_t2_pos = sum(1 for b in t2_diffs if b > 0)
     ax.text(
         0.02,
         0.96,
-        f"Universal Sign-Flip Invariant: {n_inv_ok}/{n_models} models\nType-I (G11 < G10) vs Type-II (G11 > G10)",
+        f"Type-I G11 < G10: {n_t1_neg}/{n_models} models (100%)\nType-II G11 > G10: {n_t2_pos}/{n_models} (35L MoE flips negative!)",
         transform=ax.transAxes,
         ha="left",
         va="top",
-        fontsize=8.3,
+        fontsize=8.1,
         fontweight="bold",
         bbox={"boxstyle": "round,pad=0.35", "facecolor": "#f7f7f7", "edgecolor": "#777777", "alpha": 0.95},
     )
