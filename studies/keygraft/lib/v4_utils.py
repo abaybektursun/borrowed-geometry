@@ -87,22 +87,55 @@ def configure_blas_threads(max_threads: int = 8) -> int:
     return eff
 
 
-def resolve_linalg_device(device: str | torch.device | None = None) -> str:
-    """Return the optimal fp64-capable linear-algebra device (``'cuda'`` when available, else ``'cpu'``).
+_FAST_CUDA_FP64_SUBSTRINGS: tuple[str, ...] = (
+    "a100",
+    "a800",
+    "h100",
+    "h200",
+    "h800",
+    "b100",
+    "b200",
+    "gb200",
+    "v100",
+    "p100",
+    "mi250",
+    "mi300",
+)
 
-    Preserves Apple MPS fp64 safety by always routing ``'mps'`` to ``'cpu'``, and respects
-    explicit ``'cpu'`` requests (e.g. local CPU dryruns).
+
+def _has_fast_cuda_fp64() -> bool:
+    """Return True iff the active CUDA GPU has full-rate datacenter FP64 (1:2), not 1:64 workstation FP64.
+
+    Measured 2026-11-27 on Colab G4 (NVIDIA RTX PRO 6000 Blackwell, 1:64 FP64):
+    (4096, 3584) fp64 SVD takes 22.72s on CUDA vs 2.94s on CPU (7.7x slower on CUDA).
+    """
+    if not torch.cuda.is_available():
+        return False
+    try:
+        name = str(torch.cuda.get_device_name(0)).lower()
+    except Exception:
+        return False
+    return any(tok in name for tok in _FAST_CUDA_FP64_SUBSTRINGS)
+
+
+def resolve_linalg_device(device: str | torch.device | None = None) -> str:
+    """Return the optimal fp64-capable linear-algebra device.
+
+    Routes ``'auto'`` / ``None`` to ``'cuda'`` ONLY on datacenter full-rate FP64 GPUs
+    (A100/H100/H200/B200/V100), and to ``'cpu'`` on 1:64 workstation/inference GPUs
+    (L4, L40, RTX PRO 6000 Blackwell, T4, A10, RTX) as well as Apple MPS/CPU.
+    Respects explicit ``'cuda'`` / ``'cpu'`` requests.
     """
     cuda_ok = bool(torch.cuda.is_available())
     if device is None:
-        return "cuda" if cuda_ok else "cpu"
+        return "cuda" if _has_fast_cuda_fp64() else "cpu"
     if isinstance(device, torch.device):
         if device.type == "cuda" and cuda_ok:
             return f"cuda:{device.index}" if device.index is not None else "cuda"
         return "cpu"
     dev_str = str(device).strip().lower()
     if not dev_str or dev_str == "auto":
-        return "cuda" if cuda_ok else "cpu"
+        return "cuda" if _has_fast_cuda_fp64() else "cpu"
     if dev_str.startswith("cuda"):
         return dev_str if cuda_ok else "cpu"
     return "cpu"
