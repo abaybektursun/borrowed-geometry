@@ -35,6 +35,8 @@ SUMMARY_FILENAMES: tuple[str, ...] = (
     "v4_exp6_cascade_summary.json",
     "v4_exp7_swiglu_summary.json",
     "v4_exp8_micro_router_summary.json",
+    "v8_exp9a_swiglu_summary.json",
+    "v8_exp9b_pareto_summary.json",
 )
 
 
@@ -2631,6 +2633,335 @@ def render_exp8_micro_router_report(
 
 
 # ---------------------------------------------------------------------------
+# EXP-9A Complete SwiGLU Isolation Report Renderer
+# ---------------------------------------------------------------------------
+
+
+def render_exp9a_report(
+    data: Mapping[str, Any],
+    run_dir: Path,
+    *,
+    top_samples: int = 10,
+) -> str:
+    lines: list[str] = []
+    cfg = _g(data, "config", default={})
+    donor = _g(cfg, "donor", default="?")
+    recip = _g(cfg, "recipient", default="?")
+    la = _g(cfg, "l_A", default="?")
+    lb = _g(cfg, "l_B", default="?")
+    dev = _g(data, "device", default=_g(cfg, "device", default="?"))
+    is_syn = _g(data, "dryrun_synthetic", default=False)
+    elapsed = _g(data, "elapsed_sec")
+    causal = _g(data, "exp9a_swiglu_causal", default={})
+    is_moe = _g(causal, "is_moe", default=False)
+    n_pairs = _g(causal, "n_pairs", default="?")
+    lines.append(f"## KEYGRAFT v8 Report (`exp9a_swiglu`): `{run_dir.name}`")
+    lines.append(
+        f"- **Pair:** `{donor}` (L{la}) -> `{recip}` (L{lb}, MoE=`{is_moe}`) | **Device:** `{dev}` "
+        f"| **Synthetic:** `{is_syn}` | **Elapsed:** `{_f(elapsed, 1)}s`"
+    )
+    lines.append(
+        f"- **Cohort:** `n_pairs={n_pairs}` (`Type-I={_g(causal, 'n_type_I', default='?')}`, "
+        f"`Type-II={_g(causal, 'n_type_II', default='?')}`, `uniq_T={_g(causal, 'n_unique_targets', default='?')}`, "
+        f"`uniq_O={_g(causal, 'n_unique_objects', default='?')}`) | `k={_g(causal, 'primary_k', default='?')}` "
+        f"| `post_layers={len(_g(causal, 'post_layers', default=[]) or [])}` | `band_layers={_g(causal, 'band_layers', default=[])}`"
+    )
+    gate = _g(data, "G_EXP9A_PARITY", default={})
+    wea = _g(causal, "write_energy_audit", default={})
+    jl = _g(data, "jlens_band_extraction", default={})
+    lines.append(
+        f"- **Gates:** `G_EXP9A_PARITY={_g(gate, 'passed')}` "
+        f"(obs=`{_sci(_g(gate, 'observe_only_max_abs_logit_diff'))}`, "
+        f"off_pos=`{_sci(_g(gate, 'off_pos_max_drift'))}`, "
+        f"monotone=`{_sci(_g(gate, 'monotone_invariance_max_diff'))}`) | "
+        f"`J-Lens finite={_g(jl, 'all_finite_nonzero')}` | "
+        f"`WriteAudit={_g(wea, 'all_passed', default=_g(wea, 'passed'))}`"
+    )
+
+    # 1. Arms Table across Blocks A, B, C
+    stats = _g(causal, "statistics", default={})
+    raw_a = _g(stats, "all_pairs__raw", "arms", default={})
+    cd_a = _g(stats, "all_pairs__clean_no_cd", "arms", default={})
+    bcd_a = _g(stats, "all_pairs__clean_no_bcd", "arms", default={})
+    obj_a = _g(stats, "all_pairs__obj_only", "arms", default={})
+    t1_a = _g(stats, "type_I__clean_no_bcd", "arms", default={})
+    t2_a = _g(stats, "type_II__clean_no_bcd", "arms", default={})
+    lp0_a = _g(stats, "continuous_all__delta_logp_step0", "arms", default={})
+    lpo_a = _g(stats, "continuous_all__delta_logp_obj_mean", "arms", default={})
+
+    preferred = [
+        "base", "C_shuf", "G00", "C10_router", "G10", "G01", "G01_norm_matched", "G11", "C11_self_swap",
+        "G10_sign_only", "G10_full_flat_rms", "G10_topk_sign_only", "G10_topk_mag_only", "G10_topk_abs_full", "G10_topk_bin",
+        "S_nat_k", "S_q2pi_exp_write_k", "S_rand_write_matched_k",
+        "S_nat_band_k", "S_q2pi_band_fwd_write_k", "S_jlens_band_k", "S_q2pi_band_jlens_write_k",
+        "G00_dual", "C11_self_swap_dual", "C10_router_dual", "G10_dual", "G01_dual", "G11_dual",
+        "C10_router_ans_only", "G10_ans_only", "G01_ans_only", "G11_ans_only", "G10_ans_only_no_key",
+    ]
+    ordered = [a for a in preferred if a in bcd_a] + [a for a in bcd_a.keys() if a not in preferred]
+    if ordered:
+        lines.append("\n### Blocks A / B / C Arms (`all_pairs`, `Type-I`, `Type-II`, `ΔLogP`)")
+        a_rows: list[list[str]] = []
+        for aname in ordered:
+            a_rows.append(
+                [
+                    aname,
+                    _pct(_g(raw_a, aname, "mean"), 2),
+                    _pct(_g(cd_a, aname, "mean"), 2),
+                    f"{_pct(_g(bcd_a, aname, 'mean'), 2)} ({_g(bcd_a, aname, 'n_hits', default='?')})",
+                    _pct(_g(obj_a, aname, "mean"), 2),
+                    _pct(_g(t1_a, aname, "mean"), 1),
+                    _pct(_g(t2_a, aname, "mean"), 1),
+                    _f(_g(lp0_a, aname, "mean"), 3, signed=True),
+                    _f(_g(lpo_a, aname, "mean"), 3, signed=True),
+                ]
+            )
+        lines.append(
+            _md_table(
+                ["Arm", "Raw", "Clean -[C+D]", "Clean -[B+C+D] (hits)", "Obj-Only", "Type-I", "Type-II", "ΔLogP_0", "ΔLogP_obj"],
+                a_rows,
+            )
+        )
+
+    # 2. Key Contrasts Table (Exact McNemar + Durkalski + Dedup-T/O + Cluster CI)
+    cons = _g(stats, "all_pairs__clean_no_bcd", "contrasts", default={})
+    key_cons = (
+        "G10_full_flat_rms_minus_G00",
+        "G10_full_flat_rms_minus_G10_sign_only",
+        "G10_sign_only_minus_G10_topk_sign_only",
+        "G10_full_flat_rms_minus_G10_topk_mag_only",
+        "G10_topk_sign_only_minus_G00",
+        "G10_topk_mag_only_minus_G00",
+        "G10_topk_abs_full_minus_G00",
+        "G10_topk_bin_minus_G10_topk_sign_only",
+        "G01_norm_matched_minus_G00",
+        "G01_norm_matched_minus_G01",
+        "G10_minus_G01_norm_matched",
+        "S_nat_k_minus_S_q2pi_exp_write_k",
+        "S_nat_k_minus_S_rand_write_matched_k",
+        "S_q2pi_exp_write_k_minus_S_rand_write_matched_k",
+        "S_nat_band_k_minus_S_q2pi_band_fwd_write_k",
+        "S_jlens_band_k_minus_S_q2pi_band_jlens_write_k",
+        "S_jlens_band_k_minus_S_nat_band_k",
+        "C11_self_swap_dual_minus_G00",
+        "C11_self_swap_dual_minus_C11_self_swap",
+        "G10_dual_minus_G01_dual",
+        "G10_ans_only_minus_G00",
+        "G10_ans_only_minus_G01_ans_only",
+        "G10_ans_only_minus_G10_ans_only_no_key",
+        "G10_ans_only_no_key_minus_base",
+    )
+    c_rows: list[list[str]] = []
+    for ck in key_cons:
+        cb = _g(cons, ck)
+        if not isinstance(cb, Mapping):
+            continue
+        mc = _g(cb, "mcnemar", default={})
+        c_rows.append(
+            [
+                ck,
+                _pp(_g(cb, "diff")),
+                f"[{_pp(_g(cb, 'ci_low'))}, {_pp(_g(cb, 'ci_high'))}]",
+                f"{_g(mc, 'n10', default='?')}/{_g(mc, 'n01', default='?')} (p={_p(_g(cb, 'mcnemar_p'))})",
+                _p(_g(cb, "durkalski_p")),
+                f"{_p(_g(cb, 'dedup_target_mcnemar_p'))} / {_p(_g(cb, 'dedup_object_mcnemar_p'))}",
+            ]
+        )
+    if c_rows:
+        lines.append("\n### Key Paired Contrasts (`Clean -[B+C+D]`, McNemar + Durkalski + Dedup-T/O)")
+        lines.append(
+            _md_table(
+                ["Contrast", "Δ (pp)", "95% Cluster CI", "n10/n01 (McN p)", "Durkalski p", "Dedup-T / Dedup-O p"],
+                c_rows,
+            )
+        )
+
+    # 3. Top Raw Decoded Hits
+    samp_path = run_dir / "samples" / "exp9a_swiglu_samples.jsonl"
+    samples = _read_jsonl_strict(samp_path)
+    if samples and top_samples > 0:
+        priority = {"G10_full_flat_rms", "G10_dual", "C11_self_swap_dual", "G10_ans_only", "S_jlens_band_k", "S_nat_k"}
+        hits = [
+            s for s in samples
+            if bool(s.get("acc_clean_no_bcd", s.get("clean_no_bcd"))) and str(s.get("arm")) in priority
+        ]
+        if not hits:
+            hits = [s for s in samples if bool(s.get("acc_clean_no_bcd", s.get("clean_no_bcd")))]
+        hits.sort(key=lambda s: float(s.get("logp_step0", s.get("delta_logp_step0", -1e9)) or -1e9), reverse=True)
+        if hits:
+            s_rows = [
+                [
+                    str(s.get("arm", "?")),
+                    str(s.get("relation_type", s.get("pair_type", "?"))),
+                    _clean_text(
+                        f"{s.get('target_subj', s.get('target_subject', ''))} [{s.get('relation', '')}] -> "
+                        f"{s.get('target_obj', s.get('target_object', ''))}",
+                        52,
+                    ),
+                    _f(s.get("logp_step0", s.get("delta_logp_step0")), 3, signed=True),
+                    f"`{_clean_text(s.get('generated_text', ''), 46)}`",
+                ]
+                for s in hits[:top_samples]
+            ]
+            lines.append(f"\n**Top Raw Decoded `Clean -[B+C+D]` Hits (`{samp_path.name}`, {len(hits)} hits):**")
+            lines.append(_md_table(["Arm", "Type", "Target [rel] -> Gold", "LogP_0", "Generated Text"], s_rows))
+
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# EXP-9B Soft-Additive Pareto & Bidirectional Holonomy Report Renderer
+# ---------------------------------------------------------------------------
+
+
+def render_exp9b_pareto_report(
+    data: Mapping[str, Any],
+    run_dir: Path,
+    *,
+    top_samples: int = 10,
+) -> str:
+    lines: list[str] = []
+    cfg = _g(data, "config", default={})
+    donor = _g(cfg, "donor", default="?")
+    recip = _g(cfg, "recipient", default="?")
+    lend = _g(cfg, "l_end", default="?")
+    dev = _g(cfg, "device", default="?")
+    is_syn = _g(cfg, "dryrun_synthetic", default=False)
+    elapsed = _g(data, "elapsed_sec")
+    gate = _g(data, "G_EXP9B_PARITY", default={})
+    lines.append(f"## KEYGRAFT v8 Report (`exp9b_pareto`): `{run_dir.name}`")
+    lines.append(
+        f"- **Pair:** `{donor}` -> `{recip}` (`L0..L{lend}`, MoE=`{_g(gate, 'recipient_is_moe', default=False)}`) "
+        f"| **Device:** `{dev}` | **Synthetic:** `{is_syn}` | **Elapsed:** `{_f(elapsed, 1)}s`"
+    )
+    lines.append(
+        f"- **Sizes:** `N_fit={_g(cfg, 'n_fit_actual', default='?')}`, `N_test={_g(cfg, 'n_test_actual', default='?')}`, "
+        f"`N_absent={_g(cfg, 'n_absent_actual', default='?')}`, `N_known={_g(cfg, 'n_known_viability_actual', default='?')}` "
+        f"| `alphas={_g(cfg, 'alphas', default=[])}`"
+    )
+    lines.append(
+        f"- **Gates:** `G_EXP9B_PARITY={_g(gate, 'passed')}` "
+        f"(obs=`{_sci(_g(gate, 'observe_only_max_abs_logit_diff'))}`, "
+        f"a0_blend=`{_sci(_g(gate, 'alpha0_blend_max_abs_logit_diff'))}`, "
+        f"a0_add=`{_sci(_g(gate, 'alpha0_add_max_abs_logit_diff'))}`, "
+        f"a3_id=`{_sci(_g(gate, 'a3_dm_self_ident_max_logit_diff'))}`, "
+        f"off_pos=`{_sci(_g(gate, 'cascade_pre_subj_off_pos_max_drift'))}`, "
+        f"KV=`{_g(gate, 'kv_cache_decode_verified')}`)"
+    )
+
+    # 1. Part A: Bidirectional Holonomy Time-Arrow
+    hol = _g(data, "exp9b_holonomy", default={})
+    if isinstance(hol, Mapping) and hol:
+        lines.append(
+            f"\n### Part A: Bidirectional Cross-Layer Holonomy Time-Arrow "
+            f"(`d_A={_g(hol, 'd_A')}`, `d_B={_g(hol, 'd_B')}`, `L={_g(hol, 'n_layers')}`)"
+        )
+        h_rows: list[list[str]] = []
+        uw = _g(hol, "unweighted", default={})
+        if uw:
+            h_rows.append(
+                [
+                    "Unweighted",
+                    "both",
+                    _f(_g(uw, "diag_mean"), 4),
+                    _f(_g(uw, "mean_adjacent_forward"), 4),
+                    _f(_g(uw, "mean_adjacent_backward"), 4),
+                    _f(_g(uw, "fwd_minus_bwd_adjacent"), 4, signed=True),
+                    _f(_g(uw, "fwd_over_bwd_adjacent_ratio"), 2),
+                    f"{_f(_g(uw, 'l0_to_lend'), 4)} / {_f(_g(uw, 'lend_to_l0'), 4)}",
+                ]
+            )
+        streams = _g(hol, "streams", default={})
+        for sname in ("h_mid", "d_mlp"):
+            for side in ("donor_side", "recipient_side"):
+                sd = _g(streams, sname, side, default={})
+                if not isinstance(sd, Mapping) or not sd:
+                    continue
+                slbl = "donor" if side == "donor_side" else "recip"
+                for mlabel, obj in (
+                    (f"{sname} Energy", _g(sd, "energy_weighted")),
+                    (f"{sname} Top-64", _g(sd, "top_pca", "64")),
+                    (f"{sname} Top-256", _g(sd, "top_pca", "256")),
+                    (f"{sname} 0-Var Null (d={_g(sd, 'zero_var_dim', default=0)})", _g(sd, "exact_zero_variance_nullspace")),
+                ):
+                    if not isinstance(obj, Mapping) or obj.get("available") is False or not _is_num(_g(obj, "mean_adjacent_forward")):
+                        continue
+                    h_rows.append(
+                        [
+                            mlabel,
+                            slbl,
+                            _f(_g(obj, "diag_mean"), 4),
+                            _f(_g(obj, "mean_adjacent_forward"), 4),
+                            _f(_g(obj, "mean_adjacent_backward"), 4),
+                            _f(_g(obj, "fwd_minus_bwd_adjacent"), 4, signed=True),
+                            _f(_g(obj, "fwd_over_bwd_adjacent_ratio"), 2),
+                            f"{_f(_g(obj, 'l0_to_lend'), 4)} / {_f(_g(obj, 'lend_to_l0'), 4)}",
+                        ]
+                    )
+        lines.append(
+            _md_table(
+                ["Subspace", "Side", "Diag", "Fwd Adj", "Bwd Adj", "Fwd - Bwd", "Fwd/Bwd", "L0->Lend / Lend->L0"],
+                h_rows,
+            )
+        )
+
+    # 2. Part B: Pareto Frontier Table (Absent T0 + Viability H_KG7 side-by-side)
+    causal = _g(data, "exp9b_causal_absent", default={})
+    viab = _g(data, "viability_h_kg7", default={})
+    t0_arms = _g(causal, "by_template", "T0", "arms", default={})
+    t1_arms = _g(causal, "by_template", "T1", "arms", default={})
+    v_arms = _g(viab, "arms", default={})
+    if isinstance(t0_arms, Mapping) and t0_arms:
+        lines.append(
+            f"\n### Part B: Soft-Additive vs. Blend α-Pareto & `H_KG7` Viability "
+            f"(`n_absent={_g(causal, 'n_absent')}`, `n_known={_g(viab, 'n_known')}`)"
+        )
+        p_rows: list[list[str]] = []
+        for aname in sorted(t0_arms.keys()):
+            ov0 = _g(t0_arms, aname, "overall", default={})
+            ov1 = _g(t1_arms, aname, "overall", default={})
+            vv = _g(v_arms, aname, "overall", default={})
+            passes = _g(vv, "passes_h_kg7")
+            p_rows.append(
+                [
+                    aname,
+                    f"{_pct(_g(ov0, 'clean_no_bcd'), 2)} ({_f(_g(ov0, 'mean_dlogp'), 2, signed=True)})",
+                    f"{_pct(_g(ov1, 'clean_no_bcd'), 2)} ({_f(_g(ov1, 'mean_dlogp'), 2, signed=True)})",
+                    _f(_g(vv, "kl_known_mean"), 4),
+                    _pct(_g(vv, "ret_known_cond_clean_no_bcd"), 1),
+                    "PASS" if passes is True else ("FAIL" if passes is False else "—"),
+                ]
+            )
+        lines.append(
+            _md_table(
+                ["Arm", "T0 Absent Clean (ΔLogP)", "T1 Absent Clean (ΔLogP)", "KL_known", "Ret_known", "H_KG7"],
+                p_rows,
+            )
+        )
+
+    # 3. Top Raw Decoded Absent Hits
+    samp_path = run_dir / "samples" / "exp9b_pareto_samples.jsonl"
+    samples = _read_jsonl_strict(samp_path)
+    if samples and top_samples > 0:
+        hits = [s for s in samples if str(s.get("cohort", "absent")) == "absent" and bool(s.get("clean_no_bcd"))]
+        hits.sort(key=lambda s: float(s.get("dlogp", 0.0) or 0.0), reverse=True)
+        if hits:
+            s_rows = [
+                [
+                    str(s.get("template", "?")),
+                    str(s.get("arm", "?")),
+                    _clean_text(f"{s.get('subject', '')} [{s.get('relation', '')}] -> {s.get('gold_obj', '')}", 48),
+                    _f(s.get("dlogp"), 3, signed=True),
+                    f"`{_clean_text(s.get('generated_text', ''), 44)}`",
+                ]
+                for s in hits[:top_samples]
+            ]
+            lines.append(f"\n**Top Raw Decoded Absent `Clean -[B+C+D]` Hits (`{samp_path.name}`, {len(hits)} hits):**")
+            lines.append(_md_table(["Tmpl", "Arm", "Subject [rel] -> Gold", "ΔLogP", "Generated Text"], s_rows))
+
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
 # Dispatcher & CLI Entry Point
 # ---------------------------------------------------------------------------
 
@@ -2673,6 +3004,10 @@ def render_report_for_target(
         body = render_exp7_report(data, run_dir, top_samples=top_samples)
     elif rtype == "exp8_micro_router":
         body = render_exp8_micro_router_report(data, run_dir, top_samples=top_samples)
+    elif rtype == "exp9a_swiglu":
+        body = render_exp9a_report(data, run_dir, top_samples=top_samples)
+    elif rtype == "exp9b_pareto":
+        body = render_exp9b_pareto_report(data, run_dir, top_samples=top_samples)
     else:
         raise ValueError(f"Unsupported runner_type={rtype!r}")
     return banner + body

@@ -14,7 +14,16 @@ from typing import Any, Literal, Mapping, TypedDict
 
 SCHEMA_VERSION_V4_ENVELOPE = "keygraft_v4_envelope_v1"
 
-RunnerType = Literal["exp12", "exp34", "exp5_moe", "exp6_cascade", "exp7_swiglu", "exp8_micro_router"]
+RunnerType = Literal[
+    "exp12",
+    "exp34",
+    "exp5_moe",
+    "exp6_cascade",
+    "exp7_swiglu",
+    "exp8_micro_router",
+    "exp9a_swiglu",
+    "exp9b_pareto",
+]
 CleanMode = Literal["raw", "clean_no_cd", "clean_no_bcd", "obj_only"]
 
 CANONICAL_CLEAN_MODES: tuple[CleanMode, ...] = (
@@ -160,13 +169,35 @@ def _is_finite_number(val: Any) -> bool:
 
 
 def detect_runner_type(payload: Mapping[str, Any]) -> RunnerType | None:
-    """Auto-detect KEYGRAFT v4 runner type (`exp12`, `exp34`, `exp5_moe`, `exp6_cascade`, `exp7_swiglu`, `exp8_micro_router`)."""
+    """Auto-detect KEYGRAFT v4–v8 runner type."""
     if not isinstance(payload, Mapping):
         return None
     rt = payload.get("runner_type")
-    if rt in ("exp12", "exp34", "exp5_moe", "exp6_cascade", "exp7_swiglu", "exp8_micro_router"):
+    if rt in (
+        "exp12",
+        "exp34",
+        "exp5_moe",
+        "exp6_cascade",
+        "exp7_swiglu",
+        "exp8_micro_router",
+        "exp9a_swiglu",
+        "exp9b_pareto",
+    ):
         return rt  # type: ignore[return-value]
     sv = str(payload.get("schema_version", ""))
+    if (
+        "exp9a" in sv
+        or "G_EXP9A_PARITY" in payload
+        or "exp9a_swiglu_causal" in payload
+    ):
+        return "exp9a_swiglu"
+    if (
+        "exp9b" in sv
+        or "G_EXP9B_PARITY" in payload
+        or "exp9b_causal_absent" in payload
+        or "exp9b_holonomy" in payload
+    ):
+        return "exp9b_pareto"
     if (
         "exp8_micro_router" in sv
         or "G_EXP8_PARITY" in payload
@@ -255,10 +286,20 @@ def validate_envelope(
 
     if is_canonical:
         rt = payload.get("runner_type")
-        if rt not in ("exp12", "exp34", "exp5_moe", "exp6_cascade", "exp7_swiglu", "exp8_micro_router"):
+        if rt not in (
+            "exp12",
+            "exp34",
+            "exp5_moe",
+            "exp6_cascade",
+            "exp7_swiglu",
+            "exp8_micro_router",
+            "exp9a_swiglu",
+            "exp9b_pareto",
+        ):
             errors.append(
                 f"Invalid runner_type: {rt!r} "
-                "(expected 'exp12', 'exp34', 'exp5_moe', 'exp6_cascade', 'exp7_swiglu', or 'exp8_micro_router')"
+                "(expected 'exp12', 'exp34', 'exp5_moe', 'exp6_cascade', 'exp7_swiglu', "
+                "'exp8_micro_router', 'exp9a_swiglu', or 'exp9b_pareto')"
             )
         for s_key in ("donor", "recipient", "device"):
             if not isinstance(payload.get(s_key), str) or not payload[s_key]:
@@ -359,6 +400,40 @@ def validate_envelope(
                 for ck in ("donor", "recipient", "l_end", "device"):
                     if ck not in cfg:
                         errors.append(f"exp8_micro_router.config missing required key {ck!r}")
+        elif rt == "exp9a_swiglu":
+            for k in (
+                "config",
+                "G_EXP9A_PARITY",
+                "offline_gaussian_null_audit",
+                "jlens_band_extraction",
+                "exp9a_swiglu_causal",
+                "hypothesis_checks",
+            ):
+                if k not in payload:
+                    errors.append(f"exp9a_swiglu summary missing required key {k!r}")
+            cfg = payload.get("config", {})
+            if isinstance(cfg, Mapping):
+                for ck in ("donor", "recipient", "l_A", "l_B"):
+                    if ck not in cfg:
+                        errors.append(f"exp9a_swiglu.config missing required key {ck!r}")
+        elif rt == "exp9b_pareto":
+            for k in (
+                "config",
+                "G_EXP9B_PARITY",
+                "exp9b_holonomy",
+                "exp9b_geometry_calibration",
+                "exp9b_causal_absent",
+                "viability_h_kg7",
+                "pareto_frontier",
+                "hypothesis_checks",
+            ):
+                if k not in payload:
+                    errors.append(f"exp9b_pareto summary missing required key {k!r}")
+            cfg = payload.get("config", {})
+            if isinstance(cfg, Mapping):
+                for ck in ("donor", "recipient", "l_end", "device"):
+                    if ck not in cfg:
+                        errors.append(f"exp9b_pareto.config missing required key {ck!r}")
 
     ok = len(errors) == 0
     if strict and not ok:
@@ -875,6 +950,230 @@ def normalize_v4_summary_to_envelope(payload: Mapping[str, Any]) -> ExperimentSu
                 "exp8_micro_router_geometry",
                 "exp8_causal_cascade",
                 "viability_h_kg7",
+            )
+            if k in payload
+        }
+    elif rt == "exp9a_swiglu":
+        cfg = payload.get("config", {})
+        donor = str(cfg.get("donor", "unknown"))
+        recipient = str(cfg.get("recipient", "unknown"))
+        l_a = int(cfg.get("l_A", 0))
+        l_b = int(cfg.get("l_B", 0))
+        device = str(payload.get("device", cfg.get("device", "unknown")))
+        is_syn = bool(payload.get("dryrun_synthetic", cfg.get("dryrun_synthetic", False)))
+        elapsed = float(payload.get("elapsed_sec", 0.0) or 0.0)
+        ebs_raw = payload.get("elapsed_by_stage")
+        if isinstance(ebs_raw, Mapping):
+            for sk, sv in ebs_raw.items():
+                if _is_finite_number(sv) and float(sv) >= 0.0:
+                    elapsed_by_stage[str(sk)] = float(sv)
+
+        e9a = payload.get("exp9a_swiglu_causal", {})
+        stats = e9a.get("statistics", {}) if isinstance(e9a, Mapping) else {}
+        n_pairs = int(e9a.get("n_pairs", 0)) if isinstance(e9a, Mapping) else 0
+        raw_arms = stats.get("all_pairs__raw", {}).get("arms", {}) if isinstance(stats.get("all_pairs__raw"), Mapping) else {}
+        cd_arms = stats.get("all_pairs__clean_no_cd", {}).get("arms", {}) if isinstance(stats.get("all_pairs__clean_no_cd"), Mapping) else {}
+        bcd_arms = stats.get("all_pairs__clean_no_bcd", {}).get("arms", {}) if isinstance(stats.get("all_pairs__clean_no_bcd"), Mapping) else {}
+        obj_arms = stats.get("all_pairs__obj_only", {}).get("arms", {}) if isinstance(stats.get("all_pairs__obj_only"), Mapping) else {}
+        lp_arms = (
+            stats.get("continuous_all__delta_logp_step0", {}).get("arms", {})
+            if isinstance(stats.get("continuous_all__delta_logp_step0"), Mapping)
+            else {}
+        )
+        for aname, a_bcd in bcd_arms.items():
+            if not isinstance(a_bcd, Mapping):
+                continue
+            arms[str(aname)] = ArmMetricsRecord(
+                arm=str(aname),
+                stratum="all_pairs",
+                n=n_pairs,
+                acc_raw=float(raw_arms.get(aname, {}).get("mean", 0.0)),
+                acc_clean_no_cd=float(cd_arms.get(aname, {}).get("mean", 0.0)),
+                acc_clean_no_bcd=float(a_bcd.get("mean", 0.0)),
+                acc_obj_only=float(obj_arms.get(aname, {}).get("mean", 0.0)),
+                dlogp_mean=(
+                    float(lp_arms[aname]["mean"])
+                    if aname in lp_arms and _is_finite_number(lp_arms[aname].get("mean"))
+                    else None
+                ),
+                n_hits_clean_no_bcd=int(a_bcd["n_hits"]) if isinstance(a_bcd.get("n_hits"), int) else None,
+                ci_low=float(a_bcd["ci_low"]) if _is_finite_number(a_bcd.get("ci_low")) else None,
+                ci_high=float(a_bcd["ci_high"]) if _is_finite_number(a_bcd.get("ci_high")) else None,
+                se=float(a_bcd["se"]) if _is_finite_number(a_bcd.get("se")) else None,
+            ).to_dict()
+
+        bcd_cons = (
+            stats.get("all_pairs__clean_no_bcd", {}).get("contrasts", {})
+            if isinstance(stats.get("all_pairs__clean_no_bcd"), Mapping)
+            else {}
+        )
+        if isinstance(bcd_cons, Mapping):
+            for cname, cdata in bcd_cons.items():
+                if not isinstance(cdata, Mapping) or not _is_finite_number(cdata.get("diff")):
+                    continue
+                parts = str(cname).split("_minus_")
+                arm_a = str(cdata.get("arm_a") or (parts[0] if len(parts) == 2 else cname))
+                arm_b = str(cdata.get("arm_b") or (parts[1] if len(parts) == 2 else "ref"))
+                mc = cdata.get("mcnemar", {}) if isinstance(cdata.get("mcnemar"), Mapping) else {}
+                contrasts[str(cname)] = ContrastMetricsRecord(
+                    name=str(cname),
+                    arm_a=arm_a,
+                    arm_b=arm_b,
+                    metric="clean_no_bcd",
+                    stratum="all_pairs",
+                    n=n_pairs,
+                    val_a=float(cdata["val_a"]) if _is_finite_number(cdata.get("val_a")) else (
+                        float(mc["acc_a"]) if _is_finite_number(mc.get("acc_a")) else None
+                    ),
+                    val_b=float(cdata["val_b"]) if _is_finite_number(cdata.get("val_b")) else (
+                        float(mc["acc_b"]) if _is_finite_number(mc.get("acc_b")) else None
+                    ),
+                    diff=float(cdata["diff"]),
+                    ci_low=float(cdata["ci_low"]) if _is_finite_number(cdata.get("ci_low")) else None,
+                    ci_high=float(cdata["ci_high"]) if _is_finite_number(cdata.get("ci_high")) else None,
+                    se=float(cdata["se"]) if _is_finite_number(cdata.get("se")) else None,
+                    p_value=(
+                        float(cdata["durkalski_p"])
+                        if _is_finite_number(cdata.get("durkalski_p"))
+                        else (float(cdata["cluster_boot_p"]) if _is_finite_number(cdata.get("cluster_boot_p")) else None)
+                    ),
+                    mcnemar_p=float(cdata["mcnemar_p"]) if _is_finite_number(cdata.get("mcnemar_p")) else None,
+                    mcnemar_n10=int(mc["n10"]) if isinstance(mc.get("n10"), int) else None,
+                    mcnemar_n01=int(mc["n01"]) if isinstance(mc.get("n01"), int) else None,
+                ).to_dict()
+
+        sections = {
+            k: payload[k]
+            for k in (
+                "G_EXP9A_PARITY",
+                "G_EXP9A_PARITY_synthetic_fused3d",
+                "offline_gaussian_null_audit",
+                "jlens_band_extraction",
+                "exp9a_swiglu_causal",
+                "hypothesis_checks",
+            )
+            if k in payload
+        }
+    elif rt == "exp9b_pareto":
+        cfg = payload.get("config", {})
+        donor = str(cfg.get("donor", "unknown"))
+        recipient = str(cfg.get("recipient", "unknown"))
+        l_end = int(cfg.get("l_end", 0))
+        l_a = l_end
+        l_b = l_end
+        device = str(cfg.get("device", "unknown"))
+        is_syn = bool(cfg.get("dryrun_synthetic", False))
+        elapsed = float(payload.get("elapsed_sec", 0.0) or 0.0)
+        ebs_raw = payload.get("elapsed_by_stage")
+        if isinstance(ebs_raw, Mapping):
+            for sk, sv in ebs_raw.items():
+                if _is_finite_number(sv) and float(sv) >= 0.0:
+                    elapsed_by_stage[str(sk)] = float(sv)
+
+        causal = payload.get("exp9b_causal_absent", {})
+        by_t = causal.get("by_template", {}) if isinstance(causal, Mapping) else {}
+        for tmpl in ("T0", "T1"):
+            tblock = by_t.get(tmpl)
+            if not isinstance(tblock, Mapping):
+                continue
+            t_arms = tblock.get("arms", {})
+            if isinstance(t_arms, Mapping):
+                for aname, adata in t_arms.items():
+                    ov = adata.get("overall") if isinstance(adata, Mapping) else None
+                    if isinstance(ov, Mapping) and int(ov.get("n", 0)) > 0:
+                        arms[f"{tmpl}::{aname}"] = ArmMetricsRecord(
+                            arm=str(aname),
+                            stratum=f"{tmpl}_overall",
+                            n=int(ov.get("n", 0)),
+                            acc_raw=float(ov.get("raw", 0.0)),
+                            acc_clean_no_cd=float(ov.get("clean_no_cd", 0.0)),
+                            acc_clean_no_bcd=float(ov.get("clean_no_bcd", 0.0)),
+                            acc_obj_only=float(ov.get("obj_only", 0.0)),
+                            acc_top1=float(ov["acc_top1"]) if _is_finite_number(ov.get("acc_top1")) else None,
+                            dlogp_mean=float(ov["mean_dlogp"]) if _is_finite_number(ov.get("mean_dlogp")) else None,
+                            dlogp_median=float(ov["median_dlogp"]) if _is_finite_number(ov.get("median_dlogp")) else None,
+                            n_hits_clean_no_bcd=(
+                                int(ov["n_hits_clean_no_bcd"])
+                                if isinstance(ov.get("n_hits_clean_no_bcd"), int)
+                                else None
+                            ),
+                            ci_low=float(ov["ci_low_clean_no_bcd"]) if _is_finite_number(ov.get("ci_low_clean_no_bcd")) else None,
+                            ci_high=float(ov["ci_high_clean_no_bcd"]) if _is_finite_number(ov.get("ci_high_clean_no_bcd")) else None,
+                            se=float(ov["se_clean_no_bcd"]) if _is_finite_number(ov.get("se_clean_no_bcd")) else None,
+                        ).to_dict()
+
+            t_cons = tblock.get("contrasts", {})
+            if isinstance(t_cons, Mapping):
+                for cname, cdata in t_cons.items():
+                    ov_c = cdata.get("overall") if isinstance(cdata, Mapping) else None
+                    if not isinstance(ov_c, Mapping) or not ov_c.get("available"):
+                        continue
+                    bcd = ov_c.get("clean_no_bcd", {})
+                    if not isinstance(bcd, Mapping) or not _is_finite_number(bcd.get("diff")):
+                        continue
+                    parts = str(cname).split("_minus_")
+                    raw_a = parts[0] if len(parts) == 2 else str(cname)
+                    raw_b = parts[1] if len(parts) == 2 else "ref"
+                    contrasts[f"{tmpl}::{cname}"] = ContrastMetricsRecord(
+                        name=str(cname),
+                        arm_a=f"{tmpl}::{raw_a}",
+                        arm_b=f"{tmpl}::{raw_b}",
+                        metric="clean_no_bcd",
+                        stratum=f"{tmpl}_overall",
+                        n=int(ov_c.get("n", 0)),
+                        val_a=float(bcd["acc_a"]) if _is_finite_number(bcd.get("acc_a")) else None,
+                        val_b=float(bcd["acc_b"]) if _is_finite_number(bcd.get("acc_b")) else None,
+                        diff=float(bcd["diff"]),
+                        ci_low=float(bcd["ci_low"]) if _is_finite_number(bcd.get("ci_low")) else None,
+                        ci_high=float(bcd["ci_high"]) if _is_finite_number(bcd.get("ci_high")) else None,
+                        se=float(bcd["se"]) if _is_finite_number(bcd.get("se")) else None,
+                        p_value=(
+                            float(bcd["durkalski_p"])
+                            if _is_finite_number(bcd.get("durkalski_p"))
+                            else (float(bcd["boot_p"]) if _is_finite_number(bcd.get("boot_p")) else None)
+                        ),
+                        mcnemar_p=float(bcd["mcnemar_p"]) if _is_finite_number(bcd.get("mcnemar_p")) else None,
+                        mcnemar_n10=int(bcd["mcnemar_n10"]) if isinstance(bcd.get("mcnemar_n10"), int) else None,
+                        mcnemar_n01=int(bcd["mcnemar_n01"]) if isinstance(bcd.get("mcnemar_n01"), int) else None,
+                    ).to_dict()
+
+        viab = payload.get("viability_h_kg7", {})
+        if isinstance(viab, Mapping) and viab.get("applicable"):
+            v_arms = viab.get("arms", {})
+            if isinstance(v_arms, Mapping):
+                for aname, adata in v_arms.items():
+                    ov = adata.get("overall") if isinstance(adata, Mapping) else None
+                    if isinstance(ov, Mapping) and int(ov.get("n", 0)) > 0:
+                        arms[f"viab::{aname}"] = ArmMetricsRecord(
+                            arm=str(aname),
+                            stratum="viability_T0_overall",
+                            n=int(ov.get("n", 0)),
+                            acc_raw=float(ov.get("raw", 0.0)),
+                            acc_clean_no_cd=float(ov.get("clean_no_cd", 0.0)),
+                            acc_clean_no_bcd=float(ov.get("clean_no_bcd", 0.0)),
+                            acc_obj_only=float(ov.get("obj_only", 0.0)),
+                            acc_top1=float(ov["acc_top1"]) if _is_finite_number(ov.get("acc_top1")) else None,
+                            dlogp_mean=float(ov["mean_dlogp"]) if _is_finite_number(ov.get("mean_dlogp")) else None,
+                            n_hits_clean_no_bcd=(
+                                int(ov["n_hits_clean_no_bcd"])
+                                if isinstance(ov.get("n_hits_clean_no_bcd"), int)
+                                else None
+                            ),
+                            ci_low=float(ov["ci_low_clean_no_bcd"]) if _is_finite_number(ov.get("ci_low_clean_no_bcd")) else None,
+                            ci_high=float(ov["ci_high_clean_no_bcd"]) if _is_finite_number(ov.get("ci_high_clean_no_bcd")) else None,
+                            se=float(ov["se_clean_no_bcd"]) if _is_finite_number(ov.get("se_clean_no_bcd")) else None,
+                        ).to_dict()
+
+        sections = {
+            k: payload[k]
+            for k in (
+                "G_EXP9B_PARITY",
+                "exp9b_holonomy",
+                "exp9b_geometry_calibration",
+                "exp9b_causal_absent",
+                "viability_h_kg7",
+                "pareto_frontier",
+                "hypothesis_checks",
             )
             if k in payload
         }
