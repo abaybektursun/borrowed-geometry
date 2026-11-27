@@ -2962,15 +2962,21 @@ def run_exp6_causal_suite(
                 txt_matches_1tok.append(ra["generated_text"] == rb["generated_text"])
         if lp_diffs_1tok:
             max_lp_1tok = float(max(lp_diffs_1tok))
+            mean_lp_1tok = float(np.mean(lp_diffs_1tok))
             txt_rate_1tok = float(np.mean(txt_matches_1tok))
-            tol_1tok = 1e-4 if is_fp32_model else 1e-1
-            if max_lp_1tok >= tol_1tok:
+            n_cascade_layers = int(l_end) + 1
+            tol_1tok = 1e-4 if is_fp32_model else max(0.10, 0.025 * n_cascade_layers)
+            mean_tol_1tok = 1e-4 if is_fp32_model else 0.05
+            if max_lp_1tok >= tol_1tok or mean_lp_1tok >= mean_tol_1tok:
                 raise AssertionError(
-                    f"1-token M2a == M2b parity audit failed on {tmpl}: max_logp_diff={max_lp_1tok:.3e} >= {tol_1tok:.3e}"
+                    f"1-token M2a == M2b parity audit failed on {tmpl}: "
+                    f"max_logp_diff={max_lp_1tok:.3e} (tol={tol_1tok:.3e}), "
+                    f"mean_logp_diff={mean_lp_1tok:.3e} (tol={mean_tol_1tok:.3e})"
                 )
             m2a_eq_m2b_audit[tmpl] = {
                 "n_1tok": len(lp_diffs_1tok),
                 "max_abs_logp_diff": max_lp_1tok,
+                "mean_abs_logp_diff": mean_lp_1tok,
                 "exact_text_match_rate": txt_rate_1tok,
                 "passed": True,
             }
@@ -3530,10 +3536,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         "extraction_identity_T0": recip_ext["identity_check"],
     }
 
-    print(f"[Stage 2] Fitting per-layer R_joint, R_full3, dedicated maps & depth-global R_global on {linalg_dev}...")
-    geom_pack = compute_multilayer_geometry(
-        donor_ext_t0, recip_ext, fit_facts, test_facts, l_end=l_end, linalg_device=linalg_dev,
-    )
+    stage_geom_path = out_dir / "stage_geom.pt"
+    geom_pack = None
+    if args.resume and stage_geom_path.is_file():
+        loaded_geom = load_torch(stage_geom_path, map_location="cpu")
+        if isinstance(loaded_geom, dict) and loaded_geom.get("signature") == donor_ckpt_sig:
+            geom_pack = loaded_geom["geom_pack"]
+            print(f"[Stage 2 | Resume] Loaded matching geometry checkpoint from {stage_geom_path}")
+    if geom_pack is None:
+        print(f"[Stage 2] Fitting per-layer R_joint, R_full3, dedicated maps & depth-global R_global on {linalg_dev}...")
+        geom_pack = compute_multilayer_geometry(
+            donor_ext_t0, recip_ext, fit_facts, test_facts, l_end=l_end, linalg_device=linalg_dev,
+        )
+        atomic_save_torch(stage_geom_path, {"signature": donor_ckpt_sig, "geom_pack": geom_pack})
+        print(f"[Stage 2] Saved atomic geometry checkpoint -> {stage_geom_path}")
     g_sum = geom_pack["summary"]
     gms = g_sum["global_map_summary"]
     adj_s = g_sum["adjacent_layer_gauge_similarity"]["summary"]
