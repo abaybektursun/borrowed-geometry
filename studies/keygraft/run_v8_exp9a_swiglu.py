@@ -2372,11 +2372,16 @@ def run_g_exp9a_parity_check(
                 lg_d1 = (o_d1.logits if hasattr(o_d1, "logits") else o_d1[0])[:, -1, :].detach().float().cpu()
             c11_dual_b1_diff = float((lg_d1 - base_logits_list[0]).abs().max().item())
 
+            # Capture matched-batch B=2 Layer l_B h_out (avoids H100 bf16 B=1 vs B=2 GEMM ULP drift)
+            cap_lb_b2 = ResidualCaptureHook(adapter, layers=[l_B], site="layer_output", to_cpu=True)
+            with cap_lb_b2:
+                _call_model_forward(model, b2_inp, use_cache=False)
+            h_lb_b2 = cap_lb_b2.captured[l_B]  # [2, seq_t, d_model]
             with DualPosResidualSwapHook(
                 adapter,
                 l_B,
-                z_subj=torch.cat([z_s0, z_s0], dim=0),
-                z_ans=torch.cat([z_a0, z_a0], dim=0),
+                z_subj=h_lb_b2[:, p_s0, :],
+                z_ans=h_lb_b2[:, p_a0, :],
                 subj_positions=[p_s0, p_s0],
                 ans_positions=[p_a0, p_a0],
                 kv_cache_safe=False,
@@ -2389,6 +2394,8 @@ def run_g_exp9a_parity_check(
             # Distinct p_subj vs t_ans vector perturbation at Layer l_B
             z_s_pert = z_s0 + 1.75
             z_a_pert = z_a0 - 2.35
+            z_s_pert_cast = z_s_pert[0].to(model_dtype).float()
+            z_a_pert_cast = z_a_pert[0].to(model_dtype).float()
             lb_buf: dict[str, torch.Tensor] = {}
 
             def _obs_lb(mod: nn.Module, inp_a: Any, out_a: Any) -> None:
@@ -2410,9 +2417,9 @@ def run_g_exp9a_parity_check(
                 finally:
                     h_lb.remove()
             h_lb_mod = lb_buf["val"][0]
-            dtype_tol = 1e-5 if is_fp32 else 3e-2
-            subj_match_err = float((h_lb_mod[p_s0] - z_s_pert[0]).abs().max().item())
-            ans_match_err = float((h_lb_mod[p_a0] - z_a_pert[0]).abs().max().item())
+            dtype_tol = 1e-5
+            subj_match_err = float((h_lb_mod[p_s0] - z_s_pert_cast).abs().max().item())
+            ans_match_err = float((h_lb_mod[p_a0] - z_a_pert_cast).abs().max().item())
             subj_vs_ans_sep = float((h_lb_mod[p_s0] - h_lb_mod[p_a0]).abs().max().item())
             off_lb_idxs = [t for t in range(seq_t) if t not in (p_s0, p_a0)]
             c11_dual_off_drift = (
@@ -2470,7 +2477,7 @@ def run_g_exp9a_parity_check(
                 finally:
                     h_lb2.remove()
             h_lb_ext_mod = lb_buf["val"][0]
-            tf_ans_patched_err = float((h_lb_ext_mod[ans_pos_tf] - z_a_pert[0]).abs().max().item())
+            tf_ans_patched_err = float((h_lb_ext_mod[ans_pos_tf] - z_a_pert_cast).abs().max().item())
             tf_suffix_drift = float(
                 (h_lb_ext_mod[p_len_orig:] - h_lb_ext_base[p_len_orig:]).abs().max().item()
             )
