@@ -1641,7 +1641,7 @@ def run_phase1(args: argparse.Namespace) -> dict[str, Any]:
             relations=pair_strata,
             clusters=pair_clusters,
             n_boot=n_boot,
-            seed_tag="e13_known_with_tans",
+            seed_tag="e13_known",
         )
         e13_known_with_tans.pop("oof_M0", None)
         e13_known_with_tans.pop("oof_M1", None)

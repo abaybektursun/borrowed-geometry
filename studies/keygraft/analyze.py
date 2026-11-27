@@ -243,17 +243,30 @@ def analyze_phase1_families(
     e15 = phase1.get("E1_5_wdown_alignment", {})
     e16 = phase1.get("E1_6_factorial_2x2x2", {})
 
-    # 1. E1.1 / E1.2 alignment >= 3x null
+    # 1. E1.1 / E1.2 alignment >= 3x null (supports both Dense E1.1 and MoE E1.2 keys)
+    is_moe_p1 = bool(phase1.get("recipient_is_moe", False) or (isinstance(e12, Mapping) and e12.get("applicable", False)))
     conds_11 = e11.get("conditions", {}) if isinstance(e11, Mapping) else {}
-    rot_wao = _safe_float(conds_11.get("rot_donor_key", {}).get("wao_subj"), 0.0)
-    shuf_wao = _safe_float(conds_11.get("shuffled_R", {}).get("wao_subj"), 0.0)
-    rand_wao = _safe_float(conds_11.get("random_orth_R", {}).get("wao_subj"), 0.0)
-    rot_cos = _safe_float(conds_11.get("rot_donor_key", {}).get("cos_subj"), 0.0)
-    null_cos = max(
-        abs(_safe_float(conds_11.get("shuffled_R", {}).get("cos_subj"), 0.0)),
-        abs(_safe_float(conds_11.get("random_orth_R", {}).get("cos_subj"), 0.0)),
-        1e-6,
-    )
+    conds_12 = e12.get("conditions", {}) if isinstance(e12, Mapping) else {}
+    if is_moe_p1 and conds_12:
+        rot_wao = _safe_float(conds_12.get("rot_donor_key", {}).get("moe_within_wao"), 0.0)
+        shuf_wao = _safe_float(conds_12.get("shuffled_R", {}).get("moe_within_wao"), 0.0)
+        rand_wao = _safe_float(conds_12.get("random_orth_R", {}).get("moe_within_wao"), 0.0)
+        rot_cos = _safe_float(conds_12.get("rot_donor_key", {}).get("moe_within_cos"), 0.0)
+        null_cos = max(
+            abs(_safe_float(conds_12.get("shuffled_R", {}).get("moe_within_cos"), 0.0)),
+            abs(_safe_float(conds_12.get("random_orth_R", {}).get("moe_within_cos"), 0.0)),
+            1e-6,
+        )
+    else:
+        rot_wao = _safe_float(conds_11.get("rot_donor_key", {}).get("wao_subj"), 0.0)
+        shuf_wao = _safe_float(conds_11.get("shuffled_R", {}).get("wao_subj"), 0.0)
+        rand_wao = _safe_float(conds_11.get("random_orth_R", {}).get("wao_subj"), 0.0)
+        rot_cos = _safe_float(conds_11.get("rot_donor_key", {}).get("cos_subj"), 0.0)
+        null_cos = max(
+            abs(_safe_float(conds_11.get("shuffled_R", {}).get("cos_subj"), 0.0)),
+            abs(_safe_float(conds_11.get("random_orth_R", {}).get("cos_subj"), 0.0)),
+            1e-6,
+        )
     null_wao = max(abs(shuf_wao), abs(rand_wao), 1e-6)
     align_ratio_cos = rot_cos / null_cos
     align_ratio_wao = rot_wao / null_wao
@@ -370,10 +383,12 @@ def analyze_phase1_families(
     neuron_privileged_all_and = bool(
         align_ge_3x_null and m1_beats_m0 and restore_meets_bar and wdown_beats_q2pi and interaction_sig
     )
-    # Strict falsification (C2): ALL neuron-basis signals null/negative
+    # Strict falsification (C2): ALL applicable neuron/router signals null/negative
+    e14_applicable = bool(isinstance(e14, Mapping) and e14.get("applicable", False))
     neuron_falsified = bool(
-        (known_delta_auroc < 0.01 or not f1_by_name["E1.3_known_delong_M1_vs_M0"]["holm_rejected"])
-        and (not restore_meets_bar)
+        (not align_ge_3x_null)
+        and (known_delta_auroc < 0.01 or not f1_by_name["E1.3_known_delong_M1_vs_M0"]["holm_rejected"])
+        and ((not restore_meets_bar) if e14_applicable else True)
         and (not wdown_beats_q2pi)
     )
 
@@ -1049,19 +1064,35 @@ def plot_fig2_phase1(phase1: dict[str, Any] | None, out_path: Path) -> Path:
     else:
         e11_c = phase1.get("E1_1_neuron_alignment", {}).get("conditions", {})
         e12_c = phase1.get("E1_2_moe_router_anatomy", {}).get("conditions", {})
-        m_names = ["Cosine", "WAO", "FCNR@64", "MoE J_exp"]
-        swap_v = [
-            _safe_float(e11_c.get("rot_donor_key", {}).get("cos_subj"), 0.0),
-            _safe_float(e11_c.get("rot_donor_key", {}).get("wao_subj"), 0.0),
-            _safe_float(e11_c.get("rot_donor_key", {}).get("fcnr64_subj"), 0.0),
-            _safe_float(e12_c.get("rot_donor_key", {}).get("j_exp"), 0.0),
-        ]
-        null_v = [
-            _safe_float(e11_c.get("shuffled_R", {}).get("cos_subj"), 0.0),
-            _safe_float(e11_c.get("shuffled_R", {}).get("wao_subj"), 0.0),
-            _safe_float(e11_c.get("shuffled_R", {}).get("fcnr64_subj"), 0.0),
-            _safe_float(e12_c.get("shuffled_R", {}).get("j_exp"), 0.0),
-        ]
+        is_moe_p1 = bool(phase1.get("recipient_is_moe", False) or phase1.get("E1_2_moe_router_anatomy", {}).get("applicable", False))
+        if is_moe_p1 and e12_c:
+            m_names = ["MoE J_exp", "Top-1 Exp", "Within Cos", "Within WAO"]
+            swap_v = [
+                _safe_float(e12_c.get("rot_donor_key", {}).get("moe_j_exp", e12_c.get("rot_donor_key", {}).get("j_exp")), 0.0),
+                _safe_float(e12_c.get("rot_donor_key", {}).get("moe_top1_match"), 0.0),
+                _safe_float(e12_c.get("rot_donor_key", {}).get("moe_within_cos"), 0.0),
+                _safe_float(e12_c.get("rot_donor_key", {}).get("moe_within_wao"), 0.0),
+            ]
+            null_v = [
+                _safe_float(e12_c.get("shuffled_R", {}).get("moe_j_exp", e12_c.get("shuffled_R", {}).get("j_exp")), 0.0),
+                _safe_float(e12_c.get("shuffled_R", {}).get("moe_top1_match"), 0.0),
+                _safe_float(e12_c.get("shuffled_R", {}).get("moe_within_cos"), 0.0),
+                _safe_float(e12_c.get("shuffled_R", {}).get("moe_within_wao"), 0.0),
+            ]
+        else:
+            m_names = ["Cosine", "WAO", "FCNR@64", "Cos (t_ans)"]
+            swap_v = [
+                _safe_float(e11_c.get("rot_donor_key", {}).get("cos_subj"), 0.0),
+                _safe_float(e11_c.get("rot_donor_key", {}).get("wao_subj"), 0.0),
+                _safe_float(e11_c.get("rot_donor_key", {}).get("fcnr64_subj"), 0.0),
+                _safe_float(e11_c.get("rot_donor_key", {}).get("cos_ans"), 0.0),
+            ]
+            null_v = [
+                _safe_float(e11_c.get("shuffled_R", {}).get("cos_subj"), 0.0),
+                _safe_float(e11_c.get("shuffled_R", {}).get("wao_subj"), 0.0),
+                _safe_float(e11_c.get("shuffled_R", {}).get("fcnr64_subj"), 0.0),
+                _safe_float(e11_c.get("shuffled_R", {}).get("cos_ans"), 0.0),
+            ]
         x = np.arange(len(m_names))
         w = 0.35
         axes[0].bar(x - w / 2, swap_v, w, label="Rotated Key Swap", color="#1f77b4")
