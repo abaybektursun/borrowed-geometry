@@ -1658,8 +1658,378 @@ def plot_fig6_exp7b_multidonor_tier4_and_dense_dual(root: Path, out_dir: Path) -
     return out_path
 
 
+def plot_fig7_exp9a_mc10_and_dual_closure(root: Path, out_dir: Path) -> Path | None:
+    """Figure 7 — Wave v8 EXP-9A: Fiber-Width Phase Transition, J-Lens vs Forward Dissociation & Dual-Pos Synergy."""
+    pair_specs = [
+        ("v8_exp9a_mistral_qwen25", "Mistral→Q2.5\n(19L D, D=18944)", "#1f77b4", "o"),
+        ("v8_exp9a_llama_qwen3_8b", "Llama→Q3-8B\n(23L D, D=12288)", "#d95f02", "s"),
+        ("v8_exp9a_qwen25_olmoe", "Q2.5→OLMoE\n(10L MoE, D=1024)", "#2ca02c", "^"),
+        ("v8_exp9a_llama_qwen3_30b", "Llama→Q3-30B\n(35L MoE, D=768)", "#7570b3", "D"),
+    ]
+    loaded = []
+    for dname, label, col, mk in pair_specs:
+        p = root / dname / "v8_exp9a_swiglu_summary.json"
+        if p.exists():
+            loaded.append({"dname": dname, "label": label, "color": col, "marker": mk, "data": _load(p)})
+    if len(loaded) < 4:
+        return None
+
+    fig, axes = plt.subplots(1, 3, figsize=(19.8, 5.9), constrained_layout=True)
+
+    # ---- Panel A: MC-10a/b Fiber-Width Phase Transition & Bulk-Tail 1-Bit Sign Routing ----
+    ax = axes[0]
+    x = np.arange(len(loaded))
+    w = 0.20
+    flat_d, sign_d, topk_s_d, topk_m_d, r_mse_flat = [], [], [], [], []
+    for m in loaded:
+        arms = m["data"]["exp9a_swiglu_causal"]["statistics"]["all_pairs__clean_no_bcd"]["arms"]
+        g00 = 100.0 * float(arms["G00"]["mean"])
+        flat_d.append(100.0 * float(arms["G10_full_flat_rms"]["mean"]) - g00)
+        sign_d.append(100.0 * float(arms["G10_sign_only"]["mean"]) - g00)
+        topk_s_d.append(100.0 * float(arms["G10_topk_sign_only"]["mean"]) - g00)
+        topk_m_d.append(100.0 * float(arms["G10_topk_mag_only"]["mean"]) - g00)
+        r_mse_flat.append(float(m["data"]["offline_gaussian_null_audit"]["summary_across_layers"]["mc10_odd_even"]["emp_gate_R_mse_full_flat_rms_mean"]))
+
+    b_flat = ax.bar(
+        x - 1.5 * w,
+        flat_d,
+        width=w,
+        color=["#c0392b" if v < 0 else "#1b7837" for v in flat_d],
+        alpha=0.90,
+        edgecolor="#222222",
+        lw=0.7,
+        label="G10_full_flat_rms − G00 (0-Amp)",
+    )
+    b_sign = ax.bar(x - 0.5 * w, sign_d, width=w, color="#1f77b4", alpha=0.90, label="G10_sign_only − G00 (Full-D)")
+    b_ts = ax.bar(x + 0.5 * w, topk_s_d, width=w, color="#aec7e8", edgecolor="#1f77b4", lw=0.8, label="G10_topk_sign_only − G00")
+    b_tm = ax.bar(x + 1.5 * w, topk_m_d, width=w, color="#ff7f0e", alpha=0.88, label="G10_topk_mag_only − G00")
+
+    for b, v in zip(b_flat, flat_d):
+        yp = v + 0.45 if v >= 0 else v - 0.55
+        va = "bottom" if v >= 0 else "top"
+        ax.text(b.get_x() + b.get_width() / 2, yp, f"{v:+.1f}", ha="center", va=va, fontsize=7.4, fontweight="bold", color="#a31c1c" if v < 0 else "#145a28")
+    for b, v in zip(b_sign, sign_d):
+        ax.text(b.get_x() + b.get_width() / 2, v + 0.45, f"{v:+.1f}", ha="center", va="bottom", fontsize=7.4, fontweight="bold", color="#1f4e79")
+
+    ax.axhline(0.0, color="#222222", lw=1.0, zorder=2)
+    ax2 = ax.twinx()
+    ax2.plot(x, r_mse_flat, color="#222222", lw=1.8, ls="--", marker="D", markersize=5.8, zorder=6, label="Offline R_mse(flat) [right]")
+    for xi, rv in zip(x, r_mse_flat):
+        dx_r = 0.14 if xi < 2 else 0.13
+        dy_r = 0.08 if xi != 2 else 0.12
+        ax2.text(xi + dx_r, rv + dy_r, f"{rv:.2f}", ha="left", va="bottom", fontsize=7.3, fontweight="bold", color="#222222")
+    ax2.set_ylabel("Offline Flat-RMS MSE Score R_mse(flat)", color="#222222")
+    ax2.set_ylim(-2.80, 0.05)
+    ax2.spines["top"].set_visible(False)
+
+    ax.set_xticks(x)
+    ax.set_xticklabels([m["label"] for m in loaded], fontsize=7.8)
+    ax.set_ylabel("Clean -[B+C+D] Lift Over G00 (pp)")
+    ax.set_ylim(-18.5, 22.5)
+    ax.set_title("A. MC-10a/b: Fiber-Width Phase Transition & Bulk-Tail 1-Bit Sign")
+    h1, l1 = ax.get_legend_handles_labels()
+    h2, l2 = ax2.get_legend_handles_labels()
+    ax.legend(h1 + h2, l1 + l2, loc="upper left", fontsize=6.9, ncol=1)
+
+    # ---- Panel B: MC-10c Forward-Sparsity vs Backward J-Lens Gradient-Capacity Dissociation ----
+    ax = axes[1]
+    wb = 0.165
+    arm_b = [
+        ("S_rand_write_matched_k", "Rand Native\n(Write-Match)", "#7f7f7f", "//"),
+        ("S_q2pi_band_fwd_write_k", "Band Fwd\nQ_2Π Write", "#6baed6", "//"),
+        ("S_nat_band_k", "Band Fwd\nNative", "#08519c", None),
+        ("S_q2pi_band_jlens_write_k", "Band J-Lens\nQ_2Π Write", "#74c476", "//"),
+        ("S_jlens_band_k", "Band J-Lens\nNative", "#006d2c", None),
+    ]
+    for idx, (ak, lbl, col, hatch) in enumerate(arm_b):
+        vals, elo, ehi = [], [], []
+        for m in loaded:
+            arms = m["data"]["exp9a_swiglu_causal"]["statistics"]["all_pairs__clean_no_bcd"]["arms"]
+            mean, lo, hi = _ci_errs_pct(arms[ak])
+            vals.append(mean)
+            elo.append(lo)
+            ehi.append(hi)
+        off = (idx - 2.0) * wb
+        bars = ax.bar(
+            x + off,
+            vals,
+            width=wb,
+            color=col,
+            alpha=0.88 if hatch is None else 0.72,
+            hatch=hatch,
+            edgecolor="white" if hatch else "#222222",
+            lw=0.6,
+            yerr=[elo, ehi],
+            capsize=2.0,
+            error_kw={"lw": 0.85, "ecolor": "#333333"},
+            label=lbl.replace("\n", " "),
+        )
+        if ak in ("S_nat_band_k", "S_jlens_band_k"):
+            for b, v, eh in zip(bars, vals, ehi):
+                ax.text(b.get_x() + b.get_width() / 2, v + eh + 1.0, f"{v:.1f}", ha="center", va="bottom", fontsize=7.0, fontweight="bold", color=col)
+
+    ax.text(
+        0.50,
+        0.98,
+        "Blind Fwd |Δm|: Native > Q_2Π on 4/4 (+3.7..+11.7 pp)  |  Oracle 5L J-Lens: Q_2Π Ties Native (63–71%, 4/4 NS HB)",
+        transform=ax.transAxes,
+        ha="center",
+        va="top",
+        fontsize=6.9,
+        fontweight="bold",
+        bbox={"boxstyle": "round,pad=0.28", "facecolor": "#f4f8f4", "edgecolor": "#006d2c", "alpha": 0.95},
+    )
+    ax.set_xticks(x)
+    ax.set_xticklabels([m["label"] for m in loaded], fontsize=7.8)
+    ax.set_ylabel("Clean -[B+C+D] Accuracy (%)")
+    ax.set_ylim(0, 114)
+    ax.set_yticks([0, 20, 40, 60, 80, 100])
+    ax.set_title("B. MC-10c Law V Split: Forward-Sparsity vs. J-Lens Parity")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.50, 0.90), fontsize=6.7, ncol=2, columnspacing=0.9, labelspacing=0.25)
+
+    # ---- Panel C: MC-1/2/3/9 Dual-Pos Ceiling & t_ans Key Synergy ----
+    ax = axes[2]
+    wc = 0.165
+    arm_c = [
+        ("G01_dual", "G01_dual (+Up)", "#d62728"),
+        ("G10_ans_only_no_key", "G10_ans No-Key (MC-3)", "#ff9896"),
+        ("C11_self_swap_dual", "C11_self_dual (MC-1)", "#525252"),
+        ("G10_ans_only", "G10_ans +Key", "#41ab5d"),
+        ("G10_dual", "G10_dual (+Gate)", "#005a32"),
+    ]
+    for idx, (ak, lbl, col) in enumerate(arm_c):
+        vals, elo, ehi = [], [], []
+        for m in loaded:
+            arms = m["data"]["exp9a_swiglu_causal"]["statistics"]["all_pairs__clean_no_bcd"]["arms"]
+            mean, lo, hi = _ci_errs_pct(arms[ak])
+            vals.append(mean)
+            elo.append(lo)
+            ehi.append(hi)
+        off = (idx - 2.0) * wc
+        bars = ax.bar(
+            x + off,
+            vals,
+            width=wc,
+            color=col,
+            alpha=0.90,
+            edgecolor="#222222",
+            lw=0.55,
+            yerr=[elo, ehi],
+            capsize=2.0,
+            error_kw={"lw": 0.85, "ecolor": "#333333"},
+            label=lbl,
+        )
+        if ak in ("G10_ans_only_no_key", "G10_dual"):
+            for b, v, eh in zip(bars, vals, ehi):
+                ax.text(b.get_x() + b.get_width() / 2, v + eh + 1.0, f"{v:.1f}", ha="center", va="bottom", fontsize=7.0, fontweight="bold", color="#8c2d04" if ak.endswith("no_key") else "#005a32")
+
+    ax.text(
+        0.50,
+        0.98,
+        "MC-3 Synergy: +28.6..+44.0 pp (4/4, p≤4e-18) | Caveat: No-Key Leak = 7.1–29.7% | G10_dual − G01_dual = +17.7..+52.9 pp",
+        transform=ax.transAxes,
+        ha="center",
+        va="top",
+        fontsize=6.6,
+        fontweight="bold",
+        bbox={"boxstyle": "round,pad=0.28", "facecolor": "#fdf7f7", "edgecolor": "#c0392b", "alpha": 0.95},
+    )
+    ax.set_xticks(x)
+    ax.set_xticklabels([m["label"] for m in loaded], fontsize=7.8)
+    ax.set_ylabel("Clean -[B+C+D] Accuracy (%)")
+    ax.set_ylim(0, 108)
+    ax.set_yticks([0, 20, 40, 60, 80, 100])
+    ax.set_title("C. MC-1/2/3/9: Dual-Pos Ceiling, t_ans Key Synergy & No-Key Caveat")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.50, 0.90), fontsize=6.7, ncol=2, columnspacing=0.9, labelspacing=0.25)
+
+    fig.suptitle(
+        "EXP-9A (3 Donors × 4 Recipients, n=350): Fiber-Width Phase Transition, Law V Forward-vs-J-Lens Dissociation & MC-1/2/3/9 Closure",
+        fontsize=12.0,
+        fontweight="bold",
+    )
+    out_path = out_dir / "fig7_exp9a_mc10_and_dual_closure.png"
+    fig.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
+def plot_fig8_exp9b_pareto_and_time_arrow(root: Path, out_dir: Path) -> Path | None:
+    """Figure 8 — Wave v8 EXP-9B: 8/8 Bidirectional Holonomy Time-Arrow, 12/12 Double-Reversal & H_KG7 Pareto."""
+    pair_specs = [
+        ("v8_exp9b_llama_qwen25", "Llama→Q2.5 (9L D)", "#1f77b4", "o", True),
+        ("v8_exp9b_mistral_qwen25", "Mistral→Q2.5 (9L D)", "#2ca02c", "^", True),
+        ("v8_exp9b_llama_qwen3_8b", "Llama→Q3-8B (13L D)", "#d95f02", "s", True),
+        ("v8_exp9b_qwen25_olmoe", "Q2.5→OLMoE (6L MoE)", "#7570b3", "D", False),
+    ]
+    loaded = []
+    for dname, label, col, mk, powered in pair_specs:
+        p = root / dname / "v8_exp9b_pareto_summary.json"
+        if p.exists():
+            loaded.append({"dname": dname, "label": label, "color": col, "marker": mk, "powered": powered, "data": _load(p)})
+    if len(loaded) < 4:
+        return None
+
+    fig, axes = plt.subplots(1, 3, figsize=(19.8, 5.9), constrained_layout=True)
+
+    # ---- Panel A: H9B_1 8/8 Bidirectional Plaquette Holonomy Time-Arrow ----
+    ax = axes[0]
+    cats = [
+        ("h_mid Top-64\n(Bwd > Fwd 8/8)", "h_mid", "top64"),
+        ("d_mlp Top-64\n(Fwd > Bwd 2.3–3.9×)", "d_mlp", "top64"),
+        ("h_mid 0-Var Null\n(Fwd > Bwd 30–235×)", "h_mid", "null0"),
+    ]
+    xc = np.arange(len(cats))
+    offsets = np.linspace(-0.27, 0.27, len(loaded))
+
+    for idx, m in enumerate(loaded):
+        hol = m["data"]["exp9b_holonomy"]["streams"]
+        for ci, (_, strm, kind) in enumerate(cats):
+            node = hol[strm]["recipient_side"]["top_pca"]["64"] if kind == "top64" else hol[strm]["recipient_side"]["exact_zero_variance_nullspace"]
+            fwd = float(node["mean_adjacent_forward"])
+            bwd = float(node["mean_adjacent_backward"])
+            xp = xc[ci] + offsets[idx]
+            ax.annotate(
+                "",
+                xy=(xp, fwd),
+                xytext=(xp, bwd),
+                arrowprops={"arrowstyle": "->", "color": m["color"], "lw": 1.6, "alpha": 0.85},
+                zorder=3,
+            )
+            ax.scatter([xp], [fwd], s=58, marker=m["marker"], color=m["color"], edgecolor="#111111", lw=0.8, zorder=5)
+            ax.scatter([xp], [bwd], s=52, marker=m["marker"], facecolor="white", edgecolor=m["color"], lw=1.6, zorder=4)
+        ax.scatter([], [], s=58, marker=m["marker"], color=m["color"], edgecolor="#111111", lw=0.8, label=m["label"])
+
+    ax.scatter([], [], s=52, marker="o", color="#333333", edgecolor="#111111", label="Filled = Fwd H(l→l+1)")
+    ax.scatter([], [], s=52, marker="o", facecolor="white", edgecolor="#333333", lw=1.6, label="Open = Bwd H(l+1→l)")
+    ax.text(
+        0.50,
+        0.97,
+        "Exact diag = 1.0000 on all 8/8 (pair × side)\nDonor side matches 4/4 (d_mlp 2.86–3.71×,\n0-Var Null 35.3–235.3×, h_mid bwd > fwd)",
+        transform=ax.transAxes,
+        ha="center",
+        va="top",
+        fontsize=7.4,
+        fontweight="bold",
+        bbox={"boxstyle": "round,pad=0.30", "facecolor": "#f0f7ff", "edgecolor": "#1f77b4", "alpha": 0.94},
+    )
+    ax.set_xticks(xc)
+    ax.set_xticklabels([c[0] for c in cats], fontsize=8.4)
+    ax.set_ylabel("Mean Adjacent Plaquette Holonomy Trace")
+    ax.set_ylim(-0.04, 1.04)
+    ax.set_title("A. H9B_1: 8/8 Bidirectional Residual-Absorption Time-Arrow")
+    ax.legend(loc="upper right", bbox_to_anchor=(1.0, 0.78), fontsize=7.0)
+
+    # ---- Panel B: H9B_3 12/12 OOF MMSE Shrinkage Double-Reversal Theorem (α=1.0) ----
+    ax = axes[1]
+    ax.axhspan(0.008, 0.25, color="#2ca02c", alpha=0.11, zorder=0, label="H_KG7 Viable KL ≤ 0.25")
+    ax.axhline(0.25, color="#1b7837", lw=1.2, ls="--", zorder=2)
+
+    fam_offsets = {"A0": -0.10, "A1": 0.0, "A3": +0.10}
+    pair_dx = np.linspace(-0.035, 0.035, len(loaded))
+    for p_idx, m in enumerate(loaded):
+        va = m["data"]["viability_h_kg7"]["arms"]
+        for fam, foff in fam_offsets.items():
+            kl_bp = float(va[f"{fam}_blend_push_100"]["overall"]["kl_known_mean"])
+            kl_bs = float(va[f"{fam}_blend_shrink_100"]["overall"]["kl_known_mean"])
+            kl_ap = float(va[f"{fam}_add_push_100"]["overall"]["kl_known_mean"])
+            kl_as = float(va[f"{fam}_add_shrink_100"]["overall"]["kl_known_mean"])
+
+            # Left panel: blend push -> shrink (x: 0.0 -> 0.85)
+            xb1 = 0.0 + foff + pair_dx[p_idx]
+            xb2 = 0.85 + foff + pair_dx[p_idx]
+            ax.plot([xb1, xb2], [kl_bp, kl_bs], color="#c0392b", lw=1.25, alpha=0.72, zorder=3)
+            ax.scatter([xb1], [kl_bp], s=32, marker=m["marker"], facecolor="white", edgecolor=m["color"], lw=1.3, zorder=5)
+            ax.scatter([xb2], [kl_bs], s=38, marker=m["marker"], color=m["color"], edgecolor="#111111", lw=0.6, zorder=5)
+
+            # Right panel: add push -> shrink (x: 1.70 -> 2.55)
+            xa1 = 1.70 + foff + pair_dx[p_idx]
+            xa2 = 2.55 + foff + pair_dx[p_idx]
+            ax.plot([xa1, xa2], [kl_ap, kl_as], color="#1b7837", lw=1.35, alpha=0.78, zorder=3)
+            ax.scatter([xa1], [kl_ap], s=32, marker=m["marker"], facecolor="white", edgecolor=m["color"], lw=1.3, zorder=5)
+            ax.scatter([xa2], [kl_as], s=38, marker=m["marker"], color=m["color"], edgecolor="#111111", lw=0.6, zorder=5)
+
+    ax.axvline(1.275, color="#555555", lw=1.0, ls=":")
+    ax.text(0.425, 3.65, "Overwrite (blend α=1)\n12/12 WORSEN KL\n(+0.05..+0.81 nats)", ha="center", va="top", fontsize=7.8, fontweight="bold", color="#a31c1c",
+            bbox={"boxstyle": "round,pad=0.28", "facecolor": "#fde8e8", "edgecolor": "#c0392b", "alpha": 0.94})
+    ax.text(2.125, 3.65, "Pure-Additive (add α=1)\n12/12 SLASH KL 8.3×–48.4×\n(all perm p = 9.999e-5)", ha="center", va="top", fontsize=7.8, fontweight="bold", color="#145a28",
+            bbox={"boxstyle": "round,pad=0.28", "facecolor": "#eef8ee", "edgecolor": "#1b7837", "alpha": 0.94})
+    ax.set_yscale("log")
+    ax.set_xticks([0.0, 0.85, 1.70, 2.55])
+    ax.set_xticklabels(["blend\ns_push", "blend\ns_shrink", "add\ns_push", "add\ns_shrink"], fontsize=8.5)
+    ax.set_xlim(-0.35, 2.90)
+    ax.set_ylim(0.010, 4.6)
+    ax.set_ylabel("Known-Fact Collateral Shift: KL_known (nats, log scale ↓)")
+    ax.set_title("B. H9B_3: 12/12 OOF MMSE Shrinkage Double-Reversal")
+    ax.legend(loc="lower left", fontsize=7.4)
+
+    # ---- Panel C: H9B_2/4/5 Soft-Additive vs Blend α-Pareto Frontier (Powered Dense Pairs, n_absent=150) ----
+    ax = axes[2]
+    ax.axvspan(0.005, 0.25, color="#2ca02c", alpha=0.11, zorder=0, label="H_KG7 Viable KL ≤ 0.25")
+    ax.axvline(0.25, color="#1b7837", lw=1.2, ls="--", zorder=2)
+    ax.axhline(0.0, color="#222222", lw=0.95, zorder=2)
+
+    alphas = ["010", "025", "050", "100"]
+    for m in [x for x in loaded if x["powered"]]:
+        va = m["data"]["viability_h_kg7"]["arms"]
+        t0 = m["data"]["exp9b_causal_absent"]["by_template"]["T0"]["arms"]
+        t1 = m["data"]["exp9b_causal_absent"]["by_template"]["T1"]["arms"]
+
+        def _xy(arm_key: str) -> tuple[float, float]:
+            kl = float(va[arm_key]["overall"]["kl_known_mean"])
+            dlp = 0.5 * (float(t0[arm_key]["overall"]["mean_dlogp"]) + float(t1[arm_key]["overall"]["mean_dlogp"]))
+            return kl, dlp
+
+        add_pts = [_xy(f"A3_add_push_{a}") for a in alphas]
+        bld_pts = [_xy(f"A3_blend_push_{a}") for a in alphas]
+        ax.plot([p[0] for p in add_pts], [p[1] for p in add_pts], color=m["color"], lw=2.0, ls="-", marker=m["marker"], markersize=5.8, label=f"{m['label'].split(' ')[0]} A3_add(α)", zorder=5)
+        ax.plot([p[0] for p in bld_pts], [p[1] for p in bld_pts], color=m["color"], lw=1.3, ls=":", marker=m["marker"], markersize=4.6, markerfacecolor="white", alpha=0.80, zorder=4)
+
+        # Highlight A3_add_shrink_100 (diamond) & A3_gate_sel_ent (star)
+        ks, ds = _xy("A3_add_shrink_100")
+        ke, de = _xy("A3_gate_sel_ent")
+        ax.scatter([ks], [ds], s=76, marker="D", color=m["color"], edgecolor="#111111", lw=1.1, zorder=7)
+        ax.scatter([ke], [de], s=115, marker="*", color=m["color"], edgecolor="#111111", lw=0.9, zorder=8)
+
+        # Reference A0_blend_push_100 collapse point
+        k0, d0 = _xy("A0_blend_push_100")
+        ax.scatter([k0], [d0], s=48, marker="X", color=m["color"], alpha=0.75, zorder=4)
+
+    ax.plot([], [], color="#333333", lw=1.3, ls=":", marker="o", markerfacecolor="white", markersize=4.6, label="Dotted = A3_blend(α)")
+    ax.scatter([], [], s=65, marker="D", color="#333333", edgecolor="#111111", label="◆ = A3_add_shrink(1.0)")
+    ax.scatter([], [], s=100, marker="*", color="#333333", edgecolor="#111111", label="★ = A3_gate_sel_ent")
+    ax.scatter([], [], s=45, marker="X", color="#333333", label="✕ = A0_blend(1.0) collapse")
+
+    ax.annotate(
+        "Viable H_KG7 Breakthrough\n(KL=0.03–0.09, Ret=87–95%,\nT1 Clean=3.3–7.3%)",
+        xy=(0.042, 0.125),
+        xytext=(0.17, 0.25),
+        arrowprops={"arrowstyle": "->", "color": "#145a28", "lw": 1.2},
+        fontsize=7.3,
+        fontweight="bold",
+        color="#145a28",
+        bbox={"boxstyle": "round,pad=0.25", "facecolor": "#eef8ee", "edgecolor": "#1b7837", "alpha": 0.94},
+    )
+    ax.set_xscale("log")
+    ax.set_xlim(0.006, 3.1)
+    ax.set_ylim(-1.42, 0.44)
+    ax.set_xlabel("Known-Fact Collateral Shift: KL_known (nats, log scale ↓)")
+    ax.set_ylabel("Absent-Fact Mean ΔLogP (T0/T1 Avg, nats ↑)")
+    ax.set_title("C. Soft-Additive α-Pareto & Entropy-Gated Viability (n=150)")
+    ax.legend(loc="lower left", fontsize=6.7, ncol=2)
+
+    fig.suptitle(
+        "EXP-9B (3 Donors × Dense & MoE): Bidirectional Holonomy Time-Arrow (8/8), Shrinkage Double-Reversal (12/12) & H_KG7 Viability",
+        fontsize=12.0,
+        fontweight="bold",
+    )
+    out_path = out_dir / "fig8_exp9b_pareto_and_time_arrow.png"
+    fig.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
 def main() -> None:
-    p = argparse.ArgumentParser(description="Generate publication-grade KEYGRAFT v5.0, v6.0 & v7.0 figures.")
+    p = argparse.ArgumentParser(description="Generate publication-grade KEYGRAFT v5.0–v8.0 figures.")
     p.add_argument("--results-root", default="results/keygraft")
     p.add_argument("--out-dir", default="results/keygraft/figures_v5_v6")
     args = p.parse_args()
@@ -1675,12 +2045,15 @@ def main() -> None:
         plot_fig3_exp7_double_dissociation_and_sign(root, out_dir),
         plot_fig4_exp7_moe_q2pi_and_lemma3a(root, out_dir),
     ]
-    fig5 = plot_fig5_exp8_holonomy_and_micro_router(root, out_dir)
-    if fig5 is not None:
-        paths.append(fig5)
-    fig6 = plot_fig6_exp7b_multidonor_tier4_and_dense_dual(root, out_dir)
-    if fig6 is not None:
-        paths.append(fig6)
+    for fn in (
+        plot_fig5_exp8_holonomy_and_micro_router,
+        plot_fig6_exp7b_multidonor_tier4_and_dense_dual,
+        plot_fig7_exp9a_mc10_and_dual_closure,
+        plot_fig8_exp9b_pareto_and_time_arrow,
+    ):
+        fp = fn(root, out_dir)
+        if fp is not None:
+            paths.append(fp)
     for fp in paths:
         print(f"WROTE {fp} ({fp.stat().st_size:,} bytes)")
 

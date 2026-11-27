@@ -2669,13 +2669,20 @@ def render_exp9a_report(
     gate = _g(data, "G_EXP9A_PARITY", default={})
     wea = _g(causal, "write_energy_audit", default={})
     jl = _g(data, "jlens_band_extraction", default={})
+    wea_all_ok = (
+        all(bool(v.get("passed")) for v in wea.values() if isinstance(v, Mapping) and "passed" in v)
+        if isinstance(wea, Mapping) and any(isinstance(v, Mapping) and "passed" in v for v in wea.values())
+        else None
+    )
+    off_pos_val = _g(gate, "external_off_pos_max_drift", default=_g(gate, "off_pos_max_drift"))
+    mono_val = _g(gate, "monotone_gate_invariance_ok", default=_g(gate, "monotone_invariance_max_diff"))
     lines.append(
         f"- **Gates:** `G_EXP9A_PARITY={_g(gate, 'passed')}` "
         f"(obs=`{_sci(_g(gate, 'observe_only_max_abs_logit_diff'))}`, "
-        f"off_pos=`{_sci(_g(gate, 'off_pos_max_drift'))}`, "
-        f"monotone=`{_sci(_g(gate, 'monotone_invariance_max_diff'))}`) | "
+        f"off_pos=`{_sci(off_pos_val)}`, "
+        f"monotone=`{mono_val if isinstance(mono_val, bool) else _sci(mono_val)}`) | "
         f"`J-Lens finite={_g(jl, 'all_finite_nonzero')}` | "
-        f"`WriteAudit={_g(wea, 'all_passed', default=_g(wea, 'passed'))}`"
+        f"`WriteAudit={_g(wea, 'all_passed', default=_g(wea, 'passed', default=wea_all_ok))}`"
     )
 
     # 1. Arms Table across Blocks A, B, C
