@@ -1791,9 +1791,13 @@ def run_phase1(args: argparse.Namespace) -> dict[str, Any]:
     e13_dark_raw = (
         run_nested_logistic_delong(
             dark_y_unlock,
-            {"d_res": dark_d_res, "cos_icl": dark_cos_rot_icl, "wao_icl": dark_wao_rot_icl},
+            (
+                {"d_res": dark_d_res, "cos_icl": dark_cos_rot_icl}
+                if adapter_B.is_moe
+                else {"d_res": dark_d_res, "cos_icl": dark_cos_rot_icl, "wao_icl": dark_wao_rot_icl}
+            ),
             m0_names=["d_res"],
-            m1_extra_names=["cos_icl", "wao_icl"],
+            m1_extra_names=["cos_icl"] if adapter_B.is_moe else ["cos_icl", "wao_icl"],
             relations=dark_strata,
             clusters=dark_clusters,
             n_boot=n_boot,
