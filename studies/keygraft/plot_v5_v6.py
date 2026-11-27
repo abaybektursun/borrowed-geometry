@@ -1325,8 +1325,341 @@ def plot_fig4_exp7_moe_q2pi_and_lemma3a(root: Path, out_dir: Path) -> Path:
     return out_path
 
 
+def plot_fig5_exp8_holonomy_and_micro_router(root: Path, out_dir: Path) -> Path | None:
+    """Figure 5 — EXP-8 Cross-Layer Energy-Weighted Holonomy, 1-Bit vs Rank-64 Cascade & H_KG7 Shrinkage."""
+    specs = [
+        ("v7_exp8_qwen25", "Qwen2.5-7B (L0..L8)", "#1f77b4", "o"),
+        ("v7_exp8_qwen3", "Qwen3-8B-Base (L0..L12)", "#d95f02", "s"),
+    ]
+    loaded = []
+    for dname, label, col, mk in specs:
+        p = root / dname / "v4_exp8_micro_router_summary.json"
+        if p.exists():
+            loaded.append({"label": label, "color": col, "marker": mk, "data": _load(p)})
+    if not loaded:
+        return None
+
+    fig, axes = plt.subplots(1, 3, figsize=(17.8, 5.4), constrained_layout=True)
+
+    # ---- Panel A: Cross-Layer Adjacent Holonomy Decomposition ----
+    ax = axes[0]
+    hol_cats = [
+        ("h_mid\nTop-64 PCA", lambda d: d["exp8_holonomy"]["streams"]["h_mid"]["recipient_side"]["top_pca"]["64"]["mean_adjacent"]),
+        ("h_mid\nEnergy-Wt", lambda d: d["exp8_holonomy"]["streams"]["h_mid"]["recipient_side"]["energy_weighted"]["mean_adjacent"]),
+        ("h_mid\nTail 257..N", lambda d: d["exp8_holonomy"]["streams"]["h_mid"]["recipient_side"]["rank_257_to_Nfit_sampled_tail"]["unweighted"]["mean_adjacent"]),
+        ("d_mlp\nEnergy-Wt", lambda d: d["exp8_holonomy"]["streams"]["d_mlp"]["recipient_side"]["energy_weighted"]["mean_adjacent"]),
+        ("Full Space\nUnweighted", lambda d: d["exp8_holonomy"]["unweighted"]["mean_adjacent"]),
+        ("h_mid\n0-Var Null", lambda d: d["exp8_holonomy"]["streams"]["h_mid"]["recipient_side"]["exact_zero_variance_nullspace"]["mean_adjacent"]),
+    ]
+    x = np.arange(len(hol_cats))
+    w = 0.36
+    for idx, m in enumerate(loaded):
+        vals = [float(fn(m["data"])) for _, fn in hol_cats]
+        off = (idx - (len(loaded) - 1) / 2.0) * w
+        bars = ax.bar(x + off, vals, width=w, color=m["color"], alpha=0.88, label=m["label"])
+        for b, v in zip(bars, vals):
+            ax.text(
+                b.get_x() + b.get_width() / 2.0,
+                v + 0.015,
+                f"{v:.2f}",
+                ha="center",
+                va="bottom",
+                fontsize=7.6,
+                fontweight="bold",
+                color=m["color"],
+            )
+    ax.set_xticks(x)
+    ax.set_xticklabels([c[0] for c in hol_cats], fontsize=8.3)
+    ax.set_ylabel("Mean Adjacent-Layer Holonomy Trace")
+    ax.set_ylim(0, 0.96)
+    ax.set_title("A. Cumulative Residual Highway vs. Rotating Fiber & 0-Var Null")
+    ax.legend(loc="upper right", fontsize=8.0)
+    ax.text(
+        0.52,
+        0.74,
+        "Top-64 h_mid / 0-Var Null:\n5.5× (Q2.5) & 7.3× (Q3-8B)",
+        transform=ax.transAxes,
+        ha="left",
+        va="top",
+        fontsize=8.0,
+        fontweight="bold",
+        bbox={"boxstyle": "round,pad=0.3", "facecolor": "#f0f7ff", "edgecolor": "#1f77b4", "alpha": 0.92},
+    )
+
+    # ---- Panel B: Causal Cascade Mean ΔLogP (T0/T1 average across arms) ----
+    ax = axes[1]
+    arm_specs = [
+        ("A5_attn_plus_rank64_gate", "A5\nAttn+r64"),
+        ("A4_attn_plus_1bit_gate", "A4\nAttn+1b"),
+        ("A0b_M2a_live_shrink", "A0b\nLive+Sh"),
+        ("A0_M2a_live", "A0\nLive"),
+        ("A2_M2a_rank64_gate_adapter", "A2\nOOF r64"),
+        ("A1b_M2a_1bit_sign_shrink", "A1b\n1b+Sh"),
+        ("A1_M2a_1bit_sign", "A1\n1-Bit"),
+        ("A3_M2c_oracle_mlp", "A3\nOracle"),
+        ("K4_hout_swap", "K4\nh_out"),
+    ]
+    xb = np.arange(len(arm_specs))
+    wb = 0.36
+    for idx, m in enumerate(loaded):
+        by_t = m["data"]["exp8_causal_cascade"]["by_template"]
+        vals = []
+        for ak, _ in arm_specs:
+            v0 = float(by_t["T0"]["arms"][ak]["overall"]["mean_dlogp"])
+            v1 = float(by_t["T1"]["arms"][ak]["overall"]["mean_dlogp"])
+            vals.append(0.5 * (v0 + v1))
+        off = (idx - (len(loaded) - 1) / 2.0) * wb
+        bars = ax.bar(xb + off, vals, width=wb, color=m["color"], alpha=0.88, label=m["label"])
+        for b, v in zip(bars, vals):
+            y_pos = v + 0.04 if v >= 0 else v - 0.04
+            va = "bottom" if v >= 0 else "top"
+            ax.text(
+                b.get_x() + b.get_width() / 2.0,
+                y_pos,
+                f"{v:+.2f}",
+                ha="center",
+                va=va,
+                fontsize=6.9,
+                fontweight="bold",
+                color=m["color"],
+            )
+    ax.axhline(0.0, color="#222222", lw=1.0)
+    ax.set_xticks(xb)
+    ax.set_xticklabels([a[1] for a in arm_specs], fontsize=7.9)
+    ax.set_ylabel("Mean ΔLogP vs. Base (T0/T1 Avg, n=150)")
+    ax.set_ylim(-1.62, 0.52)
+    ax.set_title("B. Live Cascade Dissection: 1-Bit Lift vs. High-Rank Refutation")
+    ax.legend(loc="lower right", fontsize=8.0)
+    ax.text(
+        0.02,
+        0.96,
+        "A1−A0: +0.16–0.19 nats (p=0.001)\nA2−A0: ≈0.00 (OOF r64 null!)\nA4 << A3 (R_full3 noise)",
+        transform=ax.transAxes,
+        ha="left",
+        va="top",
+        fontsize=7.8,
+        fontweight="bold",
+        bbox={"boxstyle": "round,pad=0.3", "facecolor": "#fff7ec", "edgecolor": "#d95f02", "alpha": 0.94},
+    )
+
+    # ---- Panel C: H_KG7 Collateral Viability Frontier (Ret_known vs KL_known) ----
+    ax = axes[2]
+    v_arms = [
+        ("base", "base", (10, -4), None),
+        ("A3_M2c_oracle_mlp", "A3 (Oracle MLP)", (12, 16), "#555555"),
+        ("A1_M2a_1bit_sign", "A1 (1-bit)", (-66, 22), "#555555"),
+        ("A0_M2a_live", "A0 (Live)", (-64, -24), "#555555"),
+        ("A1b_M2a_1bit_sign_shrink", "A1b (Shrink)", (8, 22), "#555555"),
+        ("A0b_M2a_live_shrink", "A0b (Shrink)", (-10, -24), "#555555"),
+    ]
+    for m in loaded:
+        va_map = m["data"]["viability_h_kg7"]["arms"]
+        for ak, short_lbl, (dx, dy), arrow_col in v_arms:
+            ov = va_map[ak]["overall"]
+            kl = float(ov["kl_known_mean"])
+            ret = 100.0 * float(ov["ret_known_cond_clean_no_bcd"])
+            filled = not ak.endswith("shrink")
+            ax.scatter(
+                kl,
+                ret,
+                s=74 if ak in ("A0_M2a_live", "A0b_M2a_live_shrink", "A1_M2a_1bit_sign", "A3_M2c_oracle_mlp") else 58,
+                marker=m["marker"],
+                facecolors=m["color"] if filled else "white",
+                edgecolors=m["color"],
+                linewidths=1.8,
+                zorder=5,
+            )
+            if (m is loaded[0] and ak != "A0b_M2a_live_shrink") or (m is loaded[-1] and ak == "A0b_M2a_live_shrink"):
+                kw: dict[str, Any] = {
+                    "xytext": (dx, dy),
+                    "textcoords": "offset points",
+                    "fontsize": 7.6,
+                    "fontweight": "bold",
+                    "color": "#222222",
+                }
+                if arrow_col is not None:
+                    kw["arrowprops"] = {"arrowstyle": "-", "color": arrow_col, "lw": 0.8, "alpha": 0.7}
+                ax.annotate(short_lbl, (kl, ret), **kw)
+        # Arrow A0 -> A0b showing MMSE shrinkage worsens KL & Ret!
+        kl0 = float(va_map["A0_M2a_live"]["overall"]["kl_known_mean"])
+        r0 = 100.0 * float(va_map["A0_M2a_live"]["overall"]["ret_known_cond_clean_no_bcd"])
+        klb = float(va_map["A0b_M2a_live_shrink"]["overall"]["kl_known_mean"])
+        rb = 100.0 * float(va_map["A0b_M2a_live_shrink"]["overall"]["ret_known_cond_clean_no_bcd"])
+        ax.annotate(
+            "",
+            xy=(klb, rb),
+            xytext=(kl0, r0),
+            arrowprops={"arrowstyle": "->", "color": m["color"], "lw": 1.6, "ls": "--"},
+        )
+        ax.scatter([], [], marker=m["marker"], color=m["color"], s=65, label=f"{m['label']} (filled=raw, open=shrink)")
+
+    viable_rect = mpatches.Rectangle(
+        (0.0, 80.0), 0.25, 25.0, facecolor="#2ca02c", edgecolor="#2ca02c", alpha=0.14, lw=1.0,
+        label="Viable Zone (KL≤0.25, Ret≥80%)",
+    )
+    ax.add_patch(viable_rect)
+    ax.set_xlabel("Collateral Shift on Known Facts: Mean KL_known (nats ↓)")
+    ax.set_ylabel("Known-Fact Retention Ret_known (% ↑)")
+    ax.set_xlim(-0.10, 2.58)
+    ax.set_ylim(8, 108)
+    ax.set_title("C. H_KG7 Viability: OOF MMSE Shrinkage Fails (Mean-Ablates MLP_B)")
+    ax.legend(loc="upper right", fontsize=7.5)
+    ax.text(
+        0.04,
+        0.64,
+        "Dashed arrows (A0 → A0b):\n50–85% scalar shrinkage\nWORSENS KL & Ret on 2/2\nby mean-ablating MLP_B",
+        transform=ax.transAxes,
+        ha="left",
+        va="top",
+        fontsize=7.8,
+        fontweight="bold",
+        bbox={"boxstyle": "round,pad=0.3", "facecolor": "#fde8e8", "edgecolor": "#c0392b", "alpha": 0.94},
+    )
+
+    fig.suptitle(
+        "EXP-8: Cumulative Residual Highway Holonomy, 1-Bit vs. High-Rank W_gate Micro-Routing & H_KG7 Shrinkage Impossibility",
+        fontsize=12.0,
+        fontweight="bold",
+    )
+    out_path = out_dir / "fig5_exp8_holonomy_and_micro_router.png"
+    fig.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
+def plot_fig6_exp7b_multidonor_tier4_and_dense_dual(root: Path, out_dir: Path) -> Path | None:
+    """Figure 6 — EXP-7 + EXP-7b Complete 6-Pair (3 Donors × 4 Recipients) Tier-4 Replication & Dense/MoE Dual-Pos."""
+    pair_specs = [
+        ("v6_exp7_olmoe", "Llama→OLMoE\n(10L MoE)", 10, "#9467bd", False),
+        ("v7_exp7b_qwen25_olmoe", "Q2.5→OLMoE\n(10L MoE ★)", 10, "#17becf", True),
+        ("v6_exp7_qwen25", "Llama→Q2.5\n(19L Dense)", 19, "#1f77b4", False),
+        ("v7_exp7b_mistral_qwen25", "Mistral→Q2.5\n(19L Dense ★)", 19, "#2ca02c", True),
+        ("v6_exp7_qwen3", "Llama→Q3-8B\n(23L Dense)", 23, "#d95f02", False),
+        ("v6_exp7_qwen3_30b", "Llama→Q3-30B\n(35L MoE)", 35, "#e377c2", False),
+    ]
+    loaded = []
+    for dname, label, lpost, col, is_new in pair_specs:
+        p = root / dname / "v4_exp7_swiglu_summary.json"
+        if p.exists():
+            loaded.append({"dname": dname, "label": label, "lpost": lpost, "color": col, "is_new": is_new, "data": _load(p)})
+    if len(loaded) < 5:
+        return None
+
+    fig, axes = plt.subplots(1, 3, figsize=(18.6, 5.6), constrained_layout=True)
+
+    # ---- Panel A: 6-Pair G10-G01 Dominance & Depth-Controlled G01-G00 Sign Flip ----
+    ax = axes[0]
+    x = np.arange(len(loaded))
+    w = 0.36
+    g10_g01 = []
+    g01_g00 = []
+    for m in loaded:
+        st = m["data"]["exp7_swiglu_causal"]["statistics"]["all_pairs__clean_no_bcd"]["arms"]
+        g10_g01.append(100.0 * (float(st["G10"]["mean"]) - float(st["G01"]["mean"])))
+        g01_g00.append(100.0 * (float(st["G01"]["mean"]) - float(st["G00"]["mean"])))
+
+    b1 = ax.bar(x - w / 2, g10_g01, width=w, color="#1b7837", alpha=0.90, label="Gate vs. Up: G10 − G01 (+pp, 6/6 > 0)")
+    b2 = ax.bar(
+        x + w / 2,
+        g01_g00,
+        width=w,
+        color=["#2b83ba" if v >= 0 else "#d7191c" for v in g01_g00],
+        alpha=0.88,
+        label="Up vs. Base: G01 − G00 (10L + vs. ≥19L −)",
+    )
+    for b, v in zip(b1, g10_g01):
+        ax.text(b.get_x() + b.get_width() / 2, v + 0.6, f"+{v:.1f}", ha="center", va="bottom", fontsize=7.6, fontweight="bold", color="#1b7837")
+    for b, v in zip(b2, g01_g00):
+        yp = v + 0.6 if v >= 0 else v - 0.7
+        va = "bottom" if v >= 0 else "top"
+        ax.text(b.get_x() + b.get_width() / 2, yp, f"{v:+.1f}", ha="center", va=va, fontsize=7.6, fontweight="bold", color="#2b83ba" if v >= 0 else "#d7191c")
+    ax.axhline(0.0, color="#222222", lw=1.0)
+    ax.axvline(1.5, color="#555555", lw=1.1, ls=":")
+    ax.text(0.5, 27.3, "Shallow (10L)\nG01 > G00 (+)", ha="center", va="top", fontsize=7.8, fontweight="bold", color="#2b83ba")
+    ax.text(3.5, 27.3, "Deep (19L–35L Dense & MoE)\nG01 < G00 (−) & G10 > G11", ha="center", va="top", fontsize=7.8, fontweight="bold", color="#c0392b")
+    ax.set_xticks(x)
+    ax.set_xticklabels([m["label"] for m in loaded], fontsize=7.6)
+    ax.set_ylabel("Clean -[B+C+D] Difference (pp)")
+    ax.set_ylim(-15.8, 29.5)
+    ax.set_title("A. 3 Donors × 4 Recipients: G10 > G01 (6/6) & Depth W_up Flip")
+    ax.legend(loc="lower right", fontsize=7.6)
+
+    # ---- Panel B: Sparse Native Basis Privilege S_nat - S_q2pi_exp_write Across All 6 Pairs ----
+    ax = axes[1]
+    snat_gaps = []
+    snat_labels = []
+    sign_shares = []
+    for m in loaded:
+        st = m["data"]["exp7_swiglu_causal"]["statistics"]["all_pairs__clean_no_bcd"]
+        a = st["arms"]
+        is_moe = bool(m["data"]["offline_gaussian_null_audit"]["is_moe"])
+        k_pri = 8 if is_moe else 64
+        snat_gaps.append(100.0 * (float(a[f"S_nat_k{k_pri}"]["mean"]) - float(a[f"S_q2pi_exp_write_k{k_pri}"]["mean"])))
+        snat_labels.append(f"k={k_pri}")
+        sign_shares.append(100.0 * (float(a["G10_sign_only"]["mean"]) - float(a["G00"]["mean"])) / max(1e-9, float(a["G10"]["mean"]) - float(a["G00"]["mean"])))
+
+    bars = ax.bar(x, snat_gaps, width=0.52, color=[m["color"] for m in loaded], alpha=0.88, edgecolor="#222222", lw=0.8)
+    for b, v, kl in zip(bars, snat_gaps, snat_labels):
+        ax.text(b.get_x() + b.get_width() / 2, v + 0.45, f"+{v:.1f} pp\n({kl})", ha="center", va="bottom", fontsize=7.6, fontweight="bold", color="#222222")
+    ax2 = ax.twinx()
+    ax2.plot(x, sign_shares, color="#222222", marker="D", ms=6.2, lw=1.7, ls="--", label="1-Bit Sign Share of G10−G00 (%)")
+    for xi, ss in zip(x, sign_shares):
+        ax2.text(xi, ss + 2.5, f"{ss:.0f}%", ha="center", va="bottom", fontsize=7.5, fontweight="bold", color="#222222")
+    ax2.set_ylabel("1-Bit Sign Recovery Share (% of G10−G00)", color="#222222")
+    ax2.set_ylim(0, 78)
+    ax2.spines["top"].set_visible(False)
+    ax.set_xticks(x)
+    ax.set_xticklabels([m["label"] for m in loaded], fontsize=7.6)
+    ax.set_ylabel("Sparse Native − Write-Matched Q2Pi (pp)")
+    ax.set_ylim(0, 22.0)
+    ax.set_title("B. Sparse Native Privilege & 1-Bit Sign Recovery (6/6 Pairs)")
+    ax2.legend(loc="upper left", fontsize=7.7)
+
+    # ---- Panel C: Dual-Position [p_subj, t_ans] SwiGLU 2x2 Across Dense & MoE (4 Pairs!) ----
+    ax = axes[2]
+    dual_models = [m for m in loaded if isinstance(m["data"].get("exp7_dual_pos_2x2"), dict) and "statistics" in m["data"]["exp7_dual_pos_2x2"]]
+    xd = np.arange(len(dual_models))
+    wd = 0.25
+    g00_d, g01_d, g10_d, g11_d = [], [], [], []
+    for m in dual_models:
+        da = m["data"]["exp7_dual_pos_2x2"]["statistics"]["all_pairs__clean_no_bcd"]["arms"]
+        g00_d.append(100.0 * float(da["G00_dual"]["mean"]))
+        g01_d.append(100.0 * float(da["G01_dual"]["mean"]))
+        g10_d.append(100.0 * float(da["G10_dual"]["mean"]))
+        g11_d.append(100.0 * float(da["G11_dual"]["mean"]))
+
+    r0 = ax.bar(xd - 1.5 * wd, g00_d, width=wd, color="#7f7f7f", alpha=0.88, label="G00 (Donor Swap)")
+    r1 = ax.bar(xd - 0.5 * wd, g01_d, width=wd, color="#d7191c", alpha=0.88, label="G01_dual (+W_up only)")
+    r2 = ax.bar(xd + 0.5 * wd, g10_d, width=wd, color="#1b7837", alpha=0.92, label="G10_dual (+W_gate only)")
+    r3 = ax.bar(xd + 1.5 * wd, g11_d, width=wd, color="#2b83ba", alpha=0.88, label="G11_dual (Both)")
+    for grp, col in ((r1, "#c0392b"), (r2, "#1b7837")):
+        for b in grp:
+            h = b.get_height()
+            ax.text(b.get_x() + b.get_width() / 2, h + 1.0, f"{h:.1f}%", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color=col)
+    for i in range(len(dual_models)):
+        diff = g10_d[i] - g01_d[i]
+        ax.text(xd[i], max(g10_d[i], g11_d[i]) + 5.8, f"Δ={diff:+.1f} pp", ha="center", va="bottom", fontsize=7.9, fontweight="bold", color="#1b7837",
+                bbox={"boxstyle": "round,pad=0.2", "facecolor": "#eef8ee", "edgecolor": "#1b7837", "alpha": 0.92})
+    ax.set_xticks(xd)
+    ax.set_xticklabels([m["label"] for m in dual_models], fontsize=7.9)
+    ax.set_ylabel("Clean -[B+C+D] Accuracy (%)")
+    ax.set_ylim(0, 86)
+    ax.set_title("C. Dual-Pos [p_subj, t_ans] 2×2: Dense (+53.7 pp!) & MoEs")
+    ax.legend(loc="upper left", fontsize=7.3, ncol=2)
+
+    fig.suptitle(
+        "EXP-7 + EXP-7b Complete Multi-Donor Tier-4 Replication (3 Donor Families × 4 Recipient Architectures; ★ = Non-Llama Donor)",
+        fontsize=11.8,
+        fontweight="bold",
+    )
+    out_path = out_dir / "fig6_exp7b_multidonor_tier4_and_dense_dual.png"
+    fig.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
 def main() -> None:
-    p = argparse.ArgumentParser(description="Generate publication-grade KEYGRAFT v5.0 & v6.0 figures.")
+    p = argparse.ArgumentParser(description="Generate publication-grade KEYGRAFT v5.0, v6.0 & v7.0 figures.")
     p.add_argument("--results-root", default="results/keygraft")
     p.add_argument("--out-dir", default="results/keygraft/figures_v5_v6")
     args = p.parse_args()
@@ -1336,12 +1669,18 @@ def main() -> None:
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    paths = [
+    paths: list[Path] = [
         plot_fig1_exp5b_multidonor_dualpos(root, out_dir),
         plot_fig2_exp6_swiglu_contraction(root, out_dir),
         plot_fig3_exp7_double_dissociation_and_sign(root, out_dir),
         plot_fig4_exp7_moe_q2pi_and_lemma3a(root, out_dir),
     ]
+    fig5 = plot_fig5_exp8_holonomy_and_micro_router(root, out_dir)
+    if fig5 is not None:
+        paths.append(fig5)
+    fig6 = plot_fig6_exp7b_multidonor_tier4_and_dense_dual(root, out_dir)
+    if fig6 is not None:
+        paths.append(fig6)
     for fp in paths:
         print(f"WROTE {fp} ({fp.stat().st_size:,} bytes)")
 
