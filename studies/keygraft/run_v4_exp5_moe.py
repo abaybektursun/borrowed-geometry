@@ -1166,13 +1166,21 @@ def run_g_moe_parity_check(
             "max_layer_raw_recomp_rel_l2_err": max(layer_rel_l2_acc.values()) if layer_rel_l2_acc else 0.0,
         }
 
-    # 4. Batched B=2 check: compare B=2 hooked strictly against B=2 unhooked (`base_logits_b2`)!
+    # 4. Batched B=2 check: capture refs at B=2 and compare B=2 hooked strictly against B=2 unhooked (`base_logits_b2`)!
+    self_refs_b2 = capture_moe_targets_for_prompts(
+        adapter,
+        [prompt_ids_list[0], prompt_ids_list[0]],
+        [subj_pos_list[0], subj_pos_list[0]],
+        moe_post_layers,
+        batch_size=2,
+        device=device,
+    )
     with CausalMoEClampHook(
         adapter,
         moe_post_layers,
         mode="oracle_both",
         positions=[subj_pos_list[0], subj_pos_list[0]],
-        target_refs=[self_refs[0], self_refs[0]],
+        target_refs=self_refs_b2,
         kv_cache_safe=False,
         use_delta_clamp=True,
     ) as hk_b2:
