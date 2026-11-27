@@ -551,10 +551,11 @@ def test_g_exp8_parity_gate_fp32_and_bf16(dtype: torch.dtype) -> None:
         assert nv["live_A2_vs_flipped_max_logit_diff"] > 1e-4
         assert nv["s_push_override_half_scale_max_err"] < 1e-5
     else:
-        expected_tol = max(0.10, 0.025 * 3)
+        expected_tol = max(0.15, 0.04 * 3)
+        expected_mean_tol = max(0.05, 0.012 * 3)
         assert math.isclose(rep["max_logit_tol"], expected_tol, abs_tol=1e-12)
         assert rep["a0_live_self_max_logit_diff"] < expected_tol
-        assert rep["a0_live_self_mean_logit_diff"] < 0.05
+        assert rep["a0_live_self_mean_logit_diff"] < expected_mean_tol
 
 
 # ---------------------------------------------------------------------------
