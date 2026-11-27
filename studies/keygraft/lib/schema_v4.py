@@ -496,11 +496,47 @@ def normalize_v4_summary_to_envelope(payload: Mapping[str, Any]) -> ExperimentSu
                 ci_high=float(a_bcd["ci_high"]) if _is_finite_number(a_bcd.get("ci_high")) else None,
                 se=float(a_bcd["se"]) if _is_finite_number(a_bcd.get("se")) else None,
             ).to_dict()
+        # Preserve optional dual-pos arms in normalized envelope (`exp5_dual_pos_2x2`)
+        dual_e5 = payload.get("exp5_dual_pos_2x2")
+        if isinstance(dual_e5, Mapping) and isinstance(dual_e5.get("statistics"), Mapping):
+            d_stats = dual_e5["statistics"]
+            def _dual_arms(key: str) -> Mapping[str, Any]:
+                blk = d_stats.get(key)
+                if not isinstance(blk, Mapping):
+                    return {}
+                return blk.get("arms_all") if isinstance(blk.get("arms_all"), Mapping) else (blk.get("arms") if isinstance(blk.get("arms"), Mapping) else {})
+            d_raw = _dual_arms("all_pairs__raw")
+            d_cd = _dual_arms("all_pairs__clean_no_cd")
+            d_bcd = _dual_arms("all_pairs__clean_no_bcd")
+            d_obj = _dual_arms("all_pairs__obj_only")
+            d_lp = _dual_arms("continuous_all__delta_logp_step0")
+            for aname, a_bcd in d_bcd.items():
+                if str(aname) in arms or not isinstance(a_bcd, Mapping):
+                    continue
+                arms[str(aname)] = ArmMetricsRecord(
+                    arm=str(aname),
+                    stratum="all_pairs_dual",
+                    n=n_pairs,
+                    acc_raw=float(d_raw.get(aname, {}).get("mean", 0.0)),
+                    acc_clean_no_cd=float(d_cd.get(aname, {}).get("mean", 0.0)),
+                    acc_clean_no_bcd=float(a_bcd.get("mean", 0.0)),
+                    acc_obj_only=float(d_obj.get(aname, {}).get("mean", 0.0)),
+                    dlogp_mean=(
+                        float(d_lp[aname]["mean"])
+                        if aname in d_lp and _is_finite_number(d_lp[aname].get("mean"))
+                        else None
+                    ),
+                    n_hits_clean_no_bcd=int(a_bcd["n_hits"]) if isinstance(a_bcd.get("n_hits"), int) else None,
+                    ci_low=float(a_bcd["ci_low"]) if _is_finite_number(a_bcd.get("ci_low")) else None,
+                    ci_high=float(a_bcd["ci_high"]) if _is_finite_number(a_bcd.get("ci_high")) else None,
+                    se=float(a_bcd["se"]) if _is_finite_number(a_bcd.get("se")) else None,
+                ).to_dict()
         sections = {
             k: payload[k]
             for k in (
                 "G_MOE_PARITY",
                 "exp5_causal_moe_2x2",
+                "exp5_dual_pos_2x2",
                 "moe_barrier3_frame_geometry",
                 "e15_active_expert_wdown",
             )
@@ -657,6 +693,40 @@ def normalize_v4_summary_to_envelope(payload: Mapping[str, Any]) -> ExperimentSu
                 ci_high=float(a_bcd["ci_high"]) if _is_finite_number(a_bcd.get("ci_high")) else None,
                 se=float(a_bcd["se"]) if _is_finite_number(a_bcd.get("se")) else None,
             ).to_dict()
+        # Preserve optional dual-pos arms in normalized envelope (`exp7_dual_pos_2x2`)
+        dual_e7 = payload.get("exp7_dual_pos_2x2")
+        if isinstance(dual_e7, Mapping) and dual_e7.get("applicable"):
+            d_stats = dual_e7.get("statistics", {}) if isinstance(dual_e7.get("statistics"), Mapping) else {}
+            d_raw = d_stats.get("all_pairs__raw", {}).get("arms", {}) if isinstance(d_stats.get("all_pairs__raw"), Mapping) else {}
+            d_cd = d_stats.get("all_pairs__clean_no_cd", {}).get("arms", {}) if isinstance(d_stats.get("all_pairs__clean_no_cd"), Mapping) else {}
+            d_bcd = d_stats.get("all_pairs__clean_no_bcd", {}).get("arms", {}) if isinstance(d_stats.get("all_pairs__clean_no_bcd"), Mapping) else {}
+            d_obj = d_stats.get("all_pairs__obj_only", {}).get("arms", {}) if isinstance(d_stats.get("all_pairs__obj_only"), Mapping) else {}
+            d_lp = (
+                d_stats.get("continuous_all__delta_logp_step0", {}).get("arms", {})
+                if isinstance(d_stats.get("continuous_all__delta_logp_step0"), Mapping)
+                else {}
+            )
+            for aname, a_bcd in d_bcd.items():
+                if str(aname) in arms or not isinstance(a_bcd, Mapping):
+                    continue
+                arms[str(aname)] = ArmMetricsRecord(
+                    arm=str(aname),
+                    stratum="all_pairs_dual",
+                    n=n_pairs,
+                    acc_raw=float(d_raw.get(aname, {}).get("mean", 0.0)),
+                    acc_clean_no_cd=float(d_cd.get(aname, {}).get("mean", 0.0)),
+                    acc_clean_no_bcd=float(a_bcd.get("mean", 0.0)),
+                    acc_obj_only=float(d_obj.get(aname, {}).get("mean", 0.0)),
+                    dlogp_mean=(
+                        float(d_lp[aname]["mean"])
+                        if aname in d_lp and _is_finite_number(d_lp[aname].get("mean"))
+                        else None
+                    ),
+                    n_hits_clean_no_bcd=int(a_bcd["n_hits"]) if isinstance(a_bcd.get("n_hits"), int) else None,
+                    ci_low=float(a_bcd["ci_low"]) if _is_finite_number(a_bcd.get("ci_low")) else None,
+                    ci_high=float(a_bcd["ci_high"]) if _is_finite_number(a_bcd.get("ci_high")) else None,
+                    se=float(a_bcd["se"]) if _is_finite_number(a_bcd.get("se")) else None,
+                ).to_dict()
 
         bcd_cons = (
             stats.get("all_pairs__clean_no_bcd", {}).get("contrasts", {})
