@@ -1622,6 +1622,30 @@ def run_phase1(args: argparse.Namespace) -> dict[str, Any]:
     oof_known_m0 = e13_known_raw.pop("oof_M0", np.zeros(0, dtype=np.float64))
     oof_known_m1 = e13_known_raw.pop("oof_M1", np.zeros(0, dtype=np.float64))
 
+    # Carbon-verified diagnostic (t_ans routing survival): add already-recorded answer-position
+    # neuron alignment (cos_ans, wao_ans) alongside t_subj alignment (pre-registered test_both_known
+    # remains untouched as the primary Family F1 test).
+    e13_known_with_tans: dict[str, Any] | None = None
+    if not adapter_B.is_moe:
+        e13_known_with_tans = run_nested_logistic_delong(
+            y_multi_by_cond["rot_donor_key"],
+            {
+                "d_res": d_res_pairs,
+                "fcnr64": e11_arrays["rot_donor_key"]["fcnr64_subj"],
+                "wao": e11_arrays["rot_donor_key"]["wao_subj"],
+                "cos_ans": e11_arrays["rot_donor_key"]["cos_ans"],
+                "wao_ans": e11_arrays["rot_donor_key"]["wao_ans"],
+            },
+            m0_names=["d_res"],
+            m1_extra_names=["fcnr64", "wao", "cos_ans", "wao_ans"],
+            relations=pair_strata,
+            clusters=pair_clusters,
+            n_boot=n_boot,
+            seed_tag="e13_known_with_tans",
+        )
+        e13_known_with_tans.pop("oof_M0", None)
+        e13_known_with_tans.pop("oof_M1", None)
+
     # E1.3 Dark Memories: exclude cand_rank_1-only dark memories (no unlocked prompt!) from unlocked-prompt alignment!
     dark_eval_all = test_dark_mem[: (16 if is_syn else len(test_dark_mem))]
     dark_eval: list[FactRecord] = []
@@ -1783,6 +1807,7 @@ def run_phase1(args: argparse.Namespace) -> dict[str, Any]:
 
     e13_summary = {
         "test_both_known": e13_known_raw,
+        "test_both_known_with_tans": e13_known_with_tans,
         "test_dark_mem": {
             "n_dark_mem_total": len(dark_eval_all),
             "n_dark_mem_with_unlocked_prompt": n_dark,
