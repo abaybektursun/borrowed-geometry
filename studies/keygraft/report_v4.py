@@ -1,12 +1,12 @@
 """Unified, zero-KeyError metal-inspection CLI for KEYGRAFT v4 result directories.
 
 Auto-detects `exp12` (`v4_exp12_summary.json`), `exp34` (`v4_exp34_summary.json`),
-`exp5_moe` (`exp5_moe_summary.json`), and `exp6_cascade` (`v4_exp6_cascade_summary.json`)
-and renders crisp GitHub-flavored Markdown tables + raw decoded sample hits directly
-from disk artifacts.
+`exp5_moe` (`exp5_moe_summary.json`), `exp6_cascade` (`v4_exp6_cascade_summary.json`),
+and `exp7_swiglu` (`v4_exp7_swiglu_summary.json`) and renders crisp GitHub-flavored
+Markdown tables + raw decoded sample hits directly from disk artifacts.
 
 Usage:
-  python3 -m studies.keygraft.report_v4 results/keygraft/v4_exp12_qwen25 results/keygraft/v4_exp5_olmoe
+  python3 -m studies.keygraft.report_v4 results/keygraft/v4_exp12_qwen25 results/keygraft/v4_exp7_olmoe
   python3 -m studies.keygraft.report_v4 results/keygraft/v4_* --top-samples 8 --validate
 """
 
@@ -32,6 +32,7 @@ SUMMARY_FILENAMES: tuple[str, ...] = (
     "v4_exp34_summary.json",
     "exp5_moe_summary.json",
     "v4_exp6_cascade_summary.json",
+    "v4_exp7_swiglu_summary.json",
 )
 
 
@@ -1617,6 +1618,531 @@ def render_exp6_cascade_report(
 
 
 # ---------------------------------------------------------------------------
+# EXP-7 SwiGLU Gate vs. Up "Micro-Router" 2x2 & Finite-D Sparse Q_{2Pi} Report
+# ---------------------------------------------------------------------------
+
+
+def _compute_exp7_discordant_samples(
+    run_dir: Path,
+    *,
+    arm_a: str,
+    arm_b: str,
+    baseline_arm: str = "G00",
+    top_samples: int = 8,
+) -> dict[str, Any]:
+    """Compute exact discordant rescues (`arm_a`-only vs `arm_b`-only over `baseline_arm`) from JSONL."""
+    samp_path = run_dir / "samples" / "exp7_swiglu_samples.jsonl"
+    samples = _read_jsonl_strict(samp_path)
+    out: dict[str, Any] = {
+        "source": samp_path.name if samples else None,
+        "counts": {},
+        "a_only_examples": [],
+        "b_only_examples": [],
+    }
+    if not samples:
+        return out
+
+    by_pair: dict[int, dict[str, dict[str, Any]]] = defaultdict(dict)
+    for row in samples:
+        pidx = row.get("pair_idx")
+        arm = row.get("arm")
+        if isinstance(pidx, int) and isinstance(arm, str):
+            by_pair[pidx][arm] = row
+
+    for mkey, acc_field in (("clean_no_bcd", "acc_clean_no_bcd"), ("raw", "acc_raw")):
+        a_only: list[dict[str, Any]] = []
+        b_only: list[dict[str, Any]] = []
+        both_rescued = 0
+        base_hits = 0
+        n_pairs = 0
+        for pidx in sorted(by_pair.keys()):
+            pmap = by_pair[pidx]
+            if not all(a in pmap for a in (baseline_arm, arm_a, arm_b)):
+                continue
+            n_pairs += 1
+            y0 = bool(pmap[baseline_arm].get(acc_field))
+            ya = bool(pmap[arm_a].get(acc_field))
+            yb = bool(pmap[arm_b].get(acc_field))
+            if y0:
+                base_hits += 1
+            else:
+                if ya and not yb:
+                    a_only.append(pmap)
+                elif yb and not ya:
+                    b_only.append(pmap)
+                elif ya and yb:
+                    both_rescued += 1
+        if n_pairs > 0:
+            out["counts"][mkey] = {
+                "n_pairs": n_pairs,
+                "base_hits": base_hits,
+                "a_only": len(a_only),
+                "b_only": len(b_only),
+                "both": both_rescued,
+            }
+            if mkey == "clean_no_bcd":
+                a_only.sort(
+                    key=lambda pm: float(pm[arm_a].get("delta_logp_step0", 0.0) or 0.0)
+                    - float(pm[baseline_arm].get("delta_logp_step0", 0.0) or 0.0),
+                    reverse=True,
+                )
+                b_only.sort(
+                    key=lambda pm: float(pm[arm_b].get("delta_logp_step0", 0.0) or 0.0)
+                    - float(pm[baseline_arm].get("delta_logp_step0", 0.0) or 0.0),
+                    reverse=True,
+                )
+                out["a_only_examples"] = a_only[:top_samples]
+                out["b_only_examples"] = b_only[:top_samples]
+    return out
+
+
+def render_exp7_report(
+    data: Mapping[str, Any],
+    run_dir: Path,
+    *,
+    top_samples: int = 10,
+) -> str:
+    lines: list[str] = []
+    cfg = _g(data, "config", default={})
+    donor = _g(cfg, "donor", default="?")
+    recip = _g(cfg, "recipient", default="?")
+    la = _g(cfg, "l_A", default="?")
+    lb = _g(cfg, "l_B", default="?")
+    is_moe = _g(cfg, "recipient_is_moe", default=_g(data, "recipient_meta", "is_moe", default=False))
+    dev = _g(data, "device", default="?")
+    is_syn = _g(data, "dryrun_synthetic", default=False)
+    elapsed = _g(data, "elapsed_sec")
+    lines.append(f"## KEYGRAFT v4 Report (`exp7_swiglu`): `{run_dir.name}`")
+    lines.append(
+        f"- **Pair:** `{donor}` (L{la}) -> `{recip}` (L{lb}, `is_moe={is_moe}`) "
+        f"| **Device:** `{dev}` | **Synthetic:** `{is_syn}` | **Elapsed:** `{_f(elapsed, 1)}s`"
+    )
+    lines.append(
+        f"- **Setup:** `N_fit={_g(cfg, 'n_fit_actual', default='?')}`, "
+        f"`n_pairs={_g(cfg, 'n_pairs_evaluated', default='?')}`, "
+        f"`post_layers={len(_g(cfg, 'post_layers', default=[]))}`, "
+        f"`sparsity_grid={_g(cfg, 'sparsity_grid', default=[])}`, "
+        f"`primary_k={_g(cfg, 'primary_k', default='?')}`, "
+        f"`union_k={_g(cfg, 'union_k', default='—')}`, "
+        f"`donor_cache_hit={_g(cfg, 'donor_cache_hit', default=False)}`"
+    )
+
+    # 1. G_SWIGLU_PARITY Gate
+    gp = _g(data, "G_SWIGLU_PARITY", default={})
+    we_p = _g(gp, "write_energy_parity", default={})
+    tel_p = _g(gp, "telescoping_checks", default={})
+    lines.append("\n### `G_SWIGLU_PARITY` Gate")
+    lines.append(
+        _md_table(
+            [
+                "Passed",
+                "Observe Diff",
+                "Delta Self-Clamp",
+                "B=2 Diff",
+                "Raw Mean Logit (Tol)",
+                "Max Layer Rel L2",
+                "Off-Pos Drift",
+                "Write-Norm Err",
+                "Bin-Mono Inv",
+                "Dual-Pos",
+            ],
+            [
+                [
+                    str(_g(gp, "passed", default="?")),
+                    _sci(_g(gp, "observe_only_max_abs_logit_diff")),
+                    _sci(_g(gp, "max_abs_logit_diff")),
+                    _sci(_g(gp, "batched_b2_max_abs_logit_diff")),
+                    f"{_f(_g(gp, 'raw_recomp_mean_abs_logit_diff'), 5)} (<{_f(_g(gp, 'raw_mean_logit_tol'), 4)})",
+                    _f(_g(gp, "max_layer_raw_recomp_rel_l2_err"), 5),
+                    _sci(_g(gp, "external_off_pos_max_drift")),
+                    _sci(
+                        max(
+                            float(_g(we_p, "exp_write_max_rel_err", default=0.0) or 0.0),
+                            float(_g(we_p, "union_write_max_rel_err", default=0.0) or 0.0),
+                        )
+                    ),
+                    _sci(_g(tel_p, "topk_bin_monotone_invariance_max_diff")),
+                    str(_g(gp, "dual_pos_passed", default="?")),
+                ]
+            ],
+        )
+    )
+
+    # 2. Offline Layerwise Gaussian-Null vs Empirical SwiGLU & Lemma 3a Chi-Tail
+    off = _g(data, "offline_gaussian_null_audit", default={})
+    off_sum = _g(off, "summary_across_layers", default={})
+    if isinstance(off_sum, Mapping) and off_sum:
+        lines.append(
+            f"\n### Offline Layerwise Gaussian-Null vs. Empirical SwiGLU Audit "
+            f"(`D={_g(off, 'd_fiber', default='?')}`, `layers={_g(off, 'n_post_layers', default='?')}`)"
+        )
+        lines.append(
+            f"- **State Geometry (mean across post-layers):** "
+            f"`rho_hat={_f(_g(off_sum, 'rho_hat_mean'), 4)}`, "
+            f"`c_gu_weight={_f(_g(off_sum, 'c_gu_weight_mean'), 4)}`, "
+            f"`c_gu_act={_f(_g(off_sum, 'c_gu_act_mean'), 4)}`, "
+            f"`sigma_g_hat={_f(_g(off_sum, 'sigma_g_hat_mean'), 4)}`"
+        )
+        emp_s = _g(off_sum, "empirical", default={})
+        nul_s = _g(off_sum, "gaussian_null", default={})
+        lines.append(
+            _md_table(
+                ["Source", "cos(G00)", "cos(G10)", "cos(G01)", "R²(G10)", "R²(G01)", "S_gate(MSE)", "S_up(MSE)", "S_syn(MSE)", "Gate/Up"],
+                [
+                    [
+                        "Empirical (Bulk)",
+                        _f(_g(emp_s, "cos_G00"), 4),
+                        _f(_g(emp_s, "cos_G10"), 4),
+                        _f(_g(emp_s, "cos_G01"), 4),
+                        _f(_g(emp_s, "R2_MSE_G10"), 4),
+                        _f(_g(emp_s, "R2_MSE_G01"), 4),
+                        _pct(_g(emp_s, "S_gate_mse"), 2),
+                        _pct(_g(emp_s, "S_up_mse"), 2),
+                        _pct(_g(emp_s, "S_syn_mse"), 2),
+                        _f(_g(emp_s, "gate_over_up_ratio_mse"), 3),
+                    ],
+                    [
+                        "Exact 2D Gauss-Hermite Null",
+                        _f(_g(nul_s, "cos_G00"), 4),
+                        _f(_g(nul_s, "cos_G10"), 4),
+                        _f(_g(nul_s, "cos_G01"), 4),
+                        _f(_g(nul_s, "R2_MSE_G10"), 4),
+                        _f(_g(nul_s, "R2_MSE_G01"), 4),
+                        _pct(_g(nul_s, "S_gate_mse"), 2),
+                        _pct(_g(nul_s, "S_up_mse"), 2),
+                        _pct(_g(nul_s, "S_syn_mse"), 2),
+                        _f(_g(nul_s, "gate_over_up_ratio_mse"), 3),
+                    ],
+                ],
+            )
+        )
+
+        l3a = _g(off_sum, "lemma3a_chi_tail", default={})
+        if isinstance(l3a, Mapping) and l3a:
+            l3_rows = []
+            for kk in sorted(l3a.keys(), key=lambda x: int(x) if str(x).isdigit() else 999999):
+                kb = l3a[kk]
+                if not isinstance(kb, Mapping):
+                    continue
+                l3_rows.append(
+                    [
+                        str(_g(kb, "k", default=kk)),
+                        _pct(_g(kb, "frac_k_over_d"), 2),
+                        _pct(_g(kb, "f_E_theory"), 2),
+                        _pct(_g(kb, "f_E_emp_mean"), 2),
+                        f"{_f(_g(kb, 'abs_err_pp'), 3)} pp",
+                        _pct(_g(kb, "eta_nat_mean"), 2),
+                        _f(_g(kb, "rec_mse_rot_raw_emp"), 4),
+                        f"{_f(_g(kb, 'rec_mse_rot_iso_emp'), 4)} (th {_f(_g(kb, 'rec_mse_rot_iso_theory'), 4)})",
+                    ]
+                )
+            lines.append(
+                f"\n**Lemma 3a Exact Chi-Tail Verification (`H7_4`, mean |err|=`{_f(_g(off_sum, 'lemma3a_mean_abs_err_pp'), 3)} pp`, "
+                f"max |err|=`{_f(_g(off_sum, 'lemma3a_max_abs_err_pp'), 3)} pp`):**"
+            )
+            lines.append(
+                _md_table(
+                    ["k", "f = k/D", "f_E Theory", "f_E Emp", "|Err|", "η_nat(k)", "Rec_MSE rot(raw)", "Rec_MSE rot(iso)"],
+                    l3_rows,
+                )
+            )
+
+    # 3. Primary Causal Arms Table (2x2 + 4-Step Telescoping + Ceiling)
+    e7 = _g(data, "exp7_swiglu_causal", default={})
+    stats = _g(e7, "statistics", default={})
+    arms_eval = list(_g(e7, "arms_evaluated", default=[]))
+    core_pref = [
+        "base",
+        "C_shuf",
+        "G00",
+        "C10_router",
+        "G10",
+        "G01",
+        "G10_sign_only",
+        "G10_topk_bin",
+        "G10_topk_amp",
+        "G11",
+        "C11_self_swap",
+    ]
+    all_bcd_arms = _g(stats, "all_pairs__clean_no_bcd", "arms", default={})
+    core_arms = [a for a in core_pref if a in all_bcd_arms]
+    sparse_arms = [a for a in arms_eval if a in all_bcd_arms and a not in core_pref] + [
+        a for a in all_bcd_arms if a not in core_pref and a not in arms_eval
+    ]
+
+    def _arm_table_rows(arm_names: Sequence[str]) -> list[list[str]]:
+        rows: list[list[str]] = []
+        for aname in arm_names:
+            a_bcd = _g(stats, "all_pairs__clean_no_bcd", "arms", aname, default={})
+            a_raw = _g(stats, "all_pairs__raw", "arms", aname, default={})
+            a_obj = _g(stats, "all_pairs__obj_only", "arms", aname, default={})
+            a_t1 = _g(stats, "type_I__clean_no_bcd", "arms", aname, default={})
+            a_t2 = _g(stats, "type_II__clean_no_bcd", "arms", aname, default={})
+            a_lp0 = _g(stats, "continuous_all__delta_logp_step0", "arms", aname, default={})
+            a_lpm = _g(stats, "continuous_all__delta_logp_obj_mean", "arms", aname, default={})
+            hits_str = f" ({a_bcd['n_hits']})" if isinstance(a_bcd.get("n_hits"), int) else ""
+            rows.append(
+                [
+                    aname,
+                    f"{_pct(_g(a_bcd, 'mean'), 2)}{hits_str}",
+                    _pct(_g(a_raw, "mean"), 2),
+                    _pct(_g(a_obj, "mean"), 2),
+                    _pct(_g(a_t1, "mean"), 2),
+                    _pct(_g(a_t2, "mean"), 2),
+                    _f(_g(a_lp0, "mean"), 3, signed=True),
+                    _f(_g(a_lpm, "mean"), 3, signed=True),
+                ]
+            )
+        return rows
+
+    lines.append(
+        f"\n### EXP-7 Causal SwiGLU `2×2` & 4-Step Gate Telescoping "
+        f"(`n_pairs={_g(e7, 'n_pairs', default='?')}`, Type-I=`{_g(e7, 'n_type_I', default='?')}`, Type-II=`{_g(e7, 'n_type_II', default='?')}`)"
+    )
+    lines.append(
+        _md_table(
+            ["Arm", "Clean -[B+C+D] (hits)", "Raw", "Obj-Only", "Type-I Clean", "Type-II Clean", "ΔLogP step0", "ΔLogP obj_mean"],
+            _arm_table_rows(core_arms),
+        )
+    )
+
+    # 4. Simplex & 4-Step Gate Telescoping Summary across Primary Slices
+    sx_rows: list[list[str]] = []
+    tel_rows: list[list[str]] = []
+    for skey, slabel in (
+        ("all_pairs__clean_no_bcd", "All (Clean -[B+C+D])"),
+        ("all_pairs__raw", "All (Raw)"),
+        ("type_I__clean_no_bcd", "Type-I (Clean)"),
+        ("type_II__clean_no_bcd", "Type-II (Clean)"),
+        ("continuous_all__delta_logp_step0", "All (ΔLogP step0)"),
+        ("continuous_all__delta_logp_obj_mean", "All (ΔLogP obj_mean)"),
+    ):
+        sb = _g(stats, skey)
+        if not isinstance(sb, Mapping) or sb.get("status") != "ok":
+            continue
+        sx = _g(sb, "swiglu_2x2_simplex", default={})
+        gt = _g(sb, "gate_telescoping", default={})
+        is_cont = skey.startswith("continuous_")
+        fmt_d = (lambda v: _f(v, 3, signed=True)) if is_cont else (lambda v: _pp(v, 2))
+        sx_rows.append(
+            [
+                slabel,
+                fmt_d(_g(sx, "gap_G11_minus_G00")),
+                _pct(_g(sx, "S_gate"), 1),
+                _pct(_g(sx, "S_up"), 1),
+                _pct(_g(sx, "S_syn"), 1),
+                _f(_g(sx, "gate_over_up_ratio"), 2),
+                _pct(_g(sx, "G11_ceiling_closure"), 1),
+                str(_g(sx, "regime_classification", default="—")),
+            ]
+        )
+        tel_rows.append(
+            [
+                slabel,
+                fmt_d(_g(gt, "lift_G10_minus_G00")),
+                _pct(_g(gt, "sign_only_share_of_G10"), 1),
+                _pct(_g(gt, "topk_bin_share_of_G10"), 1),
+                _pct(_g(gt, "topk_amp_share_of_G10"), 1),
+                _pct(_g(gt, "pure_amp_within_topk_share"), 1),
+                _pct(_g(gt, "bulk_tail_share"), 1),
+            ]
+        )
+    if sx_rows:
+        lines.append("\n**SwiGLU `2×2` Simplex (`S_gate`, `S_up`, `S_syn`) & Ceiling Closure (`H7_1`, `H7_5`):**")
+        lines.append(
+            _md_table(
+                ["Slice", "G11-G00 Gap", "S_gate", "S_up", "S_syn", "Gate/Up", "G11/Self Closure", "Regime"],
+                sx_rows,
+            )
+        )
+    if tel_rows:
+        lines.append("\n**4-Step Gate Telescoping (`G00 -> sign_only -> topk_bin -> topk_amp -> G10`, `H7_2`):**")
+        lines.append(
+            _md_table(
+                ["Slice", "G10-G00", "Sign-Only %", "TopK-Bin %", "TopK-Amp %", "Pure Amp (Amp-Bin) %", "Bulk Tail %"],
+                tel_rows,
+            )
+        )
+
+    # Primary Holm-Bonferroni Family Contrasts
+    bcd_blk = _g(stats, "all_pairs__clean_no_bcd", default={})
+    holm_blk = _g(bcd_blk, "holm_bonferroni_primary_family", default={})
+    bcd_cons = _g(bcd_blk, "contrasts", default={})
+    dlp_cons = _g(stats, "continuous_all__delta_logp_step0", "contrasts", default={})
+    if isinstance(bcd_cons, Mapping) and bcd_cons:
+        c_rows: list[list[str]] = []
+        holm_adj_map = _g(holm_blk, "by_contrast", default={})
+        for cname, cb in bcd_cons.items():
+            if not isinstance(cb, Mapping):
+                continue
+            mc = _g(cb, "mcnemar", default={})
+            dc = _g(dlp_cons, cname, default={})
+            hb = _g(holm_adj_map, cname, default={})
+            c_rows.append(
+                [
+                    str(cname),
+                    f"{_pp(_g(cb, 'diff'))} [{_pp(_g(cb, 'ci_low'))}, {_pp(_g(cb, 'ci_high'))}]",
+                    f"{_g(mc, 'n10', default='?')}/{_g(mc, 'n01', default='?')} (p={_p(_g(cb, 'mcnemar_p'))})",
+                    _p(_g(hb, "holm_adj_p")) if hb else "—",
+                    f"{_f(_g(dc, 'diff'), 3, signed=True)} (p={_p(_g(dc, 'cluster_boot_p'))})",
+                ]
+            )
+        lines.append("\n**Paired Contrasts & Holm-Bonferroni Primary Family (`Clean -[B+C+D]` & `ΔLogP_step0`):**")
+        lines.append(
+            _md_table(
+                ["Contrast", "Clean -[B+C+D] Δ [95% CI]", "McNemar n10/n01 (p)", "Holm p_adj", "ΔLogP_step0 Δ (boot p)"],
+                c_rows,
+            )
+        )
+
+    # 5. Sparse Q_{2Pi} Basis-Privilege Table & Write-Norm Audit
+    if sparse_arms:
+        lines.append("\n### Finite-$D$ Sparse $Q_{2\\Pi}$ Basis Privilege (`H7_3`)")
+        lines.append(
+            _md_table(
+                ["Arm", "Clean -[B+C+D] (hits)", "Raw", "Obj-Only", "Type-I Clean", "Type-II Clean", "ΔLogP step0", "ΔLogP obj_mean"],
+                _arm_table_rows(sparse_arms),
+            )
+        )
+    we_aud = _g(e7, "write_energy_audit", default={})
+    if isinstance(we_aud, Mapping) and we_aud:
+        we_rows = [
+            [
+                str(aname),
+                str(_g(ab, "n_checked", default="?")),
+                _sci(_g(ab, "max_rel_err_fp32")),
+                _sci(_g(ab, "mean_rel_err_fp32")),
+                str(_g(ab, "passed", default="?")),
+            ]
+            for aname, ab in we_aud.items()
+            if isinstance(ab, Mapping)
+        ]
+        if we_rows:
+            lines.append("\n**Runtime `fp32` Write-Norm Matching Audit:**")
+            lines.append(_md_table(["Arm", "Checked", "Max Rel Err", "Mean Rel Err", "Pass (<1e-5)"], we_rows))
+
+    # 6. Optional Dual-Position `[p_subj, t_ans]` 2x2 Block
+    dp = _g(data, "exp7_dual_pos_2x2", default=None)
+    if isinstance(dp, Mapping) and dp and not dp.get("skipped"):
+        dp_stats = _g(dp, "statistics", default={})
+        lines.append(f"\n### Dual-Position `[p_subj, t_ans]` SwiGLU `2×2` (`n_pairs={_g(dp, 'n_pairs', default='?')}`)")
+        dp_arms = list(_g(dp, "arms_evaluated", default=["G00_dual", "G10_dual", "G01_dual", "G11_dual"]))
+        dp_rows = []
+        for aname in dp_arms:
+            a_bcd = _g(dp_stats, "all_pairs__clean_no_bcd", "arms", aname, default={})
+            a_raw = _g(dp_stats, "all_pairs__raw", "arms", aname, default={})
+            a_obj = _g(dp_stats, "all_pairs__obj_only", "arms", aname, default={})
+            a_lp0 = _g(dp_stats, "continuous_all__delta_logp_step0", "arms", aname, default={})
+            a_lpm = _g(dp_stats, "continuous_all__delta_logp_obj_mean", "arms", aname, default={})
+            hits_str = f" ({a_bcd['n_hits']})" if isinstance(a_bcd.get("n_hits"), int) else ""
+            dp_rows.append(
+                [
+                    str(aname),
+                    f"{_pct(_g(a_bcd, 'mean'), 2)}{hits_str}",
+                    _pct(_g(a_raw, "mean"), 2),
+                    _pct(_g(a_obj, "mean"), 2),
+                    _f(_g(a_lp0, "mean"), 3, signed=True),
+                    _f(_g(a_lpm, "mean"), 3, signed=True),
+                ]
+            )
+        lines.append(_md_table(["Arm", "Clean -[B+C+D] (hits)", "Raw", "Obj-Only", "ΔLogP step0", "ΔLogP obj_mean"], dp_rows))
+        dp_sx = _g(dp_stats, "all_pairs__clean_no_bcd", "swiglu_2x2_simplex", default={})
+        if isinstance(dp_sx, Mapping) and dp_sx:
+            lines.append(
+                f"- **Dual-Pos Simplex (`Clean -[B+C+D]`):** "
+                f"`S_gate={_pct(_g(dp_sx, 'S_gate'), 1)}`, `S_up={_pct(_g(dp_sx, 'S_up'), 1)}`, "
+                f"`S_syn={_pct(_g(dp_sx, 'S_syn'), 1)}`, `Gate/Up={_f(_g(dp_sx, 'gate_over_up_ratio'), 2)}`, "
+                f"`G11_dual/Self Closure={_pct(_g(dp_sx, 'G11_ceiling_closure'), 1)}`"
+            )
+
+    # 7. Optional Lemma 3b J-Lens Diagnostic
+    jl = _g(data, "jlens_diagnostic_lemma3b", default={})
+    if isinstance(jl, Mapping) and jl.get("applicable"):
+        lines.append(
+            f"\n### Lemma 3b 1-Backward J-Lens vs. Forward-Deficit Diagnostic "
+            f"(L{_g(jl, 'layer_idx', default='?')}, `n={_g(jl, 'n_pairs', default='?')}`, "
+            f"`mean ρ_dv={_f(_g(jl, 'mean_rho_dv'), 4)}`, Craig-Bessel E[(Z1Z2)_+]={_f(_g(jl, 'craig_bessel_E_pos_theory'), 4)})"
+        )
+        jl_by_k = _g(jl, "by_k", default={})
+        jl_rows = []
+        for kk in sorted(jl_by_k.keys(), key=lambda x: int(x) if str(x).isdigit() else 999999):
+            kb = jl_by_k[kk]
+            if not isinstance(kb, Mapping):
+                continue
+            jl_rows.append(
+                [
+                    str(_g(kb, "k", default=kk)),
+                    _pct(_g(kb, "nat_jlens_pos_share_mean"), 2),
+                    _pct(_g(kb, "nat_fwd_def_jlens_share_mean"), 2),
+                    _pct(_g(kb, "rot_jlens_pos_share_mean"), 2),
+                    _pct(_g(kb, "rot_fwd_def_jlens_share_mean"), 2),
+                    _f(_g(kb, "idx_jaccard_jlens_vs_fwd_def_mean"), 4),
+                ]
+            )
+        lines.append(
+            _md_table(
+                ["k", "Nat J-Lens +Share", "Nat FwdDef Share", "Q2Pi J-Lens +Share", "Q2Pi FwdDef Share", "Idx Jaccard(J vs Fwd)"],
+                jl_rows,
+            )
+        )
+
+    # 8. Discordant Raw Decoded Sample Hits (`G10` vs `G01`, `S_nat_k` vs `S_q2pi_exp_write_k`)
+    if top_samples > 0:
+        primary_k = _g(cfg, "primary_k", default=None)
+        disc_pairs: list[tuple[str, str, str]] = [("G10 vs G01", "G10", "G01")]
+        if primary_k is not None:
+            nat_k = f"S_nat_k{primary_k}"
+            rot_k = f"S_q2pi_exp_write_k{primary_k}"
+            if nat_k in all_bcd_arms and rot_k in all_bcd_arms:
+                disc_pairs.append((f"{nat_k} vs {rot_k}", nat_k, rot_k))
+
+        for title, arm_a, arm_b in disc_pairs:
+            disc = _compute_exp7_discordant_samples(run_dir, arm_a=arm_a, arm_b=arm_b, top_samples=top_samples)
+            if not disc["counts"]:
+                continue
+            lines.append(f"\n### Discordant Sample Audit (`{title}`, source=`{disc['source']}`)")
+            d_rows = [
+                [
+                    mkey,
+                    str(c["n_pairs"]),
+                    str(c["base_hits"]),
+                    str(c["a_only"]),
+                    str(c["b_only"]),
+                    str(c["both"]),
+                ]
+                for mkey, c in disc["counts"].items()
+            ]
+            lines.append(
+                _md_table(["Mode", "n_pairs", "G00 hits", f"{arm_a}-only", f"{arm_b}-only", "Both"], d_rows)
+            )
+            for label, ex_list in (
+                (f"Top `{arm_a}`-only Raw Rescues", disc["a_only_examples"]),
+                (f"Top `{arm_b}`-only Raw Rescues", disc["b_only_examples"]),
+            ):
+                if not ex_list:
+                    continue
+                s_rows = []
+                for pmap in ex_list:
+                    r0, ra, rb = pmap["G00"], pmap[arm_a], pmap[arm_b]
+                    s_rows.append(
+                        [
+                            str(r0.get("relation_type", "?")),
+                            _clean_text(
+                                f"{r0.get('host_subj', '')} -> {r0.get('target_subj', '')} ({r0.get('target_obj', '')})",
+                                46,
+                            ),
+                            f"`{_clean_text(r0.get('generated_text', ''), 28)}`",
+                            f"`{_clean_text(ra.get('generated_text', ''), 28)}`",
+                            f"`{_clean_text(rb.get('generated_text', ''), 28)}`",
+                        ]
+                    )
+                lines.append(f"\n**{label}:**")
+                lines.append(_md_table(["Type", "Host -> Target (Gold)", "G00 Gen", f"{arm_a} Gen", f"{arm_b} Gen"], s_rows))
+
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
 # Dispatcher & CLI Entry Point
 # ---------------------------------------------------------------------------
 
@@ -1655,6 +2181,8 @@ def render_report_for_target(
         body = render_exp5_moe_report(data, run_dir, top_samples=top_samples)
     elif rtype == "exp6_cascade":
         body = render_exp6_cascade_report(data, run_dir, top_samples=top_samples)
+    elif rtype == "exp7_swiglu":
+        body = render_exp7_report(data, run_dir, top_samples=top_samples)
     else:
         raise ValueError(f"Unsupported runner_type={rtype!r}")
     return banner + body
@@ -1663,7 +2191,7 @@ def render_report_for_target(
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="report_v4",
-        description="Unified zero-KeyError metal-inspection CLI for KEYGRAFT v4 runs (exp12, exp34, exp5_moe, exp6_cascade).",
+        description="Unified zero-KeyError metal-inspection CLI for KEYGRAFT v4 runs (exp12, exp34, exp5_moe, exp6_cascade, exp7_swiglu).",
     )
     p.add_argument(
         "targets",
