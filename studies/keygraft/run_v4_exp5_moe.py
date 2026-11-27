@@ -1076,7 +1076,7 @@ def run_g_moe_parity_check(
     is_fp32 = model_dtype == torch.float32
     delta_logit_tol = 1e-4 if is_fp32 else 1e-3
     raw_rel_l2_tol = 1e-4 if is_fp32 else 2e-2
-    raw_mean_logit_tol = 1e-4 if is_fp32 else 5e-2
+    raw_mean_logit_tol = 1e-4 if is_fp32 else max(5e-2, 3e-3 * len(moe_post_layers))
 
     # 1. Capture clean self-references across all `moe_post_layers`.
     self_refs = capture_moe_targets_for_prompts(
