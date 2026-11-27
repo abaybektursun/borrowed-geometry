@@ -42,7 +42,10 @@ Every experiment passes four concrete, zero-bureaucracy gates before scaling com
 4. **Gate 4 — Metal-Check, Sample Inspection & Visual Audit Gate** *(after every GPU wave)*
    - Open raw saved generation/token JSONL samples directly; never trust aggregate metrics alone.
    - Visually inspect every generated figure.
-   - Run a scoped Claude Code artifact audit comparing final reported numbers/claims against code and saved JSON metrics.
+   - Run a scoped dry Claude Code artifact audit comparing final reported numbers/claims against code and saved JSON metrics.
+5. **Gate 5 — Multi-Model Clean-Context Epistemic & Literature Panel** *(before claiming any general "Law"/"Theorem" or writing a paper)*
+   - Launch **4 independent clean-context model families in parallel** (zero prior history): **Neon** (exhaustive frontier literature & novelty overlap), **Carbon High** (adversarial mathematical proof & RMT/epistemic stress-test), **Opus 5.5** (dry code/data/statistical confound audit), and **Fable 5.2** (dry disk-provenance traceability & missing-control matrix).
+   - Metal-verify every catch across all 4 reports; immediately downgrade any single-pair, post-hoc, unpersisted, or confounded claim before spending more compute or drafting prose.
 
 ---
 

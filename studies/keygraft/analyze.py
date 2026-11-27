@@ -1477,6 +1477,8 @@ def _relation_level_s1_vs_s2_boot(
     alpha: float,
     seed: Sequence[Any],
 ) -> dict[str, Any]:
+    import itertools
+
     s1_vals = np.array(
         [
             float(per_relation[r][metric_key])
@@ -1506,14 +1508,44 @@ def _relation_level_s1_vs_s2_boot(
     lo, hi = np.quantile(diff_b, [alpha / 2.0, 1.0 - alpha / 2.0])
     p_le = (int(np.sum(diff_b <= 0.0)) + 1) / (n_boot + 1)
     p_ge = (int(np.sum(diff_b >= 0.0)) + 1) / (n_boot + 1)
+    boot_p = float(min(1.0, 2.0 * min(p_le, p_ge)))
+
+    # Exact two-sided permutation test avoids small-G unstudentized bootstrap variance shrinkage.
+    pooled = np.concatenate([s1_vals, s2_vals])
+    n1 = int(s1_vals.size)
+    n_tot = int(pooled.size)
+    obs_diff = float(s1_vals.mean() - s2_vals.mean())
+    n_comb = math.comb(n_tot, n1)
+    if n_comb <= 50000:
+        tot_sum = float(pooled.sum())
+        n2 = n_tot - n1
+        extreme = 0
+        for idx in itertools.combinations(range(n_tot), n1):
+            s1_sum = float(pooled[list(idx)].sum())
+            perm_diff = (s1_sum / n1) - ((tot_sum - s1_sum) / n2)
+            if abs(perm_diff) >= abs(obs_diff) - 1e-12:
+                extreme += 1
+        exact_perm_p = float(extreme / n_comb)
+    else:
+        n_perm = min(n_boot, 10000)
+        extreme = 0
+        for _ in range(n_perm):
+            perm = rng.permutation(pooled)
+            perm_diff = float(perm[:n1].mean() - perm[n1:].mean())
+            if abs(perm_diff) >= abs(obs_diff) - 1e-12:
+                extreme += 1
+        exact_perm_p = float((extreme + 1) / (n_perm + 1))
+
     return {
         "available": True,
         "s1_mean": float(s1_vals.mean()),
         "s2_mean": float(s2_vals.mean()),
-        "diff_s1_minus_s2": float(s1_vals.mean() - s2_vals.mean()),
+        "diff_s1_minus_s2": obs_diff,
         "diff_ci": [float(lo), float(hi)],
-        "p_value": float(min(1.0, 2.0 * min(p_le, p_ge))),
-        "n_s1_rel": int(s1_vals.size),
+        "p_value": exact_perm_p,
+        "exact_perm_p_value": exact_perm_p,
+        "boot_p_value_unstudentized": boot_p,
+        "n_s1_rel": n1,
         "n_s2_rel": int(s2_vals.size),
     }
 
