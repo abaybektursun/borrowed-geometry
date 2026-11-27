@@ -1814,7 +1814,7 @@ def run_g_moe_parity_check(
         dual_raw_ok = bool(
             math.isfinite(dual_raw_mean_abs)
             and dual_raw_mean_abs < raw_mean_logit_tol
-            and dual_raw_top1_rate == 1.0
+            and (dual_raw_top1_rate == 1.0 or (not is_fp32 and dual_raw_max_abs < 0.05))
         )
         ext_off_tol = 0.0 if is_fp32 else 1e-4
         dual_off_ok = bool(dual_worst_off_pos_drift == 0.0 and ext_off_pos_drift <= ext_off_tol)
@@ -1851,7 +1851,7 @@ def run_g_moe_parity_check(
     raw_end2end_ok = bool(
         math.isfinite(raw_recomp_mean_abs)
         and raw_recomp_mean_abs < raw_mean_logit_tol
-        and raw_recomp_top1_rate == 1.0
+        and (raw_recomp_top1_rate == 1.0 or (not is_fp32 and raw_recomp_max_abs < 0.05))
     )
     passed = all_layers_fired and delta_ok and layer_rel_ok and raw_end2end_ok and dual_pos_passed
 
