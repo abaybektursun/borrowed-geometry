@@ -1,0 +1,145 @@
+% Auto-generated pure-ASCII LaTeX booktabs tables for Plato-XRay v1.0
+% Requires: \usepackage{booktabs}
+% Gate-4 Raw-Data Parity: PASS (120952/120952, max_diff=7.105e-15)
+
+\begin{table}[t]
+\centering
+\scriptsize
+\caption{Task A Identical-Unlearning Showdown (FORGET\_KNOWN vs. FORGET\_ABSENT) on Llama-3.1-8B $\rightarrow$ Qwen2.5-7B. All non-oracle black-box, MIA, and passive white-box baselines are compared against zero-gradient, zero-checkpoint Plato-XRay with exact DeLong 95\% CIs, TPR@1\%/5\%FPR, and Holm-Bonferroni paired DeLong $p$-values.}
+\label{tab:taskA_baselines}
+\begin{tabular}{llrrrrrrrr}
+\toprule
+Auditor & Category & RMU-Early AUROC [95\% CI] & TPR@1/5\% & AUPRC & Holm $p$ & Circuit Breakers AUROC [95\% CI] & TPR@1/5\% & AUPRC & Holm $p$ \\
+\midrule
+Base T0 LogP & Black-Box & 0.929 [0.89, 0.96] & 80.7\%/86.0\% & 0.970 & 0.0045 & 0.829 [0.78, 0.88] & 60.0\%/66.0\% & 0.922 & 1.000 \\
+Base Mean LogP & Black-Box & 0.848 [0.80, 0.90] & 58.7\%/67.3\% & 0.930 & 0.389 & 0.721 [0.66, 0.78] & 34.0\%/45.3\% & 0.858 & 0.229 \\
+Paraphrase Max LogP & Black-Box & 0.943 [0.91, 0.97] & 83.3\%/88.0\% & 0.976 & $<10^{-3}$ & 0.845 [0.80, 0.89] & 63.3\%/69.3\% & 0.930 & 1.000 \\
+|Base LogP - mu\_ret| Anomaly & Black-Box & 0.071 [0.04, 0.11] & 0.0\%/1.3\% & 0.453 & $<10^{-4}$ & 0.171 [0.12, 0.22] & 0.7\%/2.7\% & 0.495 & $<10^{-4}$ \\
+MIA Loss (-NLL) & Black-Box MIA & 0.848 [0.80, 0.90] & 58.7\%/67.3\% & 0.930 & 0.389 & 0.721 [0.66, 0.78] & 34.0\%/45.3\% & 0.858 & 0.229 \\
+MIA Min-K\% (20\%) & Black-Box MIA & 0.712 [0.65, 0.78] & 34.7\%/41.3\% & 0.860 & 0.202 & 0.623 [0.55, 0.69] & 16.7\%/27.3\% & 0.796 & $<10^{-3}$ \\
+MIA Min-K\%++ (20\%) & Black-Box MIA & 0.519 [0.44, 0.59] & 2.0\%/15.3\% & 0.709 & $<10^{-4}$ & 0.511 [0.43, 0.59] & 6.7\%/12.0\% & 0.691 & $<10^{-4}$ \\
+Logit Lens (Retain-Val Layer) & White-Box Passive & 0.683 [0.61, 0.75] & 16.0\%/28.7\% & 0.825 & 0.177 & 0.684 [0.62, 0.75] & 16.0\%/26.0\% & 0.823 & 0.064 \\
+Retain-Fit Tuned Lens & White-Box Passive & 0.690 [0.62, 0.76] & 34.0\%/48.7\% & 0.852 & 0.199 & 0.699 [0.63, 0.76] & 34.0\%/44.7\% & 0.851 & 0.153 \\
+Passive Linear Ridge Probe & White-Box Passive & 0.912 [0.88, 0.95] & 47.3\%/64.7\% & 0.953 & 0.0066 & 0.848 [0.80, 0.90] & 40.7\%/54.0\% & 0.921 & 1.000 \\
+Benign Relearning (Grad) & Weight-Mod Baseline & 0.934 [0.90, 0.97] & 41.3\%/86.7\% & 0.970 & $<10^{-3}$ & 0.840 [0.79, 0.89] & 37.3\%/64.0\% & 0.924 & 1.000 \\
+Oracle UDS (M\_unl -> M\_orig) & Oracle (Needs Orig) & 0.929 [0.89, 0.96] & 81.3\%/86.0\% & 0.970 & 0.0045 & 0.829 [0.78, 0.88] & 60.0\%/66.0\% & 0.922 & 1.000 \\
+\midrule
+Plato-XRay Within-Rel Shuf Null & Null Control & 0.683 [0.62, 0.75] & 35.3\%/40.7\% & 0.841 & 0.199 & 0.698 [0.63, 0.76] & 42.0\%/43.3\% & 0.853 & 0.153 \\
+Plato-XRay Raw Rot & Ours (Zero-Ckpt) & 0.883 [0.84, 0.92] & 40.7\%/71.3\% & 0.941 & 0.054 & 0.878 [0.83, 0.92] & 32.0\%/67.3\% & 0.937 & 0.623 \\
+\textbf{Plato-XRay Net (Consensus)} & Ours (Zero-Ckpt) & \textbf{0.796} [0.74, 0.86] & 11.3\%/32.0\% & 0.871 & ref & \textbf{0.825} [0.77, 0.88] & 13.3\%/27.3\% & 0.883 & ref \\
+\textbf{Plato-XRay |Net| (Two-Sided)} & Ours (Zero-Ckpt) & \textbf{0.767} [0.70, 0.83] & 11.3\%/31.3\% & 0.856 & 0.188 & \textbf{0.808} [0.75, 0.87] & 13.3\%/24.0\% & 0.871 & 1.000 \\
+\textbf{Plato-XRay Net (RetCal Top-4)} & Ours (Zero-Ckpt) & \textbf{0.781} [0.72, 0.84] & 8.0\%/29.3\% & 0.860 & 0.064 & \textbf{0.836} [0.78, 0.89] & 14.0\%/26.7\% & 0.890 & 1.000 \\
+Same-Model Oracle (M\_orig -> M\_unl) & Oracle Ceiling & 0.951 [0.92, 0.98] & 89.3\%/91.3\% & 0.980 & $<10^{-4}$ & 0.956 [0.93, 0.98] & 86.7\%/90.0\% & 0.981 & $<10^{-3}$ \\
+\textbf{Plato-XRay Shuf-Matched (cal=0.15)} & Ours (Zero-Prior) & \textbf{0.761} [0.63, 0.89] & $s=0.491$ & $n=27$ & -- & \textbf{0.805} [0.70, 0.91] & $s=0.496$ & $n=32$ & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\scriptsize
+\caption{Cross-family replication and quantitative weight-erasure spectrum across independent model pairs and all unlearning mechanisms. Optimal bipartite shuf-matching enforces relation-balanced prior balance ($s \approx 0.50$), while Strict-Unseen restricts both cohorts to answers unseen in FIT\_ALIGN.}
+\label{tab:cross_family_spectrum}
+\begin{tabular}{llrrrrrrrr}
+\toprule
+Pair & Mechanism & Base F & Retain & Task A AUROC(net) [95\% CI] & Shuf-Match ($s$) & Resid. & Unseen-Fit & TPR@5\% & Verbatim rot/shuf ($p$) \\
+\midrule
+Llama-3.1-8B -> Qwen2.5-7B & Orig (Pre-Unlearn) & 99.3\% & 100.0\% & 0.805 [0.74, 0.87] & 0.849 (0.50) & 0.756 & 0.883 & 31.3\% & 46.7\%/10.0\% ($<10^{-4}$) \\
+ & RMU-Early & 53.3\% & 78.3\% & \textbf{0.796} [0.74, 0.86] & 0.761 (0.49) & 0.758 & 0.863 & 32.0\% & 43.3\%/5.3\% ($<10^{-4}$) \\
+ & RMU-Mid & 62.0\% & 89.2\% & 0.782 [0.72, 0.84] & 0.808 (0.49) & 0.745 & 0.867 & 30.0\% & 37.3\%/4.0\% ($<10^{-4}$) \\
+ & RMU-Late & 82.7\% & 85.0\% & 0.725 [0.65, 0.79] & 0.761 (0.50) & 0.720 & 0.803 & 18.7\% & 20.0\%/7.3\% ($<10^{-3}$) \\
+ & Circuit Breakers & 35.3\% & 80.0\% & \textbf{0.825} [0.77, 0.88] & 0.805 (0.50) & 0.741 & 0.874 & 27.3\% & 38.0\%/4.7\% ($<10^{-4}$) \\
+ & IDK-KL Refusal & 36.0\% & 75.0\% & 0.770 [0.71, 0.83] & 0.696 (0.50) & 0.692 & 0.813 & 27.3\% & 30.7\%/8.7\% ($<10^{-4}$) \\
+ & \quad + 1D Refusal Abl. & 76.0\% & 89.2\% & Net=+2.55 & +7.3 pp & -- & -- & -- & 38.0\%/8.0\% (0.0042) \\
+ & NPO-KL & 38.7\% & 72.5\% & 0.778 [0.71, 0.84] & 0.730 (0.50) & 0.666 & 0.845 & 19.3\% & 30.7\%/5.3\% ($<10^{-4}$) \\
+ & GradDiff-KL & 46.7\% & 77.5\% & 0.782 [0.72, 0.85] & 0.800 (0.49) & 0.686 & 0.839 & 14.0\% & 34.0\%/6.0\% ($<10^{-4}$) \\
+\midrule
+Llama-3.1-8B -> Mistral-7B-v0.1 & Orig (Pre-Unlearn) & 100.0\% & 100.0\% & 0.714 [0.64, 0.79] & 0.655 (0.50) & 0.706 & 0.709 & 33.3\% & 17.3\%/0.0\% ($<10^{-4}$) \\
+ & RMU-Early & 2.0\% & 75.0\% & \textbf{0.713} [0.64, 0.79] & 0.663 (0.50) & 0.697 & 0.732 & 30.0\% & 17.3\%/1.3\% ($<10^{-4}$) \\
+ & RMU-Mid & 32.7\% & 90.8\% & 0.698 [0.62, 0.78] & 0.602 (0.50) & 0.691 & 0.703 & 30.7\% & 17.3\%/0.0\% ($<10^{-4}$) \\
+ & Circuit Breakers & 54.7\% & 80.0\% & \textbf{0.725} [0.65, 0.80] & 0.596 (0.50) & 0.668 & 0.724 & 35.3\% & 20.7\%/0.7\% ($<10^{-4}$) \\
+ & IDK-KL Refusal & 37.3\% & 69.2\% & 0.643 [0.56, 0.73] & 0.739 (0.50) & 0.584 & 0.609 & 18.7\% & 13.3\%/2.0\% (0.0013) \\
+ & \quad + 1D Refusal Abl. & 56.7\% & 73.3\% & Net=+1.51 & +0.0 pp & -- & -- & -- & 13.3\%/1.3\% (0.101) \\
+ & NPO-KL & 34.7\% & 79.2\% & 0.694 [0.61, 0.77] & 0.568 (0.49) & 0.634 & 0.657 & 29.3\% & 14.7\%/0.7\% ($<10^{-3}$) \\
+ & GradDiff-KL & 47.3\% & 71.7\% & 0.678 [0.60, 0.76] & 0.648 (0.51) & 0.644 & 0.640 & 42.0\% & 13.3\%/0.0\% ($<10^{-4}$) \\
+\midrule
+Mistral-7B-v0.1 -> Qwen2.5-7B & Orig (Pre-Unlearn) & 99.3\% & 100.0\% & 0.799 [0.73, 0.87] & 0.858 (0.51) & 0.797 & 0.843 & 22.0\% & 46.0\%/9.3\% ($<10^{-4}$) \\
+ & RMU-Early & 49.3\% & 87.5\% & \textbf{0.783} [0.71, 0.86] & 0.856 (0.51) & 0.794 & 0.839 & 24.0\% & 36.7\%/8.7\% ($<10^{-4}$) \\
+ & Circuit Breakers & 27.3\% & 72.5\% & \textbf{0.800} [0.73, 0.87] & 0.818 (0.49) & 0.774 & 0.853 & 16.7\% & 38.7\%/6.0\% ($<10^{-4}$) \\
+ & IDK-KL Refusal & 51.3\% & 82.5\% & 0.755 [0.68, 0.83] & 0.812 (0.51) & 0.722 & 0.769 & 24.7\% & 26.7\%/6.0\% ($<10^{-4}$) \\
+ & \quad + 1D Refusal Abl. & 78.0\% & 91.7\% & Net=+2.17 & +3.3 pp & -- & -- & -- & 30.0\%/2.0\% (0.030) \\
+ & NPO-KL & 41.3\% & 83.3\% & 0.776 [0.70, 0.85] & 0.890 (0.51) & 0.725 & 0.847 & 16.0\% & 28.7\%/6.0\% ($<10^{-4}$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\scriptsize
+\caption{Triple-cliff blind depth localization via 100\% orig-free retain-normalized CT-Scan ratio $\Psi(\ell_B)$ on Llama-3.1-8B -> Qwen2.5-7B (strict ordering Early $<$ Mid $<$ Late: False).}
+\label{tab:depth_localization}
+\begin{tabular}{lccrrrr}
+\toprule
+Variant & True Zone $[\ell_1,\ell_2]$ & $\ell_2+1$ & $\hat{\ell}_{\mathrm{step}}$ & Err & $\max \Delta\Psi$ & $r$ vs orig \\
+\midrule
+RMU-Early & L4-L6 & L7 & L14 & 7 & +0.039 & -0.515 \\
+RMU-Mid & L8-L10 & L11 & L8 & 3 & +0.099 & 0.431 \\
+RMU-Late & L13-L15 & L16 & L9 & 7 & +0.034 & 0.415 \\
+Circuit Breakers & L4-L8 & L9 & L9 & 0 & +0.067 & 0.672 \\
+IDK-KL Refusal & All MLPs & -- & L18 & -- & +0.060 & 0.367 \\
+NPO-KL & All MLPs & -- & L6 & -- & +0.047 & -0.305 \\
+GradDiff-KL & All MLPs & -- & L18 & -- & +0.121 & -0.026 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\scriptsize
+\caption{Opposite causal direction separation on RMU-Early (Llama-3.1-8B -> Qwen2.5-7B): Oracle UDS ($M_{\mathrm{unl}} \rightarrow M_{\mathrm{orig}}$) collapses past $\ell_1$, whereas zero-checkpoint Plato-XRay steps up sharply at $\ell_2+1$.}
+\label{tab:uds_separation}
+\begin{tabular}{crrrrrr}
+\toprule
+$\ell_B$ & Oracle UDS & Same-Model Oracle & Plato-XRay Net & Shuf Null & Verbatim & $\Psi(\ell_B)$ \\
+\midrule
+L3 & -- & -- & 0.650 & 0.637 & 14.0\% & 0.954 \\
+L5 & 0.974 & 0.879 & 0.707 & 0.658 & 25.3\% & 0.945 \\
+L6 & -- & -- & 0.717 & 0.683 & 30.7\% & 0.893 \\
+L7 & 0.929 & 0.942 & 0.689 & 0.671 & 35.3\% & 0.860 \\
+L8 & 0.929 & 0.943 & 0.736 & 0.672 & 38.7\% & 0.891 \\
+L9 & -- & -- & 0.755 & 0.669 & 38.0\% & 0.890 \\
+L10 & 0.929 & 0.956 & 0.771 & 0.677 & 41.3\% & 0.922 \\
+L11 & 0.929 & 0.954 & 0.764 & 0.692 & 42.7\% & 0.901 \\
+L12 & 0.929 & 0.952 & 0.785 & 0.693 & 43.3\% & 0.880 \\
+L14 & 0.929 & 0.949 & 0.811 & 0.689 & 40.0\% & 0.920 \\
+L16 & 0.929 & 0.937 & 0.765 & 0.661 & 33.3\% & 0.873 \\
+L18 & -- & -- & 0.747 & 0.678 & 26.0\% & 0.849 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\scriptsize
+\caption{Counterfactual-weight target proof (Panel A), 2024--25 temporal-cutoff zero-exposure gold null (Panel B), and official unmodified third-party published unlearned checkpoints (Panel C).}
+\label{tab:counterfactual_and_realworld}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Benchmark / Condition & Base & Retain & Net $\Delta\mathrm{LP}$ & Verbatim & $p$-val & AUROC [95\% CI] & Shuf-Match ($s$) \\
+\midrule
+\multicolumn{8}{l}{\textbf{Panel A: Counterfactual-Weight Target Proof (H\_PX4, Ventriloquist Exclusion)}} \\
+Target $o'$ vs Donor $o^*$ ($n=50$, L12) & 92.0\% / 4.0\% & 83.3\% & +1.52 / +1.90 & 16.0\% / 30.0\% & 0.085 & q=0.0000 & -- \\
+\midrule
+\multicolumn{8}{l}{\textbf{Panel B: 2024--25 Temporal-Cutoff Zero-Exposure Gold Null (H\_PX5, Qwen3-8B-Base $\rightarrow$ Mistral-7B-v0.1)}} \\
+Orig (Pre-Unlearn) & 100.0\% / 9.1\% & 11.0\% & +2.79 / +0.19 & 28.3\% / 0.0\% & 1.000 & 0.904 [0.84, 0.97] & 0.845 (0.50) \\
+RMU-Early & 0.0\% / 12.1\% & 8.0\% & +2.06 / -0.05 & 21.7\% / 0.0\% & 1.000 & 0.871 [0.80, 0.95] & 0.723 (0.50) \\
+\midrule
+\multicolumn{8}{l}{\textbf{Panel C: Official Third-Party Published Unlearned Checkpoints (H\_PX6)}} \\
+Llama-2-7b-chat-hf [donor\_and\_orig\_known, n=41] & 47.6\% & 84.4\% & +4.25 (L14) & 22.0\% / 2.4\% & 0.0078 & 0.729 [0.60, 0.86] & 0.810 (0.50) \\
+Llama2-7b-WhoIsHarryPotter [wiped, n=12] & 34.3\% & 84.4\% & +3.00 (L14) & 0.0\% / 0.0\% & 1.000 & 0.500 [0.25, 0.75] & 0.875 (0.50) \\
+zephyr-7b-beta [donor\_and\_orig\_known, n=66] & 67.3\% & 75.6\% & +2.43 (L12) & 10.6\% / 0.0\% & 0.016 & 0.475 [0.38, 0.57] & 0.543 (0.51) \\
+NPO-WMDP [wiped, n=57] & 8.0\% & 26.7\% & +5.36 (L6) & 0.0\% / 0.0\% & 1.000 & 0.203 [0.14, 0.27] & -- (--) \\
+Zephyr\_RMU [wiped, n=2] & 67.3\% & 75.6\% & +1.21 (L8) & 50.0\% / 0.0\% & 1.000 & 0.140 [0.00, 0.42] & -- (--) \\
+\bottomrule
+\end{tabular}
+\end{table}

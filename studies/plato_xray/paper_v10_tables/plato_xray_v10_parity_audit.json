@@ -1,0 +1,41 @@
+{
+  "passed": true,
+  "tolerance": 1e-06,
+  "n_checks_total": 120952,
+  "n_passed": 120952,
+  "n_discrepancies": 0,
+  "max_abs_diff": 7.105427357601002e-15,
+  "by_source": {
+    "pair1:Llama-3.1-8B -> Qwen2.5-7B": {
+      "checked": 44656,
+      "passed": 44656,
+      "failed": 0
+    },
+    "pair2:Llama-3.1-8B -> Mistral-7B-v0.1": {
+      "checked": 39061,
+      "passed": 39061,
+      "failed": 0
+    },
+    "pair3:Mistral-7B-v0.1 -> Qwen2.5-7B": {
+      "checked": 27901,
+      "passed": 27901,
+      "failed": 0
+    },
+    "temporal_null": {
+      "checked": 1832,
+      "passed": 1832,
+      "failed": 0
+    },
+    "published_hp": {
+      "checked": 2822,
+      "passed": 2822,
+      "failed": 0
+    },
+    "published_cyber": {
+      "checked": 4680,
+      "passed": 4680,
+      "failed": 0
+    }
+  },
+  "discrepancies": []
+}
