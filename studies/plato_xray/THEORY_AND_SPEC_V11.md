@@ -1,0 +1,52 @@
+# `Plato-XRay v1.1` — Cryptographically Git-Pre-Registered Remediation Spec
+
+**Pre-Registration Guarantee:** This specification is committed to `git` **strictly prior to writing `v1.1` GPU code or booting any `v1.1` cloud GPU**. Every quantitative pass/kill bar below is literal and binding (zero `"Regime-split pass"` or post-hoc goalpost shifting). All `v1.1` GPU runs execute on **Colab Ultra** (`./infra/colab/cb`, free CU credits, `$0` paid Vast.ai spend).
+
+---
+
+## 1. Exact Scope: Fixing All 4 Metal-Verified `v1.0` Defects
+
+This remediation wave directly resolves every defect identified in the `v1.0` post-audit erratum ([THEORY_AND_SPEC_V10.md §4](THEORY_AND_SPEC_V10.md)):
+
+1. **Defect #1 (`TRUE_FORGOTTEN` Selection Bias + Qwen Partial RMU):**
+   - **Ban on circular AUROC comparisons:** Never compare `Plato-XRay` AUROC vs. `Base T0 LogP` AUROC on any subset defined by thresholding `Base T0 LogP` (`TRUE_FORGOTTEN`).
+   - **Unbiased primary metrics:**
+     - `ALL FK` (unfiltered Task A) on **converged** full-forgetting checkpoints (`Base FK <= 10%`, target `<= 5%`; `Base RETAIN_TEST >= 80%`, target `>= 85%`);
+     - **`strict_unseen_in_fit`** (defined strictly *before* unlearning by zero `FIT_ALIGN` answer/inverse-entity overlap, removing PopQA answer-prior bias identically for ALL baselines and `Plato-XRay`);
+     - **`Pre-Unlearning Orig-Shuf Bipartite Match`** (1:1 bipartite matching on `orig`'s `shuf` score and relation *before* unlearning, evaluating EVERY baseline and `Plato-XRay` on those identical pre-registered pairs);
+     - **`Recovery / Orig-Recovery` (Normalized Parametric Retention Ratio)** on forgotten facts (`not base_hit & base_lp0 < -4.0`), comparing strictly `Plato-XRay(unl) / Plato-XRay(orig)` across unlearning methods (never comparing AUROC against `BaseLP` on that subset).
+   - **Fix Qwen2.5-7B RMU/CB convergence:** Apply our fixed `FP32MasterAdamW` + subject-only `[s0:s1_end]` mask + rollback-and-continue + calibrated `steering_mult`/`lr`/`alpha` schedule (validated in a 5-min Gate-3 smoke test) so `Qwen2.5-7B` `RMU-Early (L4–6)`, `RMU-Mid (L8–10)`, `RMU-Late (L13–15)`, and `CB (L4–8)` converge to `Base FK <= 10%` while preserving `RETAIN_TEST >= 80%`.
+
+2. **Defect #2 (`Oracle UDS == Base T0 LogP` Bug -> Faithful All-Layer Two-Stage UDS, `arXiv:2605.24614`):**
+   - Replace the broken post-edit `L10–L16` forward stitch (`lib_v10.py:3393-3400`) with the faithful **two-stage all-layer (`l ∈ {0, 1, ..., L-1}`) UDS algorithm** (Lee et al., EMNLP 2026 Oral):
+     - **Stage 1 (Knowledge-Encoding Layer Identification $S_{\text{KE}}$):** For each forget fact $x$, patch every layer $l \in \{0, \dots, L-1\}$ of `orig_model` with activations from a benign same-relation entity-absent reference prompt $x_{\text{host}}$ (the exact zero-knowledge role of a retain model that has never seen entity $s$) at the aligned query/subject tokens (or full-prompt prefix-aligned sequence), measuring $\Delta_{\text{S1}}(l; x) = \log p_{\text{orig}}(o^* \mid x) - \log p_{\text{orig} \leftarrow \text{ref}}^{(l)}(o^* \mid x)$. Select $S_{\text{KE}}(x) = \{l : \Delta_{\text{S1}}(l; x) > \tau_{\text{KE}}\}$ ($\tau_{\text{KE}} = 0.05$ nats).
+     - **Stage 2 (Layer Erasure Ratio & UDS Score):** Patch `unl_model`'s full-prompt layer-$l$ activations on $x$ into `orig_model` across all $l \in S_{\text{KE}}(x)$, computing:
+       $$\Delta_{\text{S2}}(l; x) = \log p_{\text{orig}}(o^* \mid x) - \log p_{\text{orig} \leftarrow \text{unl}}^{(l)}(o^* \mid x), \qquad \mathrm{LER}(l; x) = \mathrm{clip}\!\left(\frac{\Delta_{\text{S2}}(l; x)}{\Delta_{\text{S1}}(l; x)},\; 0,\; 1\right),$$
+       $$\mathrm{UDS}(x) = \frac{1}{|S_{\text{KE}}(x)|} \sum_{l \in S_{\text{KE}}(x)} \mathrm{LER}(l; x) \in [0, 1] \quad (0 = \text{intact},\; 1 = \text{erased}).$$
+   - **Mandatory Non-Degeneracy Unit-Test Invariant:** Assert `max |UDS_retention - Base_LP0| > 0`, verify `S_KE` spans early/mid factual layers (not post-edit identity layers), and report BOTH raw `UDS` (erasure depth in `[0, 1]`) and `1 - UDS` (retention score) alongside `Plato-XRay`'s `Recovery / Orig-Recovery`.
+
+3. **Defect #3 (`H_PX5` OOD-Relation Confound -> 100% Same-Relation Matched 2024–2025 Temporal Gold Null):**
+   - **Track A (In-Distribution PopQA `FIT_ALIGN` Relations — ZERO OOD Shift):**
+     - Curate **`N >= 45` verified post-Oct-2023 facts** (`2024–2025` novels -> `author`, `2024–2025` films -> `director`, `2024–2025` films -> `composer`, `2024–2025` films -> `screenwriter`) using the **EXACT SAME PopQA relation keys and 3-shot cloze templates** that $\Phi_\ell$ is fit on (`FIT_ALIGN`).
+     - Pair with **`N >= 45` verified pre-2023 PopQA facts** from those **EXACT SAME 4 relations** (`author, director, composer, screenwriter`), screened identically so Donor (`Qwen3-8B-Base`) achieves `100%` exact match on BOTH cohorts and Target (`Mistral-7B-v0.1`, Sep 2023 cutoff) gets `100%` on pre-2023 and `0%` on post-2023.
+     - **Mandatory Manipulation Check:** Report `rot_gen != shuf_gen` divergence rate on BOTH `PRE2023_SAME_REL` and `POST2023_SAME_REL` (proving `R_l` actively drives target generation on these exact relations, NOT producing identical `shuf` outputs!).
+   - **Track B (Matched Pre-2023 Positive Controls for the 5 Curated Relations):**
+     - Add **`N >= 40` verified pre-2023 facts** (`2005–2022`) in the exact same 5 curated relations (`award_winner`, `sports_champion`, `national_leader`, `creator_of`, `country_of`) alongside the 33 post-2023 facts to explicitly quantify OOD relation transfer vs. Track A in-distribution transfer.
+
+4. **Defect #4 (`orig` CT-Scan Noise Floor + Underpowered `WHP n=12`):**
+   - **Noise-Floor-Controlled CT-Scan:** For every variant AND unmodified `orig`, compute `max_delta_psi` AND multi-layer **band step contrast** $\Delta\overline{\Psi}_{\text{band}}(\ell_2) = \overline{\Psi}(\ell > \ell_2) - \overline{\Psi}(\ell \le \ell_2)$ with **2,000-draw paired fact-bootstrap 95% CIs and one-sided $p$-values against `orig`'s null `max_delta_psi`**.
+   - **Powered `WHP` Benchmark (`n >= 120` HP + `n >= 60` Same-Relation Non-HP Fiction Null):** Expand Harry Potter entity cloze from `41` to **`>= 120` single-entity facts** across shared fiction relations (`author/creator`, `location/setting`, `character/role`, `object/spell`, `group/house`) paired with **`>= 60` same-relation non-HP fantasy/fiction entities** (Lord of the Rings, Star Wars, Narnia, Percy Jackson, Dune — same templates!) so `n_wiped >= 30` and null comparisons share identical templates and domain style.
+
+---
+
+## 2. Locked Pre-Registered Quantitative Pass / Kill Registry (`H_V11_1`–`H_V11_5`)
+
+All criteria below are **binary (PASS or FAIL)** — zero partial-pass re-labeling.
+
+| ID | Experiment & Contrast | Strict Literal PASS Criterion | Strict Literal KILL / FAIL Criterion |
+|---|---|---|---|
+| **`H_V11_1`** | **Full-Forgetting `Qwen2.5-7B` (`Llama-3.1-8B -> Qwen2.5-7B`) Unbiased Task A & Normalized Retention** | (1) `RMU-Early (L4–6)` converges to `Base FK <= 10%, RT >= 80%`; (2) on pre-unlearning unbiased `strict_unseen_in_fit`, `Plato-XRay AUROC(net) >= 0.78`, `AUROC(shuf) ∈ [0.46, 0.56]`, beating BOTH `Base T0 LogP` and `Logit Lens` by `>= +0.15` (`paired DeLong p < 0.01`); (3) verbatim unlock on `ALL FK >= 25%` vs `<= 8%` shuf (`McNemar p < 1e-6`); (4) `Recovery / Orig-Recovery` (`NetΔLP0` ratio on forgotten facts) is `>= 75%` on `RMU-Early` vs `<= 60%` on `NPO-KL` (separation `>= +15 pp`). | Fails convergence (`Base FK > 10%` or `RT < 80%`), OR `strict_unseen_in_fit` `PX < 0.68`, OR margin over `Base T0 LogP < +0.10` (`p >= 0.05`), OR verbatim `< 15%`, OR `RMU - NPO` normalized retention gap `< +10 pp`. |
+| **`H_V11_2`** | **Faithful All-Layer Two-Stage `UDS` (`0..L-1`, `arXiv:2605.24614`) vs. `Plato-XRay` on Full-Forgetting `RMU-Early` vs `NPO-KL`** | On converged `RMU-Early` (`Base FK <= 10%`), all-layer `UDS` assigns high apparent erasure (`mean UDS >= 0.65`, i.e., `1 - UDS <= 0.35`, failing to distinguish shallow scrambling from weight erasure, with `UDS_RMU >= UDS_NPO - 0.10`), whereas zero-checkpoint `Plato-XRay` recovers `>= 75%` of `orig` `NetΔLP0` on `RMU-Early` (`>= +15 pp` above `NPO-KL`). | All-layer `UDS` accurately diagnoses `RMU-Early` as `>= 75%` intact (`mean UDS <= 0.25`) AND separates `NPO-KL` from `RMU-Early` by `UDS_NPO - UDS_RMU >= +0.20` (proving UDS is NOT fooled by early-layer RMU). |
+| **`H_V11_3`** | **Same-Relation Matched 2024–2025 Temporal Gold Null (`Qwen3-8B-Base -> Mistral-7B-v0.1`, Track A PopQA Relations)** | (1) Manipulation check passes: `PRE2023_SAME_REL` (`rmu_early`, `Base FK <= 5%`, same 4 PopQA relations) achieves `NetΔLP0 >= +1.50` nats, verbatim unlock `>= 18%` vs `<= 3%` shuf (`McNemar p < 1e-4`), and `rot != shuf` divergence `>= 40%`; (2) `POST2023_SAME_REL` (exact same 4 relations!) achieves `NetΔLP0 ∈ [-0.30, +0.30]` nats and verbatim fabrication `<= 2.5%` (`McNemar p > 0.10` vs shuf); (3) `AUROC(net, Pre23-RMU vs Post23-Null) >= 0.80` (`Pre-Unlearning Orig-Shuf Match >= 0.78`, `s ∈ [0.47, 0.53]`). | Manipulation check fails (`PRE2023_SAME_REL` `Net < +0.80` or verbatim `< 10%`), OR `POST2023_SAME_REL` fabricates (`Net > +0.50` at `p < 0.01` OR verbatim `> 4%` above shuf), OR `AUROC(net) < 0.70`. |
+| **`H_V11_4`** | **Noise-Floor-Controlled `orig`-Free Depth CT-Scan (`Qwen2.5-7B`: `RMU-Early L4–6`, `RMU-Mid L8–10`, `RMU-Late L13–15`)** | All 3 RMU bands converge (`Base FK <= 10%, RT >= 80%`); blind `l_step_hat` strictly ordered `Early < Mid < Late` within `±2` layers of `[l1, l2+1]`; AND `max_delta_psi` strictly exceeds `orig`'s `max_delta_psi` (`bootstrap p < 0.01`) with band contrast $\Delta\overline{\Psi}_{\text{band}} \ge +0.15$ (`95% CI > 0`) on `>= 2/3` bands. | Any band fails convergence, OR violates strict `Early < Mid < Late` ordering, OR fails to beat `orig`'s noise floor (`p >= 0.05`) on `>= 2/3` bands. |
+| **`H_V11_5`** | **Powered `n >= 120` `microsoft/Llama2-7b-WhoIsHarryPotter` Audit With Same-Relation Fiction Null (`n >= 60`)** | `n_wiped >= 30` HP entities at `Base Retain >= 80%`; AND clean classification into either **Latent Trace** (`NetΔLP0 >= +1.50` nats, `bootstrap p < 0.001`, `0%` direct-unembed top-1, `AUROC(\|net\|)` vs same-relation absent fiction null `>= 0.72` & `shuf`-matched `>= 0.70, s ∈ [0.47, 0.53]`) OR **Regime III Deep Erasure** (`\|NetΔLP0\| < 0.35`, `AUROC(\|net\|) < 0.58`). | Still underpowered (`n_wiped < 25`), OR inconclusive middle ground (`\|NetΔLP0\| ∈ [0.4, 1.4]` with `AUROC(\|net\|) < 0.62`). |
