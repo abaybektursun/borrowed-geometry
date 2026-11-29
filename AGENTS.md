@@ -7,6 +7,7 @@ Follow this file only. Ignore `CLAUDE.md` and everything under `archive/` unless
 - Keep a live theory/mechanism thread alongside experiments: generate bold hypotheses and kill them ruthlessly with clean tests.
 - Write naturally and clearly—no bureaucratic templates, compliance rituals, or boilerplate ledgers.
 - Follow and continuously update the live multi-agent & audit harness in [`meta/HARNESS.md`](meta/HARNESS.md) and [`meta/LESSONS.md`](meta/LESSONS.md): pair Neon builders/theorists with scoped Claude Code bug/confound auditors under the **Verify-Don't-Veto** rule (never give Claude Code unilateral kill authority or let pessimism/scoop-stretching stall direction; verify every line-level claim at the metal).
+- Track all open/unmerged upstream open-source contributions in [`/Users/abaybektursun/projects/field-contrib/ACTIVE_CONTRIBUTIONS.md`](/Users/abaybektursun/projects/field-contrib/ACTIVE_CONTRIBUTIONS.md): keep unmerged PRs and their follow-ups live in our thread until merged or explicitly closed.
 
 ## Compute & Hardware
 - **Laptop = control plane only.** Never download model weights/datasets or run heavy model passes locally.
