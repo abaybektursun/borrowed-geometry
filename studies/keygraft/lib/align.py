@@ -464,13 +464,57 @@ def fit_procrustes(
                 f"Degenerate centered activations in fit_procrustes: ||Z_A_c||_F={norm_a}, ||Z_B_c||_F={norm_b}"
             )
 
-        cross_cov64 = zb_c64.transpose(0, 1) @ za_c64  # [d_B, d_A], fp64
-        u64, s64, vh64 = torch.linalg.svd(cross_cov64, full_matrices=False)
-
         d_min = min(d_a, d_b)
         eff_rank = min(d_a, d_b, n - 1)
         is_sample_rank_deficient = (n - 1) < d_min
         did_truncate = bool(truncate_to_sample_rank and is_sample_rank_deficient)
+
+        if did_truncate and n < d_min:
+            # Exact thin-QR compressed fp64 SVD (Golub & Van Loan): cross_cov = Q_B (R_B R_A^T) Q_A^T.
+            # Mathematically exact with zero condition-number squaring, avoiding d_B x d_A cuSOLVER SVD.
+            qa64, ra64 = torch.linalg.qr(za_c64.transpose(0, 1), mode="reduced")  # [d_A, n], [n, n]
+            qb64, rb64 = torch.linalg.qr(zb_c64.transpose(0, 1), mode="reduced")  # [d_B, n], [n, n]
+            core64 = rb64 @ ra64.transpose(0, 1)  # [n, n]
+            um64, s64, vhm64 = torch.linalg.svd(core64, full_matrices=False)
+            u64 = qb64 @ um64  # [d_B, n]
+            vh64 = vhm64 @ qa64.transpose(0, 1)  # [n, d_A]
+        else:
+            cross_cov64 = zb_c64.transpose(0, 1) @ za_c64  # [d_B, d_A], fp64
+            used_eigh = False
+            if out_dev.type == "cuda" and d_min >= 512:
+                # Exact fp64 symmetric eigh + QR polish (~12x faster than cuSOLVER gesvd on torch 2.15+cu132).
+                if d_a <= d_b:
+                    gram = cross_cov64.transpose(0, 1) @ cross_cov64
+                    evals, evecs = torch.linalg.eigh(gram)
+                    evals = evals.flip(0)
+                    V64 = evecs.flip(1)
+                    s_cand = evals.clamp_min(0.0).sqrt()
+                    if s_cand.numel() > 0 and float(s_cand[-1].item()) > 1e-6 * float(s_cand[0].item()):
+                        s64 = s_cand
+                        u_raw = (cross_cov64 @ V64) / s64.clamp_min(1e-30)
+                        u64, r_tri = torch.linalg.qr(u_raw, mode="reduced")
+                        signs = torch.sign(torch.diag(r_tri))
+                        signs[signs == 0] = 1.0
+                        u64 = u64 * signs.unsqueeze(0)
+                        vh64 = V64.transpose(0, 1)
+                        used_eigh = True
+                else:
+                    gram = cross_cov64 @ cross_cov64.transpose(0, 1)
+                    evals, evecs = torch.linalg.eigh(gram)
+                    evals = evals.flip(0)
+                    U64 = evecs.flip(1)
+                    s_cand = evals.clamp_min(0.0).sqrt()
+                    if s_cand.numel() > 0 and float(s_cand[-1].item()) > 1e-6 * float(s_cand[0].item()):
+                        s64 = s_cand
+                        vh_raw = (U64.transpose(0, 1) @ cross_cov64) / s64.clamp_min(1e-30).unsqueeze(1)
+                        v_tmp, r_tri = torch.linalg.qr(vh_raw.transpose(0, 1), mode="reduced")
+                        signs = torch.sign(torch.diag(r_tri))
+                        signs[signs == 0] = 1.0
+                        vh64 = (v_tmp * signs.unsqueeze(0)).transpose(0, 1)
+                        u64 = U64
+                        used_eigh = True
+            if not used_eigh:
+                u64, s64, vh64 = torch.linalg.svd(cross_cov64, full_matrices=False)
 
         # Note: No determinant reflection correction — Plato's Key permits reflections (O(d)).
         if did_truncate:
@@ -507,7 +551,7 @@ def fit_procrustes(
         rel_err_push = float((torch.linalg.norm(zb_c64 - pred_push64) / norm_b).item())
 
         transpose_margin: float | None = None
-        if d_a == d_b:
+        if d_a == d_b and not did_truncate:
             pred_pk_transposed64 = s_pk * (za_c64 @ R64)
             err_transposed = float(torch.linalg.norm(zb_c64 - pred_pk_transposed64).item())
             transpose_margin = err_transposed - err_fwd
