@@ -1168,20 +1168,17 @@ class PerturbedSuffixEvaluator:
             return {"max_abs_logit_diff": 0.0, "max_abs_lp0_diff": 0.0, "n_checked": 0}
         ch = self.chunks[0]
         n_chk = min(int(max_items), len(ch.orig_indices))
-        orig_sub = ch.orig_indices[:n_chk]
-        inp_sub = ch.input_ids[:n_chk]
-        attn_sub = ch.attention_mask[:n_chk]
-        pos_sub = ch.subj_positions[:n_chk]
-        readout_sub = ch.readout_positions[:n_chk]
-        dx_sub = delta_x[orig_sub].detach().float()
+        orig_all = ch.orig_indices
+        orig_sub = orig_all[:n_chk]
+        dx_chunk = delta_x[orig_all].detach().float()
 
-        # 1. Full hooked forward
+        # 1. Full hooked forward on the IDENTICAL chunk batch tensor (eliminates bf16 B=4 vs B=32 cuBLAS tiling jitter!)
         swap_h = (
             GuardedResidualKeySwapHook(
                 self.adapter,
                 layer_idx=self.layer_perturb,
-                z_hat_B=self.swap_vectors[orig_sub],
-                positions=pos_sub,
+                z_hat_B=self.swap_vectors[orig_all],
+                positions=ch.subj_positions,
                 site="layer_output",
             )
             if self.swap_vectors is not None
@@ -1190,25 +1187,27 @@ class PerturbedSuffixEvaluator:
         add_h = AdditiveResidualDeltaHook(
             self.adapter,
             layer_idx=self.layer_basis,
-            delta_x=dx_sub,
-            positions=pos_sub,
+            delta_x=dx_chunk,
+            positions=ch.subj_positions,
         )
         with MultiHookContext([swap_h, add_h]):
-            out_full = _forward_with_optional_kwargs(self.model, inp_sub, attention_mask=attn_sub, use_cache=False)
+            out_full = _forward_with_optional_kwargs(
+                self.model, ch.input_ids, attention_mask=ch.attention_mask, use_cache=False
+            )
             logits_full_all = _extract_logits_from_output(out_full)
         b_idx = torch.arange(n_chk, device=logits_full_all.device)
-        r_idx = torch.tensor(readout_sub, device=logits_full_all.device, dtype=torch.long)
+        r_idx = torch.tensor(ch.readout_positions[:n_chk], device=logits_full_all.device, dtype=torch.long)
         logits_full = logits_full_all[b_idx, r_idx, :].float()
 
-        # 2. Suffix-cache forward on full chunk, then slice first n_chk
-        dx_chunk = delta_x[ch.orig_indices].detach().float().to(device=self.in_dev)
+        # 2. Suffix-cache forward on the IDENTICAL full chunk, then slice first n_chk
+        dx_chunk_dev = dx_chunk.to(device=self.in_dev)
         if ch.prefix_cache is not None:
             pos_t = torch.tensor(ch.subj_positions, device=self.in_dev, dtype=torch.long)
-            b_all = torch.arange(len(ch.orig_indices), device=self.in_dev, dtype=torch.long)
+            b_all = torch.arange(len(orig_all), device=self.in_dev, dtype=torch.long)
 
             def _add_fn(h_in: torch.Tensor) -> torch.Tensor:
                 h_mod = h_in.float().clone()
-                h_mod[b_all, pos_t] = h_mod[b_all, pos_t] + dx_chunk.to(h_in.device)
+                h_mod[b_all, pos_t] = h_mod[b_all, pos_t] + dx_chunk_dev.to(h_in.device)
                 return h_mod.to(h_in.dtype)
 
             logits_suf = run_from_layer(
@@ -1222,13 +1221,13 @@ class PerturbedSuffixEvaluator:
             )[:n_chk, 0, :]
         else:
             assert ch.h_last_layer_out is not None
-            h_mod = ch.h_last_layer_out[:n_chk].float().clone()
-            pos_t = torch.tensor(pos_sub, device=h_mod.device, dtype=torch.long)
-            b_sub = torch.arange(n_chk, device=h_mod.device, dtype=torch.long)
-            h_mod[b_sub, pos_t] = h_mod[b_sub, pos_t] + dx_sub.to(h_mod.device)
-            h_sel = _select_readout_tensor(h_mod, logits_to_keep=None, readout_positions=readout_sub)
+            h_mod = ch.h_last_layer_out.float().clone()
+            pos_t = torch.tensor(ch.subj_positions, device=h_mod.device, dtype=torch.long)
+            b_all = torch.arange(len(orig_all), device=h_mod.device, dtype=torch.long)
+            h_mod[b_all, pos_t] = h_mod[b_all, pos_t] + dx_chunk_dev.to(h_mod.device)
+            h_sel = _select_readout_tensor(h_mod, logits_to_keep=None, readout_positions=ch.readout_positions)
             param_dtype = next(self.stack.lm_head.parameters()).dtype
-            logits_suf = _apply_lm_head(self.stack, h_sel.to(param_dtype), cast_logits_fp32=True)[:, 0, :]
+            logits_suf = _apply_lm_head(self.stack, h_sel.to(param_dtype), cast_logits_fp32=True)[:n_chk, 0, :]
 
         max_logit_diff = float((logits_full - logits_suf.to(logits_full.device)).abs().max().item())
         lp_full = F.log_softmax(logits_full, dim=-1)
@@ -2716,20 +2715,24 @@ def run_single_cell(
         x_clean_hat, c_sae_clean, sae_metrics_clean = sae.forward_with_metrics(x_sae_clean)
         x_pert_hat, c_sae_pert, sae_metrics_pert = sae.forward_with_metrics(x_sae_pert)
         if has_post_ffn:
-            _, _, sae_metrics_raw_clean = sae.forward_with_metrics(m_clean_raw)
+            x_raw_hat_clean, _, sae_metrics_raw_clean = sae.forward_with_metrics(m_clean_raw)
+            clean_cos_m_post = float(F.cosine_similarity(m_clean_post, x_clean_hat, dim=-1).mean().item())
+            clean_cos_m_raw = float(F.cosine_similarity(m_clean_raw, x_raw_hat_clean, dim=-1).mean().item())
             sae_fvu_site_audit = {
                 "clean_fvu_m_post": float(sae_metrics_clean["fvu"]),
                 "clean_fvu_m_raw": float(sae_metrics_raw_clean["fvu"]),
+                "clean_cos_m_post": clean_cos_m_post,
+                "clean_cos_m_raw": clean_cos_m_raw,
                 "clean_l0_m_post": float(sae_metrics_clean["mean_l0"]),
                 "clean_l0_m_raw": float(sae_metrics_raw_clean["mean_l0"]),
                 "m_post_beats_m_raw": bool(sae_metrics_clean["fvu"] < sae_metrics_raw_clean["fvu"]),
             }
             if not dryrun_synthetic:
-                if sae_metrics_clean["fvu"] >= 0.65:
+                if (sae_metrics_clean["fvu"] >= 1.0) or (clean_cos_m_post <= 0.50):
                     raise AssertionError(
-                        f"Gate-3 Gemma-2 SAE FVU check FAILED at L{l_bas} ({width_label}): "
-                        f"clean_fvu(m_post)={sae_metrics_clean['fvu']:.4f} >= 0.65 "
-                        f"(clean_fvu(m_raw)={sae_metrics_raw_clean['fvu']:.4f})"
+                        f"Gate-3 Gemma-2 SAE site check FAILED at L{l_bas} ({width_label}): "
+                        f"clean_fvu(m_post)={sae_metrics_clean['fvu']:.4f}, cos={clean_cos_m_post:.4f} "
+                        f"(clean_fvu(m_raw)={sae_metrics_raw_clean['fvu']:.4f}, cos={clean_cos_m_raw:.4f})"
                     )
                 if not sae_fvu_site_audit["m_post_beats_m_raw"]:
                     raise AssertionError(

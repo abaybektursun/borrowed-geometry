@@ -418,7 +418,7 @@ def compute_exact_j_kl_subspace(
             logits_det64 = logits_ans.detach().double()
             log_probs64 = torch.log_softmax(logits_det64, dim=-1)
             probs64 = torch.exp(log_probs64)
-            shannon_entropy = float(-(probs64 * log_probs64).sum().clamp_min(0.0).item())
+            shannon_entropy = float((-(probs64 * log_probs64).sum()).clamp_min(0.0).item())
             perplexity = float(math.exp(min(shannon_entropy, 50.0)))
 
             top_vals, top_ids = torch.topk(logits_ans, k=m_eff, largest=True, sorted=True)
