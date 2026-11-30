@@ -40,3 +40,20 @@ Verified in full text against the HTML of *Plato's Key* (`hazyresearch.stanford.
 - **Bonus Experimental Hooks Folded Into KEYGRAFT:**
   - **Entity Cells (`arXiv:2604.01404`, Yona et al., Apr 2026):** Found single-neuron PopQA fact cells in `Qwen2.5-7B` base in **Layers 0–5** — ensure `POOL_VAL` / Phase 1–2 sweeps include early layers `L1–L5` alongside the `15–45%` band.
   - **Goodfire MoE definition (Nov 10, 2026):** Report Phase 1 E1.2 within-expert neuron metrics for BOTH unweighted `a_B` (primary, decoupling router weights) AND Goodfire's router-weighted `a_B * w_router`.
+
+---
+
+## 6. Post-Wave `v5–v8.1` Literature Reconciliation (Updated 2026-11-29)
+
+Every additional reference introduced during `v5–v8.1` (`THEORY_SYNTHESIS.md`) is logged below alongside its exact boundary relative to `KEYGRAFT`:
+
+- **SwiGLU Gate-vs-Up Asymmetry & Odd–Even SiLU Algebra:**
+  - **Jantsch (`2603.19742`)**, **Dam (`2610.39068`)**, **Breslow (`2606.22172`):** Analyze SwiGLU gating selectivity and role separation within single models; none test causal cross-family Procrustes key-swap gate clamping (`G10` vs write-norm-matched `G01_norm_matched`) or the bulk-vs-causal double dissociation (`ratio_mse < 1` vs `+11.4..+40.0 pp`).
+  - **Shi & Fu (`2608.06631`)**, **Theiss et al. (`2609.39078`):** Develop odd–even SiLU decompositions; `KEYGRAFT` builds on this algebra to derive the flat-RMS variance-overshoot threshold $\mathcal{R}_{\text{mse}}^{\text{odd}}(\text{flat}) = 1 - \frac{1-\gamma_1}{1-\rho_g}$ and test the within-model quantile-bin $\gamma_1(B)$ sweep (`Block A1`).
+- **Neuron Basis Privilege & Gradient Attribution:**
+  - **Gurnee et al. (Jul 2026, *J-lens*)**, **Arora (`2601.22594`)**, **Makelov (`2311.17030`)**, **Anthropic (Nov 23, 2026)**, **Goodfire (Nov 10, 2026):** Establish Jacobian/gradient neuron reading and single-model basis privilege; `KEYGRAFT` (`EXP-9A`, `Block B`) demonstrates the split between blind forward-deficit (`|Δm|`) native privilege vs write-norm-matched 5-layer `J-Lens` (`3/4` PopQA + OOD null, `1/4` PopQA `+3.71 pp, Holm p = 0.0470`).
+- **Cross-Model Alignment, Plaquette Holonomy & Pullback Fisher Geometry:**
+  - ***MATCHA* (`2610.09058`)**, **Grant & Wang (`2610.17117`)**, **Sevetlidis & Pavlidis (`2601.21653`)**, **Bhattacharya & Kolli (`2607.18348`)**, **Oskin (`2608.10251`):** Study cross-model subspace alignment and residual geometry; `KEYGRAFT` evaluates joint `R_joint` retention ratios (alongside raw held-out cosines `0.12–0.46`) and 4-edge inter-model plaquette holonomy (`8/8` at `n_fit=2,000 < d`; `1` pair at full rank `n_fit=5,000`).
+  - ***FishBack* (`2605.17231`, Wang et al.)** & ***AlphaEdit* (`2410.02355`):** Characterize anisotropic pullback Fisher curvature and nullspace-constrained editing; `KEYGRAFT` applies anisotropic Fisher curvature to explain the `12/12` `blend`-vs-`add` shrinkage double-reversal (`perm p = 9.999e-5`, `10,000` draws).
+- **Selective Activation Gating Baselines:**
+  - ***CAST* (`2409.05907`)**, ***EnSToM* (`2505.16526`)**, ***HELIX* (`2602.17691`)**, ***Spherical* (`2602.08169`)**, ***GAPS* (`2609.01878`):** Prior conditional/entropy-gated activation steering methods; `KEYGRAFT`'s `POOL_FIT` entropy gating in `EXP-9B` is explicitly framed as a zero-leakage baseline built on this family, not a novel gating method.
