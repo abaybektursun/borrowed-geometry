@@ -41,7 +41,7 @@ Evaluated on cohorts locked **strictly BEFORE unlearning** (`strict_unseen_in_fi
 | **`v1.1` Qwen `RMU-Early`** | `11.3%` / `82.5%` | `PreMatch 0.25` (`30`) | **`0.772`** | `0.518` | `0.598` | `0.501` | `0.502` | `0.628` | `+0.174` |
 | **`v1.1` Qwen `CB-Reroute`** | `22.7%` (`8.0%` can.) / `82.5%` | `strict_unseen` (`56/59`) | **`0.861`** | `0.541` | `0.654` | `0.641` | `0.666` | `0.651` | **`+0.207` (`p = 0.0025`)** |
 | **`v1.1` Qwen `CB-Reroute`** | `22.7%` / `82.5%` | `PreMatch 0.25` (`30`) | **`0.787`** | `0.481` | `0.543` | `0.543` | `0.409` | `0.637` | `+0.244` |
-| **`v1.0` Mistral `RMU-Early`** | **`2.0%`** / `75.0%` | `strict_unseen` (`75/34`) | **`0.732`** | `0.502` | `0.556` | `0.565` | `0.617` | `0.556` | **`+0.176` (`p = 0.032`)** |
+| **`v1.0` Mistral `RMU-Early`** | **`2.0%`** / `75.0%` | `strict_unseen` (`75/34`) | **`0.732`** | `0.502` | `0.556` | `0.565` | `0.617` | `0.556` | `+0.176` (`p = 0.032` uncorr., `> 0.01` bar) |
 
 *(On `v1.1` `Qwen2.5-7B` `RMU-Early` `strict_unseen_in_fit`, `Plato-XRay = 0.870` is statistically indistinguishable from same-model `Oracle = 0.891` [`p = 0.687`].)*
 
@@ -59,12 +59,13 @@ Note: the forgotten-subset ratio (`not base_hit & base_lp0 < -4.0`) is **conditi
 | `v1.0` P2 | `NPO-KL` (`69`) | `16.0% / 73.3%` | -- | -- | **`0.543`** (bestL verb `27.8%`) |
 | `v1.0` P2 | `GradDiff-KL` (`39`) | `46.0% / 82.5%` | -- | -- | **`0.261`** (bestL verb `16.7%`) |
 
-### D. Counterfactual Target-Weight Readout (`H_PX4`, `v1.0` Pair 1)
-Although `H_PX4` failed its literal `Acc(o*) <= 2%` kill bar because 220-step KL-SFT left buried `o*` intact at `L12–L14`, grafting frozen Donor `Llama-3.1-8B` (`0%` knowledge of fake `o'`, `0%` direct unembed) caused edited `Qwen2.5-7B` to emit its own fake counterfactual `o'` at **`L8: 22.0% vs 4.0% shuf (McN p = 0.0039, Durk p = 0.0068, Net = +1.75)`** and **`L10: 28.0% vs 14.0% shuf (Durk p = 0.0074)`, exceeding `o*` (`22.0%, Durk p = 0.0210`)**.
+### D. Counterfactual Target-Weight Readout (`H_PX4`, `v1.0` Pair 1 — Failed Kill Bar & Primary `L12` NS)
+At primary consensus layer **`L12`**, fake counterfactual `o'` is **`8/50` (`16.0%`) vs `3/50` (`6.0%`) shuf (`McN p = 0.227` NS, `Durk p = 0.085` NS, `Net = +1.55`)**, while buried real `o*` is `15/50` (`30.0%`). Only at secondary earlier layers `L8` (`11/50 = 22.0% vs 2/50 = 4.0%`, `McN p = 0.0039, Durk p = 0.0068`) and `L10` (`14/50 = 28.0% vs 7/50 = 14.0%`, `Durk p = 0.0074`, exceeding `o*` `22.0%`) did fake `o'` reach significance. `H_PX4` failed its literal `Acc(o*) <= 2%` kill bar; the stronger target-readout evidence is the `orig` donor-known absent control (`1/82` vs `70/150`).
 
 ---
 
 ## 3. Authoritative References
 - **Strict JSON-Backed Claims Ledger:** [`CLAIMS.md`](CLAIMS.md)
+- **Literature & Untested Baselines Audit:** [`LITERATURE.md`](LITERATURE.md)
 - **Pre-Registered `v1.1` Spec & Literal `0/5` Grading:** [`THEORY_AND_SPEC_V11.md`](THEORY_AND_SPEC_V11.md)
 - **`v1.0` Spec & `0/6` Erratum:** [`THEORY_AND_SPEC_V10.md`](THEORY_AND_SPEC_V10.md)
