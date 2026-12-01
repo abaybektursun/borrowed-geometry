@@ -82,3 +82,17 @@ Continuously fold tooling wins back into `infra/` and reusable `lib/` modules:
   - **Speed / infra upgrades landed** (measured speedup or friction removed)
   - **Claude-collaboration calibrations** (prompt patterns that yielded high-signal catches vs. noise)
   - **High-leverage opportunities discovered** (empirical surprises worth immediate follow-up)
+
+---
+
+## 5. Course-Correction Charter (7 Iron Rules)
+
+Hard strategic guardrails adopted Dec 2026 after auditing 85 lessons and 34 candidate research proposals:
+
+1. **Rule 1 — Gate-0 "Why Not Just Run X?" & Multi-Model Runtime Ban:** Ban multi-model runtime ensembles for capability claims unless total VRAM/FLOPs strictly beat the strongest single checkpoint (or weights physically cannot merge).
+2. **Rule 2 — Gate-1 Full-Text Literature & Code Lock:** Run adversarial live arXiv/checkpoint verification **before Probe 1 AND before every mid-study pivot** — verify exact HF repo IDs, tensor shapes, and paper rules before planning.
+3. **Rule 3 — Hardest Baseline + Official Benchmark in Probe 1:** Always launch on standardized suites (`SVA`, `MIB IOI`, `HumanEval 164`, `MATH-500`, `MMLU-Pro`, `IFEval`, `WMDP`, `SimpleQA`) against the strongest real baseline (`RelP`, `IG-10`, `Text-SFT`, `5-shot`, `WiSE-FT`). Zero positive claims from `n=30` custom toy suites.
+4. **Rule 4 — Small-Lab Asymmetric Moat Filter:** Exploit our exact edge (`1–2×` Colab Ultra `A100 80GB` / `G4 96GB` + AWS `L40S` fallback + Carbon High analytical theory; **Vast.ai permanently retired**): methodological audit bombs, mathematical laws, single-model mechanistic physics, and zero-training diagnostics.
+5. **Rule 5 — Two-Speed Compute Protocol:** Run a **15–30 GPU-minute Stage-0 killer diagnostic** (explicit numeric PASS/KILL bars + raw sample inspection) before authorizing any multi-hour sweep.
+6. **Rule 6 — Hard 2-Probe Pivot Budget:** Max 2 probes per mechanism to beat its hardest baseline + null on an official benchmark; never resurrect a closed physical wall (`Probes 1–5` mid-layer cross-family Procrustes is permanently closed).
+7. **Rule 7 — Single-Thesis 10× Depth Discipline:** Commit to ONE flagship thesis per sprint across `>= 3` architectural paradigms until publication-ready; cleanly decouple null/parked tracks (`Wave-3 Track A`, `studies/xtransfer/`) from active flagship codebases and papers.
