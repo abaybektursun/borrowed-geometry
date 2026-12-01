@@ -55,4 +55,19 @@ SHIPPED = ["infra", "configs", "scripts", "studies/lineage/cross-lineage/results
            "studies/lineage/cross-lineage/results/broca_metrics.json",
            # 2026-11-04: the replications' job and library modules live under studies/reproductions/<claim>/code/
            "studies/reproductions/evilqwen/code", "studies/reproductions/alwayson/code",
-           "studies/reproductions/instruments_e2/code"]
+           "studies/reproductions/instruments_e2/code",
+           # 2026-12-01: U1 (Attribution-Faithfulness Circularity & Two-Site Basis Law)
+           "studies/__init__.py",
+           "studies/attribution_leakage",
+           "studies/wave3_frontier/__init__.py",
+           "studies/wave3_frontier/run_plato_basis_v2.py",
+           "studies/keygraft/__init__.py",
+           "studies/keygraft/lib",
+           "studies/keygraft/dryrun.py",
+           "studies/plato_babel/__init__.py",
+           "studies/plato_babel/run_plato_babel.py",
+           "studies/rapid_probes/__init__.py",
+           "studies/rapid_probes/curated_relay_benchmarks.py",
+           "studies/rapid_probes/probe_plato_relay.py",
+           "studies/wave2_probes/__init__.py",
+           "studies/wave2_probes/probe_rosetta_basis.py"]
