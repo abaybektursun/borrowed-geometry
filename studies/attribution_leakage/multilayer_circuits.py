@@ -1784,10 +1784,15 @@ class LayerBasisSpec:
         return _matmul_g_by_W_chunked(g_f, self.W_unit, dict_chunk_size=self.dict_chunk_size)
 
     @torch.no_grad()
-    def project_jacobian(self, jac: torch.Tensor, dev: torch.device) -> torch.Tensor:
+    def project_jacobian(
+        self,
+        jac: torch.Tensor,
+        dev: torch.device,
+        item_indices: torch.Tensor | None = None,
+    ) -> torch.Tensor:
         j_f = jac.to(device=dev, dtype=torch.float32)
         if self.lin_post_basis is not None:
-            return self.lin_post_basis.project_jacobian(j_f).to(device=dev)
+            return self.lin_post_basis.project_jacobian(j_f, item_indices=item_indices).to(device=dev)
         assert self.W_unit is not None
         return _matmul_g_by_W_chunked(j_f, self.W_unit, dict_chunk_size=self.dict_chunk_size)
 
@@ -1979,11 +1984,14 @@ class MultiLayerBasisContext:
                 lb.Q_2pi_transform.to(self.device)
             for s0 in range(0, self.n_items, chunk_b):
                 s1 = min(self.n_items, s0 + chunk_b)
+                idx_chunk = torch.arange(s0, s1, dtype=torch.long)
                 j_c = jac_l[s0:s1].to(device=self.device, dtype=torch.float32)
                 if mode == "q_resid_d":
-                    m_c = lb.project_jacobian(torch.matmul(j_c, q_r), self.device)
+                    m_c = lb.project_jacobian(
+                        torch.matmul(j_c, q_r), self.device, item_indices=idx_chunk
+                    )
                 else:
-                    m_c = lb.project_jacobian(j_c, self.device)
+                    m_c = lb.project_jacobian(j_c, self.device, item_indices=idx_chunk)
                     if mode == "q2pi_D":
                         m_c = lb.Q_2pi_transform.forward(m_c)
                 norms_l[s0:s1] = torch.linalg.norm(m_c, dim=1).cpu()
