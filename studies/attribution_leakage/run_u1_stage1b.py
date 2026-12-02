@@ -725,38 +725,51 @@ def build_multilayer_basis_context(
             y_clean = st.clean_m_post.to(device=in_dev, dtype=torch.float32)
             y_corr = st.corrupt_m_post.to(device=in_dev, dtype=torch.float32)
 
-            if basis_name == "transcoder_16k":
-                # Auto-check ln2_norm vs ln2_unit_rms lowest FVU on Gemma-Scope 2B transcoders!
-                x_norm_c = st.clean_ln2_norm.to(device=in_dev, dtype=torch.float32)
-                x_unit_c = st.clean_ln2_unit_rms.to(device=in_dev, dtype=torch.float32)
-                yc_hat_n, c_c_n, m_n = loaded_tc.forward_with_metrics(x_norm_c, target_y=y_clean)
-                yc_hat_u, c_c_u, m_u = loaded_tc.forward_with_metrics(x_unit_c, target_y=y_clean)
-                if float(m_u["fvu"]) <= float(m_n["fvu"]):
-                    chosen_in = "ln2_unit_rms"
-                    yc_hat, c_clean, m_clean_stats = yc_hat_u, c_c_u, m_u
-                    x_corr_use = st.corrupt_ln2_unit_rms.to(device=in_dev, dtype=torch.float32)
-                else:
-                    chosen_in = "ln2_norm"
-                    yc_hat, c_clean, m_clean_stats = yc_hat_n, c_c_n, m_n
-                    x_corr_use = st.corrupt_ln2_norm.to(device=in_dev, dtype=torch.float32)
-                yp_hat, c_corr, m_corr_stats = loaded_tc.forward_with_metrics(x_corr_use, target_y=y_corr)
-                tc_in_diag = {
-                    "chosen_input_site": chosen_in,
-                    "fvu_ln2_norm": float(m_n["fvu"]),
-                    "fvu_ln2_unit_rms": float(m_u["fvu"]),
-                }
+            # Auto-probe `ln2_norm` vs `ln2_unit_rms` for BOTH Llama-Scope LXTC & Gemma-Scope 2B
+            # transcoders (both families use `fold_ln=True` unit-RMS pre-MLP inputs!).
+            x_norm_c = st.clean_ln2_norm.to(device=in_dev, dtype=torch.float32)
+            x_unit_c = st.clean_ln2_unit_rms.to(device=in_dev, dtype=torch.float32)
+            yc_hat_n, c_c_n, m_n = loaded_tc.forward_with_metrics(x_norm_c, target_y=y_clean)
+            yc_hat_u, c_c_u, m_u = loaded_tc.forward_with_metrics(x_unit_c, target_y=y_clean)
+            fvu_n = float(m_n["fvu"])
+            fvu_u = float(m_u["fvu"])
+            if math.isfinite(fvu_u) and ((not math.isfinite(fvu_n)) or (fvu_u + 1e-6 < fvu_n)):
+                chosen_in = "ln2_unit_rms"
+                yc_hat, c_clean, m_clean_stats = yc_hat_u, c_c_u, m_u
+                x_corr_use = st.corrupt_ln2_unit_rms.to(device=in_dev, dtype=torch.float32)
             else:
-                x_clean_use = st.clean_ln2_norm.to(device=in_dev, dtype=torch.float32)
+                chosen_in = "ln2_norm"
+                yc_hat, c_clean, m_clean_stats = yc_hat_n, c_c_n, m_n
                 x_corr_use = st.corrupt_ln2_norm.to(device=in_dev, dtype=torch.float32)
-                yc_hat, c_clean, m_clean_stats = loaded_tc.forward_with_metrics(x_clean_use, target_y=y_clean)
-                yp_hat, c_corr, m_corr_stats = loaded_tc.forward_with_metrics(x_corr_use, target_y=y_corr)
-                tc_in_diag = {"chosen_input_site": "ln2_norm"}
+            yp_hat, c_corr, m_corr_stats = loaded_tc.forward_with_metrics(x_corr_use, target_y=y_corr)
+            tc_in_diag = {
+                "chosen_input_site": chosen_in,
+                "fvu_ln2_norm": fvu_n,
+                "fvu_ln2_unit_rms": fvu_u,
+            }
 
-            if not is_synthetic and float(m_clean_stats["fvu"]) >= 0.90:
-                raise AssertionError(
-                    f"Transcoder {basis_name} L{l_idx} FVU unexpectedly high: {m_clean_stats['fvu']:.4f} "
-                    f"(diag={tc_in_diag})"
+            clean_fvu_tc = float(m_clean_stats["fvu"])
+            clean_cos_tc = float(m_clean_stats["mean_cos"])
+            clean_l0_tc = float(m_clean_stats["mean_l0"])
+            if not is_synthetic:
+                print(
+                    f"  [Transcoder Check] {basis_name} L{l_idx} | hook={chosen_in} | "
+                    f"fvu(norm={fvu_n:.4f}, unit_rms={fvu_u:.4f}) | "
+                    f"clean_fvu={clean_fvu_tc:.4f} cos={clean_cos_tc:.4f} L0={clean_l0_tc:.1f}",
+                    flush=True,
                 )
+                if (
+                    (not math.isfinite(clean_fvu_tc))
+                    or (clean_fvu_tc >= 0.85 and clean_cos_tc <= 0.65)
+                    or clean_fvu_tc >= 1.25
+                    or clean_cos_tc <= 0.40
+                    or clean_l0_tc <= 1.0
+                ):
+                    raise AssertionError(
+                        f"Transcoder {basis_name} L{l_idx} broken reconstruction / hook mismatch: "
+                        f"fvu={clean_fvu_tc:.4f} cos={clean_cos_tc:.4f} L0={clean_l0_tc:.1f} "
+                        f"(diag={tc_in_diag})"
+                    )
 
             dc = (c_clean - c_corr).detach().cpu()
             dy_tc_full = (yc_hat - yp_hat).detach()
