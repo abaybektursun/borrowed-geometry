@@ -120,7 +120,7 @@ BASIS_LABELS: dict[str, str] = {
     "swiglu_mlp": "SwiGLU MLP",
     "geglu_mlp_exact_prenorm": "GeGLU (exact)",
     "geglu_mlp_postnorm_lin": "GeGLU (postnorm)",
-    "w_down_svd": "W_down SVD",
+    "w_down_svd": r"$W_{\mathrm{down}}$ SVD",
     "resid_pca_svd": "Resid PCA/SVD",
     "moe_sae_1M": "MoE SAE-1.05M",
     "moe_native_neurons": "MoE Native (98k)",
@@ -656,13 +656,15 @@ def render_figure1(
         color="#0F766E",
     )
     ax_b.text(
-        0.0,
+        0.04,
         -0.78,
         "±2σ null",
-        ha="center",
+        ha="left",
         va="bottom",
         fontsize=6.9,
         color=PALETTE["muted"],
+        bbox=dict(boxstyle="round,pad=0.14", facecolor="white", edgecolor="none", alpha=0.88),
+        zorder=6,
     )
 
     leg_b = [
@@ -1463,6 +1465,8 @@ def render_figure3(
         target_layer = layers[-1]
         if 16 in layers and "llama" in model_substr.lower():
             target_layer = 16
+        elif 6 in layers and "gemma" in model_substr.lower():
+            target_layer = 6
         elif 30 in layers and "qwen" in model_substr.lower():
             target_layer = 30
         l_cells = [c for c in cells if int(c["layer"]) == target_layer]
@@ -1483,22 +1487,41 @@ def render_figure3(
 
         x = np.arange(len(sel_plot), dtype=np.float64)
         w = min(0.76 / max(len(avail_bases), 1), 0.22)
+        basis_color_map = {
+            "transcoder_8x": PALETTE["indigo"],
+            "transcoder_32x": PALETTE["blue"],
+            "transcoder_16k": PALETTE["indigo"],
+            "sae_8x": PALETTE["teal"],
+            "sae_16k": PALETTE["blue"],
+            "moe_sae_1M": PALETTE["indigo"],
+            "swiglu_mlp": PALETTE["amber"],
+            "geglu_mlp_exact_prenorm": PALETTE["teal"],
+            "geglu_mlp_postnorm_lin": PALETTE["amber"],
+            "moe_native_neurons": PALETTE["blue"],
+            "w_down_svd": PALETTE["slate"],
+        }
         b_palette = [PALETTE["indigo"], PALETTE["blue"], PALETTE["teal"], PALETTE["amber"], PALETTE["slate"]]
 
         ax.axhline(0.0, color=PALETTE["charcoal"], lw=0.9, zorder=2)
+        y_max_seen = 0.2
+        y_min_seen = -0.1
         for bi, b in enumerate(avail_bases):
             vals, ses = [], []
             for sel in sel_plot:
                 c = idx_l.get((model_use, target_layer, site, reg_use, b, sel, target_k, "pure_noise_norm_matched"))
-                vals.append(float(c["odd_z_tilde_gold"]) if c and _is_finite(c.get("odd_z_tilde_gold")) else 0.0)
-                ses.append(float(c["odd_z_tilde_gold_se"]) if c and _is_finite(c.get("odd_z_tilde_gold_se")) else 0.0)
+                v = float(c["odd_z_tilde_gold"]) if c and _is_finite(c.get("odd_z_tilde_gold")) else 0.0
+                se = float(c["odd_z_tilde_gold_se"]) if c and _is_finite(c.get("odd_z_tilde_gold_se")) else 0.0
+                vals.append(v)
+                ses.append(se)
+                y_max_seen = max(y_max_seen, v + se)
+                y_min_seen = min(y_min_seen, v - se)
             offset = (bi - 0.5 * (len(avail_bases) - 1)) * w
             ax.bar(
                 x + offset,
                 vals,
                 width=w * 0.92,
                 yerr=ses,
-                color=b_palette[bi % len(b_palette)],
+                color=basis_color_map.get(b, b_palette[bi % len(b_palette)]),
                 edgecolor="white",
                 lw=0.45,
                 error_kw=dict(ecolor=PALETTE["charcoal"], elinewidth=0.75, capsize=1.8),
@@ -1506,18 +1529,45 @@ def render_figure3(
                 zorder=3,
             )
 
+        ax.set_ylim(min(y_min_seen * 1.25, -0.22), max(y_max_seen * 1.24, 0.45))
         ax.set_xticks(x)
         ax.set_xticklabels([SELECTOR_SHORT.get(s, s) for s in sel_plot], fontsize=8.0)
         ax.set_ylabel(rf"Pure-Noise $\mathrm{{odd}}\;\tilde{{z}}_{{\mathrm{{gold}}}}$ (L{target_layer}, $k={target_k}$)")
-        ax.legend(loc="upper left", fontsize=7.2, borderpad=0.35, framealpha=0.94)
+        ax.legend(loc="upper left", fontsize=7.0, borderpad=0.32, framealpha=0.95)
 
-        # Annotate Theorem 1* R² if available for this summary
-        t1_pn = (summary_obj.get("theorem1_star") or {}).get("pure_noise_lp0_fit") or {}
-        if _is_finite(t1_pn.get("r2")):
+        # Annotate layer-specific Theorem 1* R² (merging fallback entries when panel merges summaries)
+        t1_entries: list[Mapping[str, Any]] = []
+        seen_t1: set[tuple[Any, ...]] = set()
+        for src_sum in (summary_obj, fallback_summary):
+            if src_sum is None:
+                continue
+            for ent in (src_sum.get("theorem1_star") or {}).get("entries") or []:
+                if (
+                    str(ent.get("model", "")) == model_use
+                    and int(ent.get("layer", -1)) == target_layer
+                    and str(ent.get("site", "")) == site
+                    and (regime is None or str(ent.get("regime", "")) == reg_use)
+                ):
+                    ek = (str(ent["basis"]), str(ent["selector"]), int(ent["k"]), str(ent.get("regime", "")))
+                    if ek not in seen_t1:
+                        seen_t1.add(ek)
+                        t1_entries.append(ent)
+        panel_r2: float | None = None
+        if len(t1_entries) >= 3:
+            yt = np.array([float(e["emp_cos_pure_noise"]) for e in t1_entries], dtype=np.float64)
+            yp = np.array([float(e["pred_cos"]) for e in t1_entries], dtype=np.float64)
+            ss_tot = float(np.sum((yt - np.mean(yt)) ** 2))
+            if ss_tot > 1e-12:
+                panel_r2 = float(1.0 - np.sum((yt - yp) ** 2) / ss_tot)
+        if panel_r2 is None:
+            t1_pn = (summary_obj.get("theorem1_star") or {}).get("pure_noise_lp0_fit") or {}
+            if _is_finite(t1_pn.get("r2")):
+                panel_r2 = float(t1_pn["r2"])
+        if panel_r2 is not None and _is_finite(panel_r2):
             ax.text(
                 0.97,
-                0.96,
-                f"Theorem 1* $R^2 = {float(t1_pn['r2']):.3f}$",
+                0.965,
+                f"L{target_layer} Theorem 1* $R^2 = {panel_r2:.3f}$",
                 transform=ax.transAxes,
                 ha="right",
                 va="top",
@@ -1525,6 +1575,7 @@ def render_figure3(
                 fontweight="bold",
                 color=PALETTE["charcoal"],
                 bbox=dict(boxstyle="round,pad=0.25", facecolor="#F8FAFC", edgecolor="#CBD5E1", lw=0.7),
+                zorder=6,
             )
 
     # Panel A: Dense SwiGLU + LXTC Transcoders (Llama-3.1-8B) + fp32 parity inset
@@ -1555,15 +1606,17 @@ def render_figure3(
                 bf_vals.append(float(c_bf["odd_z_tilde_gold"]))
                 fp_vals.append(float(c_fp["odd_z_tilde_gold"]))
         if len(bf_vals) >= 3:
-            ins = ax_a.inset_axes([0.55, 0.48, 0.40, 0.35])
+            ins = ax_a.inset_axes([0.11, 0.25, 0.34, 0.34])
             _clean_ax(ins, grid_axis="both")
-            lim_lo = min(min(bf_vals), min(fp_vals)) - 0.1
-            lim_hi = max(max(bf_vals), max(fp_vals)) + 0.1
+            lim_lo = min(min(bf_vals), min(fp_vals)) - 0.15
+            lim_hi = max(max(bf_vals), max(fp_vals)) + 0.15
             ins.plot([lim_lo, lim_hi], [lim_lo, lim_hi], "--", color="#6B7280", lw=0.9)
-            ins.scatter(bf_vals, fp_vals, s=22, color=PALETTE["vermilion"], edgecolors="white", lw=0.35, zorder=4)
+            ins.scatter(bf_vals, fp_vals, s=18, color=PALETTE["vermilion"], edgecolors="white", lw=0.35, zorder=4)
             r_fp = float(np.corrcoef(bf_vals, fp_vals)[0, 1])
-            ins.set_title(f"bf16 vs fp32 (r={r_fp:.4f})", fontsize=6.8, pad=2)
-            ins.tick_params(labelsize=6.2)
+            ins.set_title(f"bf16 vs fp32 (r={r_fp:.4f})", fontsize=6.7, pad=2.5)
+            ins.set_xlabel("bf16", fontsize=6.2, labelpad=1)
+            ins.set_ylabel("fp32", fontsize=6.2, labelpad=1)
+            ins.tick_params(labelsize=6.0)
 
     # Panel B: Dense GeGLU + Gemma-Scope Transcoders (Gemma-2-2B)
     _plot_paradigm_panel(
@@ -1643,6 +1696,12 @@ def render_figure4(
     ]
     avail_sels = [s for s in sel_groups if any(c["selector"] == s for c in curves)]
 
+    ceil_map: dict[tuple[str, str], float] = {}
+    for um in summary.get("unit_metadata") or []:
+        ref_s = um.get("reference_summary") or {}
+        if _is_finite(ref_s.get("F_LD_all5")):
+            ceil_map[(str(um.get("model", "")), str(um.get("benchmark", "")))] = float(ref_s["F_LD_all5"])
+
     fig, axes = plt.subplots(1, 3, figsize=(18.6, 5.6), gridspec_kw={"wspace": 0.32})
     ax_a, ax_b, ax_c = axes
 
@@ -1657,6 +1716,16 @@ def render_figure4(
             ("pure_noise_norm_matched", "Pure noise (match)", PALETTE["vermilion"]),
         ]
         ax.axhline(0.0, color=PALETTE["charcoal"], lw=0.85, zorder=2)
+        ceil_v = ceil_map.get((primary_model, bench))
+        if ceil_v is not None and _is_finite(ceil_v):
+            ax.axhline(
+                ceil_v,
+                linestyle="--",
+                linewidth=1.2,
+                color=PALETTE["slate"],
+                label=rf"Full 5-layer ceiling ($F_{{\mathrm{{LD}}}}={ceil_v:.3f}$)",
+                zorder=2.5,
+            )
         for vi, (var, lbl, col) in enumerate(variants):
             vals = []
             for sel in avail_sels:
@@ -1675,7 +1744,7 @@ def render_figure4(
         ax.set_xticks(x)
         ax.set_xticklabels([SELECTOR_LABELS.get(s, s) for s in avail_sels], rotation=32, ha="right", fontsize=7.6)
         ax.set_ylabel("MIB Faithfulness AUC (CPR)")
-        ax.legend(loc="upper left", fontsize=7.4, borderpad=0.35, framealpha=0.94)
+        ax.legend(loc="upper left", fontsize=7.2, borderpad=0.35, framealpha=0.95)
 
     short_mdl = primary_model.rsplit("/", 1)[-1]
     _plot_bench_cpr(ax_a, "sva", f"5-Layer SVA Circuit CPR ({short_mdl}, {BASIS_LABELS.get(focus_basis, focus_basis)})")
@@ -1683,15 +1752,19 @@ def render_figure4(
 
     # Panel C: Pure-noise CPR, CPR_KL, and CPR_odd across all selectors (averaged across benchmarks)
     _clean_ax(ax_c, grid_axis="x")
-    ax_c.set_title(f"Pure-Noise Leakage: CPR, $F_{{\\mathrm{{KL}}}}$, & Odd ({short_mdl})", pad=10)
+    ax_c.set_title(
+        f"Pure-Noise Leakage ({BASIS_LABELS.get(focus_basis, focus_basis)}, SVA+IOI Mean)",
+        pad=10,
+    )
     y = np.arange(len(avail_sels), dtype=np.float64)
     bh = 0.26
     ax_c.axvline(0.0, color=PALETTE["charcoal"], lw=0.9, zorder=2)
 
+    max_bar_x = 0.45
     for mi, (mkey, mlbl, mcol) in enumerate(
         (
-            ("CPR", "Pure-noise CPR (F_LD)", PALETTE["vermilion"]),
-            ("CPR_KL", "Pure-noise CPR (F_KL)", PALETTE["amber"]),
+            ("CPR", r"Pure-noise CPR ($F_{\mathrm{LD}}$)", PALETTE["vermilion"]),
+            ("CPR_KL", r"Pure-noise CPR ($F_{\mathrm{KL}}$)", PALETTE["amber"]),
             ("CPR_odd", "Pure-noise Odd CPR", PALETTE["purple"]),
         )
     ):
@@ -1702,7 +1775,9 @@ def render_figure4(
                 cv = curve_map.get((primary_model, bench, focus_basis, sel, "pure_noise_norm_matched"))
                 if cv and _is_finite(cv.get(mkey)):
                     v_b.append(float(cv[mkey]))
-            vals.append(float(np.mean(v_b)) if v_b else 0.0)
+            v_mean = float(np.mean(v_b)) if v_b else 0.0
+            vals.append(v_mean)
+            max_bar_x = max(max_bar_x, v_mean)
         ax_c.barh(
             y + (1 - mi) * bh,
             vals,
@@ -1714,11 +1789,12 @@ def render_figure4(
             zorder=3,
         )
 
+    ax_c.set_xlim(-0.025, max(max_bar_x * 1.16, 0.58))
     ax_c.set_yticks(y)
     ax_c.set_yticklabels([SELECTOR_LABELS.get(s, s) for s in avail_sels], fontsize=7.8)
     ax_c.invert_yaxis()
     ax_c.set_xlabel("Pure-Noise Faithfulness AUC (Norm-Matched)")
-    ax_c.legend(loc="lower right", fontsize=7.2, borderpad=0.35, framealpha=0.94)
+    ax_c.legend(loc="upper right", fontsize=7.4, borderpad=0.35, framealpha=0.95)
 
     _place_aligned_badges(
         fig,
