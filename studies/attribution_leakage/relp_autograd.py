@@ -282,15 +282,30 @@ def _wrap_fused_3d_experts(
                     top_k_index.detach(),
                     top_k_weights.detach(),
                 )
-                max_diff = float(
-                    (final_hidden_states.detach().float() - ref_out.float()).abs().max().item()
+                diff_f = (final_hidden_states.detach().float() - ref_out.float()).abs()
+                max_diff = float(diff_f.max().item())
+                ref_f = ref_out.float()
+                ref_max = float(ref_f.abs().max().item())
+                rel_l2 = float(
+                    torch.linalg.norm(diff_f).item()
+                    / max(float(torch.linalg.norm(ref_f).item()), 1e-12)
                 )
-                tol = 1e-4 if hidden_states.dtype == torch.float32 else 1e-2
-                if max_diff > tol:
-                    raise AssertionError(
-                        f"RelP fused_3d MoE forward parity failed at layer {layer_idx}: "
-                        f"max_abs_diff={max_diff:.3e} > tol={tol:.1e}"
-                    )
+                if hidden_states.dtype == torch.float32:
+                    if max_diff > 1e-4:
+                        raise AssertionError(
+                            f"RelP fused_3d MoE forward parity failed at layer {layer_idx} (fp32): "
+                            f"max_abs_diff={max_diff:.3e} > tol=1.0e-4 (rel_l2={rel_l2:.3e})"
+                        )
+                else:
+                    # In bf16, 1 ULP on activations of magnitude ~2-10 is 0.015625-0.0625;
+                    # enforce tight relative L2 parity (<= 2e-2) + scale-aware max_abs tol.
+                    tol_bf16 = max(5e-2, 2e-2 * ref_max)
+                    if rel_l2 > 2e-2 or max_diff > tol_bf16:
+                        raise AssertionError(
+                            f"RelP fused_3d MoE forward parity failed at layer {layer_idx} (bf16): "
+                            f"max_abs_diff={max_diff:.3e} (tol={tol_bf16:.3e}), "
+                            f"rel_l2={rel_l2:.3e} > 2.0e-2"
+                        )
             parity_checked[0] = True
 
         return final_hidden_states
