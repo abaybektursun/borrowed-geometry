@@ -60,6 +60,11 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--grad-batch-size", type=int, default=8)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--skip-dryrun", action="store_true")
+    ap.add_argument(
+        "--resume-from-s3",
+        default="",
+        help="Optional S3 URI of prior checkpoints/ dir to sync before --resume",
+    )
     args = ap.parse_args(argv)
 
     _ensure_deps()
@@ -76,6 +81,14 @@ def main(argv: list[str] | None = None) -> None:
     out_root = pathlib.Path(args.out)
     s1b_out = out_root / "u1_stage1b"
     s1b_out.mkdir(parents=True, exist_ok=True)
+    if args.resume_from_s3:
+        ckpt_dst = s1b_out / "checkpoints"
+        ckpt_dst.mkdir(parents=True, exist_ok=True)
+        _run_checked(
+            ["aws", "s3", "sync", args.resume_from_s3, str(ckpt_dst), "--region", "us-east-1"],
+            env=env,
+            label=f"SYNC PRIOR CHECKPOINTS ({args.resume_from_s3})",
+        )
 
     # Hardware check
     import torch
