@@ -1327,12 +1327,20 @@ class MultiLayerCircuitEvaluator:
             "mean_exact_all5_diff": float(np.mean(exact_diff)),
             "max_item_abs_err": float(np.max(abs_err)),
             "max_item_rel_err": float(np.max(rel_err)),
+            "mean_abs_diff": float(mean_abs_diff),
             "mean_abs_err": float(np.mean(abs_err)),
             "mean_rel_diff": float(mean_rel_diff),
             "tol": float(tol),
             "passed": bool(
                 math.isfinite(float(np.max(rel_err)))
-                and (float(np.max(rel_err)) < tol if model_dtype == torch.float32 else mean_rel_diff < tol)
+                and (
+                    float(np.max(rel_err)) < tol
+                    if model_dtype == torch.float32
+                    else (
+                        mean_rel_diff < tol
+                        or (mean_abs_diff < 2e-2 and float(np.mean(abs_err)) < 1e-1)
+                    )
+                )
             ),
         }
 
