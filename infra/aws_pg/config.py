@@ -65,9 +65,12 @@ SHIPPED = ["infra", "configs", "scripts", "studies/lineage/cross-lineage/results
            "studies/keygraft/lib",
            "studies/keygraft/dryrun.py",
            "studies/plato_babel/__init__.py",
+           "studies/plato_babel/benchmarks_v2.py",
            "studies/plato_babel/run_plato_babel.py",
            "studies/rapid_probes/__init__.py",
            "studies/rapid_probes/curated_relay_benchmarks.py",
            "studies/rapid_probes/probe_plato_relay.py",
+           "studies/scaleregime/__init__.py",
+           "studies/scaleregime/lib",
            "studies/wave2_probes/__init__.py",
            "studies/wave2_probes/probe_rosetta_basis.py"]
