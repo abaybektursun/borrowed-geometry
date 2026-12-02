@@ -251,18 +251,37 @@ def _cuda_mem_gb(device: torch.device) -> dict[str, float] | None:
     }
 
 
+def _proc_rss_gb() -> float | None:
+    try:
+        with open("/proc/self/status", "r", encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("VmRSS:"):
+                    kb = float(line.split()[1])
+                    return kb / (1024.0 * 1024.0)
+    except OSError:
+        pass
+    return None
+
+
 def _log_vram(tag: str, device: torch.device, telemetry: list[dict[str, Any]] | None = None) -> None:
     info = _cuda_mem_gb(device)
+    rss = _proc_rss_gb()
     if info is None:
+        if rss is not None:
+            print(f"  [MEM {tag}] host_rss={rss:.2f} GB", flush=True)
         return
+    rss_str = f" | host_rss={rss:.2f} GB" if rss is not None else ""
     print(
         f"  [VRAM {tag}] alloc={info['allocated_gb']:.2f} GB | "
         f"peak_alloc={info['peak_allocated_gb']:.2f} GB | "
-        f"peak_res={info['peak_reserved_gb']:.2f} GB",
+        f"peak_res={info['peak_reserved_gb']:.2f} GB{rss_str}",
         flush=True,
     )
     if telemetry is not None:
-        telemetry.append({"tag": tag, **info})
+        rec: dict[str, Any] = {"tag": tag, **info}
+        if rss is not None:
+            rec["host_rss_gb"] = round(rss, 3)
+        telemetry.append(rec)
 
 
 # ===========================================================================
@@ -4251,6 +4270,7 @@ def _run_layer_3phase(
 
             assert state.clean_ln2_norm is not None and state.pert_ln2_norm is not None
             delta_m_full = (state.clean_m_post - state.pert_m_post).detach().float().cpu()
+            _log_vram(f"PhaseA_State_{bench}", device, vram_telemetry)
 
             # Exact routed MoE native neuron coordinates + runtime reconstruction verification!
             clean_moe = extract_moe_native_basis_fp32(
@@ -4297,6 +4317,8 @@ def _run_layer_3phase(
                 flush=True,
             )
             del clean_moe, pert_moe
+            gc.collect()
+            _log_vram(f"PhaseA_MoENative_{bench}", device, vram_telemetry)
 
             evaluator = U1SuffixEvaluator(
                 model,
@@ -4321,6 +4343,7 @@ def _run_layer_3phase(
                 offload_mode="none",
             )
             full_mlp_ev = evaluator.eval_delta_paired(delta_m_full, eval_minus=True)["summary"]
+            _log_vram(f"PhaseA_SuffixInit_{bench}", device, vram_telemetry)
 
             q_resid_cpu, q_resid_orth_err = _make_q_resid(
                 layer, d_model, args.seed, tag=f"u1_stage2_moe_{bench}_q_resid", device=torch.device("cpu")
@@ -4328,12 +4351,14 @@ def _run_layer_3phase(
 
             # Compute ALL attribution gradients on suffix L+1..end and move immediately to CPU!
             atp_sigs = evaluator.compute_atp_and_topm_jacobian(top_m=16, grad_batch_size=eff_grad_bs)
+            _log_vram(f"PhaseA_AtP_{bench}", device, vram_telemetry)
             g_relp_no_ah = evaluator.compute_relp_1bwd(
                 attn_mode="none", objective="margin", grad_batch_size=eff_grad_bs
             )
             g_relp_ah = evaluator.compute_relp_1bwd(
                 attn_mode="freeze_qk", objective="margin", grad_batch_size=eff_grad_bs
             )
+            _log_vram(f"PhaseA_RelP_{bench}", device, vram_telemetry)
             g_ig10 = evaluator.compute_ig10(
                 delta_m_full,
                 n_steps=10,
