@@ -26,6 +26,7 @@ Covers all four required Stage-2 verification suites:
 
 from __future__ import annotations
 
+import importlib.util
 import math
 import sys
 from pathlib import Path
@@ -42,6 +43,7 @@ if _REPO_ROOT not in sys.path:
 from studies.keygraft.dryrun import SyntheticCausalLM
 from studies.keygraft.lib.hooks import make_q2pi_transform
 from studies.keygraft.lib.models import inspect_model
+from studies.wave3_frontier.run_plato_basis_v2 import _PlatoV2SyntheticTokenizer
 
 from studies.attribution_leakage import audit_u1_parity, report_u1, run_u1_stage2_moe
 from studies.attribution_leakage.attribution_selectors import (
@@ -55,21 +57,32 @@ from studies.attribution_leakage.basis_algebra import (
     sample_matched_pure_noise_delta_c,
     solve_min_norm_dict_coords,
 )
+from studies.attribution_leakage.benchmarks import (
+    PrecomputedPromptGrade,
+    _capture_u1_layer_states,
+)
 from studies.attribution_leakage.relp_autograd import verify_relp_euler_conservation
 from studies.attribution_leakage.run_u1_stage2_moe import (
+    StreamedU1SuffixEvaluator,
     SyntheticQwen3MoeCausalLM,
+    _build_length_sorted_batches,
+    _reassemble_captured_layer,
+    _resolve_offload_mode,
+    _stage_suffix_on_device,
     compute_tiled_empirical_frame_metrics,
     compute_tiled_gram_fp64,
     extract_moe_native_basis_fp32,
     extract_moe_unit_dictionary_fp32,
     solve_tiled_min_norm_coords_fp64,
     stage_phase_b_tiled_arms,
+    streamed_layerwise_forward,
 )
 from studies.attribution_leakage.schema import (
     bessel_alpha_k,
     compute_empirical_frame_metrics,
     predict_theorem1_star_cosine,
 )
+from studies.attribution_leakage.suffix_engine import U1SuffixEvaluator
 from studies.attribution_leakage.tests.test_u1_gate2 import SyntheticFused3DMoECausalLM
 
 
@@ -509,3 +522,348 @@ def test_stage2_moe_dryrun_parity_and_resume(tmp_path: Path) -> None:
     audit_report_2 = audit_u1_parity.audit_u1_dir(tmp_path, allow_synthetic_accuracy=False)
     assert audit_report_2["passed"] is True, f"Post-resume Gate-4 parity failed: {audit_report_2['errors'][:10]}"
     assert audit_report_2["n_errors"] == 0
+
+
+# ===========================================================================
+# Test 5: L40S Prefix-Stream Bit-Exact Parity (Synthetic + Real `Qwen3MoeForCausalLM`)
+# ===========================================================================
+
+
+def _assert_model_prefix_stream_parity(
+    model: nn.Module,
+    tokenizer: _PlatoV2SyntheticTokenizer,
+    *,
+    layer_idx: int,
+    block_size: int,
+    label: str,
+) -> None:
+    """Assert `< 1e-5` logits, capture, paired eval, AtP, RelP (no-AH & AH), and IG-10 parity."""
+    model.eval()
+    adapter = inspect_model(model, warn_on_post_norm=False)
+    d_model = int(adapter.d_model)
+    vocab_size = int(adapter.vocab_size)
+    l_pert = int(layer_idx) - 1
+
+    # Variable-length prompts to genuinely exercise right-padding + 4D causal mask + RoPE position_embeddings!
+    prompts = [
+        "Alice went to Paris",
+        "Bob visited the ancient library in Rome today",
+        "Clara met David near the harbor",
+        "Emma studied physics and astronomy in Berlin yesterday",
+    ]
+    enc = [list(tokenizer(p, add_special_tokens=True)["input_ids"]) for p in prompts]
+    positions = [min(2, len(ids) - 1) for ids in enc]
+    n_items = len(prompts)
+
+    gen = torch.Generator(device="cpu").manual_seed(20261202 + layer_idx)
+    swap_vecs = torch.randn((n_items, d_model), generator=gen, dtype=torch.float32) * 0.25
+    dx_test = torch.randn((n_items, d_model), generator=gen, dtype=torch.float32) * 0.15
+
+    gold_tids = [5 % vocab_size, 11 % vocab_size, 17 % vocab_size, 23 % vocab_size]
+    corrupt_tids = [7 % vocab_size, 13 % vocab_size, 19 % vocab_size, 29 % vocab_size]
+    pool_cands = [[ct, (ct + 3) % vocab_size] for ct in corrupt_tids]
+    grades = [
+        PrecomputedPromptGrade(
+            gold_first_tid=gt,
+            valid_top1_ids=frozenset({gt}),
+            valid_norm_full=frozenset(),
+        )
+        for gt in gold_tids
+    ]
+
+    batches = _build_length_sorted_batches(tokenizer, prompts, batch_size=2, positions=positions)
+
+    # 1. Exact full-sequence [B, T, V] logits parity (no swap)
+    fwd_unpert = streamed_layerwise_forward(
+        model,
+        [b["input_ids"] for b in batches],
+        [b["attention_mask"] for b in batches],
+        compute_logits=True,
+        device="cpu",
+        block_size=block_size,
+    )
+    with torch.no_grad():
+        for bi, binfo in enumerate(batches):
+            out_ref = model(
+                input_ids=binfo["input_ids"],
+                attention_mask=binfo["attention_mask"],
+                use_cache=False,
+            )
+            logits_ref = (out_ref.logits if hasattr(out_ref, "logits") else out_ref).detach().float()
+            diff_full = float((logits_ref - fwd_unpert["logits_batches"][bi]).abs().max().item())
+            assert diff_full < 1e-5, f"{label}: full logits parity diff={diff_full:.3e} >= 1e-5"
+
+    # 2. Exact perturbed capture (`swap_layer=l_pert`) + readout logits + PrefixForkCache parity
+    cap_ref = _capture_u1_layer_states(
+        model,
+        tokenizer,
+        prompts,
+        positions,
+        layer_perturb=l_pert,
+        layer_basis=layer_idx,
+        swap_vectors=swap_vecs,
+        batch_size=2,
+    )
+    fwd_pert = streamed_layerwise_forward(
+        model,
+        [b["input_ids"] for b in batches],
+        [b["attention_mask"] for b in batches],
+        capture_layers=[layer_idx],
+        capture_positions=[b["subj_positions"] for b in batches],
+        capture_full_hidden_after_layers=[layer_idx],
+        swap_layer=l_pert,
+        swap_vectors_batches=[swap_vecs[b["orig_indices"]] for b in batches],
+        swap_positions_batches=[b["subj_positions"] for b in batches],
+        readout_positions_batches=[b["readout_positions"] for b in batches],
+        compute_logits=True,
+        device="cpu",
+        block_size=block_size,
+        return_layer_kwargs=True,
+    )
+    cap_stream = _reassemble_captured_layer(
+        fwd_pert["captured"][layer_idx], batches, n_items, d_model, batch_offset=0
+    )
+    for key in ("x_resid", "h_pre_mlp", "ln2_norm", "ln2_unit_rms", "m_raw", "m_post"):
+        t_ref = cap_ref[key]
+        t_str = cap_stream[key]
+        assert t_ref is not None and t_str is not None
+        diff_c = float((t_ref - t_str).abs().max().item())
+        assert diff_c < 1e-5, f"{label}: capture {key} diff={diff_c:.3e} >= 1e-5"
+
+    # Verify MoE native basis extraction parity on streamed captured activations
+    moe_res = extract_moe_native_basis_fp32(
+        model,
+        layer_idx,
+        cap_stream["ln2_norm"],
+        expected_moe_out=cap_stream["m_post"],
+        out_device="cpu",
+        max_rel_err_fail=1e-4,
+    )
+    assert moe_res["max_rel_err"] < 1e-5, f"{label}: MoE native recon err={moe_res['max_rel_err']:.3e}"
+
+    # 3. Compare `U1SuffixEvaluator` (`offload_mode="none"`) vs `StreamedU1SuffixEvaluator` (`prefix_stream`)
+    ev_none = U1SuffixEvaluator(
+        model,
+        tokenizer,
+        layer_idx=layer_idx,
+        prompts=prompts,
+        positions=positions,
+        grades=grades,
+        gold_tids=gold_tids,
+        corrupt_tids=corrupt_tids,
+        pool_cands_per_item=pool_cands,
+        batch_size=2,
+        grad_batch_size=2,
+        layer_perturb=l_pert,
+        swap_vectors=swap_vecs,
+    )
+
+    chunks_meta = [
+        {
+            "orig_indices": binfo["orig_indices"],
+            "input_ids": binfo["input_ids"],
+            "attention_mask": binfo["attention_mask"],
+            "subj_positions": binfo["subj_positions"],
+            "readout_positions": binfo["readout_positions"],
+            "h_after_layer": fwd_pert["full_hidden_after"][layer_idx][bi],
+            "layer_extra_args": fwd_pert["layer_extra_args_batches"][bi],
+            "layer_kwargs": fwd_pert["layer_kwargs_batches"][bi],
+            "streamed_full_logits_fp32": fwd_pert["logits_batches"][bi],
+        }
+        for bi, binfo in enumerate(batches)
+    ]
+    _stage_suffix_on_device(model, start_layer=layer_idx + 1, device=torch.device("cpu"))
+    ev_stream = StreamedU1SuffixEvaluator(
+        model,
+        tokenizer,
+        layer_idx=layer_idx,
+        prompts=prompts,
+        positions=positions,
+        grades=grades,
+        gold_tids=gold_tids,
+        corrupt_tids=corrupt_tids,
+        pool_cands_per_item=pool_cands,
+        chunks_meta=chunks_meta,
+        suffix_device=torch.device("cpu"),
+        batch_size=2,
+        grad_batch_size=2,
+        layer_perturb=l_pert,
+    )
+
+    # 3a. Prefix-stream dx=0 parity check against full streamed forward
+    p_stats = ev_stream.verify_parity_against_full_forward(dx_test, max_items=4)
+    assert p_stats["max_abs_logit_diff"] < 1e-5, f"{label}: suffix dx=0 logit diff={p_stats['max_abs_logit_diff']:.3e}"
+    assert p_stats["max_abs_lp0_diff"] < 1e-5, f"{label}: suffix dx=0 lp0 diff={p_stats['max_abs_lp0_diff']:.3e}"
+
+    # 3b. Paired +-dx evaluation parity
+    pair_none = ev_none.eval_delta_paired(dx_test, eval_minus=True)
+    pair_stream = ev_stream.eval_delta_paired(dx_test, eval_minus=True)
+    for branch in ("plus", "minus", "pert"):
+        for mk in ("lp0", "z_tilde_gold", "neg_z_tilde_corrupt", "acc_top1"):
+            d_val = float(max(abs(a - b) for a, b in zip(pair_none[branch][mk], pair_stream[branch][mk])))
+            assert d_val < 1e-5, f"{label}: paired[{branch}][{mk}] diff={d_val:.3e} >= 1e-5"
+
+    # 3c. AtP + top-m Jacobian gradient parity
+    atp_none = ev_none.compute_atp_and_topm_jacobian(top_m=4, grad_batch_size=2)
+    atp_stream = ev_stream.compute_atp_and_topm_jacobian(top_m=4, grad_batch_size=2)
+    for k in ("grad_margin", "grad_lp0", "grad_z_tilde", "jac_topm"):
+        diff_g = float((atp_none[k] - atp_stream[k]).abs().max().item())
+        assert diff_g < 1e-5, f"{label}: AtP {k} diff={diff_g:.3e} >= 1e-5"
+
+    # 3d. RelP (no-AH & AH) gradient parity
+    for attn_mode in ("none", "freeze_qk"):
+        g_none = ev_none.compute_relp_1bwd(attn_mode=attn_mode, objective="margin", grad_batch_size=2)
+        g_stream = ev_stream.compute_relp_1bwd(attn_mode=attn_mode, objective="margin", grad_batch_size=2)
+        diff_r = float((g_none - g_stream).abs().max().item())
+        assert diff_r < 1e-5, f"{label}: RelP({attn_mode}) diff={diff_r:.3e} >= 1e-5"
+
+    # 3e. IG-10 gradient parity
+    ig_none = ev_none.compute_ig10(dx_test, n_steps=10, quadrature="gauss_legendre", objective="margin", grad_batch_size=2)
+    ig_stream = ev_stream.compute_ig10(dx_test, n_steps=10, quadrature="gauss_legendre", objective="margin", grad_batch_size=2)
+    diff_ig = float((ig_none - ig_stream).abs().max().item())
+    assert diff_ig < 1e-5, f"{label}: IG-10 diff={diff_ig:.3e} >= 1e-5"
+
+
+def test_prefix_stream_bit_exact_parity(tmp_path: Path) -> None:
+    # 0. Verify `--offload-mode auto` resolution logic for 48 GB L40S vs 80+ GB H100/A100
+    assert _resolve_offload_mode("auto", torch.device("cuda"), synthetic=False, total_vram_gb_override=44.9) == "prefix_stream"
+    assert _resolve_offload_mode("auto", torch.device("cuda"), synthetic=False, total_vram_gb_override=79.6) == "none"
+    assert _resolve_offload_mode("auto", torch.device("cuda"), synthetic=True, total_vram_gb_override=44.9) == "none"
+    assert _resolve_offload_mode("auto", torch.device("cpu"), synthetic=False) == "none"
+    assert _resolve_offload_mode("prefix_stream", torch.device("cpu"), synthetic=True) == "prefix_stream"
+    assert _resolve_offload_mode("none", torch.device("cuda"), synthetic=False, total_vram_gb_override=44.9) == "none"
+
+    # 1. Bit-exact parity on `SyntheticQwen3MoeCausalLM`
+    syn_tok = _PlatoV2SyntheticTokenizer(add_bos=True, vocab_size=128)
+    syn_model = SyntheticQwen3MoeCausalLM(
+        vocab_size=128,
+        hidden_size=32,
+        num_layers=6,
+        num_heads=4,
+        num_experts=6,
+        top_k=2,
+        expert_dim=16,
+        seed=123,
+    )
+    _assert_model_prefix_stream_parity(
+        syn_model,
+        syn_tok,
+        layer_idx=3,
+        block_size=2,
+        label="SyntheticQwen3MoeCausalLM",
+    )
+
+    # 2. Bit-exact parity on tiny REAL `transformers` `Qwen3MoeForCausalLM` (real RoPE + 4D causal mask!)
+    if importlib.util.find_spec("transformers") is not None:
+        from transformers import Qwen3MoeConfig, Qwen3MoeForCausalLM
+
+        torch.manual_seed(2026)
+        cfg = Qwen3MoeConfig(
+            vocab_size=128,
+            hidden_size=32,
+            intermediate_size=64,
+            moe_intermediate_size=16,
+            num_hidden_layers=4,
+            num_attention_heads=4,
+            num_key_value_heads=2,
+            num_experts=4,
+            num_experts_per_tok=2,
+            decoder_sparse_step=1,
+            norm_topk_prob=True,
+            tie_word_embeddings=False,
+        )
+        hf_model = Qwen3MoeForCausalLM(cfg).eval()
+        _assert_model_prefix_stream_parity(
+            hf_model,
+            syn_tok,
+            layer_idx=2,
+            block_size=2,
+            label="transformers.Qwen3MoeForCausalLM",
+        )
+
+    # 3. Full end-to-end `run_u1_stage2_moe.py --dryrun-synthetic` parity (`none` vs `prefix_stream`)
+    dir_none = tmp_path / "run_none"
+    dir_stream = tmp_path / "run_prefix_stream"
+    common_cli = [
+        "--dryrun-synthetic",
+        "--device",
+        "cpu",
+        "--dtype",
+        "float32",
+        "--benchmarks",
+        "in_dist_cf,mib_ioi",
+        "--n-eval",
+        "6",
+        "--k-grid",
+        "4,8",
+    ]
+    summary_none = run_u1_stage2_moe.run_stage2_moe(
+        run_u1_stage2_moe.parse_args([*common_cli, "--offload-mode", "none", "--out-dir", str(dir_none)])
+    )
+    summary_stream = run_u1_stage2_moe.run_stage2_moe(
+        run_u1_stage2_moe.parse_args(
+            [
+                *common_cli,
+                "--offload-mode",
+                "prefix_stream",
+                "--stream-block-size",
+                "2",
+                "--out-dir",
+                str(dir_stream),
+            ]
+        )
+    )
+
+    assert summary_none["config"]["offload_mode"] == "none"
+    assert summary_stream["config"]["offload_mode"] == "prefix_stream"
+    assert len(summary_stream["cells"]) == len(summary_none["cells"])
+
+    def _cell_key(c: dict) -> tuple:
+        return (
+            c["model"],
+            int(c["layer"]),
+            c["site"],
+            c["regime"],
+            c["basis"],
+            c["selector"],
+            int(c["k"]),
+            c["variant"],
+        )
+
+    cells_none = {_cell_key(c): c for c in summary_none["cells"]}
+    cells_stream = {_cell_key(c): c for c in summary_stream["cells"]}
+    assert set(cells_stream.keys()) == set(cells_none.keys())
+
+    for key, c_ref in cells_none.items():
+        c_got = cells_stream[key]
+        for field_k, v_ref in c_ref.items():
+            if field_k == "elapsed_seconds":
+                continue
+            v_got = c_got.get(field_k)
+            if isinstance(v_ref, (int, float)) and not isinstance(v_ref, bool):
+                assert isinstance(v_got, (int, float)) and not isinstance(v_got, bool), (
+                    f"Type mismatch on {key}.{field_k}: {v_ref!r} vs {v_got!r}"
+                )
+                assert abs(float(v_ref) - float(v_got)) < 1e-5, (
+                    f"Metric mismatch on {key}.{field_k}: none={v_ref} vs prefix_stream={v_got}"
+                )
+            else:
+                assert v_got == v_ref, f"Value mismatch on {key}.{field_k}: {v_ref!r} vs {v_got!r}"
+
+    # Verify full_mlp_ceilings match to < 1e-5 across all probe layers & benchmarks
+    for bench, layers_ref in summary_none["full_mlp_ceilings"]["by_benchmark"].items():
+        layers_got = summary_stream["full_mlp_ceilings"]["by_benchmark"][bench]
+        assert set(layers_got.keys()) == set(layers_ref.keys())
+        for l_key, rec_ref in layers_ref.items():
+            rec_got = layers_got[l_key]
+            for fk, fv_ref in rec_ref.items():
+                fv_got = rec_got[fk]
+                if isinstance(fv_ref, (int, float)) and not isinstance(fv_ref, bool):
+                    assert abs(float(fv_ref) - float(fv_got)) < 1e-5, (
+                        f"Ceiling mismatch on {bench}.{l_key}.{fk}: {fv_ref} vs {fv_got}"
+                    )
+
+    # Strict Gate-4 Parity Audit on `--offload-mode prefix_stream` output (`passed=True, n_errors=0`)
+    audit_stream = audit_u1_parity.audit_u1_dir(dir_stream, allow_synthetic_accuracy=False)
+    assert audit_stream["passed"] is True, f"prefix_stream Gate-4 parity failed: {audit_stream['errors'][:10]}"
+    assert audit_stream["n_errors"] == 0

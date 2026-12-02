@@ -1,12 +1,18 @@
 """AWS pg entry point for U1 Stage-2 Extreme-Width Sparse 128E MoE (`Qwen3-30B-A3B` + `1.05M` SAE).
 
-Runs inside the self-terminating AWS H100/A100 (`p5.4xlarge` / `>= 80 GB` VRAM) container via
-`./infra/aws_pg/pg run`:
+Runs inside the self-terminating AWS GPU container via `./infra/aws_pg/pg run`:
+  - On `48 GB` L40S (`g6e.4xlarge` 128 GB RAM / `g6e.8xlarge` 256 GB RAM): `--offload-mode auto`
+    automatically activates `prefix_stream` (`~22-25 GB` peak VRAM on `L30`, keeping ONLY suffix
+    `L31..L47 + final_norm + lm_head` resident on GPU at 100% native GPU speed!).
+  - On `80-96 GB` H100/A100/G4 (`p5.4xlarge` etc.): `--offload-mode auto` keeps the full model
+    resident on GPU (`<= 73 GB` peak VRAM).
+
+Pipeline:
   1. Ensures online HF access (`HF_HUB_OFFLINE=0`, `HF_XET_HIGH_PERFORMANCE=1`,
      `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`) & required deps.
   2. Gate-2.5 live-container CUDA bf16 synthetic fused_3d MoE dryrun + Gate-4 parity audit (< 20s).
   3. Production Stage-2 (`Qwen/Qwen3-30B-A3B` + `ByteDance-Seed/Qwen3-30B-A3B-MoE-SAE` 1.05M)
-     with strict 3-phase zero-OOM VRAM staging (`<= 73 GB` peak).
+     with strict 3-phase zero-OOM VRAM staging (`--offload-mode auto`).
   4. Strict Gate-4 parity audit (`audit_u1_parity.py`) + summary report (`report_u1.py`).
 """
 
@@ -73,6 +79,13 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--batch-size", type=int, default=16)
     ap.add_argument("--grad-batch-size", type=int, default=4)
     ap.add_argument("--tile-size", type=int, default=131072)
+    ap.add_argument(
+        "--offload-mode",
+        default="auto",
+        choices=["auto", "none", "prefix_stream"],
+        help="Offload mode: 'auto' uses prefix_stream on <70 GiB GPUs (e.g. 48 GB L40S) else full GPU",
+    )
+    ap.add_argument("--stream-block-size", type=int, default=12)
     ap.add_argument("--skip-dryrun", action="store_true")
     ap.add_argument("--skip-ceiling-probe", action="store_true")
     args = ap.parse_args(argv)
@@ -100,17 +113,36 @@ def main(argv: list[str] | None = None) -> None:
         raise RuntimeError("CUDA GPU not available inside AWS container!")
     name = torch.cuda.get_device_name(0)
     free_gb, tot_gb = [b / 1e9 for b in torch.cuda.mem_get_info(0)]
+    tot_gib = float(torch.cuda.get_device_properties(0).total_memory) / (1024.0 ** 3)
     ram_gb = _host_ram_gb()
     ram_str = f"{ram_gb:.1f} GB" if ram_gb is not None else "unknown"
+    will_prefix_stream = (args.offload_mode == "prefix_stream") or (
+        args.offload_mode == "auto" and tot_gib < 70.0
+    )
+    eff_mode = "prefix_stream" if will_prefix_stream else "none"
     print(
-        f"[u1_stage2_moe] GPU={name} VRAM={free_gb:.1f}/{tot_gb:.1f} GB | "
-        f"HostRAM={ram_str} | torch={torch.__version__}",
+        f"[u1_stage2_moe] GPU={name} VRAM={free_gb:.1f}/{tot_gb:.1f} GB ({tot_gib:.1f} GiB) | "
+        f"HostRAM={ram_str} | offload_mode={eff_mode} (arg={args.offload_mode}) | torch={torch.__version__}",
         flush=True,
     )
-    if tot_gb < 75.0:
+    if will_prefix_stream:
         print(
-            f"[u1_stage2_moe] WARNING: Total VRAM ({tot_gb:.1f} GB) < 75 GB; "
-            "Qwen3-30B-A3B bf16 (~61 GB) requires an 80-96 GB GPU!",
+            f"[u1_stage2_moe] Prefix-stream mode active (block_size={args.stream_block_size}): "
+            "L0..L30 streamed on GPU (~15 GB peak) and ONLY suffix L31..L47 + head (~21.5 GB bf16) "
+            "kept resident on GPU (~24 GB total peak VRAM on 48 GB L40S!).",
+            flush=True,
+        )
+        if ram_gb is not None and ram_gb < 96.0:
+            print(
+                f"[u1_stage2_moe] WARNING: Host RAM ({ram_gb:.1f} GB) < 96 GB! "
+                "prefix_stream recommends >= 100 GB RAM (e.g. g6e.4xlarge 128 GB or g6e.8xlarge 256 GB) "
+                "to hold 61 GB bf16 Qwen3-30B-A3B + 17 GB 1.05M SAE cleanly.",
+                flush=True,
+            )
+    elif tot_gib < 70.0:
+        print(
+            f"[u1_stage2_moe] WARNING: Total VRAM ({tot_gib:.1f} GiB) < 70 GiB with --offload-mode none; "
+            "full-GPU Qwen3-30B-A3B bf16 (~61 GB) requires an 80-96 GB GPU or --offload-mode auto/prefix_stream!",
             flush=True,
         )
 
@@ -123,13 +155,14 @@ def main(argv: list[str] | None = None) -> None:
                 "--dryrun-synthetic",
                 "--device", "cuda",
                 "--dtype", "bfloat16",
+                "--offload-mode", eff_mode,
                 "--benchmarks", args.benchmarks,
                 "--n-eval", "6",
                 "--k-grid", "4,8",
                 "--out-dir", str(dry_dir),
             ],
             env=env,
-            label="GATE-2.5 CUDA BF16 SYNTHETIC STAGE-2 MOE DRYRUN",
+            label=f"GATE-2.5 CUDA BF16 SYNTHETIC STAGE-2 MOE DRYRUN (offload_mode={eff_mode})",
         )
         _run_checked(
             [
@@ -148,6 +181,8 @@ def main(argv: list[str] | None = None) -> None:
         "--benchmarks", args.benchmarks,
         "--device", "cuda",
         "--dtype", "bfloat16",
+        "--offload-mode", args.offload_mode,
+        "--stream-block-size", str(args.stream_block_size),
         "--n-eval", str(args.n_eval),
         "--k-grid", args.k_grid,
         "--batch-size", str(args.batch_size),
