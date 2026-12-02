@@ -340,7 +340,8 @@ def _encode_transcoder_and_offload(
             )
         if (
             (not math.isfinite(clean_fvu_tc))
-            or clean_fvu_tc >= float(hard_fail_fvu)
+            or (clean_fvu_tc >= float(hard_fail_fvu) and clean_cos_tc <= 0.65)
+            or clean_fvu_tc >= 1.25
             or clean_cos_tc <= 0.40
             or clean_l0_tc <= 1.0
         ):
