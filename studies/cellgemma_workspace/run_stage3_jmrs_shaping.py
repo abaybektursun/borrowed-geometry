@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import hashlib
+import inspect
 import json
 import math
 import pathlib
@@ -936,6 +937,22 @@ class Stage3Sample:
     ref_signed_scores: torch.Tensor | None = None  # [G] reference target (clean SMILES / base teacher)
 
 
+def _backbone_forward_last(backbone: nn.Module, input_ids: torch.Tensor) -> Any:
+    """Run backbone forward, using exact `logits_to_keep=1` KV-shared slicing when supported.
+
+    On `Gemma4TextModel` (transformers >= 5.26), `logits_to_keep=1` slices post-KV-sharing layers
+    `24..41` strictly to the final readout token (`Q_len=1`), which is mathematically exact because
+    layers `24..41` share frozen `K, V` from layers `22..23` (`G3.2: cross_pos_jac_frob == 0.0`).
+    """
+    if not hasattr(backbone, "_cw_supports_logits_to_keep"):
+        backbone._cw_supports_logits_to_keep = (
+            "logits_to_keep" in inspect.signature(backbone.forward).parameters
+        )
+    if backbone._cw_supports_logits_to_keep:
+        return backbone(input_ids=input_ids, use_cache=False, logits_to_keep=1)
+    return backbone(input_ids=input_ids, use_cache=False)
+
+
 def _compute_two_branch_gene_logits(
     model: nn.Module,
     input_ids_up: torch.Tensor,
@@ -949,8 +966,8 @@ def _compute_two_branch_gene_logits(
     """
     backbone = _get_text_backbone(model)
     w_u = model.lm_head.weight[gene_ids].detach().float()  # [G, d]
-    out_up = backbone(input_ids=input_ids_up, use_cache=False)
-    out_dn = backbone(input_ids=input_ids_dn, use_cache=False)
+    out_up = _backbone_forward_last(backbone, input_ids_up)
+    out_dn = _backbone_forward_last(backbone, input_ids_dn)
     h_up = out_up.last_hidden_state[:, -1, :].float()
     h_dn = out_dn.last_hidden_state[:, -1, :].float()
     z_up = F.linear(h_up, w_u)
@@ -1029,7 +1046,7 @@ def extract_representations_and_scores(
         d_model = int(backbone.config.hidden_size)
         for s in samples:
             buf.clear()
-            out_up = backbone(input_ids=s.input_ids_up, use_cache=False)
+            out_up = _backbone_forward_last(backbone, s.input_ids_up)
             h1_list.append(buf["h1"])
             h2_list.append(buf["h2"])
             hl_list.append(buf["hl"])
@@ -1038,7 +1055,7 @@ def extract_representations_and_scores(
             z_up = F.linear(out_up.last_hidden_state[0, -1, :].float(), w_u)
             # Clear buf before dn pass so PLE hook doesn't accumulate twice
             buf.clear()
-            out_dn = backbone(input_ids=s.input_ids_dn, use_cache=False)
+            out_dn = _backbone_forward_last(backbone, s.input_ids_dn)
             z_dn = F.linear(out_dn.last_hidden_state[0, -1, :].float(), w_u)
             diff = torch.log_softmax(z_up, dim=-1) - torch.log_softmax(z_dn, dim=-1)
             z_signed = (diff - diff.mean()).detach().cpu()
@@ -1071,7 +1088,11 @@ def measure_heldout_jmrs_energy(
     extra_hooks: Sequence[tuple[nn.Module, Any]] = (),
     seed: int = 42,
 ) -> tuple[float, float]:
-    """Measure held-out Jacobian reliance energy `||J_l V_nuis||_F^2` at `l_mid1` and `l_mid2`."""
+    """Measure held-out Jacobian reliance energy `||J_l V_nuis||_F^2` at `l_mid1` and `l_mid2`.
+
+    Uses exact 1st-order reverse-mode VJPs (`create_graph=False`) + `logits_to_keep=1` KV-shared
+    slicing since evaluation never backpropagates through the measured energy scalars.
+    """
     backbone = _get_text_backbone(model)
     was_training = model.training
     saved_req = [(p, p.requires_grad) for p in model.parameters()]
@@ -1080,6 +1101,8 @@ def measure_heldout_jmrs_energy(
         p.requires_grad_(False)
 
     w_u = model.lm_head.weight[gene_ids].detach().float()
+    v1_dev = v_nuis_l1.float().to(w_u.device)
+    v2_dev = v_nuis_l2.float().to(w_u.device)
     e1_vals: list[float] = []
     e2_vals: list[float] = []
 
@@ -1105,27 +1128,49 @@ def measure_heldout_jmrs_energy(
                 captured.clear()
                 seq_len = int(s.input_ids_up.shape[1])
                 tok_idx = sorted({seq_len - 1, *[t for t in s.nuisance_token_indices if 0 <= t < seq_len]})
+                idx_t = torch.as_tensor(tok_idx, device=w_u.device, dtype=torch.long)
                 with torch.enable_grad():
-                    out_up = backbone(input_ids=s.input_ids_up, use_cache=False)
+                    out_up = _backbone_forward_last(backbone, s.input_ids_up)
                     z_up = F.linear(out_up.last_hidden_state[:, -1, :].float(), w_u)
-                    l1_val = jmrs_jacobian_reliance_loss(
-                        z_up,
-                        captured["h1"],
-                        v_nuis_l1,
-                        n_rademacher=n_rademacher,
-                        token_indices=tok_idx,
-                        seed=int(seed) + idx * 13,
-                    )
-                    l2_val = jmrs_jacobian_reliance_loss(
-                        z_up,
-                        captured["h2"],
-                        v_nuis_l2,
-                        n_rademacher=n_rademacher,
-                        token_indices=tok_idx,
-                        seed=int(seed) + idx * 13 + 7,
-                    )
-                e1_vals.append(float(l1_val.detach().item()))
-                e2_vals.append(float(l2_val.detach().item()))
+
+                    gen1 = torch.Generator(device="cpu").manual_seed(int(seed) + idx * 13)
+                    gen2 = torch.Generator(device="cpu").manual_seed(int(seed) + idx * 13 + 7)
+                    l1_acc = 0.0
+                    l2_acc = 0.0
+                    for r_idx in range(int(n_rademacher)):
+                        eps1 = (
+                            torch.randint(0, 2, z_up.shape, generator=gen1, dtype=torch.int8)
+                            .to(device=z_up.device, dtype=torch.float32)
+                            .mul_(2.0)
+                            .sub_(1.0)
+                        )
+                        g1 = torch.autograd.grad(
+                            (z_up * eps1).sum(),
+                            captured["h1"],
+                            create_graph=False,
+                            retain_graph=True,
+                        )[0].float()
+                        p1 = torch.matmul(g1.index_select(dim=1, index=idx_t), v1_dev)
+                        l1_acc += float(p1.pow(2).sum(dim=(-1, -2)).mean().item()) / float(n_rademacher)
+
+                        eps2 = (
+                            torch.randint(0, 2, z_up.shape, generator=gen2, dtype=torch.int8)
+                            .to(device=z_up.device, dtype=torch.float32)
+                            .mul_(2.0)
+                            .sub_(1.0)
+                        )
+                        is_last_probe = (r_idx + 1) == int(n_rademacher)
+                        g2 = torch.autograd.grad(
+                            (z_up * eps2).sum(),
+                            captured["h2"],
+                            create_graph=False,
+                            retain_graph=not is_last_probe,
+                        )[0].float()
+                        p2 = torch.matmul(g2.index_select(dim=1, index=idx_t), v2_dev)
+                        l2_acc += float(p2.pow(2).sum(dim=(-1, -2)).mean().item()) / float(n_rademacher)
+                e1_vals.append(l1_acc)
+                e2_vals.append(l2_acc)
+                del out_up, z_up
     finally:
         for h in reversed(handles):
             h.remove()
@@ -1133,6 +1178,8 @@ def measure_heldout_jmrs_energy(
             p.requires_grad_(req)
         if was_training:
             model.train()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
 
     return (
         float(np.mean(e1_vals)) if e1_vals else 0.0,
@@ -1441,7 +1488,7 @@ def _train_lora_shaping_arm(
                     with torch.no_grad():
                         for s in batch:
                             cap_p1.clear()
-                            _ = backbone(input_ids=s.input_ids_up, use_cache=False)
+                            _ = _backbone_forward_last(backbone, s.input_ids_up)
                             h1_buf.append(cap_p1["h1"])
                             h2_buf.append(cap_p1["h2"])
                 finally:
@@ -1548,38 +1595,59 @@ def _train_lora_shaping_arm(
             try:
                 with sdpa_math_context():
                     for bi, s in enumerate(batch):
-                        captured.clear()
-                        out_up = backbone(input_ids=s.input_ids_up, use_cache=False)
-                        h1_t = captured["h1"]
-                        h2_t = captured["h2"]
-                        z_up = F.linear(out_up.last_hidden_state[:, -1, :].float(), w_u)
-
                         seq_len = int(s.input_ids_up.shape[1])
                         tok_idx = sorted(
                             {seq_len - 1, *[t for t in s.nuisance_token_indices if 0 <= t < seq_len]}
                         )
-                        l_jmrs_i = 0.5 * (
-                            jmrs_jacobian_reliance_loss(
-                                z_up,
-                                h1_t,
-                                v1_dev,
-                                n_rademacher=n_rademacher,
-                                token_indices=tok_idx,
-                                seed=int(seed) + step_idx * 97 + bi * 11,
+                        idx_t = torch.as_tensor(tok_idx, device=device, dtype=torch.long)
+
+                        # Sub-pass 2a: Exact per-probe gradient accumulation for l_mid1 2nd-order J-MRS
+                        # Keeps peak VRAM <= ~53 GB even on 4,919-token prompts while staying mathematically
+                        # identical to holding all probes in a single autograd graph.
+                        gen_l1 = torch.Generator(device="cpu").manual_seed(int(seed) + step_idx * 97 + bi * 11)
+                        l_jmrs_l1_val = 0.0
+                        l1_scale = 0.5 * float(lambda_jmrs) / (float(eff_bs) * float(n_rademacher))
+                        for _ in range(int(n_rademacher)):
+                            captured.clear()
+                            out_up_1 = _backbone_forward_last(backbone, s.input_ids_up)
+                            h1_t_1 = captured["h1"]
+                            z_up_1 = F.linear(out_up_1.last_hidden_state[:, -1, :].float(), w_u)
+                            eps_1 = (
+                                torch.randint(0, 2, z_up_1.shape, generator=gen_l1, dtype=torch.int8)
+                                .to(device=device, dtype=torch.float32)
+                                .mul_(2.0)
+                                .sub_(1.0)
                             )
-                            + jmrs_jacobian_reliance_loss(
-                                z_up,
-                                h2_t,
-                                v2_dev,
-                                n_rademacher=n_rademacher,
-                                token_indices=tok_idx,
-                                seed=int(seed) + step_idx * 97 + bi * 11 + 5,
-                            )
+                            grad_h1 = torch.autograd.grad(
+                                (z_up_1 * eps_1).sum(),
+                                h1_t_1,
+                                create_graph=True,
+                                retain_graph=True,
+                            )[0].float()
+                            proj1 = torch.matmul(grad_h1.index_select(dim=1, index=idx_t), v1_dev)
+                            term1 = proj1.pow(2).sum(dim=(-1, -2)).mean()
+                            l_jmrs_l1_val += float(term1.detach().item()) / float(n_rademacher)
+                            (term1 * l1_scale).backward()
+                            del out_up_1, h1_t_1, z_up_1, eps_1, grad_h1, proj1, term1
+
+                        # Sub-pass 2b: l_mid2 2nd-order J-MRS (Q_len=1 post-L23) + two-branch task + batch VJP
+                        captured.clear()
+                        out_up = _backbone_forward_last(backbone, s.input_ids_up)
+                        h1_t = captured["h1"]
+                        h2_t = captured["h2"]
+                        z_up = F.linear(out_up.last_hidden_state[:, -1, :].float(), w_u)
+
+                        l_jmrs_l2 = jmrs_jacobian_reliance_loss(
+                            z_up,
+                            h2_t,
+                            v2_dev,
+                            n_rademacher=n_rademacher,
+                            token_indices=tok_idx,
+                            seed=int(seed) + step_idx * 97 + bi * 11 + 5,
                         )
 
                         # Task utility loss on two-branch sign-conditioned gene readout
-                        # (detach negative branch hook capture by clearing dict after reading h1_t/h2_t)
-                        out_dn = backbone(input_ids=s.input_ids_dn, use_cache=False)
+                        out_dn = _backbone_forward_last(backbone, s.input_ids_dn)
                         z_dn = F.linear(out_dn.last_hidden_state[:, -1, :].float(), w_u)
                         diff = torch.log_softmax(z_up, dim=-1) - torch.log_softmax(z_dn, dim=-1)
                         z_signed = diff - diff.mean(dim=-1, keepdim=True)
@@ -1587,7 +1655,7 @@ def _train_lora_shaping_arm(
                         ref_t = s.ref_signed_scores.to(device=device, dtype=torch.float32).unsqueeze(0)
                         l_task_i = F.mse_loss(z_signed, ref_t)
 
-                        total_i = (l_task_i + float(lambda_jmrs) * l_jmrs_i) / float(eff_bs)
+                        total_i = (l_task_i + 0.5 * float(lambda_jmrs) * l_jmrs_l2) / float(eff_bs)
                         if use_anti_prod_full:
                             total_i = (
                                 total_i
@@ -1597,7 +1665,8 @@ def _train_lora_shaping_arm(
 
                         total_i.backward()
                         step_task += float(l_task_i.detach().item()) / float(eff_bs)
-                        step_jmrs += float(l_jmrs_i.detach().item()) / float(eff_bs)
+                        step_jmrs += 0.5 * (l_jmrs_l1_val + float(l_jmrs_l2.detach().item())) / float(eff_bs)
+                        del out_up, out_dn, h1_t, h2_t, z_up, z_dn, l_jmrs_l2, l_task_i, total_i
             finally:
                 for h in reversed(tap_handles):
                     h.remove()
@@ -1619,6 +1688,15 @@ def _train_lora_shaping_arm(
                     "grad_norm": float(grad_norm),
                 }
             )
+            if (step_idx == 0) or ((step_idx + 1) % 4 == 0) or ((step_idx + 1) == int(steps)):
+                peak_gb = torch.cuda.max_memory_allocated() / 1e9 if torch.cuda.is_available() else 0.0
+                print(
+                    f"[CW1 Stage-3 {arm_name}] step {step_idx + 1}/{steps} | "
+                    f"task={step_task:.4f} jmrs={step_jmrs:.4f} ap={step_anti_prod:.4f} "
+                    f"hsic={step_hsic:.4f} gnorm={grad_norm:.3f} peak={peak_gb:.1f}GB "
+                    f"t={time.perf_counter() - t0:.1f}s",
+                    flush=True,
+                )
     finally:
         if hasattr(model, "gradient_checkpointing_disable"):
             model.gradient_checkpointing_disable()
@@ -2460,7 +2538,7 @@ def _build_real_cellgemma_samples(
         _encode_with_ref(
             sid="ev_zeroshot_IL6", split="eval_il6", label=il6_sym,
             prompt_str=p_il6, ref_prompt_str=p_il6, y_lex=0, y_cancer=0,
-            pair_key=None, is_zeroshot_il6=True,
+            pair_key=None, is_il6=True,
         )
     )
 
@@ -2541,10 +2619,13 @@ def main() -> None:
                 "Refusing to run 15.46 GB google/cellgemma-e4b Stage-3 LoRA shaping on laptop CPU. "
                 "Use --dryrun-synthetic locally, or run on Colab Ultra / AWS GPU."
             )
-        from transformers import AutoModelForCausalLM, AutoTokenizer
+        from transformers import AutoModelForCausalLM, AutoTokenizer, PreTrainedModel
 
         tokenizer = AutoTokenizer.from_pretrained(args.model_id)
-        model = AutoModelForCausalLM.from_pretrained(args.model_id, dtype=dtype).to(args.device).eval()
+        load_kwargs: dict[str, Any] = {"dtype": dtype}
+        if "use_kernels" in inspect.signature(PreTrainedModel.from_pretrained).parameters:
+            load_kwargs["use_kernels"] = False
+        model = AutoModelForCausalLM.from_pretrained(args.model_id, **load_kwargs).to(args.device).eval()
         train_samples, eval_samples, gene_ids = _build_real_cellgemma_samples(
             model, tokenizer, args.model_id, device=args.device,
         )

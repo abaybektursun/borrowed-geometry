@@ -1,6 +1,6 @@
-# Theory Synthesis: Forced-System Jacobian Lenses & Reliance Shaping for CellGemma (`CW1`, `v1.1`)
+# Theory Synthesis: Forced-System Jacobian Lenses and Reliance Shaping for CellGemma (`CW1`, `v2.0`)
 
-This document states the mathematical framework and pre-registered hypothesis registry for `studies/cellgemma_workspace/`. Every equation corresponds directly to `fp32`/`fp64` code in [`ple_relp.py`](ple_relp.py) and [`forced_jlens.py`](forced_jlens.py). Revised from `v1.0` after three independent pre-GPU audits (official `google/cellgemma-e4b` `engine.py`/tokenizer parity, dry code/infra audit, and mathematical/experimental-design audit).
+This document defines the mathematical framework, graded hypothesis registry, and empirical theory revisions for `studies/cellgemma_workspace/`. Every equation maps directly to `fp32`/`fp64` code in [`ple_relp.py`](ple_relp.py) and [`forced_jlens.py`](forced_jlens.py). Updated from `v1.1` to `v2.0` (`2026-12-03`) after completing Stages 0 to 3 on live `google/cellgemma-e4b` GPU runs (`results/cellgemma_workspace/`, audited in [`RESULTS.md`](RESULTS.md)).
 
 ---
 
@@ -13,80 +13,85 @@ $$h'^{(\ell)} = h_{\text{mid}}^{(\ell)} + \operatorname{RMSNorm}\!\left(\operato
 $$h^{(\ell+1)} = \gamma_\ell \left[h'^{(\ell)} + \operatorname{RMSNorm}\!\Big(W_{\text{out}}^{(\ell)}\big(\phi(W_{\text{gate}}^{(\ell)} h'^{(\ell)}) \odot p^{(\ell)}\big)\Big)\right],$$
 where $\phi$ is `gelu_pytorch_tanh`, $\gamma_\ell$ is `layer_scalar`, and $p_{\text{tok}}^{(\ell)} = \sqrt{d_{\text{ple}}}\, E_{\text{PLE}}[x, \ell]$ is looked up from the $3.035\text{B}$-parameter `embed_tokens_per_layer` table.
 
-### Structural Constraints Verified from `modeling_gemma4.py`, `tokenizer.json`, and `config.json`
-1. **Non-Markovian Exogenous Forcing:** Because $p^{(\ell)}$ enters every layer $\ell$, $\frac{dh^{(L)}}{dh^{(0)}} \neq \prod_{\ell=0}^{L-1}\frac{\partial h^{(\ell+1)}}{\partial h^{(\ell)}}$, and $\frac{\partial}{\partial h^{(0)}}$ completely misses the $p_{\text{tok}}$ pathway. Total token influence decomposes into residual transport plus downstream PLE re-injection:
+### Structural Constraints Verified on Live `google/cellgemma-e4b`
+1. **Non-Markovian Exogenous Forcing:** Because $p^{(\ell)}$ enters every layer $\ell$, $\frac{dh^{(L)}}{dh^{(0)}} \neq \prod_{\ell=0}^{L-1}\frac{\partial h^{(\ell+1)}}{\partial h^{(\ell)}}$, and $\frac{\partial}{\partial h^{(0)}}$ omits the $p_{\text{tok}}$ pathway. Total token influence decomposes into residual transport plus downstream PLE re-injection:
    $$\frac{d h_{t'}^{(L)}}{d x_s} = \frac{\partial h_{t'}^{(L)}}{\partial h_s^{(\ell)}} \frac{\partial h_s^{(\ell)}}{\partial x_s} + \sum_{k=\ell+1}^{L-1} \frac{\partial h_{t'}^{(L)}}{\partial h_s^{(k+1)}} \frac{\partial h_s^{(k+1)}}{\partial p_s^{(k)}} \frac{\partial p_s^{(k)}}{\partial x_s}.$$
-2. **Exact KV-Sharing Causal Wall (`L_share = 24`):** Layers $\ell \in \{24,\dots,41\}$ have zero `k_proj`/`v_proj` weights and read frozen $(K, V)$ stored at Layer $22$ (sliding) and Layer $23$ (global). Consequently, for all token positions $s < t$ and all KV-shared layer inputs $m \ge 24$:
+   Live Stage-0/Stage-1 attribution proved that $p_{\text{tok}}$ carries `70.0%` to `72.5%` of total L1 attribution (`69.2%` pre-KV, `2.5%` post-KV), while Stage 3 proved that frozen downstream PLE terms (`L24..L41`) create a 4th post-erasure bypass channel (`L4-PLE = 0.964` to `1.000`).
+2. **Exact KV-Sharing Causal Wall (`L_share = 24`):** Layers $\ell \in \{24,\dots,41\}$ hold zero `k_proj`/`v_proj` weights and read frozen $(K, V)$ stored at Layer `22` (sliding) and Layer `23` (global). For all $s < t$ and $m \ge 24$:
    $$\frac{\partial h_{\text{final}, t}}{\partial h_{\text{in}, s}^{(m)}} \equiv 0.$$
-3. **Sliding-Window Routing Bottleneck (`W = 512`, Real Prompt Length `~4,246–5,000` Tokens):** Because bare gene tokens emit a separate `▁` space token (`236743`) between every consecutive gene, official wrapped Rapamycin prompts span **`4,246` tokens** (`Drug SMILES:` to generation lag = **`4,177` tokens**, `8.2x` the `512`-token sliding window; cytokine KG prompts reach `~5,000` tokens). Direct cross-section attention from generation slots to `Perturbation` or `Source:` exists solely at $\mathcal{L}_{\text{glob}} = \{5, 11, 17, 23, 29, 35, 41\}$, with all K,V writes terminating at $\mathcal{L}_{\text{write}} = \{5, 11, 17, 23\}$. Although 20 pre-shared sliding layers have an algebraic multi-hop horizon of $20 \times 511 = 10{,}220$ tokens, `audit_global_funnel_share` detaches both `v_proj` and `k_proj` on global layers (bit-exact forward pass) to measure exact empirical global-funnel energy share $1 - \|g_{\text{slide}}\|_F^2 / \|g_{\text{full}}\|_F^2$ and $\cos(g_{\text{glob}}, g_{\text{slide}})$.
+   Verified on live `google/cellgemma-e4b` at exact `0.000e+00` across `L24..L41` (peak `4.802` at `L23`).
+3. **Sliding-Window Routing Bottleneck (`W = 512`, Real Prompt Length `4,246` to `5,076` Tokens):** Official wrapped Rapamycin prompts span `4,246` tokens (`Drug SMILES:` to generation lag = `4,177` tokens, `8.2x` the `512`-token sliding window; `IFNG` cytokine KG prompts span `5,072` to `5,076` tokens). Direct cross-section attention routes strictly through $\mathcal{L}_{\text{glob}} = \{5, 11, 17, 23, 29, 35, 41\}$, with all K,V writes ending at $\mathcal{L}_{\text{write}} = \{5, 11, 17, 23\}$. Live `audit_global_funnel_share` measured `global_funnel_energy_share = 1.0000` (`sliding_only_frob = 3.893e-08`), confirming zero effective multi-hop sliding transport across the `4,177`-token gap.
 
 ---
 
-## 2. Proposition 1 — Exact Joint Euler Degree-1 Conservation for PLE-RelP
+## 2. Proposition 1: Exact Joint Euler Degree-1 Conservation for PLE-RelP
 
-Standard `RelP` (`studies/attribution_leakage/relp_autograd.py`) installs `LN-rule` on RMSNorms (including Gemma 4's `v_norm` and `per_layer_projection_norm`), `Identity-rule` + `Half-rule` on `mlp.act_fn` and `mlp.up_proj`, `AH-rule` (`freeze_qk`) on `q_proj`/`k_proj`, and `Identity-rule` on `final_logit_softcapping`. Leaving Gemma 4's PLE Hadamard product $\phi(W_{\text{gate}}^{(\ell)} h'^{(\ell)}) \odot p^{(\ell)}$ unpatched breaks Euler conservation (`rel_err = 2.499` on `L=12` real mini `Gemma4ForCausalLM`).
+Standard `RelP` (`studies/attribution_leakage/relp_autograd.py`) installs `LN-rule` on RMSNorms (including Gemma 4's `v_norm` and `per_layer_projection_norm`), `Identity-rule` + `Half-rule` on `mlp.act_fn` and `mlp.up_proj`, `AH-rule` (`freeze_qk`) on `q_proj`/`k_proj`, and `Identity-rule` on `final_logit_softcapping`. Leaving Gemma 4's PLE Hadamard product $\phi(W_{\text{gate}}^{(\ell)} h'^{(\ell)}) \odot p^{(\ell)}$ unpatched breaks Euler conservation (`rel_err = 1.785` on live `google/cellgemma-e4b` in `fp32`).
 
 **PLE-RelP Rule (`ple_mode="half_rule"`, `ple_relp.py`):**
-Apply `Identity-rule` + `0.5 Half-rule` on `layer.act_fn` and `0.5 Half-rule` on `per_layer_input` entering each `Gemma4TextDecoderLayer`. Forward logits are bit-exact (`fwd_max_diff = 0.000e+00`) and any output logit $y = z_{t', g}$ obeys exact joint Euler degree-1 conservation:
+Apply `Identity-rule` + `0.5 Half-rule` on `layer.act_fn` and `0.5 Half-rule` on `per_layer_input` entering each `Gemma4TextDecoderLayer`. Forward logits match bit-for-bit (`fwd_max_diff = 0.000e+00`) and any output logit $y = z_{t', g}$ obeys joint Euler degree-1 conservation (`rel_err = 1.120e-07` on live `google/cellgemma-e4b` in `fp32`):
 $$\underbrace{\left\langle h^{(0)},\, \nabla^{\text{PLE-RelP}}_{h^{(0)}} y \right\rangle}_{R_{\text{res}}(y)} + \underbrace{\sum_{\ell=0}^{L-1} \left\langle p_{\text{tok}}^{(\ell)},\, \nabla^{\text{PLE-RelP}}_{p_{\text{tok}}^{(\ell)}} y \right\rangle}_{R_{\text{ple}}(y)} = y.$$
-To avoid sign cancellation across tokens and layers when reporting PLE attribution share, we keep the signed Euler error $|R_{\text{res}} + R_{\text{ple}} - y| / |y|$ as the conservation check and compute the uncancelled token-layer L1 share:
+To prevent sign cancellation across tokens and layers when reporting PLE attribution share, we report signed Euler error $|R_{\text{res}} + R_{\text{ple}} - y| / |y|$ for conservation and uncancelled token-layer L1 share for attribution:
 $$\text{PLE-Share}_{L_1}(y) = \frac{\sum_{t,\ell} |\langle p_{\text{tok}, t, \ell},\, g_{p_{\text{tok}}, t, \ell} \rangle|}{\sum_t |\langle h_{0,t},\, g_{h_0, t} \rangle| + \sum_{t,\ell} |\langle p_{\text{tok}, t, \ell},\, g_{p_{\text{tok}}, t, \ell} \rangle|}.$$
 
 ---
 
 ## 3. Two-Branch Sign-Conditioned Gene Jacobian Lens (`Forced-J++`)
 
-At the end of `<bos><|turn>user\n...Target: <turn|>\n<|turn>model\n`, the next token predicted by CellGemma is a **sign token** (`+` id `236862` or `-` id `236772`), NOT a gene token. Gene symbols are emitted at the immediately following slot (`+GENE` or `-GENE`). Therefore, subtracting $(J^+ - J^-)$ on an unconditioned bare `Target:` hidden state mixes mismatched domains and reads off-grammar probability mass.
+At the end of `<bos><|turn>user\n...Target: <turn|>\n<|turn>model\n`, CellGemma emits a sign token (`+` id `236862` at `prob = 1.0`, `-` id `236772` at `prob = 3.27e-13`) at slot 0 before emitting any gene symbol. Reading bare `Target:` hidden states fails (`R@50 = 0.010`).
 
-**Exact Two-Branch Conditioning (1 prompt prefill + 1 batched `B=2, T=1` step):**
-Append `[plus_id]` and `[minus_id]` in parallel to obtain sign-conditioned hidden states $(h_{t',+}^{(\ell)}, h_{\text{final},+})$ and $(h_{t',-}^{(\ell)}, h_{\text{final},-})$ plus sign log-priors $\log P(\pm \mid \text{ctx})$. The exact 1-step signed gene score is:
-$$s_g^{\text{exact}} = \Big(\log P(+ \mid \text{ctx}) + \log P(g \mid \text{ctx}, +)\Big) - \Big(\log P(- \mid \text{ctx}) + \log P(g \mid \text{ctx}, -)\Big).$$
+**Exact Two-Branch Conditioning and Removal of the `+28.75 nat` Slot-0 Offset (`v2.0` Revision):**
+Appending `[plus_id]` and `[minus_id]` in parallel yields sign-conditioned hidden states $(h_{t',+}^{(\ell)}, h_{\text{final},+})$ and $(h_{t',-}^{(\ell)}, h_{\text{final},-})$. Including the slot-0 log-prior ratio $\log P(+ \mid \text{ctx}) - \log P(- \mid \text{ctx}) = +28.75\text{ nats}$ in $s_g^{\text{exact}}$ shifts every gene positive and depresses Stage-0 `R@50` (`0.075` L41, `0.185` multi-layer despite `Spearman = 0.780` to `0.802`). Ranking the `+` and `-` branches disjointly without the `+28.75 nat` offset (mirroring `engine.py` non-duplicate `seen` grammar) and passing top-100 up/down ranks through the official Stage-2 `ExpressionDecoder` (`l41_two_branch_official_decoder`) raises held-out Stage-1+2 AR fidelity to `Pearson Delta = 0.601`, `R@50 = 0.573` (`MSE = 0.000207`).
 
 **Separate Post-RMSNorm Branch Lenses:**
-Differentiate the **post-`self.norm`** hidden state $h_{\text{final}, \pm}$ (where `LN-rule` already includes exact $\operatorname{diag}(g_{\text{norm}}) / \operatorname{rms}_{\pm}$, preventing double-scaling or $\operatorname{rms}_+/\operatorname{rms}_-$ mismatch):
+Differentiating the post-`self.norm` hidden state $h_{\text{final}, \pm}$ gives:
 $$J_\ell^{+, B} = \sum_{i=1}^E w_{i,\ell}^+ \, \mathbb{E}_c\!\left[\frac{\partial_{\text{PLE-RelP}} h_{\text{final}, +}}{\partial h_s^{(\ell)}} \;\middle|\; s \in B,\, h_s^{(\ell)} \in C_{i,\ell}\right], \qquad J_\ell^{-, B} = \sum_{i=1}^E w_{i,\ell}^- \, \mathbb{E}_c\!\left[\frac{\partial_{\text{PLE-RelP}} h_{\text{final}, -}}{\partial h_s^{(\ell)}} \;\middle|\; s \in B,\, h_s^{(\ell)} \in C_{i,\ell}\right].$$
-- For cross-section write layers $\ell \in \{5, 11, 17, 23\}$ ($s \in B \in \{\text{SMILES}, \text{DrugName}, \text{Source}\}$), compute separate branch readouts $\Lambda_{g, \ell, +}^B = (W_{U,\mathcal{G}} J_\ell^{+, B} \bar{h}_B^{(\ell)})_g$ and $\Lambda_{g, \ell, -}^B = (W_{U,\mathcal{G}} J_\ell^{-, B} \bar{h}_B^{(\ell)})_g$.
-- For same-position read layers $\ell \in \{29, 35, 41\}$, apply $J_\ell^{+,\text{self}}$ to $h_{t', +}^{(\ell)}$ and $J_\ell^{-,\text{self}}$ to $h_{t', -}^{(\ell)}$ separately.
-- Fit signed expert weights $w^+$ and $w^-$ **separately** with multi-positive margin loss over all ground-truth up/down DEGs and unit-sphere projection (`condense_expert_jacobians_linearized`).
+On live Stage-1 4-fold OOF evaluation (`n = 73`), linear `E = 8` condensation (`Forced-J++`) matched uniform J-lens (`L41` `jpp_up_recall = 0.187` vs `unif_up_recall = 0.187`), while direct post-norm `L41` two-branch readout dominated linear intermediate lenses (`logit_signed_spearman = 0.942`).
 
 ---
 
-## 4. Scale-Normalized `CovariancePooledJDecode` & Manifold-Constrained Oblique Patching
+## 4. Scale-Normalized `CovariancePooledJDecode` and Oblique Patching
 
-To prevent memorizing training `Source:` donors (and to remain invariant across assay library-size shifts between `Tahoe`, `SciPlex`, and `Parse`), `CovariancePooledJDecode` extracts `Source:` hidden states at Layer 23 (where RoPE + causal attention preserve rank order $1 \dots 1000$), projects via frozen top-$r$ PCA `cov_proj` ($r=16$, slashing trainable `Source:` params below `15k`), computes **centered correlation-normalized** second moments $R = D^{-1/2}\Sigma D^{-1/2}$ plus $[\log\|\mu\|_2, \log\operatorname{tr}(\Sigma)]$, and feeds `[Lambda_raw, zscore_across_G(Lambda), log1p(x_base)]` through a FiLM-modulated head into the NaN-free exact `engine.py` $C^1$-smooth positivity bound (`cellgemma_positivity_bound`).
+`CovariancePooledJDecode` extracts `Source:` hidden states at Layer 23, projects via frozen top-$r$ PCA `cov_proj` ($r = 16$), computes correlation-normalized second moments $R = D^{-1/2}\Sigma D^{-1/2}$ plus $[\log\|\mu\|_2, \log\operatorname{tr}(\Sigma)]$, and feeds `[Lambda_raw, zscore_across_G(Lambda), log1p(x_base)]` through a FiLM-modulated head into `cellgemma_positivity_bound`. Live Stage-2 results refuted `H_CW4`: `CovariancePooledJDecode` (`65,345` params) trailed matched-parameter `MeanPooledJDecode` on both AR ground truth (`0.090` vs `0.116` Pearson) and combined cross-assay transfer (`0.048` vs `0.051`), and trailed `l41_two_branch_official_decoder` (`0.601`).
 
 **Manifold-Constrained Oblique J-Space Patching (`oblique_jspace_patch`):**
-Given unit-normalized pathway/cytokine atoms $\hat{V} \in \mathbb{R}^{d \times K}$, solve the Tikhonov-regularized oblique update $h_{\text{patched}} = h + \alpha \hat{V}(\hat{V}^\top\hat{V} + \lambda I_K)^{-1}\hat{V}^\top(c^* - \hat{V}^\dagger h)$ subject to step trust region $\|\Delta h\|_2 \le \tau_{\max}\|h\|_2$ and optional spherical norm preservation $\|h_{\text{patched}}\|_2 = \|h\|_2$ (preventing downstream `Gemma4RMSNorm` from shrinking orthogonal cell-identity coordinates $(I - P_V)h$).
+Given unit-normalized pathway/cytokine atoms $\hat{V} \in \mathbb{R}^{d \times K}$, solve $h_{\text{patched}} = h + \alpha \hat{V}(\hat{V}^\top\hat{V} + \lambda I_K)^{-1}\hat{V}^\top(c^* - \hat{V}^\dagger h)$ subject to $\|\Delta h\|_2 \le \tau_{\max}\|h\|_2$ and spherical norm preservation $\|h_{\text{patched}}\|_2 = \|h\|_2$. On Mode A stress reversal, this beat random nulls on post-half-marathon PBMC stress (`+0.118`) and SenMayo aging (`+0.026`), and trailed null on 24h sleep loss (`-0.025`).
 
 ---
 
-## 5. Multi-Output `J-MRS` + Anti-Product-Code & RBF-HSIC Bounds
+## 5. Multi-Output `J-MRS`, Anti-Product-Code, and the 4th PLE Bypass Channel
 
-1. **Multi-Output Gene-Jacobian Reliance Shaping (`J-MRS`):** Slice $h^{(\ell)}$ strictly at `[target_pos]` and `DrugName` tokens across $\ell \in \{17, 23\}$ (avoiding $1/T$ dilution across `Source:`), wrap forward passes in `sdpa_math_context()` (`SDPBackend.MATH`, required for 2nd-order attention backward), and apply Hutchinson trace estimation to pre-softcap two-branch gene logits (`jmrs_jacobian_reliance_loss`).
-2. **Closing All Three Product-Code Blind Spots (Goodfire `arXiv:2611.07071` Prop. 3–4):**
-   Pure second-moment cross-covariance $\omega_{\text{anti-prod}} = \|\operatorname{Cov}(\operatorname{tri}(z z^\top), \tilde{x}_{\text{nuis}})\|_2^2$ catches additive-plus-product codes $h = x_c + x_{\text{nuis}} B x_c$ with symmetric $B$, yet vanishes identically on (i) pure odd codes $h = x_{\text{nuis}} B x_c$ with binary $x_{\text{nuis}} \in \{\pm 1\}$, (ii) skew-symmetric conditional rotations $B^\top = -B$, and (iii) components orthogonal to $U$. We close all three by:
-   - Choosing $U = \operatorname{orth}([U_{\text{core}}, U_{\text{resid}}, S_{\text{JL}}])$,
-   - Pairing `anti_product_code_cov_loss` with **`rbf_hsic_loss`** (detecting skew-symmetric and pure-odd nonlinear encodings inside `col(U)`, verified in Gate-2 unit tests),
-   - Adding an online 2-layer L3 adversarial probe during Stage-3 LoRA training plus direct paired representation invariance $\|h_{23, t'}(\text{Name+SMILES}) - h_{23, t'}(\text{Swapped+SMILES})\|_2^2$ for lexical shortcuts, audited across **L1–L4 + L4-PLE**.
+1. **Multi-Output Gene-Jacobian Reliance Shaping (`J-MRS`):** Slice $h^{(\ell)}$ at `[target_pos]` and nuisance tokens across $\ell \in \{17, 23\}$ inside `sdpa_math_context()`, applying Hutchinson trace estimation to pre-softcap two-branch gene logits (`jmrs_jacobian_reliance_loss`).
+2. **Product-Code Penalties and Scale Bug Found in Stage 3:** Pairing `anti_product_code_cov_loss` with `rbf_hsic_loss` closes pure-odd and skew-symmetric rotation product codes in theory, yet `anti_product_code_cov_loss` (`forced_jlens.py:425`) summed unnormalized squared covariances (`cov_vec.pow(2).sum()`). On live Layer-23 activations (raw nuisance norm `51.23`), that unnormalized term spiked to `216,229` (`grad_norm = 117,771`), destabilizing `jmrs_full_anti_prod`. Conversely, `scalar_reliance_only` (without unscaled `anti_prod`) lowered L23 Jacobian reliance `3x` (`21.95 -> 7.49`) and mean swap flip (`13.5% -> 9.7%`) while holding `97.3%` proliferation R@50.
+3. **4th Post-Erasure Bypass Channel (`L4-PLE`):** Even when `LEACE` erased Layer-23 linear covariance to `1.46e-14`, `L4-PLE` remained `0.964` (`1.000` across the other three arms). Freezing `embed_tokens_per_layer` (`3.035B` params) leaves an exogenous pathway that re-injects erased assay/cell-cycle information across layers `24..41`.
 
 ---
 
 ## 6. Exact 4-Prompt Counterfactual Bilinear + Gate-Threshold Epistasis
 
-Because combinatorial perturbations $(A, B)$ are discrete token spans, we evaluate 4 prompts sharing identical `Source:` ($P_0$: `PBS`, $P_A$: $A$, $P_B$: $B$, $P_{AB}$: $A+B$) at the sign-conditioned gene slot. With $\Delta_X f := f(P_X) - f(P_0)$, the non-additive MLP (or PLE) hidden interaction $\Delta_{\text{int}} m_n = m_n(P_{AB}) - m_n(P_A) - m_n(P_B) + m_n(P_0)$ decomposes into:
+Evaluating four prompts sharing identical `Source:` ($P_0$: `PBS`, $P_A$: $A$, $P_B$: $B$, $P_{AB}$: $A+B$) decomposes the non-additive hidden interaction $\Delta_{\text{int}} m_n = m_n(P_{AB}) - m_n(P_A) - m_n(P_B) + m_n(P_0)$ into:
 $$\mathcal{E}_n^{\text{cross}}(A, B) = \Delta_A \phi(g_n)\,\Delta_B u_n + \Delta_B \phi(g_n)\,\Delta_A u_n,$$
-$$\mathcal{E}_n^{\text{gate}}(A, B) = \big[\phi(g_0 + \Delta_A g_n + \Delta_B g_n) - \phi(g_A) - \phi(g_B) + \phi(g_0)\big]\, u_n(P_{AB}),$$
-attributed to target gene $g$ via the **unscaled** PLE-RelP sensitivity $\left.\frac{\partial^{\text{PLE-RelP}} z_g^\pm}{\partial m_n}\right|_{P_{AB}} \cdot (\mathcal{E}_n^{\text{cross}} + \mathcal{E}_n^{\text{gate}})$ (`compute_counterfactual_epistasis`).
+$$\mathcal{E}_n^{\text{gate}}(A, B) = \big[\phi(g_0 + \Delta_A g_n + \Delta_B g_n) - \phi(g_A) - \phi(g_B) + \phi(g_0)\big]\, u_n(P_{AB}).$$
+On live Mode A PBMC pairs (`n = 40` evals), `E_cross` and `E_gate` contributed nearly equally (mean `e_cross_share = 0.458`: `0.513` at `L17`, `0.403` at `L23`), and clamping top `E_cross + E_gate` hubs reduced synergy `15.9x` more than random clamps (`22.6%` vs `1.4%`). Because those same neurons also carried main-effect amplitude (`77.0%` single preservation), mean selective separation was `-0.4 pp`, refuting `H_CW6`.
 
 ---
 
-## 7. Pre-Registered Hypothesis Registry
+## 7. Graded Hypothesis Registry and Disk Provenance (`v2.0`)
 
-| ID | Hypothesis | Falsifier / Kill Condition | Tier / Status |
-| :--- | :--- | :--- | :--- |
-| **`H_CW1`** | Cross-section `SMILES -> Target` routing funnels primarily (`>= 80%` energy share via `audit_global_funnel_share`) through pre-KV-sharing global layers (`L05, L11, L17, L23`), and cross-position Jacobian drops to exact `0` at `l >= 24`. | Sliding multi-hop carries `> 20%` (`global_funnel_energy_share < 0.80`), or non-zero cross-position gradient appears at `l >= 24`. | `OPEN` (Stage 0) |
-| **`H_CW2`** | On verified Tahoe-100M drugs, `Drug name:` tokens and PLE static lookups carry `>= 25%` value-only PLE-RelP attribution relative to `Drug SMILES:`, causing `Swapped-Name` top-50 DEG flip rate `>= 15%` above the neutral-ID control `BRD-K0000000`. | `Swapped-Name` flips `< 5%` of top-50 DEGs (proving stochastic metadata dropout `p=0.5` prevented lexical shortcuts; pivot Stage-3 `J-MRS` strictly to cancer-cycle & assay nuisance). | `OPEN` (Stage 0) |
-| **`H_CW3`** | Single-pass two-branch sign-conditioned readout (`L41` or `Forced-J++` global layers) achieves `Recall@50 >= 0.45` or `Spearman >= 0.50` against Stage-1 autoregressive DEGs, and beats bare unconditioned `Target:` readout. | Falls below `0.45` recall and `0.50` Spearman against Stage-1 AR DEGs. | `OPEN` (Stage 0) |
-| **`H_CW4`** | `CovariancePooledJDecode` matches or exceeds official Stage 1+2 CellGemma on held-out Pearson Delta at `>= 100x` lower latency and outperforms both `MeanPooledJDecode` (no-`Sigma` ablation) and the 2,619-param rank MLP on cross-assay transfer. | Pearson Delta trails Stage 1+2 by `> 0.03` or fails to beat `MeanPooledJDecode` cross-assay. | `OPEN` (Stage 2) |
-| **`H_CW5`** | LoRA `J-MRS` + Layer-17/23 `anti_product_code_cov_loss` + `rbf_hsic_loss` improves held-out Unseen Mechanism / Cross-Study Pearson Delta over unshaped CellGemma and `LEACE`/scalar Reliance Shaping while keeping L1–L4 and L4-PLE nuisance AUROC near chance (without degrading CDK/proliferation-targeted drug accuracy). | OOD Pearson Delta drops below unshaped CellGemma, proliferation-drug accuracy collapses, or L3/L4-PLE probes still exceed `0.70` AUROC. | `OPEN` (Stage 3) |
-| **`H_CW6`** | Counterfactual cross-gated + gate-threshold epistasis hubs (`E_cross + E_gate`) at `L17/L23` predict non-additive synergy in `Dong` cytokine pairs (`IFNB1 + IFNG`, `IFNB1 + TNF`, `IFNB1 + IL6`) and `Norman` pairs; norm-preserving oblique clamping reduces synergy by `>= 40%` while preserving `>= 80%` of single-perturbation response (beating random-direction norm-matched clamps). | Clamping degrades single-perturbation responses equally to synergy (`< 15%` selective separation) or fails to beat random-direction clamp. | `OPEN` (Stage 2) |
+| ID | Pre-Registered Hypothesis & Falsifier | Live Disk Measurement & Provenance | Grade |
+| :--- | :--- | :--- | :---: |
+| **`H_CW1`** | `SMILES -> Target` routes through pre-shared global layers (`energy_share >= 0.80`) with exact `0` cross-pos Jacobian at `l >= 24`. | `L24..L41` cross-pos = `0.000e+00` (`L23` peak `4.802`), `global_funnel_energy_share = 1.0000`, `sliding_only = 3.893e-08` (`stage0_v1/stage0_summary.json`). | **CONFIRMED** |
+| **`H_CW2`** | `Drug name:` + PLE cause `>= 15%` swapped-name flip or `>= 25%` value-only `Name/SMILES` RelP ratio (`n = 16`). | Mean flip `11.8%`, value-only ratio `4.8%` (`Dexamethasone` `43.8%`, `Dasatinib` `36.1%`); `G3.3 = VOID` pivoted Stage 3 to `cancer_cycle_assay` (`stage0_v1/stage0_summary.json`, `stage0_shortcut_rows.jsonl`). | **VOID / REFINED** |
+| **`H_CW3`** | Single-pass two-branch readout hits `R@50 >= 0.45` or `Spearman >= 0.50` vs Stage-1 AR and beats bare `Target:`. | `prob('+') = 1.0`; Stage-0 two-branch `rho = 0.780` / `0.802` vs bare `R@50 = 0.010`; Stage-2 offset-corrected `l41_two_branch_official_decoder` hit `Pearson = 0.601`, `R@50 = 0.573` at `16,787x` decoder speedup (`stage0_v1/stage0_summary.json`, `stage12_v1/stage2/stage2_summary.json`). | **CONFIRMED & REFINED** |
+| **`H_CW4`** | `CovariancePooledJDecode` matches Stage 1+2 (`within 0.03` Pearson) at `>= 100x` speedup and beats `MeanPooledJDecode` cross-assay. | Trailed `MeanPooledJDecode` on AR GT (`0.090` vs `0.116`) and cross-assay (`0.048` vs `0.051`), and trailed `l41_two_branch_official_decoder` (`0.601`) (`stage12_v1/stage2/stage2_summary.json`). | **REFUTED** |
+| **`H_CW5`** | LoRA `J-MRS` + `anti_prod` + `rbf_hsic` beats base/`LEACE`/scalar while keeping `L1..L4-PLE` AUROC `<= 0.70` and retaining proliferation drugs. | `G_S3_H_CW5 = FAIL`: `L4-PLE = 0.964` to `1.000` across all 4 arms; unscaled `anti_prod` spiked to `216,229`; `scalar_reliance_only` cut L23 reliance `3x` (`21.95 -> 7.49`) at `97.3%` proliferation R@50 (`stage3_v1/stage3_summary.json`). | **REFUTED** |
+| **`H_CW6`** | Oblique clamping of `E_cross + E_gate` hubs cuts synergy `>= 40%`, preserves single response `>= 80%` (`>= 15%` selective separation). | Synergy reduced `22.6%` (`15.9x` random `1.4%`), single preservation `77.0%`, mean selective separation `-0.4 pp` (`n = 40`, `stage12_v1/stage2/stage2_mode_a_pbmc.json`). | **REFUTED** |
+
+---
+
+## 8. Theoretical Revisions Required by Live GPU Evidence (`v2.0`)
+
+1. **Disjoint Two-Branch Readout Replaces Signed Prior Subtraction:** Because slot-0 probability concentrates on `+` (`+28.75 nat` offset), single-pass signed gene decoding must rank `+` and `-` conditional distributions separately before resolving overlap.
+2. **Post-L23 PLE Bypass Requires Downstream Gate Intervention:** On Gemma 4 architectures with frozen PLE tables, mid-network erasure (`LEACE` or Layer-23 penalties) cannot prevent downstream recovery (`L4-PLE >= 0.964`). Any future concept-erasure objective must regularize or attenuate `per_layer_input_gate` / `per_layer_projection` across layers `24..41` directly.
+3. **Scale-Normalized Product-Code Regularization:** `anti_product_code_cov_loss` must normalize $z$ to unit variance per projection dimension and average (`.mean()`) over upper-triangular entries so its magnitude stays $O(1)$ relative to `task_loss` and `jmrs_loss`.
+4. **Functional Output Ratios Complement Conformal OOD Under Metadata Dropout:** When stochastic metadata dropout (`p = 0.5`) places missing-SMILES prompts inside the training distribution, passive activation-norm OOD scores miss out-of-domain peptides (`0/8` abstentions). Explicit input-schema checks combined with `conserved_to_cancer_cycle_ratio` (`AUROC = 0.950`) separate valid small molecules from OOD peptides.
