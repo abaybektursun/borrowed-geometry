@@ -185,6 +185,8 @@ class FrozenHFSlice(nn.Module):
             self._apply_row_shuffle(shuffle_seed)
         elif mode == "layer_shuffle":
             self._apply_layer_shuffle(shuffle_seed)
+        elif mode == "layer_reverse":
+            self._apply_layer_reverse()
         elif mode != "pretrained":
             raise ValueError(f"Unknown FrozenHFSlice mode: {mode!r}")
 
@@ -303,6 +305,15 @@ class FrozenHFSlice(nn.Module):
                 break
         if perm == list(range(n)):
             perm = list(reversed(perm))
+        self.layers = nn.ModuleList([self.layers[i] for i in perm])
+        self.layer_indices = [self.layer_indices[i] for i in perm]
+        self.layer_types = [self.layer_types[i] for i in perm]
+        self.layer_perm = perm
+
+    def _apply_layer_reverse(self) -> None:
+        """Reverse depth order of intact pretrained layers (perm = [n-1, ..., 0], LIS = 1)."""
+        n = len(self.layers)
+        perm = list(reversed(range(n)))
         self.layers = nn.ModuleList([self.layers[i] for i in perm])
         self.layer_indices = [self.layer_indices[i] for i in perm]
         self.layer_types = [self.layer_types[i] for i in perm]
