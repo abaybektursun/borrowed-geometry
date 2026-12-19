@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import datetime as dt
+import inspect
 import json
+import os
 import pathlib
 import shlex
+import subprocess
 import sys
-from typing import Callable, Sequence
+from typing import Any, Callable, Sequence
 
 from infra.colab.config import (
     DEFAULT_IDLE_MIN,
@@ -16,9 +19,66 @@ from infra.colab.config import (
     should_use_high_mem,
     validate_accelerator_list,
 )
-from infra.colab.driver import ColabDriver, ColabQuotaError, ExecResult
+from infra.colab.driver import ColabDriver, ColabQuotaError, ColabTimeoutError, ExecResult
 
 IDLE_TOUCH_PATH = "/content/.cb_idle_touch"
+DEFAULT_SSH_TIMEOUT_S = 60.0
+DEFAULT_EXEC_TOUCH_TIMEOUT_S = 30.0
+DEFAULT_KERNEL_KEEPALIVE_S = 480.0
+
+_DEAD_RUNTIME_MARKERS = (
+    "http 404",
+    "endpoint not found",
+    "does not expose the /colab/ssh endpoint",
+    "appears to be lost",
+    "not found. run `colab sessions`",
+)
+
+
+def _accepts_kwarg(fn: Callable[..., Any], kwarg_name: str) -> bool:
+    try:
+        sig = inspect.signature(fn)
+    except (TypeError, ValueError):
+        return False
+    for param in sig.parameters.values():
+        if param.kind == inspect.Parameter.VAR_KEYWORD or param.name == kwarg_name:
+            return True
+    return False
+
+
+def read_endpoint_from_state(config_path: pathlib.Path, session_name: str) -> str | None:
+    """Extract the assigned Colab endpoint ID from an isolated `colab-cli` state JSON."""
+    if not config_path.is_file():
+        return None
+    try:
+        data = json.loads(config_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    entry = data.get(session_name)
+    if isinstance(entry, dict):
+        ep = entry.get("endpoint")
+        if isinstance(ep, str) and ep.strip():
+            return ep.strip()
+    return None
+
+
+def is_dead_runtime_result(res: ExecResult) -> bool:
+    """Return True if an exec/ssh result indicates a terminated/pruned Colab runtime."""
+    if res.returncode == 0:
+        return False
+    out = res.stdout.decode("utf-8", errors="replace") if isinstance(res.stdout, bytes) else (res.stdout or "")
+    err = res.stderr.decode("utf-8", errors="replace") if isinstance(res.stderr, bytes) else (res.stderr or "")
+    low = f"{err}\n{out}".lower()
+    return any(m in low for m in _DEAD_RUNTIME_MARKERS)
+
+
+def _best_effort_stop(driver: ColabDriver, name: str) -> None:
+    try:
+        driver.stop(name)
+    except Exception as stop_exc:
+        print(f"[cb session] warning: cleanup stop for {name!r} failed: {stop_exc}", file=sys.stderr)
 
 
 def _utc_now() -> dt.datetime:
@@ -77,6 +137,15 @@ touch_path = pathlib.Path("/content/.cb_idle_touch")
 touch_path.write_text(str(time.time()), encoding="utf-8")
 kernel_pid = os.getpid()
 
+pid_path = pathlib.Path("/content/.cb_idle_watchdog.pid")
+if pid_path.is_file():
+    try:
+        old_pid = int(pid_path.read_text(encoding="utf-8").strip())
+        if old_pid > 1 and old_pid != os.getpid():
+            os.kill(old_pid, signal.SIGTERM)
+    except Exception:
+        pass
+
 watchdog_py = pathlib.Path("/content/.cb_idle_watchdog.py")
 watchdog_py.write_text('''
 import os, pathlib, signal, sys, time
@@ -85,6 +154,8 @@ kernel_pid = int(sys.argv[1])
 idle_sec = int(sys.argv[2])
 touch_path = pathlib.Path("/content/.cb_idle_touch")
 expired_path = pathlib.Path("/content/.cb_idle_expired")
+pid_path = pathlib.Path("/content/.cb_idle_watchdog.pid")
+pid_path.write_text(str(os.getpid()), encoding="utf-8")
 
 while True:
     time.sleep(60)
@@ -168,14 +239,27 @@ def session_up(
 
     allocated: str | None = None
     attempts: list[tuple[str, str]] = []
+    fast_fail_retries = (
+        0
+        if len(candidates) > 1 and "COLAB_CLI_ASSIGN_RETRIES" not in os.environ
+        else None
+    )
+    accepts_retries = _accepts_kwarg(driver.new, "assign_retries")
     for accel in candidates:
         try:
-            driver.new(name, accelerator=accel, high_mem=high_mem)
+            new_kwargs: dict[str, Any] = {"accelerator": accel, "high_mem": high_mem}
+            if fast_fail_retries is not None and accepts_retries:
+                new_kwargs["assign_retries"] = fast_fail_retries
+            driver.new(name, **new_kwargs)
             allocated = accel
             break
         except ColabQuotaError as exc:
             attempts.append((accel, str(exc)))
             continue
+        except (ColabTimeoutError, subprocess.TimeoutExpired, KeyboardInterrupt):
+            # A timed-out/interrupted assign may have succeeded server-side right at the boundary.
+            _best_effort_stop(driver, name)
+            raise
 
     if allocated is None:
         detail = "; ".join(f"{a}: {msg}" for a, msg in attempts)
@@ -184,13 +268,20 @@ def session_up(
         )
 
     try:
-        wd_res = driver.exec_code(name, _watchdog_bootstrap_code(idle_min), timeout=60.0, check=True)
-    except Exception:
-        # Never leave a newly allocated VM orphaned if watchdog arming fails.
-        driver.stop(name)
+        wd_res = driver.exec_code(
+            name,
+            _watchdog_bootstrap_code(idle_min),
+            timeout=60.0,
+            process_timeout=120.0,
+            check=True,
+        )
+    except BaseException:
+        # Never leave a newly allocated VM orphaned if watchdog arming fails or is interrupted.
+        _best_effort_stop(driver, name)
         raise
 
     now_iso = _utc_iso()
+    endpoint = read_endpoint_from_state(cfg_path, name)
     record = {
         "name": name,
         "accelerator": allocated,
@@ -198,8 +289,10 @@ def session_up(
         "high_mem": should_use_high_mem(allocated, high_mem),
         "idle_min": idle_min,
         "config_path": str(cfg_path),
+        "endpoint": endpoint,
         "created_utc": now_iso,
         "last_activity_utc": now_iso,
+        "last_kernel_activity_utc": now_iso,
         "cu_before": cu_before,
         "state": "ACTIVE",
         "watchdog_output": wd_res.stdout.strip(),
@@ -215,6 +308,7 @@ def session_exec(
     code: str | None = None,
     file_path: str | pathlib.Path | None = None,
     timeout: float = 0.0,
+    process_timeout: float | None = None,
     env: dict[str, str] | None = None,
     sessions_dir: pathlib.Path = SESSIONS_DIR,
 ) -> ExecResult:
@@ -225,17 +319,75 @@ def session_exec(
     if rec.get("state") != "ACTIVE":
         raise RuntimeError(f"Session {name!r} is not ACTIVE (state={rec.get('state')!r}).")
 
+    eff_proc_timeout: float | None = (
+        float(process_timeout) if (process_timeout is not None and process_timeout > 0) else None
+    )
+
     driver = driver_factory(pathlib.Path(rec["config_path"]))
     # Touch idle timer in the warm kernel before executing user code.
-    driver.exec_code(name, _TOUCH_SNIPPET, timeout=30.0, check=False)
+    driver.exec_code(
+        name,
+        _TOUCH_SNIPPET,
+        timeout=30.0,
+        process_timeout=DEFAULT_EXEC_TOUCH_TIMEOUT_S,
+        check=False,
+    )
 
     if file_path is not None:
-        res = driver.exec_file(name, file_path, timeout=timeout, env=env, check=False)
+        res = driver.exec_file(
+            name,
+            file_path,
+            timeout=timeout,
+            env=env,
+            process_timeout=eff_proc_timeout,
+            check=False,
+        )
     else:
-        res = driver.exec_code(name, code or "", timeout=timeout, env=env, check=False)
+        res = driver.exec_code(
+            name,
+            code or "",
+            timeout=timeout,
+            env=env,
+            process_timeout=eff_proc_timeout,
+            check=False,
+        )
 
-    rec["last_activity_utc"] = _utc_iso()
-    save_session_record(rec, sessions_dir)
+    if not is_dead_runtime_result(res):
+        now_iso = _utc_iso()
+        rec["last_activity_utc"] = now_iso
+        rec["last_kernel_activity_utc"] = now_iso
+        save_session_record(rec, sessions_dir)
+    return res
+
+
+def session_keepalive(
+    driver_factory: Callable[[pathlib.Path], ColabDriver],
+    name: str,
+    *,
+    process_timeout: float | None = DEFAULT_EXEC_TOUCH_TIMEOUT_S,
+    sessions_dir: pathlib.Path = SESSIONS_DIR,
+) -> ExecResult:
+    """Ping the warm Jupyter kernel to refresh both on-VM watchdog and Colab server keepalive."""
+    rec = load_session_record(name, sessions_dir)
+    if rec.get("state") != "ACTIVE":
+        raise RuntimeError(f"Session {name!r} is not ACTIVE (state={rec.get('state')!r}).")
+    eff_proc_timeout: float | None = (
+        float(process_timeout) if (process_timeout is not None and process_timeout > 0) else None
+    )
+    driver = driver_factory(pathlib.Path(rec["config_path"]))
+    res = driver.exec_code(
+        name,
+        _TOUCH_SNIPPET,
+        timeout=15.0,
+        process_timeout=eff_proc_timeout,
+        check=False,
+    )
+    if res.returncode == 0:
+        now_iso = _utc_iso()
+        rec["last_activity_utc"] = now_iso
+        rec["last_kernel_activity_utc"] = now_iso
+        rec.pop("last_ssh_error", None)
+        save_session_record(rec, sessions_dir)
     return res
 
 
@@ -273,6 +425,8 @@ def session_ssh(
     binary: bool = False,
     text: bool | None = None,
     touch_idle: bool = True,
+    process_timeout: float | None = DEFAULT_SSH_TIMEOUT_S,
+    kernel_keepalive_s: float | None = DEFAULT_KERNEL_KEEPALIVE_S,
 ) -> ExecResult:
     """Run a one-shot shell command on a persistent Colab session."""
     if not cmd:
@@ -286,13 +440,67 @@ def session_ssh(
     rec = load_session_record(name, sessions_dir)
     if rec.get("state") != "ACTIVE":
         raise RuntimeError(f"Session {name!r} is not ACTIVE (state={rec.get('state')!r}).")
+    eff_proc_timeout: float | None = (
+        float(process_timeout) if (process_timeout is not None and process_timeout > 0) else None
+    )
     driver = driver_factory(pathlib.Path(rec["config_path"]))
+
+    # Best-effort throttled Jupyter kernel keepalive so SSH-only runs still refresh
+    # Colab's server-side kernel activity timer and runtime proxy token.
+    last_ka_ts = rec.get("last_kernel_activity_utc")
+    if kernel_keepalive_s is not None and kernel_keepalive_s > 0 and last_ka_ts:
+        now_dt = _utc_now()
+        since_candidates: list[float] = []
+        for raw_ts in (last_ka_ts, rec.get("last_kernel_keepalive_attempt_utc")):
+            if not raw_ts:
+                continue
+            try:
+                since_candidates.append(max(0.0, (now_dt - _parse_utc(raw_ts)).total_seconds()))
+            except (ValueError, TypeError, AttributeError):
+                continue
+        since_kernel = min(since_candidates) if since_candidates else float(kernel_keepalive_s)
+        if since_kernel >= float(kernel_keepalive_s):
+            rec["last_kernel_keepalive_attempt_utc"] = _utc_iso(now_dt)
+            save_session_record(rec, sessions_dir)
+            ka_proc_timeout = (
+                min(15.0, eff_proc_timeout * 0.5) if eff_proc_timeout is not None else 15.0
+            )
+            ka_idle_timeout = min(15.0, ka_proc_timeout)
+            try:
+                ka_res = driver.exec_code(
+                    name,
+                    _TOUCH_SNIPPET,
+                    timeout=ka_idle_timeout,
+                    process_timeout=ka_proc_timeout,
+                    check=False,
+                )
+                if ka_res.returncode == 0:
+                    rec["last_kernel_activity_utc"] = _utc_iso()
+            except Exception:
+                # Never block or break SSH if the kernel is busy or momentarily unreachable.
+                pass
+
     effective_cmd = build_ssh_idle_touch_cmd(cmd) if touch_idle else list(cmd)
     if use_binary:
-        res = driver.ssh_cmd(name, effective_cmd, check=False, binary=True)
+        res = driver.ssh_cmd(
+            name,
+            effective_cmd,
+            process_timeout=eff_proc_timeout,
+            check=False,
+            binary=True,
+        )
     else:
-        res = driver.ssh_cmd(name, effective_cmd, check=False)
-    rec["last_activity_utc"] = _utc_iso()
+        res = driver.ssh_cmd(
+            name,
+            effective_cmd,
+            process_timeout=eff_proc_timeout,
+            check=False,
+        )
+    if is_dead_runtime_result(res):
+        rec["last_ssh_error"] = "runtime_lost_or_404"
+    else:
+        rec["last_activity_utc"] = _utc_iso()
+        rec.pop("last_ssh_error", None)
     save_session_record(rec, sessions_dir)
     return res
 

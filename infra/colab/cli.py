@@ -43,7 +43,7 @@ from infra.colab.config import (
     should_use_high_mem,
     validate_accelerator_list,
 )
-from infra.colab.driver import ColabDriver, ColabQuotaError, LiveSession
+from infra.colab.driver import ColabDriver, ColabQuotaError, ColabTimeoutError, LiveSession
 from infra.colab.liveness import (
     WORKING_STATES,
     classify_heartbeats,
@@ -54,8 +54,15 @@ from infra.colab.liveness import (
     runway_table,
 )
 from infra.colab.session_server import (
+    DEFAULT_EXEC_TOUCH_TIMEOUT_S,
+    DEFAULT_KERNEL_KEEPALIVE_S,
+    DEFAULT_SSH_TIMEOUT_S,
+    _accepts_kwarg,
+    is_dead_runtime_result,
     list_session_records,
+    read_endpoint_from_state,
     session_exec,
+    session_keepalive,
     session_reap,
     session_ssh,
     session_status,
@@ -342,8 +349,14 @@ def provision_with_fallback(
     hours: float = DEFAULT_HOURS,
     max_cu: float | None = None,
 ) -> str:
-    """Try each accelerator in `candidates`; fall back ONLY on ColabQuotaError (HTTP 400/quota)."""
+    """Try each accelerator in `candidates`; fall back ONLY on ColabQuotaError (HTTP 400/412/503/quota)."""
     attempts: list[tuple[str, str]] = []
+    fast_fail_retries = (
+        0
+        if len(candidates) > 1 and "COLAB_CLI_ASSIGN_RETRIES" not in os.environ
+        else None
+    )
+    accepts_retries = _accepts_kwarg(driver.new, "assign_retries")
     for accel in candidates:
         if max_cu is not None:
             est = estimate_cu(accel, hours)
@@ -351,11 +364,20 @@ def provision_with_fallback(
                 attempts.append((accel, f"skipped: estimated {est} CU > cap {max_cu} CU"))
                 continue
         try:
-            driver.new(session_name, accelerator=accel, high_mem=high_mem)
+            new_kwargs: dict = {"accelerator": accel, "high_mem": high_mem}
+            if fast_fail_retries is not None and accepts_retries:
+                new_kwargs["assign_retries"] = fast_fail_retries
+            driver.new(session_name, **new_kwargs)
             return accel
         except ColabQuotaError as exc:
             attempts.append((accel, str(exc)))
             continue
+        except (ColabTimeoutError, subprocess.TimeoutExpired, KeyboardInterrupt):
+            try:
+                driver.stop(session_name)
+            except Exception:
+                pass
+            raise
     summary = "; ".join(f"{a}: {msg}" for a, msg in attempts)
     raise ColabQuotaError(f"Failed to provision any accelerator from {candidates}: {summary}")
 
@@ -967,21 +989,50 @@ def cmd_audit(
     live = driver.sessions()
 
     tracked: set[str] = set()
+    tracked_endpoints: set[str] = set()
     for r in _load_all_job_records(runs_dir):
         if r.get("state") == "RUNNING":
-            tracked.add(r.get("session") or r["job_id"])
+            sess_name = r.get("session") or r["job_id"]
+            tracked.add(sess_name)
+            cfg_raw = r.get("config_path")
+            if cfg_raw:
+                ep = read_endpoint_from_state(pathlib.Path(cfg_raw), sess_name)
+                if ep:
+                    tracked_endpoints.add(ep)
     for s in list_session_records(sessions_dir):
-        if s.get("state") == "ACTIVE":
-            tracked.add(s["name"])
+        if s.get("state") != "ACTIVE":
+            continue
+        sess_name = s["name"]
+        cfg_raw = s.get("config_path")
+        state_ep: str | None = None
+        pruned_state = False
+        if cfg_raw:
+            cfg_path = pathlib.Path(cfg_raw)
+            if cfg_path.is_file():
+                state_ep = read_endpoint_from_state(cfg_path, sess_name)
+                try:
+                    raw_state = json.loads(cfg_path.read_text(encoding="utf-8"))
+                    pruned_state = isinstance(raw_state, dict) and len(raw_state) == 0
+                except (OSError, json.JSONDecodeError):
+                    pruned_state = False
+        if pruned_state:
+            continue
+        tracked.add(sess_name)
+        if state_ep:
+            tracked_endpoints.add(state_ep)
 
-    orphans: list[LiveSession] = find_orphans(live, tracked)
+    orphans: list[LiveSession] = find_orphans(live, tracked, tracked_endpoints=tracked_endpoints)
     reaped: list[str] = []
     reap_errors: list[dict] = []
 
     if reap and orphans:
+        stop_supports_fail = _accepts_kwarg(driver.stop, "fail_if_not_found")
         for orph in orphans:
             try:
-                driver.stop(orph.name)
+                if orph.is_orphan and stop_supports_fail:
+                    driver.stop(orph.name, fail_if_not_found=True)
+                else:
+                    driver.stop(orph.name)
                 reaped.append(orph.name)
             except Exception as exc:
                 reap_errors.append({"name": orph.name, "error": str(exc)})
@@ -1086,12 +1137,39 @@ def build_parser() -> argparse.ArgumentParser:
     se.add_argument("name")
     se.add_argument("-c", "--code", default=None)
     se.add_argument("-f", "--file", default=None)
-    se.add_argument("--timeout", type=float, default=0.0)
+    se.add_argument("--timeout", type=float, default=0.0, help="Jupyter idle-output timeout in seconds (0=no limit)")
+    se.add_argument(
+        "--process-timeout",
+        type=float,
+        default=None,
+        help="Hard local wall-clock timeout in seconds (0 or omitted = unlimited)",
+    )
 
     ssh_p = ssub.add_parser("ssh", help="run a one-shot shell command via `colab ssh -s <name> -- <cmd>`")
     ssh_p.add_argument("name")
     ssh_p.add_argument("--binary", action="store_true", help="preserve raw binary stdout (e.g., tar streams)")
     ssh_p.add_argument("--no-touch-idle", action="store_true", help="skip touching /content/.cb_idle_touch on VM")
+    ssh_p.add_argument(
+        "--timeout",
+        type=float,
+        default=DEFAULT_SSH_TIMEOUT_S,
+        help=f"Hard local wall-clock timeout in seconds (default: {int(DEFAULT_SSH_TIMEOUT_S)}, 0=unlimited)",
+    )
+    ssh_p.add_argument(
+        "--keepalive-interval",
+        type=float,
+        default=DEFAULT_KERNEL_KEEPALIVE_S,
+        help=f"Auto-ping Jupyter kernel if older than N seconds (default: {int(DEFAULT_KERNEL_KEEPALIVE_S)}, 0=disable)",
+    )
+
+    ska = ssub.add_parser("keepalive", help="ping a warm kernel to refresh watchdog and Colab server keepalive")
+    ska.add_argument("name")
+    ska.add_argument(
+        "--timeout",
+        type=float,
+        default=DEFAULT_EXEC_TOUCH_TIMEOUT_S,
+        help=f"Hard local wall-clock timeout in seconds (default: {int(DEFAULT_EXEC_TOUCH_TIMEOUT_S)})",
+    )
 
     sst = ssub.add_parser("status", help="show persistent session status")
     sst.add_argument("name", nargs="?", default=None)
@@ -1173,28 +1251,39 @@ def main(
             print(json.dumps(rec, indent=2))
             return 0
         if args.session_cmd == "exec":
-            res = session_exec(
-                lambda p: drv_factory(p),
-                args.name,
-                code=args.code,
-                file_path=args.file,
-                timeout=args.timeout,
-                sessions_dir=sessions_dir,
-            )
+            try:
+                res = session_exec(
+                    lambda p: drv_factory(p),
+                    args.name,
+                    code=args.code,
+                    file_path=args.file,
+                    timeout=args.timeout,
+                    process_timeout=getattr(args, "process_timeout", None),
+                    sessions_dir=sessions_dir,
+                )
+            except ColabTimeoutError as exc:
+                print(f"[cb session exec] TIMEOUT: {exc}", file=sys.stderr)
+                return 124
             if res.stdout:
                 sys.stdout.write(res.stdout)
             if res.stderr:
                 sys.stderr.write(res.stderr)
             return res.returncode
         if args.session_cmd == "ssh":
-            res = session_ssh(
-                lambda p: drv_factory(p),
-                args.name,
-                extra_after_dash,
-                sessions_dir=sessions_dir,
-                binary=bool(getattr(args, "binary", False)),
-                touch_idle=not bool(getattr(args, "no_touch_idle", False)),
-            )
+            try:
+                res = session_ssh(
+                    lambda p: drv_factory(p),
+                    args.name,
+                    extra_after_dash,
+                    sessions_dir=sessions_dir,
+                    binary=bool(getattr(args, "binary", False)),
+                    touch_idle=not bool(getattr(args, "no_touch_idle", False)),
+                    process_timeout=getattr(args, "timeout", DEFAULT_SSH_TIMEOUT_S),
+                    kernel_keepalive_s=getattr(args, "keepalive_interval", DEFAULT_KERNEL_KEEPALIVE_S),
+                )
+            except ColabTimeoutError as exc:
+                print(f"[cb session ssh] TIMEOUT: {exc}", file=sys.stderr)
+                return 124
             if res.stdout:
                 if isinstance(res.stdout, bytes):
                     sys.stdout.buffer.write(res.stdout)
@@ -1207,6 +1296,29 @@ def main(
                     sys.stderr.buffer.flush()
                 else:
                     sys.stderr.write(res.stderr)
+            if is_dead_runtime_result(res):
+                print(
+                    f"[cb session ssh] hint: HTTP 404/lost runtime on {args.name!r} usually means "
+                    "Colab terminated or reclaimed the VM server-side. Run "
+                    f"`cb session status {args.name}` and `cb audit`.",
+                    file=sys.stderr,
+                )
+            return res.returncode
+        if args.session_cmd == "keepalive":
+            try:
+                res = session_keepalive(
+                    lambda p: drv_factory(p),
+                    args.name,
+                    process_timeout=getattr(args, "timeout", DEFAULT_EXEC_TOUCH_TIMEOUT_S),
+                    sessions_dir=sessions_dir,
+                )
+            except ColabTimeoutError as exc:
+                print(f"[cb session keepalive] TIMEOUT: {exc}", file=sys.stderr)
+                return 124
+            if res.stdout:
+                sys.stdout.write(res.stdout)
+            if res.stderr:
+                sys.stderr.write(res.stderr)
             return res.returncode
         if args.session_cmd == "status":
             print(json.dumps(session_status(lambda p: drv_factory(p), args.name, sessions_dir=sessions_dir), indent=2))

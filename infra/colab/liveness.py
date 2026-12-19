@@ -150,10 +150,21 @@ def runway_table(balance_cu: float, fifo_days: int = FIFO_WINDOW_DAYS) -> list[d
 def find_orphans(
     live_sessions: Iterable[LiveSession],
     tracked_names: set[str],
+    *,
+    tracked_endpoints: set[str] | None = None,
 ) -> list[LiveSession]:
-    """Return live Colab sessions that are marked `[?]` or missing from local tracking."""
+    """Return live Colab sessions that are untracked locally.
+
+    When `cb session up` or `cb run` uses an isolated `--config` state file, default
+    `colab sessions` renders that live VM with `[?]` and its raw endpoint ID as `sess.name`.
+    Passing `tracked_endpoints` (extracted from live isolated state files) prevents false
+    orphan alarms and accidental `--reap` kills of active `cb`-managed sessions.
+    """
+    known_endpoints = tracked_endpoints or set()
     orphans: list[LiveSession] = []
     for sess in live_sessions:
+        if sess.name in known_endpoints:
+            continue
         if sess.is_orphan or sess.name not in tracked_names:
             orphans.append(sess)
     return orphans

@@ -28,7 +28,16 @@ class ColabAuthError(ColabError):
 
 
 class ColabQuotaError(ColabError):
-    """Raised when Colab refuses an accelerator allocation (HTTP 400 / 502 / 503 / 504 / quota / capacity)."""
+    """Raised when Colab refuses an accelerator allocation (HTTP 400 / 412 / 502 / 503 / 504 / quota / capacity)."""
+
+
+class ColabTimeoutError(ColabError):
+    """Raised when a local `colab` CLI subprocess exceeds its wall-clock timeout."""
+
+    def __init__(self, message: str, *, cmd: Sequence[str], timeout: float):
+        super().__init__(message)
+        self.cmd = list(cmd)
+        self.timeout = float(timeout)
 
 
 class ColabCommandError(ColabError):
@@ -107,9 +116,11 @@ _AUTH_MARKERS = (
 
 _QUOTA_MARKERS = (
     "400",
+    "412",
     "502",
     "503",
     "504",
+    "precondition failed",
     "quota",
     "capacity",
     "unavailable",
@@ -356,28 +367,42 @@ class ColabDriver:
         secrets: Sequence[str] = (),
         binary: bool = False,
         text: bool | None = None,
+        env_overrides: dict[str, str] | None = None,
     ) -> ExecResult:
         use_binary = _resolve_binary_mode(binary=binary, text=text)
         cmd = self._build_cmd(subargs)
-        if not use_binary:
-            proc = self._runner(cmd, input_text=input_text, timeout=timeout, env=None)
-            res = ExecResult(
-                returncode=proc.returncode,
-                stdout=_to_text(proc.stdout),
-                stderr=_to_text(proc.stderr),
-            )
-        else:
-            if _runner_accepts_kwarg(self._runner, "text"):
-                proc = self._runner(cmd, input_text=input_text, timeout=timeout, env=None, text=False)
-            elif _runner_accepts_kwarg(self._runner, "binary"):
-                proc = self._runner(cmd, input_text=input_text, timeout=timeout, env=None, binary=True)
+        proc_env: dict[str, str] | None = None
+        if env_overrides:
+            proc_env = dict(os.environ)
+            proc_env.update(env_overrides)
+        try:
+            if not use_binary:
+                proc = self._runner(cmd, input_text=input_text, timeout=timeout, env=proc_env)
+                res = ExecResult(
+                    returncode=proc.returncode,
+                    stdout=_to_text(proc.stdout),
+                    stderr=_to_text(proc.stderr),
+                )
             else:
-                proc = self._runner(cmd, input_text=input_text, timeout=timeout, env=None)
-            res = ExecResult(
-                returncode=proc.returncode,
-                stdout=_to_bytes(proc.stdout),
-                stderr=_to_bytes(proc.stderr),
-            )
+                if _runner_accepts_kwarg(self._runner, "text"):
+                    proc = self._runner(cmd, input_text=input_text, timeout=timeout, env=proc_env, text=False)
+                elif _runner_accepts_kwarg(self._runner, "binary"):
+                    proc = self._runner(cmd, input_text=input_text, timeout=timeout, env=proc_env, binary=True)
+                else:
+                    proc = self._runner(cmd, input_text=input_text, timeout=timeout, env=proc_env)
+                res = ExecResult(
+                    returncode=proc.returncode,
+                    stdout=_to_bytes(proc.stdout),
+                    stderr=_to_bytes(proc.stderr),
+                )
+        except subprocess.TimeoutExpired as exc:
+            safe_cmd = _sanitize_cmd_for_log(cmd, secrets)
+            eff_timeout = float(timeout) if timeout is not None else float(exc.timeout or 0.0)
+            raise ColabTimeoutError(
+                f"`{safe_cmd}` timed out after {eff_timeout:g}s",
+                cmd=[safe_cmd],
+                timeout=eff_timeout,
+            ) from exc
         if check and res.returncode != 0:
             self._raise_for_error(cmd, res, allocation_call=allocation_call, secrets=secrets)
         return res
@@ -415,8 +440,8 @@ class ColabDriver:
             stderr=safe_err,
         )
 
-    def usage(self) -> UsageInfo:
-        res = self._invoke(["usage"])
+    def usage(self, *, process_timeout: float | None = 45.0) -> UsageInfo:
+        res = self._invoke(["usage"], timeout=process_timeout)
         try:
             return parse_usage_output(res.stdout)
         except ValueError as exc:
@@ -428,8 +453,8 @@ class ColabDriver:
                 stderr=res.stderr,
             ) from exc
 
-    def sessions(self) -> list[LiveSession]:
-        res = self._invoke(["sessions"])
+    def sessions(self, *, process_timeout: float | None = 45.0) -> list[LiveSession]:
+        res = self._invoke(["sessions"], timeout=process_timeout)
         combined = res.stdout if res.stdout.strip() else res.stderr
         return parse_sessions_output(combined)
 
@@ -440,6 +465,8 @@ class ColabDriver:
         accelerator: str = "CPU",
         high_mem: bool | None = None,
         timeout: float | None = 300.0,
+        assign_retries: int | None = None,
+        retry_backoff: float | None = None,
     ) -> str:
         spec = validate_accelerator(accelerator)
         args = ["new", "-s", session]
@@ -449,7 +476,17 @@ class ColabDriver:
             args.extend(["--tpu", spec.name.lower()])
         if should_use_high_mem(spec.name, high_mem):
             args.append("--high-mem")
-        res = self._invoke(args, timeout=timeout, allocation_call=True)
+        env_overrides: dict[str, str] = {}
+        if assign_retries is not None:
+            env_overrides["COLAB_CLI_ASSIGN_RETRIES"] = str(max(0, int(assign_retries)))
+        if retry_backoff is not None:
+            env_overrides["COLAB_CLI_RETRY_BACKOFF"] = str(max(0.0, float(retry_backoff)))
+        res = self._invoke(
+            args,
+            timeout=timeout,
+            allocation_call=True,
+            env_overrides=env_overrides or None,
+        )
         return (res.stdout + "\n" + res.stderr).strip()
 
     def exec_file(
@@ -594,16 +631,32 @@ class ColabDriver:
             raise ValueError("install requires at least one package or requirement_file.")
         return self._invoke(args, timeout=process_timeout, check=True)
 
-    def status(self, session: str | None = None) -> str:
+    def status(self, session: str | None = None, *, process_timeout: float | None = 45.0) -> str:
         args = ["status"]
         if session:
             args.extend(["-s", session])
-        res = self._invoke(args)
+        res = self._invoke(args, timeout=process_timeout)
         return (res.stdout or res.stderr).strip()
 
-    def stop(self, session: str) -> str:
-        res = self._invoke(["stop", "-s", session])
-        return (res.stdout + "\n" + res.stderr).strip()
+    def stop(
+        self,
+        session: str,
+        *,
+        process_timeout: float | None = 60.0,
+        fail_if_not_found: bool = False,
+    ) -> str:
+        res = self._invoke(["stop", "-s", session], timeout=process_timeout)
+        out = (res.stdout + "\n" + res.stderr).strip()
+        if fail_if_not_found and "not found" in out.lower():
+            raise ColabCommandError(
+                f"`colab stop -s {session}` reported session not found (untracked `[?]` backend "
+                "endpoint cannot be unassigned via `colab stop -s` without its local state entry).",
+                cmd=self._build_cmd(["stop", "-s", session]),
+                returncode=res.returncode,
+                stdout=_to_text(res.stdout),
+                stderr=_to_text(res.stderr),
+            )
+        return out
 
     def log(
         self,
