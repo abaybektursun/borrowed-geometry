@@ -6,15 +6,28 @@ execute non-language binary associative recall through linear adapters.
 """
 from __future__ import annotations
 
+import gc
+import inspect
 import math
 import random
+from pathlib import Path
 from typing import Any
 
 import torch
 import torch.nn as nn
 from torch import Tensor
 
-from .backbones import FrozenHFSlice, _get_base_backbone, _get_decoder_layers
+from .backbones import (
+    FrozenHFSlice,
+    _SafetensorsCheckpoint,
+    _build_4d_causal_mask,
+    _extract_slice_config_meta,
+    _get_base_backbone,
+    _get_decoder_layers,
+    _load_embed_tokens,
+    _load_single_layer,
+    _resolve_text_model_classes,
+)
 from .tasks import TaskBatch
 from .transfer import derive_seed
 
@@ -192,7 +205,13 @@ def _attn_head_spec(attn: nn.Module) -> tuple[int, int]:
     if o_proj.bias is not None:
         raise ValueError(f"Expected o_proj.bias is None, got shape {tuple(o_proj.bias.shape)}")
     n_heads = int(cfg.num_attention_heads)
-    head_dim = int(getattr(attn, "head_dim", None) or getattr(cfg, "head_dim", None) or (o_proj.in_features // n_heads))
+    raw_hd = getattr(attn, "head_dim", None)
+    if raw_hd is None:
+        if hasattr(cfg, "_getattr_without_heterogeneous_validation"):
+            raw_hd = cfg._getattr_without_heterogeneous_validation("head_dim", None)
+        else:
+            raw_hd = getattr(cfg, "head_dim", None)
+    head_dim = int(raw_hd or (o_proj.in_features // n_heads))
     if o_proj.in_features != n_heads * head_dim:
         raise ValueError(f"o_proj.in_features ({o_proj.in_features}) != n_heads*head_dim ({n_heads}*{head_dim})")
     return n_heads, head_dim
@@ -313,6 +332,367 @@ def probe_english_heads(
         "n_heads": n_heads_ref,
         "heads": heads,
     }
+
+
+@torch.no_grad()
+def probe_english_heads_streamed(
+    model_id_or_dir: str | Path,
+    tokenizer: Any,
+    layer_indices: list[int],
+    device: torch.device | str,
+    compute_dtype: torch.dtype = torch.bfloat16,
+    n_passages: int = 64,
+    repeat_len: int = 50,
+    seed: int = 12345,
+) -> dict[str, Any]:
+    """Layer-outer streamed version of ``probe_english_heads`` with ``0.000e+00`` parity.
+
+    Streams one decoder layer at a time from safetensors (``L = 0 .. max(layer_indices)``),
+    running all passages (``B=1`` inner loop) on ``device`` while layer ``L`` is loaded,
+    capturing eager attention weights via a forward hook on ``layer.self_attn``, and freeing
+    layer ``L`` before loading ``L + 1``.
+    """
+    _ = seed  # Reserved for deterministic API parity; passages are deterministic.
+    if repeat_len < 3 or not layer_indices or not (1 <= n_passages <= len(ENGLISH_PASSAGES)):
+        raise ValueError(f"Invalid args: repeat_len={repeat_len}, n_passages={n_passages}, layers={layer_indices}")
+    anchor_id = tokenizer.bos_token_id if tokenizer.bos_token_id is not None else tokenizer.eos_token_id
+    if anchor_id is None:
+        raise ValueError("Tokenizer has neither bos_token_id nor eos_token_id")
+
+    sorted_layers = sorted({int(L) for L in layer_indices})
+    target_set = set(sorted_layers)
+    P, T = int(repeat_len), 2 * int(repeat_len) + 1
+    sequences: list[list[int]] = []
+    for text in ENGLISH_PASSAGES[:n_passages]:
+        ids = tokenizer.encode(text, add_special_tokens=False)
+        while ids and ids[0] == anchor_id:
+            ids = ids[1:]
+        if len(ids) >= P:
+            seq = [int(anchor_id)] + ids[:P] + ids[:P]
+            assert seq[0] == anchor_id and len(seq) == T
+            sequences.append(seq)
+    if len(sequences) < min(8, n_passages):
+        raise RuntimeError(f"Only {len(sequences)} valid passages yielded P={P} tokens (need >= {min(8, n_passages)})")
+
+    dev = torch.device(device)
+    ind_q, prev_q, dup_q = torch.arange(P + 2, 2 * P), torch.arange(2, T), torch.arange(P + 1, T)
+    accum: dict[int, dict[str, Tensor]] = {}
+    n_heads_ref: int | None = None
+
+    with _SafetensorsCheckpoint(model_id_or_dir) as ckpt:
+        assert ckpt.snapshot_dir is not None
+        text_cfg, _, layer_cls, rotary_cls, embed_meta, _ = _resolve_text_model_classes(
+            ckpt.snapshot_dir, attn_impl="eager"
+        )
+        num_layers = int(text_cfg.num_hidden_layers)
+        if sorted_layers[0] < 0 or sorted_layers[-1] >= num_layers:
+            raise ValueError(f"layer_indices {sorted_layers} out of range [0, {num_layers - 1}]")
+        if getattr(text_cfg, "hidden_size_per_layer_input", 0) > 0:
+            raise ValueError(
+                "Gemma-4 PLE (hidden_size_per_layer_input > 0) is not supported in probe_english_heads_streamed."
+            )
+
+        embed = _load_embed_tokens(ckpt, embed_meta, compute_dtype).to(dev)
+        embed.eval()
+        hidden_list = [
+            embed(torch.tensor([seq], dtype=torch.long, device=dev)).detach().cpu()
+            for seq in sequences
+        ]
+        del embed
+        if dev.type == "cuda":
+            torch.cuda.empty_cache()
+
+        rotary_emb = rotary_cls(text_cfg).to(device=dev) if rotary_cls is not None else None
+        rotary_has_layer_type = (
+            rotary_emb is not None
+            and "layer_type" in inspect.signature(rotary_emb.forward).parameters
+        )
+
+        max_L = sorted_layers[-1]
+        raw_types = getattr(text_cfg, "layer_types", None)
+        _, _, sliding_window, _ = _extract_slice_config_meta(text_cfg, list(range(max_L + 1)))
+
+        position_ids = torch.arange(T, device=dev).unsqueeze(0)
+        cache_position = torch.arange(T, device=dev)
+        full_mask = _build_4d_causal_mask(1, T, compute_dtype, dev, sliding_window=None, boolean=False)
+        slide_mask = (
+            _build_4d_causal_mask(1, T, compute_dtype, dev, sliding_window=sliding_window, boolean=False)
+            if (sliding_window is not None and T > sliding_window)
+            else full_mask
+        )
+
+        num_kv_shared = int(getattr(text_cfg, "num_kv_shared_layers", 0) or 0)
+        first_kv_shared = num_layers - num_kv_shared
+        keep_shared_kv = num_kv_shared > 0 and max_L >= first_kv_shared
+        shared_kv_per_seq: list[dict[str, tuple[Tensor, Tensor]]] = [{} for _ in hidden_list]
+
+        for L in range(max_L + 1):
+            layer = _load_single_layer(ckpt, text_cfg, layer_cls, L, compute_dtype).to(dev)
+            layer.eval()
+            attn = getattr(layer, "self_attn", None)
+            if attn is not None:
+                if getattr(attn, "is_causal", True) is False:
+                    del layer
+                    raise ValueError(
+                        f"Layer {L} has non-causal attention (is_causal=False); "
+                        "not supported in probe_english_heads_streamed."
+                    )
+                if getattr(attn, "config", None) is not None:
+                    attn.config._attn_implementation = "eager"
+
+            pset = frozenset(inspect.signature(layer.forward).parameters.keys())
+            lt = raw_types[L] if raw_types is not None else None
+            attn_mask = slide_mask if lt in ("sliding_attention", None) else full_mask
+
+            cap: list[Tensor | None] = [None]
+            hook_handle = None
+            if L in target_set:
+                if attn is None:
+                    del layer
+                    raise RuntimeError(f"Layer {L} has no self_attn module")
+
+                def _hook(_m, _inp, out):
+                    if not isinstance(out, tuple) or len(out) < 2 or out[1] is None:
+                        raise RuntimeError(f"Layer {L} self_attn did not return eager attn_weights")
+                    cap[0] = out[1].detach().float()
+
+                hook_handle = attn.register_forward_hook(_hook)
+
+            checked_causal = False
+            try:
+                pos_emb = None
+                if "position_embeddings" in pset and rotary_emb is not None:
+                    dummy_h = hidden_list[0].to(device=dev, dtype=compute_dtype)
+                    if rotary_has_layer_type and lt is not None:
+                        pos_emb = rotary_emb(dummy_h, position_ids, layer_type=lt)
+                    else:
+                        pos_emb = rotary_emb(dummy_h, position_ids)
+
+                for si, h_cpu in enumerate(hidden_list):
+                    h = h_cpu.to(device=dev, dtype=compute_dtype)
+                    kwargs: dict[str, Any] = {
+                        "attention_mask": attn_mask,
+                        "position_ids": position_ids,
+                    }
+                    if "past_key_values" in pset:
+                        kwargs["past_key_values"] = None
+                    elif "past_key_value" in pset:
+                        kwargs["past_key_value"] = None
+                    if "use_cache" in pset:
+                        kwargs["use_cache"] = False
+                    if "cache_position" in pset:
+                        kwargs["cache_position"] = cache_position
+                    if pos_emb is not None:
+                        kwargs["position_embeddings"] = pos_emb
+                    if "shared_kv_states" in pset:
+                        if keep_shared_kv:
+                            kwargs["shared_kv_states"] = {
+                                k_lt: (kv[0].to(dev), kv[1].to(dev))
+                                for k_lt, kv in shared_kv_per_seq[si].items()
+                            }
+                        else:
+                            kwargs["shared_kv_states"] = {}
+
+                    cap[0] = None
+                    out = layer(h, **kwargs)
+                    hidden_list[si] = (out[0] if isinstance(out, tuple) else out).detach().cpu()
+
+                    if keep_shared_kv and "shared_kv_states" in pset:
+                        shared_kv_per_seq[si] = {
+                            k_lt: (kv[0].detach().cpu(), kv[1].detach().cpu())
+                            for k_lt, kv in kwargs["shared_kv_states"].items()
+                        }
+
+                    if L in target_set:
+                        raw_A = cap[0]
+                        if raw_A is None:
+                            raise RuntimeError(f"Layer {L} hook did not capture attention weights")
+                        A = raw_A[0]
+                        if A.ndim != 3 or A.shape[1:] != (T, T):
+                            raise RuntimeError(f"Unexpected attention shape at layer {L}: {tuple(A.shape)}")
+                        if not checked_causal:
+                            if torch.triu(A, diagonal=1).abs().max().item() > 1e-4:
+                                raise RuntimeError(
+                                    f"Layer {L} captured attention is non-causal (upper-tri mass > 1e-4)"
+                                )
+                            checked_causal = True
+                        n_heads_ref = int(A.shape[0]) if n_heads_ref is None else n_heads_ref
+                        if A.shape[0] != n_heads_ref:
+                            raise RuntimeError(
+                                f"Inconsistent n_heads across layers: {A.shape[0]} vs {n_heads_ref}"
+                            )
+                        dl = A.device
+                        iq, pq, dq = ind_q.to(dl), prev_q.to(dl), dup_q.to(dl)
+                        ind_s = A[:, iq, iq - P + 1].mean(dim=-1)
+                        prev_s = A[:, pq, pq - 1].mean(dim=-1)
+                        dup_s = A[:, dq, dq - P].mean(dim=-1)
+                        ent_sum = torch.zeros(n_heads_ref, dtype=torch.float32, device=dl)
+                        for i in range(P + 2, 2 * P):
+                            w = A[:, i, 1:i]  # Excludes anchor 0 AND self-attention i.
+                            p = w / w.sum(dim=-1, keepdim=True).clamp_min(1e-12)
+                            ent_sum += -(p * p.clamp_min(1e-12).log()).sum(dim=-1)
+                        ent_s = ent_sum / float(2 * P - (P + 2))
+                        cur = {
+                            "induction": ind_s.cpu(),
+                            "prev_token": prev_s.cpu(),
+                            "dup_token": dup_s.cpu(),
+                            "entropy": ent_s.cpu(),
+                        }
+                        if L not in accum:
+                            accum[L] = cur
+                        else:
+                            for k_m in cur:
+                                accum[L][k_m] += cur[k_m]
+            finally:
+                if hook_handle is not None:
+                    hook_handle.remove()
+                del layer
+                gc.collect()
+                if dev.type == "cuda":
+                    torch.cuda.empty_cache()
+
+        del rotary_emb
+
+    assert n_heads_ref is not None
+    n_used = len(sequences)
+    heads = [
+        {
+            "layer": L,
+            "head": h,
+            "induction": float(accum[L]["induction"][h].item() / n_used),
+            "prev_token": float(accum[L]["prev_token"][h].item() / n_used),
+            "dup_token": float(accum[L]["dup_token"][h].item() / n_used),
+            "entropy": float(accum[L]["entropy"][h].item() / n_used),
+        }
+        for L in sorted_layers
+        for h in range(n_heads_ref)
+    ]
+    return {
+        "anchor_id": int(anchor_id),
+        "n_passages_used": n_used,
+        "repeat_len": P,
+        "layer_indices": sorted_layers,
+        "n_heads": n_heads_ref,
+        "heads": heads,
+    }
+
+
+def select_circuit_slice(
+    english_probe: dict[str, Any],
+    slice_len: int = 6,
+    min_frac: float = 0.15,
+    max_frac: float = 0.75,
+) -> dict[str, Any]:
+    """Deterministically pick the contiguous ``slice_len``-layer window ``W = [s, s + slice_len - 1]``
+    inside ``[floor(min_frac * L), floor(max_frac * L)]`` maximizing:
+
+        ``CircuitScore(W) = max_{s <= Lp < Li <= s + slice_len - 1} (max_h prev(Lp, h)) * (sum_top2_h ind(Li, h))``.
+    """
+    if slice_len < 2:
+        raise ValueError(f"slice_len must be >= 2 (need Lp < Li), got {slice_len}")
+    if not (0.0 <= min_frac <= max_frac <= 1.0):
+        raise ValueError(f"Expected 0 <= min_frac <= max_frac <= 1, got {min_frac}, {max_frac}")
+
+    layer_indices = sorted({int(L) for L in english_probe["layer_indices"]})
+    if not layer_indices:
+        raise ValueError("english_probe has empty layer_indices")
+    total_L = int(english_probe.get("num_hidden_layers") or (layer_indices[-1] + 1))
+
+    by_layer: dict[int, list[dict[str, Any]]] = {}
+    for h in english_probe["heads"]:
+        by_layer.setdefault(int(h["layer"]), []).append(h)
+
+    prev_best_by_layer: dict[int, tuple[float, int]] = {}
+    ind_top2_by_layer: dict[int, tuple[float, list[int]]] = {}
+    for L, hlist in by_layer.items():
+        best_prev = min(hlist, key=lambda r: (-float(r["prev_token"]), int(r["head"])))
+        prev_best_by_layer[L] = (float(best_prev["prev_token"]), int(best_prev["head"]))
+        top2 = sorted(hlist, key=lambda r: (-float(r["induction"]), int(r["head"])))[:2]
+        ind_top2_by_layer[L] = (
+            float(sum(float(r["induction"]) for r in top2)),
+            [int(r["head"]) for r in top2],
+        )
+
+    lo = math.floor(min_frac * total_L)
+    hi = min(math.floor(max_frac * total_L), total_L - 1)
+
+    best_window: dict[str, Any] | None = None
+    for s in range(lo, hi - slice_len + 2):
+        e = s + slice_len - 1
+        if not all(L in by_layer for L in range(s, e + 1)):
+            continue
+        win_best: tuple[float, int, int, int, list[int]] | None = None
+        for lp in range(s, e):
+            p_val, p_head = prev_best_by_layer[lp]
+            for li in range(lp + 1, e + 1):
+                i_val, i_heads = ind_top2_by_layer[li]
+                score = p_val * i_val
+                if win_best is None or score > win_best[0]:
+                    win_best = (score, lp, p_head, li, i_heads)
+        assert win_best is not None
+        if best_window is None or win_best[0] > best_window["circuit_score"]:
+            best_window = {
+                "start": int(s),
+                "end": int(e),
+                "slice_len": int(slice_len),
+                "circuit_score": float(win_best[0]),
+                "best_prev_layer": int(win_best[1]),
+                "best_prev_head": int(win_best[2]),
+                "best_ind_layer": int(win_best[3]),
+                "best_ind_heads": list(win_best[4]),
+            }
+
+    if best_window is None:
+        raise ValueError(
+            f"No contiguous {slice_len}-layer window found in [{lo}, {hi}] "
+            f"(total_L={total_L}, probed={layer_indices[0]}..{layer_indices[-1]})"
+        )
+    return best_window
+
+
+def top_k_overlap(
+    english_heads: list[dict[str, Any]],
+    task_heads: list[dict[str, Any]],
+    key_en: str,
+    key_task: str,
+    ks: tuple[int, ...] = (4, 8, 16),
+) -> dict[str, dict[str, Any]]:
+    """Compute top-k head overlap, Jaccard similarity, and exact hypergeometric p-value."""
+    en_map = {(int(r["layer"]), int(r["head"])): r for r in english_heads}
+    task_map = {(int(r["layer"]), int(r["head"])): r for r in task_heads}
+    common = sorted(set(en_map.keys()) & set(task_map.keys()))
+    N = len(common)
+    if N == 0:
+        return {}
+
+    en_sorted = sorted(common, key=lambda lh: (-float(en_map[lh][key_en]), lh[0], lh[1]))
+    task_sorted = sorted(common, key=lambda lh: (-float(task_map[lh][key_task]), lh[0], lh[1]))
+
+    out: dict[str, dict[str, Any]] = {}
+    for k in ks:
+        k_int = int(k)
+        if k_int < 1 or k_int > N:
+            continue
+        top_en = set(en_sorted[:k_int])
+        top_task = set(task_sorted[:k_int])
+        overlap = len(top_en & top_task)
+        union_sz = len(top_en | top_task)
+        denom = math.comb(N, k_int)
+        p_val = sum(
+            math.comb(k_int, j) * math.comb(N - k_int, k_int - j)
+            for j in range(overlap, k_int + 1)
+            if 0 <= k_int - j <= N - k_int
+        ) / float(denom)
+        out[str(k_int)] = {
+            "k": k_int,
+            "n_total": N,
+            "overlap": overlap,
+            "overlap_frac": float(overlap / k_int),
+            "jaccard": float(overlap / max(union_sz, 1)),
+            "expected_random": float((k_int * k_int) / N),
+            "p_value": float(min(max(p_val, 0.0), 1.0)),
+        }
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -436,6 +816,11 @@ def probe_task_attention_alignment(
             "induction_vs_val_retrieval": _spearman_perm([r["english_induction"] for r in rows], [r["task_val_retrieval"] for r in rows], 2000, derive_seed(f"perm::ind::{seed}")),
             "prev_token_vs_key_bind": _spearman_perm([r["english_prev_token"] for r in rows], [r["task_key_bind"] for r in rows], 2000, derive_seed(f"perm::prev::{seed}")),
             "dup_token_vs_val_retrieval": _spearman_perm([r["english_dup_token"] for r in rows], [r["task_val_retrieval"] for r in rows], 2000, derive_seed(f"perm::dup::{seed}")),
+        },
+        "top_k_overlap": {
+            "induction_vs_val_retrieval": top_k_overlap(rows, rows, "english_induction", "task_val_retrieval"),
+            "prev_token_vs_key_bind": top_k_overlap(rows, rows, "english_prev_token", "task_key_bind"),
+            "dup_token_vs_val_retrieval": top_k_overlap(rows, rows, "english_dup_token", "task_val_retrieval"),
         },
         "top_10_val_retrieval": sorted(rows, key=lambda r: (-r["task_val_retrieval"], r["layer"], r["head"]))[:10],
         "heads": rows,
@@ -663,6 +1048,13 @@ def probe_continuous_task_attention(
         }
         top10_ind = sorted(rows, key=lambda r: (-r["y_slot_raw_awcos"], r["layer"], r["head"]))[:10]
         top10_bind = sorted(rows, key=lambda r: (-r["y_to_x_bind"], r["layer"], r["head"]))[:10]
+        top_k_overlaps = {
+            "english_prev_token_vs_y_to_x_bind": top_k_overlap(rows, rows, "english_prev_token", "y_to_x_bind"),
+            "english_induction_vs_y_slot_raw_awcos": top_k_overlap(rows, rows, "english_induction", "y_slot_raw_awcos"),
+            "english_induction_vs_y_slot_dot_spearman": top_k_overlap(rows, rows, "english_induction", "y_slot_dot_spearman"),
+            "english_induction_vs_y_slot_cos_spearman": top_k_overlap(rows, rows, "english_induction", "y_slot_cos_spearman"),
+            "english_dup_token_vs_x_slot_raw_awcos": top_k_overlap(rows, rows, "english_dup_token", "x_slot_raw_awcos"),
+        }
     else:
         correlations = {
             "english_prev_token_vs_trans_bind": _spearman_perm(
@@ -688,6 +1080,13 @@ def probe_continuous_task_attention(
         }
         top10_ind = sorted(rows, key=lambda r: (-r["shifted_raw_awcos"], r["layer"], r["head"]))[:10]
         top10_bind = sorted(rows, key=lambda r: (-r["trans_bind"], r["layer"], r["head"]))[:10]
+        top_k_overlaps = {
+            "english_prev_token_vs_trans_bind": top_k_overlap(rows, rows, "english_prev_token", "trans_bind"),
+            "english_induction_vs_shifted_raw_awcos": top_k_overlap(rows, rows, "english_induction", "shifted_raw_awcos"),
+            "english_induction_vs_shifted_dot_spearman": top_k_overlap(rows, rows, "english_induction", "shifted_dot_spearman"),
+            "english_induction_vs_shifted_cos_spearman": top_k_overlap(rows, rows, "english_induction", "shifted_cos_spearman"),
+            "english_dup_token_vs_unshifted_raw_awcos": top_k_overlap(rows, rows, "english_dup_token", "unshifted_raw_awcos"),
+        }
 
     return {
         "task_kind": task_kind,
@@ -697,6 +1096,7 @@ def probe_continuous_task_attention(
         "layer_indices": [int(L) for L in backbone.layer_indices],
         "n_heads_total": len(rows),
         "correlations": correlations,
+        "top_k_overlap": top_k_overlaps,
         "top10_induction_heads": top10_ind,
         "top10_bind_heads": top10_bind,
         "heads": rows,
@@ -740,6 +1140,8 @@ def _sample_layer_entropy_matched(
         if not cands:
             cands = [h for h in slice_heads if h["layer"] == L and (h["layer"], h["head"]) not in chosen_ids | top_set]
         if not cands:
+            cands = [h for h in slice_heads if (h["layer"], h["head"]) not in chosen_ids | top_set]
+        if not cands:
             raise RuntimeError(f"No candidate head available for layer-entropy matched sampling at layer {L}")
         cands.sort(key=lambda h: (abs(h["entropy"] - t["entropy"]), h["layer"], h["head"]))
         pool = cands[: max(1, min(len(cands), max(5, len(cands) // 3)))]
@@ -780,10 +1182,14 @@ def run_causal_head_ablation(
         raise ValueError(f"Unsupported ablation_modes: {ablation_modes}")
 
     n_layers = len(backbone.layers)
-    n_heads, head_dim = _attn_head_spec(backbone.layers[0].self_attn)
-    for lyr in backbone.layers[1:]:
-        if _attn_head_spec(lyr.self_attn) != (n_heads, head_dim):
-            raise ValueError("Heterogeneous (n_heads, head_dim) across slice layers")
+    layer_specs = [_attn_head_spec(lyr.self_attn) for lyr in backbone.layers]
+    n_heads = layer_specs[0][0]
+    for loc, (nh, _) in enumerate(layer_specs[1:], start=1):
+        if nh != n_heads:
+            raise ValueError(
+                f"Heterogeneous n_heads across slice layers: layer {backbone.layer_indices[loc]} has {nh} vs {n_heads}"
+            )
+    head_dims = [hd for _, hd in layer_specs]
     if int(english_probe["n_heads"]) != n_heads:
         raise ValueError(f"english_probe n_heads ({english_probe['n_heads']}) != backbone ({n_heads})")
 
@@ -826,15 +1232,16 @@ def run_causal_head_ablation(
         return out
 
     try:
-        mean_sums = [torch.zeros(n_heads, head_dim, dtype=torch.float64) for _ in range(n_layers)]
+        mean_sums = [torch.zeros(n_heads, head_dims[loc], dtype=torch.float64) for loc in range(n_layers)]
         mean_counts = [0] * n_layers
         cache_handles: list[Any] = []
         if "mean" in ablation_modes:
             for loc, lyr in enumerate(backbone.layers):
-                def _cache_pre(_m, args, _loc=loc):
+                hd_loc = head_dims[loc]
+                def _cache_pre(_m, args, _loc=loc, _hd=hd_loc):
                     x = args[0]
                     B, T, _ = x.shape
-                    mean_sums[_loc] += x.detach().float().reshape(B, T, n_heads, head_dim).sum(dim=(0, 1)).double().cpu()
+                    mean_sums[_loc] += x.detach().float().reshape(B, T, n_heads, _hd).sum(dim=(0, 1)).double().cpu()
                     mean_counts[_loc] += B * T
                 cache_handles.append(lyr.self_attn.o_proj.register_forward_pre_hook(_cache_pre))
         try:
@@ -857,11 +1264,12 @@ def run_causal_head_ablation(
                 for loc, h_idxs in by_loc.items():
                     idx_t = torch.tensor(sorted(set(h_idxs)), dtype=torch.long, device=dev)
                     mvec = mean_acts[loc]
-                    def _ablate_pre(_m, args, _idx=idx_t, _mv=mvec):
+                    hd_loc = head_dims[loc]
+                    def _ablate_pre(_m, args, _idx=idx_t, _mv=mvec, _hd=hd_loc):
                         x = args[0]
                         B, T, D = x.shape
-                        xf = x.float().reshape(B, T, n_heads, head_dim).clone()
-                        xf[:, :, _idx, :] = 0.0 if mode == "zero" else _mv[_idx].view(1, 1, -1, head_dim)
+                        xf = x.float().reshape(B, T, n_heads, _hd).clone()
+                        xf[:, :, _idx, :] = 0.0 if mode == "zero" else _mv[_idx].view(1, 1, -1, _hd)
                         return (xf.reshape(B, T, D).to(x.dtype),) + args[1:]
                     handles.append(backbone.layers[loc].self_attn.o_proj.register_forward_pre_hook(_ablate_pre))
                 return _eval_once()
@@ -939,7 +1347,8 @@ def run_causal_head_ablation(
         "eval_samples": int(eval_samples),
         "layer_indices": [int(L) for L in backbone.layer_indices],
         "n_heads_per_layer": n_heads,
-        "head_dim": head_dim,
+        "head_dim": head_dims[0] if len(set(head_dims)) == 1 else None,
+        "head_dims_per_layer": head_dims,
         "baseline": baseline,
         "all_heads": all_heads_res,
         "ablations": ablations_res,

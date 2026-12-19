@@ -70,8 +70,29 @@ def sample_pair_preserving_positions(
     return cuts[:, block_ids] + torch.arange(seq_len, dtype=torch.long).unsqueeze(0)
 
 
+def _mezzadri_orthonormal(rows: int, cols: int, seed: int) -> Tensor:
+    """Sample a deterministic ``[rows, cols]`` (``rows >= cols``) fp32 matrix with
+    Haar-uniform orthonormal columns (``Q.T @ Q == I``) via Mezzadri-corrected QR in fp64.
+    """
+    if rows < cols or cols < 1:
+        raise ValueError(f"Expected rows >= cols >= 1, got ({rows}, {cols})")
+    gen = torch.Generator(device="cpu").manual_seed(int(seed))
+    g = torch.randn((rows, cols), generator=gen, dtype=torch.float64)
+    q, r = torch.linalg.qr(g, mode="reduced")
+    diag_r = torch.diagonal(r)
+    sign = torch.where(diag_r >= 0.0, torch.ones_like(diag_r), -torch.ones_like(diag_r))
+    q = q * sign.unsqueeze(0)
+    return q.to(dtype=torch.float32).contiguous()
+
+
 class LinearTransferModel(nn.Module):
-    """Minimal linear-interface wrapper around any sequence backbone."""
+    """Minimal linear-interface wrapper around any sequence backbone.
+
+    When ``proj_dim`` is provided (``0 < proj_dim < H``), sandwiches the backbone
+    between two frozen deterministic Mezzadri-QR orthonormal projections
+    (``proj_in: [proj_dim, H]`` and ``proj_out: [H, proj_dim]``) so trainable
+    adapter capacity is matched across backbones of different hidden sizes ``H``.
+    """
 
     def __init__(
         self,
@@ -81,6 +102,8 @@ class LinearTransferModel(nn.Module):
         stats_matcher: nn.Module | None = None,
         init_seed: int | None = None,
         loss_kind: str = "bce",
+        proj_dim: int | None = None,
+        proj_seed: int = 12345,
     ):
         super().__init__()
         if loss_kind not in ("bce", "mse"):
@@ -89,10 +112,48 @@ class LinearTransferModel(nn.Module):
         self.hidden_dim = int(backbone.hidden_dim)
         self.stats_matcher = stats_matcher
         self.loss_kind = loss_kind
+        self.proj_dim = int(proj_dim) if proj_dim is not None else None
+        self.proj_seed = int(proj_seed)
+
+        if self.proj_dim is not None:
+            if not (0 < self.proj_dim < self.hidden_dim):
+                raise ValueError(
+                    f"Expected 0 < proj_dim < hidden_dim ({self.hidden_dim}), got proj_dim={self.proj_dim}"
+                )
+            q_in = _mezzadri_orthonormal(
+                self.hidden_dim,
+                self.proj_dim,
+                derive_seed(f"proj_in::{self.proj_seed}::{self.proj_dim}::{self.hidden_dim}"),
+            )
+            q_out = _mezzadri_orthonormal(
+                self.hidden_dim,
+                self.proj_dim,
+                derive_seed(f"proj_out::{self.proj_seed}::{self.proj_dim}::{self.hidden_dim}"),
+            )
+            self.register_buffer("proj_in", q_in.T.contiguous())
+            self.register_buffer("proj_out", q_out.contiguous())
+            adapter_dim = self.proj_dim
+        else:
+            self.register_buffer("proj_in", None)
+            self.register_buffer("proj_out", None)
+            adapter_dim = self.hidden_dim
+
         if init_seed is not None:
             torch.manual_seed(init_seed)
-        self.input_enc = nn.Linear(input_dim, self.hidden_dim)
-        self.decoder = nn.Linear(self.hidden_dim, output_dim)
+        self.input_enc = nn.Linear(input_dim, adapter_dim)
+        self.decoder = nn.Linear(adapter_dim, output_dim)
+
+    def trainable_state_dict(self) -> dict[str, Tensor]:
+        return {k: v.detach().cpu() for k, v in self.named_parameters() if v.requires_grad}
+
+    def load_trainable_state_dict(self, state_dict: dict[str, Tensor]) -> None:
+        expected = {k for k, v in self.named_parameters() if v.requires_grad}
+        missing, unexpected = self.load_state_dict(state_dict, strict=False)
+        if unexpected:
+            raise RuntimeError(f"Unexpected keys in trainable_state_dict: {unexpected}")
+        missing_trainable = sorted(expected & set(missing))
+        if missing_trainable:
+            raise RuntimeError(f"Missing trainable keys in trainable_state_dict: {missing_trainable}")
 
     def trainable_param_count(self) -> int:
         return sum(p.numel() for p in self.parameters() if p.requires_grad)
@@ -110,10 +171,14 @@ class LinearTransferModel(nn.Module):
         y = batch.targets.float()
         mask = batch.mask.float()
 
-        h = self.input_enc(x)
+        h = self.input_enc(x).float()
+        if self.proj_in is not None:
+            h = h @ self.proj_in.float()
         if self.stats_matcher is not None:
             h = self.stats_matcher(h)
         h = self.backbone(h, position_ids=position_ids).float()
+        if self.proj_out is not None:
+            h = h @ self.proj_out.float()
         preds = self.decoder(h).float()
 
         if self.loss_kind == "bce":
@@ -290,11 +355,7 @@ def _save_trainable_checkpoint(
 ) -> None:
     ckpt_path = Path(path)
     ckpt_path.parent.mkdir(parents=True, exist_ok=True)
-    trainable_state = {
-        k: v.detach().cpu()
-        for k, v in model.named_parameters()
-        if v.requires_grad
-    }
+    trainable_state = model.trainable_state_dict()
     stats_matcher_buffers = (
         {k: v.detach().cpu() for k, v in model.stats_matcher.named_buffers()}
         if model.stats_matcher is not None
@@ -303,6 +364,8 @@ def _save_trainable_checkpoint(
     payload = {
         "trainable_state_dict": trainable_state,
         "stats_matcher_buffers": stats_matcher_buffers,
+        "proj_dim": model.proj_dim,
+        "proj_seed": model.proj_seed,
         "config": asdict(cfg),
         "final_eval": final_eval,
     }

@@ -14,6 +14,8 @@ Every task produces a ``TaskBatch`` of purely non-language vectors:
   - ``InContextNonlinearRegressionTask``: Zero-leakage in-context 2-layer ReLU regression
     with independent auxiliary reference standardization.
   - ``InContextLDSTask``: Zero-leakage stationary Haar-orthogonal linear dynamical system.
+  - ``InContextSwitchingLDSTask``: Level-4A zero-leakage Markov-switching Haar-orthogonal LDS.
+  - ``InContextBilinearRegressionTask``: Level-4B zero-leakage pure 2nd-order bilinear regression.
 """
 from __future__ import annotations
 
@@ -501,6 +503,172 @@ class InContextLDSTask:
         return TaskBatch(inputs=x, targets=y, mask=mask, length=length)
 
 
+def _sample_haar_orthogonal(
+    batch_size: int,
+    d: int,
+    gen: torch.Generator,
+) -> Tensor:
+    """Sample [B, d, d] Mezzadri sign-corrected Haar-orthogonal matrices Q ~ Haar(O(d))."""
+    z = torch.randn(batch_size, d, d, generator=gen)
+    q, r = torch.linalg.qr(z)
+    diag = torch.diagonal(r, dim1=-2, dim2=-1)
+    sign = torch.where(diag >= 0, torch.ones_like(diag), -torch.ones_like(diag))
+    return q * sign.unsqueeze(-2)
+
+
+class InContextSwitchingLDSTask:
+    """Level-4A zero-leakage Markov-switching stationary Haar-orthogonal LDS (T = N + 1).
+
+    Per episode, samples two independent Mezzadri sign-corrected Haar-orthogonal
+    operators ``A_0 = rho * Q_0``, ``A_1 = rho * Q_1``, a latent 2-state Markov regime
+    sequence ``z_0 .. z_{L-1} in {0, 1}`` with ``z_0 ~ Bern(0.5)`` and switch rate
+    ``P(z_t != z_{t-1}) = p_sw``, and evolves::
+
+        x_{t+1} = A_{z_t} x_t + sqrt(1 - rho^2) * eps_t,   x_0 ~ N(0, I_d),
+
+    preserving exact stationary covariance ``I_d`` at every step. Latent ``z`` is
+    never included in ``inputs``.
+
+    Sequence layout (input_dim = d + 1, output_dim = d):
+      t = 0         : [0_d, 1.0]         (anchor/sink token, mask = 0)
+      t = s + 1     : [x_s, 0.0]         (mask = 1, target = x_{s+1})
+    """
+
+    def __init__(self, d: int = 4, rho: float = 0.98, p_sw: float = 0.10):
+        if d < 1:
+            raise ValueError(f"d must be >= 1, got {d}")
+        if not (0.0 <= rho <= 1.0):
+            raise ValueError(f"rho must be in [0, 1], got {rho}")
+        if not (0.0 <= p_sw <= 1.0):
+            raise ValueError(f"p_sw must be in [0, 1], got {p_sw}")
+        self.d = int(d)
+        self.rho = float(rho)
+        self.p_sw = float(p_sw)
+        self.input_dim = self.d + 1
+        self.output_dim = self.d
+        self.loss_kind = "mse"
+
+    def position_blocks(self, length: int) -> list[list[int]]:
+        return [[t] for t in range(length + 1)]
+
+    def sample_with_latents(
+        self,
+        batch_size: int,
+        length: int,
+        seed: int,
+    ) -> tuple[TaskBatch, dict[str, Tensor]]:
+        if length < 1:
+            raise ValueError(f"InContextSwitchingLDSTask requires length >= 1, got {length}")
+        gen = torch.Generator().manual_seed(seed)
+
+        q0 = _sample_haar_orthogonal(batch_size, self.d, gen)
+        q1 = _sample_haar_orthogonal(batch_size, self.d, gen)
+        a0 = self.rho * q0  # [B, d, d]
+        a1 = self.rho * q1  # [B, d, d]
+
+        z0 = torch.randint(0, 2, (batch_size, 1), generator=gen, dtype=torch.long)
+        if length > 1:
+            flips = (torch.rand(batch_size, length - 1, generator=gen) < self.p_sw).long()
+            z_rest = (z0 + torch.cumsum(flips, dim=1)) % 2
+            z = torch.cat([z0, z_rest], dim=1)  # [B, L]
+        else:
+            z = z0
+
+        sigma_p = math.sqrt(max(0.0, 1.0 - self.rho ** 2))
+        x_cur = torch.randn(batch_size, self.d, generator=gen)
+        eps = torch.randn(batch_size, length, self.d, generator=gen) * sigma_p
+
+        xs_in = torch.empty(batch_size, length, self.d, dtype=torch.float32)
+        xs_tgt = torch.empty(batch_size, length, self.d, dtype=torch.float32)
+        for s in range(length):
+            xs_in[:, s] = x_cur
+            a_s = torch.where(z[:, s].view(batch_size, 1, 1) == 0, a0, a1)
+            x_next = torch.bmm(a_s, x_cur.unsqueeze(-1)).squeeze(-1) + eps[:, s]
+            xs_tgt[:, s] = x_next
+            x_cur = x_next
+
+        T = length + 1
+        x = torch.zeros(batch_size, T, self.input_dim)
+        y = torch.zeros(batch_size, T, self.output_dim)
+        mask = torch.zeros(batch_size, T)
+
+        x[:, 0, self.d] = 1.0
+        x[:, 1:, : self.d] = xs_in
+        y[:, 1:, :] = xs_tgt
+        mask[:, 1:] = 1.0
+
+        batch = TaskBatch(inputs=x, targets=y, mask=mask, length=length)
+        latents = {"z": z, "A0": a0, "A1": a1}
+        return batch, latents
+
+    def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        return self.sample_with_latents(batch_size=batch_size, length=length, seed=seed)[0]
+
+
+class InContextBilinearRegressionTask:
+    """Level-4B zero-leakage pure 2nd-order bilinear regression (T = 2*N + 1, input_dim = d + 4).
+
+    Per episode, samples orthonormal ``u, v`` as the first two columns of a Mezzadri
+    sign-corrected ``Q ~ Haar(O(d))``, draws ``x_i ~ N(0, I_d)`` and ``eps_i ~ N(0, noise_std^2)``,
+    and sets::
+
+        y_i = (u^T x_i) * (v^T x_i) + eps_i,
+
+    which has exact zero mean, variance ``1 + noise_std^2``, and exact zero linear
+    covariance ``E[x_i y_i] = 0``.
+
+    Sequence layout (100% parity with ``InContextLinearRegressionTask``):
+      t = 0         : [0_d, 0, 0, 0, 1]   (anchor/sink token, mask = 0)
+      t = 2i + 1    : [x_i, 0, 1, 0, 0]   (mask = 1, target = [y_i])
+      t = 2i + 2    : [0_d, y_i, 0, 1, 0] (mask = 0)
+    """
+
+    def __init__(self, d: int = 4, noise_std: float = 0.1):
+        if d < 2:
+            raise ValueError(f"InContextBilinearRegressionTask requires d >= 2, got {d}")
+        if noise_std < 0.0:
+            raise ValueError(f"noise_std must be >= 0, got {noise_std}")
+        self.d = int(d)
+        self.noise_std = float(noise_std)
+        self.input_dim = self.d + 4
+        self.output_dim = 1
+        self.loss_kind = "mse"
+
+    def position_blocks(self, length: int) -> list[list[int]]:
+        return [[0]] + [[2 * i + 1, 2 * i + 2] for i in range(length)]
+
+    def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        if length < 1:
+            raise ValueError(f"InContextBilinearRegressionTask requires length >= 1, got {length}")
+        gen = torch.Generator().manual_seed(seed)
+
+        q = _sample_haar_orthogonal(batch_size, self.d, gen)  # [B, d, d]
+        u = q[:, :, 0]  # [B, d]
+        v = q[:, :, 1]  # [B, d]
+
+        xs = torch.randn(batch_size, length, self.d, generator=gen)
+        eps = torch.randn(batch_size, length, 1, generator=gen) * self.noise_std
+        ux = torch.bmm(xs, u.unsqueeze(-1))  # [B, L, 1]
+        vx = torch.bmm(xs, v.unsqueeze(-1))  # [B, L, 1]
+        ys = ux * vx + eps  # [B, L, 1]
+
+        T = 2 * length + 1
+        x = torch.zeros(batch_size, T, self.input_dim)
+        y = torch.zeros(batch_size, T, self.output_dim)
+        mask = torch.zeros(batch_size, T)
+
+        x[:, 0, self.d + 3] = 1.0
+        x[:, 1 : 2 * length + 1 : 2, : self.d] = xs
+        x[:, 1 : 2 * length + 1 : 2, self.d + 1] = 1.0
+        x[:, 2 : 2 * length + 2 : 2, self.d] = ys.squeeze(-1)
+        x[:, 2 : 2 * length + 2 : 2, self.d + 2] = 1.0
+
+        y[:, 1 : 2 * length + 1 : 2, :] = ys
+        mask[:, 1 : 2 * length + 1 : 2] = 1.0
+
+        return TaskBatch(inputs=x, targets=y, mask=mask, length=length)
+
+
 # ---------------------------------------------------------------------------
 # Real-world rotated tabular in-context regression (Experiment 3)
 # ---------------------------------------------------------------------------
@@ -915,5 +1083,489 @@ def eval_c2_analytical_baselines(
             "persistence_mse": _summarize_per_pos_sq_err(sum_persist, total_n),
             "online_rls_mse": _summarize_per_pos_sq_err(sum_rls, total_n),
             "nadaraya_watson_mse": _summarize_per_pos_sq_err(sum_nw, total_n),
+        }
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Level-4 Higher-Order Abstraction Diagnostics & Analytical Baselines (fp64)
+# ---------------------------------------------------------------------------
+
+def _compute_slds_regime_masks(z: Tensor, d: int) -> dict[str, Tensor]:
+    """Pure vectorized boolean masks over second-half positions [L//2 : L] for Switching-LDS.
+
+    Args:
+        z: [B, L] long/int tensor of latent regimes in {0, 1}.
+        d: state dimension (minimum prior observations in regime r strictly before
+           a switch ``t_sw`` for steps ``t_sw + 1 .. t_sw + 3`` to count as ``reentry_1_3``).
+
+    Returns:
+        Dict of [B, L] boolean masks (all False on ``[:, :L//2]``):
+          - ``second_half``: positions ``t >= L // 2``
+          - ``stay``: ``t >= L // 2`` and ``z[:, t] == z[:, t - 1]``
+          - ``switch``: ``t >= L // 2`` and ``z[:, t] != z[:, t - 1]``
+          - ``reentry_1_3``: ``t >= L // 2`` at steps 1, 2, or 3 after switching into
+            regime ``r = z[:, t]`` (staying in ``r`` since ``t_sw``) where ``r`` had
+            already been observed at least ``d`` times strictly before ``t_sw``.
+    """
+    if z.ndim != 2:
+        raise ValueError(f"z must have shape [B, L], got {tuple(z.shape)}")
+    B, L = z.shape
+    device = z.device
+    half = L // 2
+
+    second_half = torch.zeros(B, L, dtype=torch.bool, device=device)
+    second_half[:, half:] = True
+
+    same_prev = torch.zeros(B, L, dtype=torch.bool, device=device)
+    diff_prev = torch.zeros(B, L, dtype=torch.bool, device=device)
+    if L > 1:
+        same_prev[:, 1:] = z[:, 1:] == z[:, :-1]
+        diff_prev[:, 1:] = z[:, 1:] != z[:, :-1]
+
+    stay = second_half & same_prev
+    switch = second_half & diff_prev
+
+    t_idx = torch.arange(L, device=device, dtype=torch.long).unsqueeze(0).expand(B, L)
+    sw_pos = torch.where(diff_prev, t_idx, torch.full_like(t_idx, -1))
+    last_sw = torch.cummax(sw_pos, dim=1).values  # [B, L], -1 before first switch
+    steps_since_sw = t_idx - last_sw
+    in_window = (last_sw >= 1) & (steps_since_sw >= 1) & (steps_since_sw <= 3)
+
+    c0 = (z == 0).long().cumsum(dim=1)
+    c1 = (z == 1).long().cumsum(dim=1)
+    prior_c0 = torch.zeros_like(c0)
+    prior_c1 = torch.zeros_like(c1)
+    if L > 1:
+        prior_c0[:, 1:] = c0[:, :-1]
+        prior_c1[:, 1:] = c1[:, :-1]
+
+    t_sw_safe = last_sw.clamp(min=0)
+    prior_r_at_sw = torch.where(
+        z == 0,
+        prior_c0.gather(1, t_sw_safe),
+        prior_c1.gather(1, t_sw_safe),
+    )
+    reentry_1_3 = second_half & in_window & (prior_r_at_sw >= int(d))
+
+    return {
+        "second_half": second_half,
+        "stay": stay,
+        "switch": switch,
+        "reentry_1_3": reentry_1_3,
+    }
+
+
+class _SLDSRegimeAccumulator:
+    """Fp64 accumulator for per-position and regime-stratified Switching-LDS MSE."""
+
+    def __init__(self, length: int):
+        self.sum_by_pos = torch.zeros(length, dtype=torch.float64)
+        self.total_n = 0
+        self.regime_sum = {"stay": 0.0, "switch": 0.0, "reentry_1_3": 0.0}
+        self.regime_cnt = {"stay": 0, "switch": 0, "reentry_1_3": 0}
+
+    def update(self, sq_err: Tensor, masks: dict[str, Tensor]) -> None:
+        # sq_err: [B, L] float64
+        self.sum_by_pos += sq_err.sum(dim=0)
+        self.total_n += int(sq_err.shape[0])
+        for key in ("stay", "switch", "reentry_1_3"):
+            m = masks[key]
+            cnt = int(m.sum().item())
+            if cnt > 0:
+                self.regime_sum[key] += float(sq_err[m].sum().item())
+                self.regime_cnt[key] += cnt
+
+    def summarize(self, include_by_pos: bool = True) -> dict[str, Any]:
+        by_pos = self.sum_by_pos / max(self.total_n, 1)
+        half = by_pos.numel() // 2
+        res: dict[str, Any] = {
+            "mse_all": float(by_pos.mean().item()),
+            "mse_second_half": float(by_pos[half:].mean().item()),
+            "mse_stay": (
+                self.regime_sum["stay"] / self.regime_cnt["stay"]
+                if self.regime_cnt["stay"] > 0
+                else None
+            ),
+            "mse_switch": (
+                self.regime_sum["switch"] / self.regime_cnt["switch"]
+                if self.regime_cnt["switch"] > 0
+                else None
+            ),
+            "mse_reentry_1_3": (
+                self.regime_sum["reentry_1_3"] / self.regime_cnt["reentry_1_3"]
+                if self.regime_cnt["reentry_1_3"] > 0
+                else None
+            ),
+        }
+        if include_by_pos:
+            res["mse_by_pos"] = [float(v) for v in by_pos.tolist()]
+        return res
+
+
+@torch.no_grad()
+def eval_l4_slds_analytical_baselines(
+    task: InContextSwitchingLDSTask,
+    lengths: Sequence[int],
+    samples_per_length: int,
+    eval_tag: str = "heldout_v1",
+    batch_size: int = 64,
+    forgetting_gammas: Sequence[float] = (0.65, 0.75, 0.85, 0.92),
+) -> dict[str, dict[str, Any]]:
+    """Exact fp64 regime-stratified analytical baselines on held-out L4-A Switching-LDS batches.
+
+    Evaluates on the exact same ``derive_seed(f"eval::{eval_tag}::{L}::{bi}")`` batches
+    as ``evaluate_lengths`` and ``eval_l4_slds_model_regimes``:
+      1. ``trivial_zero_mse``: predicts ``0_d``
+      2. ``nadaraya_watson_mse``: causal RBF state-transition kernel
+      3. ``global_rls_mse``: single causal Ridge/RLS operator
+      4. ``forgetting_rls_mse``: best forgetting factor ``gamma in forgetting_gammas``
+      5. ``causal_dual_rls_oracle_mse``: dual causal Ridge banks updated with strictly
+         past ``z_{0:t-1}`` and predicting ``(1 - p_sw) A_hat_{z_{t-1}} + p_sw A_hat_{1-z_{t-1}}``
+         (zero future ``z_t`` leakage)
+      6. ``hmm_oracle_mse``: exact Bayes HMM forward filter knowing true ``(A_0, A_1, p_sw)``
+         with zero future leakage
+    """
+    d = int(task.d)
+    rho = float(task.rho)
+    p_sw = float(task.p_sw)
+    sigma_p2 = max(0.0, 1.0 - rho ** 2)
+    sigma_p2_safe = max(sigma_p2, 1e-12)
+    lam = float(d) * sigma_p2 / (rho ** 2) if rho > 0.0 else float("inf")
+    eye_d = torch.eye(d, dtype=torch.float64).unsqueeze(0)
+    trans_mat = torch.tensor([[1.0 - p_sw, p_sw], [p_sw, 1.0 - p_sw]], dtype=torch.float64)
+    gammas = tuple(float(g) for g in forgetting_gammas)
+
+    out: dict[str, dict[str, Any]] = {}
+    for length in lengths:
+        n_batches = max(1, math.ceil(samples_per_length / batch_size))
+        acc_zero = _SLDSRegimeAccumulator(length)
+        acc_nw = _SLDSRegimeAccumulator(length)
+        acc_global = _SLDSRegimeAccumulator(length)
+        acc_forget = {g: _SLDSRegimeAccumulator(length) for g in gammas}
+        acc_dual = _SLDSRegimeAccumulator(length)
+        acc_hmm = _SLDSRegimeAccumulator(length)
+
+        for bi in range(n_batches):
+            cur_bs = min(batch_size, samples_per_length - bi * batch_size)
+            if cur_bs <= 0:
+                break
+            batch, latents = task.sample_with_latents(
+                batch_size=cur_bs,
+                length=length,
+                seed=derive_seed(f"eval::{eval_tag}::{length}::{bi}"),
+            )
+            xs_in = batch.inputs[:, 1:, :d].double()    # [B, L, d] = x_0 .. x_{L-1}
+            xs_tgt = batch.targets[:, 1:, :d].double()  # [B, L, d] = x_1 .. x_L
+            z = latents["z"]                            # [B, L]
+            a0 = latents["A0"].double()                 # [B, d, d]
+            a1 = latents["A1"].double()                 # [B, d, d]
+            masks = _compute_slds_regime_masks(z, d=d)
+
+            # 1. Trivial zero predictor
+            acc_zero.update((xs_tgt * xs_tgt).mean(dim=-1), masks)
+
+            # 2. Causal Nadaraya-Watson RBF predictor
+            nw_preds = _causal_nadaraya_watson(xs_in, xs_tgt, d=d)
+            acc_nw.update(((nw_preds - xs_tgt) ** 2).mean(dim=-1), masks)
+
+            # 3. Single global causal RLS / Ridge predictor
+            global_preds = torch.zeros(cur_bs, length, d, dtype=torch.float64)
+            if math.isfinite(lam):
+                xtx = lam * eye_d.expand(cur_bs, d, d).clone()
+                xty = torch.zeros(cur_bs, d, d, dtype=torch.float64)
+                for t in range(length):
+                    if t > 0:
+                        if lam > 0.0:
+                            a_hat_t = torch.linalg.solve(xtx, xty)
+                        else:
+                            a_hat_t = torch.linalg.lstsq(xtx, xty).solution
+                        global_preds[:, t, :] = torch.bmm(xs_in[:, t : t + 1, :], a_hat_t).squeeze(1)
+                    xt = xs_in[:, t, :].unsqueeze(-1)
+                    yt = xs_tgt[:, t, :].unsqueeze(-2)
+                    xtx = xtx + torch.bmm(xt, xt.transpose(-1, -2))
+                    xty = xty + torch.bmm(xt, yt)
+            acc_global.update(((global_preds - xs_tgt) ** 2).mean(dim=-1), masks)
+
+            # 4. Exponentially weighted forgetting RLS across candidate gammas
+            for g in gammas:
+                fg_preds = torch.zeros(cur_bs, length, d, dtype=torch.float64)
+                if math.isfinite(lam):
+                    s_xx = torch.zeros(cur_bs, d, d, dtype=torch.float64)
+                    s_xy = torch.zeros(cur_bs, d, d, dtype=torch.float64)
+                    prior = lam * eye_d.expand(cur_bs, d, d)
+                    for t in range(length):
+                        if t > 0:
+                            reg_xx = s_xx + prior
+                            if lam > 0.0:
+                                a_hat_t = torch.linalg.solve(reg_xx, s_xy)
+                            else:
+                                a_hat_t = torch.linalg.lstsq(reg_xx, s_xy).solution
+                            fg_preds[:, t, :] = torch.bmm(xs_in[:, t : t + 1, :], a_hat_t).squeeze(1)
+                        xt = xs_in[:, t, :].unsqueeze(-1)
+                        yt = xs_tgt[:, t, :].unsqueeze(-2)
+                        s_xx = g * s_xx + torch.bmm(xt, xt.transpose(-1, -2))
+                        s_xy = g * s_xy + torch.bmm(xt, yt)
+                acc_forget[g].update(((fg_preds - xs_tgt) ** 2).mean(dim=-1), masks)
+
+            # 5. Causal Dual-RLS Oracle (knows strictly past z_{0:t-1}, zero future z_t leakage)
+            dual_preds = torch.zeros(cur_bs, length, d, dtype=torch.float64)
+            if math.isfinite(lam):
+                xtx0 = lam * eye_d.expand(cur_bs, d, d).clone()
+                xty0 = torch.zeros(cur_bs, d, d, dtype=torch.float64)
+                xtx1 = lam * eye_d.expand(cur_bs, d, d).clone()
+                xty1 = torch.zeros(cur_bs, d, d, dtype=torch.float64)
+                for t in range(length):
+                    if t > 0:
+                        if lam > 0.0:
+                            a0_hat_t = torch.linalg.solve(xtx0, xty0)
+                            a1_hat_t = torch.linalg.solve(xtx1, xty1)
+                        else:
+                            a0_hat_t = torch.linalg.lstsq(xtx0, xty0).solution
+                            a1_hat_t = torch.linalg.lstsq(xtx1, xty1).solution
+                        p0 = torch.bmm(xs_in[:, t : t + 1, :], a0_hat_t).squeeze(1)
+                        p1 = torch.bmm(xs_in[:, t : t + 1, :], a1_hat_t).squeeze(1)
+                        prev_is_0 = (z[:, t - 1] == 0).unsqueeze(-1)
+                        p_stay = torch.where(prev_is_0, p0, p1)
+                        p_switch = torch.where(prev_is_0, p1, p0)
+                        dual_preds[:, t, :] = (1.0 - p_sw) * p_stay + p_sw * p_switch
+
+                    xt = xs_in[:, t, :].unsqueeze(-1)
+                    yt = xs_tgt[:, t, :].unsqueeze(-2)
+                    xx = torch.bmm(xt, xt.transpose(-1, -2))
+                    xy = torch.bmm(xt, yt)
+                    cur_is_0 = (z[:, t] == 0).double().view(cur_bs, 1, 1)
+                    cur_is_1 = 1.0 - cur_is_0
+                    xtx0 = xtx0 + cur_is_0 * xx
+                    xty0 = xty0 + cur_is_0 * xy
+                    xtx1 = xtx1 + cur_is_1 * xx
+                    xty1 = xty1 + cur_is_1 * xy
+            acc_dual.update(((dual_preds - xs_tgt) ** 2).mean(dim=-1), masks)
+
+            # 6. Exact Bayes HMM Forward Filter Oracle (knows true A0, A1, p_sw; zero future leakage)
+            hmm_preds = torch.zeros(cur_bs, length, d, dtype=torch.float64)
+            p_pred = torch.full((cur_bs, 2), 0.5, dtype=torch.float64)
+            for t in range(length):
+                if t > 0:
+                    x_prev = xs_in[:, t - 1, :].unsqueeze(-1)  # [B, d, 1]
+                    x_now = xs_in[:, t, :]                     # [B, d]
+                    mu0 = torch.bmm(a0, x_prev).squeeze(-1)
+                    mu1 = torch.bmm(a1, x_prev).squeeze(-1)
+                    ll0 = -((x_now - mu0) ** 2).sum(dim=-1) / (2.0 * sigma_p2_safe)
+                    ll1 = -((x_now - mu1) ** 2).sum(dim=-1) / (2.0 * sigma_p2_safe)
+                    ll = torch.stack([ll0, ll1], dim=-1)
+                    log_prior = torch.log(p_pred.clamp_min(1e-300))
+                    alpha = torch.softmax(log_prior + ll, dim=-1)  # P(z_{t-1} | x_{0:t})
+                    p_pred = alpha @ trans_mat                     # P(z_t | x_{0:t})
+                x_t = xs_in[:, t, :].unsqueeze(-1)
+                pred0 = torch.bmm(a0, x_t).squeeze(-1)
+                pred1 = torch.bmm(a1, x_t).squeeze(-1)
+                hmm_preds[:, t, :] = p_pred[:, 0:1] * pred0 + p_pred[:, 1:2] * pred1
+            acc_hmm.update(((hmm_preds - xs_tgt) ** 2).mean(dim=-1), masks)
+
+        forget_summaries = {g: acc_forget[g].summarize() for g in gammas}
+        best_gamma = min(gammas, key=lambda g: forget_summaries[g]["mse_second_half"])
+        best_forget = dict(forget_summaries[best_gamma])
+        best_forget["best_gamma"] = best_gamma
+        best_forget["by_gamma"] = {
+            str(g): {
+                "mse_all": forget_summaries[g]["mse_all"],
+                "mse_second_half": forget_summaries[g]["mse_second_half"],
+                "mse_stay": forget_summaries[g]["mse_stay"],
+                "mse_switch": forget_summaries[g]["mse_switch"],
+                "mse_reentry_1_3": forget_summaries[g]["mse_reentry_1_3"],
+            }
+            for g in gammas
+        }
+
+        out[str(length)] = {
+            "noise_floor": sigma_p2,
+            "rls_lam": lam,
+            "regime_counts": dict(acc_zero.regime_cnt),
+            "trivial_zero_mse": acc_zero.summarize(),
+            "nadaraya_watson_mse": acc_nw.summarize(),
+            "global_rls_mse": acc_global.summarize(),
+            "forgetting_rls_mse": best_forget,
+            "causal_dual_rls_oracle_mse": acc_dual.summarize(),
+            "hmm_oracle_mse": acc_hmm.summarize(),
+        }
+    return out
+
+
+@torch.no_grad()
+def eval_l4_slds_model_regimes(
+    model: Any,
+    task: InContextSwitchingLDSTask,
+    lengths: Sequence[int],
+    samples_per_length: int,
+    device: torch.device | str,
+    eval_tag: str = "heldout_v1",
+    batch_size: int = 64,
+) -> dict[str, dict[str, Any]]:
+    """Evaluate a trained ``LinearTransferModel`` on held-out L4-A Switching-LDS regimes.
+
+    Uses the exact same ``derive_seed(f"eval::{eval_tag}::{L}::{bi}")`` batches as
+    ``evaluate_lengths`` and ``eval_l4_slds_analytical_baselines``, returning
+    ``mse_all``, ``mse_second_half``, ``mse_stay``, ``mse_switch``, ``mse_reentry_1_3``,
+    and regime counts per length.
+    """
+    was_training = model.training
+    model.eval()
+    d = int(task.d)
+    out: dict[str, dict[str, Any]] = {}
+
+    try:
+        for length in lengths:
+            n_batches = max(1, math.ceil(samples_per_length / batch_size))
+            acc = _SLDSRegimeAccumulator(length)
+
+            for bi in range(n_batches):
+                cur_bs = min(batch_size, samples_per_length - bi * batch_size)
+                if cur_bs <= 0:
+                    break
+                batch, latents = task.sample_with_latents(
+                    batch_size=cur_bs,
+                    length=length,
+                    seed=derive_seed(f"eval::{eval_tag}::{length}::{bi}"),
+                )
+                x = batch.inputs.to(device).float()
+                h = model.input_enc(x).float()
+                if getattr(model, "proj_in", None) is not None:
+                    h = h @ model.proj_in.float()
+                if getattr(model, "stats_matcher", None) is not None:
+                    h = model.stats_matcher(h)
+                h = model.backbone(h).float()
+                if getattr(model, "proj_out", None) is not None:
+                    h = h @ model.proj_out.float()
+                preds = model.decoder(h).float()
+                if not torch.isfinite(preds).all():
+                    raise RuntimeError(
+                        f"Non-finite model predictions at length={length}, batch={bi}"
+                    )
+
+                preds_s = preds[:, 1:, :d].detach().cpu().double()
+                targets_s = batch.targets[:, 1:, :d].double()
+                sq_err = ((preds_s - targets_s) ** 2).mean(dim=-1)  # [B, L]
+                masks = _compute_slds_regime_masks(latents["z"], d=d)
+                acc.update(sq_err, masks)
+
+            summary = acc.summarize(include_by_pos=False)
+            summary["counts"] = dict(acc.regime_cnt)
+            out[str(length)] = summary
+    finally:
+        if was_training:
+            model.train()
+
+    return out
+
+
+def _symmetric_quadratic_features(xs: Tensor) -> Tensor:
+    """Symmetric quadratic feature map phi_2(x) = [x_i^2, sqrt(2) x_i x_j]_{i<j} in R^{d(d+1)/2}."""
+    d = xs.shape[-1]
+    diag_feats = xs * xs  # [..., d]
+    i_idx, j_idx = torch.triu_indices(d, d, offset=1, device=xs.device)
+    off_feats = math.sqrt(2.0) * xs[..., i_idx] * xs[..., j_idx]  # [..., d*(d-1)//2]
+    return torch.cat([diag_feats, off_feats], dim=-1)
+
+
+@torch.no_grad()
+def eval_l4_bilinear_analytical_baselines(
+    task: InContextBilinearRegressionTask,
+    lengths: Sequence[int],
+    samples_per_length: int,
+    eval_tag: str = "heldout_v1",
+    batch_size: int = 64,
+) -> dict[str, dict[str, Any]]:
+    """Exact fp64 analytical baselines on held-out L4-B Bilinear Regression batches.
+
+    Evaluates on the exact same ``derive_seed(f"eval::{eval_tag}::{L}::{bi}")`` batches
+    as ``evaluate_lengths``:
+      1. ``trivial_zero_mse``: predicts 0.0 everywhere
+      2. ``linear_bayes_ridge_mse``: causal linear Ridge with ``lam = d * noise_std**2``
+      3. ``nadaraya_watson_mse``: causal RBF kernel ``exp(-||x_i - x_j||^2 / (2*d))``
+      4. ``quadratic_ridge_oracle_mse``: causal Ridge over symmetric quadratic features
+         ``phi_2(x) = [x_i^2, sqrt(2) x_i x_j]_{i<j} in R^{d(d+1)/2}`` with exact prior
+         variance scaling ``E[||theta||^2] = ||(u v^T + v u^T)/2||_F^2 = 1/2``, giving
+         ``tau^2 = 1 / (d * (d + 1))`` and ``lam_quad = d * (d + 1) * noise_std**2``.
+    """
+    d = int(task.d)
+    p = d * (d + 1) // 2
+    noise_var = float(task.noise_std) ** 2
+    lam_lin = float(d) * noise_var
+    lam_quad = float(d * (d + 1)) * noise_var
+    eye_d = torch.eye(d, dtype=torch.float64).unsqueeze(0)
+    eye_p = torch.eye(p, dtype=torch.float64).unsqueeze(0)
+
+    out: dict[str, dict[str, Any]] = {}
+    for length in lengths:
+        n_batches = max(1, math.ceil(samples_per_length / batch_size))
+        sum_zero = torch.zeros(length, dtype=torch.float64)
+        sum_lin = torch.zeros(length, dtype=torch.float64)
+        sum_nw = torch.zeros(length, dtype=torch.float64)
+        sum_quad = torch.zeros(length, dtype=torch.float64)
+        total_n = 0
+
+        for bi in range(n_batches):
+            cur_bs = min(batch_size, samples_per_length - bi * batch_size)
+            if cur_bs <= 0:
+                break
+            batch = task.sample(
+                batch_size=cur_bs,
+                length=length,
+                seed=derive_seed(f"eval::{eval_tag}::{length}::{bi}"),
+            )
+            xs = batch.inputs[:, 1 : 2 * length + 1 : 2, :d].double()  # [B, L, d]
+            ys = batch.targets[:, 1 : 2 * length + 1 : 2, 0].double()  # [B, L]
+
+            # 1. Trivial zero predictor
+            sum_zero += (ys * ys).sum(dim=0)
+
+            # 2. Causal linear Bayes Ridge predictor (same lam = d * noise_var as C1a)
+            xtx = lam_lin * eye_d.expand(cur_bs, d, d).clone()
+            xty = torch.zeros(cur_bs, d, 1, dtype=torch.float64)
+            lin_preds = torch.zeros(cur_bs, length, dtype=torch.float64)
+            for i in range(length):
+                if i > 0:
+                    if lam_lin > 0.0:
+                        w_hat = torch.linalg.solve(xtx, xty)
+                    else:
+                        w_hat = torch.linalg.lstsq(xtx, xty).solution
+                    lin_preds[:, i] = torch.bmm(xs[:, i : i + 1, :], w_hat).squeeze(-1).squeeze(-1)
+                xi = xs[:, i, :].unsqueeze(-1)
+                xtx = xtx + torch.bmm(xi, xi.transpose(-1, -2))
+                xty = xty + xi * ys[:, i].view(cur_bs, 1, 1)
+            sum_lin += ((lin_preds - ys) ** 2).sum(dim=0)
+
+            # 3. Causal Nadaraya-Watson RBF predictor
+            nw_preds = _causal_nadaraya_watson(xs, ys.unsqueeze(-1), d=d).squeeze(-1)
+            sum_nw += ((nw_preds - ys) ** 2).sum(dim=0)
+
+            # 4. Causal Quadratic Ridge Oracle over phi_2(x) in R^{d(d+1)/2}
+            phi = _symmetric_quadratic_features(xs)  # [B, L, p]
+            ptp = lam_quad * eye_p.expand(cur_bs, p, p).clone()
+            pty = torch.zeros(cur_bs, p, 1, dtype=torch.float64)
+            quad_preds = torch.zeros(cur_bs, length, dtype=torch.float64)
+            for i in range(length):
+                if i > 0:
+                    if lam_quad > 0.0:
+                        theta_hat = torch.linalg.solve(ptp, pty)
+                    else:
+                        theta_hat = torch.linalg.lstsq(ptp, pty).solution
+                    quad_preds[:, i] = torch.bmm(phi[:, i : i + 1, :], theta_hat).squeeze(-1).squeeze(-1)
+                pi = phi[:, i, :].unsqueeze(-1)
+                ptp = ptp + torch.bmm(pi, pi.transpose(-1, -2))
+                pty = pty + pi * ys[:, i].view(cur_bs, 1, 1)
+            sum_quad += ((quad_preds - ys) ** 2).sum(dim=0)
+
+            total_n += cur_bs
+
+        out[str(length)] = {
+            "noise_floor": noise_var,
+            "linear_ridge_lam": lam_lin,
+            "quadratic_ridge_lam": lam_quad,
+            "trivial_zero_mse": _summarize_per_pos_sq_err(sum_zero, total_n),
+            "linear_bayes_ridge_mse": _summarize_per_pos_sq_err(sum_lin, total_n),
+            "nadaraya_watson_mse": _summarize_per_pos_sq_err(sum_nw, total_n),
+            "quadratic_ridge_oracle_mse": _summarize_per_pos_sq_err(sum_quad, total_n),
         }
     return out
