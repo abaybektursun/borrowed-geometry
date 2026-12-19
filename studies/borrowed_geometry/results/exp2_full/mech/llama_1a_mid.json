@@ -1,0 +1,4667 @@
+{
+  "name": "llama_1a_mid",
+  "phase": "llama_2a",
+  "model_family": "llama",
+  "task_kind": "assoc_recall",
+  "ckpt": "llama_1a_mid_s42.pt",
+  "slice_indices": [
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+  ],
+  "task_alignment": {
+    "length": 20,
+    "n_samples": 64,
+    "seed": 12345,
+    "layer_indices": [
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "n_heads_total": 192,
+    "correlations": {
+      "induction_vs_val_retrieval": {
+        "rho": 0.10922537503730029,
+        "p_value": 0.12693653173413294,
+        "n_perm": 2000
+      },
+      "prev_token_vs_key_bind": {
+        "rho": 0.7330470254726962,
+        "p_value": 0.0004997501249375312,
+        "n_perm": 2000
+      },
+      "dup_token_vs_val_retrieval": {
+        "rho": 0.14716823101755144,
+        "p_value": 0.03698150924537731,
+        "n_perm": 2000
+      }
+    },
+    "top_10_val_retrieval": [
+      {
+        "layer": 17,
+        "head": 8,
+        "task_val_retrieval": 0.4813457503914833,
+        "task_key_bind": 0.003161433240165934,
+        "english_induction": 0.003567958250641823,
+        "english_prev_token": 0.004747987724840641,
+        "english_dup_token": 0.0009186497190967202,
+        "english_entropy": 3.0843088626861572
+      },
+      {
+        "layer": 17,
+        "head": 10,
+        "task_val_retrieval": 0.43900879472494125,
+        "task_key_bind": 0.005250093061476946,
+        "english_induction": 0.002475232817232609,
+        "english_prev_token": 0.010249854065477848,
+        "english_dup_token": 0.0013795095728710294,
+        "english_entropy": 3.4614367485046387
+      },
+      {
+        "layer": 17,
+        "head": 9,
+        "task_val_retrieval": 0.41327162086963654,
+        "task_key_bind": 0.005518697726074606,
+        "english_induction": 0.005543629638850689,
+        "english_prev_token": 0.007424377836287022,
+        "english_dup_token": 0.002907684538513422,
+        "english_entropy": 3.632138252258301
+      },
+      {
+        "layer": 17,
+        "head": 16,
+        "task_val_retrieval": 0.3460167795419693,
+        "task_key_bind": 0.010414425516501069,
+        "english_induction": 0.004767909646034241,
+        "english_prev_token": 0.0021613978315144777,
+        "english_dup_token": 0.0019084569066762924,
+        "english_entropy": 3.586088180541992
+      },
+      {
+        "layer": 17,
+        "head": 17,
+        "task_val_retrieval": 0.33496999740600586,
+        "task_key_bind": 0.012428642250597477,
+        "english_induction": 0.0034476506989449263,
+        "english_prev_token": 0.0016949939308688045,
+        "english_dup_token": 0.0020055768545717,
+        "english_entropy": 3.725231647491455
+      },
+      {
+        "layer": 17,
+        "head": 13,
+        "task_val_retrieval": 0.2044123224914074,
+        "task_key_bind": 0.014618318527936935,
+        "english_induction": 0.003474554279819131,
+        "english_prev_token": 0.06574072688817978,
+        "english_dup_token": 0.0031027193181216717,
+        "english_entropy": 3.322112798690796
+      },
+      {
+        "layer": 17,
+        "head": 14,
+        "task_val_retrieval": 0.11982931569218636,
+        "task_key_bind": 0.04406360071152449,
+        "english_induction": 0.0037007753271609545,
+        "english_prev_token": 0.011169674806296825,
+        "english_dup_token": 0.0022966917604207993,
+        "english_entropy": 3.390918254852295
+      },
+      {
+        "layer": 17,
+        "head": 19,
+        "task_val_retrieval": 0.11494132876396179,
+        "task_key_bind": 0.06111682206392288,
+        "english_induction": 0.0016310825012624264,
+        "english_prev_token": 0.024921119213104248,
+        "english_dup_token": 0.0012635333696380258,
+        "english_entropy": 2.7542214393615723
+      },
+      {
+        "layer": 17,
+        "head": 18,
+        "task_val_retrieval": 0.07664817571640015,
+        "task_key_bind": 0.09660172276198864,
+        "english_induction": 0.015986617654561996,
+        "english_prev_token": 0.023209623992443085,
+        "english_dup_token": 0.0065081059001386166,
+        "english_entropy": 3.432204484939575
+      },
+      {
+        "layer": 17,
+        "head": 21,
+        "task_val_retrieval": 0.03252279758453369,
+        "task_key_bind": 0.05507471412420273,
+        "english_induction": 0.06423966586589813,
+        "english_prev_token": 0.012114577926695347,
+        "english_dup_token": 0.0375431589782238,
+        "english_entropy": 2.8211445808410645
+      }
+    ],
+    "heads": [
+      {
+        "layer": 12,
+        "head": 0,
+        "task_val_retrieval": 0.02029895782470703,
+        "task_key_bind": 0.1263523157685995,
+        "english_induction": 0.001559574855491519,
+        "english_prev_token": 0.07601630687713623,
+        "english_dup_token": 0.0014279920142143965,
+        "english_entropy": 2.8278634548187256
+      },
+      {
+        "layer": 12,
+        "head": 1,
+        "task_val_retrieval": 0.021540164947509766,
+        "task_key_bind": 0.0778986494988203,
+        "english_induction": 0.009520045481622219,
+        "english_prev_token": 0.011454466730356216,
+        "english_dup_token": 0.01006104052066803,
+        "english_entropy": 3.5221192836761475
+      },
+      {
+        "layer": 12,
+        "head": 2,
+        "task_val_retrieval": 0.027062416076660156,
+        "task_key_bind": 0.10661039501428604,
+        "english_induction": 0.007708949968218803,
+        "english_prev_token": 0.06039763242006302,
+        "english_dup_token": 0.006641918793320656,
+        "english_entropy": 3.2836368083953857
+      },
+      {
+        "layer": 12,
+        "head": 3,
+        "task_val_retrieval": 0.023313522338867188,
+        "task_key_bind": 0.08948231115937233,
+        "english_induction": 0.005459516309201717,
+        "english_prev_token": 0.04454430565237999,
+        "english_dup_token": 0.007505860645323992,
+        "english_entropy": 3.318384885787964
+      },
+      {
+        "layer": 12,
+        "head": 4,
+        "task_val_retrieval": 0.020566940307617188,
+        "task_key_bind": 0.07259278744459152,
+        "english_induction": 0.011400301940739155,
+        "english_prev_token": 0.03753507137298584,
+        "english_dup_token": 0.014641021378338337,
+        "english_entropy": 3.5242433547973633
+      },
+      {
+        "layer": 12,
+        "head": 5,
+        "task_val_retrieval": 0.024259090423583984,
+        "task_key_bind": 0.08702883683145046,
+        "english_induction": 0.008081521838903427,
+        "english_prev_token": 0.0318804532289505,
+        "english_dup_token": 0.008678575046360493,
+        "english_entropy": 3.5905308723449707
+      },
+      {
+        "layer": 12,
+        "head": 6,
+        "task_val_retrieval": 0.02239823341369629,
+        "task_key_bind": 0.09309394098818302,
+        "english_induction": 0.008299104869365692,
+        "english_prev_token": 0.026693591848015785,
+        "english_dup_token": 0.007503279950469732,
+        "english_entropy": 3.6076109409332275
+      },
+      {
+        "layer": 12,
+        "head": 7,
+        "task_val_retrieval": 0.0230104923248291,
+        "task_key_bind": 0.09126444347202778,
+        "english_induction": 0.008725684136152267,
+        "english_prev_token": 0.03522396832704544,
+        "english_dup_token": 0.008055374957621098,
+        "english_entropy": 3.4548211097717285
+      },
+      {
+        "layer": 12,
+        "head": 8,
+        "task_val_retrieval": 0.024732112884521484,
+        "task_key_bind": 0.10966129414737225,
+        "english_induction": 0.0058816527016460896,
+        "english_prev_token": 0.026638995856046677,
+        "english_dup_token": 0.004665174521505833,
+        "english_entropy": 3.7496819496154785
+      },
+      {
+        "layer": 12,
+        "head": 9,
+        "task_val_retrieval": 0.02534937858581543,
+        "task_key_bind": 0.14251280575990677,
+        "english_induction": 0.01086868904531002,
+        "english_prev_token": 0.05052372068166733,
+        "english_dup_token": 0.009586061351001263,
+        "english_entropy": 3.524829149246216
+      },
+      {
+        "layer": 12,
+        "head": 10,
+        "task_val_retrieval": 0.023811817169189453,
+        "task_key_bind": 0.04151172749698162,
+        "english_induction": 0.016831250861287117,
+        "english_prev_token": 0.0138278529047966,
+        "english_dup_token": 0.02498578652739525,
+        "english_entropy": 3.4302978515625
+      },
+      {
+        "layer": 12,
+        "head": 11,
+        "task_val_retrieval": 0.023088693618774414,
+        "task_key_bind": 0.10751648433506489,
+        "english_induction": 0.013472471386194229,
+        "english_prev_token": 0.043684933334589005,
+        "english_dup_token": 0.014278662391006947,
+        "english_entropy": 3.576068639755249
+      },
+      {
+        "layer": 12,
+        "head": 12,
+        "task_val_retrieval": 0.019921302795410156,
+        "task_key_bind": 0.1551145575940609,
+        "english_induction": 0.00011322726641083136,
+        "english_prev_token": 0.01878315955400467,
+        "english_dup_token": 8.679954771650955e-05,
+        "english_entropy": 3.0827865600585938
+      },
+      {
+        "layer": 12,
+        "head": 13,
+        "task_val_retrieval": 0.021154165267944336,
+        "task_key_bind": 0.13684921711683273,
+        "english_induction": 0.003646763041615486,
+        "english_prev_token": 0.061028849333524704,
+        "english_dup_token": 0.0028274108190089464,
+        "english_entropy": 3.413522958755493
+      },
+      {
+        "layer": 12,
+        "head": 14,
+        "task_val_retrieval": 0.024994373321533203,
+        "task_key_bind": 0.07008538581430912,
+        "english_induction": 0.01086394116282463,
+        "english_prev_token": 0.019288338720798492,
+        "english_dup_token": 0.012386328540742397,
+        "english_entropy": 3.669032573699951
+      },
+      {
+        "layer": 12,
+        "head": 15,
+        "task_val_retrieval": 0.022895097732543945,
+        "task_key_bind": 0.10347939282655716,
+        "english_induction": 0.006167958024889231,
+        "english_prev_token": 0.06953275203704834,
+        "english_dup_token": 0.006492718122899532,
+        "english_entropy": 3.2974417209625244
+      },
+      {
+        "layer": 12,
+        "head": 16,
+        "task_val_retrieval": 0.023297011852264404,
+        "task_key_bind": 0.11342887952923775,
+        "english_induction": 0.001507795648649335,
+        "english_prev_token": 0.06368377059698105,
+        "english_dup_token": 0.0017806807300075889,
+        "english_entropy": 2.4310381412506104
+      },
+      {
+        "layer": 12,
+        "head": 17,
+        "task_val_retrieval": 0.021570801734924316,
+        "task_key_bind": 0.10038480907678604,
+        "english_induction": 0.0008534900844097137,
+        "english_prev_token": 0.0588136725127697,
+        "english_dup_token": 0.001333896303549409,
+        "english_entropy": 2.2451300621032715
+      },
+      {
+        "layer": 12,
+        "head": 18,
+        "task_val_retrieval": 0.021120667457580566,
+        "task_key_bind": 0.1451103277504444,
+        "english_induction": 0.001584840239956975,
+        "english_prev_token": 0.10487011075019836,
+        "english_dup_token": 0.001605151453986764,
+        "english_entropy": 2.182508707046509
+      },
+      {
+        "layer": 12,
+        "head": 19,
+        "task_val_retrieval": 0.019425183534622192,
+        "task_key_bind": 0.19881172478199005,
+        "english_induction": 0.0003071027167607099,
+        "english_prev_token": 0.1012604609131813,
+        "english_dup_token": 0.0003236775810364634,
+        "english_entropy": 1.7725557088851929
+      },
+      {
+        "layer": 12,
+        "head": 20,
+        "task_val_retrieval": 0.022881507873535156,
+        "task_key_bind": 0.13231144845485687,
+        "english_induction": 0.005690583027899265,
+        "english_prev_token": 0.03945740684866905,
+        "english_dup_token": 0.008570479229092598,
+        "english_entropy": 3.4865760803222656
+      },
+      {
+        "layer": 12,
+        "head": 21,
+        "task_val_retrieval": 0.021813392639160156,
+        "task_key_bind": 0.10166053660213947,
+        "english_induction": 0.004813136532902718,
+        "english_prev_token": 0.02280430868268013,
+        "english_dup_token": 0.005146049428731203,
+        "english_entropy": 3.3842475414276123
+      },
+      {
+        "layer": 12,
+        "head": 22,
+        "task_val_retrieval": 0.022136688232421875,
+        "task_key_bind": 0.12860756367444992,
+        "english_induction": 0.01147843524813652,
+        "english_prev_token": 0.04574552923440933,
+        "english_dup_token": 0.012222729623317719,
+        "english_entropy": 3.3654003143310547
+      },
+      {
+        "layer": 12,
+        "head": 23,
+        "task_val_retrieval": 0.023258686065673828,
+        "task_key_bind": 0.10652599669992924,
+        "english_induction": 0.004914593417197466,
+        "english_prev_token": 0.06866816431283951,
+        "english_dup_token": 0.0076033747754991055,
+        "english_entropy": 3.021615505218506
+      },
+      {
+        "layer": 12,
+        "head": 24,
+        "task_val_retrieval": 0.023724794387817383,
+        "task_key_bind": 0.15272942930459976,
+        "english_induction": 0.009423786774277687,
+        "english_prev_token": 0.08347561955451965,
+        "english_dup_token": 0.007656967733055353,
+        "english_entropy": 3.1245815753936768
+      },
+      {
+        "layer": 12,
+        "head": 25,
+        "task_val_retrieval": 0.022549748420715332,
+        "task_key_bind": 0.13737087324261665,
+        "english_induction": 0.00873868353664875,
+        "english_prev_token": 0.07814855873584747,
+        "english_dup_token": 0.008146151900291443,
+        "english_entropy": 3.1420557498931885
+      },
+      {
+        "layer": 12,
+        "head": 26,
+        "task_val_retrieval": 0.023738443851470947,
+        "task_key_bind": 0.146237563341856,
+        "english_induction": 0.010197831317782402,
+        "english_prev_token": 0.07411381602287292,
+        "english_dup_token": 0.0093494588509202,
+        "english_entropy": 3.1519551277160645
+      },
+      {
+        "layer": 12,
+        "head": 27,
+        "task_val_retrieval": 0.02076411247253418,
+        "task_key_bind": 0.12652425840497017,
+        "english_induction": 0.009740646928548813,
+        "english_prev_token": 0.05354080721735954,
+        "english_dup_token": 0.009647739119827747,
+        "english_entropy": 3.4235012531280518
+      },
+      {
+        "layer": 12,
+        "head": 28,
+        "task_val_retrieval": 0.02163398265838623,
+        "task_key_bind": 0.15284767374396324,
+        "english_induction": 0.009236142039299011,
+        "english_prev_token": 0.08259698748588562,
+        "english_dup_token": 0.01156048383563757,
+        "english_entropy": 3.1274003982543945
+      },
+      {
+        "layer": 12,
+        "head": 29,
+        "task_val_retrieval": 0.025106430053710938,
+        "task_key_bind": 0.08053541369736195,
+        "english_induction": 0.009769088588654995,
+        "english_prev_token": 0.03671128302812576,
+        "english_dup_token": 0.007680659182369709,
+        "english_entropy": 3.347585439682007
+      },
+      {
+        "layer": 12,
+        "head": 30,
+        "task_val_retrieval": 0.02035832405090332,
+        "task_key_bind": 0.1308647207915783,
+        "english_induction": 0.010868134908378124,
+        "english_prev_token": 0.08330731093883514,
+        "english_dup_token": 0.028182746842503548,
+        "english_entropy": 3.0628175735473633
+      },
+      {
+        "layer": 12,
+        "head": 31,
+        "task_val_retrieval": 0.024370908737182617,
+        "task_key_bind": 0.11134043149650097,
+        "english_induction": 0.016310064122080803,
+        "english_prev_token": 0.05220753327012062,
+        "english_dup_token": 0.01388898678123951,
+        "english_entropy": 3.2985851764678955
+      },
+      {
+        "layer": 13,
+        "head": 0,
+        "task_val_retrieval": 0.023344039916992188,
+        "task_key_bind": 0.07467565685510635,
+        "english_induction": 0.018192972987890244,
+        "english_prev_token": 0.02394065260887146,
+        "english_dup_token": 0.017273200675845146,
+        "english_entropy": 3.5286202430725098
+      },
+      {
+        "layer": 13,
+        "head": 1,
+        "task_val_retrieval": 0.02256488800048828,
+        "task_key_bind": 0.05225152987986803,
+        "english_induction": 0.031761765480041504,
+        "english_prev_token": 0.027437880635261536,
+        "english_dup_token": 0.05276619270443916,
+        "english_entropy": 2.849848508834839
+      },
+      {
+        "layer": 13,
+        "head": 2,
+        "task_val_retrieval": 0.017334818840026855,
+        "task_key_bind": 0.07803163677453995,
+        "english_induction": 0.023396646603941917,
+        "english_prev_token": 0.02776877023279667,
+        "english_dup_token": 0.024738680571317673,
+        "english_entropy": 2.9063005447387695
+      },
+      {
+        "layer": 13,
+        "head": 3,
+        "task_val_retrieval": 0.021791934967041016,
+        "task_key_bind": 0.0582225089892745,
+        "english_induction": 0.023615458980202675,
+        "english_prev_token": 0.027545694261789322,
+        "english_dup_token": 0.03626864030957222,
+        "english_entropy": 3.00589656829834
+      },
+      {
+        "layer": 13,
+        "head": 4,
+        "task_val_retrieval": 0.0036125965416431427,
+        "task_key_bind": 0.05518442392349243,
+        "english_induction": 0.03298678994178772,
+        "english_prev_token": 0.006809588521718979,
+        "english_dup_token": 0.015371453016996384,
+        "english_entropy": 3.006060838699341
+      },
+      {
+        "layer": 13,
+        "head": 5,
+        "task_val_retrieval": 0.012245506048202515,
+        "task_key_bind": 0.03838052228093147,
+        "english_induction": 0.01832696422934532,
+        "english_prev_token": 0.0068600657396018505,
+        "english_dup_token": 0.012158396653831005,
+        "english_entropy": 3.1608822345733643
+      },
+      {
+        "layer": 13,
+        "head": 6,
+        "task_val_retrieval": 0.008638463914394379,
+        "task_key_bind": 0.027203424368053675,
+        "english_induction": 0.046831369400024414,
+        "english_prev_token": 0.0036472028587013483,
+        "english_dup_token": 0.04427175968885422,
+        "english_entropy": 2.7709243297576904
+      },
+      {
+        "layer": 13,
+        "head": 7,
+        "task_val_retrieval": 0.024056434631347656,
+        "task_key_bind": 0.07548895105719566,
+        "english_induction": 0.0070323278196156025,
+        "english_prev_token": 0.027506474405527115,
+        "english_dup_token": 0.006311226636171341,
+        "english_entropy": 3.4164535999298096
+      },
+      {
+        "layer": 13,
+        "head": 8,
+        "task_val_retrieval": 0.02514636516571045,
+        "task_key_bind": 0.05598373617976904,
+        "english_induction": 0.0445309579372406,
+        "english_prev_token": 0.03587111830711365,
+        "english_dup_token": 0.0662577822804451,
+        "english_entropy": 2.56654691696167
+      },
+      {
+        "layer": 13,
+        "head": 9,
+        "task_val_retrieval": 0.023143768310546875,
+        "task_key_bind": 0.11681900173425674,
+        "english_induction": 0.019745254889130592,
+        "english_prev_token": 0.034525081515312195,
+        "english_dup_token": 0.023312903940677643,
+        "english_entropy": 3.121328592300415
+      },
+      {
+        "layer": 13,
+        "head": 10,
+        "task_val_retrieval": 0.022992253303527832,
+        "task_key_bind": 0.09100627899169922,
+        "english_induction": 0.02220868319272995,
+        "english_prev_token": 0.027545558288693428,
+        "english_dup_token": 0.02171185426414013,
+        "english_entropy": 3.3819031715393066
+      },
+      {
+        "layer": 13,
+        "head": 11,
+        "task_val_retrieval": 0.02261531352996826,
+        "task_key_bind": 0.12045526690781116,
+        "english_induction": 0.0263898354023695,
+        "english_prev_token": 0.034793656319379807,
+        "english_dup_token": 0.02592667192220688,
+        "english_entropy": 2.92564058303833
+      },
+      {
+        "layer": 13,
+        "head": 12,
+        "task_val_retrieval": 0.027062654495239258,
+        "task_key_bind": 0.07531433179974556,
+        "english_induction": 0.017145253717899323,
+        "english_prev_token": 0.026104794815182686,
+        "english_dup_token": 0.01601141132414341,
+        "english_entropy": 3.3245675563812256
+      },
+      {
+        "layer": 13,
+        "head": 13,
+        "task_val_retrieval": 0.02544581890106201,
+        "task_key_bind": 0.06896076537668705,
+        "english_induction": 0.02512943558394909,
+        "english_prev_token": 0.02839069254696369,
+        "english_dup_token": 0.06190679594874382,
+        "english_entropy": 2.974729061126709
+      },
+      {
+        "layer": 13,
+        "head": 14,
+        "task_val_retrieval": 0.02521347999572754,
+        "task_key_bind": 0.10091095231473446,
+        "english_induction": 0.018034042790532112,
+        "english_prev_token": 0.029620526358485222,
+        "english_dup_token": 0.018323764204978943,
+        "english_entropy": 3.3609213829040527
+      },
+      {
+        "layer": 13,
+        "head": 15,
+        "task_val_retrieval": 0.02701127529144287,
+        "task_key_bind": 0.07634077407419682,
+        "english_induction": 0.01571466773748398,
+        "english_prev_token": 0.030663490295410156,
+        "english_dup_token": 0.023105278611183167,
+        "english_entropy": 3.368380546569824
+      },
+      {
+        "layer": 13,
+        "head": 16,
+        "task_val_retrieval": 0.02643108367919922,
+        "task_key_bind": 0.06607466004788876,
+        "english_induction": 0.042727090418338776,
+        "english_prev_token": 0.028195304796099663,
+        "english_dup_token": 0.05206239968538284,
+        "english_entropy": 3.0671072006225586
+      },
+      {
+        "layer": 13,
+        "head": 17,
+        "task_val_retrieval": 0.02506256103515625,
+        "task_key_bind": 0.08401303552091122,
+        "english_induction": 0.035087306052446365,
+        "english_prev_token": 0.013215318322181702,
+        "english_dup_token": 0.0320407897233963,
+        "english_entropy": 3.175286054611206
+      },
+      {
+        "layer": 13,
+        "head": 18,
+        "task_val_retrieval": 0.024366378784179688,
+        "task_key_bind": 0.07256867922842503,
+        "english_induction": 0.0734190046787262,
+        "english_prev_token": 0.02046412229537964,
+        "english_dup_token": 0.07497305423021317,
+        "english_entropy": 2.471531391143799
+      },
+      {
+        "layer": 13,
+        "head": 19,
+        "task_val_retrieval": 0.026405811309814453,
+        "task_key_bind": 0.05398580990731716,
+        "english_induction": 0.01701214350759983,
+        "english_prev_token": 0.021705172955989838,
+        "english_dup_token": 0.015300309285521507,
+        "english_entropy": 3.4870076179504395
+      },
+      {
+        "layer": 13,
+        "head": 20,
+        "task_val_retrieval": 0.023082852363586426,
+        "task_key_bind": 0.06757390312850475,
+        "english_induction": 0.00948889460414648,
+        "english_prev_token": 0.013645224273204803,
+        "english_dup_token": 0.010155776515603065,
+        "english_entropy": 3.157986879348755
+      },
+      {
+        "layer": 13,
+        "head": 21,
+        "task_val_retrieval": 0.023834705352783203,
+        "task_key_bind": 0.044503393582999706,
+        "english_induction": 0.016485078260302544,
+        "english_prev_token": 0.016779253259301186,
+        "english_dup_token": 0.02630034275352955,
+        "english_entropy": 2.8316586017608643
+      },
+      {
+        "layer": 13,
+        "head": 22,
+        "task_val_retrieval": 0.019150227308273315,
+        "task_key_bind": 0.1257001981139183,
+        "english_induction": 0.009278039447963238,
+        "english_prev_token": 0.06481416523456573,
+        "english_dup_token": 0.009588528424501419,
+        "english_entropy": 3.0517795085906982
+      },
+      {
+        "layer": 13,
+        "head": 23,
+        "task_val_retrieval": 0.017894268035888672,
+        "task_key_bind": 0.1270267516374588,
+        "english_induction": 0.007599317468702793,
+        "english_prev_token": 0.030468810349702835,
+        "english_dup_token": 0.008503446355462074,
+        "english_entropy": 2.8369603157043457
+      },
+      {
+        "layer": 13,
+        "head": 24,
+        "task_val_retrieval": 0.0169144868850708,
+        "task_key_bind": 0.14406395703554153,
+        "english_induction": 0.0029349997639656067,
+        "english_prev_token": 0.10049096494913101,
+        "english_dup_token": 0.0031651838216930628,
+        "english_entropy": 2.731858253479004
+      },
+      {
+        "layer": 13,
+        "head": 25,
+        "task_val_retrieval": 0.019520878791809082,
+        "task_key_bind": 0.14544525370001793,
+        "english_induction": 0.013590753078460693,
+        "english_prev_token": 0.04638073220849037,
+        "english_dup_token": 0.009881976060569286,
+        "english_entropy": 3.4077835083007812
+      },
+      {
+        "layer": 13,
+        "head": 26,
+        "task_val_retrieval": 0.012090504169464111,
+        "task_key_bind": 0.0715365931391716,
+        "english_induction": 0.02271738275885582,
+        "english_prev_token": 0.005209058523178101,
+        "english_dup_token": 0.010662716813385487,
+        "english_entropy": 3.1911585330963135
+      },
+      {
+        "layer": 13,
+        "head": 27,
+        "task_val_retrieval": 0.018929362297058105,
+        "task_key_bind": 0.022938609588891268,
+        "english_induction": 0.06142263486981392,
+        "english_prev_token": 0.00722868088632822,
+        "english_dup_token": 0.01838700659573078,
+        "english_entropy": 2.845567464828491
+      },
+      {
+        "layer": 13,
+        "head": 28,
+        "task_val_retrieval": 0.015015989542007446,
+        "task_key_bind": 0.13937034830451012,
+        "english_induction": 0.004295749124139547,
+        "english_prev_token": 0.038456134498119354,
+        "english_dup_token": 0.005931565072387457,
+        "english_entropy": 3.7066502571105957
+      },
+      {
+        "layer": 13,
+        "head": 29,
+        "task_val_retrieval": 0.020588397979736328,
+        "task_key_bind": 0.13712959364056587,
+        "english_induction": 0.0060948776081204414,
+        "english_prev_token": 0.08019018173217773,
+        "english_dup_token": 0.005636876914650202,
+        "english_entropy": 3.3877246379852295
+      },
+      {
+        "layer": 13,
+        "head": 30,
+        "task_val_retrieval": 0.022089004516601562,
+        "task_key_bind": 0.10255222208797932,
+        "english_induction": 0.015047995373606682,
+        "english_prev_token": 0.025244615972042084,
+        "english_dup_token": 0.0162629634141922,
+        "english_entropy": 3.5251777172088623
+      },
+      {
+        "layer": 13,
+        "head": 31,
+        "task_val_retrieval": 0.021892070770263672,
+        "task_key_bind": 0.07057206891477108,
+        "english_induction": 0.007771467324346304,
+        "english_prev_token": 0.039142169058322906,
+        "english_dup_token": 0.0080524031072855,
+        "english_entropy": 3.429332971572876
+      },
+      {
+        "layer": 14,
+        "head": 0,
+        "task_val_retrieval": 0.013513624668121338,
+        "task_key_bind": 0.10330124199390411,
+        "english_induction": 0.01912890374660492,
+        "english_prev_token": 0.028671126812696457,
+        "english_dup_token": 0.01783647947013378,
+        "english_entropy": 3.2083969116210938
+      },
+      {
+        "layer": 14,
+        "head": 1,
+        "task_val_retrieval": 0.017299532890319824,
+        "task_key_bind": 0.09089317545294762,
+        "english_induction": 0.017232099547982216,
+        "english_prev_token": 0.027476178482174873,
+        "english_dup_token": 0.016303077340126038,
+        "english_entropy": 3.2067618370056152
+      },
+      {
+        "layer": 14,
+        "head": 2,
+        "task_val_retrieval": 0.016155600547790527,
+        "task_key_bind": 0.10645980760455132,
+        "english_induction": 0.017719745635986328,
+        "english_prev_token": 0.03722525015473366,
+        "english_dup_token": 0.017680082470178604,
+        "english_entropy": 3.2327704429626465
+      },
+      {
+        "layer": 14,
+        "head": 3,
+        "task_val_retrieval": 0.01521068811416626,
+        "task_key_bind": 0.09063644893467426,
+        "english_induction": 0.017447927966713905,
+        "english_prev_token": 0.027545655146241188,
+        "english_dup_token": 0.015414913184940815,
+        "english_entropy": 3.1282713413238525
+      },
+      {
+        "layer": 14,
+        "head": 4,
+        "task_val_retrieval": 0.01975911855697632,
+        "task_key_bind": 0.07140767946839333,
+        "english_induction": 0.014455419033765793,
+        "english_prev_token": 0.014487061649560928,
+        "english_dup_token": 0.007393785752356052,
+        "english_entropy": 3.446425437927246
+      },
+      {
+        "layer": 14,
+        "head": 5,
+        "task_val_retrieval": 0.015507623553276062,
+        "task_key_bind": 0.08690827153623104,
+        "english_induction": 0.03507388383150101,
+        "english_prev_token": 0.02213217318058014,
+        "english_dup_token": 0.022706568241119385,
+        "english_entropy": 3.116839647293091
+      },
+      {
+        "layer": 14,
+        "head": 6,
+        "task_val_retrieval": 0.020204007625579834,
+        "task_key_bind": 0.1301799826323986,
+        "english_induction": 0.008275728672742844,
+        "english_prev_token": 0.03638915345072746,
+        "english_dup_token": 0.010792000219225883,
+        "english_entropy": 3.482959747314453
+      },
+      {
+        "layer": 14,
+        "head": 7,
+        "task_val_retrieval": 0.021367669105529785,
+        "task_key_bind": 0.135963536798954,
+        "english_induction": 0.0115441232919693,
+        "english_prev_token": 0.029550902545452118,
+        "english_dup_token": 0.008186259306967258,
+        "english_entropy": 3.576686382293701
+      },
+      {
+        "layer": 14,
+        "head": 8,
+        "task_val_retrieval": 0.006552767474204302,
+        "task_key_bind": 0.38626860827207565,
+        "english_induction": 0.00120840803720057,
+        "english_prev_token": 0.2357257902622223,
+        "english_dup_token": 0.0017349086701869965,
+        "english_entropy": 1.7107336521148682
+      },
+      {
+        "layer": 14,
+        "head": 9,
+        "task_val_retrieval": 0.0062115483451634645,
+        "task_key_bind": 0.44981537759304047,
+        "english_induction": 0.0016469978727400303,
+        "english_prev_token": 0.1442195028066635,
+        "english_dup_token": 0.0013556635240092874,
+        "english_entropy": 2.653339147567749
+      },
+      {
+        "layer": 14,
+        "head": 10,
+        "task_val_retrieval": 0.021612703800201416,
+        "task_key_bind": 0.1293165199458599,
+        "english_induction": 0.002424155827611685,
+        "english_prev_token": 0.07309281826019287,
+        "english_dup_token": 0.003410909092053771,
+        "english_entropy": 2.54256272315979
+      },
+      {
+        "layer": 14,
+        "head": 11,
+        "task_val_retrieval": 0.0028299877885729074,
+        "task_key_bind": 0.33923111855983734,
+        "english_induction": 0.0005123700830154121,
+        "english_prev_token": 0.1658988744020462,
+        "english_dup_token": 0.0004566660209093243,
+        "english_entropy": 1.9415415525436401
+      },
+      {
+        "layer": 14,
+        "head": 12,
+        "task_val_retrieval": 0.01001998782157898,
+        "task_key_bind": 0.12114777974784374,
+        "english_induction": 0.01730913110077381,
+        "english_prev_token": 0.03639300912618637,
+        "english_dup_token": 0.015213689766824245,
+        "english_entropy": 3.043300151824951
+      },
+      {
+        "layer": 14,
+        "head": 13,
+        "task_val_retrieval": 0.010213863104581833,
+        "task_key_bind": 0.08061838150024414,
+        "english_induction": 0.04944896325469017,
+        "english_prev_token": 0.034508116543293,
+        "english_dup_token": 0.09393884986639023,
+        "english_entropy": 2.5837106704711914
+      },
+      {
+        "layer": 14,
+        "head": 14,
+        "task_val_retrieval": 0.017710208892822266,
+        "task_key_bind": 0.12810402363538742,
+        "english_induction": 0.028746234253048897,
+        "english_prev_token": 0.037848081439733505,
+        "english_dup_token": 0.047094836831092834,
+        "english_entropy": 3.4402639865875244
+      },
+      {
+        "layer": 14,
+        "head": 15,
+        "task_val_retrieval": 0.014945387840270996,
+        "task_key_bind": 0.09770303033292294,
+        "english_induction": 0.011611421592533588,
+        "english_prev_token": 0.035876329988241196,
+        "english_dup_token": 0.012598945759236813,
+        "english_entropy": 3.3252599239349365
+      },
+      {
+        "layer": 14,
+        "head": 16,
+        "task_val_retrieval": 0.0150299072265625,
+        "task_key_bind": 0.1877128668129444,
+        "english_induction": 0.024095969274640083,
+        "english_prev_token": 0.022916724905371666,
+        "english_dup_token": 0.2569235563278198,
+        "english_entropy": 2.708839178085327
+      },
+      {
+        "layer": 14,
+        "head": 17,
+        "task_val_retrieval": 0.016732215881347656,
+        "task_key_bind": 0.049221803434193134,
+        "english_induction": 0.017084559425711632,
+        "english_prev_token": 0.0014387400588020682,
+        "english_dup_token": 0.12296426296234131,
+        "english_entropy": 1.8390026092529297
+      },
+      {
+        "layer": 14,
+        "head": 18,
+        "task_val_retrieval": 0.01571941375732422,
+        "task_key_bind": 0.03601185139268637,
+        "english_induction": 0.08127056807279587,
+        "english_prev_token": 0.007394194137305021,
+        "english_dup_token": 0.06436945497989655,
+        "english_entropy": 2.822153091430664
+      },
+      {
+        "layer": 14,
+        "head": 19,
+        "task_val_retrieval": 0.01971304416656494,
+        "task_key_bind": 0.05507934279739857,
+        "english_induction": 0.005108685232698917,
+        "english_prev_token": 0.0074003650806844234,
+        "english_dup_token": 0.6622746586799622,
+        "english_entropy": 0.6753180027008057
+      },
+      {
+        "layer": 14,
+        "head": 20,
+        "task_val_retrieval": 0.01509714126586914,
+        "task_key_bind": 0.052890135906636715,
+        "english_induction": 0.04007023200392723,
+        "english_prev_token": 0.009371108375489712,
+        "english_dup_token": 0.025519872084259987,
+        "english_entropy": 2.8701274394989014
+      },
+      {
+        "layer": 14,
+        "head": 21,
+        "task_val_retrieval": 0.012046843767166138,
+        "task_key_bind": 0.08534250780940056,
+        "english_induction": 0.01419107336550951,
+        "english_prev_token": 0.04347985237836838,
+        "english_dup_token": 0.007828551344573498,
+        "english_entropy": 3.194584608078003
+      },
+      {
+        "layer": 14,
+        "head": 22,
+        "task_val_retrieval": 0.010801106691360474,
+        "task_key_bind": 0.03604187909513712,
+        "english_induction": 0.06371230632066727,
+        "english_prev_token": 0.009060806594789028,
+        "english_dup_token": 0.021150905638933182,
+        "english_entropy": 2.588721990585327
+      },
+      {
+        "layer": 14,
+        "head": 23,
+        "task_val_retrieval": 0.016358941793441772,
+        "task_key_bind": 0.06765413470566273,
+        "english_induction": 0.023606369271874428,
+        "english_prev_token": 0.015454638749361038,
+        "english_dup_token": 0.012776466086506844,
+        "english_entropy": 3.1985483169555664
+      },
+      {
+        "layer": 14,
+        "head": 24,
+        "task_val_retrieval": 0.01691347360610962,
+        "task_key_bind": 0.10706758871674538,
+        "english_induction": 0.014048155397176743,
+        "english_prev_token": 0.030753513798117638,
+        "english_dup_token": 0.015344914980232716,
+        "english_entropy": 3.5395963191986084
+      },
+      {
+        "layer": 14,
+        "head": 25,
+        "task_val_retrieval": 0.015731871128082275,
+        "task_key_bind": 0.11949882842600346,
+        "english_induction": 0.007829279638826847,
+        "english_prev_token": 0.023108189925551414,
+        "english_dup_token": 0.007978667505085468,
+        "english_entropy": 3.6088755130767822
+      },
+      {
+        "layer": 14,
+        "head": 26,
+        "task_val_retrieval": 0.0022931499406695366,
+        "task_key_bind": 0.754132091999054,
+        "english_induction": 5.451831839309307e-06,
+        "english_prev_token": 0.5322719812393188,
+        "english_dup_token": 2.1503050447790883e-05,
+        "english_entropy": 0.5241321325302124
+      },
+      {
+        "layer": 14,
+        "head": 27,
+        "task_val_retrieval": 0.01661926507949829,
+        "task_key_bind": 0.16270771250128746,
+        "english_induction": 0.008416755124926567,
+        "english_prev_token": 0.02949478290975094,
+        "english_dup_token": 0.009661920368671417,
+        "english_entropy": 3.7291417121887207
+      },
+      {
+        "layer": 14,
+        "head": 28,
+        "task_val_retrieval": 0.014103531837463379,
+        "task_key_bind": 0.05955672264099121,
+        "english_induction": 0.037433840334415436,
+        "english_prev_token": 0.02045581489801407,
+        "english_dup_token": 0.04955054447054863,
+        "english_entropy": 3.1079649925231934
+      },
+      {
+        "layer": 14,
+        "head": 29,
+        "task_val_retrieval": 0.012807190418243408,
+        "task_key_bind": 0.01845048414543271,
+        "english_induction": 0.054795041680336,
+        "english_prev_token": 0.018497636541724205,
+        "english_dup_token": 0.05653010308742523,
+        "english_entropy": 2.531597852706909
+      },
+      {
+        "layer": 14,
+        "head": 30,
+        "task_val_retrieval": 0.0131264328956604,
+        "task_key_bind": 0.06779489479959011,
+        "english_induction": 0.0271244365721941,
+        "english_prev_token": 0.011151866987347603,
+        "english_dup_token": 0.016720322892069817,
+        "english_entropy": 3.266541004180908
+      },
+      {
+        "layer": 14,
+        "head": 31,
+        "task_val_retrieval": 0.00957462564110756,
+        "task_key_bind": 0.05900740809738636,
+        "english_induction": 0.038464829325675964,
+        "english_prev_token": 0.014583046548068523,
+        "english_dup_token": 0.030060771852731705,
+        "english_entropy": 2.7207648754119873
+      },
+      {
+        "layer": 15,
+        "head": 0,
+        "task_val_retrieval": 0.008887713309377432,
+        "task_key_bind": 0.37079546600580215,
+        "english_induction": 0.0017129466868937016,
+        "english_prev_token": 0.10464468598365784,
+        "english_dup_token": 0.001294403220526874,
+        "english_entropy": 2.4892048835754395
+      },
+      {
+        "layer": 15,
+        "head": 1,
+        "task_val_retrieval": 0.004942532628774643,
+        "task_key_bind": 0.005184895941056311,
+        "english_induction": 0.39840275049209595,
+        "english_prev_token": 0.0011818035272881389,
+        "english_dup_token": 0.015092208050191402,
+        "english_entropy": 1.144850254058838
+      },
+      {
+        "layer": 15,
+        "head": 2,
+        "task_val_retrieval": 0.007159367203712463,
+        "task_key_bind": 0.009219482773914933,
+        "english_induction": 0.0615900382399559,
+        "english_prev_token": 0.00306758563965559,
+        "english_dup_token": 0.007150646764785051,
+        "english_entropy": 2.3530120849609375
+      },
+      {
+        "layer": 15,
+        "head": 3,
+        "task_val_retrieval": 0.007701417431235313,
+        "task_key_bind": 0.03913526237010956,
+        "english_induction": 0.05279738828539848,
+        "english_prev_token": 0.003291129367426038,
+        "english_dup_token": 0.00624765595421195,
+        "english_entropy": 2.5001330375671387
+      },
+      {
+        "layer": 15,
+        "head": 4,
+        "task_val_retrieval": 0.017634796211495996,
+        "task_key_bind": 0.3166324645280838,
+        "english_induction": 0.008976669050753117,
+        "english_prev_token": 0.08866441249847412,
+        "english_dup_token": 0.010890476405620575,
+        "english_entropy": 3.1052443981170654
+      },
+      {
+        "layer": 15,
+        "head": 5,
+        "task_val_retrieval": 0.015499651432037354,
+        "task_key_bind": 0.1561882495880127,
+        "english_induction": 0.013335589319467545,
+        "english_prev_token": 0.06875284761190414,
+        "english_dup_token": 0.022864636033773422,
+        "english_entropy": 2.880376100540161
+      },
+      {
+        "layer": 15,
+        "head": 6,
+        "task_val_retrieval": 0.008124243700876832,
+        "task_key_bind": 0.2831617370247841,
+        "english_induction": 0.003835957497358322,
+        "english_prev_token": 0.08509055525064468,
+        "english_dup_token": 0.004775030538439751,
+        "english_entropy": 3.271425247192383
+      },
+      {
+        "layer": 15,
+        "head": 7,
+        "task_val_retrieval": 0.008029911201447248,
+        "task_key_bind": 0.42362212389707565,
+        "english_induction": 0.0009681170922704041,
+        "english_prev_token": 0.1601083129644394,
+        "english_dup_token": 0.0016287830658257008,
+        "english_entropy": 2.3444976806640625
+      },
+      {
+        "layer": 15,
+        "head": 8,
+        "task_val_retrieval": 0.00848721363581717,
+        "task_key_bind": 0.32852860540151596,
+        "english_induction": 0.003343717660754919,
+        "english_prev_token": 0.10993809252977371,
+        "english_dup_token": 0.005769763141870499,
+        "english_entropy": 2.4842476844787598
+      },
+      {
+        "layer": 15,
+        "head": 9,
+        "task_val_retrieval": 0.008325140923261642,
+        "task_key_bind": 0.28606777638196945,
+        "english_induction": 0.003286954015493393,
+        "english_prev_token": 0.06001061946153641,
+        "english_dup_token": 0.00346452952362597,
+        "english_entropy": 3.12156343460083
+      },
+      {
+        "layer": 15,
+        "head": 10,
+        "task_val_retrieval": 0.012440785765647888,
+        "task_key_bind": 0.18292484432458878,
+        "english_induction": 0.012014652602374554,
+        "english_prev_token": 0.05871003121137619,
+        "english_dup_token": 0.013082806952297688,
+        "english_entropy": 3.5075502395629883
+      },
+      {
+        "layer": 15,
+        "head": 11,
+        "task_val_retrieval": 0.014881394803524017,
+        "task_key_bind": 0.11594553291797638,
+        "english_induction": 0.031833913177251816,
+        "english_prev_token": 0.06065642461180687,
+        "english_dup_token": 0.04501863196492195,
+        "english_entropy": 3.1366138458251953
+      },
+      {
+        "layer": 15,
+        "head": 12,
+        "task_val_retrieval": 0.010424401611089706,
+        "task_key_bind": 0.31717948615550995,
+        "english_induction": 0.002548005897551775,
+        "english_prev_token": 0.07775954157114029,
+        "english_dup_token": 0.0021064733155071735,
+        "english_entropy": 2.797579765319824
+      },
+      {
+        "layer": 15,
+        "head": 13,
+        "task_val_retrieval": 0.020347893238067627,
+        "task_key_bind": 0.04255402274429798,
+        "english_induction": 0.020544810220599174,
+        "english_prev_token": 0.023842424154281616,
+        "english_dup_token": 0.011641230434179306,
+        "english_entropy": 3.2714216709136963
+      },
+      {
+        "layer": 15,
+        "head": 14,
+        "task_val_retrieval": 0.016555406153202057,
+        "task_key_bind": 0.10484409891068935,
+        "english_induction": 0.020626524463295937,
+        "english_prev_token": 0.03268071636557579,
+        "english_dup_token": 0.015355807729065418,
+        "english_entropy": 3.0233147144317627
+      },
+      {
+        "layer": 15,
+        "head": 15,
+        "task_val_retrieval": 0.015465855598449707,
+        "task_key_bind": 0.13664665445685387,
+        "english_induction": 0.012983831577003002,
+        "english_prev_token": 0.02776092290878296,
+        "english_dup_token": 0.01086064800620079,
+        "english_entropy": 3.1784846782684326
+      },
+      {
+        "layer": 15,
+        "head": 16,
+        "task_val_retrieval": 0.015942394733428955,
+        "task_key_bind": 0.004118664423003793,
+        "english_induction": 0.00994356069713831,
+        "english_prev_token": 0.01843702793121338,
+        "english_dup_token": 0.00557670509442687,
+        "english_entropy": 3.3246400356292725
+      },
+      {
+        "layer": 15,
+        "head": 17,
+        "task_val_retrieval": 0.000562325119972229,
+        "task_key_bind": 0.0007791915122652426,
+        "english_induction": 0.011130846105515957,
+        "english_prev_token": 0.0015265410766005516,
+        "english_dup_token": 0.006307324860244989,
+        "english_entropy": 3.371657133102417
+      },
+      {
+        "layer": 15,
+        "head": 18,
+        "task_val_retrieval": 0.0007973818719619885,
+        "task_key_bind": 0.9328705072402954,
+        "english_induction": 0.007087275385856628,
+        "english_prev_token": 0.009421152994036674,
+        "english_dup_token": 0.005530369933694601,
+        "english_entropy": 3.4912309646606445
+      },
+      {
+        "layer": 15,
+        "head": 19,
+        "task_val_retrieval": 0.010831832885742188,
+        "task_key_bind": 0.029315985273569822,
+        "english_induction": 0.0039245858788490295,
+        "english_prev_token": 0.012863891199231148,
+        "english_dup_token": 0.0028225251007825136,
+        "english_entropy": 3.8996920585632324
+      },
+      {
+        "layer": 15,
+        "head": 20,
+        "task_val_retrieval": 0.013646330684423447,
+        "task_key_bind": 0.12194424122571945,
+        "english_induction": 0.01525793131440878,
+        "english_prev_token": 0.04423597827553749,
+        "english_dup_token": 0.011763552203774452,
+        "english_entropy": 3.4673848152160645
+      },
+      {
+        "layer": 15,
+        "head": 21,
+        "task_val_retrieval": 0.017426777631044388,
+        "task_key_bind": 0.12010502815246582,
+        "english_induction": 0.02815689705312252,
+        "english_prev_token": 0.03170052543282509,
+        "english_dup_token": 0.022229405120015144,
+        "english_entropy": 3.2358579635620117
+      },
+      {
+        "layer": 15,
+        "head": 22,
+        "task_val_retrieval": 0.02083897590637207,
+        "task_key_bind": 0.09938568994402885,
+        "english_induction": 0.01627836562693119,
+        "english_prev_token": 0.024035131558775902,
+        "english_dup_token": 0.012962301261723042,
+        "english_entropy": 3.406872272491455
+      },
+      {
+        "layer": 15,
+        "head": 23,
+        "task_val_retrieval": 0.013723477721214294,
+        "task_key_bind": 0.19898978620767593,
+        "english_induction": 0.027551421895623207,
+        "english_prev_token": 0.03946492075920105,
+        "english_dup_token": 0.020837556570768356,
+        "english_entropy": 3.110447406768799
+      },
+      {
+        "layer": 15,
+        "head": 24,
+        "task_val_retrieval": 0.011913437396287918,
+        "task_key_bind": 0.10274448990821838,
+        "english_induction": 0.013562340289354324,
+        "english_prev_token": 0.036757562309503555,
+        "english_dup_token": 0.015366937965154648,
+        "english_entropy": 3.795274019241333
+      },
+      {
+        "layer": 15,
+        "head": 25,
+        "task_val_retrieval": 0.017197370529174805,
+        "task_key_bind": 0.14337406307458878,
+        "english_induction": 0.010672729462385178,
+        "english_prev_token": 0.03210395574569702,
+        "english_dup_token": 0.011098562739789486,
+        "english_entropy": 3.3016135692596436
+      },
+      {
+        "layer": 15,
+        "head": 26,
+        "task_val_retrieval": 0.017412036657333374,
+        "task_key_bind": 0.12622060999274254,
+        "english_induction": 0.025570599362254143,
+        "english_prev_token": 0.04424445703625679,
+        "english_dup_token": 0.0262695774435997,
+        "english_entropy": 3.3090202808380127
+      },
+      {
+        "layer": 15,
+        "head": 27,
+        "task_val_retrieval": 0.011753520928323269,
+        "task_key_bind": 0.24474334716796875,
+        "english_induction": 0.0127190463244915,
+        "english_prev_token": 0.05496088042855263,
+        "english_dup_token": 0.010983899235725403,
+        "english_entropy": 3.4251813888549805
+      },
+      {
+        "layer": 15,
+        "head": 28,
+        "task_val_retrieval": 0.026738733053207397,
+        "task_key_bind": 0.02145294938236475,
+        "english_induction": 0.10261722654104233,
+        "english_prev_token": 0.0023123333230614662,
+        "english_dup_token": 0.0024326543789356947,
+        "english_entropy": 1.6618843078613281
+      },
+      {
+        "layer": 15,
+        "head": 29,
+        "task_val_retrieval": 0.01139158010482788,
+        "task_key_bind": 0.02645865734666586,
+        "english_induction": 0.09703714400529861,
+        "english_prev_token": 0.008640797808766365,
+        "english_dup_token": 0.018378548324108124,
+        "english_entropy": 2.499415159225464
+      },
+      {
+        "layer": 15,
+        "head": 30,
+        "task_val_retrieval": 0.012170677073299885,
+        "task_key_bind": 0.015306944027543068,
+        "english_induction": 0.9192129969596863,
+        "english_prev_token": 0.00043940290925092995,
+        "english_dup_token": 0.011306008324027061,
+        "english_entropy": 0.25013214349746704
+      },
+      {
+        "layer": 15,
+        "head": 31,
+        "task_val_retrieval": 0.004204488126561046,
+        "task_key_bind": 0.29270630329847336,
+        "english_induction": 0.002041738945990801,
+        "english_prev_token": 0.08671902120113373,
+        "english_dup_token": 0.0024687335826456547,
+        "english_entropy": 2.2663416862487793
+      },
+      {
+        "layer": 16,
+        "head": 0,
+        "task_val_retrieval": 0.021266967058181763,
+        "task_key_bind": 0.015216527041047812,
+        "english_induction": 0.14870081841945648,
+        "english_prev_token": 0.0028255281504243612,
+        "english_dup_token": 0.020528778433799744,
+        "english_entropy": 2.979133129119873
+      },
+      {
+        "layer": 16,
+        "head": 1,
+        "task_val_retrieval": 0.012796372175216675,
+        "task_key_bind": 0.02620845567435026,
+        "english_induction": 0.35650989413261414,
+        "english_prev_token": 0.002875915262848139,
+        "english_dup_token": 0.03092058002948761,
+        "english_entropy": 1.63137686252594
+      },
+      {
+        "layer": 16,
+        "head": 2,
+        "task_val_retrieval": 0.018064379692077637,
+        "task_key_bind": 0.0697720106691122,
+        "english_induction": 0.07026994973421097,
+        "english_prev_token": 0.016005204990506172,
+        "english_dup_token": 0.009407682344317436,
+        "english_entropy": 2.8039636611938477
+      },
+      {
+        "layer": 16,
+        "head": 3,
+        "task_val_retrieval": 0.01758122444152832,
+        "task_key_bind": 0.04947750736027956,
+        "english_induction": 0.09215378761291504,
+        "english_prev_token": 0.0087150689214468,
+        "english_dup_token": 0.012671309523284435,
+        "english_entropy": 2.632539987564087
+      },
+      {
+        "layer": 16,
+        "head": 4,
+        "task_val_retrieval": 0.004783818498253822,
+        "task_key_bind": 0.18407469242811203,
+        "english_induction": 0.002419580239802599,
+        "english_prev_token": 0.047676533460617065,
+        "english_dup_token": 0.0024540626909583807,
+        "english_entropy": 3.0902297496795654
+      },
+      {
+        "layer": 16,
+        "head": 5,
+        "task_val_retrieval": 0.023140817880630493,
+        "task_key_bind": 0.20835543051362038,
+        "english_induction": 0.002485886914655566,
+        "english_prev_token": 0.01777794398367405,
+        "english_dup_token": 0.0023732699919492006,
+        "english_entropy": 2.7490603923797607
+      },
+      {
+        "layer": 16,
+        "head": 6,
+        "task_val_retrieval": 0.0036381403915584087,
+        "task_key_bind": 0.13145191967487335,
+        "english_induction": 0.0025574923492968082,
+        "english_prev_token": 0.04390151426196098,
+        "english_dup_token": 0.002649374771863222,
+        "english_entropy": 3.1255810260772705
+      },
+      {
+        "layer": 16,
+        "head": 7,
+        "task_val_retrieval": 0.016584336757659912,
+        "task_key_bind": 0.08171501196920872,
+        "english_induction": 0.0033339967485517263,
+        "english_prev_token": 0.044496480375528336,
+        "english_dup_token": 0.002873256104066968,
+        "english_entropy": 2.935349702835083
+      },
+      {
+        "layer": 16,
+        "head": 8,
+        "task_val_retrieval": 0.018315330147743225,
+        "task_key_bind": 0.04050033073872328,
+        "english_induction": 0.03417012467980385,
+        "english_prev_token": 0.029367251321673393,
+        "english_dup_token": 0.01999429427087307,
+        "english_entropy": 2.661654472351074
+      },
+      {
+        "layer": 16,
+        "head": 9,
+        "task_val_retrieval": 0.01635262370109558,
+        "task_key_bind": 0.10736813768744469,
+        "english_induction": 0.008296478539705276,
+        "english_prev_token": 0.015840599313378334,
+        "english_dup_token": 0.007667933125048876,
+        "english_entropy": 3.038666248321533
+      },
+      {
+        "layer": 16,
+        "head": 10,
+        "task_val_retrieval": 0.019490480422973633,
+        "task_key_bind": 0.14922204986214638,
+        "english_induction": 0.011068856343626976,
+        "english_prev_token": 0.029135897755622864,
+        "english_dup_token": 0.008840568363666534,
+        "english_entropy": 3.156766891479492
+      },
+      {
+        "layer": 16,
+        "head": 11,
+        "task_val_retrieval": 0.015492111444473267,
+        "task_key_bind": 0.1716454029083252,
+        "english_induction": 0.007708050776273012,
+        "english_prev_token": 0.021536195650696754,
+        "english_dup_token": 0.008633100427687168,
+        "english_entropy": 3.3119170665740967
+      },
+      {
+        "layer": 16,
+        "head": 12,
+        "task_val_retrieval": 0.004365258209872991,
+        "task_key_bind": 0.32507821172475815,
+        "english_induction": 0.0004765013582073152,
+        "english_prev_token": 0.06457504630088806,
+        "english_dup_token": 0.0006598579348064959,
+        "english_entropy": 2.7051103115081787
+      },
+      {
+        "layer": 16,
+        "head": 13,
+        "task_val_retrieval": 0.0019758862908929586,
+        "task_key_bind": 0.23636474460363388,
+        "english_induction": 0.0010330290533602238,
+        "english_prev_token": 0.03748878091573715,
+        "english_dup_token": 0.001573551562614739,
+        "english_entropy": 2.497427225112915
+      },
+      {
+        "layer": 16,
+        "head": 14,
+        "task_val_retrieval": 0.002469794941134751,
+        "task_key_bind": 0.18191814422607422,
+        "english_induction": 0.0012954159174114466,
+        "english_prev_token": 0.05506107211112976,
+        "english_dup_token": 0.0019467415986582637,
+        "english_entropy": 2.5023791790008545
+      },
+      {
+        "layer": 16,
+        "head": 15,
+        "task_val_retrieval": 0.0016774663818068802,
+        "task_key_bind": 0.27901192754507065,
+        "english_induction": 0.001255883602425456,
+        "english_prev_token": 0.06862786412239075,
+        "english_dup_token": 0.0015545169590041041,
+        "english_entropy": 2.6078836917877197
+      },
+      {
+        "layer": 16,
+        "head": 16,
+        "task_val_retrieval": 0.011538803577423096,
+        "task_key_bind": 0.22400741279125214,
+        "english_induction": 0.008621884509921074,
+        "english_prev_token": 0.04430019110441208,
+        "english_dup_token": 0.008221506141126156,
+        "english_entropy": 3.6782379150390625
+      },
+      {
+        "layer": 16,
+        "head": 17,
+        "task_val_retrieval": 0.004412658512592316,
+        "task_key_bind": 0.306407168507576,
+        "english_induction": 0.007873021997511387,
+        "english_prev_token": 0.0878520980477333,
+        "english_dup_token": 0.008046504110097885,
+        "english_entropy": 3.026031732559204
+      },
+      {
+        "layer": 16,
+        "head": 18,
+        "task_val_retrieval": 0.022782862186431885,
+        "task_key_bind": 0.12255840189754963,
+        "english_induction": 0.003994472790509462,
+        "english_prev_token": 0.025074735283851624,
+        "english_dup_token": 0.003615198191255331,
+        "english_entropy": 3.546173095703125
+      },
+      {
+        "layer": 16,
+        "head": 19,
+        "task_val_retrieval": 0.011277005076408386,
+        "task_key_bind": 0.04762527998536825,
+        "english_induction": 0.08169461786746979,
+        "english_prev_token": 0.02297307178378105,
+        "english_dup_token": 0.03850612789392471,
+        "english_entropy": 3.007845401763916
+      },
+      {
+        "layer": 16,
+        "head": 20,
+        "task_val_retrieval": 0.022878505289554596,
+        "task_key_bind": 0.02514089271426201,
+        "english_induction": 0.46758517622947693,
+        "english_prev_token": 0.0006360089755617082,
+        "english_dup_token": 0.011476070620119572,
+        "english_entropy": 1.1070059537887573
+      },
+      {
+        "layer": 16,
+        "head": 21,
+        "task_val_retrieval": 0.011167839169502258,
+        "task_key_bind": 0.055847544223070145,
+        "english_induction": 0.046562351286411285,
+        "english_prev_token": 0.001330773113295436,
+        "english_dup_token": 0.007895760238170624,
+        "english_entropy": 1.9838826656341553
+      },
+      {
+        "layer": 16,
+        "head": 22,
+        "task_val_retrieval": 0.004859534383285791,
+        "task_key_bind": 0.43970414996147156,
+        "english_induction": 0.0008653289405629039,
+        "english_prev_token": 0.17959265410900116,
+        "english_dup_token": 0.0008028630400076509,
+        "english_entropy": 1.8210121393203735
+      },
+      {
+        "layer": 16,
+        "head": 23,
+        "task_val_retrieval": 0.018359340727329254,
+        "task_key_bind": 0.02081702183932066,
+        "english_induction": 0.22775785624980927,
+        "english_prev_token": 0.0005358870257623494,
+        "english_dup_token": 0.009631521068513393,
+        "english_entropy": 1.4074262380599976
+      },
+      {
+        "layer": 16,
+        "head": 24,
+        "task_val_retrieval": 0.009203970432281494,
+        "task_key_bind": 0.1721280962228775,
+        "english_induction": 0.02273857407271862,
+        "english_prev_token": 0.03322254866361618,
+        "english_dup_token": 0.014482554979622364,
+        "english_entropy": 3.294379234313965
+      },
+      {
+        "layer": 16,
+        "head": 25,
+        "task_val_retrieval": 0.010027438402175903,
+        "task_key_bind": 0.11976096779108047,
+        "english_induction": 0.07500870525836945,
+        "english_prev_token": 0.04246681556105614,
+        "english_dup_token": 0.036703817546367645,
+        "english_entropy": 2.488145351409912
+      },
+      {
+        "layer": 16,
+        "head": 26,
+        "task_val_retrieval": 0.011336788535118103,
+        "task_key_bind": 0.09006631374359131,
+        "english_induction": 0.03584645688533783,
+        "english_prev_token": 0.01612204499542713,
+        "english_dup_token": 0.013840815983712673,
+        "english_entropy": 2.9946789741516113
+      },
+      {
+        "layer": 16,
+        "head": 27,
+        "task_val_retrieval": 0.007827915251255035,
+        "task_key_bind": 0.17149334028363228,
+        "english_induction": 0.030599450692534447,
+        "english_prev_token": 0.050661373883485794,
+        "english_dup_token": 0.046345531940460205,
+        "english_entropy": 2.7538578510284424
+      },
+      {
+        "layer": 16,
+        "head": 28,
+        "task_val_retrieval": 0.01440306194126606,
+        "task_key_bind": 0.25362759083509445,
+        "english_induction": 0.001587734674103558,
+        "english_prev_token": 0.08481747657060623,
+        "english_dup_token": 0.0023137424141168594,
+        "english_entropy": 2.636807918548584
+      },
+      {
+        "layer": 16,
+        "head": 29,
+        "task_val_retrieval": 0.00018373384591541253,
+        "task_key_bind": 0.0952816978096962,
+        "english_induction": 0.0001239483244717121,
+        "english_prev_token": 0.18936197459697723,
+        "english_dup_token": 0.0001212822025991045,
+        "english_entropy": 1.9733481407165527
+      },
+      {
+        "layer": 16,
+        "head": 30,
+        "task_val_retrieval": 0.007664401200599968,
+        "task_key_bind": 0.2567468695342541,
+        "english_induction": 0.0012912362581118941,
+        "english_prev_token": 0.04112045094370842,
+        "english_dup_token": 0.001023431890644133,
+        "english_entropy": 2.882078170776367
+      },
+      {
+        "layer": 16,
+        "head": 31,
+        "task_val_retrieval": 0.0035003587836399674,
+        "task_key_bind": 0.04083559662103653,
+        "english_induction": 0.0005734368460252881,
+        "english_prev_token": 0.056007739156484604,
+        "english_dup_token": 0.0012791524641215801,
+        "english_entropy": 2.4139797687530518
+      },
+      {
+        "layer": 17,
+        "head": 0,
+        "task_val_retrieval": 0.027189403772354126,
+        "task_key_bind": 0.15099697560071945,
+        "english_induction": 0.009313649497926235,
+        "english_prev_token": 0.03245539218187332,
+        "english_dup_token": 0.006429673172533512,
+        "english_entropy": 2.9412264823913574
+      },
+      {
+        "layer": 17,
+        "head": 1,
+        "task_val_retrieval": 0.019516855478286743,
+        "task_key_bind": 0.17304888367652893,
+        "english_induction": 0.005892331711947918,
+        "english_prev_token": 0.016832150518894196,
+        "english_dup_token": 0.005417353007942438,
+        "english_entropy": 3.629556179046631
+      },
+      {
+        "layer": 17,
+        "head": 2,
+        "task_val_retrieval": 0.020757019519805908,
+        "task_key_bind": 0.23331180214881897,
+        "english_induction": 0.003241895930841565,
+        "english_prev_token": 0.014997164718806744,
+        "english_dup_token": 0.0024150998797267675,
+        "english_entropy": 2.8743655681610107
+      },
+      {
+        "layer": 17,
+        "head": 3,
+        "task_val_retrieval": 0.014647161588072777,
+        "task_key_bind": 0.30628740042448044,
+        "english_induction": 0.008280789479613304,
+        "english_prev_token": 0.07681412249803543,
+        "english_dup_token": 0.006384966429322958,
+        "english_entropy": 2.9659221172332764
+      },
+      {
+        "layer": 17,
+        "head": 4,
+        "task_val_retrieval": 0.011604167870245874,
+        "task_key_bind": 0.28727493435144424,
+        "english_induction": 0.005592350382357836,
+        "english_prev_token": 0.13163064420223236,
+        "english_dup_token": 0.008385218679904938,
+        "english_entropy": 2.7585396766662598
+      },
+      {
+        "layer": 17,
+        "head": 5,
+        "task_val_retrieval": 0.004182428237982094,
+        "task_key_bind": 0.27047043293714523,
+        "english_induction": 0.001968920463696122,
+        "english_prev_token": 0.08725155144929886,
+        "english_dup_token": 0.001693946891464293,
+        "english_entropy": 2.5407776832580566
+      },
+      {
+        "layer": 17,
+        "head": 6,
+        "task_val_retrieval": 0.020443812012672424,
+        "task_key_bind": 0.16643209755420685,
+        "english_induction": 0.026028670370578766,
+        "english_prev_token": 0.04779420420527458,
+        "english_dup_token": 0.02223486825823784,
+        "english_entropy": 3.4047579765319824
+      },
+      {
+        "layer": 17,
+        "head": 7,
+        "task_val_retrieval": 0.010639688232913613,
+        "task_key_bind": 0.28136640787124634,
+        "english_induction": 0.007642784155905247,
+        "english_prev_token": 0.08575069159269333,
+        "english_dup_token": 0.008693699724972248,
+        "english_entropy": 2.9911906719207764
+      },
+      {
+        "layer": 17,
+        "head": 8,
+        "task_val_retrieval": 0.4813457503914833,
+        "task_key_bind": 0.003161433240165934,
+        "english_induction": 0.003567958250641823,
+        "english_prev_token": 0.004747987724840641,
+        "english_dup_token": 0.0009186497190967202,
+        "english_entropy": 3.0843088626861572
+      },
+      {
+        "layer": 17,
+        "head": 9,
+        "task_val_retrieval": 0.41327162086963654,
+        "task_key_bind": 0.005518697726074606,
+        "english_induction": 0.005543629638850689,
+        "english_prev_token": 0.007424377836287022,
+        "english_dup_token": 0.002907684538513422,
+        "english_entropy": 3.632138252258301
+      },
+      {
+        "layer": 17,
+        "head": 10,
+        "task_val_retrieval": 0.43900879472494125,
+        "task_key_bind": 0.005250093061476946,
+        "english_induction": 0.002475232817232609,
+        "english_prev_token": 0.010249854065477848,
+        "english_dup_token": 0.0013795095728710294,
+        "english_entropy": 3.4614367485046387
+      },
+      {
+        "layer": 17,
+        "head": 11,
+        "task_val_retrieval": 0.005662170820869505,
+        "task_key_bind": 0.0569111667573452,
+        "english_induction": 0.0009618235053494573,
+        "english_prev_token": 0.10424423217773438,
+        "english_dup_token": 0.000632368610240519,
+        "english_entropy": 2.6398744583129883
+      },
+      {
+        "layer": 17,
+        "head": 12,
+        "task_val_retrieval": 0.007158047519624233,
+        "task_key_bind": 0.1155709158629179,
+        "english_induction": 0.005769418086856604,
+        "english_prev_token": 0.0527261458337307,
+        "english_dup_token": 0.008178537711501122,
+        "english_entropy": 3.464552164077759
+      },
+      {
+        "layer": 17,
+        "head": 13,
+        "task_val_retrieval": 0.2044123224914074,
+        "task_key_bind": 0.014618318527936935,
+        "english_induction": 0.003474554279819131,
+        "english_prev_token": 0.06574072688817978,
+        "english_dup_token": 0.0031027193181216717,
+        "english_entropy": 3.322112798690796
+      },
+      {
+        "layer": 17,
+        "head": 14,
+        "task_val_retrieval": 0.11982931569218636,
+        "task_key_bind": 0.04406360071152449,
+        "english_induction": 0.0037007753271609545,
+        "english_prev_token": 0.011169674806296825,
+        "english_dup_token": 0.0022966917604207993,
+        "english_entropy": 3.390918254852295
+      },
+      {
+        "layer": 17,
+        "head": 15,
+        "task_val_retrieval": 0.01229008287191391,
+        "task_key_bind": 0.08937325701117516,
+        "english_induction": 0.004917527083307505,
+        "english_prev_token": 0.07213062047958374,
+        "english_dup_token": 0.002745763398706913,
+        "english_entropy": 3.4894371032714844
+      },
+      {
+        "layer": 17,
+        "head": 16,
+        "task_val_retrieval": 0.3460167795419693,
+        "task_key_bind": 0.010414425516501069,
+        "english_induction": 0.004767909646034241,
+        "english_prev_token": 0.0021613978315144777,
+        "english_dup_token": 0.0019084569066762924,
+        "english_entropy": 3.586088180541992
+      },
+      {
+        "layer": 17,
+        "head": 17,
+        "task_val_retrieval": 0.33496999740600586,
+        "task_key_bind": 0.012428642250597477,
+        "english_induction": 0.0034476506989449263,
+        "english_prev_token": 0.0016949939308688045,
+        "english_dup_token": 0.0020055768545717,
+        "english_entropy": 3.725231647491455
+      },
+      {
+        "layer": 17,
+        "head": 18,
+        "task_val_retrieval": 0.07664817571640015,
+        "task_key_bind": 0.09660172276198864,
+        "english_induction": 0.015986617654561996,
+        "english_prev_token": 0.023209623992443085,
+        "english_dup_token": 0.0065081059001386166,
+        "english_entropy": 3.432204484939575
+      },
+      {
+        "layer": 17,
+        "head": 19,
+        "task_val_retrieval": 0.11494132876396179,
+        "task_key_bind": 0.06111682206392288,
+        "english_induction": 0.0016310825012624264,
+        "english_prev_token": 0.024921119213104248,
+        "english_dup_token": 0.0012635333696380258,
+        "english_entropy": 2.7542214393615723
+      },
+      {
+        "layer": 17,
+        "head": 20,
+        "task_val_retrieval": 0.004330951254814863,
+        "task_key_bind": 0.145760677754879,
+        "english_induction": 0.0013381040189415216,
+        "english_prev_token": 0.07214722037315369,
+        "english_dup_token": 0.001526242820546031,
+        "english_entropy": 2.948676109313965
+      },
+      {
+        "layer": 17,
+        "head": 21,
+        "task_val_retrieval": 0.03252279758453369,
+        "task_key_bind": 0.05507471412420273,
+        "english_induction": 0.06423966586589813,
+        "english_prev_token": 0.012114577926695347,
+        "english_dup_token": 0.0375431589782238,
+        "english_entropy": 2.8211445808410645
+      },
+      {
+        "layer": 17,
+        "head": 22,
+        "task_val_retrieval": 0.01515188068151474,
+        "task_key_bind": 0.1734989732503891,
+        "english_induction": 0.017068181186914444,
+        "english_prev_token": 0.02583162486553192,
+        "english_dup_token": 0.014741474762558937,
+        "english_entropy": 3.549215793609619
+      },
+      {
+        "layer": 17,
+        "head": 23,
+        "task_val_retrieval": 0.03172016143798828,
+        "task_key_bind": 0.0902405846863985,
+        "english_induction": 0.010235861875116825,
+        "english_prev_token": 0.01587056927382946,
+        "english_dup_token": 0.0065577649511396885,
+        "english_entropy": 3.3076744079589844
+      },
+      {
+        "layer": 17,
+        "head": 24,
+        "task_val_retrieval": 0.03104570508003235,
+        "task_key_bind": 0.02940800180658698,
+        "english_induction": 0.04722472280263901,
+        "english_prev_token": 0.006405597552657127,
+        "english_dup_token": 0.015496615320444107,
+        "english_entropy": 2.9160163402557373
+      },
+      {
+        "layer": 17,
+        "head": 25,
+        "task_val_retrieval": 0.026002943515777588,
+        "task_key_bind": 0.0185170890763402,
+        "english_induction": 0.026921844109892845,
+        "english_prev_token": 0.005145056173205376,
+        "english_dup_token": 0.014654851518571377,
+        "english_entropy": 3.017712116241455
+      },
+      {
+        "layer": 17,
+        "head": 26,
+        "task_val_retrieval": 0.018656134605407715,
+        "task_key_bind": 0.10731115564703941,
+        "english_induction": 0.052134230732917786,
+        "english_prev_token": 0.011556161567568779,
+        "english_dup_token": 0.020679481327533722,
+        "english_entropy": 2.830691337585449
+      },
+      {
+        "layer": 17,
+        "head": 27,
+        "task_val_retrieval": 0.022723913192749023,
+        "task_key_bind": 0.03518002666532993,
+        "english_induction": 0.04203308746218681,
+        "english_prev_token": 0.008027582429349422,
+        "english_dup_token": 0.021263467147946358,
+        "english_entropy": 3.1873390674591064
+      },
+      {
+        "layer": 17,
+        "head": 28,
+        "task_val_retrieval": 0.017166927456855774,
+        "task_key_bind": 0.10483124852180481,
+        "english_induction": 0.01623723842203617,
+        "english_prev_token": 0.016103025525808334,
+        "english_dup_token": 0.012119070626795292,
+        "english_entropy": 2.926115036010742
+      },
+      {
+        "layer": 17,
+        "head": 29,
+        "task_val_retrieval": 0.01429789513349533,
+        "task_key_bind": 0.07693879678845406,
+        "english_induction": 0.07479625940322876,
+        "english_prev_token": 0.013753159902989864,
+        "english_dup_token": 0.038201961666345596,
+        "english_entropy": 2.452890634536743
+      },
+      {
+        "layer": 17,
+        "head": 30,
+        "task_val_retrieval": 0.00805098656564951,
+        "task_key_bind": 0.22471504658460617,
+        "english_induction": 0.0022103709634393454,
+        "english_prev_token": 0.06782263517379761,
+        "english_dup_token": 0.0021498645655810833,
+        "english_entropy": 2.7154719829559326
+      },
+      {
+        "layer": 17,
+        "head": 31,
+        "task_val_retrieval": 0.014799728989601135,
+        "task_key_bind": 0.17133866250514984,
+        "english_induction": 0.02766518108546734,
+        "english_prev_token": 0.014868241734802723,
+        "english_dup_token": 0.017093483358621597,
+        "english_entropy": 2.9958064556121826
+      }
+    ]
+  },
+  "ablation": {
+    "metric": "bit_err",
+    "eval_lengths": [
+      4,
+      8,
+      30,
+      60
+    ],
+    "eval_samples": 256,
+    "layer_indices": [
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "n_heads_per_layer": 32,
+    "head_dim": 128,
+    "baseline": {
+      "4": 0.00146484375,
+      "8": 0.00390625,
+      "30": 0.017578125,
+      "60": 0.09375
+    },
+    "all_heads": {
+      "zero": {
+        "4": 0.50439453125,
+        "8": 0.5029296875,
+        "30": 0.47607421875,
+        "60": 0.4951171875
+      },
+      "mean": {
+        "4": 0.50341796875,
+        "8": 0.5146484375,
+        "30": 0.48388671875,
+        "60": 0.4912109375
+      }
+    },
+    "ablations": {
+      "zero": {
+        "1": {
+          "top_induction": {
+            "per_length": {
+              "4": 0.001953125,
+              "8": 0.00439453125,
+              "30": 0.01806640625,
+              "60": 0.09814453125
+            },
+            "heads": [
+              [
+                15,
+                30
+              ]
+            ],
+            "mean_entropy": 0.25013214349746704
+          },
+          "top_prev_token": {
+            "per_length": {
+              "4": 0.00439453125,
+              "8": 0.00341796875,
+              "30": 0.017578125,
+              "60": 0.103515625
+            },
+            "heads": [
+              [
+                14,
+                26
+              ]
+            ],
+            "mean_entropy": 0.5241321325302124
+          },
+          "top_dup_token": {
+            "per_length": {
+              "4": 0.0009765625,
+              "8": 0.00341796875,
+              "30": 0.01953125,
+              "60": 0.09912109375
+            },
+            "heads": [
+              [
+                14,
+                19
+              ]
+            ],
+            "mean_entropy": 0.6753180027008057
+          },
+          "bottom_induction": {
+            "per_length": {
+              "4": 0.00439453125,
+              "8": 0.00341796875,
+              "30": 0.017578125,
+              "60": 0.103515625
+            },
+            "heads": [
+              [
+                14,
+                26
+              ]
+            ],
+            "mean_entropy": 0.5241321325302124
+          },
+          "layer_entropy_matched_rand": {
+            "mean": {
+              "4": 0.001953125,
+              "8": 0.004541015625,
+              "30": 0.018115234375,
+              "60": 0.09560546875
+            },
+            "std": {
+              "4": 0.0005638186222554939,
+              "8": 0.0007297041592272102,
+              "30": 0.0005845795897157542,
+              "60": 0.0017194157091463874
+            },
+            "draws": [
+              {
+                "4": 0.00146484375,
+                "8": 0.00439453125,
+                "30": 0.017578125,
+                "60": 0.09326171875
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.00390625,
+                "30": 0.0185546875,
+                "60": 0.0966796875
+              },
+              {
+                "4": 0.00146484375,
+                "8": 0.00439453125,
+                "30": 0.017578125,
+                "60": 0.09326171875
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.00390625,
+                "30": 0.0185546875,
+                "60": 0.0966796875
+              },
+              {
+                "4": 0.00146484375,
+                "8": 0.00439453125,
+                "30": 0.01904296875,
+                "60": 0.0966796875
+              },
+              {
+                "4": 0.0029296875,
+                "8": 0.00439453125,
+                "30": 0.0185546875,
+                "60": 0.09765625
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.005859375,
+                "30": 0.017578125,
+                "60": 0.09521484375
+              },
+              {
+                "4": 0.0029296875,
+                "8": 0.00439453125,
+                "30": 0.0185546875,
+                "60": 0.09765625
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.005859375,
+                "30": 0.017578125,
+                "60": 0.09521484375
+              },
+              {
+                "4": 0.00146484375,
+                "8": 0.00390625,
+                "30": 0.017578125,
+                "60": 0.09375
+              }
+            ],
+            "mean_entropy": 2.5924673795700075
+          }
+        },
+        "2": {
+          "top_induction": {
+            "per_length": {
+              "4": 0.00146484375,
+              "8": 0.00390625,
+              "30": 0.01953125,
+              "60": 0.09716796875
+            },
+            "heads": [
+              [
+                15,
+                30
+              ],
+              [
+                16,
+                20
+              ]
+            ],
+            "mean_entropy": 0.6785690486431122
+          },
+          "top_prev_token": {
+            "per_length": {
+              "4": 0.00537109375,
+              "8": 0.0029296875,
+              "30": 0.01953125,
+              "60": 0.109375
+            },
+            "heads": [
+              [
+                14,
+                26
+              ],
+              [
+                14,
+                8
+              ]
+            ],
+            "mean_entropy": 1.1174328923225403
+          },
+          "top_dup_token": {
+            "per_length": {
+              "4": 0.0009765625,
+              "8": 0.00390625,
+              "30": 0.0205078125,
+              "60": 0.09814453125
+            },
+            "heads": [
+              [
+                14,
+                19
+              ],
+              [
+                14,
+                16
+              ]
+            ],
+            "mean_entropy": 1.6920785903930664
+          },
+          "bottom_induction": {
+            "per_length": {
+              "4": 0.00439453125,
+              "8": 0.00439453125,
+              "30": 0.01904296875,
+              "60": 0.10888671875
+            },
+            "heads": [
+              [
+                14,
+                26
+              ],
+              [
+                12,
+                12
+              ]
+            ],
+            "mean_entropy": 1.803459346294403
+          },
+          "top_ind_plus_prev": {
+            "per_length": {
+              "4": 0.00439453125,
+              "8": 0.00439453125,
+              "30": 0.01953125,
+              "60": 0.10693359375
+            },
+            "heads": [
+              [
+                15,
+                30
+              ],
+              [
+                14,
+                26
+              ]
+            ],
+            "mean_entropy": 0.3871321380138397
+          },
+          "layer_entropy_matched_rand": {
+            "mean": {
+              "4": 0.003271484375,
+              "8": 0.00966796875,
+              "30": 0.042724609375,
+              "60": 0.121826171875
+            },
+            "std": {
+              "4": 0.004866781409317514,
+              "8": 0.016864052820530336,
+              "30": 0.06618978086709454,
+              "60": 0.0743550615984515
+            },
+            "draws": [
+              {
+                "4": 0.001953125,
+                "8": 0.00341796875,
+                "30": 0.0244140625,
+                "60": 0.10986328125
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.0048828125,
+                "30": 0.01953125,
+                "60": 0.09375
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.00341796875,
+                "30": 0.0244140625,
+                "60": 0.10986328125
+              },
+              {
+                "4": 0.00146484375,
+                "8": 0.00537109375,
+                "30": 0.02294921875,
+                "60": 0.09716796875
+              },
+              {
+                "4": 0.01708984375,
+                "8": 0.0576171875,
+                "30": 0.23095703125,
+                "60": 0.33251953125
+              },
+              {
+                "4": 0.0009765625,
+                "8": 0.00390625,
+                "30": 0.021484375,
+                "60": 0.10009765625
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.0048828125,
+                "30": 0.017578125,
+                "60": 0.0888671875
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.00390625,
+                "30": 0.01953125,
+                "60": 0.09521484375
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.00390625,
+                "30": 0.0205078125,
+                "60": 0.091796875
+              },
+              {
+                "4": 0.00146484375,
+                "8": 0.00537109375,
+                "30": 0.02587890625,
+                "60": 0.09912109375
+              }
+            ],
+            "mean_entropy": 2.5111554145812987
+          }
+        },
+        "4": {
+          "top_induction": {
+            "per_length": {
+              "4": 0.0009765625,
+              "8": 0.0048828125,
+              "30": 0.0185546875,
+              "60": 0.10498046875
+            },
+            "heads": [
+              [
+                15,
+                30
+              ],
+              [
+                16,
+                20
+              ],
+              [
+                15,
+                1
+              ],
+              [
+                16,
+                1
+              ]
+            ],
+            "mean_entropy": 1.0333413034677505
+          },
+          "top_prev_token": {
+            "per_length": {
+              "4": 0.00634765625,
+              "8": 0.00341796875,
+              "30": 0.02783203125,
+              "60": 0.12646484375
+            },
+            "heads": [
+              [
+                14,
+                26
+              ],
+              [
+                14,
+                8
+              ],
+              [
+                16,
+                29
+              ],
+              [
+                16,
+                22
+              ]
+            ],
+            "mean_entropy": 1.5073065161705017
+          },
+          "top_dup_token": {
+            "per_length": {
+              "4": 0.0009765625,
+              "8": 0.00439453125,
+              "30": 0.01806640625,
+              "60": 0.09912109375
+            },
+            "heads": [
+              [
+                14,
+                19
+              ],
+              [
+                14,
+                16
+              ],
+              [
+                14,
+                17
+              ],
+              [
+                14,
+                13
+              ]
+            ],
+            "mean_entropy": 1.9517176151275635
+          },
+          "bottom_induction": {
+            "per_length": {
+              "4": 0.00244140625,
+              "8": 0.0048828125,
+              "30": 0.02587890625,
+              "60": 0.119140625
+            },
+            "heads": [
+              [
+                14,
+                26
+              ],
+              [
+                12,
+                12
+              ],
+              [
+                16,
+                29
+              ],
+              [
+                12,
+                19
+              ]
+            ],
+            "mean_entropy": 1.838205635547638
+          },
+          "top_ind_plus_prev": {
+            "per_length": {
+              "4": 0.00537109375,
+              "8": 0.00341796875,
+              "30": 0.02197265625,
+              "60": 0.11083984375
+            },
+            "heads": [
+              [
+                15,
+                30
+              ],
+              [
+                16,
+                20
+              ],
+              [
+                14,
+                26
+              ],
+              [
+                14,
+                8
+              ]
+            ],
+            "mean_entropy": 0.8980009704828262
+          },
+          "layer_entropy_matched_rand": {
+            "mean": {
+              "4": 0.005126953125,
+              "8": 0.016162109375,
+              "30": 0.063671875,
+              "60": 0.145751953125
+            },
+            "std": {
+              "4": 0.007864040330747418,
+              "8": 0.024946929975839822,
+              "30": 0.09363130190094095,
+              "60": 0.10336638434784769
+            },
+            "draws": [
+              {
+                "4": 0.0009765625,
+                "8": 0.0048828125,
+                "30": 0.01611328125,
+                "60": 0.09130859375
+              },
+              {
+                "4": 0.02001953125,
+                "8": 0.0634765625,
+                "30": 0.240234375,
+                "60": 0.34033203125
+              },
+              {
+                "4": 0.0009765625,
+                "8": 0.00341796875,
+                "30": 0.01611328125,
+                "60": 0.091796875
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.00537109375,
+                "30": 0.017578125,
+                "60": 0.0908203125
+              },
+              {
+                "4": 0.02001953125,
+                "8": 0.0634765625,
+                "30": 0.2421875,
+                "60": 0.3427734375
+              },
+              {
+                "4": 0.00244140625,
+                "8": 0.00439453125,
+                "30": 0.01708984375,
+                "60": 0.09521484375
+              },
+              {
+                "4": 0.00146484375,
+                "8": 0.00439453125,
+                "30": 0.02294921875,
+                "60": 0.11083984375
+              },
+              {
+                "4": 0.0009765625,
+                "8": 0.0048828125,
+                "30": 0.02685546875,
+                "60": 0.10009765625
+              },
+              {
+                "4": 0.0009765625,
+                "8": 0.0029296875,
+                "30": 0.0185546875,
+                "60": 0.0947265625
+              },
+              {
+                "4": 0.00146484375,
+                "8": 0.00439453125,
+                "30": 0.01904296875,
+                "60": 0.099609375
+              }
+            ],
+            "mean_entropy": 2.3668758094310762
+          }
+        },
+        "8": {
+          "top_induction": {
+            "per_length": {
+              "4": 0.00244140625,
+              "8": 0.00439453125,
+              "30": 0.017578125,
+              "60": 0.0927734375
+            },
+            "heads": [
+              [
+                15,
+                30
+              ],
+              [
+                16,
+                20
+              ],
+              [
+                15,
+                1
+              ],
+              [
+                16,
+                1
+              ],
+              [
+                16,
+                23
+              ],
+              [
+                16,
+                0
+              ],
+              [
+                15,
+                28
+              ],
+              [
+                15,
+                29
+              ]
+            ],
+            "mean_entropy": 1.585153006017208
+          },
+          "top_prev_token": {
+            "per_length": {
+              "4": 0.00537109375,
+              "8": 0.00390625,
+              "30": 0.02685546875,
+              "60": 0.109375
+            },
+            "heads": [
+              [
+                14,
+                26
+              ],
+              [
+                14,
+                8
+              ],
+              [
+                16,
+                29
+              ],
+              [
+                16,
+                22
+              ],
+              [
+                14,
+                11
+              ],
+              [
+                15,
+                7
+              ],
+              [
+                14,
+                9
+              ],
+              [
+                17,
+                4
+              ]
+            ],
+            "mean_entropy": 1.9658930152654648
+          },
+          "top_dup_token": {
+            "per_length": {
+              "4": 0.001953125,
+              "8": 0.00439453125,
+              "30": 0.01904296875,
+              "60": 0.09765625
+            },
+            "heads": [
+              [
+                14,
+                19
+              ],
+              [
+                14,
+                16
+              ],
+              [
+                14,
+                17
+              ],
+              [
+                14,
+                13
+              ],
+              [
+                13,
+                18
+              ],
+              [
+                13,
+                8
+              ],
+              [
+                14,
+                18
+              ],
+              [
+                13,
+                13
+              ]
+            ],
+            "mean_entropy": 2.330228865146637
+          },
+          "bottom_induction": {
+            "per_length": {
+              "4": 0.07958984375,
+              "8": 0.14453125,
+              "30": 0.3330078125,
+              "60": 0.3876953125
+            },
+            "heads": [
+              [
+                14,
+                26
+              ],
+              [
+                12,
+                12
+              ],
+              [
+                16,
+                29
+              ],
+              [
+                12,
+                19
+              ],
+              [
+                16,
+                12
+              ],
+              [
+                14,
+                11
+              ],
+              [
+                16,
+                31
+              ],
+              [
+                12,
+                17
+              ]
+            ],
+            "mean_entropy": 2.0823230296373367
+          },
+          "top_ind_plus_prev": {
+            "per_length": {
+              "4": 0.00537109375,
+              "8": 0.00390625,
+              "30": 0.033203125,
+              "60": 0.13916015625
+            },
+            "heads": [
+              [
+                15,
+                30
+              ],
+              [
+                16,
+                20
+              ],
+              [
+                15,
+                1
+              ],
+              [
+                16,
+                1
+              ],
+              [
+                14,
+                26
+              ],
+              [
+                14,
+                8
+              ],
+              [
+                16,
+                29
+              ],
+              [
+                16,
+                22
+              ]
+            ],
+            "mean_entropy": 1.2703239098191261
+          },
+          "layer_entropy_matched_rand": {
+            "mean": {
+              "4": 0.01640625,
+              "8": 0.040185546875,
+              "30": 0.120654296875,
+              "60": 0.200732421875
+            },
+            "std": {
+              "4": 0.024737655832259123,
+              "8": 0.05488432327429571,
+              "30": 0.13447880838210022,
+              "60": 0.13245887302009945
+            },
+            "draws": [
+              {
+                "4": 0.0029296875,
+                "8": 0.00439453125,
+                "30": 0.02001953125,
+                "60": 0.10400390625
+              },
+              {
+                "4": 0.00146484375,
+                "8": 0.00439453125,
+                "30": 0.02001953125,
+                "60": 0.09423828125
+              },
+              {
+                "4": 0.01123046875,
+                "8": 0.03466796875,
+                "30": 0.169921875,
+                "60": 0.2890625
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.00439453125,
+                "30": 0.01953125,
+                "60": 0.10009765625
+              },
+              {
+                "4": 0.0009765625,
+                "8": 0.00439453125,
+                "30": 0.02392578125,
+                "60": 0.09521484375
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.0048828125,
+                "30": 0.02001953125,
+                "60": 0.09375
+              },
+              {
+                "4": 0.025390625,
+                "8": 0.07568359375,
+                "30": 0.2607421875,
+                "60": 0.35400390625
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.0048828125,
+                "30": 0.0283203125,
+                "60": 0.1142578125
+              },
+              {
+                "4": 0.0400390625,
+                "8": 0.1064453125,
+                "30": 0.29833984375,
+                "60": 0.36572265625
+              },
+              {
+                "4": 0.076171875,
+                "8": 0.15771484375,
+                "30": 0.345703125,
+                "60": 0.39697265625
+              }
+            ],
+            "mean_entropy": 2.5128263175487517
+          }
+        },
+        "16": {
+          "top_induction": {
+            "per_length": {
+              "4": 0.00341796875,
+              "8": 0.0048828125,
+              "30": 0.01708984375,
+              "60": 0.0888671875
+            },
+            "heads": [
+              [
+                15,
+                30
+              ],
+              [
+                16,
+                20
+              ],
+              [
+                15,
+                1
+              ],
+              [
+                16,
+                1
+              ],
+              [
+                16,
+                23
+              ],
+              [
+                16,
+                0
+              ],
+              [
+                15,
+                28
+              ],
+              [
+                15,
+                29
+              ],
+              [
+                16,
+                3
+              ],
+              [
+                16,
+                19
+              ],
+              [
+                14,
+                18
+              ],
+              [
+                16,
+                25
+              ],
+              [
+                17,
+                29
+              ],
+              [
+                13,
+                18
+              ],
+              [
+                16,
+                2
+              ],
+              [
+                17,
+                21
+              ]
+            ],
+            "mean_entropy": 2.136339884251356
+          },
+          "top_prev_token": {
+            "per_length": {
+              "4": 0.00439453125,
+              "8": 0.005859375,
+              "30": 0.04296875,
+              "60": 0.13818359375
+            },
+            "heads": [
+              [
+                14,
+                26
+              ],
+              [
+                14,
+                8
+              ],
+              [
+                16,
+                29
+              ],
+              [
+                16,
+                22
+              ],
+              [
+                14,
+                11
+              ],
+              [
+                15,
+                7
+              ],
+              [
+                14,
+                9
+              ],
+              [
+                17,
+                4
+              ],
+              [
+                15,
+                8
+              ],
+              [
+                12,
+                18
+              ],
+              [
+                15,
+                0
+              ],
+              [
+                17,
+                11
+              ],
+              [
+                12,
+                19
+              ],
+              [
+                13,
+                24
+              ],
+              [
+                15,
+                4
+              ],
+              [
+                16,
+                17
+              ]
+            ],
+            "mean_entropy": 2.2599168717861176
+          },
+          "top_dup_token": {
+            "per_length": {
+              "4": 0.00146484375,
+              "8": 0.0048828125,
+              "30": 0.0234375,
+              "60": 0.1083984375
+            },
+            "heads": [
+              [
+                14,
+                19
+              ],
+              [
+                14,
+                16
+              ],
+              [
+                14,
+                17
+              ],
+              [
+                14,
+                13
+              ],
+              [
+                13,
+                18
+              ],
+              [
+                13,
+                8
+              ],
+              [
+                14,
+                18
+              ],
+              [
+                13,
+                13
+              ],
+              [
+                14,
+                29
+              ],
+              [
+                13,
+                1
+              ],
+              [
+                13,
+                16
+              ],
+              [
+                14,
+                28
+              ],
+              [
+                14,
+                14
+              ],
+              [
+                16,
+                27
+              ],
+              [
+                15,
+                11
+              ],
+              [
+                13,
+                6
+              ]
+            ],
+            "mean_entropy": 2.6437505930662155
+          },
+          "bottom_induction": {
+            "per_length": {
+              "4": 0.017578125,
+              "8": 0.0517578125,
+              "30": 0.21435546875,
+              "60": 0.34033203125
+            },
+            "heads": [
+              [
+                14,
+                26
+              ],
+              [
+                12,
+                12
+              ],
+              [
+                16,
+                29
+              ],
+              [
+                12,
+                19
+              ],
+              [
+                16,
+                12
+              ],
+              [
+                14,
+                11
+              ],
+              [
+                16,
+                31
+              ],
+              [
+                12,
+                17
+              ],
+              [
+                16,
+                22
+              ],
+              [
+                17,
+                11
+              ],
+              [
+                15,
+                7
+              ],
+              [
+                16,
+                13
+              ],
+              [
+                14,
+                8
+              ],
+              [
+                16,
+                15
+              ],
+              [
+                16,
+                30
+              ],
+              [
+                16,
+                14
+              ]
+            ],
+            "mean_entropy": 2.2290294021368027
+          },
+          "top_ind_plus_prev": {
+            "per_length": {
+              "4": 0.005859375,
+              "8": 0.00439453125,
+              "30": 0.02734375,
+              "60": 0.10595703125
+            },
+            "heads": [
+              [
+                15,
+                30
+              ],
+              [
+                16,
+                20
+              ],
+              [
+                15,
+                1
+              ],
+              [
+                16,
+                1
+              ],
+              [
+                16,
+                23
+              ],
+              [
+                16,
+                0
+              ],
+              [
+                15,
+                28
+              ],
+              [
+                15,
+                29
+              ],
+              [
+                14,
+                26
+              ],
+              [
+                14,
+                8
+              ],
+              [
+                16,
+                29
+              ],
+              [
+                16,
+                22
+              ],
+              [
+                14,
+                11
+              ],
+              [
+                15,
+                7
+              ],
+              [
+                14,
+                9
+              ],
+              [
+                17,
+                4
+              ]
+            ],
+            "mean_entropy": 1.7755230106413364
+          },
+          "layer_entropy_matched_rand": {
+            "mean": {
+              "4": 0.04150390625,
+              "8": 0.07734375,
+              "30": 0.16376953125,
+              "60": 0.2375
+            },
+            "std": {
+              "4": 0.05918260601416451,
+              "8": 0.10031462025737146,
+              "30": 0.17095364311714725,
+              "60": 0.1534089584721066
+            },
+            "draws": [
+              {
+                "4": 0.00244140625,
+                "8": 0.00537109375,
+                "30": 0.03466796875,
+                "60": 0.109375
+              },
+              {
+                "4": 0.15380859375,
+                "8": 0.24072265625,
+                "30": 0.39404296875,
+                "60": 0.44482421875
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.00439453125,
+                "30": 0.03466796875,
+                "60": 0.1220703125
+              },
+              {
+                "4": 0.0380859375,
+                "8": 0.1083984375,
+                "30": 0.294921875,
+                "60": 0.3662109375
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.00390625,
+                "30": 0.029296875,
+                "60": 0.12744140625
+              },
+              {
+                "4": 0.0029296875,
+                "8": 0.00537109375,
+                "30": 0.02783203125,
+                "60": 0.10791015625
+              },
+              {
+                "4": 0.078125,
+                "8": 0.16357421875,
+                "30": 0.36181640625,
+                "60": 0.41259765625
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.00439453125,
+                "30": 0.04052734375,
+                "60": 0.1279296875
+              },
+              {
+                "4": 0.00146484375,
+                "8": 0.00537109375,
+                "30": 0.03076171875,
+                "60": 0.1240234375
+              },
+              {
+                "4": 0.13232421875,
+                "8": 0.23193359375,
+                "30": 0.38916015625,
+                "60": 0.4326171875
+              }
+            ],
+            "mean_entropy": 2.633279959112406
+          }
+        }
+      },
+      "mean": {
+        "1": {
+          "top_induction": {
+            "per_length": {
+              "4": 0.00146484375,
+              "8": 0.00390625,
+              "30": 0.0185546875,
+              "60": 0.09375
+            },
+            "heads": [
+              [
+                15,
+                30
+              ]
+            ],
+            "mean_entropy": 0.25013214349746704
+          },
+          "top_prev_token": {
+            "per_length": {
+              "4": 0.00244140625,
+              "8": 0.00439453125,
+              "30": 0.017578125,
+              "60": 0.10205078125
+            },
+            "heads": [
+              [
+                14,
+                26
+              ]
+            ],
+            "mean_entropy": 0.5241321325302124
+          },
+          "top_dup_token": {
+            "per_length": {
+              "4": 0.001953125,
+              "8": 0.00390625,
+              "30": 0.01806640625,
+              "60": 0.09619140625
+            },
+            "heads": [
+              [
+                14,
+                19
+              ]
+            ],
+            "mean_entropy": 0.6753180027008057
+          },
+          "bottom_induction": {
+            "per_length": {
+              "4": 0.00244140625,
+              "8": 0.00439453125,
+              "30": 0.017578125,
+              "60": 0.10205078125
+            },
+            "heads": [
+              [
+                14,
+                26
+              ]
+            ],
+            "mean_entropy": 0.5241321325302124
+          },
+          "layer_entropy_matched_rand": {
+            "mean": {
+              "4": 0.001904296875,
+              "8": 0.00458984375,
+              "30": 0.018017578125,
+              "60": 0.0921875
+            },
+            "std": {
+              "4": 0.0005845795897157543,
+              "8": 0.0005731385697154626,
+              "30": 0.0007075867551850311,
+              "60": 0.0010242273907911637
+            },
+            "draws": [
+              {
+                "4": 0.001953125,
+                "8": 0.0048828125,
+                "30": 0.01708984375,
+                "60": 0.09130859375
+              },
+              {
+                "4": 0.00146484375,
+                "8": 0.00390625,
+                "30": 0.01806640625,
+                "60": 0.0927734375
+              },
+              {
+                "4": 0.0029296875,
+                "8": 0.00537109375,
+                "30": 0.0185546875,
+                "60": 0.09130859375
+              },
+              {
+                "4": 0.0029296875,
+                "8": 0.00537109375,
+                "30": 0.0185546875,
+                "60": 0.09130859375
+              },
+              {
+                "4": 0.00146484375,
+                "8": 0.00390625,
+                "30": 0.0185546875,
+                "60": 0.0927734375
+              },
+              {
+                "4": 0.00146484375,
+                "8": 0.00439453125,
+                "30": 0.01806640625,
+                "60": 0.09423828125
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.0048828125,
+                "30": 0.01708984375,
+                "60": 0.09130859375
+              },
+              {
+                "4": 0.00146484375,
+                "8": 0.00390625,
+                "30": 0.01806640625,
+                "60": 0.0927734375
+              },
+              {
+                "4": 0.00146484375,
+                "8": 0.00439453125,
+                "30": 0.01904296875,
+                "60": 0.0927734375
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.0048828125,
+                "30": 0.01708984375,
+                "60": 0.09130859375
+              }
+            ],
+            "mean_entropy": 2.583728885650635
+          }
+        },
+        "2": {
+          "top_induction": {
+            "per_length": {
+              "4": 0.00146484375,
+              "8": 0.0048828125,
+              "30": 0.0185546875,
+              "60": 0.09423828125
+            },
+            "heads": [
+              [
+                15,
+                30
+              ],
+              [
+                16,
+                20
+              ]
+            ],
+            "mean_entropy": 0.6785690486431122
+          },
+          "top_prev_token": {
+            "per_length": {
+              "4": 0.0029296875,
+              "8": 0.0048828125,
+              "30": 0.0166015625,
+              "60": 0.0986328125
+            },
+            "heads": [
+              [
+                14,
+                26
+              ],
+              [
+                14,
+                8
+              ]
+            ],
+            "mean_entropy": 1.1174328923225403
+          },
+          "top_dup_token": {
+            "per_length": {
+              "4": 0.00146484375,
+              "8": 0.00390625,
+              "30": 0.01806640625,
+              "60": 0.08984375
+            },
+            "heads": [
+              [
+                14,
+                19
+              ],
+              [
+                14,
+                16
+              ]
+            ],
+            "mean_entropy": 1.6920785903930664
+          },
+          "bottom_induction": {
+            "per_length": {
+              "4": 0.00244140625,
+              "8": 0.00439453125,
+              "30": 0.017578125,
+              "60": 0.10107421875
+            },
+            "heads": [
+              [
+                14,
+                26
+              ],
+              [
+                12,
+                12
+              ]
+            ],
+            "mean_entropy": 1.803459346294403
+          },
+          "top_ind_plus_prev": {
+            "per_length": {
+              "4": 0.00244140625,
+              "8": 0.00439453125,
+              "30": 0.0185546875,
+              "60": 0.1025390625
+            },
+            "heads": [
+              [
+                15,
+                30
+              ],
+              [
+                14,
+                26
+              ]
+            ],
+            "mean_entropy": 0.3871321380138397
+          },
+          "layer_entropy_matched_rand": {
+            "mean": {
+              "4": 0.0017578125,
+              "8": 0.0046875,
+              "30": 0.01865234375,
+              "60": 0.095166015625
+            },
+            "std": {
+              "4": 0.0005731385697154626,
+              "8": 0.0005248865721548536,
+              "30": 0.001963945719921661,
+              "60": 0.005138952352229302
+            },
+            "draws": [
+              {
+                "4": 0.0029296875,
+                "8": 0.0048828125,
+                "30": 0.01806640625,
+                "60": 0.09375
+              },
+              {
+                "4": 0.00146484375,
+                "8": 0.0048828125,
+                "30": 0.0166015625,
+                "60": 0.08837890625
+              },
+              {
+                "4": 0.00146484375,
+                "8": 0.00439453125,
+                "30": 0.017578125,
+                "60": 0.09423828125
+              },
+              {
+                "4": 0.00146484375,
+                "8": 0.00390625,
+                "30": 0.0205078125,
+                "60": 0.1064453125
+              },
+              {
+                "4": 0.00146484375,
+                "8": 0.0048828125,
+                "30": 0.01708984375,
+                "60": 0.09228515625
+              },
+              {
+                "4": 0.00244140625,
+                "8": 0.00537109375,
+                "30": 0.01806640625,
+                "60": 0.0927734375
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.00537109375,
+                "30": 0.02001953125,
+                "60": 0.09521484375
+              },
+              {
+                "4": 0.0009765625,
+                "8": 0.0048828125,
+                "30": 0.02294921875,
+                "60": 0.1015625
+              },
+              {
+                "4": 0.00146484375,
+                "8": 0.00439453125,
+                "30": 0.0185546875,
+                "60": 0.0927734375
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.00390625,
+                "30": 0.01708984375,
+                "60": 0.09423828125
+              }
+            ],
+            "mean_entropy": 2.288854217529297
+          }
+        },
+        "4": {
+          "top_induction": {
+            "per_length": {
+              "4": 0.00146484375,
+              "8": 0.0048828125,
+              "30": 0.01806640625,
+              "60": 0.09375
+            },
+            "heads": [
+              [
+                15,
+                30
+              ],
+              [
+                16,
+                20
+              ],
+              [
+                15,
+                1
+              ],
+              [
+                16,
+                1
+              ]
+            ],
+            "mean_entropy": 1.0333413034677505
+          },
+          "top_prev_token": {
+            "per_length": {
+              "4": 0.00341796875,
+              "8": 0.00439453125,
+              "30": 0.0234375,
+              "60": 0.11083984375
+            },
+            "heads": [
+              [
+                14,
+                26
+              ],
+              [
+                14,
+                8
+              ],
+              [
+                16,
+                29
+              ],
+              [
+                16,
+                22
+              ]
+            ],
+            "mean_entropy": 1.5073065161705017
+          },
+          "top_dup_token": {
+            "per_length": {
+              "4": 0.001953125,
+              "8": 0.00439453125,
+              "30": 0.01806640625,
+              "60": 0.091796875
+            },
+            "heads": [
+              [
+                14,
+                19
+              ],
+              [
+                14,
+                16
+              ],
+              [
+                14,
+                17
+              ],
+              [
+                14,
+                13
+              ]
+            ],
+            "mean_entropy": 1.9517176151275635
+          },
+          "bottom_induction": {
+            "per_length": {
+              "4": 0.001953125,
+              "8": 0.00439453125,
+              "30": 0.0244140625,
+              "60": 0.11083984375
+            },
+            "heads": [
+              [
+                14,
+                26
+              ],
+              [
+                12,
+                12
+              ],
+              [
+                16,
+                29
+              ],
+              [
+                12,
+                19
+              ]
+            ],
+            "mean_entropy": 1.838205635547638
+          },
+          "top_ind_plus_prev": {
+            "per_length": {
+              "4": 0.001953125,
+              "8": 0.0048828125,
+              "30": 0.01806640625,
+              "60": 0.09912109375
+            },
+            "heads": [
+              [
+                15,
+                30
+              ],
+              [
+                16,
+                20
+              ],
+              [
+                14,
+                26
+              ],
+              [
+                14,
+                8
+              ]
+            ],
+            "mean_entropy": 0.8980009704828262
+          },
+          "layer_entropy_matched_rand": {
+            "mean": {
+              "4": 0.005029296875,
+              "8": 0.018017578125,
+              "30": 0.067333984375,
+              "60": 0.147998046875
+            },
+            "std": {
+              "4": 0.006691215140761063,
+              "8": 0.027507425326870113,
+              "30": 0.09772768925602014,
+              "60": 0.10710611192645461
+            },
+            "draws": [
+              {
+                "4": 0.00244140625,
+                "8": 0.0048828125,
+                "30": 0.0224609375,
+                "60": 0.103515625
+              },
+              {
+                "4": 0.00341796875,
+                "8": 0.005859375,
+                "30": 0.0185546875,
+                "60": 0.09375
+              },
+              {
+                "4": 0.01806640625,
+                "8": 0.07421875,
+                "30": 0.2568359375,
+                "60": 0.353515625
+              },
+              {
+                "4": 0.0009765625,
+                "8": 0.0048828125,
+                "30": 0.02490234375,
+                "60": 0.10400390625
+              },
+              {
+                "4": 0.01708984375,
+                "8": 0.06591796875,
+                "30": 0.24853515625,
+                "60": 0.3486328125
+              },
+              {
+                "4": 0.00341796875,
+                "8": 0.005859375,
+                "30": 0.01904296875,
+                "60": 0.0927734375
+              },
+              {
+                "4": 0.00048828125,
+                "8": 0.0048828125,
+                "30": 0.02001953125,
+                "60": 0.09619140625
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.0048828125,
+                "30": 0.02197265625,
+                "60": 0.095703125
+              },
+              {
+                "4": 0.00146484375,
+                "8": 0.00439453125,
+                "30": 0.02197265625,
+                "60": 0.09814453125
+              },
+              {
+                "4": 0.0009765625,
+                "8": 0.00439453125,
+                "30": 0.01904296875,
+                "60": 0.09375
+              }
+            ],
+            "mean_entropy": 2.4093360364437104
+          }
+        },
+        "8": {
+          "top_induction": {
+            "per_length": {
+              "4": 0.00146484375,
+              "8": 0.00439453125,
+              "30": 0.017578125,
+              "60": 0.0966796875
+            },
+            "heads": [
+              [
+                15,
+                30
+              ],
+              [
+                16,
+                20
+              ],
+              [
+                15,
+                1
+              ],
+              [
+                16,
+                1
+              ],
+              [
+                16,
+                23
+              ],
+              [
+                16,
+                0
+              ],
+              [
+                15,
+                28
+              ],
+              [
+                15,
+                29
+              ]
+            ],
+            "mean_entropy": 1.585153006017208
+          },
+          "top_prev_token": {
+            "per_length": {
+              "4": 0.001953125,
+              "8": 0.00439453125,
+              "30": 0.02587890625,
+              "60": 0.1162109375
+            },
+            "heads": [
+              [
+                14,
+                26
+              ],
+              [
+                14,
+                8
+              ],
+              [
+                16,
+                29
+              ],
+              [
+                16,
+                22
+              ],
+              [
+                14,
+                11
+              ],
+              [
+                15,
+                7
+              ],
+              [
+                14,
+                9
+              ],
+              [
+                17,
+                4
+              ]
+            ],
+            "mean_entropy": 1.9658930152654648
+          },
+          "top_dup_token": {
+            "per_length": {
+              "4": 0.001953125,
+              "8": 0.00439453125,
+              "30": 0.01806640625,
+              "60": 0.0966796875
+            },
+            "heads": [
+              [
+                14,
+                19
+              ],
+              [
+                14,
+                16
+              ],
+              [
+                14,
+                17
+              ],
+              [
+                14,
+                13
+              ],
+              [
+                13,
+                18
+              ],
+              [
+                13,
+                8
+              ],
+              [
+                14,
+                18
+              ],
+              [
+                13,
+                13
+              ]
+            ],
+            "mean_entropy": 2.330228865146637
+          },
+          "bottom_induction": {
+            "per_length": {
+              "4": 0.10009765625,
+              "8": 0.18017578125,
+              "30": 0.35693359375,
+              "60": 0.4130859375
+            },
+            "heads": [
+              [
+                14,
+                26
+              ],
+              [
+                12,
+                12
+              ],
+              [
+                16,
+                29
+              ],
+              [
+                12,
+                19
+              ],
+              [
+                16,
+                12
+              ],
+              [
+                14,
+                11
+              ],
+              [
+                16,
+                31
+              ],
+              [
+                12,
+                17
+              ]
+            ],
+            "mean_entropy": 2.0823230296373367
+          },
+          "top_ind_plus_prev": {
+            "per_length": {
+              "4": 0.00244140625,
+              "8": 0.0048828125,
+              "30": 0.02392578125,
+              "60": 0.109375
+            },
+            "heads": [
+              [
+                15,
+                30
+              ],
+              [
+                16,
+                20
+              ],
+              [
+                15,
+                1
+              ],
+              [
+                16,
+                1
+              ],
+              [
+                14,
+                26
+              ],
+              [
+                14,
+                8
+              ],
+              [
+                16,
+                29
+              ],
+              [
+                16,
+                22
+              ]
+            ],
+            "mean_entropy": 1.2703239098191261
+          },
+          "layer_entropy_matched_rand": {
+            "mean": {
+              "4": 0.01162109375,
+              "8": 0.03779296875,
+              "30": 0.124267578125,
+              "60": 0.206201171875
+            },
+            "std": {
+              "4": 0.014535516730036053,
+              "8": 0.0439050259010362,
+              "30": 0.1305880794640457,
+              "60": 0.13330943568962772
+            },
+            "draws": [
+              {
+                "4": 0.02197265625,
+                "8": 0.06982421875,
+                "30": 0.26513671875,
+                "60": 0.35791015625
+              },
+              {
+                "4": 0.0009765625,
+                "8": 0.0048828125,
+                "30": 0.02880859375,
+                "60": 0.11328125
+              },
+              {
+                "4": 0.0009765625,
+                "8": 0.0048828125,
+                "30": 0.025390625,
+                "60": 0.10546875
+              },
+              {
+                "4": 0.041015625,
+                "8": 0.11865234375,
+                "30": 0.3076171875,
+                "60": 0.376953125
+              },
+              {
+                "4": 0.00048828125,
+                "8": 0.00537109375,
+                "30": 0.02294921875,
+                "60": 0.10205078125
+              },
+              {
+                "4": 0.02392578125,
+                "8": 0.07958984375,
+                "30": 0.26220703125,
+                "60": 0.35205078125
+              },
+              {
+                "4": 0.00244140625,
+                "8": 0.005859375,
+                "30": 0.01953125,
+                "60": 0.09130859375
+              },
+              {
+                "4": 0.0009765625,
+                "8": 0.0048828125,
+                "30": 0.01953125,
+                "60": 0.0947265625
+              },
+              {
+                "4": 0.0224609375,
+                "8": 0.07861328125,
+                "30": 0.26611328125,
+                "60": 0.35595703125
+              },
+              {
+                "4": 0.0009765625,
+                "8": 0.00537109375,
+                "30": 0.025390625,
+                "60": 0.1123046875
+              }
+            ],
+            "mean_entropy": 2.5018780156970024
+          }
+        },
+        "16": {
+          "top_induction": {
+            "per_length": {
+              "4": 0.00146484375,
+              "8": 0.0048828125,
+              "30": 0.017578125,
+              "60": 0.09423828125
+            },
+            "heads": [
+              [
+                15,
+                30
+              ],
+              [
+                16,
+                20
+              ],
+              [
+                15,
+                1
+              ],
+              [
+                16,
+                1
+              ],
+              [
+                16,
+                23
+              ],
+              [
+                16,
+                0
+              ],
+              [
+                15,
+                28
+              ],
+              [
+                15,
+                29
+              ],
+              [
+                16,
+                3
+              ],
+              [
+                16,
+                19
+              ],
+              [
+                14,
+                18
+              ],
+              [
+                16,
+                25
+              ],
+              [
+                17,
+                29
+              ],
+              [
+                13,
+                18
+              ],
+              [
+                16,
+                2
+              ],
+              [
+                17,
+                21
+              ]
+            ],
+            "mean_entropy": 2.136339884251356
+          },
+          "top_prev_token": {
+            "per_length": {
+              "4": 0.00244140625,
+              "8": 0.0048828125,
+              "30": 0.0263671875,
+              "60": 0.11279296875
+            },
+            "heads": [
+              [
+                14,
+                26
+              ],
+              [
+                14,
+                8
+              ],
+              [
+                16,
+                29
+              ],
+              [
+                16,
+                22
+              ],
+              [
+                14,
+                11
+              ],
+              [
+                15,
+                7
+              ],
+              [
+                14,
+                9
+              ],
+              [
+                17,
+                4
+              ],
+              [
+                15,
+                8
+              ],
+              [
+                12,
+                18
+              ],
+              [
+                15,
+                0
+              ],
+              [
+                17,
+                11
+              ],
+              [
+                12,
+                19
+              ],
+              [
+                13,
+                24
+              ],
+              [
+                15,
+                4
+              ],
+              [
+                16,
+                17
+              ]
+            ],
+            "mean_entropy": 2.2599168717861176
+          },
+          "top_dup_token": {
+            "per_length": {
+              "4": 0.0009765625,
+              "8": 0.0048828125,
+              "30": 0.0185546875,
+              "60": 0.099609375
+            },
+            "heads": [
+              [
+                14,
+                19
+              ],
+              [
+                14,
+                16
+              ],
+              [
+                14,
+                17
+              ],
+              [
+                14,
+                13
+              ],
+              [
+                13,
+                18
+              ],
+              [
+                13,
+                8
+              ],
+              [
+                14,
+                18
+              ],
+              [
+                13,
+                13
+              ],
+              [
+                14,
+                29
+              ],
+              [
+                13,
+                1
+              ],
+              [
+                13,
+                16
+              ],
+              [
+                14,
+                28
+              ],
+              [
+                14,
+                14
+              ],
+              [
+                16,
+                27
+              ],
+              [
+                15,
+                11
+              ],
+              [
+                13,
+                6
+              ]
+            ],
+            "mean_entropy": 2.6437505930662155
+          },
+          "bottom_induction": {
+            "per_length": {
+              "4": 0.01953125,
+              "8": 0.0615234375,
+              "30": 0.22119140625,
+              "60": 0.35107421875
+            },
+            "heads": [
+              [
+                14,
+                26
+              ],
+              [
+                12,
+                12
+              ],
+              [
+                16,
+                29
+              ],
+              [
+                12,
+                19
+              ],
+              [
+                16,
+                12
+              ],
+              [
+                14,
+                11
+              ],
+              [
+                16,
+                31
+              ],
+              [
+                12,
+                17
+              ],
+              [
+                16,
+                22
+              ],
+              [
+                17,
+                11
+              ],
+              [
+                15,
+                7
+              ],
+              [
+                16,
+                13
+              ],
+              [
+                14,
+                8
+              ],
+              [
+                16,
+                15
+              ],
+              [
+                16,
+                30
+              ],
+              [
+                16,
+                14
+              ]
+            ],
+            "mean_entropy": 2.2290294021368027
+          },
+          "top_ind_plus_prev": {
+            "per_length": {
+              "4": 0.00341796875,
+              "8": 0.00537109375,
+              "30": 0.02294921875,
+              "60": 0.11376953125
+            },
+            "heads": [
+              [
+                15,
+                30
+              ],
+              [
+                16,
+                20
+              ],
+              [
+                15,
+                1
+              ],
+              [
+                16,
+                1
+              ],
+              [
+                16,
+                23
+              ],
+              [
+                16,
+                0
+              ],
+              [
+                15,
+                28
+              ],
+              [
+                15,
+                29
+              ],
+              [
+                14,
+                26
+              ],
+              [
+                14,
+                8
+              ],
+              [
+                16,
+                29
+              ],
+              [
+                16,
+                22
+              ],
+              [
+                14,
+                11
+              ],
+              [
+                15,
+                7
+              ],
+              [
+                14,
+                9
+              ],
+              [
+                17,
+                4
+              ]
+            ],
+            "mean_entropy": 1.7755230106413364
+          },
+          "layer_entropy_matched_rand": {
+            "mean": {
+              "4": 0.01689453125,
+              "8": 0.03857421875,
+              "30": 0.1064453125,
+              "60": 0.181103515625
+            },
+            "std": {
+              "4": 0.033365647229840895,
+              "8": 0.06115288125728589,
+              "30": 0.13611598276429146,
+              "60": 0.132259328899731
+            },
+            "draws": [
+              {
+                "4": 0.00048828125,
+                "8": 0.00537109375,
+                "30": 0.01904296875,
+                "60": 0.1044921875
+              },
+              {
+                "4": 0.001953125,
+                "8": 0.00537109375,
+                "30": 0.02783203125,
+                "60": 0.11181640625
+              },
+              {
+                "4": 0.0029296875,
+                "8": 0.00537109375,
+                "30": 0.021484375,
+                "60": 0.099609375
+              },
+              {
+                "4": 0.03076171875,
+                "8": 0.08544921875,
+                "30": 0.28466796875,
+                "60": 0.35546875
+              },
+              {
+                "4": 0.0029296875,
+                "8": 0.00634765625,
+                "30": 0.0244140625,
+                "60": 0.076171875
+              },
+              {
+                "4": 0.107421875,
+                "8": 0.1884765625,
+                "30": 0.3603515625,
+                "60": 0.41064453125
+              },
+              {
+                "4": 0.00146484375,
+                "8": 0.00537109375,
+                "30": 0.017578125,
+                "60": 0.09521484375
+              },
+              {
+                "4": 0.01904296875,
+                "8": 0.07421875,
+                "30": 0.25537109375,
+                "60": 0.34619140625
+              },
+              {
+                "4": 0.0009765625,
+                "8": 0.0048828125,
+                "30": 0.025390625,
+                "60": 0.10888671875
+              },
+              {
+                "4": 0.0009765625,
+                "8": 0.0048828125,
+                "30": 0.0283203125,
+                "60": 0.1025390625
+              }
+            ],
+            "mean_entropy": 2.6174296021461485
+          }
+        }
+      }
+    }
+  },
+  "wall_s": 146.93
+}
