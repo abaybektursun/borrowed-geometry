@@ -336,7 +336,7 @@ class FrozenHFSlice(nn.Module):
         mask_cache: dict[str | None, Tensor | None] = {}
         use_none_for_full = self.attn_impl in ("sdpa", "flash_attention_2")
         for lt in set(self.layer_types):
-            if lt == "sliding_attention" and self.sliding_window is not None and T > self.sliding_window:
+            if lt in ("sliding_attention", None) and self.sliding_window is not None and T > self.sliding_window:
                 mask_cache[lt] = _build_4d_causal_mask(
                     B, T, h.dtype, device, sliding_window=self.sliding_window
                 )

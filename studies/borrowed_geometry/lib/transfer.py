@@ -317,6 +317,7 @@ def train_transfer(
     cfg: TrainConfig,
     device: torch.device | str,
     verbose: bool = True,
+    eval_task: Any | None = None,
 ) -> dict[str, Any]:
     """Train with AdamW + cosine LR in fp32; fail loud on NaN/Inf.
 
@@ -327,6 +328,7 @@ def train_transfer(
         raise ValueError(
             f"Mismatched loss_kind between model ({model.loss_kind!r}) and TrainConfig ({cfg.loss_kind!r})"
         )
+    eval_src = eval_task if eval_task is not None else task
     is_mse = cfg.loss_kind == "mse"
     primary_key = "mse_second_half" if is_mse else "bit_err"
 
@@ -434,7 +436,7 @@ def train_transfer(
             want_details = is_mse and is_final
             eval_res = evaluate_lengths(
                 model=model,
-                task=task,
+                task=eval_src,
                 lengths=cfg.eval_lengths,
                 batch_size=cfg.eval_batch_size,
                 samples_per_length=cfg.eval_samples_per_length,
@@ -466,8 +468,8 @@ def train_transfer(
         _save_trainable_checkpoint(cfg.save_checkpoint_path, model, cfg, final_eval)
 
     bayes_floors = (
-        {str(L): task.bayes_bit_error_floor(L) for L in cfg.eval_lengths}
-        if hasattr(task, "bayes_bit_error_floor")
+        {str(L): eval_src.bayes_bit_error_floor(L) for L in cfg.eval_lengths}
+        if hasattr(eval_src, "bayes_bit_error_floor")
         else {}
     )
     result: dict[str, Any] = {

@@ -112,6 +112,48 @@ def _rankdata_avg(x: Tensor) -> Tensor:
     return ranks
 
 
+def _rankdata_avg_batched(x: Tensor) -> Tensor:
+    """Tie-safe vectorized average-rank along dim=-1 in fp64 (exact parity with _rankdata_avg)."""
+    xf = x.to(dtype=torch.float64) + 0.0  # normalize -0.0 -> +0.0
+    n = xf.shape[-1]
+    if n == 0:
+        return torch.empty_like(xf)
+    pos = torch.arange(1, n + 1, dtype=torch.float64, device=xf.device).expand_as(xf)
+
+    order_f = torch.argsort(xf, dim=-1, stable=True)
+    rank_f = torch.empty_like(xf)
+    rank_f.scatter_(dim=-1, index=order_f, src=pos)
+
+    xf_flip = torch.flip(xf, dims=[-1])
+    order_b = torch.argsort(xf_flip, dim=-1, stable=True)
+    rank_b_flip = torch.empty_like(xf)
+    rank_b_flip.scatter_(dim=-1, index=order_b, src=pos)
+    rank_b = torch.flip(rank_b_flip, dims=[-1])
+
+    return 0.5 * (rank_f + rank_b)
+
+
+def _spearman_batched_last_dim(a: Tensor, b: Tensor) -> Tensor:
+    """Vectorized tie-safe Spearman rho along dim=-1 in fp64 (0.0 if row std < 1e-12)."""
+    if a.shape != b.shape:
+        raise ValueError(f"Shape mismatch for batched Spearman: {tuple(a.shape)} vs {tuple(b.shape)}")
+    if a.shape[-1] < 2:
+        return torch.zeros(a.shape[:-1], dtype=torch.float64, device=a.device)
+    af, bf = a.to(dtype=torch.float64), b.to(dtype=torch.float64)
+    std_a = af.std(dim=-1, correction=0)
+    std_b = bf.std(dim=-1, correction=0)
+    ra = _rankdata_avg_batched(af)
+    rb = _rankdata_avg_batched(bf)
+    ra = ra - ra.mean(dim=-1, keepdim=True)
+    rb = rb - rb.mean(dim=-1, keepdim=True)
+    na = ra.norm(dim=-1)
+    nb = rb.norm(dim=-1)
+    valid = (std_a >= 1e-12) & (std_b >= 1e-12) & (na > 1e-12) & (nb > 1e-12)
+    denom = (na * nb).clamp_min(1e-30)
+    rho = ((ra * rb).sum(dim=-1) / denom).clamp(-1.0, 1.0)
+    return torch.where(valid, rho, torch.zeros_like(rho))
+
+
 def _spearman_perm(x: list[float], y: list[float], n_perm: int = 2000, seed: int = 12345) -> dict[str, float]:
     """Spearman rank correlation and two-sided permutation p-value (Phipson-Smyth +1)."""
     if len(x) != len(y) or len(x) < 3:
@@ -396,6 +438,267 @@ def probe_task_attention_alignment(
             "dup_token_vs_val_retrieval": _spearman_perm([r["english_dup_token"] for r in rows], [r["task_val_retrieval"] for r in rows], 2000, derive_seed(f"perm::dup::{seed}")),
         },
         "top_10_val_retrieval": sorted(rows, key=lambda r: (-r["task_val_retrieval"], r["layer"], r["head"]))[:10],
+        "heads": rows,
+    }
+
+
+# ---------------------------------------------------------------------------
+# 2b. Continuous-domain task attention alignment probe on FrozenHFSlice
+# ---------------------------------------------------------------------------
+
+@torch.no_grad()
+def probe_continuous_task_attention(
+    model: nn.Module,
+    task: Any,
+    english_probe: dict[str, Any],
+    device: torch.device | str,
+    task_kind: str,
+    length: int = 32,
+    n_samples: int = 64,
+    batch_size: int = 16,
+    seed: int = 23456,
+) -> dict[str, Any]:
+    """Correlate English head scores with continuous-domain (C1/Real Tabular or C2 LDS) attention patterns."""
+    if task_kind not in ("c1_linear", "real_tabular", "c2_lds"):
+        raise ValueError(f"Unsupported task_kind: {task_kind!r}; expected 'c1_linear', 'real_tabular', or 'c2_lds'")
+    if length < 4 or n_samples < 1 or batch_size < 1:
+        raise ValueError(f"Invalid args: length={length}, n_samples={n_samples}, batch_size={batch_size}")
+
+    backbone = getattr(model, "backbone", None)
+    if not isinstance(backbone, FrozenHFSlice):
+        raise TypeError(f"Expected model.backbone to be FrozenHFSlice, got {type(backbone).__name__}")
+    eng_map = {(int(h["layer"]), int(h["head"])): h for h in english_probe["heads"]}
+    n_layers = len(backbone.layers)
+    n_heads, _ = _attn_head_spec(backbone.layers[0].self_attn)
+    for loc, gL in enumerate(backbone.layer_indices):
+        if _attn_head_spec(backbone.layers[loc].self_attn)[0] != n_heads:
+            raise ValueError(f"Mismatched n_heads at slice layer {gL}")
+        for h in range(n_heads):
+            if (gL, h) not in eng_map:
+                raise KeyError(f"Missing head (layer={gL}, head={h}) in english_probe")
+
+    is_c1 = task_kind in ("c1_linear", "real_tabular")
+    expected_T = (2 * length + 1) if is_c1 else (length + 1)
+    q_start = length // 2
+    n_q = length - q_start
+    d = int(task.d)
+
+    if is_c1:
+        seq_metrics = ("y_to_x_bind", "x_to_prev_y")
+        q_metrics = (
+            "y_slot_mass",
+            "y_slot_dot_spearman",
+            "y_slot_cos_spearman",
+            "y_slot_abs_dot_spearman",
+            "y_slot_raw_awcos",
+            "x_slot_dot_spearman",
+            "x_slot_raw_awcos",
+        )
+        idx_y = torch.arange(2, 2 * length + 1, 2)
+        idx_x = torch.arange(1, 2 * length, 2)
+        idx_x_ctrl = torch.arange(3, 2 * length, 2)
+        idx_prev_y = torch.arange(2, 2 * length - 1, 2)
+    else:
+        seq_metrics = ("trans_bind",)
+        q_metrics = (
+            "state_slot_mass",
+            "shifted_dot_spearman",
+            "shifted_cos_spearman",
+            "shifted_abs_dot_spearman",
+            "shifted_raw_awcos",
+            "unshifted_dot_spearman",
+            "unshifted_raw_awcos",
+        )
+        idx_cur = torch.arange(2, length + 1)
+        idx_prev = torch.arange(1, length)
+
+    accum: dict[str, Tensor] = {
+        k: torch.zeros(n_layers, n_heads, dtype=torch.float64)
+        for k in (*seq_metrics, *q_metrics)
+    }
+
+    captured: list[Tensor | None] = [None] * n_layers
+    handles: list[Any] = []
+    old_impl = backbone.attn_impl
+    saved_cfgs = _set_eager_configs([lyr.self_attn.config for lyr in backbone.layers])
+    was_training = model.training
+    backbone.attn_impl = "eager"  # Ensures FrozenHFSlice builds explicit 4D causal mask.
+    model.eval()
+
+    total_n = 0
+    checked_causal = False
+    try:
+        for loc, lyr in enumerate(backbone.layers):
+            def _hook(_m, _i, out, _loc=loc):
+                if not isinstance(out, tuple) or len(out) < 2 or out[1] is None:
+                    raise RuntimeError(f"Layer local_idx={_loc} did not return eager attn_weights")
+                captured[_loc] = out[1].detach().float()
+            handles.append(lyr.self_attn.register_forward_hook(_hook))
+
+        n_batches = max(1, math.ceil(n_samples / batch_size))
+        for bi in range(n_batches):
+            bs = min(batch_size, n_samples - bi * batch_size)
+            if bs <= 0:
+                break
+            raw = task.sample(bs, length, seed=derive_seed(f"cont_attn::{task_kind}::{seed}::{length}::{bi}"))
+            T = raw.inputs.shape[1]
+            if T != expected_T:
+                raise ValueError(f"Unexpected sequence length T={T} for task_kind={task_kind}, length={length} (expected {expected_T})")
+
+            for loc in range(n_layers):
+                captured[loc] = None
+            _ = model(TaskBatch(raw.inputs.to(device), raw.targets.to(device), raw.mask.to(device), raw.length))
+
+            if is_c1:
+                xs = raw.inputs[:, 1 : 2 * length + 1 : 2, :d].detach().cpu().double()  # [B, L, d]
+            else:
+                xs = raw.inputs[:, 1:, :d].detach().cpu().double()  # [B, L, d]
+            dot_mat = torch.bmm(xs, xs.transpose(-1, -2))  # [B, L, L]
+            xs_norm = xs / xs.norm(dim=-1, keepdim=True).clamp_min(1e-12)
+            cos_mat = torch.bmm(xs_norm, xs_norm.transpose(-1, -2))  # [B, L, L]
+            abs_dot_mat = dot_mat.abs()
+
+            for loc in range(n_layers):
+                A_raw = captured[loc]
+                if A_raw is None or A_raw.shape != (bs, n_heads, T, T):
+                    raise RuntimeError(f"Bad captured attention shape at local layer {loc}")
+                if not checked_causal:
+                    if torch.triu(A_raw, diagonal=1).abs().max().item() > 1e-4:
+                        raise RuntimeError("Captured continuous task attention is non-causal (missing causal mask)")
+                    checked_causal = True
+                A = A_raw.cpu().double()
+
+                if is_c1:
+                    accum["y_to_x_bind"][loc] += A[:, :, idx_y, idx_x].mean(dim=-1).sum(dim=0)
+                    accum["x_to_prev_y"][loc] += A[:, :, idx_x_ctrl, idx_prev_y].mean(dim=-1).sum(dim=0)
+                    for t in range(q_start, length):
+                        q_pos = 2 * t + 1
+                        A_y = A[:, :, q_pos, 2 : 2 * t + 1 : 2]  # [B, H, t]
+                        A_x = A[:, :, q_pos, 1 : 2 * t : 2]      # [B, H, t]
+                        dots = dot_mat[:, t, :t].unsqueeze(1).expand_as(A_y)
+                        coss = cos_mat[:, t, :t].unsqueeze(1).expand_as(A_y)
+                        abs_dots = abs_dot_mat[:, t, :t].unsqueeze(1).expand_as(A_y)
+
+                        accum["y_slot_mass"][loc] += A_y.sum(dim=-1).sum(dim=0)
+                        accum["y_slot_dot_spearman"][loc] += _spearman_batched_last_dim(A_y, dots).sum(dim=0)
+                        accum["y_slot_cos_spearman"][loc] += _spearman_batched_last_dim(A_y, coss).sum(dim=0)
+                        accum["y_slot_abs_dot_spearman"][loc] += _spearman_batched_last_dim(A_y, abs_dots).sum(dim=0)
+                        accum["y_slot_raw_awcos"][loc] += (A_y * coss).sum(dim=-1).sum(dim=0)
+                        accum["x_slot_dot_spearman"][loc] += _spearman_batched_last_dim(A_x, dots).sum(dim=0)
+                        accum["x_slot_raw_awcos"][loc] += (A_x * coss).sum(dim=-1).sum(dim=0)
+                else:
+                    accum["trans_bind"][loc] += A[:, :, idx_cur, idx_prev].mean(dim=-1).sum(dim=0)
+                    for t in range(q_start, length):
+                        q_pos = t + 1
+                        A_s = A[:, :, q_pos, 2 : t + 1]  # [B, H, t-1], slots k=2..t holding x_{k-1} bound with x_{k-2}
+                        sh_dots = dot_mat[:, t, : t - 1].unsqueeze(1).expand_as(A_s)
+                        sh_coss = cos_mat[:, t, : t - 1].unsqueeze(1).expand_as(A_s)
+                        sh_abs_dots = abs_dot_mat[:, t, : t - 1].unsqueeze(1).expand_as(A_s)
+                        un_dots = dot_mat[:, t, 1:t].unsqueeze(1).expand_as(A_s)
+                        un_coss = cos_mat[:, t, 1:t].unsqueeze(1).expand_as(A_s)
+
+                        accum["state_slot_mass"][loc] += A_s.sum(dim=-1).sum(dim=0)
+                        accum["shifted_dot_spearman"][loc] += _spearman_batched_last_dim(A_s, sh_dots).sum(dim=0)
+                        accum["shifted_cos_spearman"][loc] += _spearman_batched_last_dim(A_s, sh_coss).sum(dim=0)
+                        accum["shifted_abs_dot_spearman"][loc] += _spearman_batched_last_dim(A_s, sh_abs_dots).sum(dim=0)
+                        accum["shifted_raw_awcos"][loc] += (A_s * sh_coss).sum(dim=-1).sum(dim=0)
+                        accum["unshifted_dot_spearman"][loc] += _spearman_batched_last_dim(A_s, un_dots).sum(dim=0)
+                        accum["unshifted_raw_awcos"][loc] += (A_s * un_coss).sum(dim=-1).sum(dim=0)
+            total_n += bs
+    finally:
+        for h in handles:
+            h.remove()
+        backbone.attn_impl = old_impl
+        for cfg, prev in saved_cfgs:
+            cfg._attn_implementation = prev
+        if was_training:
+            model.train()
+
+    q_denom = float(total_n * n_q)
+    seq_denom = float(total_n)
+    rows: list[dict[str, Any]] = []
+    for loc, gL in enumerate(backbone.layer_indices):
+        for h in range(n_heads):
+            eh = eng_map[(gL, h)]
+            row: dict[str, Any] = {
+                "layer": int(gL),
+                "head": int(h),
+                "english_induction": float(eh["induction"]),
+                "english_prev_token": float(eh["prev_token"]),
+                "english_dup_token": float(eh["dup_token"]),
+                "english_entropy": float(eh["entropy"]),
+            }
+            for k in seq_metrics:
+                row[k] = float(accum[k][loc, h].item() / seq_denom)
+            for k in q_metrics:
+                row[k] = float(accum[k][loc, h].item() / q_denom)
+            if is_c1:
+                row["y_slot_norm_awcos"] = float(row["y_slot_raw_awcos"] / max(row["y_slot_mass"], 1e-8))
+            else:
+                row["shifted_norm_awcos"] = float(row["shifted_raw_awcos"] / max(row["state_slot_mass"], 1e-8))
+            rows.append(row)
+
+    if is_c1:
+        correlations = {
+            "english_prev_token_vs_y_to_x_bind": _spearman_perm(
+                [r["english_prev_token"] for r in rows], [r["y_to_x_bind"] for r in rows],
+                2000, derive_seed(f"perm::c1_bind::{seed}"),
+            ),
+            "english_induction_vs_y_slot_raw_awcos": _spearman_perm(
+                [r["english_induction"] for r in rows], [r["y_slot_raw_awcos"] for r in rows],
+                2000, derive_seed(f"perm::c1_raw_awcos::{seed}"),
+            ),
+            "english_induction_vs_y_slot_dot_spearman": _spearman_perm(
+                [r["english_induction"] for r in rows], [r["y_slot_dot_spearman"] for r in rows],
+                2000, derive_seed(f"perm::c1_dot_sp::{seed}"),
+            ),
+            "english_induction_vs_y_slot_cos_spearman": _spearman_perm(
+                [r["english_induction"] for r in rows], [r["y_slot_cos_spearman"] for r in rows],
+                2000, derive_seed(f"perm::c1_cos_sp::{seed}"),
+            ),
+            "english_dup_token_vs_x_slot_raw_awcos": _spearman_perm(
+                [r["english_dup_token"] for r in rows], [r["x_slot_raw_awcos"] for r in rows],
+                2000, derive_seed(f"perm::c1_dup_x::{seed}"),
+            ),
+        }
+        top10_ind = sorted(rows, key=lambda r: (-r["y_slot_raw_awcos"], r["layer"], r["head"]))[:10]
+        top10_bind = sorted(rows, key=lambda r: (-r["y_to_x_bind"], r["layer"], r["head"]))[:10]
+    else:
+        correlations = {
+            "english_prev_token_vs_trans_bind": _spearman_perm(
+                [r["english_prev_token"] for r in rows], [r["trans_bind"] for r in rows],
+                2000, derive_seed(f"perm::c2_bind::{seed}"),
+            ),
+            "english_induction_vs_shifted_raw_awcos": _spearman_perm(
+                [r["english_induction"] for r in rows], [r["shifted_raw_awcos"] for r in rows],
+                2000, derive_seed(f"perm::c2_raw_awcos::{seed}"),
+            ),
+            "english_induction_vs_shifted_dot_spearman": _spearman_perm(
+                [r["english_induction"] for r in rows], [r["shifted_dot_spearman"] for r in rows],
+                2000, derive_seed(f"perm::c2_dot_sp::{seed}"),
+            ),
+            "english_induction_vs_shifted_cos_spearman": _spearman_perm(
+                [r["english_induction"] for r in rows], [r["shifted_cos_spearman"] for r in rows],
+                2000, derive_seed(f"perm::c2_cos_sp::{seed}"),
+            ),
+            "english_dup_token_vs_unshifted_raw_awcos": _spearman_perm(
+                [r["english_dup_token"] for r in rows], [r["unshifted_raw_awcos"] for r in rows],
+                2000, derive_seed(f"perm::c2_dup_un::{seed}"),
+            ),
+        }
+        top10_ind = sorted(rows, key=lambda r: (-r["shifted_raw_awcos"], r["layer"], r["head"]))[:10]
+        top10_bind = sorted(rows, key=lambda r: (-r["trans_bind"], r["layer"], r["head"]))[:10]
+
+    return {
+        "task_kind": task_kind,
+        "length": int(length),
+        "n_samples": int(total_n),
+        "seed": int(seed),
+        "layer_indices": [int(L) for L in backbone.layer_indices],
+        "n_heads_total": len(rows),
+        "correlations": correlations,
+        "top10_induction_heads": top10_ind,
+        "top10_bind_heads": top10_bind,
         "heads": rows,
     }
 

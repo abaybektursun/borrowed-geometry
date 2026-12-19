@@ -502,6 +502,225 @@ class InContextLDSTask:
 
 
 # ---------------------------------------------------------------------------
+# Real-world rotated tabular in-context regression (Experiment 3)
+# ---------------------------------------------------------------------------
+
+def preprocess_tabular_splits(
+    X_train: Any,
+    y_train: Any,
+    X_test: Any,
+    y_test: Any,
+    target_dim: int = 8,
+) -> tuple[Tensor, Tensor, Tensor, Tensor]:
+    """Strictly train-only tabular preprocessing (zero test leakage).
+
+    Steps fitted exclusively on ``(X_train, y_train)``:
+      1. Winsorize each feature to train ``[0.5%, 99.5%]`` quantiles.
+      2. Standardize ``X`` by train ``(mean, std)``.
+      3. If ``X.shape[1] > target_dim``, project onto the top-``target_dim`` right
+         singular vectors of ``X_train`` and rescale each PC by its train std.
+      4. Standardize ``y`` by train ``(mean, std)``.
+    """
+    if target_dim < 1:
+        raise ValueError(f"target_dim must be >= 1, got {target_dim}")
+    x_tr = torch.as_tensor(X_train, dtype=torch.float64)
+    y_tr = torch.as_tensor(y_train, dtype=torch.float64).reshape(-1)
+    x_te = torch.as_tensor(X_test, dtype=torch.float64)
+    y_te = torch.as_tensor(y_test, dtype=torch.float64).reshape(-1)
+
+    if x_tr.ndim != 2 or x_te.ndim != 2 or x_tr.shape[1] != x_te.shape[1]:
+        raise ValueError(f"Invalid feature matrix shapes: train={tuple(x_tr.shape)}, test={tuple(x_te.shape)}")
+    if x_tr.shape[0] != y_tr.shape[0] or x_te.shape[0] != y_te.shape[0]:
+        raise ValueError("Mismatched row counts between X and y")
+    if x_tr.shape[0] < 2:
+        raise ValueError(f"Need >= 2 training rows, got {x_tr.shape[0]}")
+
+    # 1. Winsorize features to train [0.5%, 99.5%] quantiles
+    lo = torch.quantile(x_tr, 0.005, dim=0)
+    hi = torch.quantile(x_tr, 0.995, dim=0)
+    x_tr = x_tr.clamp(min=lo, max=hi)
+    x_te = x_te.clamp(min=lo, max=hi)
+
+    # 2. Standardize X using train (mean, std)
+    x_mean = x_tr.mean(dim=0)
+    x_std = x_tr.std(dim=0, correction=0).clamp_min(1e-6)
+    x_tr = (x_tr - x_mean) / x_std
+    x_te = (x_te - x_mean) / x_std
+
+    # 3. Optional PCA projection to target_dim + per-PC train std rescaling
+    if x_tr.shape[1] > target_dim:
+        _, _, vh = torch.linalg.svd(x_tr, full_matrices=False)
+        vh_k = vh[:target_dim]  # [target_dim, orig_d]
+        # Canonicalize right-singular-vector signs (largest-abs entry positive)
+        max_idx = vh_k.abs().argmax(dim=1, keepdim=True)
+        signs = torch.where(
+            vh_k.gather(1, max_idx) >= 0,
+            torch.ones_like(max_idx, dtype=vh_k.dtype),
+            -torch.ones_like(max_idx, dtype=vh_k.dtype),
+        )
+        v_k = (vh_k * signs).T  # [orig_d, target_dim]
+        x_tr = x_tr @ v_k
+        x_te = x_te @ v_k
+        pc_std = x_tr.std(dim=0, correction=0).clamp_min(1e-6)
+        x_tr = x_tr / pc_std
+        x_te = x_te / pc_std
+
+    # 4. Standardize y using train (mean, std)
+    y_mean = y_tr.mean()
+    y_std = y_tr.std(correction=0).clamp_min(1e-6)
+    y_tr = (y_tr - y_mean) / y_std
+    y_te = (y_te - y_mean) / y_std
+
+    return (
+        x_tr.float().contiguous(),
+        y_tr.float().contiguous(),
+        x_te.float().contiguous(),
+        y_te.float().contiguous(),
+    )
+
+
+class RealRotatedTabularTask:
+    """Zero-leakage real-world tabular in-context regression with per-episode Haar rotation.
+
+    Draws ``length`` real rows without replacement per episode, applies a fresh Mezzadri
+    sign-corrected Haar-orthogonal rotation ``Q_ep ~ Haar(O(d))`` to features and a fresh
+    random sign ``s_ep in {-1, +1}`` to targets, and packs into the exact
+    ``InContextLinearRegressionTask`` ``T = 2*length + 1`` layout.
+    """
+
+    def __init__(
+        self,
+        X: Tensor,
+        y: Tensor,
+        name: str = "real_tabular",
+        noise_std: float = 0.5,
+    ):
+        x_t = torch.as_tensor(X, dtype=torch.float32).contiguous()
+        y_t = torch.as_tensor(y, dtype=torch.float32).reshape(-1).contiguous()
+        if x_t.ndim != 2 or x_t.shape[0] != y_t.shape[0] or x_t.shape[0] < 2:
+            raise ValueError(f"Invalid tabular dataset shapes: X={tuple(x_t.shape)}, y={tuple(y_t.shape)}")
+        if noise_std < 0.0:
+            raise ValueError(f"noise_std must be >= 0, got {noise_std}")
+        self.X = x_t
+        self.y = y_t
+        self.name = str(name)
+        self.d = int(x_t.shape[1])
+        self.noise_std = float(noise_std)
+        self.input_dim = self.d + 4
+        self.output_dim = 1
+        self.loss_kind = "mse"
+
+    def position_blocks(self, length: int) -> list[list[int]]:
+        return [[0]] + [[2 * i + 1, 2 * i + 2] for i in range(length)]
+
+    def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        n_rows = self.X.shape[0]
+        if length < 1 or length > n_rows:
+            raise ValueError(f"RealRotatedTabularTask({self.name}) requires 1 <= length <= {n_rows}, got {length}")
+        gen = torch.Generator().manual_seed(seed)
+
+        # Sample `length` real rows WITHOUT replacement per batch item.
+        idx = torch.stack([torch.randperm(n_rows, generator=gen)[:length] for _ in range(batch_size)], dim=0)
+        xs_raw = self.X[idx]  # [B, length, d]
+        ys_raw = self.y[idx]  # [B, length]
+
+        # Fresh Mezzadri sign-corrected Haar-orthogonal Q_ep ~ Haar(O(d)) per episode.
+        z = torch.randn(batch_size, self.d, self.d, generator=gen)
+        q, r = torch.linalg.qr(z)
+        diag = torch.diagonal(r, dim1=-2, dim2=-1)
+        sign = torch.where(diag >= 0, torch.ones_like(diag), -torch.ones_like(diag))
+        q = q * sign.unsqueeze(-2)  # [B, d, d]
+
+        # Fresh random sign s_ep in {-1, +1} per episode.
+        s_ep = torch.where(
+            torch.randint(0, 2, (batch_size, 1, 1), generator=gen) == 1,
+            torch.ones(batch_size, 1, 1),
+            -torch.ones(batch_size, 1, 1),
+        )
+
+        x_rot = torch.bmm(xs_raw, q.transpose(-1, -2))      # [B, length, d]
+        y_rot = s_ep * ys_raw.unsqueeze(-1)                  # [B, length, 1]
+
+        T = 2 * length + 1
+        x = torch.zeros(batch_size, T, self.input_dim)
+        y = torch.zeros(batch_size, T, self.output_dim)
+        mask = torch.zeros(batch_size, T)
+
+        x[:, 0, self.d + 3] = 1.0
+        x[:, 1 : 2 * length + 1 : 2, : self.d] = x_rot
+        x[:, 1 : 2 * length + 1 : 2, self.d + 1] = 1.0
+        x[:, 2 : 2 * length + 2 : 2, self.d] = y_rot.squeeze(-1)
+        x[:, 2 : 2 * length + 2 : 2, self.d + 2] = 1.0
+
+        y[:, 1 : 2 * length + 1 : 2, :] = y_rot
+        mask[:, 1 : 2 * length + 1 : 2] = 1.0
+
+        return TaskBatch(inputs=x, targets=y, mask=mask, length=length)
+
+
+def load_california_housing_splits() -> dict[str, tuple[Tensor, Tensor]]:
+    """Load HF ``gvlassis/california_housing`` (native d=8) with shuffled 80/20 split (seed=42).
+
+    Note: the raw HF splits slice the geographically ordered table without shuffling
+    (causing large regional mean/variance shift on ``test``). We therefore concatenate
+    all splits (20,640 rows) and apply the exact same deterministic shuffled 80/20 split
+    as ``load_sklearn_tabular_splits()``, followed by strict train-only preprocessing.
+    """
+    from datasets import load_dataset  # lazy import so local .venv without datasets works
+
+    ds = load_dataset("gvlassis/california_housing")
+    feat_cols = ["MedInc", "HouseAge", "AveRooms", "AveBedrms", "Population", "AveOccup", "Latitude", "Longitude"]
+    target_col = "MedHouseVal"
+
+    xs_parts: list[Tensor] = []
+    ys_parts: list[Tensor] = []
+    for split_name in ("train", "validation", "test"):
+        if split_name not in ds:
+            continue
+        split = ds[split_name]
+        xs_parts.append(torch.tensor([list(split[c]) for c in feat_cols], dtype=torch.float64).T)
+        ys_parts.append(torch.tensor(list(split[target_col]), dtype=torch.float64))
+
+    x_all = torch.cat(xs_parts, dim=0)
+    y_all = torch.cat(ys_parts, dim=0)
+    n = x_all.shape[0]
+    gen = torch.Generator(device="cpu").manual_seed(42)
+    perm = torch.randperm(n, generator=gen)
+    n_train = int(0.8 * n)
+    tr_idx, te_idx = perm[:n_train], perm[n_train:]
+
+    x_tr, y_tr, x_te, y_te = preprocess_tabular_splits(
+        x_all[tr_idx], y_all[tr_idx], x_all[te_idx], y_all[te_idx], target_dim=8
+    )
+    return {"train": (x_tr, y_tr), "test": (x_te, y_te)}
+
+
+def load_sklearn_tabular_splits(dataset_name: str) -> dict[str, tuple[Tensor, Tensor]]:
+    """Load sklearn ``diabetes`` or ``breast_cancer`` with deterministic 80/20 split (seed=42)."""
+    from sklearn.datasets import load_breast_cancer, load_diabetes  # lazy import
+
+    if dataset_name == "diabetes":
+        bunch = load_diabetes()
+    elif dataset_name == "breast_cancer":
+        bunch = load_breast_cancer()
+    else:
+        raise ValueError(f"Unsupported sklearn dataset_name: {dataset_name!r}; expected 'diabetes' or 'breast_cancer'")
+
+    x_all = torch.as_tensor(bunch.data, dtype=torch.float64)
+    y_all = torch.as_tensor(bunch.target, dtype=torch.float64).reshape(-1)
+    n = x_all.shape[0]
+    gen = torch.Generator(device="cpu").manual_seed(42)
+    perm = torch.randperm(n, generator=gen)
+    n_train = int(0.8 * n)
+    tr_idx, te_idx = perm[:n_train], perm[n_train:]
+
+    x_tr, y_tr, x_te, y_te = preprocess_tabular_splits(
+        x_all[tr_idx], y_all[tr_idx], x_all[te_idx], y_all[te_idx], target_dim=8
+    )
+    return {"train": (x_tr, y_tr), "test": (x_te, y_te)}
+
+
+# ---------------------------------------------------------------------------
 # Exact analytical baseline evaluators (matched held-out seeds with transfer.py)
 # ---------------------------------------------------------------------------
 
@@ -604,8 +823,10 @@ def eval_c1_analytical_baselines(
 
             total_n += cur_bs
 
+        is_real = isinstance(task, RealRotatedTabularTask)
         out[str(length)] = {
-            "noise_floor": noise_var,
+            "noise_floor": None if is_real else noise_var,
+            "ridge_lam": lam,
             "trivial_zero_mse": _summarize_per_pos_sq_err(sum_zero, total_n),
             "bayes_ridge_mse": _summarize_per_pos_sq_err(sum_ridge, total_n),
             "nadaraya_watson_mse": _summarize_per_pos_sq_err(sum_nw, total_n),
