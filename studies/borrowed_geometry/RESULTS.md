@@ -136,3 +136,77 @@ Under zero-mismatch joint supervision, frozen `Llama L12–17` solves 2-hop poin
 | **Llama** Haar-Orthogonal LDS (`L64`) | `0.130` | **`0.974 / 0.901`** (`L14H26`) | **`1.237 / 1.059`** | **`1.153 / 1.006`** | `0.125±0.011` / `0.151±0.062` |
 
 *(Note: `bottom_induction[0]` on Llama is literally `L14H26`, and `bottom_induction[1]` on Qwen is literally `L13H13`, because pure previous-token heads place ~0.000 attention at lag `P-1` — which is why `bottom_induction` also triggers the exact same collapse at `k=1` on Llama and `k=2` on Qwen.)*
+
+---
+
+## Experiment 3 — Three Families, Pure-Linear Qwen2.5, Continuous Attention Geometry, & Real-World Tabular Transfer
+
+- **Run:** AWS `g6e.2xlarge` (1× NVIDIA L40S 48 GB, `bf16`, `bs=64`, `--no-weights`, ~1h 40m total across `qwen_3a`, `mistral_3b`, `llama_3c`; instance terminated cleanly, `0` running GPU instances).
+- **Models & Gate-3 Parity (`max_abs_diff = 0.000e+00` on all three families):**
+  - `Qwen/Qwen2.5-7B` (`mid = L10–15`, `rope_base = 1,000,000`, `std_mean = 2.311` — pure linear, NO `InputStatsMatcher`)
+  - `mistralai/Mistral-7B-v0.1` (`mid = L12–17`, `rope_base = 10,000`, `std_mean = 0.0478` — 3rd independent model family + 3rd RoPE base)
+  - `NousResearch/Meta-Llama-3.1-8B` (`mid = L12–17`, `rope_base = 500,000`, `std_mean = 0.1021` — reusing Exp 2 checkpoints/probes cleanly from S3)
+- **Artifacts:** [`results/exp3_full/`](results/exp3_full/) (`20` arms, `4` zero-shot tabular evals, `11` mech suites, `3` full-model English probes, `3` real-tabular analytical baselines, `summary.json`).
+
+---
+
+### 1. Cross-Family Transfer & The Two-Sided Residual-Scale Law (3 Families × 3 RoPE Bases)
+
+| Model Family (`RoPE Base`, `std_mean`) | 1-Hop AR (`L60` bit err) | C1a LinReg (`L64` MSE) | C1c MLP (`L64` MSE) | C2 Haar-LDS (`L64` MSE) |
+|---|---:|---:|---:|---:|
+| **`Llama-3.1-8B`** (`500k`, `0.102`, `mid_stats`) | `0.0554` best / `0.0617` 3-seed | **`0.1428`** | **`0.1811`** | **`0.1329`** |
+| **`Qwen2.5-7B`** (`1M`, `2.311`, **pure linear**) | `0.0547` (`s42`) / `0.0586` (`s43`) / `0.1572` (`s44`) | **`0.1505`** *(rs `0.7382`)* | **`0.2169`** *(1.53× < Ridge `0.3319`)* | **`0.1424`** *(rs `0.9650`)* |
+| **`Mistral-7B-v0.1`** (`10k`, `0.048`, `mid_stats` AR / `mid` cont) | **`0.0532` best (`0.0598` final)** *(raw `0.4106`, rs `0.4856`)* | **`0.1470`** *(rs `1.0951`)* | — | **`0.3107`** *(rs `0.9255`)* |
+
+- **Two-sided residual-scale law confirmed across 50× spread in natural residual scale:**
+  - **Too small (`Mistral`, `std = 0.048`):** Raw `std=1.0` inputs (`20×` too large) fail OOD AR (`0.4106`, `ρ_ind = +0.123`, `ρ_prev = -0.162`); `InputStatsMatcher` restores exact English circuit alignment (`ρ_ind = +0.637`, `ρ_prev = +0.606`, `p = 0.0005`) and drops `L60` error to **`0.0532` best (`0.0598` final)**.
+  - **Moderate (`Llama`, `std = 0.102`):** Raw routes via shadow heads (`0.0933`, `ρ_ind = +0.109`); `InputStatsMatcher` locks onto `L14H26 → L15–16` (`0.0554`, `ρ_ind = +0.554`).
+  - **Too large (`Qwen2.5`, `std = 2.311` with massive activation outliers):** `InputStatsMatcher` destabilizes continuous optimization (`~1.0` MSE), whereas **pure linear** (`50K` params, zero stats matching) immediately unlocks **4.9×–6.8×** gains over `RowShuffle` across `C1a` (`0.1505`), `C1c` (`0.2169` vs `0.3319` linear Bayes-Ridge), and `C2` (`0.1424`).
+
+---
+
+### 2. Real-World Haar-Rotated Tabular Transfer (Zero-Shot from Synthetic C1a & In-Domain)
+
+All three real datasets (`cal_housing` 20,640 rows from `gvlassis/california_housing`, `diabetes` 442 rows, `breast_cancer` 569 rows) use deterministic shuffled 80/20 splits (`seed=42`), strict train-only winsorization/standardization/SVD (`d=8`), and per-episode Haar-orthogonal feature rotation + target sign flip (making any static predictor collapse to `~1.04` MSE). All numbers below are **apples-to-apples `mse_second_half`** at `L64` (`4×` OOD from `L=16` training).
+
+| Model / Eval Regime | Trainable | `cal_housing` (`L16/L32/L64`) | `diabetes` (`L16/L32/L64`) | `breast_cancer` (`L16/L32/L64`) |
+|---|---:|---|---|---|
+| *Trivial Zero (`2nd half`)* | — | 1.028 / 1.063 / `1.0364` | 1.120 / 1.107 / `1.0956` | 1.051 / 1.043 / `1.0497` |
+| *Nadaraya-Watson RBF (`2nd half`)* | — | 0.956 / 0.955 / `0.9069` | 1.141 / 1.055 / `1.0147` | 0.989 / 0.920 / `0.8951` |
+| *Bayes Ridge (`train-fit λ`, `2nd half`)* | — | 0.621 / 0.515 / **`0.4142`** | 0.869 / 0.724 / **`0.6384`** | 0.592 / 0.473 / **`0.4065`** |
+| **Zero-shot `c1a_mistral_mid`** *(never saw real data)* | **57,345** | 0.704 / 0.613 / **`0.5432`** | 1.021 / 0.887 / **`0.7666`** | 0.672 / 0.560 / **`0.4855`** |
+| **Zero-shot `c1a_qwen_mid`** *(never saw real data)* | **50,177** | 0.744 / 0.671 / **`0.5889`** | 1.017 / 0.866 / **`0.7600`** | 0.691 / 0.553 / **`0.4835`** |
+| **Zero-shot `c1a_llama_mid_stats`** *(never saw real data)* | **65,537** | 0.767 / 0.696 / **`0.6126`** | 1.042 / 0.914 / `0.8168` | 0.754 / 0.616 / `0.5423` |
+| Zero-shot `c1a_mt_rope_randpos` (4L) | 4,199,937 | 0.801 / 0.615 / `0.5080` | 1.513 / 1.055 / `0.7702` | 1.006 / 0.701 / `0.5079` |
+| Zero-shot `c1a_qwen_row_shuffle` / `mistral_rs` | 50k / 57k | `0.8643` / `1.0774` | `0.9797` / `1.1454` | `0.8456` / `1.1161` |
+| **In-domain `real_cal_llama_mid_stats`** | **65,537** | 0.682 / 0.596 / **`0.5053`** | 0.910 / 0.780 / **`0.7112`** | 0.608 / 0.490 / **`0.4274`** |
+| In-domain `real_cal_mt_rope` (no RandPos, 4L) | 4,199,937 | 0.579 / 0.506 / `0.5510` | 0.923 / 0.773 / `0.7579` | 0.594 / 0.500 / `0.5354` |
+| In-domain `real_cal_mt_rope_randpos` (4L) | 4,199,937 | 0.586 / 0.490 / `0.4215` | 0.888 / 0.743 / `0.6552` | 0.589 / 0.480 / `0.4512` |
+| In-domain `real_cal_llama_row_shuffle` / `frt_rope` | 57,345 | `1.0285` / `1.0337` | `1.0918` / `1.1037` | `1.0319` / `1.0220` |
+
+- **Zero-shot robustness:** Trained purely on synthetic Gaussian linear regression ($y = w^\top x$), pure-linear frozen **`c1a_qwen_mid` (50K)** and **`c1a_mistral_mid` (57K)** both **outperform the 4.2M-param scratch `c1a_mt_rope_randpos` transformer zero-shot on BOTH real `diabetes` (`0.7600 / 0.7666 vs 0.7702`) and real `breast_cancer` (`0.4835 / 0.4855 vs 0.5079`)** — with `73–84×` fewer trainable parameters!
+- **In-domain & cross-dataset transfer:** Training 65K linear params on real California Housing (`real_cal_llama_mid_stats`) outperforms 4.2M `MT-RoPE` (no RandPos) on all three real datasets at `L64`, and **outperforms 4.2M `MT-RoPE-RandPos` cross-dataset on `breast_cancer` (`0.4274 vs 0.4512`)**, while `RowShuffle` and `FRT-RoPE` remain stuck at trivial zero (`~1.03`).
+
+---
+
+### 3. Direct Continuous Attention Geometry & Cross-Family Single-Head Knockout on Real Tabular Data
+
+1. **Direct Continuous Attention Alignment (Llama-3.1-8B, all `p = 0.0005`):**
+   - `C1a Linear Reg`: `prev_token ↔ y_to_x_bind` **`ρ = +0.754`**, `induction ↔ y_slot_raw_awcos` **`ρ = +0.739`**, `dup_token ↔ x_slot_raw_awcos` **`ρ = +0.677`** — top-2 continuous induction heads are literally **`L15H30, L15H1`** and `#1` bind head is **`L14H26`**.
+   - **Real California Housing (`real_cal_llama_mid_stats`):** `prev_token ↔ y_to_x_bind` **`ρ = +0.708`**, `induction ↔ y_slot_dot_spearman` **`ρ = +0.726`**, `dup_token ↔ x_slot_raw_awcos` **`ρ = +0.731`** — top-2 heads are again **`L15H30, L15H1`** and `#1` bind head is **`L14H26`** (same zero-shot: `ρ_bind = +0.757`, `ρ_ind = +0.652`).
+   - **Qwen2.5-7B (`C1a`, `C2`, Zero-Shot Housing):** Across ALL THREE continuous/real tasks, the top-3 bind heads are literally **`L13H13, L15H11, L11H1`** (exact `#1, #2, #3` English PrevToken heads!) and the top-4 induction heads on `C2` are literally **`L14H6, L14H0, L14H4, L14H2`** (100% 4/4 match to English Induction heads!).
+
+2. **Causal Head Ablation on Pure-Linear Qwen2.5 & Real California Housing (`L64` MSE):**
+
+| Model & Task | Intact (`L64`) | `k=1` Top English PrevToken (`mean` / `zero`) | `k=4` Top English Induction (`mean` / `zero`) | `k=8` Top English Induction (`mean` / `zero`) | Matched Rand (`k=1` / `k=8`, `mean`, 10 draws) |
+|---|---:|---|---|---|---|
+| **Llama** Real Cal Housing (`real_cal`) | `0.5089` | **`0.9914 / 1.0138`** (`L14H26`) | `0.7832 / 0.8084` | **`0.9939 / 1.0284`** | `0.5080±0.0010` / `0.5137±0.0042` |
+| **Llama** Zero-Shot Cal Housing | `0.6362` | **`0.9749 / 0.9831`** (`L14H26`) | `0.8447 / 1.1360` | **`1.0439 / 1.2080`** | `0.6380±0.0093` / `0.6237±0.0429` |
+| **Qwen2.5** Continuous LinReg (`C1a`) | `0.1419` | **`0.6522 / 0.7139`** (`L13H13`) | `0.3792 / 0.4170` | **`0.7960 / 0.9107`** | `0.1436±0.0029` / `0.1489±0.0037` |
+| **Qwen2.5** Haar-Orthogonal LDS (`C2`) | `0.1365` | **`0.7852 / 0.8039`** (`L13H13`) | `0.5061 / 0.5620` | **`0.8311 / 0.8824`** | `0.1409±0.0092` / `0.1602±0.0063` |
+| **Qwen2.5** Zero-Shot Cal Housing | `0.5926` | **`0.8371 / 0.8738`** (`k=2: 0.994`) | `0.7138 / 0.7908` | **`0.9474 / 1.0268`** | `0.5877±0.0120` / `0.5703±0.0084` |
+
+3. **Natural Boundary-Condition Control on Mistral-7B-v0.1 (`L12–17`):**
+   - Full-model `L0 → L31` English probing reveals that Mistral's two canonical English induction circuits **straddle the `L12–17` slice boundaries**: **`L11H17` (`0.659`) → `L12H7/H6` (`0.676/0.532`)** and **`L17H22` (`0.474`) → `L18H2/H0` (`0.816/0.657`)**.
+   - Inside `L12–17`, the top English PrevToken head (`L17H22`) sits at the **exit layer** (where no later layer in the slice can read it) and the top English Induction heads (`L12H7/H6`) sit at the **entry layer** (before any prev-token head in the slice has run). Consequently, `k=1..8` targeted ablations stay near baseline (`0.0698 → 0.0703` on AR, `0.1409 → 0.1409` on C1a, rising at `k=16` to `0.1416` on AR once interior layers are hit), and uncalibrated `c1a_mistral_mid` routes through interior shadow heads (`L16H3`, `L14H9`, `L14H2`) rather than the cut boundary circuit.
+
