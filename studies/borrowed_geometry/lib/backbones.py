@@ -156,13 +156,15 @@ def calibrate_layer_stats(
     else:
         embed_dev = torch.device(device)
 
+    hf_fwd_params = inspect.signature(hf_model.forward).parameters
+    fwd_kwargs: dict[str, Any] = {"use_cache": False} if "use_cache" in hf_fwd_params else {}
     try:
         for ids in input_ids_list:
             ids_dev = ids.to(embed_dev)
             if ids_dev.ndim == 1:
                 ids_dev = ids_dev.unsqueeze(0)
             try:
-                hf_model(input_ids=ids_dev, use_cache=False)
+                hf_model(input_ids=ids_dev, **fwd_kwargs)
             except _StopCalibration:
                 pass
     finally:
@@ -177,23 +179,95 @@ def calibrate_layer_stats(
 
 
 # ---------------------------------------------------------------------------
-# Model-agnostic frozen HF decoder slice
+# Model-agnostic frozen HF backbone slice helpers
 # ---------------------------------------------------------------------------
 
+def _has_layer_list(mod: nn.Module) -> bool:
+    return any(
+        isinstance(getattr(mod, attr, None), nn.ModuleList)
+        for attr in ("layers", "h", "layer")
+    )
+
+
 def _get_base_backbone(hf_model: nn.Module) -> nn.Module:
-    if hasattr(hf_model, "model") and hasattr(hf_model.model, "layers"):
-        return hf_model.model
-    if hasattr(hf_model, "model") and hasattr(hf_model.model, "language_model"):
-        return hf_model.model.language_model
-    if hasattr(hf_model, "language_model") and hasattr(hf_model.language_model, "layers"):
+    if hasattr(hf_model, "model"):
+        m = hf_model.model
+        if hasattr(m, "language_model") and _has_layer_list(m.language_model):
+            return m.language_model
+        if _has_layer_list(m):
+            return m
+    if hasattr(hf_model, "language_model") and _has_layer_list(hf_model.language_model):
         return hf_model.language_model
-    if hasattr(hf_model, "layers"):
+
+    for attr in ("gpt_neox", "transformer", "backbone"):
+        sub = getattr(hf_model, attr, None)
+        if sub is not None and _has_layer_list(sub):
+            return sub
+
+    for outer_attr in ("esm", "dinov2"):
+        outer = getattr(hf_model, outer_attr, None)
+        if outer is not None:
+            enc = getattr(outer, "encoder", None)
+            if enc is not None and _has_layer_list(enc):
+                return enc
+            if _has_layer_list(outer):
+                return outer
+
+    enc = getattr(hf_model, "encoder", None)
+    if enc is not None and _has_layer_list(enc):
+        return enc
+
+    if _has_layer_list(hf_model):
         return hf_model
     raise ValueError(f"Unsupported HF model structure: {type(hf_model).__name__}")
 
 
+def _get_layers_from_base(base: nn.Module) -> nn.ModuleList:
+    for attr in ("layers", "h", "layer"):
+        val = getattr(base, attr, None)
+        if isinstance(val, nn.ModuleList):
+            return val
+    raise ValueError(f"Base backbone {type(base).__name__} has no ModuleList at layers/h/layer")
+
+
 def _get_decoder_layers(hf_model: nn.Module) -> nn.ModuleList:
-    return _get_base_backbone(hf_model).layers
+    return _get_layers_from_base(_get_base_backbone(hf_model))
+
+
+def _get_rotary_emb(hf_model: nn.Module, base: nn.Module) -> nn.Module | None:
+    """Locate shared rotary embedding module (``rotary_emb`` or ``rotary_embeddings``)."""
+    candidates: list[nn.Module] = [base]
+    for outer_attr in ("esm", "model", "gpt_neox", "language_model"):
+        outer = getattr(hf_model, outer_attr, None)
+        if isinstance(outer, nn.Module) and outer is not base:
+            candidates.append(outer)
+    if hf_model is not base:
+        candidates.append(hf_model)
+
+    for mod in candidates:
+        for attr in ("rotary_emb", "rotary_embeddings"):
+            val = getattr(mod, attr, None)
+            if isinstance(val, nn.Module):
+                return val
+    return None
+
+
+def _get_layer_attention(layer: nn.Module) -> nn.Module | None:
+    """Return the underlying attention module of a layer, or ``None`` for pure SSM blocks."""
+    for attr in ("self_attn", "attn", "attention"):
+        sub = getattr(layer, attr, None)
+        if sub is not None:
+            inner = getattr(sub, "self", None)
+            if inner is not None and hasattr(inner, "is_causal"):
+                return inner
+            return sub
+    return None
+
+
+def _is_ssm_layer(layer: nn.Module, layer_type: str | None = None) -> bool:
+    if layer_type == "linear_attention":
+        return True
+    return hasattr(layer, "mixer") and _get_layer_attention(layer) is None
 
 
 def _build_4d_causal_mask(
@@ -216,6 +290,30 @@ def _build_4d_causal_mask(
     return mask.expand(batch_size, 1, seq_len, seq_len)
 
 
+def _build_4d_bidirectional_mask(
+    batch_size: int,
+    seq_len: int,
+    dtype: torch.dtype,
+    device: torch.device,
+    sliding_window: int | None = None,
+    boolean: bool = False,
+) -> Tensor | None:
+    if sliding_window is None:
+        return None
+    q_idx = torch.arange(seq_len, device=device).unsqueeze(1)
+    k_idx = torch.arange(seq_len, device=device).unsqueeze(0)
+    # Exact match to transformers.masking_utils.sliding_window_bidirectional_overlay:
+    # token q attends to token k iff abs(q - k) <= sliding_window.
+    blocked = (q_idx - k_idx).abs() > sliding_window
+    if not blocked.any():
+        return None
+    if boolean:
+        return (~blocked).unsqueeze(0).unsqueeze(0).expand(batch_size, 1, seq_len, seq_len)
+    mask = torch.zeros(1, 1, seq_len, seq_len, device=device, dtype=dtype)
+    mask.masked_fill_(blocked.unsqueeze(0).unsqueeze(0), torch.finfo(dtype).min)
+    return mask.expand(batch_size, 1, seq_len, seq_len)
+
+
 # ---------------------------------------------------------------------------
 # Zero-copy selective safetensors checkpoint & streaming helpers
 # ---------------------------------------------------------------------------
@@ -228,11 +326,13 @@ class _SafetensorsCheckpoint:
     handles (never ``load_file``), closing all mmap FDs cleanly on ``__exit__``.
     """
 
-    def __init__(self, model_id_or_dir: str | Path):
+    def __init__(self, model_id_or_dir: str | Path, revision: str | None = None):
         self.model_id_or_dir = str(model_id_or_dir)
+        self.revision = revision
         self.snapshot_dir: Path | None = None
         self.weight_map: dict[str, str] = {}
         self.prefix: str = ""
+        self.layer_prefix: str = "layers."
         self._stack = contextlib.ExitStack()
         self._handles: dict[str, Any] = {}
 
@@ -244,6 +344,7 @@ class _SafetensorsCheckpoint:
 
         downloaded = snapshot_download(
             self.model_id_or_dir,
+            revision=self.revision,
             allow_patterns=["*.json", "*.safetensors", "tokenizer*", "*.model"],
         )
         return Path(downloaded)
@@ -262,22 +363,47 @@ class _SafetensorsCheckpoint:
         return self._handles[shard_name]
 
     @staticmethod
-    def _detect_prefix(keys: Sequence[str] | set[str]) -> str:
-        for candidate in (
+    def _detect_prefix_and_layers(keys: Sequence[str] | set[str]) -> tuple[str, str]:
+        candidates = (
+            ("model.language_model.", "layers."),
+            ("language_model.model.", "layers."),
+            ("language_model.", "layers."),
+            ("model.", "layers."),
+            ("gpt_neox.", "layers."),
+            ("backbone.", "layers."),
+            ("transformer.", "h."),
+            ("esm.encoder.", "layer."),
+            ("dinov2.encoder.", "layer."),
+            ("encoder.", "layer."),
+            ("", "layers."),
+            ("", "h."),
+            ("", "layer."),
+        )
+        for pfx, layer_sub in candidates:
+            full_layer_pfx = f"{pfx}{layer_sub}"
+            if any(k.startswith(full_layer_pfx) for k in keys):
+                return pfx, full_layer_pfx
+        for pfx in (
             "model.language_model.",
             "language_model.model.",
             "language_model.",
             "model.",
+            "gpt_neox.",
+            "backbone.",
+            "transformer.",
             "",
         ):
-            layers_pfx = f"{candidate}layers."
-            embed_pfx = f"{candidate}embed_tokens."
-            if any(k.startswith(layers_pfx) or k.startswith(embed_pfx) for k in keys):
-                return candidate
+            for emb_sub in ("embed_tokens.", "embeddings.", "embed_in.", "wte."):
+                if any(k.startswith(f"{pfx}{emb_sub}") for k in keys):
+                    return pfx, f"{pfx}layers."
         sample = list(keys)[:8]
         raise RuntimeError(
-            f"Could not detect text backbone key prefix from safetensors keys (sample={sample})"
+            f"Could not detect backbone key prefix from safetensors keys (sample={sample})"
         )
+
+    @staticmethod
+    def _detect_prefix(keys: Sequence[str] | set[str]) -> str:
+        return _SafetensorsCheckpoint._detect_prefix_and_layers(keys)[0]
 
     def __enter__(self) -> "_SafetensorsCheckpoint":
         self.snapshot_dir = self._resolve_snapshot_dir()
@@ -305,7 +431,7 @@ class _SafetensorsCheckpoint:
                     f"(found {st_files})"
                 )
 
-        self.prefix = self._detect_prefix(self.weight_map.keys())
+        self.prefix, self.layer_prefix = self._detect_prefix_and_layers(self.weight_map.keys())
         return self
 
     def close(self) -> None:
@@ -342,7 +468,9 @@ def _remap_text_config_for_layers(text_cfg: Any, layer_indices: Sequence[int]) -
     sub_cfg.num_hidden_layers = len(indices)
     raw_types = getattr(text_cfg, "layer_types", None)
     if raw_types is not None:
-        sub_cfg.layer_types = [raw_types[i] for i in indices]
+        prop = getattr(type(sub_cfg), "layer_types", None)
+        if not (isinstance(prop, property) and prop.fset is None):
+            sub_cfg.layer_types = [raw_types[i] for i in indices]
     if hasattr(sub_cfg, "num_kv_shared_layers"):
         sub_cfg.num_kv_shared_layers = 0
     if getattr(text_cfg, "is_heterogeneous", False):
@@ -380,14 +508,21 @@ def _resolve_text_model_classes(
     )
     text_cfg._attn_implementation = resolved_attn_impl
 
-    rotary_mod = getattr(skel, "rotary_emb", None)
+    base_skel = _get_base_backbone(skel)
+    skel_layers = _get_layers_from_base(base_skel)
+    rotary_mod = _get_rotary_emb(skel, base_skel)
     rotary_cls = type(rotary_mod) if rotary_mod is not None else None
+    embed_mod = (
+        skel.get_input_embeddings()
+        if hasattr(skel, "get_input_embeddings")
+        else getattr(base_skel, "embed_tokens", None)
+    )
     return (
         text_cfg,
         type(skel),
-        type(skel.layers[0]),
+        type(skel_layers[0]),
         rotary_cls,
-        skel.embed_tokens,
+        embed_mod,
         resolved_attn_impl,
     )
 
@@ -409,10 +544,14 @@ def _load_single_layer(
     layer_idx: int,
     compute_dtype: torch.dtype,
 ) -> nn.Module:
-    """Materialize exactly one decoder layer from ``ckpt`` on CPU in ``compute_dtype``."""
+    """Materialize exactly one layer from ``ckpt`` on CPU in ``compute_dtype``."""
+    init_params = inspect.signature(layer_cls.__init__).parameters
     with torch.device("meta"):
-        layer = layer_cls(text_cfg, layer_idx=layer_idx)
-    layer_pfx = f"{ckpt.prefix}layers.{layer_idx}."
+        if "layer_idx" in init_params:
+            layer = layer_cls(text_cfg, layer_idx=layer_idx)
+        else:
+            layer = layer_cls(text_cfg)
+    layer_pfx = f"{ckpt.layer_prefix}{layer_idx}."
     sub_keys = ckpt.keys_with_prefix(layer_pfx)
     if not sub_keys:
         raise KeyError(f"No tensors found in checkpoint for prefix {layer_pfx!r}")
@@ -421,6 +560,15 @@ def _load_single_layer(
         for k in sub_keys
     }
     layer.load_state_dict(sub_sd, strict=True, assign=True)
+    # Materialize non-persistent weightless-RMSNorm dummy buffers (e.g., FalconMambaWeightlessRMSNorm).
+    for mod in layer.modules():
+        if "WeightlessRMSNorm" in type(mod).__name__:
+            w_buf = getattr(mod, "weight", None)
+            if isinstance(w_buf, Tensor) and w_buf.device.type == "meta":
+                mod.weight = nn.Buffer(
+                    torch.ones(w_buf.shape, dtype=compute_dtype, device="cpu"),
+                    persistent=False,
+                )
     _assert_no_meta_tensors(layer, f"layer[{layer_idx}]")
     return layer
 
@@ -430,9 +578,22 @@ def _load_embed_tokens(
     embed_meta: nn.Module,
     compute_dtype: torch.dtype,
 ) -> nn.Module:
-    """Materialize ``embed_tokens`` from ``ckpt``, restoring Gemma-4 non-persistent ``embed_scale``."""
+    """Materialize input embeddings from ``ckpt``, restoring Gemma-4 non-persistent ``embed_scale``."""
     embed = copy.deepcopy(embed_meta)
-    w_key = f"{ckpt.prefix}embed_tokens.weight"
+    w_key: str | None = None
+    for cand in (
+        f"{ckpt.prefix}embed_tokens.weight",
+        f"{ckpt.prefix}embeddings.weight",
+        f"{ckpt.prefix}embed_in.weight",
+        f"{ckpt.prefix}wte.weight",
+        f"{ckpt.prefix}embeddings.tok_embeddings.weight",
+        f"{ckpt.prefix}embeddings.word_embeddings.weight",
+    ):
+        if ckpt.has_key(cand):
+            w_key = cand
+            break
+    if w_key is None:
+        w_key = f"{ckpt.prefix}embed_tokens.weight"
     weight = ckpt.get_tensor(w_key).to(dtype=compute_dtype)
     embed.load_state_dict({"weight": weight}, strict=True, assign=True)
     if hasattr(embed, "scalar_embed_scale"):
@@ -516,6 +677,7 @@ class FrozenHFSlice(nn.Module):
         mode: str = "pretrained",
         shuffle_seed: int = 7,
         grad_checkpointing: bool = False,
+        is_bidirectional: bool = False,
     ):
         super().__init__()
         self.layers = layers
@@ -529,6 +691,7 @@ class FrozenHFSlice(nn.Module):
         self.mode = mode
         self.shuffle_seed = shuffle_seed
         self.grad_checkpointing = bool(grad_checkpointing)
+        self.is_bidirectional = bool(is_bidirectional)
         self.layer_perm: list[int] | None = None
 
         if mode == "row_shuffle":
@@ -544,13 +707,14 @@ class FrozenHFSlice(nn.Module):
 
         self._validate_gemma4_constraints()
 
-        # Cast ONLY decoder layers to compute_dtype; keep rotary_emb inv_freq in fp32!
+        # Cast ONLY layers to compute_dtype; keep rotary_emb inv_freq in fp32!
         self.layers.to(dtype=compute_dtype)
         for p in self.parameters():
             p.requires_grad_(False)
         super().train(False)
 
-        # Cache forward signatures once (zero reflection overhead in training loop).
+        # Cache forward signatures and per-layer routing metadata once
+        # (zero reflection overhead in training loop).
         self._rotary_has_layer_type = (
             self.rotary_emb is not None
             and "layer_type" in inspect.signature(self.rotary_emb.forward).parameters
@@ -558,6 +722,16 @@ class FrozenHFSlice(nn.Module):
         self._layer_param_sets = [
             frozenset(inspect.signature(layer.forward).parameters.keys())
             for layer in self.layers
+        ]
+        self._layer_is_ssm = [
+            _is_ssm_layer(layer, lt)
+            for layer, lt in zip(self.layers, self.layer_types)
+        ]
+        self._layer_attn_is_causal = [
+            True
+            if is_ssm
+            else bool(getattr(_get_layer_attention(layer), "is_causal", True))
+            for layer, is_ssm in zip(self.layers, self._layer_is_ssm)
         ]
 
     def train(self, mode: bool = True) -> "FrozenHFSlice":
@@ -572,14 +746,37 @@ class FrozenHFSlice(nn.Module):
                     f"Layer {self.layer_indices[idx]} requires per_layer_input "
                     "(Gemma-4 PLE); not supported in standalone FrozenHFSlice."
                 )
-            attn = getattr(layer, "self_attn", None)
-            if attn is not None:
-                if getattr(attn, "is_causal", True) is False:
+            is_ssm = _is_ssm_layer(layer, lt)
+            if self.is_bidirectional:
+                if is_ssm:
+                    raise ValueError(
+                        f"Layer {self.layer_indices[idx]} is a causal SSM / linear_attention block "
+                        "and does not support is_bidirectional=True."
+                    )
+                attn_any = _get_layer_attention(layer)
+                if attn_any is not None and getattr(attn_any, "is_causal", True) is True:
+                    raise ValueError(
+                        f"Layer {self.layer_indices[idx]} has causal attention (is_causal=True); "
+                        "cannot run with is_bidirectional=True."
+                    )
+            else:
+                attn_self = getattr(layer, "self_attn", None)
+                if attn_self is not None and getattr(attn_self, "is_causal", True) is False:
                     raise ValueError(
                         f"Layer {self.layer_indices[idx]} has non-causal attention "
                         "(is_causal=False, e.g. use_bidirectional_attention='all'); "
                         "not supported in causal FrozenHFSlice."
                     )
+                if not is_ssm and self.attn_impl == "flash_attention_2":
+                    attn_any = _get_layer_attention(layer)
+                    if attn_any is not None and getattr(attn_any, "is_causal", True) is False:
+                        raise ValueError(
+                            f"Layer {self.layer_indices[idx]} has is_causal=False with "
+                            "attn_impl='flash_attention_2', which does not accept 4D causal masks."
+                        )
+
+            attn = getattr(layer, "self_attn", None)
+            if attn is not None:
                 if getattr(attn, "store_full_length_kv", False):
                     seen_kv_sources.add(lt)
                 if getattr(attn, "is_kv_shared_layer", False) and lt not in seen_kv_sources:
@@ -591,41 +788,63 @@ class FrozenHFSlice(nn.Module):
     @classmethod
     def from_hf_model(
         cls,
-        hf_model: nn.Module,
+        hf_model: nn.Module | str | Path,
         start: int,
         end: int,
         compute_dtype: torch.dtype = torch.bfloat16,
         mode: str = "pretrained",
         shuffle_seed: int = 7,
         grad_checkpointing: bool = False,
+        is_bidirectional: bool = False,
+        revision: str | None = None,
     ) -> "FrozenHFSlice":
-        base = _get_base_backbone(hf_model)
-        all_layers = base.layers
-        if not (0 <= start <= end < len(all_layers)):
-            raise ValueError(f"Invalid slice [{start}, {end}] for {len(all_layers)} layers")
+        loaded_tmp: nn.Module | None = None
+        if isinstance(hf_model, (str, Path)):
+            from transformers import AutoModel
 
-        cfg = getattr(base, "config", getattr(hf_model, "config", None))
-        indices = list(range(start, end + 1))
-        hidden_dim, layer_types, sliding_window, attn_impl = _extract_slice_config_meta(cfg, indices)
+            loaded_tmp = AutoModel.from_pretrained(
+                str(hf_model),
+                revision=revision,
+                dtype=compute_dtype,
+            )
+            loaded_tmp.eval()
+            target_model: nn.Module = loaded_tmp
+        else:
+            target_model = hf_model
 
-        # Deep-copy layers & rotary_emb so mode="row_shuffle" and dtype/device moves
-        # never mutate the caller's live hf_model.
-        sliced = nn.ModuleList([copy.deepcopy(all_layers[i]) for i in indices])
-        rotary_src = getattr(base, "rotary_emb", None)
-        rotary_emb = copy.deepcopy(rotary_src) if rotary_src is not None else None
-        return cls(
-            layers=sliced,
-            rotary_emb=rotary_emb,
-            hidden_dim=hidden_dim,
-            layer_indices=indices,
-            layer_types=layer_types,
-            sliding_window=sliding_window,
-            attn_impl=attn_impl,
-            compute_dtype=compute_dtype,
-            mode=mode,
-            shuffle_seed=shuffle_seed,
-            grad_checkpointing=grad_checkpointing,
-        )
+        try:
+            base = _get_base_backbone(target_model)
+            all_layers = _get_layers_from_base(base)
+            if not (0 <= start <= end < len(all_layers)):
+                raise ValueError(f"Invalid slice [{start}, {end}] for {len(all_layers)} layers")
+
+            cfg = getattr(base, "config", getattr(target_model, "config", None))
+            indices = list(range(start, end + 1))
+            hidden_dim, layer_types, sliding_window, attn_impl = _extract_slice_config_meta(cfg, indices)
+
+            # Deep-copy layers & rotary_emb so mode="row_shuffle" and dtype/device moves
+            # never mutate the caller's live hf_model.
+            sliced = nn.ModuleList([copy.deepcopy(all_layers[i]) for i in indices])
+            rotary_src = _get_rotary_emb(target_model, base)
+            rotary_emb = copy.deepcopy(rotary_src) if rotary_src is not None else None
+            return cls(
+                layers=sliced,
+                rotary_emb=rotary_emb,
+                hidden_dim=hidden_dim,
+                layer_indices=indices,
+                layer_types=layer_types,
+                sliding_window=sliding_window,
+                attn_impl=attn_impl,
+                compute_dtype=compute_dtype,
+                mode=mode,
+                shuffle_seed=shuffle_seed,
+                grad_checkpointing=grad_checkpointing,
+                is_bidirectional=is_bidirectional,
+            )
+        finally:
+            if loaded_tmp is not None:
+                del loaded_tmp
+                gc.collect()
 
     @classmethod
     def from_pretrained_selective(
@@ -639,6 +858,8 @@ class FrozenHFSlice(nn.Module):
         attn_impl: str | None = None,
         grad_checkpointing: bool = False,
         device: str | torch.device | None = None,
+        is_bidirectional: bool = False,
+        revision: str | None = None,
     ) -> "FrozenHFSlice":
         """Load ONLY layers ``[start, end]`` (inclusive) directly from safetensors.
 
@@ -646,7 +867,7 @@ class FrozenHFSlice(nn.Module):
         load loop so host CPU RAM stays bounded by a single layer (~1.6 GiB for 72B).
         """
         target_dev = torch.device(device) if device is not None else None
-        with _SafetensorsCheckpoint(model_id_or_dir) as ckpt:
+        with _SafetensorsCheckpoint(model_id_or_dir, revision=revision) as ckpt:
             assert ckpt.snapshot_dir is not None
             text_cfg, _, layer_cls, rotary_cls, _, resolved_attn_impl = _resolve_text_model_classes(
                 ckpt.snapshot_dir, attn_impl=attn_impl
@@ -681,6 +902,7 @@ class FrozenHFSlice(nn.Module):
             mode=mode,
             shuffle_seed=shuffle_seed,
             grad_checkpointing=grad_checkpointing,
+            is_bidirectional=is_bidirectional,
         )
 
     def sub_slice(self, local_start: int, local_end: int) -> "FrozenHFSlice":
@@ -706,23 +928,47 @@ class FrozenHFSlice(nn.Module):
             mode="pretrained",
             shuffle_seed=self.shuffle_seed,
             grad_checkpointing=self.grad_checkpointing,
+            is_bidirectional=self.is_bidirectional,
         )
         sub.mode = self.mode
         return sub
 
     def _apply_row_shuffle(self, seed: int) -> None:
-        """Permute output rows of every Linear inside the slice (preserves norms & RoPE)."""
+        """Permute output channels of every Linear / GPT-2 Conv1D inside the slice.
+
+        Preserves exact Frobenius norms & RoPE while destroying learned feature alignment.
+        Fails loud if zero projection matrices were shuffled.
+        """
+        try:
+            from transformers.pytorch_utils import Conv1D as _HFConv1D
+        except ImportError:
+            _HFConv1D = ()  # type: ignore[assignment]
+
+        shuffled = 0
         with torch.no_grad():
             for qname, mod in self.layers.named_modules():
-                if not isinstance(mod, nn.Linear):
+                is_linear = isinstance(mod, nn.Linear)
+                is_conv1d = bool(_HFConv1D) and isinstance(mod, _HFConv1D)
+                if not (is_linear or is_conv1d):
                     continue
                 digest = hashlib.sha256(f"{seed}::{qname}".encode()).digest()
                 mod_seed = int.from_bytes(digest[:8], "little", signed=False) % (2**63 - 1)
                 gen = torch.Generator(device="cpu").manual_seed(mod_seed)
-                perm = torch.randperm(mod.weight.shape[0], generator=gen).to(mod.weight.device)
-                mod.weight.data = mod.weight.data[perm].contiguous()
+                if is_linear:
+                    perm = torch.randperm(mod.weight.shape[0], generator=gen).to(mod.weight.device)
+                    mod.weight.data = mod.weight.data[perm].contiguous()
+                else:
+                    # GPT-2 Conv1D stores weights as [in_features, out_features].
+                    perm = torch.randperm(mod.weight.shape[1], generator=gen).to(mod.weight.device)
+                    mod.weight.data = mod.weight.data[:, perm].contiguous()
                 if mod.bias is not None:
                     mod.bias.data = mod.bias.data[perm].contiguous()
+                shuffled += 1
+        if shuffled == 0:
+            raise RuntimeError(
+                "FrozenHFSlice._apply_row_shuffle shuffled 0 projection weights "
+                f"(layers={[type(l).__name__ for l in self.layers]})"
+            )
 
     def _apply_layer_shuffle(self, seed: int) -> None:
         """Permute depth order of intact pretrained layers (non-identity if len >= 2)."""
@@ -800,21 +1046,35 @@ class FrozenHFSlice(nn.Module):
             position_ids = position_ids.to(device=device)
         cache_position = torch.arange(T, device=device)
 
-        # Build masks lazily per layer_type (respecting sliding_window & sdpa fast-path).
-        mask_cache: dict[str | None, Tensor | None] = {}
+        # Build masks lazily per (layer_type, is_ssm, attn_is_causal).
+        mask_cache: dict[tuple[str | None, bool, bool], Tensor | None] = {}
         use_none_for_full = self.attn_impl in ("sdpa", "flash_attention_2")
         use_bool_mask = self.attn_impl == "sdpa"
-        for lt in set(self.layer_types):
-            if lt in ("sliding_attention", None) and self.sliding_window is not None and T > self.sliding_window:
-                mask_cache[lt] = _build_4d_causal_mask(
-                    B, T, h.dtype, device, sliding_window=self.sliding_window, boolean=use_bool_mask
-                )
-            elif use_none_for_full:
-                mask_cache[lt] = None
+        for lt, is_ssm, attn_is_causal in set(
+            zip(self.layer_types, self._layer_is_ssm, self._layer_attn_is_causal)
+        ):
+            key = (lt, is_ssm, attn_is_causal)
+            if is_ssm:
+                # Pure SSM blocks (e.g. FalconMamba) expect None or a 2D padding mask, never 4D.
+                mask_cache[key] = None
+            elif self.is_bidirectional:
+                if lt == "sliding_attention" and self.sliding_window is not None:
+                    mask_cache[key] = _build_4d_bidirectional_mask(
+                        B, T, h.dtype, device, sliding_window=self.sliding_window, boolean=use_bool_mask
+                    )
+                else:
+                    mask_cache[key] = None
             else:
-                mask_cache[lt] = _build_4d_causal_mask(
-                    B, T, h.dtype, device, sliding_window=None, boolean=use_bool_mask
-                )
+                if lt in ("sliding_attention", None) and self.sliding_window is not None and T > self.sliding_window:
+                    mask_cache[key] = _build_4d_causal_mask(
+                        B, T, h.dtype, device, sliding_window=self.sliding_window, boolean=use_bool_mask
+                    )
+                elif use_none_for_full and attn_is_causal:
+                    mask_cache[key] = None
+                else:
+                    mask_cache[key] = _build_4d_causal_mask(
+                        B, T, h.dtype, device, sliding_window=None, boolean=use_bool_mask
+                    )
 
         pos_cache: dict[str | None, tuple[Tensor, Tensor]] = {}
         if self.rotary_emb is not None:
@@ -826,17 +1086,28 @@ class FrozenHFSlice(nn.Module):
 
         shared_kv_states: dict = {}
         use_ckpt = self.grad_checkpointing and torch.is_grad_enabled() and h.requires_grad
-        for local_idx, (layer, lt, pset) in enumerate(
-            zip(self.layers, self.layer_types, self._layer_param_sets)
+        for local_idx, (layer, lt, pset, is_ssm, attn_is_causal) in enumerate(
+            zip(
+                self.layers,
+                self.layer_types,
+                self._layer_param_sets,
+                self._layer_is_ssm,
+                self._layer_attn_is_causal,
+            )
         ):
-            kwargs: dict[str, Any] = {
-                "attention_mask": mask_cache[lt],
-                "position_ids": position_ids,
-            }
+            kwargs: dict[str, Any] = {}
+            if "attention_mask" in pset:
+                kwargs["attention_mask"] = mask_cache[(lt, is_ssm, attn_is_causal)]
+            if "position_ids" in pset:
+                kwargs["position_ids"] = position_ids
             if "past_key_values" in pset:
                 kwargs["past_key_values"] = None
             elif "past_key_value" in pset:
                 kwargs["past_key_value"] = None
+            if "layer_past" in pset:
+                kwargs["layer_past"] = None
+            if "cache_params" in pset:
+                kwargs["cache_params"] = None
             if "use_cache" in pset:
                 kwargs["use_cache"] = False
             if "cache_position" in pset:
@@ -884,6 +1155,7 @@ def calibrate_layer_stats_streamed(
     texts: Sequence[str | Tensor] | None = None,
     skip_bos: bool = True,
     max_tokens: int = 256,
+    revision: str | None = None,
 ) -> tuple[Tensor, Tensor]:
     """Stream layers ``0 .. layer_idx - 1`` one at a time to capture exact ``(mean, std)``
     of hidden states ENTERING ``layer_idx`` with ``0.000e+00`` parity to ``calibrate_layer_stats``.
@@ -903,7 +1175,7 @@ def calibrate_layer_stats_streamed(
             ids = ids[:, :max_tokens]
         ids_list.append(ids.to(dtype=torch.long))
 
-    with _SafetensorsCheckpoint(model_id_or_dir) as ckpt:
+    with _SafetensorsCheckpoint(model_id_or_dir, revision=revision) as ckpt:
         assert ckpt.snapshot_dir is not None
         text_cfg, _, layer_cls, rotary_cls, embed_meta, resolved_attn_impl = _resolve_text_model_classes(
             ckpt.snapshot_dir
@@ -944,20 +1216,23 @@ def calibrate_layer_stats_streamed(
             layer = _load_single_layer(ckpt, text_cfg, layer_cls, L, compute_dtype).to(dev)
             layer.eval()
             try:
-                attn = getattr(layer, "self_attn", None)
-                if attn is not None and getattr(attn, "is_causal", True) is False:
+                lt = raw_types[L] if raw_types is not None else None
+                is_ssm = _is_ssm_layer(layer, lt)
+                attn = _get_layer_attention(layer)
+                if not is_ssm and attn is not None and getattr(attn, "is_causal", True) is False:
                     raise ValueError(
                         f"Layer {L} has non-causal attention (is_causal=False); "
                         "not supported in calibrate_layer_stats_streamed."
                     )
                 pset = frozenset(inspect.signature(layer.forward).parameters.keys())
-                lt = raw_types[L] if raw_types is not None else None
                 for si, h_cpu in enumerate(hidden_list):
                     h = h_cpu.to(device=dev, dtype=compute_dtype)
                     B, T, _ = h.shape
                     position_ids = torch.arange(T, device=dev).unsqueeze(0).expand(B, -1)
                     cache_position = torch.arange(T, device=dev)
-                    if lt in ("sliding_attention", None) and sliding_window is not None and T > sliding_window:
+                    if is_ssm:
+                        attn_mask = None
+                    elif lt in ("sliding_attention", None) and sliding_window is not None and T > sliding_window:
                         attn_mask = _build_4d_causal_mask(
                             B, T, h.dtype, dev, sliding_window=sliding_window, boolean=use_bool_mask
                         )
@@ -968,14 +1243,19 @@ def calibrate_layer_stats_streamed(
                             B, T, h.dtype, dev, sliding_window=None, boolean=use_bool_mask
                         )
 
-                    kwargs: dict[str, Any] = {
-                        "attention_mask": attn_mask,
-                        "position_ids": position_ids,
-                    }
+                    kwargs: dict[str, Any] = {}
+                    if "attention_mask" in pset:
+                        kwargs["attention_mask"] = attn_mask
+                    if "position_ids" in pset:
+                        kwargs["position_ids"] = position_ids
                     if "past_key_values" in pset:
                         kwargs["past_key_values"] = None
                     elif "past_key_value" in pset:
                         kwargs["past_key_value"] = None
+                    if "layer_past" in pset:
+                        kwargs["layer_past"] = None
+                    if "cache_params" in pset:
+                        kwargs["cache_params"] = None
                     if "use_cache" in pset:
                         kwargs["use_cache"] = False
                     if "cache_position" in pset:
@@ -1026,6 +1306,7 @@ def verify_slice_parity_real_weights(
     device: torch.device | str,
     compute_dtype: torch.dtype = torch.bfloat16,
     attn_impl: str | None = None,
+    revision: str | None = None,
 ) -> float:
     """Verify real-weight forward parity between a genuine HF ``TextModel`` and ``FrozenHFSlice``.
 
@@ -1043,7 +1324,7 @@ def verify_slice_parity_real_weights(
     ref_model: nn.Module | None = None
     slice_model: FrozenHFSlice | None = None
     try:
-        with _SafetensorsCheckpoint(model_id_or_dir) as ckpt:
+        with _SafetensorsCheckpoint(model_id_or_dir, revision=revision) as ckpt:
             assert ckpt.snapshot_dir is not None
             text_cfg, text_model_cls, layer_cls, rotary_cls, _, resolved_attn_impl = _resolve_text_model_classes(
                 ckpt.snapshot_dir, attn_impl=attn_impl
@@ -1056,15 +1337,29 @@ def verify_slice_parity_real_weights(
             ref_cfg._attn_implementation = resolved_attn_impl
             with torch.device("meta"):
                 ref_model = text_model_cls(ref_cfg)
-            ref_model.embed_tokens = nn.Identity()
-            ref_model.norm = nn.Identity()
+            for emb_attr in ("embed_tokens", "embeddings", "embed_in", "wte"):
+                if hasattr(ref_model, emb_attr):
+                    setattr(ref_model, emb_attr, nn.Identity())
+            for norm_attr in ("norm", "norm_f", "final_layer_norm", "final_norm", "ln_f"):
+                if hasattr(ref_model, norm_attr):
+                    setattr(ref_model, norm_attr, nn.Identity())
             if rotary_cls is not None:
-                ref_model.rotary_emb = rotary_cls(ref_cfg)
+                if hasattr(ref_model, "rotary_embeddings"):
+                    ref_model.rotary_embeddings = rotary_cls(ref_cfg)
+                else:
+                    ref_model.rotary_emb = rotary_cls(ref_cfg)
 
             ref_layers = nn.ModuleList(
                 [_load_single_layer(ckpt, text_cfg, layer_cls, i, compute_dtype) for i in indices]
             )
-            ref_model.layers = ref_layers
+            if hasattr(ref_model, "layers"):
+                ref_model.layers = ref_layers
+            elif hasattr(ref_model, "h"):
+                ref_model.h = ref_layers
+            elif hasattr(ref_model, "encoder") and hasattr(ref_model.encoder, "layer"):
+                ref_model.encoder.layer = ref_layers
+            else:
+                ref_model.layers = ref_layers
             _assert_no_meta_tensors(ref_model, "verify_slice_parity_real_weights.ref_model")
 
             is_contiguous = indices == list(range(indices[0], indices[0] + len(indices)))
@@ -1097,6 +1392,7 @@ def verify_slice_parity_real_weights(
 
         # Move layers & rotary_emb to device WITHOUT altering rotary_emb fp32 dtype.
         ref_model.to(device=dev)
+        ref_model.requires_grad_(False)
         ref_model.eval()
         slice_model.to(device=dev)
         slice_model.eval()
@@ -1106,7 +1402,11 @@ def verify_slice_parity_real_weights(
         x_fp32 = torch.randn((2, 16, hidden_dim), generator=gen, dtype=torch.float32).to(dev)
         x_cast = x_fp32.to(dtype=compute_dtype)
 
-        ref_out = ref_model(inputs_embeds=x_cast, use_cache=False)
+        ref_fwd_params = inspect.signature(ref_model.forward).parameters
+        ref_kw: dict[str, Any] = {"inputs_embeds": x_cast}
+        if "use_cache" in ref_fwd_params:
+            ref_kw["use_cache"] = False
+        ref_out = ref_model(**ref_kw)
         y_ref = (ref_out.last_hidden_state if hasattr(ref_out, "last_hidden_state") else ref_out[0]).float()
         y_slice = slice_model(x_fp32).float()
 

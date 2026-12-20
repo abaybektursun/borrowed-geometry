@@ -18,6 +18,9 @@ Every task produces a ``TaskBatch`` of purely non-language vectors:
   - ``InContextBilinearRegressionTask``: Level-4B zero-leakage pure 2nd-order bilinear regression.
   - ``S5StateTrackingTask``: Level-5 zero-leakage non-abelian S_k (default S_5) transposition
     state tracking task (NC^1-complete group composition).
+  - ``BidirectionalMaskedC1aTask`` & ``BidirectionalMaskedL4BTask``: Zero-leakage
+    bidirectional masked-query ICL tasks for fair evaluation of bidirectional encoders
+    (ESM-2, ModernBERT, DINOv2) without causal-mask mismatch.
 """
 from __future__ import annotations
 
@@ -2022,5 +2025,244 @@ def eval_s5_model_details(
     finally:
         if was_training and hasattr(model, "train"):
             model.train()
+
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Zero-Leakage Bidirectional Masked-Query ICL Tasks (Experiment 6)
+# ---------------------------------------------------------------------------
+
+class BidirectionalMaskedC1aTask:
+    """Zero-leakage bidirectional masked-query in-context linear regression (T = 2*L + 1).
+
+    Designed for fair anti-confound evaluation of bidirectional encoders (ESM-2, ModernBERT,
+    DINOv2) without forcing causal-mask mismatch: even when every token attends bidirectionally
+    to every other token, the final query's target ``y_{L-1}`` NEVER appears anywhere in ``inputs``.
+
+    Sequence layout (``T = 2*L + 1``, ``input_dim = d + 4``, ``output_dim = 1``, ``loss_kind = "mse"``):
+      - ``t = 0``               : ``[0_d, 0,   0, 0, 1]`` (anchor token, ``mask = 0``)
+      - ``i = 0 .. L - 2``      : ``t = 2i + 1`` is ``[x_i, 0, 1, 0, 0]`` (``mask = 0``),
+                                  ``t = 2i + 2`` is ``[0_d, y_i, 0, 1, 0]`` (``mask = 0``)
+      - ``i = L - 1`` (query)   : ``t = 2*(L-1) + 1`` is ``[x_{L-1}, 0, 1, 0, 0]``
+                                  (``mask = 1``, ``target = [y_{L-1}]``),
+                                  ``t = 2*(L-1) + 2`` is ``[0_d, 0.0, 0, 1, 0]``
+                                  (MASKED ``y_{L-1} = 0.0``, ``mask = 0`` — ZERO target leakage!)
+    """
+
+    def __init__(self, d: int = 8, noise_std: float = 0.1):
+        if d < 1:
+            raise ValueError(f"d must be >= 1, got {d}")
+        if noise_std < 0.0:
+            raise ValueError(f"noise_std must be >= 0, got {noise_std}")
+        self.d = int(d)
+        self.noise_std = float(noise_std)
+        self.input_dim = self.d + 4
+        self.output_dim = 1
+        self.loss_kind = "mse"
+        self.name = "bidir_masked_c1a"
+
+    def position_blocks(self, length: int) -> list[list[int]]:
+        return [[0]] + [[2 * i + 1, 2 * i + 2] for i in range(length)]
+
+    def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        if length < 1:
+            raise ValueError(f"BidirectionalMaskedC1aTask requires length >= 1, got {length}")
+        gen = torch.Generator().manual_seed(seed)
+
+        xs = torch.randn(batch_size, length, self.d, generator=gen)
+        w = torch.randn(batch_size, self.d, 1, generator=gen) / math.sqrt(self.d)
+        eps = torch.randn(batch_size, length, 1, generator=gen) * self.noise_std
+        ys = torch.bmm(xs, w) + eps  # [B, L, 1]
+
+        T = 2 * length + 1
+        x = torch.zeros(batch_size, T, self.input_dim)
+        y = torch.zeros(batch_size, T, self.output_dim)
+        mask = torch.zeros(batch_size, T)
+
+        x[:, 0, self.d + 3] = 1.0
+        x[:, 1 : 2 * length + 1 : 2, : self.d] = xs
+        x[:, 1 : 2 * length + 1 : 2, self.d + 1] = 1.0
+        # Only reveal y_0 .. y_{L-2}; final slot t = 2*(L-1) + 2 stays 0.0 (masked).
+        if length > 1:
+            x[:, 2 : 2 * length : 2, self.d] = ys[:, :-1, 0]
+        x[:, 2 : 2 * length + 2 : 2, self.d + 2] = 1.0
+
+        q_pos = 2 * (length - 1) + 1
+        y[:, q_pos, :] = ys[:, -1, :]
+        mask[:, q_pos] = 1.0
+
+        return TaskBatch(inputs=x, targets=y, mask=mask, length=length)
+
+
+class BidirectionalMaskedL4BTask:
+    """Zero-leakage bidirectional masked-query pure 2nd-order bilinear regression (T = 2*L + 1).
+
+    Samples orthonormal ``u, v`` as the first two columns of a Mezzadri sign-corrected
+    ``Q ~ Haar(O(d))``, draws ``x_i ~ N(0, I_d)`` and ``eps_i ~ N(0, noise_std^2)``, and sets::
+
+        y_i = (u^T x_i) * (v^T x_i) + eps_i.
+
+    Uses the exact same zero-leakage masked-query layout as ``BidirectionalMaskedC1aTask``:
+    ``t = 2*(L-1) + 1`` is supervised (``mask = 1``, ``target = [y_{L-1}]``) while
+    ``t = 2*(L-1) + 2`` has ``y_{L-1}`` masked to ``0.0``, guaranteeing zero leakage even
+    under full bidirectional self-attention.
+    """
+
+    def __init__(self, d: int = 4, noise_std: float = 0.1):
+        if d < 2:
+            raise ValueError(f"BidirectionalMaskedL4BTask requires d >= 2, got {d}")
+        if noise_std < 0.0:
+            raise ValueError(f"noise_std must be >= 0, got {noise_std}")
+        self.d = int(d)
+        self.noise_std = float(noise_std)
+        self.input_dim = self.d + 4
+        self.output_dim = 1
+        self.loss_kind = "mse"
+        self.name = "bidir_masked_l4b"
+
+    def position_blocks(self, length: int) -> list[list[int]]:
+        return [[0]] + [[2 * i + 1, 2 * i + 2] for i in range(length)]
+
+    def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        if length < 1:
+            raise ValueError(f"BidirectionalMaskedL4BTask requires length >= 1, got {length}")
+        gen = torch.Generator().manual_seed(seed)
+
+        q = _sample_haar_orthogonal(batch_size, self.d, gen)  # [B, d, d]
+        u = q[:, :, 0]  # [B, d]
+        v = q[:, :, 1]  # [B, d]
+
+        xs = torch.randn(batch_size, length, self.d, generator=gen)
+        eps = torch.randn(batch_size, length, 1, generator=gen) * self.noise_std
+        ux = torch.bmm(xs, u.unsqueeze(-1))  # [B, L, 1]
+        vx = torch.bmm(xs, v.unsqueeze(-1))  # [B, L, 1]
+        ys = ux * vx + eps  # [B, L, 1]
+
+        T = 2 * length + 1
+        x = torch.zeros(batch_size, T, self.input_dim)
+        y = torch.zeros(batch_size, T, self.output_dim)
+        mask = torch.zeros(batch_size, T)
+
+        x[:, 0, self.d + 3] = 1.0
+        x[:, 1 : 2 * length + 1 : 2, : self.d] = xs
+        x[:, 1 : 2 * length + 1 : 2, self.d + 1] = 1.0
+        # Only reveal y_0 .. y_{L-2}; final slot t = 2*(L-1) + 2 stays 0.0 (masked).
+        if length > 1:
+            x[:, 2 : 2 * length : 2, self.d] = ys[:, :-1, 0]
+        x[:, 2 : 2 * length + 2 : 2, self.d + 2] = 1.0
+
+        q_pos = 2 * (length - 1) + 1
+        y[:, q_pos, :] = ys[:, -1, :]
+        mask[:, q_pos] = 1.0
+
+        return TaskBatch(inputs=x, targets=y, mask=mask, length=length)
+
+
+@torch.no_grad()
+def eval_bidir_masked_baselines(
+    task: BidirectionalMaskedC1aTask | BidirectionalMaskedL4BTask,
+    lengths: Sequence[int],
+    samples_per_length: int,
+    eval_tag: str = "heldout_v1",
+    batch_size: int = 64,
+) -> dict[str, dict[str, Any]]:
+    """Exact fp64 analytical baselines for bidirectional masked-query ICL tasks.
+
+    Evaluates on the exact same ``derive_seed(f"eval::{eval_tag}::{L}::{bi}")`` batches
+    as ``evaluate_lengths``, using ONLY the ``L - 1`` unmasked context pairs in ``batch.inputs``
+    to predict the final masked query ``y_{L-1}``:
+      - ``trivial_zero``: predicts ``0.0``
+      - ``bayes_ridge`` / ``linear_ridge``: closed-form Ridge on ``(x_ctx, y_ctx)`` with
+        ``lam = d * noise_std**2``
+      - ``quad_ridge``: closed-form Ridge on symmetric quadratic features ``phi_2(x)``
+        in ``R^{d(d+1)/2}`` with ``lam_quad = d * (d + 1) * noise_std**2``
+      - ``nw``: RBF Nadaraya-Watson kernel ``exp(-||x_q - x_j||^2 / (2 * d))``
+    """
+    d = int(task.d)
+    p = d * (d + 1) // 2
+    noise_var = float(task.noise_std) ** 2
+    lam_lin = float(d) * noise_var
+    lam_quad = float(d * (d + 1)) * noise_var
+    eye_d = torch.eye(d, dtype=torch.float64).unsqueeze(0)
+    eye_p = torch.eye(p, dtype=torch.float64).unsqueeze(0)
+
+    out: dict[str, dict[str, Any]] = {}
+    for length in lengths:
+        n_batches = max(1, math.ceil(samples_per_length / batch_size))
+        sum_zero = 0.0
+        sum_lin = 0.0
+        sum_quad = 0.0
+        sum_nw = 0.0
+        total_n = 0
+
+        for bi in range(n_batches):
+            cur_bs = min(batch_size, samples_per_length - bi * batch_size)
+            if cur_bs <= 0:
+                break
+            batch = task.sample(
+                batch_size=cur_bs,
+                length=length,
+                seed=derive_seed(f"eval::{eval_tag}::{length}::{bi}"),
+            )
+            q_pos = 2 * (length - 1) + 1
+            x_q = batch.inputs[:, q_pos, :d].double()    # [B, d]
+            y_q = batch.targets[:, q_pos, 0].double()    # [B]
+
+            # 1. Trivial zero predictor
+            sum_zero += float((y_q * y_q).sum().item())
+
+            if length > 1:
+                x_ctx = batch.inputs[:, 1 : 2 * (length - 1) + 1 : 2, :d].double()  # [B, L-1, d]
+                y_ctx = batch.inputs[:, 2 : 2 * (length - 1) + 2 : 2, d].double()   # [B, L-1]
+
+                # 2. Linear Bayes Ridge predictor
+                xtx = lam_lin * eye_d.expand(cur_bs, d, d) + torch.bmm(x_ctx.transpose(-1, -2), x_ctx)
+                xty = torch.bmm(x_ctx.transpose(-1, -2), y_ctx.unsqueeze(-1))  # [B, d, 1]
+                if lam_lin > 0.0:
+                    w_hat = torch.linalg.solve(xtx, xty)
+                else:
+                    w_hat = torch.linalg.lstsq(xtx, xty).solution
+                pred_lin = torch.bmm(x_q.unsqueeze(1), w_hat).squeeze(-1).squeeze(-1)
+
+                # 3. Quadratic Ridge predictor over phi_2(x) in R^{d(d+1)/2}
+                phi_ctx = _symmetric_quadratic_features(x_ctx)  # [B, L-1, p]
+                phi_q = _symmetric_quadratic_features(x_q)      # [B, p]
+                ptp = lam_quad * eye_p.expand(cur_bs, p, p) + torch.bmm(phi_ctx.transpose(-1, -2), phi_ctx)
+                pty = torch.bmm(phi_ctx.transpose(-1, -2), y_ctx.unsqueeze(-1))  # [B, p, 1]
+                if lam_quad > 0.0:
+                    theta_hat = torch.linalg.solve(ptp, pty)
+                else:
+                    theta_hat = torch.linalg.lstsq(ptp, pty).solution
+                pred_quad = torch.bmm(phi_q.unsqueeze(1), theta_hat).squeeze(-1).squeeze(-1)
+
+                # 4. Nadaraya-Watson RBF kernel predictor
+                diff = x_q.unsqueeze(1) - x_ctx  # [B, L-1, d]
+                d2 = (diff * diff).sum(dim=-1)   # [B, L-1]
+                weights = torch.softmax(-d2 / (2.0 * float(d)), dim=-1)
+                pred_nw = (weights * y_ctx).sum(dim=-1)
+            else:
+                pred_lin = torch.zeros(cur_bs, dtype=torch.float64)
+                pred_quad = torch.zeros(cur_bs, dtype=torch.float64)
+                pred_nw = torch.zeros(cur_bs, dtype=torch.float64)
+
+            sum_lin += float(((pred_lin - y_q) ** 2).sum().item())
+            sum_quad += float(((pred_quad - y_q) ** 2).sum().item())
+            sum_nw += float(((pred_nw - y_q) ** 2).sum().item())
+            total_n += cur_bs
+
+        denom = max(total_n, 1)
+        lin_mse = float(sum_lin / denom)
+        out[str(length)] = {
+            "n_context": max(int(length) - 1, 0),
+            "noise_floor": noise_var,
+            "linear_ridge_lam": lam_lin,
+            "quadratic_ridge_lam": lam_quad,
+            "trivial_zero": float(sum_zero / denom),
+            "bayes_ridge": lin_mse,
+            "linear_ridge": lin_mse,
+            "quad_ridge": float(sum_quad / denom),
+            "nw": float(sum_nw / denom),
+        }
 
     return out

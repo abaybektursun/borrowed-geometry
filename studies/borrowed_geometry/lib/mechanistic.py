@@ -24,6 +24,7 @@ from .backbones import (
     _extract_slice_config_meta,
     _get_base_backbone,
     _get_decoder_layers,
+    _get_layer_attention,
     _load_embed_tokens,
     _load_single_layer,
     _resolve_text_model_classes,
@@ -262,7 +263,7 @@ def probe_english_heads(
 
     embed_dev = hf_model.get_input_embeddings().weight.device if hasattr(hf_model, "hf_device_map") else torch.device(device)
     cfgs = [getattr(hf_model, "config", None), getattr(base, "config", None)] + [
-        getattr(getattr(lyr, "self_attn", None), "config", None) for lyr in all_layers
+        getattr(_get_layer_attention(lyr), "config", None) for lyr in all_layers
     ]
     saved_cfgs = _set_eager_configs(cfgs)
     was_training = hf_model.training
@@ -344,6 +345,7 @@ def probe_english_heads_streamed(
     n_passages: int = 64,
     repeat_len: int = 50,
     seed: int = 12345,
+    revision: str | None = None,
 ) -> dict[str, Any]:
     """Layer-outer streamed version of ``probe_english_heads`` with ``0.000e+00`` parity.
 
@@ -379,7 +381,7 @@ def probe_english_heads_streamed(
     accum: dict[int, dict[str, Tensor]] = {}
     n_heads_ref: int | None = None
 
-    with _SafetensorsCheckpoint(model_id_or_dir) as ckpt:
+    with _SafetensorsCheckpoint(model_id_or_dir, revision=revision) as ckpt:
         assert ckpt.snapshot_dir is not None
         text_cfg, _, layer_cls, rotary_cls, embed_meta, _ = _resolve_text_model_classes(
             ckpt.snapshot_dir, attn_impl="eager"
@@ -429,7 +431,7 @@ def probe_english_heads_streamed(
         for L in range(max_L + 1):
             layer = _load_single_layer(ckpt, text_cfg, layer_cls, L, compute_dtype).to(dev)
             layer.eval()
-            attn = getattr(layer, "self_attn", None)
+            attn = _get_layer_attention(layer)
             if attn is not None:
                 if getattr(attn, "is_causal", True) is False:
                     del layer
@@ -449,11 +451,11 @@ def probe_english_heads_streamed(
             if L in target_set:
                 if attn is None:
                     del layer
-                    raise RuntimeError(f"Layer {L} has no self_attn module")
+                    raise RuntimeError(f"Layer {L} has no attention module")
 
                 def _hook(_m, _inp, out):
                     if not isinstance(out, tuple) or len(out) < 2 or out[1] is None:
-                        raise RuntimeError(f"Layer {L} self_attn did not return eager attn_weights")
+                        raise RuntimeError(f"Layer {L} attention did not return eager attn_weights")
                     cap[0] = out[1].detach().float()
 
                 hook_handle = attn.register_forward_hook(_hook)
