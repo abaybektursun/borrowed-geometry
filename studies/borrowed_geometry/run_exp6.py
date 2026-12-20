@@ -371,7 +371,18 @@ def _resolve_model_source(
         )
         source_cache[cache_key] = (src, tok)
         return src, tok
-    tok = AutoTokenizer.from_pretrained(repo_id, revision=revision) if load_tokenizer else None
+    if load_tokenizer:
+        tok = AutoTokenizer.from_pretrained(repo_id, revision=revision)
+        if revision is not None and tok.bos_token_id is None and tok.eos_token_id is None:
+            tok = AutoTokenizer.from_pretrained(repo_id)
+        if tok.bos_token_id is None and tok.eos_token_id is None:
+            cfg_tok = AutoConfig.from_pretrained(repo_id, revision=revision)
+            if getattr(cfg_tok, "eos_token_id", None) is not None:
+                tok.eos_token_id = int(cfg_tok.eos_token_id)
+            if getattr(cfg_tok, "bos_token_id", None) is not None:
+                tok.bos_token_id = int(cfg_tok.bos_token_id)
+    else:
+        tok = None
     source_cache[cache_key] = (repo_id, tok)
     return repo_id, tok
 

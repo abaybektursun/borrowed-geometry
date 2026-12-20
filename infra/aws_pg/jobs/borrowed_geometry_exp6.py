@@ -184,6 +184,11 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--skip-dryrun", action="store_true")
     ap.add_argument("--skip-ref-pull", action="store_true")
     ap.add_argument("--no-cleanup-hf-cache", action="store_true")
+    ap.add_argument(
+        "--resume-s3-uri",
+        default="",
+        help="Optional S3 URI of prior partial outputs to pre-sync into exp_out before --resume",
+    )
     args = ap.parse_args(argv)
 
     _ensure_deps()
@@ -235,6 +240,15 @@ def main(argv: list[str] | None = None) -> None:
     # Stage 0: Pull archived Exp 2/3/4/5 checkpoints & probes outside /work/out
     if not args.skip_ref_pull:
         _pull_ref_artifacts(ref_dir, env)
+
+    # Stage 0b: Optional pre-sync of prior partial outputs for fast --resume
+    if args.resume_s3_uri:
+        print(f"[borrowed_geometry_exp6] Pre-syncing prior outputs from {args.resume_s3_uri} -> {exp_out}", flush=True)
+        subprocess.run(
+            ["aws", "s3", "sync", "--region", S3_REGION, args.resume_s3_uri.rstrip("/") + "/", str(exp_out)],
+            env=env,
+            check=False,
+        )
 
     # Stage 1: Gate-2.5 live CUDA bf16 synthetic dryrun across requested phases
     if not args.skip_dryrun:
