@@ -6,6 +6,7 @@ Sources (all under studies/borrowed_geometry/):
   results/exp2_full/summary.json, probes/, mech/, baselines/, arms/*.json (configs)
   results/exp3_full/summary.json, probes/, mech/, baselines/, evals/, arms/*.json
   results/exp4_full/summary_box{1,2,3}.json (meta), probes/, mech/, baselines/, arms/*.json
+  results/exp5_full/summary_box{1,2,3}.json (meta), probes/, mech/, baselines/l5_s5.json, arms/*.json, geometry/
   results/exp3_full/job.log: Llama and Mistral residual std_mean at the slice entry (printed by run_exp3.py,
     saved in no JSON). Qwen's std_mean comes from RESULTS.md (exp2 log line), since exp3 ran Qwen without stats.
 Every continuous baseline uses mse_second_half, the metric of final_eval and per_length_mse_second_half.
@@ -20,6 +21,7 @@ E1 = STUDY / "results" / "exp1_llama31_8b"
 E2 = STUDY / "results" / "exp2_full"
 E3 = STUDY / "results" / "exp3_full"
 E4 = STUDY / "results" / "exp4_full"
+E5 = STUDY / "results" / "exp5_full"
 OUT = Path(__file__).resolve().parent / "index.html"
 
 
@@ -40,15 +42,22 @@ MECH |= {n: load(E4 / "mech" / f"{n}.json") for n in [
 META4 = {k: v for i in [1, 2, 3] for k, v in load(E4 / f"summary_box{i}.json")["meta"].items()
          if isinstance(v, dict) and "model_id" in v}
 A4 = {f.stem: load(f) for f in (E4 / "arms").glob("*.json")}
+META5 = {k: v for i in [1, 2, 3] for k, v in load(E5 / f"summary_box{i}.json")["meta"].items()
+         if isinstance(v, dict) and "model_id" in v}
+A5 = {f.stem: load(f) for f in (E5 / "arms").glob("*.json")}
+MECH |= {n: load(E5 / "mech" / f"{n}.json") for n in ["c1a_qwen_72b_mech", "l4b_qwen_72b_mech"]}
+GEO5 = {f.stem: load(f) for f in (E5 / "geometry").glob("*.json")}
 PROBE = {m: load(E2 / "probes" / f"{m}_english_probe.json") for m in ["llama", "qwen"]}
 PROBE["mistral"] = load(E3 / "probes" / "mistral_english_probe.json")
 PROBE |= {m: load(E4 / "probes" / f"{m}_english_probe.json") for m in ["mistral_shift", "gemma4_31b", "qwen_32b"]}
+PROBE["qwen_72b"] = load(E5 / "probes" / "qwen_72b_english_probe.json")
 BASE = {n: load(E2 / "baselines" / f"{n}.json")["by_length"] for n in ["c1a_linear", "c1c_nonlinear", "c2_lds"]}
 BASE["cal_housing"] = load(E3 / "baselines" / "real_cal_housing.json")["by_length"]
 BASE |= {n: load(E4 / "baselines" / f"{n}.json")["by_length"] for n in ["l4_bilinear", "l4_slds"]}
+BASE["l5_s5"] = load(E5 / "baselines" / "l5_s5.json")["by_length"]
 ZS_MISTRAL = load(E3 / "evals" / "zs_mistral_c1a_real_tabular.json")["models"]["c1a_mistral_mid"]["datasets"]["cal_housing"]
 
-FAM = {m: S2["meta"][m] for m in ["llama", "qwen"]} | {"mistral": S3["meta"]["mistral"]} | META4
+FAM = {m: S2["meta"][m] for m in ["llama", "qwen"]} | {"mistral": S3["meta"]["mistral"]} | META4 | {"qwen_72b": META5["qwen_72b"]}
 STD = {}
 results_md = (STUDY / "RESULTS.md").read_text()
 log_path = E3 / "job.log"
@@ -131,6 +140,7 @@ KNOCK = {
     "mistral_shift": {"recall": ("mistral_L15_20_1a_mech", None)},
     "gemma4_31b": {"recall": ("gemma4_31b_1a_mech", None), "regression": ("c1a_gemma4_31b_mech", "c1a_linear")},
     "qwen_32b": {"regression": ("c1a_qwen_32b_mech", "c1a_linear"), "bilinear": ("l4b_qwen_32b_mech", "l4_bilinear")},
+    "qwen_72b": {"regression": ("c1a_qwen_72b_mech", "c1a_linear"), "bilinear": ("l4b_qwen_72b_mech", "l4_bilinear")},
 }
 knock = {}
 for model, tasks in KNOCK.items():
@@ -205,8 +215,28 @@ def fname(arm):
     return f"{short(A4[arm]['model_id'])} {kparams(arm, A4)}"
 
 
-def base_series(base, key, name, kind):
-    return series(name, kind, {L: d[key]["mse_second_half"] for L, d in BASE[base].items()})
+def base_series(base, key, name, kind, metric="mse_second_half"):
+    return series(name, kind, {L: d[key][metric] for L, d in BASE[base].items()})
+
+
+def t50(arm, src=A5):
+    """S5 horizon: last position whose slot error stays under 50%, at the longest eval length (L=64)."""
+    return src[arm]["s5_details"]["64"]["horizon_t50"] if "s5_details" in src[arm] else None
+
+
+def s5_name(arm):
+    a = A5[arm]
+    tag = "Scratch 4.2M" if a["interface_kind"] == "mt_rope" else (
+        short(a["model_id"]).replace("Gemma-4-", "Gemma-") + {"centered6": " 6L", "looped_ntm": " looped"}[a["interface_kind"]])
+    return f"{tag} t50={t50(arm)}"
+
+
+S5_ARMS = [("qwen_32b_l5_s5_centered6", "f1"), ("qwen_7b_l5_s5_looped_ntm", "f2"), ("gemma4_31b_l5_s5_centered6", "f5"),
+           ("qwen_0p5b_l5_s5_centered6", "f3"), ("l5_s5_mt_rope_randpos", "scratch")]
+assert {A5[a]["config"]["train_max_len"] for a, _ in S5_ARMS} == {16}
+H2_72 = [("qwen_72b_2hop_looped_ntm", "Qwen-72B looped", "f4"), ("qwen_72b_2hop_deep_softreg", "Qwen-72B deep 20L", "f5")]
+assert {A5[a]["config"]["train_max_len"] for a, _, _ in H2_72} == {config("llama_2hop_joint_mid_stats")["train_max_len"]}
+assert len(A5["qwen_72b_2hop_deep_softreg"]["slice_indices"]) == 20
 
 
 curves = [
@@ -217,7 +247,8 @@ curves = [
                  series("Random init", "control", A1["1a_frt_rope"]["final_eval"]),
                  series("Bayes", "bayes", load(E2 / "arms" / "llama_1a_mid_stats_s42.json")["bayes_bit_error_floor"])]),
     dict(key="hop2", title="2-Hop Chasing", metric="bit error", train_max=config("llama_2hop_joint_mid_stats")["train_max_len"],
-         series=[series("Frozen", "f1", A2["llama_2hop_joint_mid_stats"]["final_eval"], "2hop"),
+         series=[series("Llama-8B 6L", "f1", A2["llama_2hop_joint_mid_stats"]["final_eval"], "2hop"),
+                 *[series(n, k, A5[a]["final_eval"], "2hop") for a, n, k in H2_72],
                  series(scratch("llama_2hop_joint_mt_rope_randpos"), "scratch", A2["llama_2hop_joint_mt_rope_randpos"]["final_eval"], "2hop")]),
     dict(key="c1a", title="Linear Regression", metric="MSE, second half", train_max=config("c1a_llama_mid_stats")["train_max_len"],
          series=[series("Frozen", "f1", A2["c1a_llama_mid_stats"]["final_eval"]),
@@ -269,6 +300,12 @@ curves = [
                  base_series("l4_slds", "global_rls_mse", "Global RLS", "control"),
                  base_series("l4_slds", "forgetting_rls_mse", "Forgetting RLS", "control"),
                  base_series("l4_slds", "causal_dual_rls_oracle_mse", "Dual-RLS oracle", "bayes")]),
+    dict(key="s5", title="S5 Tracking", metric="slot error, second half", train_max=16,
+         series=[*[series(s5_name(a), k, A5[a]["final_eval"]) for a, k in S5_ARMS],
+                 base_series("l5_s5", "bounded_8_hop", "8-hop bound", "bayes", "slot_err_second_half"),
+                 base_series("l5_s5", "bounded_4_hop", "4-hop bound", "control", "slot_err_second_half"),
+                 base_series("l5_s5", "abelian_mod2", "Abelian mod 2", "control", "slot_err_second_half"),
+                 base_series("l5_s5", "uniform_chance", "Chance", "control", "slot_err_second_half")]),
 ]
 
 
@@ -350,26 +387,136 @@ def scale_pt(arm):
         m, lay, stats = "qwen_7b", slice_layers("qwen"), a["backbone_kind"] == "mid_stats"
     assert a["model_id"] == META4[m]["model_id"] and lay == slice_layers(m), arm
     L, v = last(a["final_eval"])
-    return dict(m=m, size=size_b(a["model_id"]), fam="Qwen2.5" if m in QWEN else "Gemma 4", name=short(a["model_id"]),
-                v=v, L=L, arm=arm, H=META4[m]["hidden_dim"], slice=[lay[0], lay[-1]], params=a["trainable_params"], stats=stats)
+    fam = "Qwen2.5" if m in QWEN else "Gemma 4"
+    return dict(m=m, size=size_b(a["model_id"]), fam=fam, line=fam, name=short(a["model_id"]), v=v, L=L, H=META4[m]["hidden_dim"],
+                info=f"L{lay[0]}–{lay[-1]}  H={META4[m]['hidden_dim']}  {a['trainable_params']:,} trained"
+                     f"{' (stats matcher)' if stats else ''}   MSE {v:.3f} at L={L}   {arm}")
 
 
+LINES2 = [dict(name="Qwen2.5", fam="Qwen2.5", dash=""), dict(name="Gemma 4", fam="Gemma 4", dash="5 3")]
 scale = {}
 for t, (title, arms, rs, refs) in SCALE_SPEC.items():
     pts, rsp = [scale_pt(arms[m]) for m in QWEN + GEMMA], [scale_pt(a) for a in rs]
     assert len({p["L"] for p in pts + rsp} | {L for _, _, (L, _) in refs}) == 1, t
-    scale[t] = dict(title=title, L=pts[0]["L"], pts=pts, rs=rsp, refs=[dict(name=n, kind=k, v=v) for n, k, (_, v) in refs])
+    scale[t] = dict(title=title, ylab=f"MSE, second half, L={pts[0]['L']}", fmt="f", lines=LINES2, rsname="RowShuffle",
+                    pts=pts, rs=rsp, refs=[dict(name=n, kind=k, v=v) for n, k, (_, v) in refs])
+
+# Exp 5 scale tabs: Qwen2.5 0.5B-72B and Gemma 4 12B/31B, one arm per (model, interface).
+Q5, G5 = ["qwen_0p5b", "qwen_7b", "qwen_32b", "qwen_72b"], ["gemma4_12b", "gemma4_31b"]
+IFACE = {"centered6": ("6L", "core_slice"), "deep_softreg": ("deep", "deep_slice"), "looped_ntm": ("looped", "loop_slice")}
+
+
+def pt5(m, v, line, info, arm=None):
+    meta = META5[m]
+    if arm:
+        a = A5[arm]
+        assert a["model_id"] == meta["model_id"] and a["model_tag"] == m, arm
+        assert [a["slice_indices"][0], a["slice_indices"][-1]] == meta[IFACE[a["interface_kind"]][1]], arm
+        info = (f"{IFACE[a['interface_kind']][0]} L{a['slice_indices'][0]}–{a['slice_indices'][-1]} ({len(a['slice_indices'])} layers)"
+                f"  H={meta['hidden_dim']}  {a['trainable_params']:,} trained   {info}   {arm}")
+    fam = "Qwen2.5" if m in Q5 else "Gemma 4"
+    return dict(m=m, size=size_b(meta["model_id"]), fam=fam, line=f"{fam} {line}" if line else fam,
+                name=short(meta["model_id"]), v=v, info=info)
+
+
+def lines4(a, b):
+    return [dict(name=f"Qwen2.5 {a}", fam="Qwen2.5", dash=""), dict(name=f"Qwen2.5 {b}", fam="Qwen2.5", dash="1.5 2.5"),
+            dict(name=f"Gemma 4 {a}", fam="Gemma 4", dash="5 3"), dict(name=f"Gemma 4 {b}", fam="Gemma 4", dash="8 2 1.5 2")]
+
+
+H2 = lambda arm: A5[arm]["final_eval"]["2hop_L30"]
+scale["hop2"] = dict(
+    title="2-Hop OOD (L30)", ylab="bit error, 2-hop, L=30", fmt="f", lines=lines4("deep", "looped"), rsname="RowShuffle",
+    pts=[pt5(m, H2(f"{m}_2hop_{i}"), n, f"bit error {H2(f'{m}_2hop_{i}'):.3f} at L=30", f"{m}_2hop_{i}")
+         for i, n in [("deep_softreg", "deep"), ("looped_ntm", "looped")] for m in Q5 + G5],
+    rs=[pt5(m, H2(f"{m}_2hop_looped_ntm_row_shuffle"), None, f"bit error {H2(f'{m}_2hop_looped_ntm_row_shuffle'):.3f} at L=30",
+            f"{m}_2hop_looped_ntm_row_shuffle") for m in ["qwen_0p5b", "qwen_32b", "gemma4_31b"]],
+    refs=[dict(name=scratch("llama_2hop_joint_mt_rope_randpos"), kind="scratch", v=A2["llama_2hop_joint_mt_rope_randpos"]["final_eval"]["2hop_L30"]),
+          dict(name="Llama-8B 6L", kind="control", v=A2["llama_2hop_joint_mid_stats"]["final_eval"]["2hop_L30"])])
+
+
+def dec(m):
+    return GEO5[f"metric3_{m}"]["subspace_enrichment"]["decoder"]["l4a_vs_l4b"]
+
+
+scale["reuse"] = dict(
+    title="Subspace Reuse (×Rand)", ylab="decoder overlap, L4-A vs L4-B, × Haar random", fmt="x", lines=LINES2, rsname="Haar null",
+    pts=[pt5(m, dec(m)["enrichment_ratio"], None,
+             f"d={dec(m)['ambient_dim']}  ranks {dec(m)['rank_1']}·{dec(m)['rank_2']}  cos θ1 {dec(m)['cos_theta_1']:.3f}"
+             f"  enrichment {dec(m)['enrichment_ratio']:.1f}×  z {dec(m)['z_score']:.1f}  p {dec(m)['p_value']:.3f}   metric3_{m}") for m in Q5 + G5],
+    rs=[pt5(m, dec(m)["null_enrichment_mean"], None, f"Haar null {dec(m)['null_enrichment_mean']:.2f} ± {dec(m)['null_enrichment_std']:.2f}")
+        for m in Q5 + G5],
+    refs=[])
+S5RS = [a for a in A5 if a.endswith("_row_shuffle") and "_l5_s5_" in a]
+scale["s5"] = dict(
+    title="S5 Horizon (t50)", ylab="S5 horizon t50 (steps under 50% slot error), L=64", fmt="i", lines=lines4("6L", "looped"),
+    rsname="RowShuffle",
+    pts=[pt5(m, t50(f"{m}_l5_s5_{i}"), n, f"t50 {t50(f'{m}_l5_s5_{i}')} at L=64", f"{m}_l5_s5_{i}")
+         for i, n in [("centered6", "6L"), ("looped_ntm", "looped")] for m in Q5 + G5],
+    rs=[pt5(A5[a]["model_tag"], t50(a), None, f"t50 {t50(a)} at L=64", a) for a in sorted(S5RS)],
+    refs=[dict(name="Scratch 4.2M", kind="scratch", v=t50("l5_s5_mt_rope_randpos")),
+          dict(name="8-hop bound", kind="bayes", v=BASE["l5_s5"]["64"]["bounded_8_hop"]["horizon_t50"]),
+          dict(name="Abelian mod 2", kind="control", v=BASE["l5_s5"]["64"]["abelian_mod2"]["horizon_t50"])])
+assert A5["l5_s5_mt_rope_randpos"]["trainable_params"] // 100000 == 42
+
+
+
+# ---------- Plate VII: cross-family stitching (zero-shot ridge map between two frozen, separately trained models) ----------
+def full_name(m):
+    n = META5[m]["model_id"].split("/")[1]
+    return n[0].upper() + n[1:]
+
+
+STITCH_TABS = [  # key, tab label, file, task, interface, direction
+    ("g2q", "C1a: Gemma-31B → Qwen-32B", "stitch_gemma4_31b_vs_qwen_32b", "c1a", "centered6", "a_to_b"),
+    ("q2g", "C1a: Qwen-32B → Gemma-31B", "stitch_gemma4_31b_vs_qwen_32b", "c1a", "centered6", "b_to_a"),
+    ("deep", "Bilinear Deep: Qwen-32B → Gemma-31B", "stitch_gemma4_31b_vs_qwen_32b", "l4b", "deep_softreg", "b_to_a"),
+    ("mid", "Mid: Qwen-7B → Gemma-12B", "stitch_qwen_7b_vs_gemma4_12b", "c1a", "centered6", "a_to_b"),
+]
+stitch = []
+for key, label, fn, task, iface, d in STITCH_TABS:
+    g, cka = GEO5[fn], GEO5[fn.replace("stitch_", "cka_")]
+    c, rs = g["tasks"][task][f"{iface}_pretrained"], g["tasks"][task].get(f"{iface}_row_shuffle")
+    src, dst, s_split, d_split = ((g["model_a"], g["model_b"], c["split_a"], c["split_b"]) if d == "a_to_b"
+                                  else (g["model_b"], g["model_a"], c["split_b"], c["split_a"]))
+    lay = {}
+    for m in [src, dst]:
+        a = A5[f"{m}_{task}_{iface}"]
+        assert [a["slice_indices"][0], a["slice_indices"][-1]] == META5[m][IFACE[iface][1]], (key, m)
+        lay[m] = a["slice_indices"]
+    front, back = lay[src][:s_split], lay[dst][d_split:]
+    x, ctl = c[d], c[d]["controls"]
+    intact = {g["model_a"]: c["intact_a"], g["model_b"]: c["intact_b"]}
+    ck = cka["tasks"][task][f"{iface}_pretrained"]
+    assert ck["depths_a"][2] == ck["depths_b"][2] == "0.50" and abs(s_split / len(lay[src]) - 0.5) < 0.05
+    stitch.append(dict(
+        key=key, label=label, src=full_name(src), dst=full_name(dst), front=[front[0], front[-1]], back=[back[0], back[-1]],
+        r2=x["val_hidden_r2"], alpha=x["best_alpha"], skill=x["normalized_skill"], trivial=c["trivial_metric"],
+        cal=c["cal_length"], test=c["test_length"], n_test=c["n_test"], cka=ck["raw_readout"][2][2],
+        task="MSE, second half" if c["loss_kind"] == "mse" else c["loss_kind"],
+        rows=[dict(name=f"Intact {full_name(src)}", v=intact[src], kind="intact", desc=f"{full_name(src)} alone, own trained interface"),
+              dict(name=f"Intact {full_name(dst)}", v=intact[dst], kind="intact", desc=f"{full_name(dst)} alone, own trained interface"),
+              dict(name="Stitched (zero-shot)", v=x["stitched_metric"], kind="stitch",
+                   desc=f"{full_name(src)} L{front[0]}–{front[-1]} → S → {full_name(dst)} L{back[0]}–{back[-1]}"),
+              dict(name="Bypass 2nd half", v=ctl["bypass_second_half"]["metric"], kind="bypass2",
+                   desc=f"{full_name(src)} L{front[0]}–{front[-1]} → linear map straight to {full_name(dst)} readout"),
+              dict(name="Row-shuffled stitch", v=rs[d]["stitched_metric"] if rs else None, kind="control",
+                   desc=f"same stitch between row-shuffled backbones (intact {rs['intact_a']:.3f} / {rs['intact_b']:.3f})" if rs else "not run"),
+              dict(name="Episode-shuffled", v=ctl["episode_shuffled"]["metric"], kind="control", desc="ridge S fit on episode-shuffled pairs"),
+              dict(name="Bypass 1st half", v=ctl["bypass_first_half"]["metric"], kind="control",
+                   desc=f"{full_name(src)} entry (no frozen layers) → S → {full_name(dst)} L{back[0]}–{back[-1]}")]))
 
 MODELS = {m: (lambda n: n[0].upper() + n[1:])(FAM[m]["model_id"].split("/")[1]) for m in knock}
 for m in ["mistral", "mistral_shift"]:
     MODELS[m] = f"Mistral-7B L{slice_layers(m)[0]}–{slice_layers(m)[-1]}"
 DATA = dict(models=MODELS, operator=operator, knock=knock, probes=probes, notes=notes, curves=curves, depth=depth,
-            slices=slices, docking=docking, scale=scale)
+            slices=slices, docking=docking, scale=scale, stitch=stitch)
 
 fmt_b = lambda x: f"{x:g}B"
-QS, GS = [size_b(META4[m]["model_id"]) for m in QWEN], [size_b(META4[m]["model_id"]) for m in GEMMA]
-facts = (f"Llama-3.1 · Qwen2.5 ({fmt_b(min(QS))}–{fmt_b(max(QS))}) · Mistral-7B · "
-         f"Gemma 4 ({fmt_b(min(GS))}–{fmt_b(max(GS))}) · 0 frozen grad")
+QS = [size_b(META4[m]["model_id"]) for m in QWEN] + [size_b(META5[m]["model_id"]) for m in Q5]
+GS = [size_b(META4[m]["model_id"]) for m in GEMMA] + [size_b(META5[m]["model_id"]) for m in G5]
+facts = (f"Llama-3.1 · Mistral-7B · Gemma 4 ({fmt_b(min(GS))}–{fmt_b(max(GS))}) · "
+         f"Qwen2.5 ({fmt_b(min(QS))}–{fmt_b(max(QS))}) · 0 frozen grad")
 
 # ---------- Parity: headline numbers (3 decimals) against the values read above ----------
 r3 = lambda x: [r3(y) for y in x] if isinstance(x, list) else round(x, 3) if isinstance(x, float) else x
@@ -411,7 +558,7 @@ EXPECT = [
     ("V llama + stats", [DK["Llama + stats"]["base"], DK["Llama + stats"]["ind"][0], DK["Llama + stats"]["ko"]], [0.059, 0.554, 0.421]),
     ("V qwen raw", [DK["Qwen raw"]["base"], DK["Qwen raw"]["ko"]], [0.052, 0.392]),
     ("V qwen + stats", DK["Qwen + stats"]["base"], 0.267),
-    ("masthead facts", facts, "Llama-3.1 · Qwen2.5 (0.5B–32B) · Mistral-7B · Gemma 4 (12B–31B) · 0 frozen grad"),
+    ("masthead facts", facts, "Llama-3.1 · Mistral-7B · Gemma 4 (12B–31B) · Qwen2.5 (0.5B–72B) · 0 frozen grad"),
     ("II mistral L15-20 slice/heads", [slice_layers("mistral_shift"), probes["mistral_shift"]["n"]], [[15, 16, 17, 18, 19, 20], 32]),
     ("II mistral L15-20 recall", [knock["mistral_shift"]["recall"]["base"], K("mistral_shift", "recall"), K("mistral_shift", "recall", "8", "ind")], [0.063, 0.330, 0.498]),
     ("II mistral L15-20 k=1 head", knock["mistral_shift"]["recall"]["modes"]["mean"]["1"]["prev"][1], [[17, 22]]),
@@ -444,6 +591,56 @@ EXPECT = [
     ("VI refs", [SREF["c1a"]["Scratch 4.2M"], SREF["l4b"]["Scratch 4.2M"], SREF["l4a"]["Scratch 4.2M"], SREF["c1c"]["Scratch 4.2M"]], [0.018, 1.019, 0.289, 0.124]),
     ("VI width-matched 14B/32B H", [scale["c1a"]["pts"][3]["H"], scale["c1a"]["pts"][4]["H"]], [5120, 5120]),
     ("VI caption: best size in 7B-12B for C1a, L4-B, L4-A; 0.5B for C1c", [BEST[t] for t in ["c1a", "l4b", "l4a", "c1c"]], [7.0, 12.0, 12.0, 0.5]),
+]
+S6 = {t: {(p["line"], p["m"]): p["v"] for p in scale[t]["pts"]} for t in ["hop2", "reuse", "s5"]}
+R6 = {t: sorted(r3(p["v"]) for p in scale[t]["rs"]) for t in ["hop2", "reuse", "s5"]}
+ST = {d["key"]: d for d in stitch}
+SV = lambda k: [r["v"] for r in ST[k]["rows"]]
+C3 = {c["key"]: c for c in curves}
+EXPECT += [
+    # Exp 5, Plate II: Qwen2.5-72B
+    ("II qwen72b slice/heads/dims", [slice_layers("qwen_72b"), probes["qwen_72b"]["n"], probes["qwen_72b"]["dims"]], [[58, 59, 60, 61, 62, 63], 64, None]),
+    ("II qwen72b regression", [knock["qwen_72b"]["regression"]["base"], K("qwen_72b", "regression"), K("qwen_72b", "regression", "4"),
+                               K("qwen_72b", "regression", "8")], [0.188, 0.190, 0.359, 0.899]),
+    ("II qwen72b regression rand k=1/k=8", [RND("qwen_72b", "regression"), RND("qwen_72b", "regression", "8")], [[0.188, 0.005], [0.187, 0.007]]),
+    ("II qwen72b regression k=1 head", knock["qwen_72b"]["regression"]["modes"]["mean"]["1"]["prev"][1], [[59, 0]]),
+    ("II qwen72b bilinear", [knock["qwen_72b"]["bilinear"]["base"]] + [K("qwen_72b", "bilinear", k) for k in ["1", "4", "8"]],
+     [0.255, 0.435, 0.855, 1.295]),
+    ("II qwen72b bilinear rand k=1/4/8", [RND("qwen_72b", "bilinear", k) for k in ["1", "4", "8"]], [[0.257, 0.002], [0.261, 0.007], [0.283, 0.020]]),
+    ("II qwen72b bilinear k=1 head", knock["qwen_72b"]["bilinear"]["modes"]["mean"]["1"]["prev"][1], [[59, 0]]),
+    # Exp 5, Plate III
+    ("III s5 Qwen-32B 6L L4/L8/L12", [dict(C3["s5"]["series"][0]["pts"])[L] for L in [4, 8, 12]], [0.009, 0.179, 0.492]),
+    ("III s5 names (t50 at L=64)", [q["name"] for q in C3["s5"]["series"][:5]],
+     ["Qwen-32B 6L t50=9", "Qwen-7B looped t50=7", "Gemma-31B 6L t50=6", "Qwen-0.5B 6L t50=3", "Scratch 4.2M t50=11"]),
+    ("III s5 L64 ends", [END[("s5", n)] for n in ["Qwen-32B 6L t50=9", "Scratch 4.2M t50=11", "Chance", "8-hop bound", "4-hop bound", "Abelian mod 2"]],
+     [0.802, 0.800, 0.800, 0.803, 0.804, 0.801]),
+    ("III s5 L8 baselines", [dict(q["pts"])[8] for q in C3["s5"]["series"][5:]], [0.0, 0.620, 0.677, 0.800]),
+    ("III 2-hop L30", [END[("hop2", n)] for n in ["Llama-8B 6L", "Qwen-72B looped", "Qwen-72B deep 20L", "Scratch 4.2M"]], [0.317, 0.167, 0.208, 0.086]),
+    # Exp 5, Plate VI
+    ("VI 2-hop deep", [S6["hop2"][("Qwen2.5 deep", m)] for m in Q5] + [S6["hop2"][("Gemma 4 deep", m)] for m in G5],
+     [0.410, 0.358, 0.480, 0.208, 0.481, 0.493]),
+    ("VI 2-hop looped", [S6["hop2"][("Qwen2.5 looped", m)] for m in Q5] + [S6["hop2"][("Gemma 4 looped", m)] for m in G5],
+     [0.460, 0.448, 0.385, 0.167, 0.477, 0.447]),
+    ("VI 2-hop row shuffle / refs", [R6["hop2"], [r3(q["v"]) for q in scale["hop2"]["refs"]]], [[0.478, 0.479, 0.484], [0.086, 0.317]]),
+    ("VI reuse decoder ×rand", [round(S6["reuse"][("Qwen2.5", m)], 1) for m in Q5] + [round(S6["reuse"][("Gemma 4", m)], 1) for m in G5],
+     [2.3, 12.3, 26.3, 92.7, 28.5, 52.9]),
+    ("VI reuse Haar null means", R6["reuse"], [0.945, 0.974, 0.98, 1.005, 1.013, 1.041]),
+    ("VI reuse cos θ1 rises with size (Qwen)", [r3(dec(m)["cos_theta_1"]) for m in Q5], [0.101, 0.117, 0.143, 0.213]),
+    ("VI s5 t50 6L", [S6["s5"][("Qwen2.5 6L", m)] for m in Q5] + [S6["s5"][("Gemma 4 6L", m)] for m in G5], [3, 4, 9, 5, 4, 6]),
+    ("VI s5 t50 looped", [S6["s5"][("Qwen2.5 looped", m)] for m in Q5] + [S6["s5"][("Gemma 4 looped", m)] for m in G5], [4, 7, 5, 4, 5, 4]),
+    ("VI s5 row shuffle t50 / refs", [R6["s5"], [q["v"] for q in scale["s5"]["refs"]]], [[3, 3, 3, 3, 3, 4, 4], [11, 9, 4]]),
+    ("VI caption: 2-hop best at 72B, reuse max at 72B, S5 max at 32B",
+     [min(scale["hop2"]["pts"], key=lambda p: p["v"])["size"], max(scale["reuse"]["pts"], key=lambda p: p["v"])["size"],
+      max(scale["s5"]["pts"], key=lambda p: p["v"])["size"]], [72.0, 72.0, 32.0]),
+    # Exp 5, Plate VII
+    ("VII g2q layers", [ST["g2q"]["src"], ST["g2q"]["front"], ST["g2q"]["dst"], ST["g2q"]["back"]], ["Gemma-4-31B", [21, 23], "Qwen2.5-32B", [36, 38]]),
+    ("VII g2q R2/skill/OOD", [ST["g2q"]["r2"], ST["g2q"]["skill"], ST["g2q"]["test"] / ST["g2q"]["cal"]], [0.971, 0.962, 4.0]),
+    ("VII g2q bars", SV("g2q"), [0.190, 0.215, 0.245, 0.674, 0.948, 0.976, 0.977]),
+    ("VII q2g bars", SV("q2g"), [0.215, 0.190, 0.200, 0.228, 0.883, 0.982, 0.991]),
+    ("VII deep bars", SV("deep"), [0.341, 0.357, 0.288, 0.426, None, 1.006, 0.359]),
+    ("VII deep layers", [ST["deep"]["front"], ST["deep"]["back"]], [[32, 44], [33, 44]]),
+    ("VII mid bars", SV("mid"), [0.202, 0.580, 0.483, 0.377, 0.872, 0.953, 1.006]),
+    ("VII CKA at split", [ST[k]["cka"] for k in ["g2q", "q2g", "deep", "mid"]], [0.982, 0.982, 0.415, 0.892]),
 ]
 for name, got, want in EXPECT:
     g = r3(got)
@@ -525,13 +722,13 @@ tabs($('#c1'),'',OP.map(t=>[t,TN[t]]),()=>P1.t,v=>{P1.t=v;plate1()});
 const P2={m:'llama',t:'recall',mode:'mean',g:'prev',k:'1',hover:null};
 function plate2(){
  const pr=D.probes[P2.m],K=D.knock[P2.m][P2.t],row=P2.k==='0'?null:K.modes[P2.mode][P2.k]||null;
- const W=900,nh=pr.n,cw=(W-60)/nh,ch=22,s=svg($('#p2'),W,6*ch+34),gi=P2.g==='prev'?3:2;
+ const W=900,nh=pr.n,cw=(W-60)/nh,ch=Math.min(22,cw),s=svg($('#p2'),W,6*ch+34),gi=P2.g==='prev'?3:2;
  const mx=Math.max(...pr.heads.map(h=>h[gi])),hit=new Set(row?row[P2.g][1].map(([l,h])=>l+'_'+h):[]);
  pr.heads.forEach(hd=>{const [L,H]=hd,r=L-pr.layers[0],x=60+H*cw,y=r*ch,key=L+'_'+H,on=hit.has(key);
   const c=E('rect',{x:x+1,y:y+1,width:cw-2,height:ch-2,fill:on?C.red:C.ink,'fill-opacity':on?1:.04+.9*hd[gi]/mx,class:'cell'},s);
   c.onmouseenter=()=>{$('#r2').textContent=`L${L}H${H}   induction ${f(hd[2])}   prev-token ${f(hd[3])}   dup-token ${f(hd[4])}   entropy ${f(hd[5],2)}`+(pr.dims?`   head dim ${pr.dims[r]}`:'')}});
- pr.layers.forEach((L,r)=>E('text',{x:50,y:r*ch+15,'text-anchor':'end',class:'m',text:'L'+L},s));
- for(let H=0;H<nh;H+=4)E('text',{x:60+H*cw+cw/2,y:6*ch+16,'text-anchor':'middle',class:'m',text:'H'+H},s);
+ pr.layers.forEach((L,r)=>E('text',{x:50,y:r*ch+ch/2+4,'text-anchor':'end',class:'m',text:'L'+L},s));
+ for(let H=0;H<nh;H+=nh>40?8:4)E('text',{x:60+H*cw+cw/2,y:6*ch+16,'text-anchor':'middle',class:'m',text:'H'+H},s);
  s.onmouseleave=()=>{$('#r2').textContent=''};
  // comparison
  const b=svg($('#p2b'),W,150),x0=170,x1=W-90,top=Math.max(K.chance,K.base,row?row[P2.g][0]:0,row?row.rand[0]+row.rand[1]:0)*1.05,X=v=>x0+(x1-x0)*v/top;
@@ -632,31 +829,32 @@ function plate5(){
 }
 /* ---------- VI ---------- */
 const P6={t:'c1a'};
+const FMT={f:v=>f(v),x:v=>v.toFixed(1)+'×',i:v=>String(v)};
 function plate6(){
- const c=D.scale[P6.t],W=900,H=400,l=56,r=170,t=16,bt=76,s=svg($('#p6'),W,H),x1=W-r;
- const lx=Math.log(.35),hx=Math.log(48),X=v=>l+(x1-l)*(Math.log(v)-lx)/(hx-lx);
+ const c=D.scale[P6.t],F=FMT[c.fmt],W=900,H=400,l=56,r=170,t=16,bt=76,s=svg($('#p6'),W,H),x1=W-r;
+ const lx=Math.log(.35),hx=Math.log(100),X=v=>l+(x1-l)*(Math.log(v)-lx)/(hx-lx);
  const top=Math.max(...c.pts.map(p=>p.v),...c.rs.map(p=>p.v),...c.refs.map(q=>q.v))*1.1,Y=v=>H-bt-(H-bt-t)*v/top;
  E('line',{x1:l,x2:x1,y1:H-bt,y2:H-bt,stroke:C.rule},s);
- [0,top/3,2*top/3].map(v=>+v.toPrecision(2)).forEach(v=>{E('line',{x1:l,x2:x1,y1:Y(v),y2:Y(v),stroke:C.rule,'stroke-width':.5},s);E('text',{x:l-8,y:Y(v)+4,'text-anchor':'end',class:'m',text:v},s)});
- E('text',{x:l,y:t-4,text:`MSE, second half, L=${c.L}`},s);
+ [0,top/3,2*top/3].map(v=>c.fmt==='i'?Math.round(v):+v.toPrecision(2)).forEach(v=>{E('line',{x1:l,x2:x1,y1:Y(v),y2:Y(v),stroke:C.rule,'stroke-width':.5},s);E('text',{x:l-8,y:Y(v)+4,'text-anchor':'end',class:'m',text:v},s)});
+ E('text',{x:l,y:t-4,text:c.ylab},s);
  const fams=['Qwen2.5','Gemma 4'],placed=[],ends=[];
  fams.forEach((fm,i)=>{const y=H-bt+18+i*16;E('text',{x:l-8,y,'text-anchor':'end',text:fm},s);
-  c.pts.filter(p=>p.fam===fm).forEach(p=>E('text',{x:X(p.size),y,'text-anchor':'middle',class:'m',text:p.size+'B'},s))});
+  [...new Set(c.pts.filter(p=>p.fam===fm).map(p=>p.size))].forEach(z=>E('text',{x:X(z),y,'text-anchor':'middle',class:'m',text:z+'B'},s))});
  E('text',{x:x1,y:H-6,'text-anchor':'end',text:'parameters (log)'},s);
- c.refs.forEach(q=>{const [col,w,da]=STY[q.kind];E('line',{x1:l,x2:x1,y1:Y(q.v),y2:Y(q.v),stroke:col,'stroke-width':w,'stroke-dasharray':da},s);ends.push({y:Y(q.v),t:`${q.name}  ${f(q.v)}`,col})});
- const lab=(x,y,txt,col,order)=>{for(const o of order){const [dx,dy,a]={r:[8,4,'start'],l:[-8,4,'end'],u:[0,-9,'middle'],d:[0,16,'middle']}[o];
-   const e=E('text',{x:x+dx,y:y+dy,'text-anchor':a,class:'m',style:'fill:'+col,text:txt},s),b=e.getBBox();
-   if(o===order[order.length-1]||!placed.some(q=>b.x<q.x+q.width&&q.x<b.x+b.width&&b.y<q.y+q.height&&q.y<b.y+b.height)){placed.push(b);return}e.remove()}};
- const hov=(p,x,y,what)=>E('circle',{cx:x,cy:y,r:8,fill:'transparent'},s).onmouseenter=()=>{$('#r6').textContent=
-   `${p.name}  ${what}  L${p.slice[0]}–${p.slice[1]}  H=${p.H}  ${int(p.params)} trained${p.stats?' (stats matcher)':''}   MSE ${f(p.v)} at L=${p.L}   ${p.arm}`};
- fams.forEach((fm,i)=>{const q=c.pts.filter(p=>p.fam===fm).sort((a,b)=>a.size-b.size);
-  E('path',{d:q.map((p,j)=>(j?'L':'M')+X(p.size)+' '+Y(p.v)).join(' '),fill:'none',stroke:C.blue,'stroke-width':1.5,'stroke-dasharray':i?'5 3':''},s);
-  q.forEach(p=>E('circle',{cx:X(p.size),cy:Y(p.v),r:3.5,fill:i?'#F7F5F0':C.blue,stroke:C.blue,'stroke-width':1.5},s));
-  const e=q[q.length-1];ends.push({y:Y(e.v),t:fm,col:C.blue})});
+ c.refs.forEach(q=>{const [col,w,da]=STY[q.kind];E('line',{x1:l,x2:x1,y1:Y(q.v),y2:Y(q.v),stroke:col,'stroke-width':w,'stroke-dasharray':da},s);ends.push({y:Y(q.v),t:`${q.name}  ${F(q.v)}`,col})});
+ const lab=(x,y,txt,col,order,opt)=>{for(const o of order){const [dx,dy,a]={r:[8,4,'start'],l:[-8,4,'end'],u:[0,-9,'middle'],d:[0,16,'middle']}[o];
+   const e=E('text',{x:x+dx,y:y+dy,'text-anchor':a,class:'m',style:`fill:${col};stroke:#F7F5F0;stroke-width:3px;paint-order:stroke`,text:txt},s),b=e.getBBox();
+   if((!opt&&o===order[order.length-1])||!placed.some(q=>b.x<q.x+q.width&&q.x<b.x+b.width&&b.y<q.y+q.height&&q.y<b.y+b.height)){placed.push(b);return}e.remove()}};
+ const hov=(p,x,y,what)=>E('circle',{cx:x,cy:y,r:8,fill:'transparent'},s).onmouseenter=()=>{$('#r6').textContent=`${p.name}  ${what}  ${p.info}`};
+ c.lines.forEach(ln=>{const q=c.pts.filter(p=>p.line===ln.name).sort((a,b)=>a.size-b.size),hollow=ln.fam==='Gemma 4';
+  E('path',{d:q.map((p,j)=>(j?'L':'M')+X(p.size)+' '+Y(p.v)).join(' '),fill:'none',stroke:C.blue,'stroke-width':1.5,'stroke-dasharray':ln.dash},s);
+  q.forEach(p=>E('circle',{cx:X(p.size),cy:Y(p.v),r:3.5,fill:hollow?'#F7F5F0':C.blue,stroke:C.blue,'stroke-width':1.5},s));
+  const e=q[q.length-1];ends.push({y:Y(e.v),t:ln.name,col:C.blue})});
  c.rs.forEach(p=>E('rect',{x:X(p.size)-3,y:Y(p.v)-3,width:6,height:6,fill:C.ctrl},s));
- if(c.rs.length){const e=c.rs.reduce((a,b)=>a.size>b.size||(a.size===b.size&&a.v>b.v)?a:b);ends.push({y:Y(e.v),t:'RowShuffle',col:C.ctrl})}
- c.pts.forEach(p=>{lab(X(p.size),Y(p.v),f(p.v),C.ink,p.fam==='Qwen2.5'?['u','r','d','l']:['d','l','u','r']);hov(p,X(p.size),Y(p.v),'frozen')});
- c.rs.forEach(p=>{lab(X(p.size),Y(p.v),f(p.v),C.gr,['r','l','u','d']);hov(p,X(p.size),Y(p.v),'row-shuffled')});
+ if(c.rs.length){const e=c.rs.reduce((a,b)=>a.size>b.size||(a.size===b.size&&a.v>b.v)?a:b);ends.push({y:Y(e.v),t:c.rsname,col:C.ctrl})}
+ c.pts.forEach(p=>{lab(X(p.size),Y(p.v),F(p.v),C.ink,p.fam==='Qwen2.5'?['u','r','d','l']:['d','l','u','r']);hov(p,X(p.size),Y(p.v),'frozen')});
+ if(c.fmt!=='x')c.rs.forEach(p=>{lab(X(p.size),Y(p.v),F(p.v),C.gr,['r','l','u','d'],true);hov(p,X(p.size),Y(p.v),'row-shuffled')});
+ else c.rs.forEach(p=>hov(p,X(p.size),Y(p.v),'null'));
  ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)ends[i].y=Math.max(ends[i].y,ends[i-1].y+14);
  const over=ends[ends.length-1].y-(H-bt);if(over>0)ends.forEach(e=>e.y-=over);
  for(let i=ends.length-2;i>=0;i--)ends[i].y=Math.min(ends[i].y,ends[i+1].y-14);
@@ -664,7 +862,36 @@ function plate6(){
  s.onmouseleave=()=>{$('#r6').textContent=''};
 }
 tabs($('#c6'),'',Object.entries(D.scale).map(([k,c])=>[k,c.title]),()=>P6.t,v=>{P6.t=v;plate6()});
-plate1();plate2();plate3();plate4();plate5();plate6();
+
+/* ---------- VII ---------- */
+const P7={i:0};
+function plate7(){
+ const c=D.stitch[P7.i],W=900,a=E('svg',{viewBox:`0 0 ${W} 96`},(($('#p7').innerHTML=''),$('#p7'))),y=40;
+ const box=(x,w,t1,t2,col)=>{E('rect',{x,y:y-28,width:w,height:56,fill:'#FCFBF8',stroke:col},a);
+  E('text',{x:x+w/2,y:y-4,'text-anchor':'middle',class:'k',text:t1},a);E('text',{x:x+w/2,y:y+14,'text-anchor':'middle',class:'m',text:t2},a)};
+ box(0,250,c.src,`L${c.front[0]}–${c.front[1]}  frozen`,C.blue);box(W-250,250,c.dst,`L${c.back[0]}–${c.back[1]}  frozen`,C.blue);
+ box(355,190,'Ridge S',`val R² ${f(c.r2)}  ·  0 task grad`,C.ink);
+ [[250,355],[545,W-250]].forEach(([p,q])=>{E('line',{x1:p,x2:q-6,y1:y,y2:y,stroke:C.ink},a);E('path',{d:`M${q-6} ${y-4} L${q} ${y} L${q-6} ${y+4}Z`,fill:C.ink},a)});
+ E('text',{x:W/2,y:92,'text-anchor':'middle',class:'m',text:`fit at L=${c.cal}  ·  tested at L=${c.test} (${c.test/c.cal}× OOD)`},a);
+ const rh=26,H=c.rows.length*rh+36,b=E('svg',{viewBox:`0 0 ${W} ${H}`,style:'margin-top:24px'},$('#p7')),x0=190,x1=W-150;
+ const top=Math.max(c.trivial,...c.rows.map(q=>q.v||0))*1.05,X=v=>x0+(x1-x0)*v/top,yb=H-28;
+ E('line',{x1:x0,x2:x1,y1:yb,y2:yb,stroke:C.rule},b);
+ [0,.5,1].filter(v=>v<=top).forEach(v=>E('text',{x:X(v),y:yb+16,'text-anchor':'middle',class:'m',text:v},b));
+ E('text',{x:x0,y:8,text:c.task+`, L=${c.test}`},b);
+ E('line',{x1:X(c.trivial),x2:X(c.trivial),y1:12,y2:yb,stroke:C.forest,'stroke-dasharray':'1 3'},b);
+ E('text',{x:X(c.trivial),y:8,'text-anchor':'middle',style:'fill:'+C.forest,text:'zero predictor'},b);
+ const COL={intact:C.blue,stitch:C.blue,bypass2:C.red,control:C.ctrl};
+ c.rows.forEach((q,i)=>{const yy=24+i*rh,col=COL[q.kind],bold=q.kind==='stitch';
+  E('text',{x:x0-14,y:yy+4,'text-anchor':'end',class:'k',style:bold?'font-weight:600':'',text:q.name},b);
+  if(q.v===null){E('text',{x:X(0),y:yy+4,class:'m',text:'not run'},b)}
+  else{E('line',{x1:X(0),x2:X(q.v),y1:yy,y2:yy,stroke:col,'stroke-width':bold?2.5:1},b);E('circle',{cx:X(q.v),cy:yy,r:bold?5:4,fill:col},b);
+   E('text',{x:X(q.v)+10,y:yy+4,class:'m k',style:bold?'font-weight:600':'',text:f(q.v)+(bold?`   ${Math.round(100*c.skill)}% skill`:'')},b)}
+  E('rect',{x:0,y:yy-rh/2,width:W,height:rh,fill:'transparent'},b).onmouseenter=()=>{$('#r7').textContent=`${q.name}   ${q.v===null?'':f(q.v)+'   '}${q.desc}`}});
+ b.onmouseleave=()=>{$('#r7').textContent=''};
+ $('#r7b').textContent=`ridge α ${c.alpha}  ·  linear CKA at split ${f(c.cka)}  ·  ${c.n_test} test episodes  ·  skill = (1 − stitched)/(1 − intact ${c.dst})`;
+}
+tabs($('#c7'),'',D.stitch.map((c,i)=>[i,c.label]),()=>P7.i,v=>{P7.i=v;plate7()});
+plate1();plate2();plate3();plate4();plate5();plate6();plate7();
 
 /* Layout self-check: open with #check. Renders every state, reports text overlap and clipping in body[data-check]. */
 if(location.hash==='#check'){const bad=[];
@@ -677,6 +904,7 @@ if(location.hash==='#check'){const bad=[];
  Object.assign(P2,{m:'llama',t:'recall',mode:'mean',g:'prev',k:'1'});plate2();
  D.curves.forEach((c,i)=>{P3.i=i;plate3();scan('III:'+c.key)});P3.i=0;plate3();
  for(const t of Object.keys(D.scale)){P6.t=t;plate6();scan('VI:'+t)}P6.t='c1a';plate6();
+ D.stitch.forEach((c,i)=>{P7.i=i;plate7();scan('VII:'+c.key)});P7.i=0;plate7();
  document.body.dataset.check=bad.length?bad.join(' | '):'OK'}
 """
 
@@ -686,13 +914,13 @@ def plate(n, title, line, body):
             f'<div>{body}</div></section>')
 
 
-SCALE_LINE = "Even 0.5B transfers; 6-layer slices peak at 7B–12B, except MLP."
+SCALE_LINE = "C1a saturates by 7B; 2-hop and decoder reuse peak at 72B, S5 at 32B."
 HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Borrowed Geometry</title><style>{CSS}</style></head><body><main>
-<header><h1>Borrowed Geometry</h1><p class="sub">Frozen English circuits across four families compute non-language worlds.</p><p class="facts">{facts}</p></header>
+<header><h1>Borrowed Geometry</h1><p class="sub">Frozen English circuits scale, compose, and stitch across families.</p><p class="facts">{facts}</p></header>
 {plate("I", "The Operator", "Linear in, six frozen layers, linear out.",
        '<div class="ctl" id="c1"></div><div id="p1"></div><div id="p1m"></div>')}
-{plate("II", "Single-Head Knockout", "Most tasks hinge on one English previous-token head. Nulls: Gemma-31B recall, Mistral L12–17.",
+{plate("II", "Single-Head Knockout", "Most tasks hinge on one English previous-token head. Nulls: Gemma-31B recall, Mistral L12–17; Qwen-72B regression needs k=4.",
        '<div class="ctl" id="c2"></div><div id="p2"></div><div class="read" id="r2"></div><div id="p2b" style="margin-top:28px"></div><div class="read" id="r2b"></div><div class="read" id="n2"></div>')}
 {plate("III", "Extrapolation", "Shaded: training lengths.",
        '<div class="ctl" id="c3"></div><div id="p3"></div><div class="read" id="r3"></div>')}
@@ -701,6 +929,8 @@ HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 {plate("V", "Circuit Docking", "Stats matching docks small residual std, breaks large.",
        '<div id="p5"></div><div class="read" id="r5"></div>')}
 {plate("VI", "Scale", SCALE_LINE, '<div class="ctl" id="c6"></div><div id="p6"></div><div class="read" id="r6"></div>')}
+{plate("VII", "Cross-Family Stitching", "One zero-gradient linear map stitches Gemma-4-31B into Qwen2.5-32B at 4× OOD.",
+       '<div class="ctl" id="c7"></div><div id="p7"></div><div class="read" id="r7"></div><div class="read" id="r7b"></div>')}
 </main><script type="application/json" id="data">{json.dumps(DATA, separators=(",", ":"))}</script>
 <script>{JS}</script></body></html>
 """
