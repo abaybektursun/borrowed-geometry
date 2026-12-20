@@ -1,0 +1,520 @@
+{
+  "name": "metric3_gemma4_12b",
+  "phase": "5a_small_mid",
+  "model_tag": "gemma4_12b",
+  "tasks": [
+    "c1a",
+    "l4a",
+    "l4b",
+    "l5_s5"
+  ],
+  "subspace_enrichment": {
+    "input_enc": {
+      "c1a_vs_l4a": {
+        "ambient_dim": 3840,
+        "rank_1": 12,
+        "rank_2": 5,
+        "cos_theta_1": 0.08296035918151802,
+        "mean_cos2": 0.0031580277233569072,
+        "frob_sq": 0.015790138616784535,
+        "expected_haar_frob_sq": 0.015625,
+        "enrichment_ratio": 1.0105688714742103,
+        "null_enrichment_mean": 1.0013284186417326,
+        "null_enrichment_std": 0.19292177156002557,
+        "z_score": 0.04789740814505523,
+        "p_value": 0.45109780439121755
+      },
+      "c1a_vs_l4b": {
+        "ambient_dim": 3840,
+        "rank_1": 12,
+        "rank_2": 8,
+        "cos_theta_1": 0.09261611291064772,
+        "mean_cos2": 0.003723224000463451,
+        "frob_sq": 0.02978579200370761,
+        "expected_haar_frob_sq": 0.025,
+        "enrichment_ratio": 1.1914316801483043,
+        "null_enrichment_mean": 0.996123602312332,
+        "null_enrichment_std": 0.14217130704739891,
+        "z_score": 1.3737517217229909,
+        "p_value": 0.09780439121756487
+      },
+      "c1a_vs_l5_s5": {
+        "ambient_dim": 3840,
+        "rank_1": 12,
+        "rank_2": 42,
+        "cos_theta_1": 0.1402491108702655,
+        "mean_cos2": 0.010474465545398734,
+        "frob_sq": 0.1256935865447848,
+        "expected_haar_frob_sq": 0.13125,
+        "enrichment_ratio": 0.9576654212935984,
+        "null_enrichment_mean": 0.9977430220818396,
+        "null_enrichment_std": 0.0648085885744026,
+        "z_score": -0.6183995311397756,
+        "p_value": 0.7065868263473054
+      },
+      "l4a_vs_l4b": {
+        "ambient_dim": 3840,
+        "rank_1": 5,
+        "rank_2": 8,
+        "cos_theta_1": 0.05829061391049929,
+        "mean_cos2": 0.0016304801209694277,
+        "frob_sq": 0.008152400604847138,
+        "expected_haar_frob_sq": 0.010416666666666666,
+        "enrichment_ratio": 0.7826304580653253,
+        "null_enrichment_mean": 0.9865215552245863,
+        "null_enrichment_std": 0.21822646657185085,
+        "z_score": -0.934309666293983,
+        "p_value": 0.8363273453093812
+      },
+      "l4a_vs_l5_s5": {
+        "ambient_dim": 3840,
+        "rank_1": 5,
+        "rank_2": 42,
+        "cos_theta_1": 0.1272052361504466,
+        "mean_cos2": 0.01150453779449781,
+        "frob_sq": 0.05752268897248905,
+        "expected_haar_frob_sq": 0.0546875,
+        "enrichment_ratio": 1.0518434554969427,
+        "null_enrichment_mean": 0.9967517941112248,
+        "null_enrichment_std": 0.09681946918033478,
+        "z_score": 0.5690142886768444,
+        "p_value": 0.27345309381237526
+      },
+      "l4b_vs_l5_s5": {
+        "ambient_dim": 3840,
+        "rank_1": 8,
+        "rank_2": 42,
+        "cos_theta_1": 0.13901803417482825,
+        "mean_cos2": 0.01145608760118728,
+        "frob_sq": 0.09164870080949825,
+        "expected_haar_frob_sq": 0.0875,
+        "enrichment_ratio": 1.0474137235371228,
+        "null_enrichment_mean": 1.0010642038754527,
+        "null_enrichment_std": 0.07803714446074701,
+        "z_score": 0.5939417694221769,
+        "p_value": 0.28542914171656686
+      }
+    },
+    "decoder": {
+      "c1a_vs_l4a": {
+        "ambient_dim": 3840,
+        "rank_1": 1,
+        "rank_2": 4,
+        "cos_theta_1": 0.03835137467831253,
+        "mean_cos2": 0.0014708279397163113,
+        "frob_sq": 0.0014708279397163113,
+        "expected_haar_frob_sq": 0.0010416666666666667,
+        "enrichment_ratio": 1.4119948221276588,
+        "null_enrichment_mean": 0.9554242991190811,
+        "null_enrichment_std": 0.6835433406011812,
+        "z_score": 0.6679467063595714,
+        "p_value": 0.22355289421157684
+      },
+      "c1a_vs_l4b": {
+        "ambient_dim": 3840,
+        "rank_1": 1,
+        "rank_2": 1,
+        "cos_theta_1": 0.015007188763706495,
+        "mean_cos2": 0.0002252157145895185,
+        "frob_sq": 0.0002252157145895185,
+        "expected_haar_frob_sq": 0.00026041666666666666,
+        "enrichment_ratio": 0.864828344023751,
+        "null_enrichment_mean": 1.0603042272236514,
+        "null_enrichment_std": 1.5235917739065672,
+        "z_score": -0.12829938212300152,
+        "p_value": 0.36327345309381237
+      },
+      "c1a_vs_l5_s5": {
+        "ambient_dim": 3840,
+        "rank_1": 1,
+        "rank_2": 25,
+        "cos_theta_1": 0.0878428448376365,
+        "mean_cos2": 0.007716365389169081,
+        "frob_sq": 0.007716365389169081,
+        "expected_haar_frob_sq": 0.006510416666666667,
+        "enrichment_ratio": 1.1852337237763708,
+        "null_enrichment_mean": 1.0051942400177711,
+        "null_enrichment_std": 0.2927909066593106,
+        "z_score": 0.6149080441493776,
+        "p_value": 0.24550898203592814
+      },
+      "l4a_vs_l4b": {
+        "ambient_dim": 3840,
+        "rank_1": 4,
+        "rank_2": 1,
+        "cos_theta_1": 0.17215905933887307,
+        "mean_cos2": 0.029638741712445606,
+        "frob_sq": 0.029638741712445606,
+        "expected_haar_frob_sq": 0.0010416666666666667,
+        "enrichment_ratio": 28.45319204394778,
+        "null_enrichment_mean": 0.944775447569533,
+        "null_enrichment_std": 0.6677644635089652,
+        "z_score": 41.194789629605566,
+        "p_value": 0.001996007984031936
+      },
+      "l4a_vs_l5_s5": {
+        "ambient_dim": 3840,
+        "rank_1": 4,
+        "rank_2": 25,
+        "cos_theta_1": 0.13111260767100905,
+        "mean_cos2": 0.009642743789472517,
+        "frob_sq": 0.03857097515789007,
+        "expected_haar_frob_sq": 0.026041666666666668,
+        "enrichment_ratio": 1.4811254460629786,
+        "null_enrichment_mean": 1.0047132843657978,
+        "null_enrichment_std": 0.14041648721533168,
+        "z_score": 3.3928505914450957,
+        "p_value": 0.001996007984031936
+      },
+      "l4b_vs_l5_s5": {
+        "ambient_dim": 3840,
+        "rank_1": 1,
+        "rank_2": 25,
+        "cos_theta_1": 0.09793411745368001,
+        "mean_cos2": 0.009591091361431197,
+        "frob_sq": 0.009591091361431197,
+        "expected_haar_frob_sq": 0.006510416666666667,
+        "enrichment_ratio": 1.473191633115832,
+        "null_enrichment_mean": 0.9792816187833401,
+        "null_enrichment_std": 0.2710170846623613,
+        "z_score": 1.8224312867501145,
+        "p_value": 0.041916167664670656
+      }
+    }
+  },
+  "effective_rank": {
+    "c1a_centered6": {
+      "pos_demeaned": {
+        "0.00": {
+          "roy_vetterli_erank": 11.278208072946825,
+          "var_entropy_rank": 8.301740721976362,
+          "participation_ratio": 8.138878098959438,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.002937033352329902
+        },
+        "0.25": {
+          "roy_vetterli_erank": 557.8307927212554,
+          "var_entropy_rank": 40.64656059941917,
+          "participation_ratio": 15.832572180724918,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.1452684356044936
+        },
+        "0.50": {
+          "roy_vetterli_erank": 647.54625063804,
+          "var_entropy_rank": 50.236281061618186,
+          "participation_ratio": 18.0481225546304,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.16863183610365623
+        },
+        "0.75": {
+          "roy_vetterli_erank": 682.2288842619661,
+          "var_entropy_rank": 51.77184044769148,
+          "participation_ratio": 18.328353907861647,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.17766377194322033
+        },
+        "1.00": {
+          "roy_vetterli_erank": 810.0222828399843,
+          "var_entropy_rank": 90.96345461770898,
+          "participation_ratio": 29.35762105872079,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.21094330282291257
+        }
+      },
+      "raw_readout": {
+        "0.00": {
+          "roy_vetterli_erank": 11.287165668768209,
+          "var_entropy_rank": 8.301960366597731,
+          "participation_ratio": 8.139421026275622,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.002939366059575054
+        },
+        "0.25": {
+          "roy_vetterli_erank": 559.1767895473134,
+          "var_entropy_rank": 40.710429441174526,
+          "participation_ratio": 15.841411017353472,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.14561895561127955
+        },
+        "0.50": {
+          "roy_vetterli_erank": 649.3342482292743,
+          "var_entropy_rank": 50.38131950945668,
+          "participation_ratio": 18.075729152693338,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.1690974604763735
+        },
+        "0.75": {
+          "roy_vetterli_erank": 684.1005432877398,
+          "var_entropy_rank": 51.86737408510657,
+          "participation_ratio": 18.346716556034178,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.17815118314784892
+        },
+        "1.00": {
+          "roy_vetterli_erank": 811.1167967497164,
+          "var_entropy_rank": 91.19557702366569,
+          "participation_ratio": 29.552335299265135,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.2112283324869053
+        }
+      },
+      "layer_steps": {
+        "0.00": 0,
+        "0.25": 2,
+        "0.50": 3,
+        "0.75": 4,
+        "1.00": 6
+      }
+    },
+    "c1a_deep_softreg": {
+      "pos_demeaned": {
+        "0.00": {
+          "roy_vetterli_erank": 11.22834050890146,
+          "var_entropy_rank": 8.288615741751974,
+          "participation_ratio": 8.129602293361984,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.002924047007526422
+        },
+        "0.25": {
+          "roy_vetterli_erank": 561.8709703129417,
+          "var_entropy_rank": 57.8549931694715,
+          "participation_ratio": 20.34582034012317,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.14632056518566192
+        },
+        "0.50": {
+          "roy_vetterli_erank": 872.810200708402,
+          "var_entropy_rank": 131.35168459589568,
+          "participation_ratio": 40.991752212849946,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.22729432310114636
+        },
+        "0.75": {
+          "roy_vetterli_erank": 1008.7925071680814,
+          "var_entropy_rank": 143.54295475950065,
+          "participation_ratio": 44.62680254713818,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.2627063820750212
+        },
+        "1.00": {
+          "roy_vetterli_erank": 947.0722933665016,
+          "var_entropy_rank": 117.43840014726199,
+          "participation_ratio": 33.6111643413579,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.24663340973085982
+        }
+      },
+      "raw_readout": {
+        "0.00": {
+          "roy_vetterli_erank": 11.236960047288665,
+          "var_entropy_rank": 8.288469952174191,
+          "participation_ratio": 8.129429021792088,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.0029262916789814233
+        },
+        "0.25": {
+          "roy_vetterli_erank": 547.5559740167289,
+          "var_entropy_rank": 57.85478459370006,
+          "participation_ratio": 21.26788404805408,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.1425927015668565
+        },
+        "0.50": {
+          "roy_vetterli_erank": 855.4810898139441,
+          "var_entropy_rank": 122.90877357055943,
+          "participation_ratio": 39.672508526253814,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.2227815338057146
+        },
+        "0.75": {
+          "roy_vetterli_erank": 993.4220821073877,
+          "var_entropy_rank": 134.9692847112192,
+          "participation_ratio": 43.31979057887291,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.25870366721546556
+        },
+        "1.00": {
+          "roy_vetterli_erank": 933.7318181623,
+          "var_entropy_rank": 111.68114857040948,
+          "participation_ratio": 33.45343922353517,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.24315932764643228
+        }
+      },
+      "layer_steps": {
+        "0.00": 0,
+        "0.25": 6,
+        "0.50": 12,
+        "0.75": 18,
+        "1.00": 24
+      }
+    },
+    "l4b_centered6": {
+      "pos_demeaned": {
+        "0.00": {
+          "roy_vetterli_erank": 7.065844383377956,
+          "var_entropy_rank": 4.38310283147885,
+          "participation_ratio": 4.220982435314688,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.001840063641504676
+        },
+        "0.25": {
+          "roy_vetterli_erank": 427.5753883503661,
+          "var_entropy_rank": 22.34353076303495,
+          "participation_ratio": 9.508701677616338,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.11134775738290784
+        },
+        "0.50": {
+          "roy_vetterli_erank": 492.2853269199694,
+          "var_entropy_rank": 27.107282728083604,
+          "participation_ratio": 10.92245333006196,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.1281993038854087
+        },
+        "0.75": {
+          "roy_vetterli_erank": 513.5900334803446,
+          "var_entropy_rank": 30.03809577839736,
+          "participation_ratio": 12.354324723000156,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.13374740455217307
+        },
+        "1.00": {
+          "roy_vetterli_erank": 524.8362530945847,
+          "var_entropy_rank": 35.95202366709157,
+          "participation_ratio": 15.409477566823929,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.13667610757671475
+        }
+      },
+      "raw_readout": {
+        "0.00": {
+          "roy_vetterli_erank": 7.074107628418613,
+          "var_entropy_rank": 4.382714368215441,
+          "participation_ratio": 4.220742970611817,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.0018422155282340137
+        },
+        "0.25": {
+          "roy_vetterli_erank": 429.0913660364214,
+          "var_entropy_rank": 22.42900633358256,
+          "participation_ratio": 9.522449820933728,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.1117425432386514
+        },
+        "0.50": {
+          "roy_vetterli_erank": 494.13241970303045,
+          "var_entropy_rank": 27.240159704776087,
+          "participation_ratio": 10.941642090998155,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.12868031763099752
+        },
+        "0.75": {
+          "roy_vetterli_erank": 515.5939752148753,
+          "var_entropy_rank": 30.2062183703403,
+          "participation_ratio": 12.379846367085047,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.13426926437887376
+        },
+        "1.00": {
+          "roy_vetterli_erank": 527.2652739784617,
+          "var_entropy_rank": 36.29514928249646,
+          "participation_ratio": 15.501755596651124,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.13730866509855771
+        }
+      },
+      "layer_steps": {
+        "0.00": 0,
+        "0.25": 2,
+        "0.50": 3,
+        "0.75": 4,
+        "1.00": 6
+      }
+    },
+    "l4b_deep_softreg": {
+      "pos_demeaned": {
+        "0.00": {
+          "roy_vetterli_erank": 7.066726027270032,
+          "var_entropy_rank": 4.384236733814053,
+          "participation_ratio": 4.223214645322768,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.0018402932362682374
+        },
+        "0.25": {
+          "roy_vetterli_erank": 644.0420359009694,
+          "var_entropy_rank": 97.24429478972407,
+          "participation_ratio": 25.874629365212588,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.16771928018254412
+        },
+        "0.50": {
+          "roy_vetterli_erank": 787.5373912134551,
+          "var_entropy_rank": 124.26543334617266,
+          "participation_ratio": 41.75868238816175,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.2050878622951706
+        },
+        "0.75": {
+          "roy_vetterli_erank": 691.9953366458873,
+          "var_entropy_rank": 68.70856434903004,
+          "participation_ratio": 20.79694287757241,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.18020711891819982
+        },
+        "1.00": {
+          "roy_vetterli_erank": 741.9072064978133,
+          "var_entropy_rank": 113.83320984752996,
+          "participation_ratio": 37.609293558951585,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.19320500169213886
+        }
+      },
+      "raw_readout": {
+        "0.00": {
+          "roy_vetterli_erank": 7.075234296210642,
+          "var_entropy_rank": 4.383865737461675,
+          "participation_ratio": 4.2229290567423305,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.0018425089313048547
+        },
+        "0.25": {
+          "roy_vetterli_erank": 629.7841747548268,
+          "var_entropy_rank": 92.82752218755999,
+          "participation_ratio": 26.261477064873116,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.16400629550906948
+        },
+        "0.50": {
+          "roy_vetterli_erank": 767.6436069103376,
+          "var_entropy_rank": 108.10782186858766,
+          "participation_ratio": 33.469340880593336,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.19990718929956708
+        },
+        "0.75": {
+          "roy_vetterli_erank": 671.2126655553291,
+          "var_entropy_rank": 64.15759443404926,
+          "participation_ratio": 20.474173748264807,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.17479496498836694
+        },
+        "1.00": {
+          "roy_vetterli_erank": 725.4350231925029,
+          "var_entropy_rank": 106.92471009267472,
+          "participation_ratio": 37.02111561873258,
+          "ambient_dim": 3840,
+          "compression_ratio": 0.1889153706230476
+        }
+      },
+      "layer_steps": {
+        "0.00": 0,
+        "0.25": 6,
+        "0.50": 12,
+        "0.75": 18,
+        "1.00": 24
+      }
+    }
+  },
+  "wall_s": 104.01
+}
