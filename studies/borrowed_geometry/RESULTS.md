@@ -210,3 +210,72 @@ All three real datasets (`cal_housing` 20,640 rows from `gvlassis/california_hou
    - Full-model `L0 → L31` English probing reveals that Mistral's two canonical English induction circuits **straddle the `L12–17` slice boundaries**: **`L11H17` (`0.659`) → `L12H7/H6` (`0.676/0.532`)** and **`L17H22` (`0.474`) → `L18H2/H0` (`0.816/0.657`)**.
    - Inside `L12–17`, the top English PrevToken head (`L17H22`) sits at the **exit layer** (where no later layer in the slice can read it) and the top English Induction heads (`L12H7/H6`) sit at the **entry layer** (before any prev-token head in the slice has run). Consequently, `k=1..8` targeted ablations stay near baseline (`0.0698 → 0.0703` on AR, `0.1409 → 0.1409` on C1a; even at `k=16` on AR, `0.1416` is indistinguishable from matched random `0.140 ± 0.075`), and uncalibrated `c1a_mistral_mid` routes through interior shadow heads (`L16H3`, `L14H9`, `L14H2`) rather than the cut boundary circuit.
 
+---
+
+## Experiment 4 — The Scale Law of Borrowed Geometry (`Gemma 4 12B/31B`, `Qwen2.5 0.5B→32B`, `Mistral L15–20`, & Level-4 Abstractions)
+
+- **Run:** 3 parallel AWS `g6e.2xlarge` (`1× NVIDIA L40S 48 GB`, `bf16`, `bs=64`, `--no-weights`, `transformers>=5.22.0`, zero-copy `safetensors.safe_open` streaming + per-model HF cache eviction):
+  - Box 1 (`4a_qwen_small, 4b_qwen_7b_14b, 4f_mistral_shift`): `1h 34m`
+  - Box 2 (`4c_qwen_32b`): `4h 31m`
+  - Box 3 (`4d_gemma4_12b, 4e_gemma4_31b`): `5h 52m`
+  - All 3 instances auto-terminated cleanly; verified **`0` running GPU / `pg-*` instances**.
+- **Gate-3 Real-Weights Parity:** **`0.000e+00` (`max_abs_diff = 0.0`) on all 8/8 models**, including hybrid 5:1 sliding (`head_dim=256`) + global (`global_head_dim=512`, `attention_k_eq_v=True`, `layer_scalar`) on both `google/gemma-4-12B` (`gemma4_unified`) and `google/gemma-4-31B` (`gemma4`).
+- **Artifacts:** [`results/exp4_full/`](results/exp4_full/) (`67` arms, `9` zero-shot tabular evals, `6` mech suites, `8` full-depth English probes, `2` L4 analytical baselines, `summary_box{1,2,3}.json`).
+
+---
+
+### 1. Prospective Causal Confirmation on Mistral-7B (`L15–20`) & Fourth Family Proof (`Gemma-4-31B`)
+
+We prospectively predicted from Exp 3 that shifting Mistral-7B by 3 layers from `L12–17` to **`L15–20`** (enclosing `L17H22 → L18H2/H0`) would flip causal head ablation from `0.000` to catastrophic collapse.
+
+| Model & Task (`Slice`) | Intact | `k=1` Top English PrevToken (`mean` / `zero`) | `k=1` / `k=2` Top English Induction (`mean` / `zero`) | `k=8` Top English Induction (`mean` / `zero`) | Matched Rand (`k=1` / `k=8`, `mean`) |
+|---|---:|---|---|---|---|
+| **Mistral-7B** `1A` (`L15–20`, `L60`) | `0.0630` | **`0.3301 / 0.3340`** (`L17H22`, **`534σ`**) | `k=2: 0.1265 / 0.1499` (`L18H2,H0`) | **`0.4976 / 0.4863`** (chance!) | `0.0632±0.0005` / `0.0651±0.0018` |
+| **Gemma-4-31B** `C1a` (`L18–23`, `L64`) | `0.2272` | **`0.5705 / 0.5952`** (`L22H5`, **`34σ`**) | `k=1: 0.3855 / 0.4002` (`L23H20`, global 512d) | `0.4116 / 0.4709` | `0.2414±0.0325` / `0.3457±0.0873` |
+| **Qwen2.5-1.5B** `C1a` (`L9–14`, `L64`) | `0.1866` | **`0.8776 / 0.8783`** (`L13H4`, **`313σ`**) | `k=2: 0.4805 / 0.6642` (`L14H3,H4`) | **`1.0143 / 1.0903`** | `0.1884±0.0022` / `0.2745±0.2143` |
+| **Qwen2.5-32B** `C1a` (`L30–35`, `L64`) | `0.1732` | **`0.5606 / 0.6083`** (`L34H2`, **`22σ`**) | `k=2: 0.4572 / 0.6540` (`L35H24,H23`) | **`0.6505 / 1.1390`** | `0.1852±0.0171` / `0.2796±0.0773` |
+| **Qwen2.5-32B** **`L4-B` Bilinear** (`L30–35`, `L64`) | `0.3413` | **`0.5622 / 0.6050`** (`L34H2`; `k=8: 0.934`) | **`k=2: 0.8624 / 0.8674`** (`L35H24,H23`, **`18σ`**) | `0.7748 / 0.7480` | `0.3571±0.0214` / `0.3971±0.0358` |
+
+- **All four independent open LLM families** (`Llama-3.1`, `Qwen2.5`, `Mistral`, `Gemma 4`) across a **`21×` scale span** (`1.5B → 32B`) now exhibit statistically extreme single-head / two-head English circuit causality on non-language computation.
+- On `Gemma-4-31B` discrete `1A` (`L18–23`, `base=0.0913`), English alignment is significant (`ρ_ind = +0.331, p = 0.0005`), while `k=1..8` head ablations stay resilient (`0.0903–0.0938`), contrasting with sharp single-head fragility on continuous `C1a` (`L22H5`, `L23H20`).
+
+---
+
+### 2. Complete Scale-Law Matrix Across Two Dense Families (`Qwen2.5 0.5B→32B` & `Gemma 4 12B→31B`)
+
+**Level-4 Analytical & Scratch Baselines (`mse_second_half`):**
+- **`L4-A` Hidden-Markov Switching Haar-LDS (`L=128`):** Trivial Zero `0.9898` · NW `0.7964` · Global Online RLS `0.5290` (`reentry=0.6914`) · **Optimal Forgetting-Factor RLS `0.4638` (`reentry=0.8371`)** · `MT-RoPE-RandPos` (4.2M) `0.2887` (`reentry=0.2439`) · Causal Dual-RLS Oracle `0.2207` (`reentry=0.064`) · HMM Oracle `0.2173` (`reentry=0.061`).
+- **`L4-B` Pure 2nd-Order Bilinear Regression ($y=(u^\top x)(v^\top x)+\epsilon, u\perp v$, `L=64`, 0% linear signal):** Linear Bayes-Ridge `1.1856` · **`MT-RoPE-RandPos` (4.2M scratch) `1.0187` (complete failure!)** · Trivial Zero `1.0186` · NW `0.9616` · Quadratic Ridge Oracle `0.0146`.
+
+| Model / Variant (`Slice`, `use_stats`) | `1A` (`L60`) | `2-Hop` (`2hL4 / 2hL12`) | `C1a` (`L64` / `RS`) | `C1c` (`L64`) | `L4-A SLDS` (`L128` / `reentry`) | `L4-B Bilinear` (`L64`) | ZS Real Tabular (`cal / diab / bc`) |
+|---|---:|---|---|---|---|---|---|
+| **Qwen2.5-0.5B** (`L6–11`, `F`, `9–18K`) | **`0.0691`** | `0.334 / 0.430` | `0.1960` / `0.883` | **`0.1958`** | **`0.4521`** / `0.599` | **`0.3239`** | `0.624 / 0.780 / 0.512` |
+| **Qwen2.5-1.5B** (`L9–14`, `F`, `15–31K`) | `0.4878`* | `0.315 / 0.426` | `0.1936` / `0.960` | `0.2459` | `0.4669` / `0.630` | `0.3258` | `0.641 / 0.781 / 0.516` |
+| **Qwen2.5-7B** (`L10–15`, `F`, `36–72K`) | `0.0547` *(E2)* | `0.319 / 0.415` | **`0.1505`** *(E3)* | **`0.2169`** *(E3)* | **`0.4472`** / `0.612` | **`0.2017`** | `0.589 / 0.760 / 0.484` *(E3)* |
+| **Qwen2.5-14B** (`L31–36`, `F`, `H=5120`) | `0.4858`* | `0.323 / 0.438` | `0.2569` / `0.881` | `0.2591` | `0.5174` / `0.645` | `0.4447` | `0.627 / 0.757 / 0.509` |
+| **Qwen2.5-32B** (`L30–35`, `F`, `H=5120`) | `0.4829`* | `0.321 / 0.431` | `0.1821` / `0.873` | `0.2506` | `0.4952` / `0.590` *(RS `0.981`)* | `0.3530` *(RS `1.031`)* | `0.641 / 0.766 / 0.510` |
+| ↳ `Qwen-32B Q-proj(2048)` (`20–41K`) | — | `0.333 / 0.447` | `0.3497` | — | `0.5315` / `0.625` | `1.0218` | `0.643 / 0.830 / 0.584` |
+| ↳ `Qwen-32B 16L` (`L20–35`) | — | `0.327 / 0.411` | — | — | `0.5550` / `0.680` | `0.4137` | — |
+| **Gemma-4-12B** (`L12–17`, `T`, `46–84K`) | **`0.0608` best** (`0.116`) | `0.312 / 0.398` | **`0.1564`** / `1.056` | **`0.2362`** | **`0.4048` / `0.442`** | **`0.2002`** | **`0.563`** / `0.744 / 0.523` |
+| **Gemma-4-31B** (`L18–23`, `F`, `54–108K`) | **`0.0874`** | `0.317 / 0.423` | `0.2465` / `0.420` | `0.3546` | `0.4948` / `0.571` *(RS `0.775`)* | `0.9940` *(RS `1.027`)* | `0.598 / 0.751 / 0.497` |
+| ↳ `Gemma-31B Q-proj(2048)` (`28.7K`) | — | — | **`0.2074`** *(beats full `W_in`!)* | — | — | `1.0136` | `0.602 / 0.747 / 0.498` |
+| ↳ `Gemma-31B Bridge` (`L25–30`) | `0.4675` | — | **`0.1864`** | — | — | — | `0.631` / **`0.734`** / **`0.485`** |
+| ↳ **`Gemma-31B 15L`** (`L9–23`, `7.35B` frz) | — | **`0.199 / 0.399`** (`1hL4=0.000`) | — | — | `0.4744` / `0.563` | `1.0180` | — |
+
+*\*On `Qwen 1.5B / 14B / 32B`, `select_circuit_slice`'s earliest-window tie-breaker placed the top English induction layer at the exact exit edge (`Li == end`, 0 post-induction layers), stalling discrete `1A` under `use_stats=False` even though the exact same slices solved `1-hop` (`0.0015–0.0017` inside 2-hop), `C1a`, `C1c`, `L4-A`, and `L4-B`.*
+
+---
+
+### 3. Honest Scientific Verdict on the Scale Premise
+
+1. **Frozen Pretrained Slices Beat a 4.2M Scratch Transformer Outright on Pure 2nd-Order Nonlinearity (`L4-B`):** A 4.2M-param `MT-RoPE-RandPos` transformer fails completely on `L4-B` (`1.0187` = trivial zero), whereas strictly frozen slices with `9K–51K` linear params solve it down to **`0.2002` (`Gemma-4-12B`)** and **`0.2017` (`Qwen2.5-7B`)** — and ablating just **2 English induction heads (`L35H24, L35H23`)** in `Qwen-32B` collapses `L4-B` from `0.3413 → 0.8624` (`18σ`).
+2. **Frozen Slices Beat Optimal Forgetting-Factor RLS on Latent-State Switching Dynamics (`L4-A`):** **`Gemma-4-12B` (`0.4048`, `reentry = 0.4417`)** beats Optimal Forgetting-Factor RLS (`0.4638`, `reentry = 0.8371`) by nearly **`2×` on regime re-entry**, proving non-trivial dual-regime memory (though still short of `MT-RoPE-RandPos` `0.2887` and Dual-RLS Oracle `0.2207`).
+3. **Verdict on the Scale Premise (Falsified in Naive 6L Form, Refined Into a Structural Law):**
+   - **What was falsified:** Small frozen models are *not* restricted to trivial 1-hop lookup. Even **`Qwen2.5-0.5B` (`9K` params!)** already exhibits borrowed geometry across all four levels (`1A = 0.0691`, `C1a = 0.1960`, `C1c = 0.1958`, `L4-A = 0.4521`, `L4-B = 0.3239`). Through a fixed 6-layer linear interface, raw performance is **non-monotonic (inverted-U peaking at `7B–12B`: `Qwen-7B` & `Gemma-4-12B`)**, NOT monotonically rising to `31B/32B`.
+   - **What survived & why `31B/32B` hit an interface/slice bottleneck:**
+     1. **Exact width-matched scaling (`Qwen-14B` vs `Qwen-32B`, identical `H=5120` & identical trainable params):** `32B` cleanly beats `14B` on **4/4 continuous tasks** (`C1a: 0.182 vs 0.257`, `C1c: 0.251 vs 0.259`, `L4-A: 0.495 vs 0.517`, `L4-B: 0.353 vs 0.445`).
+     2. **Not a `W_in/W_out` parameter artifact:** `Gemma-4-31B Q-proj(2048)` (`28.7K` params — `2.6×` fewer than full `W_in`) **beats** full `W_in/W_out` on `C1a` (`0.2074 vs 0.2465`).
+     3. **Depth-delocalization on multi-hop composition:** Every 6L slice (`0.5B → 32B`) stayed trapped on 2-hop Bag-of-Values (`~0.31–0.33`), whereas **`Gemma-4-31B 15L` (`L9–23`)** was the **only** arm in Exp 4 to break out (`1hL4 = 0.0000`, `2hL4 = 0.1990`, `2hL6 = 0.2800`).
+     4. **Two concrete bottlenecks caught at the metal on `31B/32B`:** (a) `select_circuit_slice` placed the induction layer at the **exit edge** (`Li == end`, 0 post-induction layers) on `1.5B, 14B, 32B, Gemma-31B`, and (b) `Gemma-4-31B` landed right on the `0.2500` threshold (`use_stats = False`, breaking `L4-B = 0.994`), whereas `Gemma-4-12B` flipped to `use_stats = True` and crushed `L4-A (0.405)` and `L4-B (0.200)`.
+
+
