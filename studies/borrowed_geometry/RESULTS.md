@@ -323,30 +323,33 @@ All models use fixed margin-aware `select_circuit_slice(..., max_frac=0.90, post
 
 *\*Note: on `Gemma-4-12B`, `L14–19` had `std_median = 0.0106` with extreme channel anisotropy (`r_out = 1690`), where scalar RMS matching was weaker than per-channel `InputStatsMatcher` (Exp 4 `L12–17` `0.156` / `0.200`).*
 
-**Where Scale Cleanly Wins (`0.5B → 72B`):**
-1. **Compositional `2-Hop` OOD Scaling (`DeepSoftReg` & `LoopedNTM`):** At `3.3×–5×` OOD (`L20 / L30`), `DeepSoftReg` improves strictly monotonically with scale: `Qwen-0.5B` (`0.275 / 0.410`) → `Qwen-7B` (`0.187 / 0.358`) → **`Qwen-72B` (`0.103 / 0.208`)**, and **`Qwen-72B LoopedNTM`** reaches **`0.099 / 0.168`** (`0.0000` at `L4` & `L6`, `2.5×` lower `L30` error than `0.5B`!). Every `RowShuffle + LoopedNTM` control stays trapped at Bag-of-Values (`0.309–0.314`).
-2. **Non-Abelian $NC^1$-Complete $S_5$ State Tracking (`L5-S5`):** On `centered6`, exact `L4` 5-item permutation accuracy and depth horizon scale sharply from `0.5B` (`3.3%`, `t50=3`) → `7B` (`t50=4`) → `Gemma-31B` (`46.6%`, `t50=6`) → `Qwen-72B` (`48.8%`, `t50=5`; `DeepSoftReg` `t50=6`) → **`Qwen-32B` (`96.0%` exact `L4`, `45.5%` exact `L8`, `t50=9` — matching `bounded_8_hop` with only 6 frozen layers!)**.
+**Where Scale Cleanly Wins — And Where It Is Noisy (`0.5B → 72B`, `n=1` seed per Exp 5 arm):**
+1. **Compositional `2-Hop` OOD Peak at `72B` (`DeepSoftReg` & `LoopedNTM`):** **`Qwen-72B DeepSoftReg`** (`0.103 / 0.208` at `L20 / L30`, `0.029` at `L12`) and **`Qwen-72B LoopedNTM`** (`0.0000` at `L4/L6`, `0.099 / 0.1675` at `L20 / L30`) beat `0.5B` (`0.275 / 0.410`) and `7B` (`0.187 / 0.358`) by `2–2.5×` at `5×` OOD. *(Honest caveat: the trend across intermediate sizes is NOT strictly monotonic on `n=1` seed — `Qwen-32B DeepSoftReg` stayed trapped at Bag-of-Values `0.480` at `L30` while `Qwen-32B LoopedNTM` reached `0.385`; Exp 6 verifies multi-seed variance.)* Every `RowShuffle + LoopedNTM` control stays trapped at Bag-of-Values (`0.309–0.314`).
+2. **Non-Abelian $NC^1$-Complete $S_5$ State Tracking (`L5-S5`):** On `centered6`, exact `L4` 5-item permutation accuracy and depth horizon scale from `0.5B` (`3.3%`, `t50=3`) → `7B` (`t50=4`, `7` looped) → `Gemma-31B` (`46.6%`, `t50=6`) → **`Qwen-32B` (`96.0%` exact `L4`, `45.5%` exact `L8`, `t50=9`)**, while `Qwen-72B` sits at `48.8%`, `t50=5` (`DeepSoftReg` `t50=6`).
 3. **Both Exp 4 Confounds Resolved:** Adding `post_margin=2` immediately fixed `Qwen-32B` `1A` (`0.483 → 0.0706`; `Qwen-72B` `0.0784` best); `DeepSoftReg 24L` + `ScalarRMSMatcher` rescued `Gemma-4-31B` on `L4-B` Bilinear (`0.994 → 0.3735`), and `LoopedNTM` achieved new study bests on `L4-B` (`Qwen-7B = 0.1768`) and `L4-A` (`Qwen-72B = 0.4054`, `Qwen-32B reentry = 0.475` vs Forgetting RLS `0.837`).
 
 ---
 
 ### 2. Platonic Compute Geometry & Zero-Shot Cross-Family Circuit Stitching (`Gemma-4-31B ↔ Qwen2.5-32B`)
 
-1. **Cross-Task Decoder Subspace Enrichment Scales Monotonically Across `144×` (`l4a_vs_l4b`):**
-   - `Qwen-7B`: **`12.3×`** (`z = +16.4`) → `Gemma-4-12B`: **`28.5×`** (`z = +41.2`) → `Qwen-32B`: **`26.3×`** (`z = +36.8`) → `Gemma-4-31B`: **`52.9×`** (`z = +70.1`) → **`Qwen-72B`: `92.7×` over Haar-random (`z = +135.7, p = 0.002`)**!
-2. **Cross-Family Platonic Representational Convergence Increases Sharply at `31B ↔ 32B` (`C1a` `L64` OOD):**
-   - Mid (`Qwen-7B ↔ Gemma-4-12B` `centered6`): `delta_pos_dm CKA = 0.866 / 0.824`, Ridge `sym_r2_full = 0.870 / 0.746` (`RS: 0.755 / 0.564`).
-   - Frontier (`Gemma-4-31B ↔ Qwen-32B` `centered6`): **`delta_pos_dm CKA = 0.9833 / 0.9905`**, Ridge **`sym_r2_full = 0.9466 / 0.8922`** (`top32: 0.9872 / 0.9792`, `RS @1.0: 0.6922`). On `24L/26L DeepSoftReg`: `sym_r2_full = 0.6578` vs `RS: -0.0004`!
-3. **Zero-Shot Cross-Family Linear Circuit Stitching (`Gemma-4-31B` ↔ `Qwen2.5-32B`, `4×` OOD `L64`, ZERO Task-Loss Gradients!):**
+1. **Cross-Task Subspace Audit (Retraction of Spurious `init_seed=42` Artifact):**
+   - *Retracted artifact:* An initial readout of `metric3_*.json` showed `l4a_vs_l4b` decoder enrichment scaling `2.3× → 92.7×`. Forensic verification proved this was a **100% spurious RNG-offset collision**: under shared `init_seed=42`, `l4a` (`d_in=5, d_out=4`) and `l4b` (`d_in=8, d_out=1`) both placed a decoder row at exact RNG offset `9H` (`max |diff| = 0.0` at step 0). Across all 5 non-colliding decoder pairs (`c1a_vs_l4b`, `c1a_vs_l4a`, etc.) and all 6 input-encoder pairs, cross-task overlap sits at `~0.8×–2.2×` (nearly orthogonal adapters inside the shared operator's broad output cone). Exp 6 re-tests subspace reuse with strictly disjoint per-task `init_seed`.
+2. **Cross-Family Representational Alignment (Honest `RowShuffle` Comparison):**
+   - *Confound caught on `centered6` CKA:* Because linear CKA weights singular values quartically ($\sigma_i^4$) and 6L slices retain the query token $x_t$, `RowShuffle` achieves `0.950–0.985` CKA on `centered6` (matching or beating pretrained `0.866–0.991`).
+   - *Where cross-family convergence IS unconfounded:* On **`24L–26L DeepSoftReg` (`C1a` `31B↔32B`)**, episode-disjoint Ridge $R^2$ stays **`0.6578`** for pretrained while `RowShuffle` collapses completely to **`-0.0004`**!
+3. **Zero-Shot Cross-Family Linear Circuit Stitching (`4×` OOD `L64`, ZERO Task-Loss Gradients — Full Matrix):**
 
-| Direction (`A → S → B`) & Task | Intact `A` / `B` | **Stitched (`L64`)** | `bypass_1st` (`A_entry→B_back`) | `bypass_2nd` (`A_front→dec_B`) | `ep_shuffled` | `RowShuffle` Stitch |
-|---|---:|---:|---:|---:|---:|---:|
-| **`Gemma-31B → Qwen-32B`** (`C1a centered6`) | `0.190 / 0.215` | **`0.2446`** (`96.2%` skill, `r2=0.971`) | **`0.9765`** | **`0.6738`** | **`0.9755`** | **`0.9479`** |
-| **`Qwen-32B → Gemma-31B`** (`C1a centered6`) | `0.215 / 0.190` | **`0.2004`** (`101.8%` skill, `r2=0.967`) | **`0.9910`** | `0.2281`* | **`0.9816`** | **`0.8835`** |
-| **`Qwen-32B → Gemma-31B`** (`L4-B DeepSoftReg`) | `0.342 / 0.357` | **`0.2883`** (**`110.6%` skill — beats intact Gemma!**) | `0.3594` | `0.4263` | **`1.0059`** | — |
-| `Qwen-7B → Gemma-12B` (`C1a centered6`) | `0.202 / 0.580` | `0.4834` (`r2=0.894`) | `1.0062` | `0.3772` | `0.9528` | `0.8716` |
+| Direction (`A → S → B`) & Task | Intact `A` / `B` | **Stitched (`L64`)** | `bypass_1st` | `bypass_2nd` | `ep_shuffled` | `RowShuffle` Stitch | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---|
+| **`Gemma-31B → Qwen-32B`** (`C1a centered6`) | `0.190 / 0.215` | **`0.2446`** (`96.2%` skill) | **`0.9765`** | **`0.6738`** | **`0.9755`** | **`0.9479`** | **Airtight double-necessity** |
+| `Qwen-32B → Gemma-31B` (`C1a centered6`) | `0.215 / 0.190` | `0.2004` (`101.8%`) | `0.9910` | `0.2281` | `0.9816` | `0.8835` | `Qwen` first half (`L33–35`) already has `L34→35` |
+| `Gemma-31B → Qwen-32B` (`C1a DeepSoftReg`) | `0.266 / 0.227` | `1.9661` | `1.1125` | `1.3689` | `1.1438` | `0.9707` | Fails (OOD norm drift + band-0 tap) |
+| `Qwen-32B → Gemma-31B` (`C1a DeepSoftReg`) | `0.227 / 0.266` | `0.2404` (`103.5%`) | `0.2538` | `0.2614` | `0.9532` | `0.9662` | Both bypass controls nearly match |
+| `Gemma-31B → Qwen-32B` (`L4-B DeepSoftReg`) | `0.357 / 0.342` | `1.3268` | `0.9862` | `1.2702` | `0.9970` | — | Fails |
+| `Qwen-32B → Gemma-31B` (`L4-B DeepSoftReg`) | `0.342 / 0.357` | **`0.2883`** (`110.6%`) | `0.3594` | `0.4263` | `1.0059` | — | Beats both bypasses & intact Gemma, though `by1≈intact` |
+| `Qwen-7B → Gemma-12B` (`C1a centered6`) | `0.202 / 0.580` | `0.4834` | `1.0062` | `0.3772` | `0.9528` | `0.8716` | `by2` beats stitch (`Gemma-12B` weak) |
 
-*\*On `Gemma-31B → Qwen-32B` (`C1a centered6`), **all four controls fail sharply** (`bypass_1st = 0.977`, `bypass_2nd = 0.674`, `ep_shuf = 0.976`, `RowShuffle = 0.948`), proving both frozen halves from two completely independent 31B/32B architectures are strictly necessary and compose zero-shot at `4×` OOD via one closed-form linear matrix. On `Qwen-32B → Gemma-31B` (`L4-B DeepSoftReg`), the cross-family hybrid (`0.2883`) beats both bypass controls (`0.3594`, `0.4263`) AND intact Gemma-4-31B (`0.3566`).*
+*\*Blind midpoint `split=3` explains the asymmetry: `Qwen-32B [L33–35]` already contained BOTH `L34H2` and `L35H24`, whereas `Gemma-31B [L21–23]` ended right on `L23H20`. Exp 6 cuts topologically strictly between `L_prev` and `L_ind` in BOTH models to test bidirectional double-necessity.*
 
 ---
 
