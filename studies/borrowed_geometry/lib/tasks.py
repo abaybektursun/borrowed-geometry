@@ -16,6 +16,8 @@ Every task produces a ``TaskBatch`` of purely non-language vectors:
   - ``InContextLDSTask``: Zero-leakage stationary Haar-orthogonal linear dynamical system.
   - ``InContextSwitchingLDSTask``: Level-4A zero-leakage Markov-switching Haar-orthogonal LDS.
   - ``InContextBilinearRegressionTask``: Level-4B zero-leakage pure 2nd-order bilinear regression.
+  - ``S5StateTrackingTask``: Level-5 zero-leakage non-abelian S_k (default S_5) transposition
+    state tracking task (NC^1-complete group composition).
 """
 from __future__ import annotations
 
@@ -1428,16 +1430,41 @@ def eval_l4_slds_model_regimes(
                     length=length,
                     seed=derive_seed(f"eval::{eval_tag}::{length}::{bi}"),
                 )
-                x = batch.inputs.to(device).float()
-                h = model.input_enc(x).float()
-                if getattr(model, "proj_in", None) is not None:
-                    h = h @ model.proj_in.float()
-                if getattr(model, "stats_matcher", None) is not None:
-                    h = model.stats_matcher(h)
-                h = model.backbone(h).float()
-                if getattr(model, "proj_out", None) is not None:
-                    h = h @ model.proj_out.float()
-                preds = model.decoder(h).float()
+                batch_dev = TaskBatch(
+                    inputs=batch.inputs.to(device),
+                    targets=batch.targets.to(device),
+                    mask=batch.mask.to(device),
+                    length=batch.length,
+                )
+                if hasattr(model, "decoder") and isinstance(getattr(model, "decoder"), torch.nn.Module):
+                    captured: list[Tensor] = []
+
+                    def _dec_hook(_mod: Any, _inp: Any, out: Any) -> None:
+                        t = out[0] if isinstance(out, tuple) else out
+                        captured.append(t.detach())
+
+                    handle = model.decoder.register_forward_hook(_dec_hook)
+                    try:
+                        model(batch_dev)
+                    finally:
+                        handle.remove()
+                    if not captured:
+                        raise RuntimeError("Failed to capture decoder predictions during L4-A regime eval")
+                    preds = captured[-1].float()
+                    T_seq = int(batch.inputs.shape[1])
+                    if preds.shape[1] > T_seq:
+                        preds = preds[:, -T_seq:, :]
+                else:
+                    x = batch_dev.inputs.float()
+                    h = model.input_enc(x).float()
+                    if getattr(model, "proj_in", None) is not None:
+                        h = h @ model.proj_in.float()
+                    if getattr(model, "stats_matcher", None) is not None:
+                        h = model.stats_matcher(h)
+                    h = model.backbone(h).float()
+                    if getattr(model, "proj_out", None) is not None:
+                        h = h @ model.proj_out.float()
+                    preds = model.decoder(h).float()
                 if not torch.isfinite(preds).all():
                     raise RuntimeError(
                         f"Non-finite model predictions at length={length}, batch={bi}"
@@ -1568,4 +1595,432 @@ def eval_l4_bilinear_analytical_baselines(
             "nadaraya_watson_mse": _summarize_per_pos_sq_err(sum_nw, total_n),
             "quadratic_ridge_oracle_mse": _summarize_per_pos_sq_err(sum_quad, total_n),
         }
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Level-5 Non-Abelian S_k (S_5) State Tracking Task & Evaluators (Experiment 5)
+# ---------------------------------------------------------------------------
+
+class S5StateTrackingTask:
+    """Level-5 zero-leakage non-abelian S_k (default S_5) transposition state tracking.
+
+    Each episode samples a fresh uniform initial permutation ``h_0 ~ Unif(S_k)`` and
+    ``L`` i.i.d. uniform adjacent/non-adjacent transpositions ``op_s ~ Unif({0..n_pairs-1})``
+    over the canonical unordered pairs ``[(a, b) for a < b]`` (10 pairs for ``k=5``).
+    State evolves causally by swapping slots ``(a_s, b_s) = pairs[op_s]``::
+
+        h_{s+1} = swap(h_s, a_s, b_s),   s = 0 .. L - 1.
+
+    Exact zero-leakage sequence layout (``T = L + 2``,
+    ``input_dim = k^2 + k + n_pairs + 2``, ``output_dim = k^2``):
+      - ``t = 0`` (anchor/sink, ``mask = 0``): ``[0_{k^2}, 0_k, 0_{n_pairs}, 1.0, 0.0]``
+      - ``t = 1`` (init state ``h_0``, ``mask = 0``): ``[vec(P(h_0))_{k^2}, 0_k, 0_{n_pairs}, 0.0, 1.0]``
+        where ``vec(P(h_0))[k*r + h_0[r]] = 1.0``
+      - ``t = s + 2`` (``s = 0..L-1``, ``mask = 1``):
+        ``[0_{k^2}, (e_{a_s} + e_{b_s})_k, one_hot(op_s)_{n_pairs}, 0.0, 0.0]``
+      - ``targets``: ``[B, T, k]`` (``torch.long``), ``targets[:, s + 2, :] = h_{s+1}`` (0 elsewhere).
+    """
+
+    PAIRS: list[tuple[int, int]] = [
+        (0, 1), (0, 2), (0, 3), (0, 4),
+        (1, 2), (1, 3), (1, 4),
+        (2, 3), (2, 4),
+        (3, 4),
+    ]
+
+    def __init__(self, k_items: int = 5):
+        if k_items < 3:
+            raise ValueError(f"S5StateTrackingTask requires k_items >= 3, got {k_items}")
+        self.k_items = int(k_items)
+        self.pairs: list[tuple[int, int]] = [
+            (a, b) for a in range(self.k_items) for b in range(a + 1, self.k_items)
+        ]
+        self.PAIRS = self.pairs
+        self.n_pairs = len(self.pairs)
+        self.input_dim = self.k_items * self.k_items + self.k_items + self.n_pairs + 2
+        self.output_dim = self.k_items * self.k_items
+        self.loss_kind = "ce_groups"
+        self.num_groups = self.k_items
+        self.num_classes = self.k_items
+        self.name = f"s{self.k_items}_state_tracking"
+        self._pair_a = torch.tensor([a for a, _ in self.pairs], dtype=torch.long)
+        self._pair_b = torch.tensor([b for _, b in self.pairs], dtype=torch.long)
+
+    def position_blocks(self, length: int) -> list[list[int]]:
+        return [[t] for t in range(length + 2)]
+
+    def sample_with_latents(
+        self,
+        batch_size: int,
+        length: int,
+        seed: int,
+    ) -> tuple[TaskBatch, dict[str, Tensor]]:
+        if batch_size < 1:
+            raise ValueError(f"batch_size must be >= 1, got {batch_size}")
+        if length < 1:
+            raise ValueError(f"S5StateTrackingTask requires length >= 1, got {length}")
+
+        gen = torch.Generator().manual_seed(seed)
+        k = self.k_items
+
+        h0 = torch.stack(
+            [torch.randperm(k, generator=gen, dtype=torch.long) for _ in range(batch_size)],
+            dim=0,
+        )  # [B, k]
+        ops = torch.randint(0, self.n_pairs, (batch_size, length), generator=gen, dtype=torch.long)
+
+        a_ops = self._pair_a[ops]  # [B, L]
+        b_ops = self._pair_b[ops]  # [B, L]
+        cur = h0.clone()
+        states = torch.empty(batch_size, length, k, dtype=torch.long)
+        b_idx = torch.arange(batch_size, dtype=torch.long)
+        for s in range(length):
+            a_s = a_ops[:, s]
+            b_s = b_ops[:, s]
+            va = cur[b_idx, a_s].clone()
+            vb = cur[b_idx, b_s].clone()
+            cur[b_idx, a_s] = vb
+            cur[b_idx, b_s] = va
+            states[:, s] = cur
+
+        T = length + 2
+        x = torch.zeros(batch_size, T, self.input_dim, dtype=torch.float32)
+        y = torch.zeros(batch_size, T, k, dtype=torch.long)
+        mask = torch.zeros(batch_size, T, dtype=torch.float32)
+
+        off_slot = k * k
+        off_op = off_slot + k
+        off_anchor = off_op + self.n_pairs
+        off_init = off_anchor + 1
+
+        # t = 0: attention-sink anchor
+        x[:, 0, off_anchor] = 1.0
+
+        # t = 1: initial permutation matrix vec(P(h_0)) + init indicator
+        p_idx = torch.arange(k, dtype=torch.long).unsqueeze(0) * k + h0  # [B, k]
+        x[:, 1, :off_slot].scatter_(1, p_idx, 1.0)
+        x[:, 1, off_init] = 1.0
+
+        # t = s + 2: transposition indicators (e_a + e_b) + one_hot(op_s)
+        slot_ind = F.one_hot(a_ops, num_classes=k).float() + F.one_hot(b_ops, num_classes=k).float()
+        op_oh = F.one_hot(ops, num_classes=self.n_pairs).float()
+        x[:, 2:, off_slot:off_op] = slot_ind
+        x[:, 2:, off_op:off_anchor] = op_oh
+
+        y[:, 2:, :] = states
+        mask[:, 2:] = 1.0
+
+        batch = TaskBatch(inputs=x, targets=y, mask=mask, length=length)
+        latents = {"h0": h0, "ops": ops, "states": states}
+        return batch, latents
+
+    def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        return self.sample_with_latents(batch_size=batch_size, length=length, seed=seed)[0]
+
+
+def _s5_horizon_t50(slot_err_by_pos: Tensor | Sequence[float], threshold: float = 0.50) -> int:
+    """Return 1-indexed last step ``t in 1..L`` where ``slot_err_by_pos[t - 1] <= threshold``, or ``0`` if none."""
+    vals = slot_err_by_pos.tolist() if isinstance(slot_err_by_pos, Tensor) else list(slot_err_by_pos)
+    last = 0
+    for idx, err in enumerate(vals):
+        if float(err) <= threshold:
+            last = idx + 1
+    return last
+
+
+class _S5MetricAccumulator:
+    """Fp64 accumulator for per-position slot error and exact-state accuracy on S_k tracking."""
+
+    def __init__(self, length: int):
+        self.sum_slot_err = torch.zeros(length, dtype=torch.float64)
+        self.sum_exact = torch.zeros(length, dtype=torch.float64)
+        self.total_n = 0
+
+    def update(self, pred_states: Tensor, true_states: Tensor) -> None:
+        # pred_states, true_states: [B, L, k] long
+        slot_err = (pred_states != true_states).double().mean(dim=-1)  # [B, L]
+        exact = (pred_states == true_states).all(dim=-1).double()      # [B, L]
+        self.sum_slot_err += slot_err.sum(dim=0)
+        self.sum_exact += exact.sum(dim=0)
+        self.total_n += int(true_states.shape[0])
+
+    def summarize(self) -> dict[str, Any]:
+        denom = max(self.total_n, 1)
+        by_pos = self.sum_slot_err / denom
+        exact_by_pos = self.sum_exact / denom
+        half = by_pos.numel() // 2
+        return {
+            "slot_err_all": float(by_pos.mean().item()),
+            "slot_err_second_half": float(by_pos[half:].mean().item()),
+            "exact_state_acc_all": float(exact_by_pos.mean().item()),
+            "exact_state_acc_second_half": float(exact_by_pos[half:].mean().item()),
+            "slot_err_by_pos": [float(v) for v in by_pos.tolist()],
+            "horizon_t50": _s5_horizon_t50(by_pos),
+        }
+
+
+@torch.no_grad()
+def eval_s5_analytical_baselines(
+    task: S5StateTrackingTask,
+    lengths: Sequence[int],
+    samples_per_length: int,
+    eval_tag: str = "heldout_v1",
+    batch_size: int = 64,
+    hop_ks: Sequence[int] = (1, 2, 4, 6, 8),
+) -> dict[str, dict[str, Any]]:
+    """Exact fp64 analytical baselines on held-out Level-5 S_k state tracking batches.
+
+    Evaluates on the exact same ``derive_seed(f"eval::{eval_tag}::{L}::{bi}")`` batches
+    as ``eval_s5_model_details``:
+      - ``uniform_chance``: analytical ``(k - 1) / k`` slot error, ``1 / k!`` exact acc
+      - ``static_init_copy``: predicts ``h_0`` at every step
+      - ``bounded_{k}_hop`` for ``k in hop_ks`` (default ``(1, 2, 4, 6, 8)``):
+        applies only the last ``k`` swaps to ``h_0``
+      - ``abelian_mod2``: counts each unordered pair mod 2 and applies only odd-count
+        pairs in canonical order to ``h_0``
+      - ``exact_group_oracle``: exact group composition (``0.0`` error, ``1.0`` exact acc)
+    """
+    k = int(task.k_items)
+    n_pairs = int(task.n_pairs)
+    pair_a = task._pair_a
+    pair_b = task._pair_b
+    ks = tuple(int(kh) for kh in hop_ks)
+    chance_err = float(k - 1) / float(k)
+    chance_exact = 1.0 / float(math.factorial(k))
+
+    out: dict[str, dict[str, Any]] = {}
+    for length in lengths:
+        n_batches = max(1, math.ceil(samples_per_length / batch_size))
+        acc_static = _S5MetricAccumulator(length)
+        acc_hops = {kh: _S5MetricAccumulator(length) for kh in ks}
+        acc_abelian = _S5MetricAccumulator(length)
+        acc_oracle = _S5MetricAccumulator(length)
+
+        for bi in range(n_batches):
+            cur_bs = min(batch_size, samples_per_length - bi * batch_size)
+            if cur_bs <= 0:
+                break
+            _, latents = task.sample_with_latents(
+                batch_size=cur_bs,
+                length=length,
+                seed=derive_seed(f"eval::{eval_tag}::{length}::{bi}"),
+            )
+            h0 = latents["h0"]          # [B, k]
+            ops = latents["ops"]        # [B, L]
+            states = latents["states"]  # [B, L, k]
+            a_ops = pair_a[ops]         # [B, L]
+            b_ops = pair_b[ops]         # [B, L]
+            b_idx = torch.arange(cur_bs, dtype=torch.long)
+
+            # 1. Static initial state copy
+            static_preds = h0.unsqueeze(1).expand(cur_bs, length, k)
+            acc_static.update(static_preds, states)
+
+            # 2. Bounded k-hop (apply only the last kh swaps to h_0)
+            for kh in ks:
+                hop_preds = torch.empty(cur_bs, length, k, dtype=torch.long)
+                for s in range(length):
+                    cur = h0.clone()
+                    start_r = max(0, s - kh + 1)
+                    for r in range(start_r, s + 1):
+                        ar = a_ops[:, r]
+                        br = b_ops[:, r]
+                        va = cur[b_idx, ar].clone()
+                        vb = cur[b_idx, br].clone()
+                        cur[b_idx, ar] = vb
+                        cur[b_idx, br] = va
+                    hop_preds[:, s] = cur
+                acc_hops[kh].update(hop_preds, states)
+
+            # 3. Abelian mod-2 counter (apply odd-count pairs in canonical order to h_0)
+            abelian_preds = torch.empty(cur_bs, length, k, dtype=torch.long)
+            parity = torch.zeros(cur_bs, n_pairs, dtype=torch.bool)
+            for s in range(length):
+                op_s = ops[:, s]
+                parity[b_idx, op_s] = ~parity[b_idx, op_s]
+                cur = h0.clone()
+                for p_idx, (pa, pb) in enumerate(task.pairs):
+                    odd = parity[:, p_idx]
+                    if odd.any():
+                        va = cur[odd, pa].clone()
+                        vb = cur[odd, pb].clone()
+                        cur[odd, pa] = vb
+                        cur[odd, pb] = va
+                abelian_preds[:, s] = cur
+            acc_abelian.update(abelian_preds, states)
+
+            # 4. Exact group oracle
+            acc_oracle.update(states, states)
+
+        chance_by_pos = [chance_err] * length
+        entry: dict[str, Any] = {
+            "k_items": k,
+            "uniform_chance": {
+                "slot_err_all": chance_err,
+                "slot_err_second_half": chance_err,
+                "exact_state_acc_all": chance_exact,
+                "exact_state_acc_second_half": chance_exact,
+                "slot_err_by_pos": chance_by_pos,
+                "horizon_t50": _s5_horizon_t50(chance_by_pos),
+            },
+            "static_init_copy": acc_static.summarize(),
+            "abelian_mod2": acc_abelian.summarize(),
+            "exact_group_oracle": acc_oracle.summarize(),
+        }
+        for kh in ks:
+            entry[f"bounded_{kh}_hop"] = acc_hops[kh].summarize()
+        out[str(length)] = entry
+
+    return out
+
+
+def _forward_s5_logits(model: Any, batch_dev: TaskBatch) -> Tensor:
+    """Extract raw ``[B, T, k*k]`` fp32 logits from any S_k model wrapper or raw ``model(x)``."""
+    T = batch_dev.inputs.shape[1]
+
+    if hasattr(model, "predict_logits") and callable(model.predict_logits):
+        logits = model.predict_logits(batch_dev.inputs.float())
+        if isinstance(logits, tuple):
+            logits = logits[0]
+        return logits[:, -T:, :].float()
+
+    if hasattr(model, "forward_logits") and callable(model.forward_logits):
+        logits = model.forward_logits(batch_dev.inputs.float())
+        if isinstance(logits, tuple):
+            logits = logits[0]
+        return logits[:, -T:, :].float()
+
+    # Exact forward parity for LinearTransferModel / DeepSoftRegModel when loss_kind == "ce_groups"
+    if (
+        hasattr(model, "decoder")
+        and isinstance(getattr(model, "decoder"), torch.nn.Module)
+        and getattr(model, "loss_kind", None) == "ce_groups"
+    ):
+        captured: list[Tensor] = []
+
+        def _dec_hook(_mod: Any, _inp: Any, out: Any) -> None:
+            t = out[0] if isinstance(out, tuple) else out
+            captured.append(t.detach())
+
+        handle = model.decoder.register_forward_hook(_dec_hook)
+        try:
+            model(batch_dev)
+        finally:
+            handle.remove()
+        if not captured:
+            raise RuntimeError("Failed to capture decoder logits during S5 model forward pass")
+        logits = captured[-1].float()
+        if logits.shape[1] > T:
+            logits = logits[:, -T:, :]
+        return logits
+
+    # Direct encode -> backbone -> decode path (supports LinearTransferModel with any loss_kind)
+    if (
+        hasattr(model, "input_enc")
+        and hasattr(model, "backbone")
+        and hasattr(model, "decoder")
+    ):
+        x = batch_dev.inputs.float()
+        h = model.input_enc(x).float()
+        if getattr(model, "proj_in", None) is not None:
+            h = h @ model.proj_in.float()
+        if getattr(model, "stats_matcher", None) is not None:
+            h = model.stats_matcher(h)
+        h = model.backbone(h).float()
+        if h.shape[1] > T:
+            h = h[:, -T:, :]
+        if getattr(model, "proj_out", None) is not None:
+            h = h @ model.proj_out.float()
+        return model.decoder(h).float()
+
+    # Plain callable model(x) -> logits
+    out = model(batch_dev.inputs.float())
+    if isinstance(out, tuple):
+        out = out[0]
+    logits = out.float()
+    if logits.shape[1] > T:
+        logits = logits[:, -T:, :]
+    return logits
+
+
+@torch.no_grad()
+def eval_s5_model_details(
+    model: Any,
+    task: S5StateTrackingTask,
+    lengths: Sequence[int],
+    samples_per_length: int,
+    device: torch.device | str,
+    eval_tag: str = "heldout_v1",
+    batch_size: int = 64,
+) -> dict[str, dict[str, Any]]:
+    """Evaluate any S_k model on exact held-out batches (matched seeds with analytical baselines).
+
+    Returns per length:
+      ``slot_err_all``, ``slot_err_second_half``, ``exact_state_acc_all``,
+      ``exact_state_acc_second_half``, ``ce_all``, ``ce_second_half``,
+      ``slot_err_by_pos``, and ``horizon_t50`` (1-indexed last step ``t`` where
+      ``slot_err_by_pos[t - 1] <= 0.50``, or ``0`` if none).
+    """
+    k = int(task.k_items)
+    was_training = getattr(model, "training", False)
+    if hasattr(model, "eval"):
+        model.eval()
+    out: dict[str, dict[str, Any]] = {}
+
+    try:
+        for length in lengths:
+            n_batches = max(1, math.ceil(samples_per_length / batch_size))
+            acc = _S5MetricAccumulator(length)
+            sum_ce = torch.zeros(length, dtype=torch.float64)
+
+            for bi in range(n_batches):
+                cur_bs = min(batch_size, samples_per_length - bi * batch_size)
+                if cur_bs <= 0:
+                    break
+                batch = task.sample(
+                    batch_size=cur_bs,
+                    length=length,
+                    seed=derive_seed(f"eval::{eval_tag}::{length}::{bi}"),
+                )
+                batch_dev = TaskBatch(
+                    inputs=batch.inputs.to(device),
+                    targets=batch.targets.to(device),
+                    mask=batch.mask.to(device),
+                    length=batch.length,
+                )
+                logits = _forward_s5_logits(model, batch_dev)
+                if not torch.isfinite(logits).all():
+                    raise RuntimeError(
+                        f"Non-finite S5 logits at length={length}, batch={bi}"
+                    )
+                if logits.shape != (cur_bs, length + 2, k * k):
+                    raise RuntimeError(
+                        f"Expected S5 logits shape {(cur_bs, length + 2, k * k)}, got {tuple(logits.shape)}"
+                    )
+
+                logits_s = logits[:, 2:, :].detach().cpu().float().reshape(cur_bs, length, k, k)
+                targets_s = batch.targets[:, 2:, :].long()  # [B, L, k]
+
+                pred_states = logits_s.argmax(dim=-1)  # [B, L, k]
+                acc.update(pred_states, targets_s)
+
+                ce_flat = F.cross_entropy(
+                    logits_s.reshape(-1, k),
+                    targets_s.reshape(-1),
+                    reduction="none",
+                )
+                ce_pos = ce_flat.reshape(cur_bs, length, k).double().mean(dim=-1)  # [B, L]
+                sum_ce += ce_pos.sum(dim=0)
+
+            summary = acc.summarize()
+            ce_by_pos = sum_ce / max(acc.total_n, 1)
+            half = ce_by_pos.numel() // 2
+            summary["ce_all"] = float(ce_by_pos.mean().item())
+            summary["ce_second_half"] = float(ce_by_pos[half:].mean().item())
+            out[str(length)] = summary
+    finally:
+        if was_training and hasattr(model, "train"):
+            model.train()
+
     return out

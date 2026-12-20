@@ -581,17 +581,25 @@ def select_circuit_slice(
     english_probe: dict[str, Any],
     slice_len: int = 6,
     min_frac: float = 0.15,
-    max_frac: float = 0.75,
+    max_frac: float = 0.90,
+    post_margin: int = 2,
+    pre_margin: int = 1,
 ) -> dict[str, Any]:
     """Deterministically pick the contiguous ``slice_len``-layer window ``W = [s, s + slice_len - 1]``
     inside ``[floor(min_frac * L), floor(max_frac * L)]`` maximizing:
 
-        ``CircuitScore(W) = max_{s <= Lp < Li <= s + slice_len - 1} (max_h prev(Lp, h)) * (sum_top2_h ind(Li, h))``.
+        ``(round(circuit_score, 6), round(multi_ind, 6), -abs(0.5*(lp+li) - 0.5*(s+e)), -s)``
+
+    over ``s + eff_pre <= lp < li <= e - eff_post``, where
+    ``eff_post = min(post_margin, max(0, slice_len - 2))`` and
+    ``eff_pre = min(pre_margin, max(0, slice_len - eff_post - 2))``.
     """
     if slice_len < 2:
         raise ValueError(f"slice_len must be >= 2 (need Lp < Li), got {slice_len}")
     if not (0.0 <= min_frac <= max_frac <= 1.0):
         raise ValueError(f"Expected 0 <= min_frac <= max_frac <= 1, got {min_frac}, {max_frac}")
+    if post_margin < 0 or pre_margin < 0:
+        raise ValueError(f"Expected post_margin >= 0 and pre_margin >= 0, got {post_margin}, {pre_margin}")
 
     layer_indices = sorted({int(L) for L in english_probe["layer_indices"]})
     if not layer_indices:
@@ -613,29 +621,53 @@ def select_circuit_slice(
             [int(r["head"]) for r in top2],
         )
 
+    eff_post = min(int(post_margin), max(0, slice_len - 2))
+    eff_pre = min(int(pre_margin), max(0, slice_len - eff_post - 2))
+
     lo = math.floor(min_frac * total_L)
     hi = min(math.floor(max_frac * total_L), total_L - 1)
 
     best_window: dict[str, Any] | None = None
+    best_key: tuple[float, float, float, int] | None = None
     for s in range(lo, hi - slice_len + 2):
         e = s + slice_len - 1
         if not all(L in by_layer for L in range(s, e + 1)):
             continue
+        inner_lo = s + eff_pre
+        inner_hi = e - eff_post
+        if inner_lo >= inner_hi:
+            continue
+        mid_w = 0.5 * (s + e)
+        multi_ind = float(sum(ind_top2_by_layer[L][0] for L in range(inner_lo + 1, inner_hi + 1)))
+
         win_best: tuple[float, int, int, int, list[int]] | None = None
-        for lp in range(s, e):
+        win_best_key: tuple[float, float, int, int] | None = None
+        for lp in range(inner_lo, inner_hi):
             p_val, p_head = prev_best_by_layer[lp]
-            for li in range(lp + 1, e + 1):
+            for li in range(lp + 1, inner_hi + 1):
                 i_val, i_heads = ind_top2_by_layer[li]
                 score = p_val * i_val
-                if win_best is None or score > win_best[0]:
+                pair_key = (round(score, 6), -abs(0.5 * (lp + li) - mid_w), -lp, -li)
+                if win_best_key is None or pair_key > win_best_key:
+                    win_best_key = pair_key
                     win_best = (score, lp, p_head, li, i_heads)
         assert win_best is not None
-        if best_window is None or win_best[0] > best_window["circuit_score"]:
+        cand_key = (
+            round(win_best[0], 6),
+            round(multi_ind, 6),
+            -abs(0.5 * (win_best[1] + win_best[3]) - mid_w),
+            -int(s),
+        )
+        if best_key is None or cand_key > best_key:
+            best_key = cand_key
             best_window = {
                 "start": int(s),
                 "end": int(e),
                 "slice_len": int(slice_len),
                 "circuit_score": float(win_best[0]),
+                "multi_ind": float(multi_ind),
+                "eff_pre": int(eff_pre),
+                "eff_post": int(eff_post),
                 "best_prev_layer": int(win_best[1]),
                 "best_prev_head": int(win_best[2]),
                 "best_ind_layer": int(win_best[3]),
@@ -708,8 +740,22 @@ def probe_task_attention_alignment(
     length: int = 20,
     n_samples: int = 64,
     seed: int = 12345,
+    task_kind: str = "ar",
 ) -> dict[str, Any]:
-    """Correlate English head scores with binary Associative Recall attention patterns."""
+    """Correlate English head scores with binary Associative Recall (or 2-hop) attention patterns."""
+    if task_kind == "multihop_2hop":
+        return probe_multihop_attention_alignment(
+            model=model,
+            task=task,
+            english_probe=english_probe,
+            device=device,
+            length=length,
+            n_samples=n_samples,
+            seed=seed,
+        )
+    if task_kind != "ar":
+        raise ValueError(f"Unsupported task_kind: {task_kind!r}; expected 'ar' or 'multihop_2hop'")
+
     backbone = getattr(model, "backbone", None)
     if not isinstance(backbone, FrozenHFSlice):
         raise TypeError(f"Expected model.backbone to be FrozenHFSlice, got {type(backbone).__name__}")
@@ -723,6 +769,7 @@ def probe_task_attention_alignment(
             if (gL, h) not in eng_map:
                 raise KeyError(f"Missing head (layer={gL}, head={h}) in english_probe")
 
+    reg_offset = int(getattr(model, "num_registers", 0))
     captured: list[Tensor | None] = [None] * n_layers
     handles: list[Any] = []
     old_impl = backbone.attn_impl
@@ -741,7 +788,7 @@ def probe_task_attention_alignment(
             def _hook(_m, _i, out, _loc=loc):
                 if not isinstance(out, tuple) or len(out) < 2 or out[1] is None:
                     raise RuntimeError(f"Layer local_idx={_loc} did not return eager attn_weights")
-                captured[_loc] = out[1].detach().float()
+                captured[_loc] = out[1].detach().float().cpu()
             handles.append(lyr.self_attn.register_forward_hook(_hook))
 
         for bi in range(max(1, math.ceil(n_samples / 16))):
@@ -762,26 +809,28 @@ def probe_task_attention_alignment(
             matches = (keys == q_key.unsqueeze(1)).all(dim=-1)
             if not (matches.sum(dim=-1) >= 1).all():
                 raise RuntimeError("Query key not found among stored keys in batch.inputs")
-            match_w = matches.float().to(device)
+            match_w = matches.float()
 
             for loc in range(n_layers):
                 captured[loc] = None
             _ = model(TaskBatch(raw.inputs.to(device), raw.targets.to(device), raw.mask.to(device), raw.length))
 
-            vp, kp = val_pos.to(device), key_pos.to(device)
+            expected_T_attn = reg_offset + T
             for loc in range(n_layers):
-                A = captured[loc]
-                if A is None or A.shape != (bs, n_heads, T, T):
+                A_full = captured[loc]
+                captured[loc] = None
+                if A_full is None or A_full.shape != (bs, n_heads, expected_T_attn, expected_T_attn):
                     raise RuntimeError(f"Bad captured attention shape at local layer {loc}")
                 if not checked_causal:
-                    if torch.triu(A, diagonal=1).abs().max().item() > 1e-4:
+                    if torch.triu(A_full, diagonal=1).abs().max().item() > 1e-4:
                         raise RuntimeError("Captured task attention is non-causal (missing causal mask)")
                     checked_causal = True
+                A = A_full[:, :, reg_offset:, reg_offset:] if reg_offset > 0 else A_full
                 ret = torch.stack(
-                    [(A[:, :, r, vp] * match_w.unsqueeze(1)).sum(dim=-1) for r in readout_pos], dim=0
+                    [(A[:, :, r, val_pos] * match_w.unsqueeze(1)).sum(dim=-1) for r in readout_pos], dim=0
                 ).mean(dim=0)
-                val_sum[loc] += ret.sum(dim=0).double().cpu()
-                bind_sum[loc] += A[:, :, vp, kp].mean(dim=-1).sum(dim=0).double().cpu()
+                val_sum[loc] += ret.sum(dim=0).double()
+                bind_sum[loc] += A[:, :, val_pos, key_pos].mean(dim=-1).sum(dim=0).double()
             total_n += bs
     finally:
         for h in handles:
@@ -827,6 +876,178 @@ def probe_task_attention_alignment(
     }
 
 
+@torch.no_grad()
+def probe_multihop_attention_alignment(
+    model: nn.Module,
+    task: Any,
+    english_probe: dict[str, Any],
+    device: torch.device | str,
+    length: int = 12,
+    n_samples: int = 64,
+    batch_size: int = 16,
+    seed: int = 34567,
+) -> dict[str, Any]:
+    """Measure ``hop1_bind``, ``hop2_bind``, ``hop1_ret``, ``hop2_ret`` on 2-hop pointer chasing
+    (``JointMultiHopTask(force_hop=2)`` or ``MultiHopRecallTask``) and correlate with English heads.
+    """
+    backbone = getattr(model, "backbone", None)
+    if not isinstance(backbone, FrozenHFSlice):
+        raise TypeError(f"Expected model.backbone to be FrozenHFSlice, got {type(backbone).__name__}")
+    eng_map = {(int(h["layer"]), int(h["head"])): h for h in english_probe["heads"]}
+    n_layers = len(backbone.layers)
+    n_heads, _ = _attn_head_spec(backbone.layers[0].self_attn)
+    for loc, gL in enumerate(backbone.layer_indices):
+        if _attn_head_spec(backbone.layers[loc].self_attn)[0] != n_heads:
+            raise ValueError(f"Mismatched n_heads at slice layer {gL}")
+        for h in range(n_heads):
+            if (gL, h) not in eng_map:
+                raise KeyError(f"Missing head (layer={gL}, head={h}) in english_probe")
+
+    reg_offset = int(getattr(model, "num_registers", 0))
+    captured: list[Tensor | None] = [None] * n_layers
+    handles: list[Any] = []
+    old_impl = backbone.attn_impl
+    saved_cfgs = _set_eager_configs([lyr.self_attn.config for lyr in backbone.layers])
+    was_training = model.training
+    backbone.attn_impl = "eager"
+    model.eval()
+
+    hop1_bind_sum = torch.zeros(n_layers, n_heads, dtype=torch.float64)
+    hop2_bind_sum = torch.zeros(n_layers, n_heads, dtype=torch.float64)
+    hop1_ret_sum = torch.zeros(n_layers, n_heads, dtype=torch.float64)
+    hop2_ret_sum = torch.zeros(n_layers, n_heads, dtype=torch.float64)
+
+    h1_key_pos = torch.arange(1, 2 * length, 2)
+    h1_val_pos = torch.arange(2, 2 * length + 1, 2)
+    h2_key_pos = torch.arange(2 * length + 2, 4 * length + 1, 2)
+    h2_val_pos = torch.arange(2 * length + 3, 4 * length + 2, 2)
+    q_pos = 4 * length + 3
+    expected_T = 4 * length + 4
+    num_bits = int(task.num_bits)
+    has_force_hop = "force_hop" in inspect.signature(task.sample).parameters
+
+    total_n = 0
+    checked_causal = False
+    try:
+        for loc, lyr in enumerate(backbone.layers):
+            def _hook(_m, _i, out, _loc=loc):
+                if not isinstance(out, tuple) or len(out) < 2 or out[1] is None:
+                    raise RuntimeError(f"Layer local_idx={_loc} did not return eager attn_weights")
+                captured[_loc] = out[1].detach().float().cpu()
+            handles.append(lyr.self_attn.register_forward_hook(_hook))
+
+        for bi in range(max(1, math.ceil(n_samples / batch_size))):
+            bs = min(batch_size, n_samples - bi * batch_size)
+            if bs <= 0:
+                break
+            b_seed = derive_seed(f"multihop_align::{seed}::{length}::{bi}")
+            raw = (
+                task.sample(bs, length, seed=b_seed, force_hop=2)
+                if has_force_hop
+                else task.sample(bs, length, seed=b_seed)
+            )
+            T = raw.inputs.shape[1]
+            if T != expected_T:
+                raise ValueError(f"Unexpected 2-hop sequence length T={T} for length={length} (expected {expected_T})")
+
+            keys_a = raw.inputs[:, h1_key_pos, :num_bits]      # [B, L, bits]
+            keys_b = raw.inputs[:, h1_val_pos, :num_bits]      # [B, L, bits]
+            keys_b_shuf = raw.inputs[:, h2_key_pos, :num_bits] # [B, L, bits]
+            q_key = raw.inputs[:, q_pos, :num_bits]            # [B, bits]
+
+            match_h1 = (keys_a == q_key.unsqueeze(1)).all(dim=-1)  # [B, L]
+            if not (match_h1.sum(dim=-1) == 1).all():
+                raise RuntimeError("2-hop query key A_q did not uniquely match hop-1 table")
+            b_q = keys_b[match_h1]  # [B, bits]
+            match_h2 = (keys_b_shuf == b_q.unsqueeze(1)).all(dim=-1)  # [B, L]
+            if not (match_h2.sum(dim=-1) == 1).all():
+                raise RuntimeError("2-hop intermediate key B_q did not uniquely match hop-2 table")
+            m1_w = match_h1.float()
+            m2_w = match_h2.float()
+
+            for loc in range(n_layers):
+                captured[loc] = None
+            _ = model(TaskBatch(raw.inputs.to(device), raw.targets.to(device), raw.mask.to(device), raw.length))
+
+            expected_T_attn = reg_offset + T
+            for loc in range(n_layers):
+                A_full = captured[loc]
+                captured[loc] = None
+                if A_full is None or A_full.shape != (bs, n_heads, expected_T_attn, expected_T_attn):
+                    raise RuntimeError(f"Bad captured attention shape at local layer {loc}")
+                if not checked_causal:
+                    if torch.triu(A_full, diagonal=1).abs().max().item() > 1e-4:
+                        raise RuntimeError("Captured 2-hop task attention is non-causal (missing causal mask)")
+                    checked_causal = True
+                A = A_full[:, :, reg_offset:, reg_offset:] if reg_offset > 0 else A_full
+
+                hop1_bind_sum[loc] += A[:, :, h1_val_pos, h1_key_pos].mean(dim=-1).sum(dim=0).double()
+                hop2_bind_sum[loc] += A[:, :, h2_val_pos, h2_key_pos].mean(dim=-1).sum(dim=0).double()
+                hop1_ret_sum[loc] += (A[:, :, q_pos, h1_val_pos] * m1_w.unsqueeze(1)).sum(dim=-1).sum(dim=0).double()
+                hop2_ret_sum[loc] += (A[:, :, q_pos, h2_val_pos] * m2_w.unsqueeze(1)).sum(dim=-1).sum(dim=0).double()
+            total_n += bs
+    finally:
+        for h in handles:
+            h.remove()
+        backbone.attn_impl = old_impl
+        for cfg, prev in saved_cfgs:
+            cfg._attn_implementation = prev
+        if was_training:
+            model.train()
+
+    rows = [
+        {
+            "layer": int(gL),
+            "head": int(h),
+            "hop1_bind": float(hop1_bind_sum[loc, h].item() / total_n),
+            "hop2_bind": float(hop2_bind_sum[loc, h].item() / total_n),
+            "hop1_ret": float(hop1_ret_sum[loc, h].item() / total_n),
+            "hop2_ret": float(hop2_ret_sum[loc, h].item() / total_n),
+            "english_induction": float(eng_map[(gL, h)]["induction"]),
+            "english_prev_token": float(eng_map[(gL, h)]["prev_token"]),
+            "english_dup_token": float(eng_map[(gL, h)]["dup_token"]),
+            "english_entropy": float(eng_map[(gL, h)]["entropy"]),
+        }
+        for loc, gL in enumerate(backbone.layer_indices)
+        for h in range(n_heads)
+    ]
+    return {
+        "task_kind": "multihop_2hop",
+        "length": int(length),
+        "n_samples": int(total_n),
+        "seed": int(seed),
+        "layer_indices": [int(L) for L in backbone.layer_indices],
+        "n_heads_total": len(rows),
+        "correlations": {
+            "english_prev_token_vs_hop1_bind": _spearman_perm(
+                [r["english_prev_token"] for r in rows], [r["hop1_bind"] for r in rows],
+                2000, derive_seed(f"perm::mh_h1_bind::{seed}"),
+            ),
+            "english_prev_token_vs_hop2_bind": _spearman_perm(
+                [r["english_prev_token"] for r in rows], [r["hop2_bind"] for r in rows],
+                2000, derive_seed(f"perm::mh_h2_bind::{seed}"),
+            ),
+            "english_induction_vs_hop1_ret": _spearman_perm(
+                [r["english_induction"] for r in rows], [r["hop1_ret"] for r in rows],
+                2000, derive_seed(f"perm::mh_h1_ret::{seed}"),
+            ),
+            "english_induction_vs_hop2_ret": _spearman_perm(
+                [r["english_induction"] for r in rows], [r["hop2_ret"] for r in rows],
+                2000, derive_seed(f"perm::mh_h2_ret::{seed}"),
+            ),
+        },
+        "top_k_overlap": {
+            "english_prev_token_vs_hop1_bind": top_k_overlap(rows, rows, "english_prev_token", "hop1_bind"),
+            "english_prev_token_vs_hop2_bind": top_k_overlap(rows, rows, "english_prev_token", "hop2_bind"),
+            "english_induction_vs_hop1_ret": top_k_overlap(rows, rows, "english_induction", "hop1_ret"),
+            "english_induction_vs_hop2_ret": top_k_overlap(rows, rows, "english_induction", "hop2_ret"),
+        },
+        "top_10_hop1_ret": sorted(rows, key=lambda r: (-r["hop1_ret"], r["layer"], r["head"]))[:10],
+        "top_10_hop2_ret": sorted(rows, key=lambda r: (-r["hop2_ret"], r["layer"], r["head"]))[:10],
+        "heads": rows,
+    }
+
+
 # ---------------------------------------------------------------------------
 # 2b. Continuous-domain task attention alignment probe on FrozenHFSlice
 # ---------------------------------------------------------------------------
@@ -844,8 +1065,21 @@ def probe_continuous_task_attention(
     seed: int = 23456,
 ) -> dict[str, Any]:
     """Correlate English head scores with continuous-domain (C1/Real Tabular or C2 LDS) attention patterns."""
+    if task_kind == "multihop_2hop":
+        return probe_multihop_attention_alignment(
+            model=model,
+            task=task,
+            english_probe=english_probe,
+            device=device,
+            length=length,
+            n_samples=n_samples,
+            batch_size=batch_size,
+            seed=seed,
+        )
     if task_kind not in ("c1_linear", "real_tabular", "c2_lds"):
-        raise ValueError(f"Unsupported task_kind: {task_kind!r}; expected 'c1_linear', 'real_tabular', or 'c2_lds'")
+        raise ValueError(
+            f"Unsupported task_kind: {task_kind!r}; expected 'c1_linear', 'real_tabular', 'c2_lds', or 'multihop_2hop'"
+        )
     if length < 4 or n_samples < 1 or batch_size < 1:
         raise ValueError(f"Invalid args: length={length}, n_samples={n_samples}, batch_size={batch_size}")
 
@@ -902,6 +1136,7 @@ def probe_continuous_task_attention(
         for k in (*seq_metrics, *q_metrics)
     }
 
+    reg_offset = int(getattr(model, "num_registers", 0))
     captured: list[Tensor | None] = [None] * n_layers
     handles: list[Any] = []
     old_impl = backbone.attn_impl
@@ -917,7 +1152,7 @@ def probe_continuous_task_attention(
             def _hook(_m, _i, out, _loc=loc):
                 if not isinstance(out, tuple) or len(out) < 2 or out[1] is None:
                     raise RuntimeError(f"Layer local_idx={_loc} did not return eager attn_weights")
-                captured[_loc] = out[1].detach().float()
+                captured[_loc] = out[1].detach().float().cpu()
             handles.append(lyr.self_attn.register_forward_hook(_hook))
 
         n_batches = max(1, math.ceil(n_samples / batch_size))
@@ -943,15 +1178,17 @@ def probe_continuous_task_attention(
             cos_mat = torch.bmm(xs_norm, xs_norm.transpose(-1, -2))  # [B, L, L]
             abs_dot_mat = dot_mat.abs()
 
+            expected_T_attn = reg_offset + T
             for loc in range(n_layers):
                 A_raw = captured[loc]
-                if A_raw is None or A_raw.shape != (bs, n_heads, T, T):
+                captured[loc] = None
+                if A_raw is None or A_raw.shape != (bs, n_heads, expected_T_attn, expected_T_attn):
                     raise RuntimeError(f"Bad captured attention shape at local layer {loc}")
                 if not checked_causal:
                     if torch.triu(A_raw, diagonal=1).abs().max().item() > 1e-4:
                         raise RuntimeError("Captured continuous task attention is non-causal (missing causal mask)")
                     checked_causal = True
-                A = A_raw.cpu().double()
+                A = (A_raw[:, :, reg_offset:, reg_offset:] if reg_offset > 0 else A_raw).double()
 
                 if is_c1:
                     accum["y_to_x_bind"][loc] += A[:, :, idx_y, idx_x].mean(dim=-1).sum(dim=0)
@@ -1108,8 +1345,13 @@ def probe_continuous_task_attention(
 # ---------------------------------------------------------------------------
 
 def _extract_primary_metric(model: nn.Module, metrics: dict[str, float]) -> tuple[str, float]:
-    if getattr(model, "loss_kind", None) == "mse" or "mse_second_half" in metrics:
+    loss_kind = getattr(model, "loss_kind", None)
+    if loss_kind == "mse" or "mse_second_half" in metrics:
         for key in ("mse_second_half", "mse", "loss"):
+            if key in metrics:
+                return key, float(metrics[key])
+    elif loss_kind == "ce_groups" or "slot_err_second_half" in metrics:
+        for key in ("slot_err_second_half", "slot_err", "loss"):
             if key in metrics:
                 return key, float(metrics[key])
     elif "bit_err" in metrics:

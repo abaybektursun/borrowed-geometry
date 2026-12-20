@@ -112,7 +112,7 @@ def job_short(job_module, job_args):
 
 
 def _launch(job_module, job_args, s3_prefix, budget_sec, instance_types, attach_weights,
-            weights_include="", instance_profile=None, lease=True):
+            weights_include="", instance_profile=None, lease=True, root_gb=C.ROOT_GB):
     """Try each instance TYPE in preference order, each across all AZs (then EC2-chosen-AZ),
     taking the FIRST that launches. Capacity/quota/unsupported attempts are skipped instantly —
     never waited on. Returns (instance_id, launched_type). Fails loud only when every type is
@@ -131,7 +131,7 @@ def _launch(job_module, job_args, s3_prefix, budget_sec, instance_types, attach_
         UserData=base64.b64encode(ud.encode()).decode(),
         BlockDeviceMappings=[{
             "DeviceName": C.ROOT_DEVICE,
-            "Ebs": {"VolumeSize": C.ROOT_GB, "VolumeType": "gp3", "DeleteOnTermination": True},
+            "Ebs": {"VolumeSize": int(root_gb), "VolumeType": "gp3", "DeleteOnTermination": True},
         }],
         TagSpecifications=[{"ResourceType": "instance", "Tags": [
             {"Key": "app", "Value": "pg-lineage"},
@@ -216,7 +216,8 @@ def _reaper_deadline(instance_id):
 
 
 def run(job_module, job_args="", budget_min=240, instance_type=None, attach_weights=True,
-        s3_prefix=None, as_json=False, detach=False, weights=None, instance_profile=None, lease=True):
+        s3_prefix=None, as_json=False, detach=False, weights=None, instance_profile=None, lease=True,
+        root_gb=C.ROOT_GB):
     """Launch one ephemeral GPU job. By default WATCHES the launched instance until STATUS
     appears or any anomaly fires (terminated-without-STATUS, stopped, deadline+grace). Pass
     `detach=True` to return immediately after launch (the run_job.sh trap + EventBridge
@@ -234,7 +235,7 @@ def run(job_module, job_args="", budget_min=240, instance_type=None, attach_weig
     s3_prefix = s3_prefix or f"results/{short}"
     budget_sec = int(budget_min * 60)
     iid, launched_type = _launch(job_module, job_args, s3_prefix, budget_sec, types, attach_weights,
-                                 weights or "", instance_profile, lease)
+                                 weights or "", instance_profile, lease, root_gb=root_gb)
     expr, deadline = _arm_deadline(iid, budget_sec, lease)
     _register(s3_prefix, iid, deadline)        # durable registry → reconciler can never miss it
     out = {"instance_id": iid, "type": launched_type, "tried": types, "s3_prefix": s3_prefix,
@@ -709,6 +710,8 @@ def main():
     r.add_argument("--s3-prefix", default=None)
     r.add_argument("--profile", default=None,
                    help="EC2 instance profile for this job; default config INSTANCE_PROFILE")
+    r.add_argument("--root-gb", type=int, default=C.ROOT_GB,
+                   help=f"root EBS volume size in GB (default: {C.ROOT_GB})")
     r.add_argument("--json", action="store_true", help="emit single-line JSON for parsing")
     r.add_argument("--detach", action="store_true",
                    help="opt OUT of watching; return after launch (instance still self-terminates)")
@@ -731,6 +734,8 @@ def main():
     m.add_argument("--type", default=None, help="instance type or comma-list of fallbacks")
     m.add_argument("--no-weights", action="store_true")
     m.add_argument("--weights", default=None, help="comma list of HF-cache model dirs to sync selectively")
+    m.add_argument("--root-gb", type=int, default=C.ROOT_GB,
+                   help=f"root EBS volume size in GB (default: {C.ROOT_GB})")
 
     sub.add_parser("ps")
 
@@ -773,7 +778,7 @@ def main():
     if a.cmd == "run":
         result = run(a.job_module, a.args, a.budget_min, a.type, not a.no_weights,
                      a.s3_prefix, as_json=a.json, detach=a.detach, weights=a.weights,
-                     instance_profile=a.profile, lease=not a.no_lease)
+                     instance_profile=a.profile, lease=not a.no_lease, root_gb=a.root_gb)
         if not a.detach:
             sys.exit(result)
     elif a.cmd == "map":
@@ -783,7 +788,8 @@ def main():
         argsets = json.loads(a.over)
         short = a.job_module.split(".")[-1]
         outs = [run(a.job_module, args, a.budget_min, a.type, not a.no_weights,
-                    s3_prefix=f"results/{short}/{i}", detach=True, weights=a.weights)
+                    s3_prefix=f"results/{short}/{i}", detach=True, weights=a.weights,
+                    root_gb=a.root_gb)
                 for i, args in enumerate(argsets)]
         if not getattr(a, "detach", False) and outs:
             last = outs[-1]

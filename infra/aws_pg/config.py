@@ -74,9 +74,10 @@ SHIPPED = ["infra", "configs", "scripts", "studies/lineage/cross-lineage/results
            "studies/scaleregime/lib",
            "studies/wave2_probes/__init__.py",
            "studies/wave2_probes/probe_rosetta_basis.py",
-           # 2026-12-19: Borrowed Geometry Experiments 1, 2, 3 & 4
+           # 2026-12-19: Borrowed Geometry Experiments 1, 2, 3, 4 & 5
            "studies/borrowed_geometry/lib",
            "studies/borrowed_geometry/run_exp1.py",
            "studies/borrowed_geometry/run_exp2.py",
            "studies/borrowed_geometry/run_exp3.py",
-           "studies/borrowed_geometry/run_exp4.py"]
+           "studies/borrowed_geometry/run_exp4.py",
+           "studies/borrowed_geometry/run_exp5.py"]

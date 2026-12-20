@@ -421,15 +421,30 @@ def test_select_circuit_slice_exact():
             heads.append({"layer": L, "head": h, "prev_token": prev_v, "induction": ind_v, "dup_token": 0.0, "entropy": 1.0})
 
     probe = {"layer_indices": list(range(20)), "n_heads": 4, "heads": heads}
-    sel = select_circuit_slice(probe, slice_len=6, min_frac=0.15, max_frac=0.75)
-    assert sel["start"] == 4  # Earliest window [4, 9] containing Lp=6 and Li=9 inside [3, 15]
-    assert sel["end"] == 9
-    assert sel["slice_len"] == 6
-    assert sel["best_prev_layer"] == 6
-    assert sel["best_prev_head"] == 2
-    assert sel["best_ind_layer"] == 9
-    assert sel["best_ind_heads"] == [1, 3]
-    assert abs(sel["circuit_score"] - (0.80 * 1.40)) < 1e-12
+    # 1. Explicit zero margins: centered window [5, 10] around Lp=6 and Li=9 inside [3, 15].
+    sel_zero = select_circuit_slice(
+        probe, slice_len=6, min_frac=0.15, max_frac=0.75, post_margin=0, pre_margin=0
+    )
+    assert sel_zero["start"] == 5
+    assert sel_zero["end"] == 10
+    assert sel_zero["slice_len"] == 6
+    assert sel_zero["best_prev_layer"] == 6
+    assert sel_zero["best_prev_head"] == 2
+    assert sel_zero["best_ind_layer"] == 9
+    assert sel_zero["best_ind_heads"] == [1, 3]
+    assert abs(sel_zero["circuit_score"] - (0.80 * 1.40)) < 1e-12
+
+    # 2. Default margins (pre_margin=1, post_margin=2) on slice_len=8: centered window [4, 11]
+    # satisfies s + 1 <= Lp=6 < Li=9 <= e - 2 while ignoring the decoy at L=1, L=2.
+    sel_margin = select_circuit_slice(probe, slice_len=8, min_frac=0.15, max_frac=0.75)
+    assert sel_margin["start"] == 4
+    assert sel_margin["end"] == 11
+    assert sel_margin["slice_len"] == 8
+    assert sel_margin["best_prev_layer"] == 6
+    assert sel_margin["best_prev_head"] == 2
+    assert sel_margin["best_ind_layer"] == 9
+    assert sel_margin["best_ind_heads"] == [1, 3]
+    assert abs(sel_margin["circuit_score"] - (0.80 * 1.40)) < 1e-12
 
 
 def test_linear_transfer_model_frozen_q_proj():

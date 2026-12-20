@@ -19,6 +19,7 @@ import gc
 import hashlib
 import inspect
 import json
+import math
 import os
 import shutil
 from pathlib import Path
@@ -27,6 +28,7 @@ from typing import Any, Sequence
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+import torch.utils.checkpoint as _torch_checkpoint
 from torch import Tensor
 
 # 32 diverse English snippets for opt-in InputStatsMatcher calibration (skip_bos=True).
@@ -94,6 +96,28 @@ class InputStatsMatcher(nn.Module):
         if self.gamma is not None:
             out = out * self.gamma + self.beta
         return out
+
+
+class ScalarRMSMatcher(nn.Module):
+    """Log-space 1-scalar RMS docking for strictly-frozen controllers."""
+
+    def __init__(self, init_rms: float, eps: float = 1e-6, min_rms: float = 1e-3, max_rms: float = 50.0):
+        super().__init__()
+        if min_rms <= 0.0 or max_rms < min_rms:
+            raise ValueError(f"Expected 0 < min_rms <= max_rms, got min_rms={min_rms}, max_rms={max_rms}")
+        init_val = float(min(max(init_rms, min_rms), max_rms))
+        self.log_gamma = nn.Parameter(torch.tensor(math.log(init_val), dtype=torch.float32))
+        self.eps = float(eps)
+        self.log_min = math.log(min_rms)
+        self.log_max = math.log(max_rms)
+
+    @property
+    def gamma(self) -> Tensor:
+        return torch.exp(self.log_gamma.clamp(self.log_min, self.log_max))
+
+    def forward(self, x: Tensor) -> Tensor:
+        xf = x.float()
+        return xf * torch.rsqrt(xf.pow(2).mean(dim=-1, keepdim=True) + self.eps) * self.gamma
 
 
 class _StopCalibration(Exception):
@@ -491,6 +515,7 @@ class FrozenHFSlice(nn.Module):
         compute_dtype: torch.dtype = torch.float32,
         mode: str = "pretrained",
         shuffle_seed: int = 7,
+        grad_checkpointing: bool = False,
     ):
         super().__init__()
         self.layers = layers
@@ -503,6 +528,7 @@ class FrozenHFSlice(nn.Module):
         self.compute_dtype = compute_dtype
         self.mode = mode
         self.shuffle_seed = shuffle_seed
+        self.grad_checkpointing = bool(grad_checkpointing)
         self.layer_perm: list[int] | None = None
 
         if mode == "row_shuffle":
@@ -571,6 +597,7 @@ class FrozenHFSlice(nn.Module):
         compute_dtype: torch.dtype = torch.bfloat16,
         mode: str = "pretrained",
         shuffle_seed: int = 7,
+        grad_checkpointing: bool = False,
     ) -> "FrozenHFSlice":
         base = _get_base_backbone(hf_model)
         all_layers = base.layers
@@ -597,6 +624,7 @@ class FrozenHFSlice(nn.Module):
             compute_dtype=compute_dtype,
             mode=mode,
             shuffle_seed=shuffle_seed,
+            grad_checkpointing=grad_checkpointing,
         )
 
     @classmethod
@@ -609,8 +637,15 @@ class FrozenHFSlice(nn.Module):
         mode: str = "pretrained",
         shuffle_seed: int = 7,
         attn_impl: str | None = None,
+        grad_checkpointing: bool = False,
+        device: str | torch.device | None = None,
     ) -> "FrozenHFSlice":
-        """Load ONLY layers ``[start, end]`` (inclusive) directly from safetensors."""
+        """Load ONLY layers ``[start, end]`` (inclusive) directly from safetensors.
+
+        When ``device`` is provided, moves each loaded layer to ``device`` inside the
+        load loop so host CPU RAM stays bounded by a single layer (~1.6 GiB for 72B).
+        """
+        target_dev = torch.device(device) if device is not None else None
         with _SafetensorsCheckpoint(model_id_or_dir) as ckpt:
             assert ckpt.snapshot_dir is not None
             text_cfg, _, layer_cls, rotary_cls, _, resolved_attn_impl = _resolve_text_model_classes(
@@ -621,11 +656,18 @@ class FrozenHFSlice(nn.Module):
                 raise ValueError(f"Invalid slice [{start}, {end}] for {num_layers} layers")
             indices = list(range(start, end + 1))
             hidden_dim, layer_types, sliding_window, _ = _extract_slice_config_meta(text_cfg, indices)
-            sliced = nn.ModuleList(
-                [_load_single_layer(ckpt, text_cfg, layer_cls, i, compute_dtype) for i in indices]
-            )
-            # Construct rotary_emb directly on CPU in fp32 (never meta, never bf16!).
+            loaded_layers: list[nn.Module] = []
+            for i in indices:
+                lyr = _load_single_layer(ckpt, text_cfg, layer_cls, i, compute_dtype)
+                if target_dev is not None:
+                    lyr = lyr.to(device=target_dev)
+                loaded_layers.append(lyr)
+            sliced = nn.ModuleList(loaded_layers)
+            # Construct rotary_emb directly on CPU in fp32 (never meta, never bf16!),
+            # then move to target_dev while preserving fp32 dtype.
             rotary_emb = rotary_cls(text_cfg) if rotary_cls is not None else None
+            if rotary_emb is not None and target_dev is not None:
+                rotary_emb = rotary_emb.to(device=target_dev)
 
         return cls(
             layers=sliced,
@@ -638,7 +680,35 @@ class FrozenHFSlice(nn.Module):
             compute_dtype=compute_dtype,
             mode=mode,
             shuffle_seed=shuffle_seed,
+            grad_checkpointing=grad_checkpointing,
         )
+
+    def sub_slice(self, local_start: int, local_end: int) -> "FrozenHFSlice":
+        """Zero-copy view over inclusive local layer indices ``[local_start, local_end]``.
+
+        Shares the underlying frozen layer modules and ``rotary_emb`` with zero weight copy.
+        """
+        n = len(self.layers)
+        if not (0 <= local_start <= local_end < n):
+            raise ValueError(
+                f"Invalid sub_slice [{local_start}, {local_end}] for {n} local layers"
+            )
+        sub_layers = nn.ModuleList([self.layers[i] for i in range(local_start, local_end + 1)])
+        sub = FrozenHFSlice(
+            layers=sub_layers,
+            rotary_emb=self.rotary_emb,
+            hidden_dim=self.hidden_dim,
+            layer_indices=self.layer_indices[local_start : local_end + 1],
+            layer_types=self.layer_types[local_start : local_end + 1],
+            sliding_window=self.sliding_window,
+            attn_impl=self.attn_impl,
+            compute_dtype=self.compute_dtype,
+            mode="pretrained",
+            shuffle_seed=self.shuffle_seed,
+            grad_checkpointing=self.grad_checkpointing,
+        )
+        sub.mode = self.mode
+        return sub
 
     def _apply_row_shuffle(self, seed: int) -> None:
         """Permute output rows of every Linear inside the slice (preserves norms & RoPE)."""
@@ -703,10 +773,24 @@ class FrozenHFSlice(nn.Module):
                 if bname.endswith("layer_scalar"):
                     buf.data.fill_(1.0)
 
-    def forward(self, x: Tensor, position_ids: Tensor | None = None) -> Tensor:
+    def forward(
+        self,
+        x: Tensor,
+        position_ids: Tensor | None = None,
+        tap_local_indices: Sequence[int] | None = None,
+    ) -> Tensor | tuple[Tensor, dict[int, Tensor]]:
         B, T, H = x.shape
         if H != self.hidden_dim:
             raise ValueError(f"Expected hidden_dim={self.hidden_dim}, got {H}")
+        tap_set: set[int] | None = None
+        taps: dict[int, Tensor] = {}
+        if tap_local_indices is not None:
+            n_layers = len(self.layers)
+            tap_set = {int(i) for i in tap_local_indices}
+            for idx in tap_set:
+                if not (0 <= idx < n_layers):
+                    raise ValueError(f"tap_local_index {idx} out of range [0, {n_layers - 1}]")
+
         h = x.to(dtype=self.compute_dtype)
         device = h.device
 
@@ -741,8 +825,11 @@ class FrozenHFSlice(nn.Module):
                     pos_cache[lt] = self.rotary_emb(h, position_ids)
 
         shared_kv_states: dict = {}
-        for layer, lt, pset in zip(self.layers, self.layer_types, self._layer_param_sets):
-            kwargs: dict = {
+        use_ckpt = self.grad_checkpointing and torch.is_grad_enabled() and h.requires_grad
+        for local_idx, (layer, lt, pset) in enumerate(
+            zip(self.layers, self.layer_types, self._layer_param_sets)
+        ):
+            kwargs: dict[str, Any] = {
                 "attention_mask": mask_cache[lt],
                 "position_ids": position_ids,
             }
@@ -756,13 +843,35 @@ class FrozenHFSlice(nn.Module):
                 kwargs["cache_position"] = cache_position
             if "position_embeddings" in pset and self.rotary_emb is not None:
                 kwargs["position_embeddings"] = pos_cache[lt]
-            if "shared_kv_states" in pset:
-                kwargs["shared_kv_states"] = shared_kv_states
+            needs_shared_kv = "shared_kv_states" in pset
 
-            out = layer(h, **kwargs)
-            h = out[0] if isinstance(out, tuple) else out
+            if use_ckpt:
+                def _layer_fn(
+                    hidden_in: Tensor,
+                    _layer=layer,
+                    _kw=kwargs,
+                    _skv=needs_shared_kv,
+                ) -> Tensor:
+                    kw = dict(_kw)
+                    if _skv:
+                        kw["shared_kv_states"] = {}
+                    out_ = _layer(hidden_in, **kw)
+                    return out_[0] if isinstance(out_, tuple) else out_
 
-        return h.float()
+                h = _torch_checkpoint.checkpoint(_layer_fn, h, use_reentrant=False)
+            else:
+                if needs_shared_kv:
+                    kwargs["shared_kv_states"] = shared_kv_states
+                out = layer(h, **kwargs)
+                h = out[0] if isinstance(out, tuple) else out
+
+            if tap_set is not None and local_idx in tap_set:
+                taps[local_idx] = h.float()
+
+        h_out = h.float()
+        if tap_set is not None:
+            return h_out, taps
+        return h_out
 
 
 @torch.no_grad()
