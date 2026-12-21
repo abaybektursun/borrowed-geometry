@@ -1,0 +1,24 @@
+{
+  "name": "gemma4_31b_c1a_centered6_row_shuffle",
+  "phase": "6a_mechanism_solidify",
+  "model_tag": "gemma4_31b",
+  "task_kind": "c1a",
+  "stats_kind": "scalar_rms",
+  "backbone_mode": "row_shuffle",
+  "seed": 42,
+  "slice_indices": [
+    21,
+    22,
+    23,
+    24,
+    25,
+    26
+  ],
+  "reused_ref_ckpt": "/work/exp6_ref/exp5/ckpts/gemma4_31b_c1a_centered6_row_shuffle.pt",
+  "final_eval": {
+    "8": 0.7267309352755547,
+    "16": 0.7271799817681313,
+    "32": 0.7810404971241951,
+    "64": 0.9612831994891167
+  }
+}

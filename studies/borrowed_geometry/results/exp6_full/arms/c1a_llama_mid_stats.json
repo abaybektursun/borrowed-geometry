@@ -1,0 +1,24 @@
+{
+  "name": "c1a_llama_mid_stats",
+  "phase": "6a_mechanism_solidify",
+  "model_tag": "llama_8b",
+  "task_kind": "c1a",
+  "stats_kind": "input_stats",
+  "backbone_mode": "pretrained",
+  "seed": 42,
+  "slice_indices": [
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+  ],
+  "reused_ref_ckpt": "/work/exp6_ref/exp2/ckpts/c1a_llama_mid_stats.pt",
+  "final_eval": {
+    "8": 0.5422092974185944,
+    "16": 0.3366512954235077,
+    "32": 0.1912633813917637,
+    "64": 0.14282426238059998
+  }
+}

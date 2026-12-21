@@ -1,0 +1,23 @@
+{
+  "name": "real_cal_llama_mid_stats",
+  "phase": "6a_mechanism_solidify",
+  "model_tag": "llama_8b",
+  "task_kind": "real_cal_housing",
+  "stats_kind": "input_stats",
+  "backbone_mode": "pretrained",
+  "seed": 42,
+  "slice_indices": [
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+  ],
+  "reused_ref_ckpt": "/work/exp6_ref/exp3/ckpts/real_cal_llama_mid_stats.pt",
+  "final_eval": {
+    "16": 0.6822828203439713,
+    "32": 0.5960447043180466,
+    "64": 0.5052715837955475
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "c1a_qwen_mid",
+  "phase": "6b_emergence",
+  "model_tag": "qwen_7b",
+  "task_kind": "c1a",
+  "stats_kind": "none",
+  "backbone_mode": "pretrained",
+  "seed": 42,
+  "slice_indices": [
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+  ],
+  "reused_ref_ckpt": "/work/exp6_ref/exp3/ckpts/c1a_qwen_mid.pt",
+  "final_eval": {
+    "8": 0.5504741407930851,
+    "16": 0.35877954959869385,
+    "32": 0.20648486353456974,
+    "64": 0.15047737024724483
+  }
+}

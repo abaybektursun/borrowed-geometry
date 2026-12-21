@@ -1,0 +1,26 @@
+{
+  "name": "qwen_1a_mid",
+  "phase": "6a_mechanism_solidify",
+  "model_tag": "qwen_7b",
+  "task_kind": "1a",
+  "stats_kind": "none",
+  "backbone_mode": "pretrained",
+  "seed": 42,
+  "slice_indices": [
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+  ],
+  "reused_ref_ckpt": "/work/exp6_ref/exp2/ckpts/qwen_1a_mid_s42.pt",
+  "final_eval": {
+    "4": 0.003662109375,
+    "8": 0.000732421875,
+    "12": 0.009765625,
+    "20": 0.017333984375,
+    "30": 0.029296875,
+    "60": 0.0546875
+  }
+}

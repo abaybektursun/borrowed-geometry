@@ -1,0 +1,24 @@
+{
+  "name": "gemma4_31b_c1a_centered6",
+  "phase": "6a_mechanism_solidify",
+  "model_tag": "gemma4_31b",
+  "task_kind": "c1a",
+  "stats_kind": "scalar_rms",
+  "backbone_mode": "pretrained",
+  "seed": 42,
+  "slice_indices": [
+    21,
+    22,
+    23,
+    24,
+    25,
+    26
+  ],
+  "reused_ref_ckpt": "/work/exp6_ref/exp5/ckpts/gemma4_31b_c1a_centered6.pt",
+  "final_eval": {
+    "8": 0.5099525190889835,
+    "16": 0.27959042601287365,
+    "32": 0.17708135396242142,
+    "64": 0.19729932583868504
+  }
+}

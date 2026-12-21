@@ -1,0 +1,220 @@
+{
+  "name": "topo_gemma31b_vs_qwen32b",
+  "phase": "6a_mechanism_solidify",
+  "topo_a": {
+    "layer_indices": [
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+    ],
+    "best_prev_layer": 22,
+    "best_prev_head": 5,
+    "best_prev_score": 0.7430820465087891,
+    "best_ind_layer": 23,
+    "best_ind_heads": [
+      20,
+      16
+    ],
+    "best_ind_top2_score": 0.9336429834365845,
+    "circuit_score": 0.6937733388406286,
+    "prev_local_idx": 1,
+    "ind_local_idx": 2,
+    "split_local": 2,
+    "first_half_layers": [
+      21,
+      22
+    ],
+    "second_half_layers": [
+      23,
+      24,
+      25,
+      26
+    ]
+  },
+  "topo_b": {
+    "layer_indices": [
+      33,
+      34,
+      35,
+      36,
+      37,
+      38
+    ],
+    "best_prev_layer": 34,
+    "best_prev_head": 2,
+    "best_prev_score": 0.873306930065155,
+    "best_ind_layer": 35,
+    "best_ind_heads": [
+      24,
+      23
+    ],
+    "best_ind_top2_score": 1.3259097337722778,
+    "circuit_score": 1.157926159144175,
+    "prev_local_idx": 1,
+    "ind_local_idx": 2,
+    "split_local": 2,
+    "first_half_layers": [
+      33,
+      34
+    ],
+    "second_half_layers": [
+      35,
+      36,
+      37,
+      38
+    ]
+  },
+  "tasks": {
+    "c1a": {
+      "pretrained": {
+        "loss_kind": "mse",
+        "cal_length": 16,
+        "test_length": 64,
+        "n_cal": 256,
+        "n_test": 256,
+        "split_a": 2,
+        "split_b": 2,
+        "mode_a": "pretrained",
+        "mode_b": "pretrained",
+        "intact_a": 0.1984955124157544,
+        "intact_b": 0.20383145553729545,
+        "a_to_b": {
+          "stitched_metric": 0.20407056578697624,
+          "fidelity_ratio": 1.0011730782623836,
+          "normalized_skill": 0.9996996738299398,
+          "best_alpha": 0.01,
+          "val_hidden_r2": 0.9765593364948825,
+          "controls": {
+            "bypass_first_half": {
+              "metric": 1.06312588395391,
+              "fidelity_ratio": 5.215710603407763,
+              "normalized_skill": -0.07928708612384396,
+              "best_alpha": 0.001,
+              "val_hidden_r2": 0.8369499596685216
+            },
+            "bypass_second_half": {
+              "metric": 1.1126146371591634,
+              "fidelity_ratio": 5.45850312566495,
+              "normalized_skill": -0.141445725207797,
+              "best_alpha": 0.01,
+              "val_hidden_r2": 0.9516850102286947
+            },
+            "episode_shuffled": {
+              "metric": 1.0256554623636192,
+              "fidelity_ratio": 5.031880185813386,
+              "normalized_skill": -0.03222365734246983,
+              "best_alpha": 10.0,
+              "val_hidden_r2": 0.3494782552582947
+            }
+          }
+        },
+        "b_to_a": {
+          "stitched_metric": 0.18619355095416384,
+          "fidelity_ratio": 0.9380239819436132,
+          "normalized_skill": 1.0221534808248856,
+          "best_alpha": 0.01,
+          "val_hidden_r2": 0.9705776724539197,
+          "controls": {
+            "bypass_first_half": {
+              "metric": 0.5801301432887429,
+              "fidelity_ratio": 2.9226360648075715,
+              "normalized_skill": 0.5273630308951817,
+              "best_alpha": 0.001,
+              "val_hidden_r2": 0.8450294565990124
+            },
+            "bypass_second_half": {
+              "metric": 1.1352735505381406,
+              "fidelity_ratio": 5.719391520349732,
+              "normalized_skill": -0.1699056707012083,
+              "best_alpha": 0.01,
+              "val_hidden_r2": 0.9297429792116909
+            },
+            "episode_shuffled": {
+              "metric": 1.0179478293859114,
+              "fidelity_ratio": 5.128316590119132,
+              "normalized_skill": -0.02254275116837674,
+              "best_alpha": 10.0,
+              "val_hidden_r2": 0.26777330005208466
+            }
+          }
+        }
+      },
+      "row_shuffle": {
+        "loss_kind": "mse",
+        "cal_length": 16,
+        "test_length": 64,
+        "n_cal": 256,
+        "n_test": 256,
+        "split_a": 2,
+        "split_b": 2,
+        "mode_a": "row_shuffle",
+        "mode_b": "row_shuffle",
+        "intact_a": 0.9149401920020999,
+        "intact_b": 0.9317437562918279,
+        "a_to_b": {
+          "stitched_metric": 1.0190146615723958,
+          "fidelity_ratio": 1.0936640623468092,
+          "normalized_skill": -0.27857761487275173,
+          "best_alpha": 0.01,
+          "val_hidden_r2": 0.8902450177175077,
+          "controls": {
+            "bypass_first_half": {
+              "metric": 1.0922388550215782,
+              "fidelity_ratio": 1.1722524005618153,
+              "normalized_skill": -1.3513614287938736,
+              "best_alpha": 0.001,
+              "val_hidden_r2": 0.6534468331450966
+            },
+            "bypass_second_half": {
+              "metric": 1.0533303349675103,
+              "fidelity_ratio": 1.130493580294624,
+              "normalized_skill": -0.7813253714271596,
+              "best_alpha": 0.1,
+              "val_hidden_r2": 0.6449138642912364
+            },
+            "episode_shuffled": {
+              "metric": 1.3398166903336346,
+              "fidelity_ratio": 1.437966910200572,
+              "normalized_skill": -4.97854367413643,
+              "best_alpha": 10.0,
+              "val_hidden_r2": 0.23936770332006085
+            }
+          }
+        },
+        "b_to_a": {
+          "stitched_metric": 0.915256675020285,
+          "fidelity_ratio": 1.0003459056897397,
+          "normalized_skill": 1.2415468589515868,
+          "best_alpha": 0.1,
+          "val_hidden_r2": 0.9515506660085367,
+          "controls": {
+            "bypass_first_half": {
+              "metric": 0.9664763070228681,
+              "fidelity_ratio": 1.0563273047476418,
+              "normalized_skill": 0.4911447093464682,
+              "best_alpha": 0.001,
+              "val_hidden_r2": 0.7699955689155096
+            },
+            "bypass_second_half": {
+              "metric": 1.0182541667009533,
+              "fidelity_ratio": 1.1129188285769571,
+              "normalized_skill": -0.26743585215439786,
+              "best_alpha": 0.1,
+              "val_hidden_r2": 0.7557657468908384
+            },
+            "episode_shuffled": {
+              "metric": 1.0418155439364751,
+              "fidelity_ratio": 1.138670650872537,
+              "normalized_skill": -0.6126259176414173,
+              "best_alpha": 10.0,
+              "val_hidden_r2": 0.238613359384517
+            }
+          }
+        }
+      }
+    }
+  }
+}

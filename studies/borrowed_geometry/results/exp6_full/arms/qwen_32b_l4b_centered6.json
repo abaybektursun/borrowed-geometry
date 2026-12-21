@@ -1,0 +1,23 @@
+{
+  "name": "qwen_32b_l4b_centered6",
+  "phase": "6a_mechanism_solidify",
+  "model_tag": "qwen_32b",
+  "task_kind": "l4b",
+  "stats_kind": "scalar_rms",
+  "backbone_mode": "pretrained",
+  "seed": 42,
+  "slice_indices": [
+    33,
+    34,
+    35,
+    36,
+    37,
+    38
+  ],
+  "reused_ref_ckpt": "/work/exp6_ref/exp5/ckpts/qwen_32b_l4b_centered6.pt",
+  "final_eval": {
+    "16": 0.6337007433176041,
+    "32": 0.3984763100743294,
+    "64": 0.28945789113640785
+  }
+}

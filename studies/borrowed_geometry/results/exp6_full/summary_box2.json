@@ -1,0 +1,2351 @@
+{
+  "meta": {
+    "dryrun_synthetic": false,
+    "device": "cuda",
+    "dtype": "bfloat16",
+    "ref_dir": "/work/exp6_ref",
+    "phases_requested": [
+      "6b_emergence"
+    ],
+    "pythia_410m_locked_slice": [
+      4,
+      9
+    ],
+    "pythia_1p4b_locked_slice": [
+      5,
+      10
+    ],
+    "pythia_6p9b_locked_slice": [
+      5,
+      10
+    ],
+    "olmo2_locked_slice": [
+      6,
+      11
+    ],
+    "olmo2_topo": {
+      "layer_indices": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "best_prev_layer": 7,
+      "best_prev_head": 8,
+      "best_prev_score": 0.6885339021682739,
+      "best_ind_layer": 9,
+      "best_ind_heads": [
+        2,
+        18
+      ],
+      "best_ind_top2_score": 0.9882135689258575,
+      "circuit_score": 0.6804185447881572,
+      "prev_local_idx": 1,
+      "ind_local_idx": 3,
+      "split_local": 2,
+      "first_half_layers": [
+        6,
+        7
+      ],
+      "second_half_layers": [
+        8,
+        9,
+        10,
+        11
+      ]
+    }
+  },
+  "completed_arms_count": 141,
+  "completed_arms": [
+    "c1a_qwen_mid",
+    "olmo2_stage1-step1000-tokens5B_1a",
+    "olmo2_stage1-step1000-tokens5B_c1a",
+    "olmo2_stage1-step1000-tokens5B_l4b",
+    "olmo2_stage1-step1000-tokens5B_l5_s5",
+    "olmo2_stage1-step150-tokens1B_1a",
+    "olmo2_stage1-step150-tokens1B_c1a",
+    "olmo2_stage1-step150-tokens1B_l4b",
+    "olmo2_stage1-step150-tokens1B_l5_s5",
+    "olmo2_stage1-step25000-tokens105B_1a",
+    "olmo2_stage1-step25000-tokens105B_c1a",
+    "olmo2_stage1-step25000-tokens105B_l4b",
+    "olmo2_stage1-step25000-tokens105B_l5_s5",
+    "olmo2_stage1-step250000-tokens1049B_1a",
+    "olmo2_stage1-step250000-tokens1049B_c1a",
+    "olmo2_stage1-step250000-tokens1049B_l4b",
+    "olmo2_stage1-step250000-tokens1049B_l5_s5",
+    "olmo2_stage1-step5000-tokens21B_1a",
+    "olmo2_stage1-step5000-tokens21B_c1a",
+    "olmo2_stage1-step5000-tokens21B_l4b",
+    "olmo2_stage1-step5000-tokens21B_l5_s5",
+    "olmo2_stage1-step600-tokens3B_1a",
+    "olmo2_stage1-step600-tokens3B_c1a",
+    "olmo2_stage1-step600-tokens3B_l4b",
+    "olmo2_stage1-step600-tokens3B_l5_s5",
+    "olmo2_stage1-step928646-tokens3896B_1a",
+    "olmo2_stage1-step928646-tokens3896B_c1a",
+    "olmo2_stage1-step928646-tokens3896B_l4b",
+    "olmo2_stage1-step928646-tokens3896B_l5_s5",
+    "olmo2_step0_randinit_1a",
+    "olmo2_step0_randinit_c1a",
+    "olmo2_step0_randinit_l4b",
+    "olmo2_step0_randinit_l5_s5",
+    "pythia_1p4b_step0_1a_s42",
+    "pythia_1p4b_step0_c1a_s42",
+    "pythia_1p4b_step0_l4b_s42",
+    "pythia_1p4b_step0_l5_s5_s42",
+    "pythia_1p4b_step1000_1a_s42",
+    "pythia_1p4b_step1000_c1a_s42",
+    "pythia_1p4b_step1000_c1a_s43",
+    "pythia_1p4b_step1000_l4b_s42",
+    "pythia_1p4b_step1000_l4b_s43",
+    "pythia_1p4b_step1000_l5_s5_s42",
+    "pythia_1p4b_step143000_1a_s42",
+    "pythia_1p4b_step143000_c1a_s42",
+    "pythia_1p4b_step143000_c1a_s43",
+    "pythia_1p4b_step143000_l4b_s42",
+    "pythia_1p4b_step143000_l4b_s43",
+    "pythia_1p4b_step143000_l5_s5_s42",
+    "pythia_1p4b_step2000_1a_s42",
+    "pythia_1p4b_step2000_c1a_s42",
+    "pythia_1p4b_step2000_c1a_s43",
+    "pythia_1p4b_step2000_l4b_s42",
+    "pythia_1p4b_step2000_l4b_s43",
+    "pythia_1p4b_step2000_l5_s5_s42",
+    "pythia_1p4b_step256_1a_s42",
+    "pythia_1p4b_step256_c1a_s42",
+    "pythia_1p4b_step256_l4b_s42",
+    "pythia_1p4b_step256_l5_s5_s42",
+    "pythia_1p4b_step512_1a_s42",
+    "pythia_1p4b_step512_c1a_s42",
+    "pythia_1p4b_step512_c1a_s43",
+    "pythia_1p4b_step512_l4b_s42",
+    "pythia_1p4b_step512_l4b_s43",
+    "pythia_1p4b_step512_l5_s5_s42",
+    "pythia_1p4b_step8000_1a_s42",
+    "pythia_1p4b_step8000_c1a_s42",
+    "pythia_1p4b_step8000_l4b_s42",
+    "pythia_1p4b_step8000_l5_s5_s42",
+    "pythia_410m_step0_1a_s42",
+    "pythia_410m_step0_c1a_s42",
+    "pythia_410m_step0_l4b_s42",
+    "pythia_410m_step0_l5_s5_s42",
+    "pythia_410m_step1000_1a_s42",
+    "pythia_410m_step1000_c1a_s42",
+    "pythia_410m_step1000_c1a_s43",
+    "pythia_410m_step1000_l4b_s42",
+    "pythia_410m_step1000_l4b_s43",
+    "pythia_410m_step1000_l5_s5_s42",
+    "pythia_410m_step143000_1a_s42",
+    "pythia_410m_step143000_c1a_s42",
+    "pythia_410m_step143000_c1a_s43",
+    "pythia_410m_step143000_l4b_s42",
+    "pythia_410m_step143000_l4b_s43",
+    "pythia_410m_step143000_l5_s5_s42",
+    "pythia_410m_step2000_1a_s42",
+    "pythia_410m_step2000_c1a_s42",
+    "pythia_410m_step2000_c1a_s43",
+    "pythia_410m_step2000_l4b_s42",
+    "pythia_410m_step2000_l4b_s43",
+    "pythia_410m_step2000_l5_s5_s42",
+    "pythia_410m_step256_1a_s42",
+    "pythia_410m_step256_c1a_s42",
+    "pythia_410m_step256_l4b_s42",
+    "pythia_410m_step256_l5_s5_s42",
+    "pythia_410m_step512_1a_s42",
+    "pythia_410m_step512_c1a_s42",
+    "pythia_410m_step512_c1a_s43",
+    "pythia_410m_step512_l4b_s42",
+    "pythia_410m_step512_l4b_s43",
+    "pythia_410m_step512_l5_s5_s42",
+    "pythia_410m_step8000_1a_s42",
+    "pythia_410m_step8000_c1a_s42",
+    "pythia_410m_step8000_l4b_s42",
+    "pythia_410m_step8000_l5_s5_s42",
+    "pythia_6p9b_step0_1a_s42",
+    "pythia_6p9b_step0_c1a_s42",
+    "pythia_6p9b_step0_l4b_s42",
+    "pythia_6p9b_step0_l5_s5_s42",
+    "pythia_6p9b_step1000_1a_s42",
+    "pythia_6p9b_step1000_c1a_s42",
+    "pythia_6p9b_step1000_c1a_s43",
+    "pythia_6p9b_step1000_l4b_s42",
+    "pythia_6p9b_step1000_l4b_s43",
+    "pythia_6p9b_step1000_l5_s5_s42",
+    "pythia_6p9b_step143000_1a_s42",
+    "pythia_6p9b_step143000_c1a_s42",
+    "pythia_6p9b_step143000_c1a_s43",
+    "pythia_6p9b_step143000_l4b_s42",
+    "pythia_6p9b_step143000_l4b_s43",
+    "pythia_6p9b_step143000_l5_s5_s42",
+    "pythia_6p9b_step2000_1a_s42",
+    "pythia_6p9b_step2000_c1a_s42",
+    "pythia_6p9b_step2000_c1a_s43",
+    "pythia_6p9b_step2000_l4b_s42",
+    "pythia_6p9b_step2000_l4b_s43",
+    "pythia_6p9b_step2000_l5_s5_s42",
+    "pythia_6p9b_step256_1a_s42",
+    "pythia_6p9b_step256_c1a_s42",
+    "pythia_6p9b_step256_l4b_s42",
+    "pythia_6p9b_step256_l5_s5_s42",
+    "pythia_6p9b_step512_1a_s42",
+    "pythia_6p9b_step512_c1a_s42",
+    "pythia_6p9b_step512_c1a_s43",
+    "pythia_6p9b_step512_l4b_s42",
+    "pythia_6p9b_step512_l4b_s43",
+    "pythia_6p9b_step512_l5_s5_s42",
+    "pythia_6p9b_step8000_1a_s42",
+    "pythia_6p9b_step8000_c1a_s42",
+    "pythia_6p9b_step8000_l4b_s42",
+    "pythia_6p9b_step8000_l5_s5_s42"
+  ],
+  "whitebox": [],
+  "stitch": [],
+  "emergence": [
+    "olmo2_stage1-step1000-tokens5B",
+    "olmo2_stage1-step150-tokens1B",
+    "olmo2_stage1-step25000-tokens105B",
+    "olmo2_stage1-step250000-tokens1049B",
+    "olmo2_stage1-step5000-tokens21B",
+    "olmo2_stage1-step600-tokens3B",
+    "olmo2_stage1-step928646-tokens3896B",
+    "olmo2_step0_randinit",
+    "olmo2_temporal_stitch_to_qwen7b",
+    "pythia_1p4b_step0",
+    "pythia_1p4b_step1000",
+    "pythia_1p4b_step143000",
+    "pythia_1p4b_step2000",
+    "pythia_1p4b_step256",
+    "pythia_1p4b_step512",
+    "pythia_1p4b_step8000",
+    "pythia_410m_step0",
+    "pythia_410m_step1000",
+    "pythia_410m_step143000",
+    "pythia_410m_step2000",
+    "pythia_410m_step256",
+    "pythia_410m_step512",
+    "pythia_410m_step8000",
+    "pythia_6p9b_step0",
+    "pythia_6p9b_step1000",
+    "pythia_6p9b_step143000",
+    "pythia_6p9b_step2000",
+    "pythia_6p9b_step256",
+    "pythia_6p9b_step512",
+    "pythia_6p9b_step8000"
+  ],
+  "universality": [],
+  "probes": [
+    "olmo2_stage1-step1000-tokens5B_english_probe",
+    "olmo2_stage1-step150-tokens1B_english_probe",
+    "olmo2_stage1-step25000-tokens105B_english_probe",
+    "olmo2_stage1-step250000-tokens1049B_english_probe",
+    "olmo2_stage1-step5000-tokens21B_english_probe",
+    "olmo2_stage1-step600-tokens3B_english_probe",
+    "olmo2_stage1-step928646-tokens3896B_full_english_probe",
+    "pythia_1p4b_step0_english_probe",
+    "pythia_1p4b_step1000_english_probe",
+    "pythia_1p4b_step143000_full_english_probe",
+    "pythia_1p4b_step2000_english_probe",
+    "pythia_1p4b_step256_english_probe",
+    "pythia_1p4b_step512_english_probe",
+    "pythia_1p4b_step8000_english_probe",
+    "pythia_410m_step0_english_probe",
+    "pythia_410m_step1000_english_probe",
+    "pythia_410m_step143000_full_english_probe",
+    "pythia_410m_step2000_english_probe",
+    "pythia_410m_step256_english_probe",
+    "pythia_410m_step512_english_probe",
+    "pythia_410m_step8000_english_probe",
+    "pythia_6p9b_step0_english_probe",
+    "pythia_6p9b_step1000_english_probe",
+    "pythia_6p9b_step143000_full_english_probe",
+    "pythia_6p9b_step2000_english_probe",
+    "pythia_6p9b_step256_english_probe",
+    "pythia_6p9b_step512_english_probe",
+    "pythia_6p9b_step8000_english_probe",
+    "qwen_7b_english_probe"
+  ],
+  "baselines": [],
+  "arms": {
+    "c1a_qwen_mid": {
+      "phase": "6b_emergence",
+      "model_tag": "qwen_7b",
+      "task_kind": "c1a",
+      "stats_kind": "none",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.5504741407930851,
+        "16": 0.35877954959869385,
+        "32": 0.20648486353456974,
+        "64": 0.15047737024724483
+      }
+    },
+    "olmo2_stage1-step1000-tokens5B_1a": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.35595703125,
+        "8": 0.40380859375,
+        "12": 0.4296875,
+        "20": 0.476318359375,
+        "30": 0.458984375,
+        "60": 0.48681640625
+      }
+    },
+    "olmo2_stage1-step1000-tokens5B_c1a": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.876962311565876,
+        "16": 0.9723777696490288,
+        "32": 0.938425324857235,
+        "64": 1.0385927110910416
+      }
+    },
+    "olmo2_stage1-step1000-tokens5B_l4b": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 1.0929586291313171,
+        "32": 0.9732992798089981,
+        "64": 1.039068765938282
+      }
+    },
+    "olmo2_stage1-step1000-tokens5B_l5_s5": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.4097656346857548,
+        "8": 0.7222656980156898,
+        "12": 0.7922526821494102,
+        "16": 0.7947266325354576,
+        "24": 0.8035157397389412,
+        "32": 0.7988526076078415,
+        "64": 0.7986328899860382
+      }
+    },
+    "olmo2_stage1-step150-tokens1B_1a": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.359619140625,
+        "8": 0.405029296875,
+        "12": 0.432861328125,
+        "20": 0.458251953125,
+        "30": 0.457763671875,
+        "60": 0.489990234375
+      }
+    },
+    "olmo2_stage1-step150-tokens1B_c1a": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.9289163500070572,
+        "16": 1.0022440701723099,
+        "32": 0.9616117030382156,
+        "64": 1.0547153875231743
+      }
+    },
+    "olmo2_stage1-step150-tokens1B_l4b": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 1.102213740348816,
+        "32": 0.9817639514803886,
+        "64": 1.0473440065979958
+      }
+    },
+    "olmo2_stage1-step150-tokens1B_l5_s5": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.4042968936264515,
+        "8": 0.7233398854732513,
+        "12": 0.7901042327284813,
+        "16": 0.7959473133087158,
+        "24": 0.8037761300802231,
+        "32": 0.8037354201078415,
+        "64": 0.8014282882213593
+      }
+    },
+    "olmo2_stage1-step25000-tokens105B_1a": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.00341796875,
+        "8": 0.004150390625,
+        "12": 0.010986328125,
+        "20": 0.019775390625,
+        "30": 0.03076171875,
+        "60": 0.06884765625
+      }
+    },
+    "olmo2_stage1-step25000-tokens105B_c1a": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.5505004301667213,
+        "16": 0.3670307919383049,
+        "32": 0.2042822763323784,
+        "64": 0.16258016601204872
+      }
+    },
+    "olmo2_stage1-step25000-tokens105B_l4b": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 0.6219510659575462,
+        "32": 0.39951498806476593,
+        "64": 0.298852052539587
+      }
+    },
+    "olmo2_stage1-step25000-tokens105B_l5_s5": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.304101575165987,
+        "8": 0.6432617679238319,
+        "12": 0.7541016563773155,
+        "16": 0.791064515709877,
+        "24": 0.7983073815703392,
+        "32": 0.7987305372953415,
+        "64": 0.8000855296850204
+      }
+    },
+    "olmo2_stage1-step250000-tokens1049B_1a": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.002685546875,
+        "8": 0.004150390625,
+        "12": 0.013916015625,
+        "20": 0.021484375,
+        "30": 0.027587890625,
+        "60": 0.0712890625
+      }
+    },
+    "olmo2_stage1-step250000-tokens1049B_c1a": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.5510453954339027,
+        "16": 0.3698488175868988,
+        "32": 0.20516199059784412,
+        "64": 0.15146492049098015
+      }
+    },
+    "olmo2_stage1-step250000-tokens1049B_l4b": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 0.5996420234441757,
+        "32": 0.39561519026756287,
+        "64": 0.2879317067563534
+      }
+    },
+    "olmo2_stage1-step250000-tokens1049B_l5_s5": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.2876953259110451,
+        "8": 0.6235352009534836,
+        "12": 0.7484375685453415,
+        "16": 0.7809570804238319,
+        "24": 0.7985352352261543,
+        "32": 0.8046631440520287,
+        "64": 0.800341859459877
+      }
+    },
+    "olmo2_stage1-step5000-tokens21B_1a": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.003173828125,
+        "8": 0.003662109375,
+        "12": 0.0126953125,
+        "20": 0.017822265625,
+        "30": 0.030029296875,
+        "60": 0.073974609375
+      }
+    },
+    "olmo2_stage1-step5000-tokens21B_c1a": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.654730387032032,
+        "16": 0.5045272000133991,
+        "32": 0.3241485208272934,
+        "64": 0.2544222567230463
+      }
+    },
+    "olmo2_stage1-step5000-tokens21B_l4b": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 0.7201431542634964,
+        "32": 0.5031856782734394,
+        "64": 0.41127603873610497
+      }
+    },
+    "olmo2_stage1-step5000-tokens21B_l5_s5": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.2837890721857548,
+        "8": 0.6468750312924385,
+        "12": 0.7550782188773155,
+        "16": 0.7889160886406898,
+        "24": 0.8026042357087135,
+        "32": 0.8006104156374931,
+        "64": 0.8031372651457787
+      }
+    },
+    "olmo2_stage1-step600-tokens3B_1a": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.357666015625,
+        "8": 0.41015625,
+        "12": 0.4306640625,
+        "20": 0.46630859375,
+        "30": 0.463623046875,
+        "60": 0.490234375
+      }
+    },
+    "olmo2_stage1-step600-tokens3B_c1a": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.9168579205870628,
+        "16": 0.9986759647727013,
+        "32": 0.9517916738986969,
+        "64": 1.049381211400032
+      }
+    },
+    "olmo2_stage1-step600-tokens3B_l4b": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 1.0928748697042465,
+        "32": 0.9748370125889778,
+        "64": 1.038093477487564
+      }
+    },
+    "olmo2_stage1-step600-tokens3B_l5_s5": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.4046875089406967,
+        "8": 0.7214844450354576,
+        "12": 0.7867188304662704,
+        "16": 0.7965820804238319,
+        "24": 0.7995117902755737,
+        "32": 0.8016357868909836,
+        "64": 0.8000855147838593
+      }
+    },
+    "olmo2_stage1-step928646-tokens3896B_1a": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.0048828125,
+        "8": 0.007568359375,
+        "12": 0.013916015625,
+        "20": 0.02197265625,
+        "30": 0.03173828125,
+        "60": 0.063232421875
+      }
+    },
+    "olmo2_stage1-step928646-tokens3896B_c1a": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.556803997606039,
+        "16": 0.37604639679193497,
+        "32": 0.21208614856004715,
+        "64": 0.15357844531536102
+      }
+    },
+    "olmo2_stage1-step928646-tokens3896B_l4b": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 0.5945659764111042,
+        "32": 0.3953440450131893,
+        "64": 0.27765015698969364
+      }
+    },
+    "olmo2_stage1-step928646-tokens3896B_l5_s5": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.2861328311264515,
+        "8": 0.640625037252903,
+        "12": 0.7481120452284813,
+        "16": 0.7814453616738319,
+        "24": 0.8007161989808083,
+        "32": 0.7972168698906898,
+        "64": 0.8009278103709221
+      }
+    },
+    "olmo2_step0_randinit_1a": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "random_init",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.352783203125,
+        "8": 0.400390625,
+        "12": 0.43212890625,
+        "20": 0.470458984375,
+        "30": 0.45556640625,
+        "60": 0.49560546875
+      }
+    },
+    "olmo2_step0_randinit_c1a": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "random_init",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.8812591731548309,
+        "16": 0.9763300493359566,
+        "32": 0.9408110752701759,
+        "64": 1.0547998324036598
+      }
+    },
+    "olmo2_step0_randinit_l4b": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "random_init",
+      "seed": 42,
+      "final_eval": {
+        "16": 1.087136760354042,
+        "32": 0.9648518040776253,
+        "64": 1.028208702802658
+      }
+    },
+    "olmo2_step0_randinit_l5_s5": {
+      "phase": "6b_emergence",
+      "model_tag": "olmo2_7b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "random_init",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.41562502086162567,
+        "8": 0.7295899167656898,
+        "12": 0.7890625894069672,
+        "16": 0.7978027984499931,
+        "24": 0.7991862744092941,
+        "32": 0.7990235015749931,
+        "64": 0.8023194074630737
+      }
+    },
+    "pythia_1p4b_step0_1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.368896484375,
+        "8": 0.396240234375,
+        "12": 0.4208984375,
+        "20": 0.445068359375,
+        "30": 0.43798828125,
+        "60": 0.47119140625
+      }
+    },
+    "pythia_1p4b_step0_c1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 1.005371555685997,
+        "16": 1.0523321256041527,
+        "32": 0.9906313642859459,
+        "64": 1.055190086364746
+      }
+    },
+    "pythia_1p4b_step0_l4b_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 1.0786584839224815,
+        "32": 0.9518361836671829,
+        "64": 1.0182408764958382
+      }
+    },
+    "pythia_1p4b_step0_l5_s5_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.49785158410668373,
+        "8": 0.7455078661441803,
+        "12": 0.7876302972435951,
+        "16": 0.7958496734499931,
+        "24": 0.8003581538796425,
+        "32": 0.803222730755806,
+        "64": 0.8003785014152527
+      }
+    },
+    "pythia_1p4b_step1000_1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.004150390625,
+        "8": 0.00732421875,
+        "12": 0.0146484375,
+        "20": 0.01806640625,
+        "30": 0.034423828125,
+        "60": 0.06591796875
+      }
+    },
+    "pythia_1p4b_step1000_c1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.6075969487428665,
+        "16": 0.45865026861429214,
+        "32": 0.2953360751271248,
+        "64": 0.22260721027851105
+      }
+    },
+    "pythia_1p4b_step1000_c1a_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "8": 0.6014851704239845,
+        "16": 0.456468116492033,
+        "32": 0.28464799001812935,
+        "64": 0.21608018316328526
+      }
+    },
+    "pythia_1p4b_step1000_l4b_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 0.724019855260849,
+        "32": 0.48910538852214813,
+        "64": 0.3612902946770191
+      }
+    },
+    "pythia_1p4b_step1000_l4b_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "16": 0.7353153452277184,
+        "32": 0.49287938326597214,
+        "64": 0.37500619143247604
+      }
+    },
+    "pythia_1p4b_step1000_l5_s5_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.33906251192092896,
+        "8": 0.6358398869633675,
+        "12": 0.746093824505806,
+        "16": 0.7833496779203415,
+        "24": 0.8024414554238319,
+        "32": 0.7994385287165642,
+        "64": 0.8005005419254303
+      }
+    },
+    "pythia_1p4b_step143000_1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.005615234375,
+        "8": 0.006103515625,
+        "12": 0.013671875,
+        "20": 0.018310546875,
+        "30": 0.04345703125,
+        "60": 0.23193359375
+      }
+    },
+    "pythia_1p4b_step143000_c1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.6127806752920151,
+        "16": 0.4514520987868309,
+        "32": 0.2841412201523781,
+        "64": 0.20813236758112907
+      }
+    },
+    "pythia_1p4b_step143000_c1a_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "8": 0.59433164447546,
+        "16": 0.4433649629354477,
+        "32": 0.2826153449714184,
+        "64": 0.22764159552752972
+      }
+    },
+    "pythia_1p4b_step143000_l4b_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 1.0437429547309875,
+        "32": 0.9295185580849648,
+        "64": 1.0033343732357025
+      }
+    },
+    "pythia_1p4b_step143000_l4b_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "16": 0.8111587762832642,
+        "32": 0.6310252025723457,
+        "64": 0.5548233985900879
+      }
+    },
+    "pythia_1p4b_step143000_l5_s5_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.3970703147351742,
+        "8": 0.6907227113842964,
+        "12": 0.7727214246988297,
+        "16": 0.7907715290784836,
+        "24": 0.7954753562808037,
+        "32": 0.8016357943415642,
+        "64": 0.8028687089681625
+      }
+    },
+    "pythia_1p4b_step2000_1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.0048828125,
+        "8": 0.004638671875,
+        "12": 0.015625,
+        "20": 0.0185546875,
+        "30": 0.033203125,
+        "60": 0.065673828125
+      }
+    },
+    "pythia_1p4b_step2000_c1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.598840594291687,
+        "16": 0.43895504251122475,
+        "32": 0.26059010438621044,
+        "64": 0.1790627483278513
+      }
+    },
+    "pythia_1p4b_step2000_c1a_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "8": 0.5901002250611782,
+        "16": 0.4270326606929302,
+        "32": 0.24951502494513988,
+        "64": 0.1755216121673584
+      }
+    },
+    "pythia_1p4b_step2000_l4b_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 0.6667974293231964,
+        "32": 0.44022301211953163,
+        "64": 0.31063543632626534
+      }
+    },
+    "pythia_1p4b_step2000_l4b_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "16": 0.6699972078204155,
+        "32": 0.43692341819405556,
+        "64": 0.3598003089427948
+      }
+    },
+    "pythia_1p4b_step2000_l5_s5_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.35527344420552254,
+        "8": 0.6581055149435997,
+        "12": 0.753906324505806,
+        "16": 0.7805176377296448,
+        "24": 0.79876309633255,
+        "32": 0.8036621734499931,
+        "64": 0.7996948733925819
+      }
+    },
+    "pythia_1p4b_step256_1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.358154296875,
+        "8": 0.398681640625,
+        "12": 0.426513671875,
+        "20": 0.445556640625,
+        "30": 0.440673828125,
+        "60": 0.468017578125
+      }
+    },
+    "pythia_1p4b_step256_c1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 1.0061226040124893,
+        "16": 1.0534774884581566,
+        "32": 0.9909346178174019,
+        "64": 1.05536637455225
+      }
+    },
+    "pythia_1p4b_step256_l4b_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 1.078810416162014,
+        "32": 0.9518549367785454,
+        "64": 1.0181713700294495
+      }
+    },
+    "pythia_1p4b_step256_l5_s5_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.49589845538139343,
+        "8": 0.7318359836935997,
+        "12": 0.7835287377238274,
+        "16": 0.7915039733052254,
+        "24": 0.8013672679662704,
+        "32": 0.7995117828249931,
+        "64": 0.8000122755765915
+      }
+    },
+    "pythia_1p4b_step512_1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.348388671875,
+        "8": 0.39501953125,
+        "12": 0.419921875,
+        "20": 0.4541015625,
+        "30": 0.455810546875,
+        "60": 0.4755859375
+      }
+    },
+    "pythia_1p4b_step512_c1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 1.007802240550518,
+        "16": 1.0541164800524712,
+        "32": 0.9919841662049294,
+        "64": 1.0542270094156265
+      }
+    },
+    "pythia_1p4b_step512_c1a_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "8": 1.0019336640834808,
+        "16": 1.0497169271111488,
+        "32": 0.9893630668520927,
+        "64": 1.0535571798682213
+      }
+    },
+    "pythia_1p4b_step512_l4b_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 1.0787126645445824,
+        "32": 0.9518437683582306,
+        "64": 1.0181199312210083
+      }
+    },
+    "pythia_1p4b_step512_l4b_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "16": 1.0769971907138824,
+        "32": 0.9525706991553307,
+        "64": 1.0195499509572983
+      }
+    },
+    "pythia_1p4b_step512_l5_s5_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.43359375,
+        "8": 0.6898437887430191,
+        "12": 0.7657553032040596,
+        "16": 0.7907715365290642,
+        "24": 0.7968750670552254,
+        "32": 0.7964356169104576,
+        "64": 0.7998779863119125
+      }
+    },
+    "pythia_1p4b_step8000_1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.006103515625,
+        "8": 0.003662109375,
+        "12": 0.013427734375,
+        "20": 0.018798828125,
+        "30": 0.0341796875,
+        "60": 0.067626953125
+      }
+    },
+    "pythia_1p4b_step8000_c1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.6106742843985558,
+        "16": 0.4586086682975292,
+        "32": 0.2738958075642586,
+        "64": 0.20103010907769203
+      }
+    },
+    "pythia_1p4b_step8000_l4b_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 0.6801922842860222,
+        "32": 0.44829011708498,
+        "64": 0.3216393031179905
+      }
+    },
+    "pythia_1p4b_step8000_l5_s5_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_1p4b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.3519531413912773,
+        "8": 0.6743164509534836,
+        "12": 0.7722005918622017,
+        "16": 0.7934570759534836,
+        "24": 0.8021810352802277,
+        "32": 0.8041260242462158,
+        "64": 0.7998535707592964
+      }
+    },
+    "pythia_410m_step0_1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.37890625,
+        "8": 0.400634765625,
+        "12": 0.426513671875,
+        "20": 0.44580078125,
+        "30": 0.435546875,
+        "60": 0.46875
+      }
+    },
+    "pythia_410m_step0_c1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 1.010053128004074,
+        "16": 1.0548773407936096,
+        "32": 0.992328442633152,
+        "64": 1.056093767285347
+      }
+    },
+    "pythia_410m_step0_l4b_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 1.0781345665454865,
+        "32": 0.9520935341715813,
+        "64": 1.0184714794158936
+      }
+    },
+    "pythia_410m_step0_l5_s5_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.5609375238418579,
+        "8": 0.7750977054238319,
+        "12": 0.7988933250308037,
+        "16": 0.7957520186901093,
+        "24": 0.7989258617162704,
+        "32": 0.7998291626572609,
+        "64": 0.8006958663463593
+      }
+    },
+    "pythia_410m_step1000_1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.0048828125,
+        "8": 0.00537109375,
+        "12": 0.012451171875,
+        "20": 0.018310546875,
+        "30": 0.042236328125,
+        "60": 0.101806640625
+      }
+    },
+    "pythia_410m_step1000_c1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.6330511718988419,
+        "16": 0.49018801376223564,
+        "32": 0.3272590823471546,
+        "64": 0.26078958436846733
+      }
+    },
+    "pythia_410m_step1000_c1a_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "8": 0.6434443965554237,
+        "16": 0.4892083741724491,
+        "32": 0.31992678716778755,
+        "64": 0.24616309814155102
+      }
+    },
+    "pythia_410m_step1000_l4b_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 0.7184616029262543,
+        "32": 0.49055786058306694,
+        "64": 0.3513743281364441
+      }
+    },
+    "pythia_410m_step1000_l4b_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "16": 0.7018965184688568,
+        "32": 0.4787323474884033,
+        "64": 0.3559134751558304
+      }
+    },
+    "pythia_410m_step1000_l5_s5_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.43437500670552254,
+        "8": 0.6947266086935997,
+        "12": 0.7759766280651093,
+        "16": 0.7889160737395287,
+        "24": 0.8009766340255737,
+        "32": 0.804126039147377,
+        "64": 0.7987305149435997
+      }
+    },
+    "pythia_410m_step143000_1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.0048828125,
+        "8": 0.005126953125,
+        "12": 0.011962890625,
+        "20": 0.0234375,
+        "30": 0.033203125,
+        "60": 0.109130859375
+      }
+    },
+    "pythia_410m_step143000_c1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.5818442292511463,
+        "16": 0.4135722331702709,
+        "32": 0.24000434577465057,
+        "64": 0.17604328505694866
+      }
+    },
+    "pythia_410m_step143000_c1a_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "8": 0.585174448788166,
+        "16": 0.41749517247080803,
+        "32": 0.24053645320236683,
+        "64": 0.16796118579804897
+      }
+    },
+    "pythia_410m_step143000_l4b_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 0.6863032504916191,
+        "32": 0.4593326263129711,
+        "64": 0.3409144692122936
+      }
+    },
+    "pythia_410m_step143000_l4b_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "16": 0.6160199493169785,
+        "32": 0.3933381661772728,
+        "64": 0.3140120729804039
+      }
+    },
+    "pythia_410m_step143000_l5_s5_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.5134765990078449,
+        "8": 0.7358398884534836,
+        "12": 0.7919922694563866,
+        "16": 0.7934570834040642,
+        "24": 0.8012045174837112,
+        "32": 0.7999512404203415,
+        "64": 0.7992554157972336
+      }
+    },
+    "pythia_410m_step2000_1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.00634765625,
+        "8": 0.00537109375,
+        "12": 0.01416015625,
+        "20": 0.0263671875,
+        "30": 0.034423828125,
+        "60": 0.1064453125
+      }
+    },
+    "pythia_410m_step2000_c1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.6189503818750381,
+        "16": 0.46599214151501656,
+        "32": 0.2965440899133682,
+        "64": 0.23091867752373219
+      }
+    },
+    "pythia_410m_step2000_c1a_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "8": 0.617495708167553,
+        "16": 0.4689824841916561,
+        "32": 0.29982634261250496,
+        "64": 0.2292605247348547
+      }
+    },
+    "pythia_410m_step2000_l4b_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 0.6817245930433273,
+        "32": 0.4620894454419613,
+        "64": 0.33203819021582603
+      }
+    },
+    "pythia_410m_step2000_l4b_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "16": 0.6892499029636383,
+        "32": 0.4488558992743492,
+        "64": 0.3156987465918064
+      }
+    },
+    "pythia_410m_step2000_l5_s5_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.4277343861758709,
+        "8": 0.6912109926342964,
+        "12": 0.7688802927732468,
+        "16": 0.7886719331145287,
+        "24": 0.7998698651790619,
+        "32": 0.7986817061901093,
+        "64": 0.8012818023562431
+      }
+    },
+    "pythia_410m_step256_1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.369384765625,
+        "8": 0.40185546875,
+        "12": 0.431396484375,
+        "20": 0.44580078125,
+        "30": 0.4365234375,
+        "60": 0.47509765625
+      }
+    },
+    "pythia_410m_step256_c1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 1.0100695341825485,
+        "16": 1.0552681535482407,
+        "32": 0.9924673363566399,
+        "64": 1.0564257204532623
+      }
+    },
+    "pythia_410m_step256_l4b_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 1.0782458931207657,
+        "32": 0.952167384326458,
+        "64": 1.018422245979309
+      }
+    },
+    "pythia_410m_step256_l5_s5_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.5259765908122063,
+        "8": 0.7480469569563866,
+        "12": 0.7868490442633629,
+        "16": 0.7902344465255737,
+        "24": 0.8007487878203392,
+        "32": 0.7986572906374931,
+        "64": 0.8009399920701981
+      }
+    },
+    "pythia_410m_step512_1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.26611328125,
+        "8": 0.33447265625,
+        "12": 0.38232421875,
+        "20": 0.416748046875,
+        "30": 0.427978515625,
+        "60": 0.468994140625
+      }
+    },
+    "pythia_410m_step512_c1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 1.0068208873271942,
+        "16": 1.0515897125005722,
+        "32": 0.9888568744063377,
+        "64": 1.0523209944367409
+      }
+    },
+    "pythia_410m_step512_c1a_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "8": 1.0045066177845001,
+        "16": 1.0484101325273514,
+        "32": 0.9887338504195213,
+        "64": 1.0518116429448128
+      }
+    },
+    "pythia_410m_step512_l4b_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 1.0782510787248611,
+        "32": 0.9518592059612274,
+        "64": 1.0185988321900368
+      }
+    },
+    "pythia_410m_step512_l4b_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "16": 1.0778887048363686,
+        "32": 0.9522080048918724,
+        "64": 1.0189346075057983
+      }
+    },
+    "pythia_410m_step512_l5_s5_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.46015625819563866,
+        "8": 0.7044922411441803,
+        "12": 0.770768292248249,
+        "16": 0.7954590395092964,
+        "24": 0.7979818433523178,
+        "32": 0.8021973446011543,
+        "64": 0.7991089299321175
+      }
+    },
+    "pythia_410m_step8000_1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.00537109375,
+        "8": 0.00390625,
+        "12": 0.012939453125,
+        "20": 0.015380859375,
+        "30": 0.037109375,
+        "60": 0.068115234375
+      }
+    },
+    "pythia_410m_step8000_c1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.6024078354239464,
+        "16": 0.4525740034878254,
+        "32": 0.2823401093482971,
+        "64": 0.21034528128802776
+      }
+    },
+    "pythia_410m_step8000_l4b_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 0.6784775033593178,
+        "32": 0.45518217980861664,
+        "64": 0.33464688807725906
+      }
+    },
+    "pythia_410m_step8000_l5_s5_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_410m",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.488671887665987,
+        "8": 0.7394531965255737,
+        "12": 0.7787761464715004,
+        "16": 0.7946289777755737,
+        "24": 0.7956706583499908,
+        "32": 0.7987061142921448,
+        "64": 0.7973633408546448
+      }
+    },
+    "pythia_6p9b_step0_1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.33984375,
+        "8": 0.385009765625,
+        "12": 0.416259765625,
+        "20": 0.46044921875,
+        "30": 0.447998046875,
+        "60": 0.478515625
+      }
+    },
+    "pythia_6p9b_step0_c1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.7076697051525116,
+        "16": 0.7188802137970924,
+        "32": 0.7255218848586082,
+        "64": 0.8917179778218269
+      }
+    },
+    "pythia_6p9b_step0_l4b_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 1.0752240717411041,
+        "32": 0.9532142505049706,
+        "64": 1.0188737213611603
+      }
+    },
+    "pythia_6p9b_step0_l5_s5_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.38535158708691597,
+        "8": 0.6902344301342964,
+        "12": 0.7763021811842918,
+        "16": 0.7963379621505737,
+        "24": 0.7990886345505714,
+        "32": 0.7986328527331352,
+        "64": 0.804003968834877
+      }
+    },
+    "pythia_6p9b_step1000_1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.002197265625,
+        "8": 0.013427734375,
+        "12": 0.0390625,
+        "20": 0.085205078125,
+        "30": 0.109130859375,
+        "60": 0.2177734375
+      }
+    },
+    "pythia_6p9b_step1000_c1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.907422348856926,
+        "16": 1.0042134001851082,
+        "32": 0.9568230956792831,
+        "64": 1.0451646894216537
+      }
+    },
+    "pythia_6p9b_step1000_c1a_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "8": 0.9043511301279068,
+        "16": 0.9828257635235786,
+        "32": 0.9613808542490005,
+        "64": 1.048677533864975
+      }
+    },
+    "pythia_6p9b_step1000_l4b_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 1.0772766694426537,
+        "32": 0.9536690041422844,
+        "64": 1.0221627354621887
+      }
+    },
+    "pythia_6p9b_step1000_l4b_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "16": 1.079309031367302,
+        "32": 0.9561204090714455,
+        "64": 1.025099664926529
+      }
+    },
+    "pythia_6p9b_step1000_l5_s5_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.29707032814621925,
+        "8": 0.6226562932133675,
+        "12": 0.7472005933523178,
+        "16": 0.7718262374401093,
+        "24": 0.8014649227261543,
+        "32": 0.8023682311177254,
+        "64": 0.7993775084614754
+      }
+    },
+    "pythia_6p9b_step143000_1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.00390625,
+        "8": 0.004150390625,
+        "12": 0.012451171875,
+        "20": 0.02783203125,
+        "30": 0.071044921875,
+        "60": 0.24951171875
+      }
+    },
+    "pythia_6p9b_step143000_c1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.6103967279195786,
+        "16": 0.4609514810144901,
+        "32": 0.2901940979063511,
+        "64": 0.23398753069341183
+      }
+    },
+    "pythia_6p9b_step143000_c1a_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "8": 0.6247028037905693,
+        "16": 0.4779626913368702,
+        "32": 0.300699420273304,
+        "64": 0.23718740232288837
+      }
+    },
+    "pythia_6p9b_step143000_l4b_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 0.8204174116253853,
+        "32": 0.6477911844849586,
+        "64": 0.612809844315052
+      }
+    },
+    "pythia_6p9b_step143000_l4b_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "16": 1.0464948117733002,
+        "32": 0.9295001551508904,
+        "64": 0.9914957359433174
+      }
+    },
+    "pythia_6p9b_step143000_l5_s5_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.3052734471857548,
+        "8": 0.6600586399435997,
+        "12": 0.7641927897930145,
+        "16": 0.7950684055685997,
+        "24": 0.7977540120482445,
+        "32": 0.8003906831145287,
+        "64": 0.8030640482902527
+      }
+    },
+    "pythia_6p9b_step2000_1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.0048828125,
+        "8": 0.00634765625,
+        "12": 0.0166015625,
+        "20": 0.027099609375,
+        "30": 0.05126953125,
+        "60": 0.1435546875
+      }
+    },
+    "pythia_6p9b_step2000_c1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.6402935162186623,
+        "16": 0.50124641507864,
+        "32": 0.3272934816777706,
+        "64": 0.25293465331196785
+      }
+    },
+    "pythia_6p9b_step2000_c1a_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "8": 0.698668085038662,
+        "16": 0.6260000318288803,
+        "32": 0.4944457858800888,
+        "64": 0.49612223729491234
+      }
+    },
+    "pythia_6p9b_step2000_l4b_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 1.0766309574246407,
+        "32": 0.9542261809110641,
+        "64": 1.0210138484835625
+      }
+    },
+    "pythia_6p9b_step2000_l4b_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "16": 1.0800925716757774,
+        "32": 0.9553025588393211,
+        "64": 1.0221655666828156
+      }
+    },
+    "pythia_6p9b_step2000_l5_s5_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.2529297061264515,
+        "8": 0.604492224752903,
+        "12": 0.7261068448424339,
+        "16": 0.7801758572459221,
+        "24": 0.8011394143104553,
+        "32": 0.8014649227261543,
+        "64": 0.7998169437050819
+      }
+    },
+    "pythia_6p9b_step256_1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.345703125,
+        "8": 0.38623046875,
+        "12": 0.417724609375,
+        "20": 0.45556640625,
+        "30": 0.454345703125,
+        "60": 0.483642578125
+      }
+    },
+    "pythia_6p9b_step256_c1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.7193454504013062,
+        "16": 0.7406839728355408,
+        "32": 0.7529913559556007,
+        "64": 0.8974508121609688
+      }
+    },
+    "pythia_6p9b_step256_l4b_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 1.0749041736125946,
+        "32": 0.9531235173344612,
+        "64": 1.020039826631546
+      }
+    },
+    "pythia_6p9b_step256_l5_s5_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.38750002160668373,
+        "8": 0.6969727128744125,
+        "12": 0.7742188423871994,
+        "16": 0.7883301451802254,
+        "24": 0.7984050288796425,
+        "32": 0.7991211488842964,
+        "64": 0.8025757595896721
+      }
+    },
+    "pythia_6p9b_step512_1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.338623046875,
+        "8": 0.388671875,
+        "12": 0.41943359375,
+        "20": 0.464111328125,
+        "30": 0.45361328125,
+        "60": 0.482666015625
+      }
+    },
+    "pythia_6p9b_step512_c1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.7704066038131714,
+        "16": 0.8709983006119728,
+        "32": 0.8696087002754211,
+        "64": 1.0045042410492897
+      }
+    },
+    "pythia_6p9b_step512_c1a_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "8": 0.774716779589653,
+        "16": 0.8510223776102066,
+        "32": 0.8784051686525345,
+        "64": 1.0165215358138084
+      }
+    },
+    "pythia_6p9b_step512_l4b_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 1.0765601694583893,
+        "32": 0.955348826944828,
+        "64": 1.022256538271904
+      }
+    },
+    "pythia_6p9b_step512_l4b_s43": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 43,
+      "final_eval": {
+        "16": 1.079054355621338,
+        "32": 0.9559116512537003,
+        "64": 1.0212253034114838
+      }
+    },
+    "pythia_6p9b_step512_l5_s5_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.384179700165987,
+        "8": 0.688281312584877,
+        "12": 0.7747396528720856,
+        "16": 0.7915039658546448,
+        "24": 0.8022787347435951,
+        "32": 0.7955078631639481,
+        "64": 0.8023682236671448
+      }
+    },
+    "pythia_6p9b_step8000_1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.002685546875,
+        "8": 0.00439453125,
+        "12": 0.01171875,
+        "20": 0.05322265625,
+        "30": 0.0654296875,
+        "60": 0.174560546875
+      }
+    },
+    "pythia_6p9b_step8000_c1a_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "c1a",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "8": 0.6239389479160309,
+        "16": 0.4773165434598923,
+        "32": 0.2976517900824547,
+        "64": 0.2509139534085989
+      }
+    },
+    "pythia_6p9b_step8000_l4b_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "l4b",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "16": 0.7631724253296852,
+        "32": 0.5274764224886894,
+        "64": 0.4248369410634041
+      }
+    },
+    "pythia_6p9b_step8000_l5_s5_s42": {
+      "phase": "6b_emergence",
+      "model_tag": "pythia_6p9b",
+      "task_kind": "l5_s5",
+      "stats_kind": "scalar_rms",
+      "backbone_mode": "pretrained",
+      "seed": 42,
+      "final_eval": {
+        "4": 0.19277345016598701,
+        "8": 0.5524414479732513,
+        "12": 0.7076823562383652,
+        "16": 0.7732422426342964,
+        "24": 0.8007487952709198,
+        "32": 0.7988281920552254,
+        "64": 0.8014404773712158
+      }
+    }
+  }
+}

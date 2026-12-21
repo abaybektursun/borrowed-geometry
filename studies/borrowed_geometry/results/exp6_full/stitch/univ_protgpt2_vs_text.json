@@ -1,0 +1,76 @@
+{
+  "name": "univ_protgpt2_vs_text",
+  "phase": "6c_universality",
+  "task_kind": "c1a",
+  "loss_kind": "mse",
+  "cal_length": 16,
+  "test_length": 64,
+  "n_cal": 256,
+  "n_test": 256,
+  "split_a": 3,
+  "split_b": 3,
+  "mode_a": "pretrained",
+  "mode_b": "pretrained",
+  "intact_a": 9.220059707757912,
+  "intact_b": 0.1529902001007652,
+  "a_to_b": {
+    "stitched_metric": 0.3808334083028996,
+    "fidelity_ratio": 2.4892666853959806,
+    "normalized_skill": -0.07532385575164917,
+    "best_alpha": 0.001,
+    "val_hidden_r2": 0.8489484078024989,
+    "controls": {
+      "bypass_first_half": {
+        "metric": 0.21662910277231257,
+        "fidelity_ratio": 1.4159671837126322,
+        "normalized_skill": -0.09529990353821385,
+        "best_alpha": 0.001,
+        "val_hidden_r2": 0.8581659231840466
+      },
+      "bypass_second_half": {
+        "metric": 1.049449420211705,
+        "fidelity_ratio": 6.8595859049827865,
+        "normalized_skill": 0.006015700854950699,
+        "best_alpha": 0.001,
+        "val_hidden_r2": 0.7333782498912966
+      },
+      "episode_shuffled": {
+        "metric": 1.0276525147434497,
+        "fidelity_ratio": 6.717113344950189,
+        "normalized_skill": 0.0033640284531451536,
+        "best_alpha": 0.1,
+        "val_hidden_r2": 0.34411905494918915
+      }
+    }
+  },
+  "b_to_a": {
+    "stitched_metric": 5.694108084328746,
+    "fidelity_ratio": 0.6175782223555047,
+    "normalized_skill": 0.5710552296716956,
+    "best_alpha": 0.1,
+    "val_hidden_r2": 0.49337789229551254,
+    "controls": {
+      "bypass_first_half": {
+        "metric": 2.9269862116931002,
+        "fidelity_ratio": 0.31745848773954094,
+        "normalized_skill": 0.23442484363884278,
+        "best_alpha": 0.01,
+        "val_hidden_r2": 0.3392371793414296
+      },
+      "bypass_second_half": {
+        "metric": 5.145324387214922,
+        "fidelity_ratio": 0.5580575994410926,
+        "normalized_skill": 0.5042937076603782,
+        "best_alpha": 0.1,
+        "val_hidden_r2": 0.4931253577921543
+      },
+      "episode_shuffled": {
+        "metric": 3.3000324808965056,
+        "fidelity_ratio": 0.3579187755280807,
+        "normalized_skill": 0.27980727180433806,
+        "best_alpha": 10.0,
+        "val_hidden_r2": 0.2700919675732334
+      }
+    }
+  }
+}

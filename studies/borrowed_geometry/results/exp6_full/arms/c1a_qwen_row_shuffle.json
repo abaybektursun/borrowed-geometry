@@ -1,0 +1,24 @@
+{
+  "name": "c1a_qwen_row_shuffle",
+  "phase": "6a_mechanism_solidify",
+  "model_tag": "qwen_7b",
+  "task_kind": "c1a",
+  "stats_kind": "none",
+  "backbone_mode": "row_shuffle",
+  "seed": 42,
+  "slice_indices": [
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+  ],
+  "reused_ref_ckpt": "/work/exp6_ref/exp3/ckpts/c1a_qwen_row_shuffle.pt",
+  "final_eval": {
+    "8": 0.6625084951519966,
+    "16": 0.5742830857634544,
+    "32": 0.5458377115428448,
+    "64": 0.7381633967161179
+  }
+}
