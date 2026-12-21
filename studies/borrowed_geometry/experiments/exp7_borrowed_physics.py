@@ -236,12 +236,19 @@ def _make_referee_task(task_kind: str) -> Any:
     raise ValueError(f"Unknown referee task_kind: {task_kind!r}")
 
 
-def _make_physics_task(task_key: str, dry: bool = False) -> Any:
+_TRAIN_PHYSICS_POOL_CACHE: dict[str, Any] = {}
+
+
+def _make_physics_task(task_key: str, dry: bool = False, for_train: bool = False) -> Any:
     spec = PHYSICS_TASK_SPECS.get(task_key)
     if spec is None:
         raise ValueError(f"Unknown physics task_key: {task_key!r}")
     if dry:
         return spec["cls"](aux_points=32)
+    if for_train and task_key in ("p2", "p3"):
+        if task_key not in _TRAIN_PHYSICS_POOL_CACHE:
+            _TRAIN_PHYSICS_POOL_CACHE[task_key] = spec["cls"](pool_size=4096, pool_length=64)
+        return _TRAIN_PHYSICS_POOL_CACHE[task_key]
     return spec["cls"]()
 
 
@@ -816,7 +823,8 @@ def _run_physics_baselines(
             eval_lengths=(16, 32, 64),
             rand_pos_max=256,
         )
-        res = train_transfer(model, task, cfg, device=device, verbose=not dry)
+        train_task = _make_physics_task(tkey, dry=dry, for_train=True)
+        res = train_transfer(model, train_task, cfg, device=device, verbose=not dry, eval_task=task)
         mt_rope_scratch[tkey] = {
             "trainable_params": model.trainable_param_count(),
             "final_eval": res["final_eval"],
@@ -992,7 +1000,8 @@ def _run_scale_model(
                 train_min_len=4, train_max_len=16, eval_lengths=(16, 32, 64),
                 save_ckpt_path=t_ckpt,
             )
-            t_res = train_transfer(t_model, ptask, t_cfg, device=device, verbose=not dry)
+            t_train = _make_physics_task(tk, dry=dry, for_train=True)
+            t_res = train_transfer(t_model, t_train, t_cfg, device=device, verbose=not dry, eval_task=ptask)
             task_spec_out[tk] = t_res["final_eval"]
             del t_model
             _cleanup_cuda()
@@ -1069,7 +1078,8 @@ def _run_scale_model(
                     train_min_len=4, train_max_len=16, eval_lengths=(16, 32, 64),
                     save_ckpt_path=rs_ckpt,
                 )
-                rs_res = train_transfer(rs_m, ptask, rs_cfg, device=device, verbose=not dry)
+                rs_train = _make_physics_task(tk, dry=dry, for_train=True)
+                rs_res = train_transfer(rs_m, rs_train, rs_cfg, device=device, verbose=not dry, eval_task=ptask)
                 rs_task_out[tk] = rs_res["final_eval"]
                 del rs_m
                 _cleanup_cuda()
@@ -1670,7 +1680,8 @@ def run_phase_7c(
                         steps=3000, dry=dry, batch_size=int(sp["batch_size"]), lr=1e-3, seed=42,
                         save_ckpt_path=ckpt_p,
                     )
-                    train_transfer(model, ptask, cfg, device=device, verbose=not dry)
+                    p_train = _make_physics_task(tk, dry=dry, for_train=True)
+                    train_transfer(model, p_train, cfg, device=device, verbose=not dry, eval_task=ptask)
                 model = model.to(device).eval()
 
                 aut_path = out_dir / "autopsy" / f"autopsy_{tag}_{tk}.json"

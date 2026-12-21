@@ -613,8 +613,8 @@ def _integrate_lorenz63_trajectory(
         state = _lorenz63_rk4_step(state, dt_sim, sigma, beta, rho)
 
     bsz = state.shape[0]
-    states = torch.empty(bsz, n_points, 3, dtype=torch.float64)
-    derivs = torch.empty(bsz, n_points, 3, dtype=torch.float64)
+    states = torch.empty(bsz, n_points, 3, dtype=torch.float64, device=state.device)
+    derivs = torch.empty(bsz, n_points, 3, dtype=torch.float64, device=state.device)
     for i in range(n_points):
         states[:, i] = state
         derivs[:, i] = _lorenz63_rhs(state, sigma, beta, rho)
@@ -654,17 +654,51 @@ class HaarLorenz63Task:
         dt_obs: float = 0.25,
         noise_std: float = 0.05,
         aux_points: int = 256,
+        pool_size: int = 0,
+        pool_length: int = 64,
+        pool_seed: int = 999991,
+        pool_device: str | None = None,
     ):
         self.dt_sim = float(dt_sim)
         self.t_burn = float(t_burn)
         self.dt_obs = float(dt_obs)
         self.noise_std = float(noise_std)
         self.aux_points = int(aux_points)
+        self.pool_size = int(pool_size)
+        self.pool_length = int(pool_length)
+        self.pool_seed = int(pool_seed)
+        self.pool_device = pool_device
+        self._pool: tuple[Tensor, Tensor] | None = None
         self.d = 3
         self.m = 3
         self.input_dim = self.d + self.m + 3  # 9
         self.output_dim = self.m              # 3
         self.loss_kind = "mse"
+
+    def _ensure_pool(self) -> tuple[Tensor, Tensor]:
+        if self._pool is not None:
+            return self._pool
+        dev = torch.device(self.pool_device if self.pool_device else ("cuda" if torch.cuda.is_available() else "cpu"))
+        gen = torch.Generator().manual_seed(self.pool_seed)
+        n = self.pool_size
+        sigma = _uniform_f64((n,), 9.5, 13.5, gen).to(dev)
+        beta = _uniform_f64((n,), 2.0, 3.0, gen).to(dev)
+        rho = _uniform_f64((n,), 28.0, 42.0, gen).to(dev)
+        x0_aux = _sample_lorenz_init(n, gen).to(dev)
+        states_aux, derivs_aux = _integrate_lorenz63_trajectory(
+            x0_aux, sigma, beta, rho, self.aux_points, self.dt_sim, self.t_burn, self.dt_obs
+        )
+        mu_x = states_aux.mean(dim=1, keepdim=True)
+        sigma_x = torch.sqrt(((states_aux - mu_x) ** 2).mean(dim=(1, 2), keepdim=True)).clamp_min(1e-4)
+        sigma_dx = torch.sqrt((derivs_aux ** 2).mean(dim=(1, 2), keepdim=True)).clamp_min(1e-4)
+        x0_main = _sample_lorenz_init(n, gen).to(dev)
+        states, derivs = _integrate_lorenz63_trajectory(
+            x0_main, sigma, beta, rho, self.pool_length, self.dt_sim, self.t_burn, self.dt_obs
+        )
+        s_norm = ((states - mu_x) / sigma_x).cpu()
+        d_norm = (derivs / sigma_dx).cpu()
+        self._pool = (s_norm, d_norm)
+        return self._pool
 
     def position_blocks(self, length: int) -> list[list[int]]:
         return [[0]] + [[2 * i + 1, 2 * i + 2] for i in range(length)]
@@ -734,6 +768,24 @@ class HaarLorenz63Task:
         return batch, latents
 
     def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        if self.pool_size > 0 and length <= self.pool_length:
+            s_pool, d_pool = self._ensure_pool()
+            gen = torch.Generator().manual_seed(seed)
+            idx = torch.randint(0, self.pool_size, (batch_size,), generator=gen)
+            max_off = self.pool_length - length
+            if max_off > 0:
+                offs = torch.randint(0, max_off + 1, (batch_size,), generator=gen)
+                s_sel = torch.stack([s_pool[int(i), int(o) : int(o) + length] for i, o in zip(idx, offs)], dim=0)
+                d_sel = torch.stack([d_pool[int(i), int(o) : int(o) + length] for i, o in zip(idx, offs)], dim=0)
+            else:
+                s_sel = s_pool[idx, :length]
+                d_sel = d_pool[idx, :length]
+            q_mat = _sample_haar_orthogonal_f64(batch_size, 3, gen)
+            q_t = q_mat.transpose(-1, -2)
+            xs = torch.bmm(s_sel, q_t)
+            y_clean = torch.bmm(d_sel, q_t)
+            eps = torch.randn(batch_size, length, 3, generator=gen, dtype=torch.float64) * self.noise_std
+            return _pack_paired_sequence(xs, y_clean + eps)
         return self.sample_with_latents(batch_size=batch_size, length=length, seed=seed)[0]
 
 
@@ -992,9 +1044,9 @@ def _integrate_double_pendulum(
         th, w = _dp_rk4_step(th, w, dt_sim, params)
 
     bsz = th.shape[0]
-    thetas = torch.empty(bsz, n_points, 2, dtype=torch.float64)
-    dthetas = torch.empty(bsz, n_points, 2, dtype=torch.float64)
-    ddthetas = torch.empty(bsz, n_points, 2, dtype=torch.float64)
+    thetas = torch.empty(bsz, n_points, 2, dtype=torch.float64, device=th.device)
+    dthetas = torch.empty(bsz, n_points, 2, dtype=torch.float64, device=th.device)
+    ddthetas = torch.empty(bsz, n_points, 2, dtype=torch.float64, device=th.device)
 
     for i in range(n_points):
         thetas[:, i] = th
@@ -1028,6 +1080,10 @@ class DoublePendulumTask:
         noise_std: float = 0.05,
         aux_points: int = 256,
         winsor_sigma: float = 6.0,
+        pool_size: int = 0,
+        pool_length: int = 64,
+        pool_seed: int = 999993,
+        pool_device: str | None = None,
     ):
         self.dt_sim = float(dt_sim)
         self.t_burn = float(t_burn)
@@ -1035,11 +1091,56 @@ class DoublePendulumTask:
         self.noise_std = float(noise_std)
         self.aux_points = int(aux_points)
         self.winsor_sigma = float(winsor_sigma)
+        self.pool_size = int(pool_size)
+        self.pool_length = int(pool_length)
+        self.pool_seed = int(pool_seed)
+        self.pool_device = pool_device
+        self._pool: tuple[Tensor, Tensor] | None = None
         self.d = 6
         self.m = 2
         self.input_dim = self.d + self.m + 3  # 11
         self.output_dim = self.m              # 2
         self.loss_kind = "mse"
+
+    def _ensure_pool(self) -> tuple[Tensor, Tensor]:
+        if self._pool is not None:
+            return self._pool
+        dev = torch.device(self.pool_device if self.pool_device else ("cuda" if torch.cuda.is_available() else "cpu"))
+        gen = torch.Generator().manual_seed(self.pool_seed)
+        n = self.pool_size
+        params = {
+            "m1": _uniform_f64((n,), 0.5, 2.0, gen).to(dev),
+            "m2": _uniform_f64((n,), 0.5, 2.0, gen).to(dev),
+            "l1": _uniform_f64((n,), 0.5, 1.5, gen).to(dev),
+            "l2": _uniform_f64((n,), 0.5, 1.5, gen).to(dev),
+            "g": _uniform_f64((n,), 6.0, 14.0, gen).to(dev),
+        }
+        th0_aux = _uniform_f64((n, 2), 0.5 * math.pi, 1.5 * math.pi, gen).to(dev)
+        w0_aux = _uniform_f64((n, 2), -2.0, 2.0, gen).to(dev)
+        _, _, dd_aux = _integrate_double_pendulum(
+            th0_aux, w0_aux, params, self.aux_points, self.dt_sim, self.t_burn, self.dt_obs
+        )
+        mu_dd = dd_aux.mean(dim=1, keepdim=True)
+        std_dd = dd_aux.std(dim=1, keepdim=True, correction=0).clamp_min(1e-4)
+        th0_main = _uniform_f64((n, 2), 0.5 * math.pi, 1.5 * math.pi, gen).to(dev)
+        w0_main = _uniform_f64((n, 2), -2.0, 2.0, gen).to(dev)
+        thetas, dthetas, ddthetas = _integrate_double_pendulum(
+            th0_main, w0_main, params, self.pool_length, self.dt_sim, self.t_burn, self.dt_obs
+        )
+        xs = torch.stack(
+            [
+                torch.cos(thetas[..., 0]),
+                torch.sin(thetas[..., 0]),
+                torch.cos(thetas[..., 1]),
+                torch.sin(thetas[..., 1]),
+                dthetas[..., 0] / 4.0,
+                dthetas[..., 1] / 4.0,
+            ],
+            dim=-1,
+        ).cpu()
+        y_clean = ((ddthetas - mu_dd) / std_dd).clamp(-self.winsor_sigma, self.winsor_sigma).cpu()
+        self._pool = (xs, y_clean)
+        return self._pool
 
     def position_blocks(self, length: int) -> list[list[int]]:
         return [[0]] + [[2 * i + 1, 2 * i + 2] for i in range(length)]
@@ -1108,6 +1209,20 @@ class DoublePendulumTask:
         return batch, latents
 
     def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        if self.pool_size > 0 and length <= self.pool_length:
+            x_pool, y_pool = self._ensure_pool()
+            gen = torch.Generator().manual_seed(seed)
+            idx = torch.randint(0, self.pool_size, (batch_size,), generator=gen)
+            max_off = self.pool_length - length
+            if max_off > 0:
+                offs = torch.randint(0, max_off + 1, (batch_size,), generator=gen)
+                xs = torch.stack([x_pool[int(i), int(o) : int(o) + length] for i, o in zip(idx, offs)], dim=0)
+                y_clean = torch.stack([y_pool[int(i), int(o) : int(o) + length] for i, o in zip(idx, offs)], dim=0)
+            else:
+                xs = x_pool[idx, :length]
+                y_clean = y_pool[idx, :length]
+            eps = torch.randn(batch_size, length, self.m, generator=gen, dtype=torch.float64) * self.noise_std
+            return _pack_paired_sequence(xs, y_clean + eps)
         return self.sample_with_latents(batch_size=batch_size, length=length, seed=seed)[0]
 
 
