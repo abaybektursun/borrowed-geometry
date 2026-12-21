@@ -1174,6 +1174,8 @@ def _extract_pre_decoder_features(
     h = base_model.backbone(h, position_ids=position_ids).float()
     if getattr(base_model, "proj_out", None) is not None:
         h = h @ base_model.proj_out.float()
+    if getattr(base_model, "pre_readout_rmsnorm", False):
+        h = _rms_norm_paramfree(h)
     return h
 
 

@@ -326,9 +326,21 @@ class _SafetensorsCheckpoint:
     handles (never ``load_file``), closing all mmap FDs cleanly on ``__exit__``.
     """
 
-    def __init__(self, model_id_or_dir: str | Path, revision: str | None = None):
+    def __init__(
+        self,
+        model_id_or_dir: str | Path,
+        revision: str | None = None,
+        needed_layer_indices: Sequence[int] | None = None,
+        include_embeddings: bool = False,
+        needed_prefixes: Sequence[str] | None = None,
+    ):
         self.model_id_or_dir = str(model_id_or_dir)
         self.revision = revision
+        self.needed_layer_indices = (
+            [int(i) for i in needed_layer_indices] if needed_layer_indices is not None else None
+        )
+        self.include_embeddings = bool(include_embeddings)
+        self.needed_prefixes = [str(p) for p in needed_prefixes] if needed_prefixes is not None else None
         self.snapshot_dir: Path | None = None
         self.weight_map: dict[str, str] = {}
         self.prefix: str = ""
@@ -336,11 +348,99 @@ class _SafetensorsCheckpoint:
         self._stack = contextlib.ExitStack()
         self._handles: dict[str, Any] = {}
 
+    @staticmethod
+    def select_needed_shards(
+        weight_map: dict[str, str],
+        needed_layer_indices: Sequence[int] | None = None,
+        include_embeddings: bool = False,
+        needed_prefixes: Sequence[str] | None = None,
+    ) -> list[str]:
+        """Return the sorted minimal list of shard filenames required for the requested keys."""
+        if not weight_map:
+            return []
+        if needed_layer_indices is None and not include_embeddings and needed_prefixes is None:
+            return sorted(set(weight_map.values()))
+
+        prefix, layer_prefix = _SafetensorsCheckpoint._detect_prefix_and_layers(weight_map.keys())
+        match_prefixes: list[str] = []
+        if needed_layer_indices is not None:
+            for idx in needed_layer_indices:
+                match_prefixes.append(f"{layer_prefix}{int(idx)}.")
+        if include_embeddings:
+            for sub in (
+                "embed_tokens.",
+                "embeddings.",
+                "embed_in.",
+                "wte.",
+                "wpe.",
+                "norm.",
+                "norm_f.",
+                "final_layer_norm.",
+                "final_norm.",
+                "ln_f.",
+            ):
+                match_prefixes.append(f"{prefix}{sub}")
+        if needed_prefixes is not None:
+            match_prefixes.extend(str(p) for p in needed_prefixes)
+
+        if not match_prefixes:
+            return []
+
+        match_tuple = tuple(match_prefixes)
+        needed = {
+            str(shard)
+            for key, shard in weight_map.items()
+            if str(key).startswith(match_tuple)
+        }
+        return sorted(needed)
+
     def _resolve_snapshot_dir(self) -> Path:
         local = Path(self.model_id_or_dir)
         if local.is_dir():
             return local
-        from huggingface_hub import snapshot_download
+        from huggingface_hub import hf_hub_download, snapshot_download
+
+        use_selective = (
+            self.needed_layer_indices is not None
+            or self.include_embeddings
+            or self.needed_prefixes is not None
+        )
+        if use_selective:
+            from huggingface_hub.utils import EntryNotFoundError, LocalEntryNotFoundError
+            index_file = None
+            try:
+                index_file = hf_hub_download(
+                    self.model_id_or_dir,
+                    "model.safetensors.index.json",
+                    revision=self.revision,
+                )
+            except (EntryNotFoundError, LocalEntryNotFoundError, FileNotFoundError):
+                # Single-shard model.safetensors without index: fall back cleanly to full snapshot.
+                index_file = None
+
+            if index_file is not None:
+                with open(index_file, "r", encoding="utf-8") as f:
+                    index_data = json.load(f)
+                wmap = index_data.get("weight_map")
+                if isinstance(wmap, dict) and wmap:
+                    needed_shards = self.select_needed_shards(
+                        {str(k): str(v) for k, v in wmap.items()},
+                        needed_layer_indices=self.needed_layer_indices,
+                        include_embeddings=self.include_embeddings,
+                        needed_prefixes=self.needed_prefixes,
+                    )
+                    if not needed_shards:
+                        raise RuntimeError(
+                            f"select_needed_shards matched 0 shards for {self.model_id_or_dir} "
+                            f"(layers={self.needed_layer_indices}, include_embeddings={self.include_embeddings}, "
+                            f"prefixes={self.needed_prefixes})"
+                        )
+                    downloaded = snapshot_download(
+                        self.model_id_or_dir,
+                        revision=self.revision,
+                        allow_patterns=["*.json", "tokenizer*", "*.model", *needed_shards],
+                    )
+                    return Path(downloaded)
 
         downloaded = snapshot_download(
             self.model_id_or_dir,
@@ -866,8 +966,15 @@ class FrozenHFSlice(nn.Module):
         When ``device`` is provided, moves each loaded layer to ``device`` inside the
         load loop so host CPU RAM stays bounded by a single layer (~1.6 GiB for 72B).
         """
+        if start < 0 or end < start:
+            raise ValueError(f"Invalid slice [{start}, {end}]")
         target_dev = torch.device(device) if device is not None else None
-        with _SafetensorsCheckpoint(model_id_or_dir, revision=revision) as ckpt:
+        needed_indices = list(range(start, end + 1))
+        with _SafetensorsCheckpoint(
+            model_id_or_dir,
+            revision=revision,
+            needed_layer_indices=needed_indices,
+        ) as ckpt:
             assert ckpt.snapshot_dir is not None
             text_cfg, _, layer_cls, rotary_cls, _, resolved_attn_impl = _resolve_text_model_classes(
                 ckpt.snapshot_dir, attn_impl=attn_impl
@@ -1000,18 +1107,48 @@ class FrozenHFSlice(nn.Module):
         self.layer_perm = perm
 
     def _apply_random_init(self, seed: int, init_std: float = 0.02) -> None:
-        """Deterministically reinitialize layer weights (preserving exact architecture & RoPE)."""
+        """Deterministically reinitialize layer weights (preserving exact architecture & RoPE).
+
+        Also genuinely re-initializes SSM parameters (``A_log``, ``D``, ``dt_bias`` /
+        ``dt_proj.bias``, and ``conv1d`` weights/biases) so ``RandomInit(Mamba)`` is a
+        true random-init control rather than retaining pretrained SSM dynamics.
+        """
         with torch.no_grad():
             for qname, param in self.layers.named_parameters():
-                if param.ndim >= 2:
-                    digest = hashlib.sha256(f"random_init::{seed}::{qname}".encode()).digest()
-                    p_seed = int.from_bytes(digest[:8], "little", signed=False) % (2**63 - 1)
-                    gen = torch.Generator(device="cpu").manual_seed(p_seed)
+                leaf = qname.rsplit(".", 1)[-1]
+                digest = hashlib.sha256(f"random_init::{seed}::{qname}".encode()).digest()
+                p_seed = int.from_bytes(digest[:8], "little", signed=False) % (2**63 - 1)
+                gen = torch.Generator(device="cpu").manual_seed(p_seed)
+
+                if leaf == "A_log":
+                    # Random log-decay timescales in [log(0.5), log(16.0)] so A = -exp(A_log) < 0.
+                    u = torch.empty(param.shape, dtype=torch.float32, device="cpu").uniform_(
+                        0.5, 16.0, generator=gen
+                    )
+                    param.data.copy_(torch.log(u).to(device=param.device, dtype=param.dtype))
+                elif leaf == "D":
+                    # Random skip-connection gain around 1.0 (never retains pretrained D).
+                    w = torch.empty(param.shape, dtype=torch.float32, device="cpu").normal_(
+                        1.0, max(init_std, 0.1), generator=gen
+                    )
+                    param.data.copy_(w.to(device=param.device, dtype=param.dtype))
+                elif leaf == "dt_bias" or qname.endswith("dt_proj.bias"):
+                    # Random positive softplus-inverse timescales in [0.001, 0.1].
+                    dt = torch.exp(
+                        torch.empty(param.shape, dtype=torch.float32, device="cpu").uniform_(
+                            math.log(0.001), math.log(0.1), generator=gen
+                        )
+                    )
+                    inv_sp = dt + torch.log(-torch.expm1(-dt))
+                    param.data.copy_(inv_sp.to(device=param.device, dtype=param.dtype))
+                elif param.ndim >= 2:
+                    # Covers all nn.Linear weights AND SSM conv1d.weight ([C, 1, K]).
                     w = torch.empty(param.shape, dtype=torch.float32, device="cpu").normal_(
                         0.0, init_std, generator=gen
                     )
                     param.data.copy_(w.to(device=param.device, dtype=param.dtype))
-                elif qname.endswith(".bias") or qname == "bias":
+                elif qname.endswith(".bias") or leaf == "bias":
+                    # Covers all linear biases AND conv1d.bias.
                     param.data.zero_()
                 else:
                     param.data.fill_(1.0)
@@ -1175,7 +1312,12 @@ def calibrate_layer_stats_streamed(
             ids = ids[:, :max_tokens]
         ids_list.append(ids.to(dtype=torch.long))
 
-    with _SafetensorsCheckpoint(model_id_or_dir, revision=revision) as ckpt:
+    with _SafetensorsCheckpoint(
+        model_id_or_dir,
+        revision=revision,
+        needed_layer_indices=list(range(max(0, int(layer_idx)))),
+        include_embeddings=True,
+    ) as ckpt:
         assert ckpt.snapshot_dir is not None
         text_cfg, _, layer_cls, rotary_cls, embed_meta, resolved_attn_impl = _resolve_text_model_classes(
             ckpt.snapshot_dir
@@ -1324,7 +1466,11 @@ def verify_slice_parity_real_weights(
     ref_model: nn.Module | None = None
     slice_model: FrozenHFSlice | None = None
     try:
-        with _SafetensorsCheckpoint(model_id_or_dir, revision=revision) as ckpt:
+        with _SafetensorsCheckpoint(
+            model_id_or_dir,
+            revision=revision,
+            needed_layer_indices=indices,
+        ) as ckpt:
             assert ckpt.snapshot_dir is not None
             text_cfg, text_model_cls, layer_cls, rotary_cls, _, resolved_attn_impl = _resolve_text_model_classes(
                 ckpt.snapshot_dir, attn_impl=attn_impl

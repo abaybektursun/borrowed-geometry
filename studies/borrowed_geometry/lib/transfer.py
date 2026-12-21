@@ -225,6 +225,7 @@ class LinearTransferModel(nn.Module):
         loss_kind: str = "bce",
         proj_dim: int | None = None,
         proj_seed: int = 12345,
+        pre_readout_rmsnorm: bool = False,
     ):
         super().__init__()
         if loss_kind not in ("bce", "mse", "ce_groups"):
@@ -237,6 +238,7 @@ class LinearTransferModel(nn.Module):
         self.loss_kind = loss_kind
         self.proj_dim = int(proj_dim) if proj_dim is not None else None
         self.proj_seed = int(proj_seed)
+        self.pre_readout_rmsnorm = bool(pre_readout_rmsnorm)
 
         if self.proj_dim is not None:
             if not (0 < self.proj_dim < self.hidden_dim):
@@ -300,6 +302,8 @@ class LinearTransferModel(nn.Module):
         h = self.backbone(h, position_ids=position_ids).float()
         if self.proj_out is not None:
             h = h @ self.proj_out.float()
+        if self.pre_readout_rmsnorm:
+            h = _rms_norm_paramfree(h)
         preds = self.decoder(h).float()
 
         return _compute_loss_and_metric(preds, batch, self.loss_kind, return_per_pos=return_per_pos)

@@ -896,10 +896,12 @@ def _run_second_half_and_readout(
 
 
 def _decode_from_backbone_exit(model: nn.Module, h_exit_data: Tensor) -> Tensor:
-    """Apply ``model``'s output projection (if any) and linear decoder to ``[B, T, H]``."""
+    """Apply ``model``'s output projection (if any), optional pre-readout RMSNorm, and linear decoder."""
     h = h_exit_data.float()
     if getattr(model, "proj_out", None) is not None:
         h = h @ model.proj_out.float()
+    if getattr(model, "pre_readout_rmsnorm", False):
+        h = _rms_norm_paramfree(h)
     return model.decoder(h).float()
 
 
