@@ -738,7 +738,8 @@ def _train_single_unconstrained_adapter(
 
     # Auto-extend +500 steps for Mamba on C1a if L32 > 0.20
     if is_mamba and task_key == "c1a" and not dry:
-        l32_mse = float(final_eval.get("32", {}).get("mse_second_half", 0.0))
+        v32 = final_eval.get("32", final_eval.get(32, 0.0))
+        l32_mse = float(v32["mse_second_half"]) if isinstance(v32, dict) else float(v32)
         if l32_mse > 0.20:
             print(
                 f"[Exp8 Train:{tag}:c1a] L32 mse_second_half={l32_mse:.4f} > 0.20 -> auto-extending +500 steps",
