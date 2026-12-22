@@ -1111,20 +1111,20 @@ def evaluate_zero_shot_stitch(
                 src_ent_aln = Z_src_entry[:, -T_cal:, :]
                 dst_mid_aln = Z_dst_mid[:, -T_cal:, :]
 
-            main_fit = fit_closed_form_ridge_stitch(
-                src_mid_aln, dst_mid_aln, val_frac=val_frac, alphas=alphas
-            )
-            byp1_fit = fit_closed_form_ridge_stitch(
-                src_ent_aln, dst_mid_aln, val_frac=val_frac, alphas=alphas
-            )
+            def _fit_on_dev(src_t: Tensor, dst_t: Tensor) -> dict[str, Any]:
+                out = fit_closed_form_ridge_stitch(
+                    src_t.to(dev), dst_t.to(dev), val_frac=val_frac, alphas=alphas
+                )
+                out["S"] = out["S"].cpu()
+                out["b"] = out["b"].cpu()
+                return out
+
+            main_fit = _fit_on_dev(src_mid_aln, dst_mid_aln)
+            byp1_fit = _fit_on_dev(src_ent_aln, dst_mid_aln)
             # Bypass second half maps src_mid data tokens directly to dst pre-decoder readout
-            byp2_fit = fit_closed_form_ridge_stitch(
-                Z_src_mid[:, -T_cal:, :], Z_dst_readout, val_frac=val_frac, alphas=alphas
-            )
+            byp2_fit = _fit_on_dev(Z_src_mid[:, -T_cal:, :], Z_dst_readout)
             # Control 3: episode-shuffled calibration (destroys episode correspondence, keeps marginals)
-            shuf_fit = fit_closed_form_ridge_stitch(
-                torch.roll(src_mid_aln, shifts=1, dims=0), dst_mid_aln, val_frac=val_frac, alphas=alphas
-            )
+            shuf_fit = _fit_on_dev(torch.roll(src_mid_aln, shifts=1, dims=0), dst_mid_aln)
             return {
                 "stitched": main_fit,
                 "bypass_first_half": byp1_fit,
