@@ -1,0 +1,41 @@
+{
+  "phase_requested": "all",
+  "device": "cuda",
+  "dtype": "torch.bfloat16",
+  "max_minutes": 120.0,
+  "dryrun_synthetic": false,
+  "stopped_by_watchdog": false,
+  "results": {
+    "8a_rosetta": {
+      "adapters": [
+        "llama_8b",
+        "qwen_7b",
+        "mistral_7b",
+        "mamba_7b"
+      ],
+      "pairs": {
+        "llama_8b__qwen_7b": "studies/borrowed_geometry/results/exp8_full/rosetta/rosetta_llama_8b__qwen_7b.json",
+        "qwen_7b__mistral_7b": "studies/borrowed_geometry/results/exp8_full/rosetta/rosetta_qwen_7b__mistral_7b.json",
+        "qwen_7b__mamba_7b": "studies/borrowed_geometry/results/exp8_full/rosetta/rosetta_qwen_7b__mamba_7b.json",
+        "qwen_7b__olmo2_genesis": "studies/borrowed_geometry/results/exp8_full/rosetta/rosetta_qwen_7b__olmo2_genesis.json"
+      }
+    },
+    "8b_triangle_tomography": {
+      "triangle": {
+        "edge_1": "studies/borrowed_geometry/results/exp8_full/triangle/edge_1.json",
+        "edge_2a": "studies/borrowed_geometry/results/exp8_full/triangle/edge_2a.json",
+        "edge_2b": "studies/borrowed_geometry/results/exp8_full/triangle/edge_2b.json",
+        "edge_3": "studies/borrowed_geometry/results/exp8_full/triangle/edge_3.json"
+      },
+      "tomography": {
+        "edge_1_c1a": "studies/borrowed_geometry/results/exp8_full/tomography/tomo_edge_1_c1a.json",
+        "edge_1_c2": "studies/borrowed_geometry/results/exp8_full/tomography/tomo_edge_1_c2.json",
+        "edge_1_p2": "studies/borrowed_geometry/results/exp8_full/tomography/tomo_edge_1_p2.json",
+        "edge_2a_c1a": "studies/borrowed_geometry/results/exp8_full/tomography/tomo_edge_2a_c1a.json",
+        "edge_2b_c1a": "studies/borrowed_geometry/results/exp8_full/tomography/tomo_edge_2b_c1a.json",
+        "edge_3_c1a": "studies/borrowed_geometry/results/exp8_full/tomography/tomo_edge_3_c1a.json"
+      }
+    }
+  },
+  "wall_s": 2058.78
+}

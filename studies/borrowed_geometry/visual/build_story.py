@@ -11,6 +11,8 @@ Sources (all under studies/borrowed_geometry/):
     baselines/bidir_masked.json
   results/exp7_full/referee/protgpt2_control.json, baselines/physics_baselines.json, physics/scale_*.json, autopsy/autopsy_*_p2.json,
     stitch/physics_stitch.json, demos/lorenz_trajectories.json (demos/arm_trajectories.json is not shown)
+  results/exp8_full/triangle/edge_*.json, tomography/tomo_edge_*.json, rosetta/rosetta_*.json (Plate XI; adapters_*, tomo_rosetta_*,
+    probes/ and summary.json are not shown)
 The Exp 5 decoder-reuse readout (geometry/metric3_*) is retracted (init_seed=42 RNG collision) and not shown.
   results/exp3_full/job.log: Llama and Mistral residual std_mean at the slice entry (printed by run_exp3.py,
     saved in no JSON). Qwen's std_mean comes from RESULTS.md (exp2 log line), since exp3 ran Qwen without stats.
@@ -29,6 +31,7 @@ E4 = STUDY / "results" / "exp4_full"
 E5 = STUDY / "results" / "exp5_full"
 E6 = STUDY / "results" / "exp6_full"
 E7 = STUDY / "results" / "exp7_full"
+E8 = STUDY / "results" / "exp8_full"
 OUT = Path(__file__).resolve().parent / "index.html"
 
 
@@ -75,6 +78,10 @@ PSCALE = {m: load(E7 / "physics" / f"scale_{m}.json") for m in ["qwen_0p5b", "qw
 PAUT = load(E7 / "autopsy" / "autopsy_qwen_72b_p2.json")
 PSTITCH = load(E7 / "stitch" / "physics_stitch.json")
 LORENZ = load(E7 / "demos" / "lorenz_trajectories.json")
+EDGE = {e: load(E8 / "triangle" / f"edge_{e}.json")["tasks"] for e in ["1", "2a", "2b", "3"]}
+TOMO = {e: load(E8 / "tomography" / f"tomo_edge_{e}.json") for e in ["1_c1a", "1_c2", "1_p2", "2a_c1a", "2b_c1a", "3_c1a"]}
+ROSETTA = {n: load(E8 / "rosetta" / f"rosetta_{n}.json")["directions"]
+           for n in ["llama_8b__qwen_7b", "qwen_7b__mistral_7b", "qwen_7b__mamba_7b", "qwen_7b__olmo2_genesis"]}
 
 FAM = {m: S2["meta"][m] for m in ["llama", "qwen"]} | {"mistral": S3["meta"]["mistral"]} | META4 | {"qwen_72b": META5["qwen_72b"]}
 STD = {}
@@ -701,16 +708,88 @@ physics = dict(
            for t, title in PTASKS],
     models=[dict(name=PNAMES[m], slice=[p["slice_indices"][0], p["slice_indices"][-1]]) for m, p in PSCALE.items()])
 
+# ---------- Plate XI: cross-world triangle, stitch-map tomography, English-fitted maps ----------
+# Every edge is drawn at the cut the runner selected, because the row-shuffled and random-init stitches exist only at that cut.
+EDGES = [("2a", "prot", "gpt2"), ("2b", "prot", "qwen"), ("3", "prot", "mamba"), ("1", "mamba", "qwen")]
+WORLD = {"prot": "ProtGPT2", "gpt2": "GPT-2-large", "qwen": "Qwen2.5-7B", "mamba": "Falcon-Mamba-7B"}
+CTL8 = [("bypass_first_half", "bypass 1st half"), ("bypass_second_half", "bypass 2nd half"), ("episode_shuffled", "episode-shuffled")]
+
+
+def edge_stitch(e, x):
+    """Pretrained stitch of one edge and task at the selected cut, and that cut (layers kept in A, first layer used in B)."""
+    if e == "1":
+        sw = x["split_sweep"]
+        c = sw["sweep_results"][str(x["best_mamba_split"])]
+        assert sw["best_cut"]["mamba_split"] == c["mamba_split"] == x["best_mamba_split"]
+        return {"a_to_b": c["mamba_to_qwen"], "b_to_a": c["qwen_to_mamba"], "intact": (c["intact_mamba"], c["intact_qwen"])}, [c["mamba_split"], c["qwen_split"]]
+    c = x["stitch"] if e == "3" else x["sweep"][str(x["best_split" if e == "2a" else "best_prot_split"])]
+    assert (c["cal_length"], c["test_length"], c["n_test"], c["trivial_metric"]) == (16, 64, 256, TRIVIAL), e
+    return {"a_to_b": c["a_to_b"], "b_to_a": c["b_to_a"], "intact": (c["intact_a"], c["intact_b"])}, [c["split_a"], c["split_b"]]
+
+
+triangle = {}
+for tk, title in [("c1a", "Regression (C1a)"), ("c2", "Dynamics (C2)"), ("p2", "Lorenz-63 (P2)")]:
+    rows = []
+    for e, a, b in EDGES:
+        if tk not in EDGE[e]:
+            continue
+        x = EDGE[e][tk]
+        c, cut = edge_stitch(e, x)
+        rs, ri = x["row_shuffle_stitch"], x.get("random_init_mamba_stitch")
+        assert all([q["split_a"], q["split_b"]] == cut for q in [rs, ri] if q), (e, tk)
+        for d, src, dst in [("a_to_b", a, b), ("b_to_a", b, a)]:
+            q = c[d]
+            assert abs((TRIVIAL - q["stitched_metric"]) / (TRIVIAL - max(c["intact"])) - q["normalized_skill"]) < 1e-9, (e, tk, d)
+            ctl = {name: q["controls"][k]["metric"] for k, name in CTL8} | {"row-shuffled": rs[d]["stitched_metric"]}
+            if ri:
+                ctl["random-init Mamba"] = ri[d]["stitched_metric"]
+            best = min(ctl, key=ctl.get)
+            mid = x["split_sweep"]["sweep_results"]["4"][{"a_to_b": "mamba_to_qwen", "b_to_a": "qwen_to_mamba"}[d]]["stitched_metric"] if e == "1" else None
+            rows.append(dict(edge=e, src=src, dst=dst, cut=cut if d == "a_to_b" else cut[::-1], v=q["stitched_metric"], skill=q["normalized_skill"],
+                             intact=[c["intact"][0 if src == a else 1], c["intact"][0 if dst == a else 1]], ctl=ctl, best=best,
+                             margin=ctl[best] - q["stitched_metric"], mid=mid))
+    triangle[tk] = dict(title=title, rows=rows)
+
+tomo = []
+for e, label in [("1_c1a", "Mamba → Qwen C1a"), ("1_c2", "Mamba → Qwen C2"), ("1_p2", "Mamba → Qwen P2"), ("2a_c1a", "ProtGPT2 → GPT-2-large C1a"),
+                 ("2b_c1a", "ProtGPT2 → Qwen C1a"), ("3_c1a", "ProtGPT2 → Mamba C1a")]:
+    c, st = TOMO[e]["svd_stitch_curve"], TOMO[e]["sufficient_stats_tomography"]
+    en, tk = e.split("_")
+    assert [TOMO[e]["split_a"], TOMO[e]["split_b"]] == edge_stitch(en, EDGE[en][tk])[1] and st["r_sub"] == 32 and c["ranks"] == [4, 8, 16, 32, 64, 128, 256], e
+    tomo.append(dict(key=e, label=label, ranks=c["ranks"], mse=c["stitched_mse"], full=c["full_stitched_mse"], skill=c["full_normalized_skill"],
+                     skills=c["normalized_skill"], erank=c["erank"], maxrank=c["full_rank"], dim=st["ambient_dim"],
+                     stats=[dict(name=k, sd=v["random_haar_r_std"], v=[v[n] for n in ["top_r_stitched", "top_r_pca", "random_haar_r_mean", "orth_complement"]])
+                            for k, v in st["summary"].items()]))
+
+# Teleport = mode1a (A front, English-fitted maps, B back, A readout path) and mode2_affine_none; each has its own S_rand control.
+# A run counts only if the source adapter works on its own model; Qwen-7B's engpca512 adapter does not (intact near the zero predictor).
+PAIRS8 = {"llama_8b__qwen_7b": "Llama-8B ↔ Qwen-7B", "qwen_7b__mistral_7b": "Qwen-7B ↔ Mistral-7B", "qwen_7b__mamba_7b": "Qwen-7B ↔ Mamba-7B",
+          "qwen_7b__olmo2_genesis": "Qwen-7B → OLMo-2 3B, 21B"}
+rosetta, dropped = [], []
+for n, label in PAIRS8.items():
+    runs = []
+    for d, x in ROSETTA[n].items():
+        for corpus, y in x["evaluations"].items():
+            for ad, z in y.items():
+                for tk, q in z.items():
+                    m = {k: v["64"] for k, v in q["modes"].items()}
+                    r = dict(d=d, name=f"{d.replace('_to_', ' → ')}  {tk}  {corpus}/{ad}", intact=m["intact_A"], tele=[m["mode1a"], m["mode2_affine_none"]],
+                             rand=[m["mode1a_S_rand"], m["mode2_S_rand"]])
+                    (runs if r["intact"] < 0.7 else dropped).append((ad, r))
+    rosetta.append(dict(label=label, runs=[r for _, r in runs]))
+assert {(ad, r["d"]) for ad, r in dropped} == {("engpca512", "qwen_7b_to_llama_8b")} and min(r["intact"] for _, r in dropped) > 0.85
+cross = dict(world=WORLD, tasks=triangle, tomo=tomo, rosetta=rosetta)
+
 MODELS = {m: (lambda n: n[0].upper() + n[1:])(FAM[m]["model_id"].split("/")[1]) for m in knock}
 for m in ["mistral", "mistral_shift"]:
     MODELS[m] = f"Mistral-7B L{slice_layers(m)[0]}–{slice_layers(m)[-1]}"
 DATA = dict(models=MODELS, operator=operator, knock=knock, probes=probes, notes=notes, curves=curves, depth=depth,
-            slices=slices, docking=docking, scale=scale, stitch=stitch, suff=suff, emergence=emergence, univ=univ, physics=physics)
+            slices=slices, docking=docking, scale=scale, stitch=stitch, suff=suff, emergence=emergence, univ=univ, physics=physics, cross=cross)
 
 fmt_b = lambda x: f"{x:g}B"
 QS = [size_b(META4[m]["model_id"]) for m in QWEN] + [size_b(META5[m]["model_id"]) for m in Q5]
 GS = [size_b(META4[m]["model_id"]) for m in GEMMA] + [size_b(META5[m]["model_id"]) for m in G5]
-facts = f"Llama-3.1 · Mistral · Gemma 4 · Qwen2.5 ({fmt_b(min(QS))}–{fmt_b(max(QS))}) · OLMo-2 · Pythia · Mamba · 0 frozen grad"
+facts = f"Llama-3.1 · Mistral · Gemma 4 · Qwen2.5 ({fmt_b(min(QS))}–{fmt_b(max(QS))}) · OLMo-2 · Pythia · Mamba · 0 frozen grad · 11 plates"
 
 # ---------- Parity: headline numbers (3 decimals) against the values read above ----------
 r3 = lambda x: [r3(y) for y in x] if isinstance(x, list) else round(x, 3) if isinstance(x, float) else x
@@ -752,7 +831,7 @@ EXPECT = [
     ("V llama + stats", [DK["Llama + stats"]["base"], DK["Llama + stats"]["ind"][0], DK["Llama + stats"]["ko"]], [0.059, 0.554, 0.421]),
     ("V qwen raw", [DK["Qwen raw"]["base"], DK["Qwen raw"]["ko"]], [0.052, 0.392]),
     ("V qwen + stats", DK["Qwen + stats"]["base"], 0.267),
-    ("masthead facts", facts, "Llama-3.1 · Mistral · Gemma 4 · Qwen2.5 (0.5B–72B) · OLMo-2 · Pythia · Mamba · 0 frozen grad"),
+    ("masthead facts", facts, "Llama-3.1 · Mistral · Gemma 4 · Qwen2.5 (0.5B–72B) · OLMo-2 · Pythia · Mamba · 0 frozen grad · 11 plates"),
     ("II mistral L15-20 slice/heads", [slice_layers("mistral_shift"), probes["mistral_shift"]["n"]], [[15, 16, 17, 18, 19, 20], 32]),
     ("II mistral L15-20 recall", [knock["mistral_shift"]["recall"]["base"], K("mistral_shift", "recall"), K("mistral_shift", "recall", "8", "ind")], [0.063, 0.330, 0.498]),
     ("II mistral L15-20 k=1 head", knock["mistral_shift"]["recall"]["modes"]["mean"]["1"]["prev"][1], [[17, 22]]),
@@ -926,6 +1005,55 @@ EXPECT += [
      [[0.977, 0.736, 1.644, 0.040], [0.779, 0.840, 0.005, 0.047], [1.090, 1.143, 1.331, 0.015]]),
     ("X zero predictors", [PT[t]["zero"] for t in PT], [2.016, 1.001, 1.084]),
     ("X scratch label", {t["refs"][-1]["name"] for t in PT.values()} == {"Scratch 3.2M 10k"}, True),
+]
+TV = lambda t, k: [r[k] for r in triangle[t]["rows"]]  # row order: 2a, 2b, 3, 1, each in both directions
+TC = lambda t, k: [r["ctl"].get(k) for r in triangle[t]["rows"]]
+TM = {q["key"]: q for q in tomo}
+TS = {q["key"]: {k["name"]: k["v"] for k in q["stats"]} for q in tomo}
+RG = lambda k: [[min(v), max(v)] for v in [[x for r in p["runs"] for x in r[k]] for p in rosetta]]
+EXPECT += [
+    # Exp 8, Plate XI: triangle at the selected cut, MSE second half, L=64
+    ("XI rows", [(r["edge"], r["src"]) for r in triangle["c1a"]["rows"]],
+     [("2a", "prot"), ("2a", "gpt2"), ("2b", "prot"), ("2b", "qwen"), ("3", "prot"), ("3", "mamba"), ("1", "mamba"), ("1", "qwen")]),
+    ("XI cuts", {t: [r["cut"] for r in triangle[t]["rows"][::2]] for t in triangle},
+     dict(c1a=[[4, 4], [4, 4], [4, 1], [1, 4]], c2=[[4, 4], [4, 4], [4, 2], [2, 4]], p2=[[2, 4]])),
+    ("XI stitched", {t: TV(t, "v") for t in triangle}, dict(c1a=[0.726, 0.593, 0.523, 0.490, 0.155, 0.407, 0.196, 0.153],
+     c2=[0.606, 0.538, 0.485, 0.468, 0.332, 0.408, 0.228, 0.349], p2=[0.085, 0.114])),
+    ("XI skill", {t: TV(t, "skill") for t in triangle}, dict(c1a=[0.887, 1.317, 1.049, 1.121, 1.859, 1.304, 0.982, 1.035],
+     c2=[1.050, 1.231, 1.040, 1.075, 1.351, 1.197, 1.117, 0.942], p2=[1.008, 0.977])),
+    ("XI margin over the strongest control", {t: TV(t, "margin") for t in triangle}, dict(c1a=[0.027, 0.185, 0.240, 0.455, 0.005, -0.024, -0.010, 0.008],
+     c2=[0.137, 0.286, 0.282, 0.460, 0.031, -0.009, -0.021, 0.014], p2=[0.004, -0.009])),
+    ("XI bypass 1st half", {t: TC(t, "bypass 1st half") for t in triangle}, dict(c1a=[0.961, 0.945, 0.958, 0.945, 0.160, 0.945, 0.957, 0.160],
+     c2=[1.104, 0.928, 0.964, 0.929, 0.363, 0.928, 0.963, 0.363], p2=[0.647, 0.291])),
+    ("XI bypass 2nd half", {t: TC(t, "bypass 2nd half") for t in triangle}, dict(c1a=[0.753, 0.777, 0.763, 0.984, 0.753, 0.968, 0.996, 0.987],
+     c2=[0.743, 0.824, 0.767, 0.983, 0.757, 0.544, 0.671, 1.002], p2=[0.196, 0.214])),
+    ("XI episode-shuffled", {t: TC(t, "episode-shuffled") for t in triangle}, dict(c1a=[0.954, 0.955, 0.996, 0.954, 0.997, 0.957, 0.992, 0.988],
+     c2=[1.001, 0.990, 1.013, 0.991, 1.055, 0.992, 1.017, 1.051], p2=[1.138, 1.022])),
+    ("XI row-shuffled", {t: TC(t, "row-shuffled") for t in triangle}, dict(c1a=[0.957, 0.953, 0.961, 0.952, 0.196, 0.952, 0.964, 0.192],
+     c2=[0.872, 0.927, 0.939, 0.970, 0.514, 0.897, 0.913, 0.516], p2=[0.298, 0.281])),
+    ("XI random-init Mamba", {t: TC(t, "random-init Mamba") for t in triangle}, dict(c1a=[None] * 4 + [0.446, 0.383, 0.186, 0.451],
+     c2=[None] * 4 + [0.593, 0.399, 0.208, 0.651], p2=[0.089, 0.105])),
+    ("XI note: random-init Mamba front within 0.004 of pretrained or better",
+     all(r["ctl"]["random-init Mamba"] < r["v"] + 0.0045 for t in triangle.values() for r in t["rows"] if r["src"] == "mamba"), True),
+    ("XI Mamba-Qwen at cut 4|4", {t: [r["mid"] for r in triangle[t]["rows"][-2:]] for t in triangle}, dict(c1a=[0.209, 0.226], c2=[0.231, 0.438], p2=[0.086, 0.120])),
+    # Exp 8, Plate XI: tomography (its own test draw, so full-map MSE differs slightly from the triangle)
+    ("XI full map MSE, skill", {k: [q["full"], q["skill"]] for k, q in TM.items()}, {"1_c1a": [0.206, 0.981], "1_c2": [0.238, 1.126], "1_p2": [0.086, 1.012],
+     "2a_c1a": [0.805, 0.890], "2b_c1a": [0.554, 1.033], "3_c1a": [0.172, 2.116]}),
+    ("XI effective rank", {k: round(q["erank"], 1) for k, q in TM.items()},
+     {"1_c1a": 1272.4, "1_c2": 1673.6, "1_p2": 1490.1, "2a_c1a": 659.4, "2b_c1a": 904.4, "3_c1a": 630.4}),
+    ("XI truncated MSE, ranks 4 to 256", {k: q["mse"] for k, q in TM.items()}, {
+        "1_c1a": [1.126, 1.098, 1.071, 1.082, 1.074, 1.018, 0.851], "1_c2": [1.014, 1.003, 0.875, 0.840, 0.819, 0.804, 0.784],
+        "1_p2": [1.555, 1.373, 1.317, 1.292, 1.092, 0.895, 0.640], "2a_c1a": [1.029, 0.914, 0.911, 0.863, 0.858, 0.848, 0.832],
+        "2b_c1a": [1.088, 1.111, 1.102, 1.033, 1.029, 1.008, 0.876], "3_c1a": [1.200, 1.013, 0.296, 0.173, 0.160, 0.169, 0.167]}),
+    ("XI R2 stitch / PCA / Haar / other dims", [TS["1_c1a"]["lag1_pair"], TS["1_c2"]["lag1_x"], TS["1_p2"]["gram_vech"], TS["2a_c1a"]["bayes_pred"],
+      TS["2b_c1a"]["lag1_pair"], TS["3_c1a"]["lag1_pair"]],
+     [[0.266, 0.081, 0.102, 0.797], [0.833, 0.429, 0.278, 0.753], [0.399, 0.126, 0.131, 0.865], [0.400, 0.400, 0.217, 0.283],
+      [0.337, 0.097, 0.106, 0.779], [0.093, -0.003, 0.045, 0.875]]),
+    # Exp 8, Plate XI: English-fitted maps, runs whose source adapter works
+    ("XI rosetta run counts, omitted", [len(p["runs"]) for p in rosetta] + [len(dropped)], [24, 6, 4, 4, 8]),
+    ("XI rosetta teleport range", RG("tele"), [[0.895, 2.433], [0.964, 1.217], [0.948, 1.06], [1.023, 1.134]]),
+    ("XI rosetta random-map range", RG("rand"), [[0.935, 1.686], [1.033, 1.655], [0.994, 1.329], [0.985, 1.137]]),
+    ("XI task-fitted range", [f([r["v"] for t in triangle.values() for r in t["rows"]]) for f in [min, max]], [0.085, 0.726]),
 ]
 r3d = lambda x: {k: r3(v) for k, v in x.items()} if isinstance(x, dict) else r3(x)
 bad = [f"parity {name}: disk {r3d(got)} != expected {want}" for name, got, want in EXPECT if r3d(got) != want]
@@ -1363,6 +1491,78 @@ function ctl10(){const h=$('#c10');h.innerHTML='';
  tabs(h,'',D.physics.lorenz.circuits.map(c=>[c.key,c.label]),()=>P10.c,v=>{P10.c=v;plate10()});
  const b=document.createElement('button');b.id='play10';b.className='on';b.textContent=P10.raf?'Pause':'Play';b.onclick=play10;h.insertBefore(b,h.lastChild)}
 ctl10();
+/* ---------- XI ---------- */
+const P11={t:'c1a',e:0};
+const MARK={'bypass 1st half':['o',C.red],'bypass 2nd half':['f',C.red],'episode-shuffled':['f',C.ctrl],'row-shuffled':['o',C.ctrl],'random-init Mamba':['d',C.ink]};
+function mark(s,x,y,[k,col]){k==='d'?E('path',{d:`M${x} ${y-5} L${x+5} ${y} L${x} ${y+5} L${x-5} ${y}Z`,fill:'none',stroke:col,'stroke-width':1.25},s):
+ E('circle',{cx:x,cy:y,r:3.25,fill:k==='o'?'#F7F5F0':col,stroke:col,'stroke-width':1.25},s)}
+const sgn=v=>(v<0?'−':'+')+f(Math.abs(v));
+function plate11(){
+ const Q=D.cross,rows=Q.tasks[P11.t].rows,W=900,H=318,s=svg($('#p11'),W,H),t=52,rh=28,x0=536,x1=716,X=v=>x0+(x1-x0)*v/1.25,yb=t+8*rh-8;
+ const N={mamba:[170,52,170,34,'middle','state space'],prot:[30,212,0,236,'start','protein'],qwen:[290,176,302,174,'start','text + code'],gpt2:[290,270,302,268,'start','text']};
+ [['prot','gpt2',.6],['prot','qwen',.56],['prot','mamba',.5],['mamba','qwen',.5]].forEach(([a,b,u])=>{
+  const p=N[a],q=N[b],m=rows.find(r=>r.src===a&&r.dst===b),n=rows.find(r=>r.src===b&&r.dst===a),ok=m&&m.margin>0&&n.margin>0;
+  E('line',{x1:p[0],y1:p[1],x2:q[0],y2:q[1],stroke:m?C.blue:C.rule,'stroke-width':m?1.5:1,'stroke-dasharray':m&&!ok?'4 4':''},s);
+  if(!m)return;const x=p[0]+(q[0]-p[0])*u,y=p[1]+(q[1]-p[1])*u;
+  [[m,-3],[n,11]].forEach(([r,dy])=>E('text',{x,y:y+dy,'text-anchor':'middle',class:'m k',style:HALO,text:(N[r.dst][0]>N[r.src][0]?'→ ':'← ')+f(r.v)},s))});
+ for(const k in N){const [x,y,tx,ty,an,w]=N[k];E('rect',{x:x-4.5,y:y-4.5,width:9,height:9,fill:C.ink},s);
+  E('text',{x:tx,y:k==='mamba'?ty-14:ty,'text-anchor':an,class:'k',text:Q.world[k]},s);E('text',{x:tx,y:k==='mamba'?ty:ty+14,'text-anchor':an,text:w},s)}
+ let lx=390;[['stitched',['f',C.blue]],...Object.entries(MARK)].forEach(([k,m])=>{mark(s,lx+4,8,m);const e=E('text',{x:lx+13,y:12,text:k.replace(' half','').replace('episode-','')},s);lx+=e.getBBox().width+24});
+ E('text',{x:390,y:36,text:'cut'},s);E('text',{x:x0,y:36,text:'MSE, L=64'},s);
+ [[786,'stitched'],[832,'skill'],[900,'vs best ctrl']].forEach(([x,k])=>E('text',{x,y:36,'text-anchor':'end',text:k},s));
+ E('line',{x1:X(1),x2:X(1),y1:42,y2:yb,stroke:C.forest,'stroke-dasharray':'1 3'},s);E('text',{x:X(1),y:36,'text-anchor':'middle',style:'fill:'+C.forest,text:'chance'},s);
+ [0,.5,1].forEach(v=>E('text',{x:X(v),y:yb+16,'text-anchor':'middle',class:'m',text:v},s));
+ const SH={prot:'ProtGPT2',gpt2:'GPT-2-L',qwen:'Qwen',mamba:'Mamba'};
+ rows.forEach((r,i)=>{const y=t+i*rh+6;
+  E('text',{x:390,y:y+4,class:'m',text:r.cut.join('|')},s);E('text',{x:418,y:y+4,class:'k',text:`${SH[r.src]} → ${SH[r.dst]}`},s);
+  E('line',{x1:x0,x2:x1,y1:y,y2:y,stroke:C.rule,'stroke-width':.5},s);
+  for(const k in MARK)if(r.ctl[k]!==undefined)mark(s,X(r.ctl[k]),y,MARK[k]);
+  E('circle',{cx:X(r.v),cy:y,r:4,fill:C.blue},s);
+  [[786,f(r.v),C.ink],[832,Math.round(100*r.skill)+'%',C.gr],[900,sgn(r.margin),r.margin>0?C.ink:C.red]].forEach(([x,k,c])=>E('text',{x,y:y+4,'text-anchor':'end',class:'m',style:'fill:'+c,text:k},s));
+  E('rect',{x:386,y:y-rh/2,width:W-386,height:rh,fill:'transparent'},s).onmouseenter=()=>{$('#r11').textContent=
+   `${Q.world[r.src]} → ${Q.world[r.dst]}   stitched ${f(r.v)}   intact ${r.intact.map(v=>f(v)).join(' / ')}${r.mid===null?'':`   at cut 4|4 ${f(r.mid)}`}\n`+Object.entries(r.ctl).map(([k,v])=>`${k.replace(' half','')} ${f(v)}`).join('   ')}});
+ s.onmouseleave=()=>{$('#r11').textContent=''};
+}
+const SUB=[['stitch',C.blue],['PCA',C.ctrl],['Haar',C.red],['other dims',C.ink]];
+function plate11t(){
+ const T=D.cross.tomo,q=T[P11.e],W=900,H=282,s=svg($('#p11t'),W,H),l=34,r=330,xf=378,y0=34,y1=236,X=i=>l+12+(r-l-12)*i/6,Y=v=>y1-(y1-y0)*v/1.6;
+ [0,.5,1,1.5].forEach(v=>{E('line',{x1:l,x2:xf+8,y1:Y(v),y2:Y(v),stroke:v===1?C.forest:C.rule,'stroke-width':v===1?1:.5,'stroke-dasharray':v===1?'1 3':''},s);E('text',{x:l-8,y:Y(v)+4,'text-anchor':'end',class:'m',text:v},s)});
+ E('text',{x:l,y:12,text:'MSE, stitch map cut to its top ranks'},s);
+ const draw=(o,col,w)=>{E('path',{d:o.mse.map((v,i)=>(i?'L':'M')+X(i)+' '+Y(v)).join(''),fill:'none',stroke:col,'stroke-width':w},s);E('line',{x1:X(6),y1:Y(o.mse[6]),x2:xf,y2:Y(o.full),stroke:col,'stroke-width':w,'stroke-dasharray':'2 3'},s)};
+ T.filter(o=>o!==q).forEach(o=>draw(o,C.rule,1));draw(q,C.blue,2);
+ q.mse.forEach((v,i)=>E('circle',{cx:X(i),cy:Y(v),r:3,fill:C.blue},s));E('circle',{cx:xf,cy:Y(q.full),r:4,fill:C.blue},s);
+ E('text',{x:xf+10,y:Y(q.full)+4,class:'m k',text:f(q.full)},s);
+ q.ranks.forEach((v,i)=>E('text',{x:X(i),y:y1+18,'text-anchor':'middle',class:'m',text:v},s));E('text',{x:xf,y:y1+18,'text-anchor':'middle',class:'m',text:'full'},s);
+ E('text',{x:l,y:y1+42,class:'m',text:`effective rank ${int(Math.round(q.erank))} of ${int(q.maxrank)}  ·  full-map skill ${Math.round(100*q.skill)}%`},s);
+ const a=548,b=680,cx=[728,776,824,900],R=v=>a+(b-a)*Math.max(0,v);
+ E('text',{x:470,y:12,text:'R², 32 dims'},s);SUB.forEach(([k,c],j)=>E('text',{x:cx[j],y:12,'text-anchor':'end',style:'fill:'+c,text:k},s));
+ q.stats.forEach((k,i)=>{const y=y0+i*38,top=k.v[0]>Math.max(k.v[1],k.v[2])+.05;
+  E('text',{x:470,y:y+14,class:'m k',style:top?'font-weight:600':'',text:k.name},s);E('line',{x1:a,x2:a,y1:y-4,y2:y+26,stroke:C.ctrl,'stroke-width':.5},s);
+  k.v.forEach((v,j)=>{E('rect',{x:a,y:y-2+j*7,width:R(v)-a,height:4,fill:SUB[j][1]},s);
+   E('text',{x:cx[j],y:y+14,'text-anchor':'end',class:'m',style:`fill:${SUB[j][1]}${top&&!j?';font-weight:600':''}`,text:f(v).replace('-','−').replace('−0.000','0.000')},s)});
+  E('rect',{x:466,y:y-6,width:W-466,height:36,fill:'transparent'},s).onmouseenter=()=>{$('#r11t').textContent=
+   `${q.label}   ${k.name}   stitch ${f(k.v[0])}   PCA ${f(k.v[1])}   Haar ${f(k.v[2])} ± ${f(k.sd)}   other ${int(q.dim-32)} dims ${f(k.v[3])}`}});
+ E('rect',{x:0,y:y0,width:440,height:y1-y0,fill:'transparent'},s).onmouseenter=()=>{$('#r11t').textContent=q.ranks.map((v,i)=>`${v}: ${f(q.mse[i])}`).join('   ')+`   full: ${f(q.full)}`};
+ s.onmouseleave=()=>{$('#r11t').textContent=''};
+}
+function plate11r(){
+ const Q=D.cross,W=900,x0=190,x1=790,rh=34,t=40,H=t+5*rh+22,s=svg($('#p11r'),W,H),X=v=>x0+(x1-x0)*v/2.5,yb=t+5*rh-8;
+ let lx=x0;[['intact source',C.blue,1],['English-fitted map',C.red,1],['random map',C.ctrl,0],['task-fitted stitch',C.ink,1]].forEach(([k,c,fl])=>{
+  E('circle',{cx:lx+4,cy:8,r:3,fill:fl?c:'#F7F5F0',stroke:c},s);const e=E('text',{x:lx+13,y:12,text:k},s);lx+=e.getBBox().width+28});
+ E('line',{x1:X(1),x2:X(1),y1:32,y2:yb,stroke:C.forest,'stroke-dasharray':'1 3'},s);E('text',{x:X(1),y:27,'text-anchor':'middle',style:'fill:'+C.forest,text:'chance'},s);E('line',{x1:x0,x2:x1,y1:yb,y2:yb,stroke:C.rule},s);
+ [0,.5,1,1.5,2,2.5].forEach(v=>E('text',{x:X(v),y:yb+16,'text-anchor':'middle',class:'m',text:v},s));E('text',{x:W,y:yb+16,'text-anchor':'end',text:'MSE, L=64'},s);
+ const dot=(v,y,c,fl,txt)=>{E('circle',{cx:X(v),cy:y,r:3,fill:fl?c:'#F7F5F0',stroke:c,'stroke-width':1,'fill-opacity':fl?.55:1},s).onmouseenter=()=>{$('#r11r').textContent=txt}};
+ const rng=(a,y,c)=>E('text',{x:W,y:y+4,'text-anchor':'end',class:'m',style:'fill:'+c,text:`${f(Math.min(...a))}–${f(Math.max(...a))}`},s);
+ Q.rosetta.forEach((p,i)=>{const y=t+i*rh;E('text',{x:0,y:y+4,class:'k',text:p.label},s);
+  p.runs.forEach(r=>{const h=`${r.name}   intact ${f(r.intact)}   English-fitted ${r.tele.map(v=>f(v)).join(' / ')}   random map ${r.rand.map(v=>f(v)).join(' / ')}`;
+   r.rand.forEach(v=>dot(v,y+8,C.ctrl,0,h));dot(r.intact,y,C.blue,1,h);r.tele.forEach(v=>dot(v,y,C.red,1,h))});
+  rng(p.runs.flatMap(r=>r.tele),y,C.red)});
+ const y=t+4*rh,all=Object.values(Q.tasks).flatMap(k=>k.rows.map(r=>[r,k.title]));E('text',{x:0,y:y+4,class:'k',text:'Triangle, all edges'},s);
+ all.forEach(([r,k])=>dot(r.v,y,C.ink,1,`${Q.world[r.src]} → ${Q.world[r.dst]}   ${k}   task-fitted ${f(r.v)}`));rng(all.map(([r])=>r.v),y,C.ink);
+}
+tabs($('#c11'),'',Object.entries(D.cross.tasks).map(([k,c])=>[k,c.title]),()=>P11.t,v=>{P11.t=v;plate11()});
+tabs($('#c11t'),'',D.cross.tomo.map((c,i)=>[i,c.label]),()=>P11.e,v=>{P11.e=v;plate11t()});
+plate11();plate11t();plate11r();
 plate1();plate2();plate3();plate4();plate5();plate6();plate7();plate8();plate9();plate10();
 
 /* Layout self-check: open with #check. Renders every state, reports text overlap and clipping in body[data-check]. */
@@ -1382,6 +1582,8 @@ if(location.hash==='#check'){const bad=[];
  plate9();scan('IX');
  for(const c of D.physics.lorenz.circuits)for(const t of [0,72,D.physics.lorenz.T-1]){Object.assign(P10,{c:c.key,t});plate10();scan(`X:${c.key}/${t}`)}
  P10.v='scale';ctl10();plate10();scan('X:scale');Object.assign(P10,{v:'lorenz',c:'intact',t:72});ctl10();plate10();
+ for(const t of Object.keys(D.cross.tasks)){P11.t=t;plate11();scan('XI:'+t)}P11.t='c1a';plate11();
+ D.cross.tomo.forEach((c,i)=>{P11.e=i;plate11t();scan('XI:'+c.key)});P11.e=0;plate11t();
  document.body.dataset.check=bad.length?bad.join(' | '):'OK'}
 """
 
@@ -1393,7 +1595,11 @@ def plate(n, title, line, body):
 
 UNIV_LINE = "Causal AR transfers across text, code, proteins, and Mamba; MLM and vision SSL fail."
 PHYS_LINE = "Frozen slices predict chaotic derivatives; rollouts stay bounded but settle; RowShuffle and RLS diverge."
-assert max(len(x.split()) for x in [UNIV_LINE, PHYS_LINE]) <= 14
+CROSS_LINE = "Task-fitted maps join proteins, text and SSM; English-fitted maps stay near chance or worse."
+CROSS_NOTES = ["dashed: a control wins  ·  random-init Mamba is an equally good front half",
+               "omitted: Qwen → Llama engpca512, whose source adapter fails"]
+assert max(len(x.split()) for x in [UNIV_LINE, PHYS_LINE, CROSS_LINE]) <= 14
+assert len([w for x in [CROSS_LINE, *CROSS_NOTES] for w in x.split() if w not in "·→"]) <= 35
 SCALE_LINE = "C1a saturates by 7B; 2-hop peaks at 72B, S5 at 32B."
 HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Borrowed Geometry</title><style>{CSS}</style></head><body><main>
@@ -1416,9 +1622,14 @@ HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 {plate("IX", "Universality Boundary", UNIV_LINE, '<div id="p9"></div><div class="read" id="r9"></div><div class="read" id="r9b"></div>')}
 {plate("X", "Borrowed Physics", PHYS_LINE,
        '<div class="ctl" id="c10"></div><div id="p10"></div><div class="read" id="r10"></div><div class="read" id="r10b"></div>')}
+{plate("XI", "Cross-World Triangle &amp; Tomography", CROSS_LINE,
+       f'<div class="ctl" id="c11"></div><div id="p11"></div><div class="read">{CROSS_NOTES[0]}</div><div class="read" id="r11" style="min-height:34px"></div>'
+       '<div class="ctl" id="c11t" style="margin-top:28px"></div><div id="p11t"></div><div class="read" id="r11t"></div>'
+       f'<div id="p11r" style="margin-top:36px"></div><div class="read">{CROSS_NOTES[1]}</div><div class="read" id="r11r"></div>')}
 </main><script type="application/json" id="data">{json.dumps(DATA, separators=(",", ":"))}</script>
 <script>{JS}</script></body></html>
 """
+assert HTML.count("<section>") == int(re.search(r"(\d+) plates", facts)[1]) == 11
 copy = re.findall(r'<(?:h1|h2)>(.*?)</h\d>|<p class="(?:sub|facts|line)">(.*?)</p>|<div class="num">(.*?)</div>', HTML)
 words = [w for parts in copy for t in parts for w in t.replace("&amp;", "&").split() if w not in "·&"]
 print(f"copy: {len(words)} words (masthead + plate numerals, titles, captions)")

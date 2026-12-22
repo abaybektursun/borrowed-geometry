@@ -2114,13 +2114,13 @@ def run_phase_8b(
         bb_p_pre = _load_bin_only_slice(
             p_src, start=p_lo, end=p_hi, compute_dtype=compute_dtype, mode="pretrained", device=device
         )
-        bb_g_pre = FrozenHFSlice.from_pretrained_selective(
+        bb_g_pre = _load_bin_only_slice(
             g_src, start=g_lo, end=g_hi, compute_dtype=compute_dtype, mode="pretrained", device=device
         )
         bb_p_rs = _load_bin_only_slice(
             p_src, start=p_lo, end=p_hi, compute_dtype=compute_dtype, mode="row_shuffle", shuffle_seed=42, device=device
         )
-        bb_g_rs = FrozenHFSlice.from_pretrained_selective(
+        bb_g_rs = _load_bin_only_slice(
             g_src, start=g_lo, end=g_hi, compute_dtype=compute_dtype, mode="row_shuffle", shuffle_seed=42, device=device
         )
         try:

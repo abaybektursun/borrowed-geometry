@@ -1,0 +1,121 @@
+{
+  "tag": "mistral_7b",
+  "repo_id": "mistralai/Mistral-7B-v0.1",
+  "slice": [
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+  ],
+  "rms_in": 0.0975999030803137,
+  "rms_out": 0.2106823371276947,
+  "tasks": {
+    "c1a": {
+      "unconstrained": {
+        "final_eval": {
+          "16": 0.3887929879128933,
+          "32": 0.258326293900609,
+          "64": 0.17575729079544544
+        },
+        "english_subspace_overlap": {
+          "64": {
+            "rank": 64.0,
+            "energy_frac": 0.01713895183414478,
+            "random_baseline": 0.015625,
+            "enrichment": 1.096892917385266
+          },
+          "128": {
+            "rank": 128.0,
+            "energy_frac": 0.03217397254242362,
+            "random_baseline": 0.03125,
+            "enrichment": 1.029567121357556
+          },
+          "256": {
+            "rank": 256.0,
+            "energy_frac": 0.06573366653141911,
+            "random_baseline": 0.0625,
+            "enrichment": 1.0517386645027058
+          },
+          "512": {
+            "rank": 512.0,
+            "energy_frac": 0.1275151801234633,
+            "random_baseline": 0.125,
+            "enrichment": 1.0201214409877064
+          }
+        }
+      }
+    },
+    "l4b": {
+      "unconstrained": {
+        "final_eval": {
+          "16": 0.6401821114122868,
+          "32": 0.5383027903735638,
+          "64": 0.3855966702103615
+        },
+        "english_subspace_overlap": {
+          "64": {
+            "rank": 64.0,
+            "energy_frac": 0.017660610612924114,
+            "random_baseline": 0.015625,
+            "enrichment": 1.1302790792271433
+          },
+          "128": {
+            "rank": 128.0,
+            "energy_frac": 0.033751081701018724,
+            "random_baseline": 0.03125,
+            "enrichment": 1.0800346144325992
+          },
+          "256": {
+            "rank": 256.0,
+            "energy_frac": 0.0664235386740532,
+            "random_baseline": 0.0625,
+            "enrichment": 1.0627766187848513
+          },
+          "512": {
+            "rank": 512.0,
+            "energy_frac": 0.1305714509840627,
+            "random_baseline": 0.125,
+            "enrichment": 1.0445716078725016
+          }
+        }
+      }
+    },
+    "p2": {
+      "unconstrained": {
+        "final_eval": {
+          "16": 0.06946614570915699,
+          "32": 0.09576217923313379,
+          "64": 0.12460480909794569
+        },
+        "english_subspace_overlap": {
+          "64": {
+            "rank": 64.0,
+            "energy_frac": 0.017989101244543955,
+            "random_baseline": 0.015625,
+            "enrichment": 1.1513024796508131
+          },
+          "128": {
+            "rank": 128.0,
+            "energy_frac": 0.03418484435997289,
+            "random_baseline": 0.03125,
+            "enrichment": 1.0939150195191325
+          },
+          "256": {
+            "rank": 256.0,
+            "energy_frac": 0.06350557373261413,
+            "random_baseline": 0.0625,
+            "enrichment": 1.016089179721826
+          },
+          "512": {
+            "rank": 512.0,
+            "energy_frac": 0.12908633367575748,
+            "random_baseline": 0.125,
+            "enrichment": 1.0326906694060598
+          }
+        }
+      }
+    }
+  }
+}

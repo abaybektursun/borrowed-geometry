@@ -1,0 +1,88 @@
+{
+  "tag": "mamba_7b",
+  "repo_id": "tiiuae/falcon-mamba-7b",
+  "slice": [
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31
+  ],
+  "rms_in": 0.11953419995572707,
+  "rms_out": 0.21796035554653734,
+  "tasks": {
+    "c1a": {
+      "unconstrained": {
+        "final_eval": {
+          "16": 0.3493504039943218,
+          "32": 0.21118940971791744,
+          "64": 0.1541514303535223
+        },
+        "english_subspace_overlap": {
+          "64": {
+            "rank": 64.0,
+            "energy_frac": 0.017368544036147085,
+            "random_baseline": 0.015625,
+            "enrichment": 1.1115868183134134
+          },
+          "128": {
+            "rank": 128.0,
+            "energy_frac": 0.033733680800523594,
+            "random_baseline": 0.03125,
+            "enrichment": 1.079477785616755
+          },
+          "256": {
+            "rank": 256.0,
+            "energy_frac": 0.06508949231896635,
+            "random_baseline": 0.0625,
+            "enrichment": 1.0414318771034616
+          },
+          "512": {
+            "rank": 512.0,
+            "energy_frac": 0.12948461038959047,
+            "random_baseline": 0.125,
+            "enrichment": 1.0358768831167238
+          }
+        }
+      }
+    },
+    "p2": {
+      "unconstrained": {
+        "final_eval": {
+          "16": 0.08018048945814371,
+          "32": 0.0946078859269619,
+          "64": 0.09574366360902786
+        },
+        "english_subspace_overlap": {
+          "64": {
+            "rank": 64.0,
+            "energy_frac": 0.017263849359365157,
+            "random_baseline": 0.015625,
+            "enrichment": 1.10488635899937
+          },
+          "128": {
+            "rank": 128.0,
+            "energy_frac": 0.03314343270418631,
+            "random_baseline": 0.03125,
+            "enrichment": 1.0605898465339618
+          },
+          "256": {
+            "rank": 256.0,
+            "energy_frac": 0.06517121082311166,
+            "random_baseline": 0.0625,
+            "enrichment": 1.0427393731697865
+          },
+          "512": {
+            "rank": 512.0,
+            "energy_frac": 0.12796673509333872,
+            "random_baseline": 0.125,
+            "enrichment": 1.0237338807467098
+          }
+        }
+      }
+    }
+  }
+}
