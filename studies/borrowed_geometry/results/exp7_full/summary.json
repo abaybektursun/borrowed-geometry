@@ -1,0 +1,42 @@
+{
+  "phase_requested": "7c_autopsy_demos",
+  "device": "cuda",
+  "dtype": "torch.bfloat16",
+  "dryrun_synthetic": false,
+  "results": {
+    "7c_autopsy_demos": {
+      "autopsy": {
+        "qwen_7b_p1_id": {
+          "spearman_ind": -0.1565769559781536,
+          "monomial_gain": 0.7275708609879873
+        },
+        "qwen_7b_p2": {
+          "spearman_ind": -0.15848775821138789,
+          "monomial_gain": 0.8424952406551733
+        },
+        "qwen_32b_p1_id": {
+          "spearman_ind": -0.26456188475494363,
+          "monomial_gain": 0.7108464139165563
+        },
+        "qwen_32b_p2": {
+          "spearman_ind": -0.28467074081147237,
+          "monomial_gain": 0.83377845545876
+        },
+        "qwen_72b_p1_id": {
+          "spearman_ind": -0.2505830168525991,
+          "monomial_gain": 0.6950269037543138
+        },
+        "qwen_72b_p2": {
+          "spearman_ind": -0.17661299209928452,
+          "monomial_gain": 0.8403663892865951
+        }
+      },
+      "stitch": "studies/borrowed_geometry/results/exp7_full/stitch/physics_stitch.json",
+      "demos": {
+        "arm_bytes": 14400,
+        "lorenz_bytes": 15250
+      }
+    }
+  },
+  "wall_s": 5395.11
+}

@@ -9,6 +9,8 @@ Sources (all under studies/borrowed_geometry/):
   results/exp5_full/summary_box{1,2,3}.json (meta), probes/, mech/, baselines/l5_s5.json, arms/*.json
   results/exp6_full/arms/, whitebox/sufficiency_*.json, stitch/topo_*.json, probes/, emergence/, universality/summary_6c.json,
     baselines/bidir_masked.json
+  results/exp7_full/referee/protgpt2_control.json, baselines/physics_baselines.json, physics/scale_*.json, autopsy/autopsy_*_p2.json,
+    stitch/physics_stitch.json, demos/lorenz_trajectories.json (demos/arm_trajectories.json is not shown)
 The Exp 5 decoder-reuse readout (geometry/metric3_*) is retracted (init_seed=42 RNG collision) and not shown.
   results/exp3_full/job.log: Llama and Mistral residual std_mean at the slice entry (printed by run_exp3.py,
     saved in no JSON). Qwen's std_mean comes from RESULTS.md (exp2 log line), since exp3 ran Qwen without stats.
@@ -26,6 +28,7 @@ E3 = STUDY / "results" / "exp3_full"
 E4 = STUDY / "results" / "exp4_full"
 E5 = STUDY / "results" / "exp5_full"
 E6 = STUDY / "results" / "exp6_full"
+E7 = STUDY / "results" / "exp7_full"
 OUT = Path(__file__).resolve().parent / "index.html"
 
 
@@ -66,6 +69,12 @@ PROBE6 = {m: load(E6 / "probes" / f"{m}_english_probe.json") for m in ["llama_8b
 UNIV = load(E6 / "universality" / "summary_6c.json")["models"]
 BIDIR = load(E6 / "baselines" / "bidir_masked.json")
 TSTITCH = load(E6 / "emergence" / "olmo2_temporal_stitch_to_qwen7b.json")
+GPT2 = load(E7 / "referee" / "protgpt2_control.json")["models"]
+PBASE = load(E7 / "baselines" / "physics_baselines.json")
+PSCALE = {m: load(E7 / "physics" / f"scale_{m}.json") for m in ["qwen_0p5b", "qwen_7b", "qwen_32b", "qwen_72b", "llama_70b"]}
+PAUT = load(E7 / "autopsy" / "autopsy_qwen_72b_p2.json")
+PSTITCH = load(E7 / "stitch" / "physics_stitch.json")
+LORENZ = load(E7 / "demos" / "lorenz_trajectories.json")
 
 FAM = {m: S2["meta"][m] for m in ["llama", "qwen"]} | {"mistral": S3["meta"]["mistral"]} | META4 | {"qwen_72b": META5["qwen_72b"]}
 STD = {}
@@ -608,7 +617,8 @@ emergence = dict(zero=dict(c1a=zero_mse("c1a_linear", 64), l4b=zero_mse("l4_bili
 # ---------- Plate IX: universality (one frozen 6-layer slice per model, longest eval length; RS = row-shuffled weights) ----------
 UNIV_ROWS = [  # tag, label, kind, causal-AR
     ("qwen_text_7b", "Qwen2.5-7B", "text · AR · attention"), ("qwen_coder_7b", "Qwen2.5-Coder-7B", "code · AR · attention"),
-    ("falcon_mamba_7b", "Falcon-Mamba-7B", "text · AR · pure SSM"), ("protgpt2", "ProtGPT2", "protein · AR · GPT-2"),
+    ("falcon_mamba_7b", "Falcon-Mamba-7B", "text · AR · pure SSM"), ("protgpt2", "ProtGPT2", "protein · AR · no RoPE"),
+    ("gpt2_large", "GPT-2-large", "text · AR · no RoPE"),
     ("esm2_3b", "ESM-2-3B", "protein · MLM · attention"), ("modernbert", "ModernBERT-large", "text · MLM · attention"),
     ("dinov2_giant", "DINOv2-giant", "vision · SSL · ViT")]
 UNIV_REPO = {"qwen_text_7b": "Qwen/Qwen2.5-7B", "qwen_coder_7b": "Qwen/Qwen2.5-Coder-7B", "falcon_mamba_7b": "tiiuae/falcon-mamba-7b",
@@ -622,6 +632,14 @@ UNIV_COLS = [  # key, title, arm-name candidates (first present wins), zero-pred
     ("bl4b", "Masked L4-B", ["bidir_l4b", "bidir_bidir_l4b"], BIDIR["bidir_l4b"]["64"]["trivial_zero"])]
 univ = dict(cols=[dict(key=k, title=t, zero=z) for k, t, _, z in UNIV_COLS], rows=[])
 for tag, label, kind in UNIV_ROWS:
+    if tag in GPT2:  # Exp 7 rerun of the GPT-2 architecture with a parameter-free RMSNorm before the readout
+        g = GPT2[tag]
+        assert g["repo_id"] == {"protgpt2": UNIV_REPO["protgpt2"], "gpt2_large": "openai-community/gpt2-large"}[tag] and g["pre_readout_rmsnorm"], tag
+        cells = {k: dict(v=g["tasks"][f"{k}_pretrained"]["64"], rs=g["tasks"][f"{k}_row_shuffle"]["64"],
+                         arm="Exp 7, RMSNorm before readout" + (f" (Exp 6 without: {lastv(UNIV[tag]['arms'][k]):.3f})" if tag in UNIV else ""))
+                 for k in ["c1a", "l4b", "c2"]}
+        univ["rows"].append(dict(tag=tag, name=label, kind=kind, slice=[g["slice_indices"][0], g["slice_indices"][-1]], cells=cells))
+        continue
     u = UNIV[tag]
     assert u["repo_id"] == UNIV_REPO[tag], tag
     cells = {}
@@ -634,11 +652,60 @@ for tag, label, kind in UNIV_ROWS:
             cells[k] = dict(v=lastv(u["arms"][n]), rs=lastv(u["arms"][f"{n}_rs"]) if f"{n}_rs" in u["arms"] else None, arm=n)
     univ["rows"].append(dict(tag=tag, name=label, kind=kind, slice=u["slice_bounds"], cells=cells))
 
+# ---------- Plate X: borrowed physics ----------
+# Lorenz rollouts are one seed, all Qwen2.5-72B except the stitch and Online RLS. ko_2 / keep_eng in the JSON are percentages of the
+# slice's heads (run_physics autopsy: round(0.02 * n), round(0.10 * n)), so the head counts come from the autopsy file.
+N_KO, N_KEEP = PAUT["fraction_to_k"]["0.02"], PAUT["fraction_to_k"]["0.10"]
+assert PAUT["tag"] == PSTITCH["model_b"]["tag"] == "qwen_72b" and PSTITCH["model_a"]["tag"] == "llama_70b"
+assert PAUT["n_heads_total"] == 384 and LORENZ["schema_version"] == "exp7_demo_v1"
+LYAP, VPT_ERR = 0.9056, 0.4  # lib/physics_tasks.py run_lorenz_closed_loop_rollout: Lyapunov exponent, error threshold
+CIRCUITS = [("intact", "Intact (72B)", "frozen"), ("stitch", "Llama-70B → Qwen-72B Stitch", "frozen"), ("zero_bp", "Zero-Backprop Bus", "frozen"),
+            ("ko_2", f"Knock Out {N_KO} Heads", "cut"), ("keep_eng", f"Keep {N_KEEP} English Heads", "cut"),
+            ("row_shuffle", "RowShuffle", "control"), ("online_rls", "Online RLS", "control")]
+assert {k for k, _, _ in CIRCUITS} == set(LORENZ["circuits"])
+
+
+def wings(xz):
+    """Number of times x changes sign, i.e. passages between the two wings."""
+    return sum(a * b < 0 for a, b in zip(xz[::2], xz[2::2]))
+
+
+def tail_range(xz, n=20):
+    """Largest x or z range over the last n frames."""
+    return max(max(xz[i::2][-n:]) - min(xz[i::2][-n:]) for i in [0, 1])
+
+
+rollouts = []
+for key, label, kind in CIRCUITS:
+    c = LORENZ["circuits"][key]
+    assert len(c["err"]) == LORENZ["T"] == len(c["xz"]) // 2 == len(LORENZ["xz_true"]) // 2 and c["xz"][:2] == LORENZ["xz_true"][:2], key
+    first = next(i for i, e in enumerate(c["err"]) if e > VPT_ERR)
+    assert abs(first * LORENZ["dt_frame"] * LYAP - c["vpt_lyapunov"]) < 1e-4, key
+    rollouts.append(dict(key=key, label=label, kind=kind, xz=c["xz"], err=c["err"], mean=sum(c["err"]) / LORENZ["T"], vpt=c["vpt_lyapunov"],
+                         wings=wings(c["xz"]), settle=tail_range(c["xz"]) < 1, status="diverged" if c["diverged"] else "bounded, settles to a point"))
+    assert c["diverged"] or rollouts[-1]["settle"], key
+
+PTASKS = [("p1_id", "2-Link Arm (P1-ID)"), ("p2", "Lorenz-63 (P2)"), ("p3", "Double Pendulum (P3)")]
+PNAMES = {"qwen_0p5b": "Qwen-0.5B", "qwen_7b": "Qwen-7B", "qwen_32b": "Qwen-32B", "qwen_72b": "Qwen-72B", "llama_70b": "Llama-70B"}
+PREFS = [("Linear RLS", "linear_rls"), ("Forgetting RLS", "forgetting_rls"), ("SINDy", "sindy_deg2_ridge")]
+assert PBASE["length"] == 64
+physics = dict(
+    lorenz=dict(T=LORENZ["T"], dt=LORENZ["dt_frame"], true=LORENZ["xz_true"], wings=wings(LORENZ["xz_true"]), vptErr=VPT_ERR, circuits=rollouts),
+    tasks=[dict(title=title, zero=PBASE["analytical"][t]["zero"]["late_mse"],
+                refs=[dict(name=n, kind="control", v=PBASE["analytical"][t][k]["late_mse"]) for n, k in PREFS]
+                + [dict(name=f"Scratch {PBASE['mt_rope_randpos_3p2m'][t]['trainable_params'] / 1e6:.1f}M 10k", kind="scratch",
+                        v=PBASE["mt_rope_randpos_3p2m"][t]["final_eval"]["64"])],
+                rows=[dict(v=p["task_specific_linear"][t]["64"], rs=p.get("task_specific_row_shuffle", {}).get(t, {}).get("64"),
+                           bus=p["zero_backprop_ridge_joint"][t]["per_length"]["64"]["mse_second_half"],
+                           busrs=p["zero_backprop_ridge_row_shuffle"][t]["per_length"]["64"]["mse_second_half"]) for p in PSCALE.values()])
+           for t, title in PTASKS],
+    models=[dict(name=PNAMES[m], slice=[p["slice_indices"][0], p["slice_indices"][-1]]) for m, p in PSCALE.items()])
+
 MODELS = {m: (lambda n: n[0].upper() + n[1:])(FAM[m]["model_id"].split("/")[1]) for m in knock}
 for m in ["mistral", "mistral_shift"]:
     MODELS[m] = f"Mistral-7B L{slice_layers(m)[0]}–{slice_layers(m)[-1]}"
 DATA = dict(models=MODELS, operator=operator, knock=knock, probes=probes, notes=notes, curves=curves, depth=depth,
-            slices=slices, docking=docking, scale=scale, stitch=stitch, suff=suff, emergence=emergence, univ=univ)
+            slices=slices, docking=docking, scale=scale, stitch=stitch, suff=suff, emergence=emergence, univ=univ, physics=physics)
 
 fmt_b = lambda x: f"{x:g}B"
 QS = [size_b(META4[m]["model_id"]) for m in QWEN] + [size_b(META5[m]["model_id"]) for m in Q5]
@@ -822,11 +889,43 @@ EXPECT += [
      [[0.163, 0.830], [0.220, 1.026], [0.119, 0.912], 0.157, 0.241]),
     ("IX qwen coder", [UC("qwen_coder_7b", k) for k in ["c1a", "l4b", "c2"]], [[0.189, 0.942], [0.198, 1.028], [0.118, 0.879]]),
     ("IX falcon mamba", [UC("falcon_mamba_7b", k) for k in ["c1a", "l4b", "c2"]], [[0.181, 0.299], [0.300, 0.320], [0.273, 0.365]]),
-    ("IX protgpt2", [UC("protgpt2", k) for k in ["c1a", "l4b", "c2"]], [[9.222, 2.761], [3.350, 2.392], [2.154, 1.554]]),
+    ("IX protgpt2 (Exp 7)", [UC("protgpt2", k) for k in ["c1a", "l4b", "c2"]], [[0.536, 0.975], [1.017, 1.017], [0.531, 0.852]]),
+    ("IX gpt2-large (Exp 7)", [UC("gpt2_large", k) for k in ["c1a", "l4b", "c2"]], [[0.723, 0.979], [1.017, 1.018], [0.661, 0.909]]),
+    ("IX protgpt2 without RMSNorm (Exp 6, hover)", [lastv(UNIV["protgpt2"]["arms"][k]) for k in ["c1a", "l4b", "c2"]], [9.222, 3.350, 2.154]),
     ("IX esm2 causal + masked", [UC("esm2_3b", k) for k in ["c1a", "l4b", "bc1a", "bl4b"]], [[1.132, 1.075], [1.033, 1.168], [1.244, 1.220], [1.268, 1.326]]),
     ("IX modernbert / dinov2 masked", [UC(t, k) for t in ["modernbert", "dinov2_giant"] for k in ["bc1a", "bl4b"]],
      [[1.138, 1.160], [1.208, 1.180], [1.135, 1.133], [1.172, 1.174]]),
     ("IX zero predictors L=64", [c["zero"] for c in univ["cols"]], [1.055, 1.019, 0.973, 1.133, 1.169]),
+]
+RO = {c["key"]: c for c in rollouts}
+PT = {k: t for (k, _), t in zip(PTASKS, physics["tasks"])}
+PV = lambda t, k: [r[k] for r in PT[t]["rows"]]  # order: Qwen 0.5B, 7B, 32B, 72B, Llama-70B
+EXPECT += [
+    # Exp 7, Plate X: Lorenz-63 rollouts
+    ("X rollout mean error", {k: c["mean"] for k, c in RO.items()},
+     dict(intact=1.122, stitch=1.094, zero_bp=1.247, ko_2=1.126, keep_eng=8.517, row_shuffle=8.479, online_rls=2.676)),
+    ("X rollout VPT (Lyapunov times)", {k: c["vpt"] for k, c in RO.items()},
+     dict(intact=0.226, stitch=0.272, zero_bp=0.181, ko_2=0.136, keep_eng=0.181, row_shuffle=0.181, online_rls=0.181)),
+    ("X rollout status", {k: c["status"] for k, c in RO.items()},
+     {k: "bounded, settles to a point" for k in ["intact", "stitch", "zero_bp", "ko_2"]} | {k: "diverged" for k in ["keep_eng", "row_shuffle", "online_rls"]}),
+    ("X wing changes true / intact, stitch, bus, ko", [physics["lorenz"]["wings"]] + [RO[k]["wings"] for k in ["intact", "stitch", "zero_bp", "ko_2"]], [6, 1, 1, 1, 0]),
+    ("X true path does not settle", tail_range(LORENZ["xz_true"]) > 10, True),
+    ("X head counts", [N_KO, N_KEEP], [8, 38]),
+    ("X stitch open-loop P1-ID/P2 L64, both directions", [[PSTITCH["tasks"][t][d]["metric"] for d in ["a_to_b", "b_to_a"]] for t in ["p1_id", "p2"]],
+     [[0.186, 0.194], [0.214, 0.320]]),
+    # Exp 7, Plate X: physics scale, MSE second half, L=64
+    ("X slice P1-ID/P2/P3", [PV(t, "v") for t in PT],
+     [[0.199, 0.112, 0.146, 0.161, 0.197], [0.208, 0.070, 0.144, 0.146, 0.334], [0.192, 0.079, 0.160, 0.165, 0.173]]),
+    ("X bus P1-ID/P2/P3", [PV(t, "bus") for t in PT],
+     [[0.640, 0.383, 0.549, 0.295, 0.390], [0.976, 0.265, 0.632, 0.375, 0.261], [0.885, 0.553, 0.788, 0.701, 0.714]]),
+    ("X slice RowShuffle P1-ID/P2/P3", [PV(t, "rs") for t in PT],
+     [[None, 0.189, None, 0.207, 0.346], [None, 0.496, None, 0.445, 1.052], [None] * 5]),
+    ("X bus RowShuffle P1-ID/P2/P3", [PV(t, "busrs") for t in PT],
+     [[0.838, 0.380, 0.324, 0.284, 0.263], [4.092, 0.935, 0.831, 0.688, 0.687], [1.108, 0.679, 0.606, 0.604, 0.595]]),
+    ("X refs: linear RLS, forgetting RLS, SINDy, scratch", [[q["v"] for q in PT[t]["refs"]] for t in PT],
+     [[0.977, 0.736, 1.644, 0.040], [0.779, 0.840, 0.005, 0.047], [1.090, 1.143, 1.331, 0.015]]),
+    ("X zero predictors", [PT[t]["zero"] for t in PT], [2.016, 1.001, 1.084]),
+    ("X scratch label", {t["refs"][-1]["name"] for t in PT.values()} == {"Scratch 3.2M 10k"}, True),
 ]
 r3d = lambda x: {k: r3(v) for k, v in x.items()} if isinstance(x, dict) else r3(x)
 bad = [f"parity {name}: disk {r3d(got)} != expected {want}" for name, got, want in EXPECT if r3d(got) != want]
@@ -861,6 +960,8 @@ svg .k{fill:var(--ink)}
 .read{font:12px var(--mono);font-variant-numeric:tabular-nums;color:var(--gr);min-height:18px;margin-top:14px;white-space:pre-wrap}
 .big{font:400 40px var(--mono);font-variant-numeric:tabular-nums;color:var(--ink);letter-spacing:-.02em}
 .cell{cursor:crosshair}
+#play10{margin-left:auto}
+.scrub{cursor:ew-resize;touch-action:none}
 #c2 span:first-child{width:100%}
 @media (prefers-reduced-motion:reduce){animateMotion{display:none}}
 """
@@ -1190,9 +1291,79 @@ function plate9(){
     `${r.name}  ${c.title}   frozen ${f(q.v)}   row-shuffled ${q.rs===null?'not run':f(q.rs)}   zero predictor ${f(c.zero)}   L${r.slice[0]}–${r.slice[1]}   ${q.arm}`}})});
  U.rows.forEach((r,i)=>{const y=t+i*rh+8;E('text',{x:0,y:y-2,class:'k',text:r.name},s);E('text',{x:0,y:y+12,class:'m',text:r.kind},s)});
  s.onmouseleave=()=>{$('#r9').textContent=''};
- $('#r9b').textContent='MSE, second half, L=64  ·  filled: frozen  ·  hollow: row-shuffled  ·  ▸ past 1.3  ·  ESM-2 C1a/L4-B: causal mask';
+ $('#r9b').textContent='MSE, second half, L=64  ·  filled: frozen  ·  hollow: row-shuffled  ·  ▸ past 1.3  ·  ESM-2 C1a/L4-B: causal mask  ·  ProtGPT2, GPT-2-large: RMSNorm before readout';
 }
-plate1();plate2();plate3();plate4();plate5();plate6();plate7();plate8();plate9();
+/* ---------- X ---------- */
+const P10={v:'lorenz',c:'intact',t:72,raf:0};
+const KCOL={frozen:C.blue,cut:C.red,control:C.gr};
+let draw10=()=>{};
+function plate10(){
+ if(P10.v==='scale'){stop10();plate10s();return}
+ const Z=D.physics.lorenz,q=Z.circuits.find(c=>c.key===P10.c),col=KCOL[q.kind],W=900,fw=640,fh=400,y0=430,y1=510,s=svg($('#p10'),W,536);
+ const X=v=>fw*(v+26)/52,Y=v=>fh-fh*(v-2)/48,T=t=>fw*t/(Z.T-1),R=e=>y1-(y1-y0)*Math.min(e,3)/3;
+ const at=(a,t)=>{const i=Math.min(Math.floor(t),Z.T-2),u=t-i;return [0,1].map(k=>a[2*i+k]*(1-u)+a[2*i+2+k]*u)};
+ const line=(a,t)=>{let d='';for(let i=0;i<=Math.floor(t);i++)d+=(i?'L':'M')+X(a[2*i]).toFixed(1)+' '+Y(a[2*i+1]).toFixed(1);const p=at(a,t);return d+`L${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`};
+ E('rect',{x:0,y:0,width:fw,height:fh,fill:'#FCFBF8',stroke:C.rule},s);
+ E('rect',{width:fw,height:fh},E('clipPath',{id:'clip10'},s));E('rect',{y:y0,width:fw,height:y1-y0},E('clipPath',{id:'clip10e'},s));
+ const g=E('g',{'clip-path':'url(#clip10)'},s),dot={r:4.5,'stroke-width':1.25};
+ E('path',{d:line(Z.true,Z.T-1),fill:'none',stroke:C.ink,'stroke-width':.75,'stroke-dasharray':'3 3'},g);
+ const path=E('path',{fill:'none',stroke:col,'stroke-width':2,'stroke-linejoin':'round'},g);
+ const dt=E('circle',{...dot,fill:'#FCFBF8',stroke:C.ink},g),dp=E('circle',{...dot,fill:col,stroke:col},g);
+ E('text',{x:fw-12,y:fh-12,'text-anchor':'end',class:'m',text:'x–z plane'},s);
+ const tx=fw+36;E('text',{x:tx,y:42,style:'font:400 40px var(--mono);letter-spacing:-.02em;fill:'+col,text:f(q.mean)},s);
+ [['mean error over rollout',64],[q.status,98,1],[`VPT ${f(q.vpt)} Lyapunov times`,118],[`wing changes ${q.wings}, true ${Z.wings}`,138]].forEach(([t,y,k])=>E('text',{x:tx,y,class:k?'k':'',text:t},s));
+ E('line',{x1:tx,x2:tx+26,y1:178,y2:178,stroke:C.ink,'stroke-width':.75,'stroke-dasharray':'3 3'},s);E('text',{x:tx+36,y:182,text:'true Lorenz-63'},s);
+ E('line',{x1:tx,x2:tx+26,y1:200,y2:200,stroke:col,'stroke-width':2},s);E('text',{x:tx+36,y:204,text:'free-running RK4'},s);
+ [0,1,3].forEach(v=>{E('line',{x1:0,x2:fw,y1:R(v),y2:R(v),stroke:C.rule,'stroke-width':v?.5:1},s);if(v)E('text',{x:fw+8,y:R(v)+4,class:'m',text:v},s)});
+ E('text',{x:tx,y:y1+4,text:'error (1 = attractor spread)'},s);
+ const ge=E('g',{'clip-path':'url(#clip10e)'},s),ep=e=>e.map((v,i)=>(i?'L':'M')+T(i).toFixed(1)+' '+(y1-(y1-y0)*Math.min(v,3.2)/3).toFixed(1)).join('');
+ Z.circuits.filter(c=>c!==q).forEach(c=>E('path',{d:ep(c.err),fill:'none',stroke:C.ctrl,'stroke-width':.5,opacity:.6},ge));
+ E('path',{d:ep(q.err),fill:'none',stroke:col,'stroke-width':1.5},ge);
+ const cur=E('line',{y1:y0,y2:y1,stroke:C.ink,'stroke-width':.75},s),kn=E('circle',{r:4,fill:C.ink},s);
+ [0,1,2,3,4].forEach(v=>E('text',{x:T(v/Z.dt),y:y1+20,'text-anchor':v?'middle':'start',class:'m',text:v},s));E('text',{x:fw,y:y1+20,'text-anchor':'end',text:'time'},s);
+ draw10=()=>{const t=P10.t,i=Math.floor(t),a=at(Z.true,t),b=at(q.xz,t),e=i<Z.T-1?q.err[i]*(1-t+i)+q.err[i+1]*(t-i):q.err[i];
+  path.setAttribute('d',line(q.xz,t));dt.setAttribute('cx',X(a[0]));dt.setAttribute('cy',Y(a[1]));dp.setAttribute('cx',X(b[0]));dp.setAttribute('cy',Y(b[1]));
+  cur.setAttribute('x1',T(t));cur.setAttribute('x2',T(t));kn.setAttribute('cx',T(t));kn.setAttribute('cy',R(e));
+  $('#r10').textContent=`t ${f(t*Z.dt,2)}   error ${f(e)}`+(b[0]<-26||b[0]>26||b[1]<2||b[1]>50?'   out of frame':'')};
+ const ov=E('rect',{x:0,y:y0-8,width:fw,height:y1-y0+16,fill:'transparent',class:'scrub'},s);
+ const seek=ev=>{const p=s.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;P10.t=Math.max(0,Math.min(Z.T-1,p.matrixTransform(s.getScreenCTM().inverse()).x/fw*(Z.T-1)));draw10()};
+ ov.onpointerdown=ev=>{stop10();ov.setPointerCapture(ev.pointerId);seek(ev)};ov.onpointermove=ev=>{if(ov.hasPointerCapture(ev.pointerId))seek(ev)};
+ draw10();
+ $('#r10b').textContent=`one seed  ·  32 noisy context pairs, then no further observations  ·  VPT: first error above ${Z.vptErr}`;
+}
+function plate10s(){
+ const F=D.physics,W=900,l=112,cw=(W-l)/3,rh=42,t=44,nr=F.models.length,ry=t+nr*rh+14,H=ry+4*20+34,s=svg($('#p10'),W,H),lo=Math.log(.004),hi=Math.log(5);
+ F.models.forEach((m,i)=>{E('text',{x:0,y:t+i*rh-2,class:'k',text:m.name},s);E('text',{x:0,y:t+i*rh+12,class:'m',text:`L${m.slice[0]}–${m.slice[1]}`},s)});
+ F.tasks[0].refs.forEach((q,i)=>E('text',{x:0,y:ry+i*20+4,text:q.name},s));
+ F.tasks.forEach((k,j)=>{const a=l+j*cw+10,b=a+cw-30,X=v=>a+(b-a)*(Math.log(v)-lo)/(hi-lo),yb=H-28;
+  E('text',{x:a,y:12,class:'k',text:k.title},s);
+  E('line',{x1:X(k.zero),x2:X(k.zero),y1:22,y2:yb,stroke:C.forest,'stroke-dasharray':'1 3'},s);
+  E('text',{x:X(k.zero),y:12,'text-anchor':'middle',style:'fill:'+C.forest,text:'zero'},s);
+  E('line',{x1:a,x2:b,y1:yb,y2:yb,stroke:C.rule},s);[.01,.1,1].forEach(v=>E('text',{x:X(v),y:yb+16,'text-anchor':'middle',class:'m',text:v},s));
+  k.refs.forEach((q,i)=>{const y=ry+i*20,col=STY[q.kind][0];E('line',{x1:X(q.v),x2:X(q.v),y1:22,y2:y,stroke:col,'stroke-width':.5,'stroke-dasharray':STY[q.kind][2]},s);
+   E('circle',{cx:X(q.v),cy:y,r:3,fill:col},s);const right=X(q.v)<b-50;E('text',{x:X(q.v)+(right?8:-8),y:y+4,'text-anchor':right?'start':'end',class:'m',style:HALO,text:f(q.v)},s)});
+  k.rows.forEach((q,i)=>{const y=t+i*rh+8,hol=(v,c)=>E('circle',{cx:X(v),cy:y,r:3.75,fill:'#F7F5F0',stroke:c,'stroke-width':1.25},s);
+   E('line',{x1:a,x2:b,y1:y,y2:y,stroke:C.rule,'stroke-width':.5},s);E('line',{x1:X(q.v),x2:X(q.bus),y1:y,y2:y,stroke:C.blue},s);
+   if(q.rs!==null)E('circle',{cx:X(q.rs),cy:y,r:3,fill:C.ctrl},s);hol(q.busrs,C.ctrl);hol(q.bus,C.blue);E('circle',{cx:X(q.v),cy:y,r:4,fill:C.blue},s);
+   const n=E('text',{x:a,y:y-9,class:'m k',style:HALO,text:f(q.v)},s);E('tspan',{style:'fill:'+C.blue,text:'  bus '+f(q.bus)},n);E('tspan',{style:'fill:'+C.gr,text:'  RS '+f(q.busrs)},n);
+   E('rect',{x:a-6,y:y-rh/2,width:cw-8,height:rh,fill:'transparent'},s).onmouseenter=()=>{$('#r10').textContent=
+    `${F.models[i].name}  ${k.title}   slice ${f(q.v)}, row-shuffled ${q.rs===null?'not run':f(q.rs)}   bus ${f(q.bus)}, row-shuffled ${f(q.busrs)}`}})});
+ s.onmouseleave=()=>{$('#r10').textContent=''};$('#r10').textContent='';
+ $('#r10b').textContent='MSE, second half, L=64 (4× OOD), log scale  ·  filled: task-specific interface  ·  hollow: bus\ngrey: row-shuffled (RS: bus)  ·  bus: interface trained on recall, C1a and L4-B, then fixed; physics fits only a ridge readout';
+}
+const HALO='stroke:#F7F5F0;stroke-width:3px;paint-order:stroke';
+function stop10(){cancelAnimationFrame(P10.raf);P10.raf=0;const b=$('#play10');if(b)b.textContent='Play'}
+function play10(){if(P10.raf){stop10();return}
+ $('#play10').textContent='Pause';const n=D.physics.lorenz.T-1;if(P10.t>=n)P10.t=0;let last=null;
+ const step=now=>{if(last!==null)P10.t=Math.min(n,P10.t+(now-last)*.012);last=now;draw10();if(P10.t>=n)stop10();else P10.raf=requestAnimationFrame(step)};
+ P10.raf=requestAnimationFrame(step)}
+function ctl10(){const h=$('#c10');h.innerHTML='';
+ tabs(h,'',[['lorenz','Chaotic Lorenz-63 (Live Rollout)'],['scale','Zero-Backprop Bus & Physics Scale (0.5B → 72B)']],()=>P10.v,v=>{P10.v=v;stop10();ctl10();plate10()});
+ if(P10.v!=='lorenz')return;
+ tabs(h,'',D.physics.lorenz.circuits.map(c=>[c.key,c.label]),()=>P10.c,v=>{P10.c=v;plate10()});
+ const b=document.createElement('button');b.id='play10';b.className='on';b.textContent=P10.raf?'Pause':'Play';b.onclick=play10;h.insertBefore(b,h.lastChild)}
+ctl10();
+plate1();plate2();plate3();plate4();plate5();plate6();plate7();plate8();plate9();plate10();
 
 /* Layout self-check: open with #check. Renders every state, reports text overlap and clipping in body[data-check]. */
 if(location.hash==='#check'){const bad=[];
@@ -1209,6 +1380,8 @@ if(location.hash==='#check'){const bad=[];
  D.stitch.forEach((c,i)=>c.dirs.forEach((d,j)=>{P7.i=i;P7.d=j;plate7();scan(`VII:${c.label}/${d.label}`)}));P7.i=0;P7.d=0;plate7();
  for(const t of ['olmo','pythia']){P8.t=t;plate8();scan('VIII:'+t)}P8.t='olmo';plate8();
  plate9();scan('IX');
+ for(const c of D.physics.lorenz.circuits)for(const t of [0,72,D.physics.lorenz.T-1]){Object.assign(P10,{c:c.key,t});plate10();scan(`X:${c.key}/${t}`)}
+ P10.v='scale';ctl10();plate10();scan('X:scale');Object.assign(P10,{v:'lorenz',c:'intact',t:72});ctl10();plate10();
  document.body.dataset.check=bad.length?bad.join(' | '):'OK'}
 """
 
@@ -1218,7 +1391,9 @@ def plate(n, title, line, body):
             f'<div>{body}</div></section>')
 
 
-UNIV_LINE = "Causal text and code transfer, Mamba partly; protein AR, MLM, vision SSL fail."
+UNIV_LINE = "Causal AR transfers across text, code, proteins, and Mamba; MLM and vision SSL fail."
+PHYS_LINE = "Frozen slices predict chaotic derivatives; rollouts stay bounded but settle; RowShuffle and RLS diverge."
+assert max(len(x.split()) for x in [UNIV_LINE, PHYS_LINE]) <= 14
 SCALE_LINE = "C1a saturates by 7B; 2-hop peaks at 72B, S5 at 32B."
 HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Borrowed Geometry</title><style>{CSS}</style></head><body><main>
@@ -1239,6 +1414,8 @@ HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 {plate("VIII", "Pretraining Emergence", "Transfer and cross-family stitchability crystallize together right after induction forms.",
        '<div class="ctl" id="c8"></div><div id="p8"></div><div class="read" id="r8"></div><div class="read" id="r8b"></div>')}
 {plate("IX", "Universality Boundary", UNIV_LINE, '<div id="p9"></div><div class="read" id="r9"></div><div class="read" id="r9b"></div>')}
+{plate("X", "Borrowed Physics", PHYS_LINE,
+       '<div class="ctl" id="c10"></div><div id="p10"></div><div class="read" id="r10"></div><div class="read" id="r10b"></div>')}
 </main><script type="application/json" id="data">{json.dumps(DATA, separators=(",", ":"))}</script>
 <script>{JS}</script></body></html>
 """

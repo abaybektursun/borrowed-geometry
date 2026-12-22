@@ -1,0 +1,2601 @@
+{
+  "phase": "7c_autopsy_demos",
+  "tag": "qwen_7b",
+  "task": "p1_id",
+  "lengths": [
+    16,
+    32
+  ],
+  "n_heads_total": 168,
+  "fraction_to_k": {
+    "0.02": 3,
+    "0.05": 8,
+    "0.10": 17,
+    "0.20": 34
+  },
+  "english_sufficiency": {
+    "metric": "mse_second_half",
+    "lengths": [
+      16,
+      32
+    ],
+    "eval_samples": 128,
+    "mean_cache_samples": 64,
+    "n_random_draws": 5,
+    "seed": 92001,
+    "layer_indices": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "n_heads_per_layer": 28,
+    "n_heads_total": 168,
+    "head_dim": 128,
+    "head_dims_per_layer": [
+      128,
+      128,
+      128,
+      128,
+      128,
+      128
+    ],
+    "intact": {
+      "16": 0.1419340968132019,
+      "32": 0.11206742189824581
+    },
+    "ablate_all": {
+      "16": 0.3362775593996048,
+      "32": 0.3155748173594475
+    },
+    "by_k": {
+      "3": {
+        "k": 3,
+        "n_kept": 3,
+        "n_ablated": 165,
+        "kept_frac": 0.017857142857142856,
+        "ablated_frac": 0.9821428571428571,
+        "keep_english_heads": [
+          [
+            14,
+            6
+          ],
+          [
+            14,
+            0
+          ],
+          [
+            13,
+            13
+          ]
+        ],
+        "keep_english_metric": {
+          "16": 0.3173146918416023,
+          "32": 0.29115530848503113
+        },
+        "keep_random_mean": {
+          "16": 0.33125589191913607,
+          "32": 0.3092838004231453
+        },
+        "keep_random_std": {
+          "16": 0.0023414851650008337,
+          "32": 0.002932865760574361
+        },
+        "keep_random_draws": [
+          {
+            "16": 0.333825945854187,
+            "32": 0.31345801800489426
+          },
+          {
+            "16": 0.33200209587812424,
+            "32": 0.3075552433729172
+          },
+          {
+            "16": 0.32785215228796005,
+            "32": 0.30578339844942093
+          },
+          {
+            "16": 0.33256037533283234,
+            "32": 0.31058115512132645
+          },
+          {
+            "16": 0.3300388902425766,
+            "32": 0.30904118716716766
+          }
+        ],
+        "sufficiency_fraction": {
+          "16": 0.09757399248545238,
+          "32": 0.11999322589272628
+        },
+        "random_sufficiency_fraction": {
+          "16": 0.025839137646506385,
+          "32": 0.03091296472074184
+        }
+      },
+      "4": {
+        "k": 4,
+        "n_kept": 4,
+        "n_ablated": 164,
+        "kept_frac": 0.023809523809523808,
+        "ablated_frac": 0.9761904761904762,
+        "keep_english_heads": [
+          [
+            14,
+            6
+          ],
+          [
+            14,
+            0
+          ],
+          [
+            13,
+            13
+          ],
+          [
+            15,
+            11
+          ]
+        ],
+        "keep_english_metric": {
+          "16": 0.3140854313969612,
+          "32": 0.28364598751068115
+        },
+        "keep_random_mean": {
+          "16": 0.3299718081951141,
+          "32": 0.30863138735294343
+        },
+        "keep_random_std": {
+          "16": 0.004432213197775539,
+          "32": 0.005260331965871909
+        },
+        "keep_random_draws": [
+          {
+            "16": 0.33743465691804886,
+            "32": 0.31698423624038696
+          },
+          {
+            "16": 0.3255491107702255,
+            "32": 0.30592846125364304
+          },
+          {
+            "16": 0.3292427510023117,
+            "32": 0.3105883151292801
+          },
+          {
+            "16": 0.3290628269314766,
+            "32": 0.30547866225242615
+          },
+          {
+            "16": 0.328569695353508,
+            "32": 0.30417726188898087
+          }
+        ],
+        "sufficiency_fraction": {
+          "16": 0.11419024703636335,
+          "32": 0.15689272508454613
+        },
+        "random_sufficiency_fraction": {
+          "16": 0.03244642819764111,
+          "32": 0.03411880924901228
+        }
+      },
+      "8": {
+        "k": 8,
+        "n_kept": 8,
+        "n_ablated": 160,
+        "kept_frac": 0.047619047619047616,
+        "ablated_frac": 0.9523809523809523,
+        "keep_english_heads": [
+          [
+            14,
+            6
+          ],
+          [
+            14,
+            0
+          ],
+          [
+            14,
+            2
+          ],
+          [
+            14,
+            4
+          ],
+          [
+            13,
+            13
+          ],
+          [
+            15,
+            11
+          ],
+          [
+            11,
+            1
+          ],
+          [
+            15,
+            9
+          ]
+        ],
+        "keep_english_metric": {
+          "16": 0.3103405311703682,
+          "32": 0.2776911184191704
+        },
+        "keep_random_mean": {
+          "16": 0.33115758299827575,
+          "32": 0.3100307106971741
+        },
+        "keep_random_std": {
+          "16": 0.005057693581006455,
+          "32": 0.00586550663094838
+        },
+        "keep_random_draws": [
+          {
+            "16": 0.32963043451309204,
+            "32": 0.30696017295122147
+          },
+          {
+            "16": 0.32506247609853745,
+            "32": 0.3032919019460678
+          },
+          {
+            "16": 0.33322155475616455,
+            "32": 0.31445062160491943
+          },
+          {
+            "16": 0.3292928412556648,
+            "32": 0.3077899292111397
+          },
+          {
+            "16": 0.3385806083679199,
+            "32": 0.317660927772522
+          }
+        ],
+        "sufficiency_fraction": {
+          "16": 0.13345974124396026,
+          "32": 0.18615391767175146
+        },
+        "random_sufficiency_fraction": {
+          "16": 0.026344989088854832,
+          "32": 0.027242777343344116
+        }
+      },
+      "16": {
+        "k": 16,
+        "n_kept": 16,
+        "n_ablated": 152,
+        "kept_frac": 0.09523809523809523,
+        "ablated_frac": 0.9047619047619048,
+        "keep_english_heads": [
+          [
+            14,
+            6
+          ],
+          [
+            14,
+            0
+          ],
+          [
+            14,
+            2
+          ],
+          [
+            14,
+            4
+          ],
+          [
+            14,
+            3
+          ],
+          [
+            14,
+            1
+          ],
+          [
+            15,
+            14
+          ],
+          [
+            11,
+            24
+          ],
+          [
+            13,
+            13
+          ],
+          [
+            15,
+            11
+          ],
+          [
+            11,
+            1
+          ],
+          [
+            15,
+            9
+          ],
+          [
+            15,
+            5
+          ],
+          [
+            15,
+            8
+          ],
+          [
+            10,
+            4
+          ],
+          [
+            13,
+            8
+          ]
+        ],
+        "keep_english_metric": {
+          "16": 0.323089636862278,
+          "32": 0.28707635402679443
+        },
+        "keep_random_mean": {
+          "16": 0.319170831143856,
+          "32": 0.3018461100757122
+        },
+        "keep_random_std": {
+          "16": 0.008321027250301259,
+          "32": 0.010285298347583034
+        },
+        "keep_random_draws": [
+          {
+            "16": 0.31048447638750076,
+            "32": 0.29168277978897095
+          },
+          {
+            "16": 0.33283813297748566,
+            "32": 0.3184468373656273
+          },
+          {
+            "16": 0.3192831352353096,
+            "32": 0.3031858801841736
+          },
+          {
+            "16": 0.31569499522447586,
+            "32": 0.29548418149352074
+          },
+          {
+            "16": 0.31755341589450836,
+            "32": 0.30043087154626846
+          }
+        ],
+        "sufficiency_fraction": {
+          "16": 0.06785884311114201,
+          "32": 0.14003649974522045
+        },
+        "random_sufficiency_fraction": {
+          "16": 0.08802317313937594,
+          "32": 0.06746048345133786
+        }
+      },
+      "17": {
+        "k": 17,
+        "n_kept": 17,
+        "n_ablated": 151,
+        "kept_frac": 0.10119047619047619,
+        "ablated_frac": 0.8988095238095238,
+        "keep_english_heads": [
+          [
+            14,
+            6
+          ],
+          [
+            14,
+            0
+          ],
+          [
+            14,
+            2
+          ],
+          [
+            14,
+            4
+          ],
+          [
+            14,
+            3
+          ],
+          [
+            14,
+            1
+          ],
+          [
+            15,
+            14
+          ],
+          [
+            11,
+            24
+          ],
+          [
+            12,
+            24
+          ],
+          [
+            13,
+            13
+          ],
+          [
+            15,
+            11
+          ],
+          [
+            11,
+            1
+          ],
+          [
+            15,
+            9
+          ],
+          [
+            15,
+            5
+          ],
+          [
+            15,
+            8
+          ],
+          [
+            10,
+            4
+          ],
+          [
+            13,
+            8
+          ]
+        ],
+        "keep_english_metric": {
+          "16": 0.3245537132024765,
+          "32": 0.29055920243263245
+        },
+        "keep_random_mean": {
+          "16": 0.3150600716471672,
+          "32": 0.29799443781375884
+        },
+        "keep_random_std": {
+          "16": 0.004956290573418501,
+          "32": 0.004812768609135948
+        },
+        "keep_random_draws": [
+          {
+            "16": 0.31596308946609497,
+            "32": 0.3021682873368263
+          },
+          {
+            "16": 0.3172442689538002,
+            "32": 0.3036413639783859
+          },
+          {
+            "16": 0.3126727119088173,
+            "32": 0.29739251732826233
+          },
+          {
+            "16": 0.3212953060865402,
+            "32": 0.2928919494152069
+          },
+          {
+            "16": 0.30812498182058334,
+            "32": 0.29387807101011276
+          }
+        ],
+        "sufficiency_fraction": {
+          "16": 0.060325395262091755,
+          "32": 0.12292238751384452
+        },
+        "random_sufficiency_fraction": {
+          "16": 0.1091752069766923,
+          "32": 0.08638693206134766
+        }
+      },
+      "34": {
+        "k": 34,
+        "n_kept": 34,
+        "n_ablated": 134,
+        "kept_frac": 0.20238095238095238,
+        "ablated_frac": 0.7976190476190477,
+        "keep_english_heads": [
+          [
+            14,
+            6
+          ],
+          [
+            14,
+            0
+          ],
+          [
+            14,
+            2
+          ],
+          [
+            14,
+            4
+          ],
+          [
+            14,
+            3
+          ],
+          [
+            14,
+            1
+          ],
+          [
+            15,
+            14
+          ],
+          [
+            11,
+            24
+          ],
+          [
+            12,
+            24
+          ],
+          [
+            14,
+            13
+          ],
+          [
+            11,
+            0
+          ],
+          [
+            10,
+            2
+          ],
+          [
+            15,
+            7
+          ],
+          [
+            13,
+            12
+          ],
+          [
+            14,
+            11
+          ],
+          [
+            15,
+            24
+          ],
+          [
+            14,
+            23
+          ],
+          [
+            13,
+            13
+          ],
+          [
+            15,
+            11
+          ],
+          [
+            11,
+            1
+          ],
+          [
+            15,
+            9
+          ],
+          [
+            15,
+            5
+          ],
+          [
+            15,
+            8
+          ],
+          [
+            10,
+            4
+          ],
+          [
+            13,
+            8
+          ],
+          [
+            10,
+            27
+          ],
+          [
+            15,
+            13
+          ],
+          [
+            10,
+            22
+          ],
+          [
+            12,
+            21
+          ],
+          [
+            15,
+            23
+          ],
+          [
+            13,
+            9
+          ],
+          [
+            15,
+            12
+          ],
+          [
+            11,
+            3
+          ],
+          [
+            15,
+            6
+          ]
+        ],
+        "keep_english_metric": {
+          "16": 0.3170332759618759,
+          "32": 0.2864025831222534
+        },
+        "keep_random_mean": {
+          "16": 0.3096480153501034,
+          "32": 0.28156846612691877
+        },
+        "keep_random_std": {
+          "16": 0.01188997631035967,
+          "32": 0.010218723297537799
+        },
+        "keep_random_draws": [
+          {
+            "16": 0.3165329173207283,
+            "32": 0.2871473729610443
+          },
+          {
+            "16": 0.30699267983436584,
+            "32": 0.28076718747615814
+          },
+          {
+            "16": 0.29248300939798355,
+            "32": 0.2647204101085663
+          },
+          {
+            "16": 0.3079691641032696,
+            "32": 0.2837814837694168
+          },
+          {
+            "16": 0.3242623060941696,
+            "32": 0.2914258763194084
+          }
+        ],
+        "sufficiency_fraction": {
+          "16": 0.09902202616757995,
+          "32": 0.14334729296241078
+        },
+        "random_sufficiency_fraction": {
+          "16": 0.13702310175554383,
+          "32": 0.16710130437992834
+        }
+      }
+    }
+  },
+  "head_attribution": {
+    "spearman_with_english_induction": -0.1565769559781536,
+    "spearman_with_english_prev_token": 0.17133189242816146,
+    "intact": {
+      "16": 0.132673729211092,
+      "32": 0.10387411527335644
+    },
+    "ablate_all": {
+      "16": 0.33816097676754,
+      "32": 0.2899669334292412
+    },
+    "heads": [
+      {
+        "layer": 10,
+        "head": 14,
+        "physics_attr": 9.763628073340776e-05,
+        "english_induction": 0.007032965775579214,
+        "english_prev_token": 0.03771805018186569
+      },
+      {
+        "layer": 10,
+        "head": 1,
+        "physics_attr": 8.68786627673829e-05,
+        "english_induction": 0.00043695763451978564,
+        "english_prev_token": 0.01803496852517128
+      },
+      {
+        "layer": 12,
+        "head": 0,
+        "physics_attr": 8.21488127777619e-05,
+        "english_induction": 0.0014562488067895174,
+        "english_prev_token": 0.014281918294727802
+      },
+      {
+        "layer": 10,
+        "head": 11,
+        "physics_attr": 7.194514999318183e-05,
+        "english_induction": 0.007609167136251926,
+        "english_prev_token": 0.057021066546440125
+      },
+      {
+        "layer": 13,
+        "head": 13,
+        "physics_attr": 7.128720741947086e-05,
+        "english_induction": 3.2592963634670014e-06,
+        "english_prev_token": 0.717155933380127
+      },
+      {
+        "layer": 10,
+        "head": 16,
+        "physics_attr": 6.756427868896601e-05,
+        "english_induction": 0.0019151991000398993,
+        "english_prev_token": 0.07753454148769379
+      },
+      {
+        "layer": 10,
+        "head": 24,
+        "physics_attr": 5.083732373480286e-05,
+        "english_induction": 0.008653379045426846,
+        "english_prev_token": 0.05928681045770645
+      },
+      {
+        "layer": 13,
+        "head": 2,
+        "physics_attr": 4.570457338336475e-05,
+        "english_induction": 0.012133435346186161,
+        "english_prev_token": 0.03207067772746086
+      },
+      {
+        "layer": 11,
+        "head": 22,
+        "physics_attr": 4.478172536901369e-05,
+        "english_induction": 0.027638912200927734,
+        "english_prev_token": 0.043020397424697876
+      },
+      {
+        "layer": 11,
+        "head": 16,
+        "physics_attr": 4.384629143287941e-05,
+        "english_induction": 0.007418765686452389,
+        "english_prev_token": 0.10596694052219391
+      },
+      {
+        "layer": 14,
+        "head": 25,
+        "physics_attr": 4.020050448384516e-05,
+        "english_induction": 0.005147510673850775,
+        "english_prev_token": 0.028392724692821503
+      },
+      {
+        "layer": 10,
+        "head": 7,
+        "physics_attr": 3.9057790097419404e-05,
+        "english_induction": 0.006812951527535915,
+        "english_prev_token": 0.03175843134522438
+      },
+      {
+        "layer": 10,
+        "head": 12,
+        "physics_attr": 3.8720787341269305e-05,
+        "english_induction": 0.005336010828614235,
+        "english_prev_token": 0.038799069821834564
+      },
+      {
+        "layer": 10,
+        "head": 2,
+        "physics_attr": 3.831459290100908e-05,
+        "english_induction": 0.046328235417604446,
+        "english_prev_token": 0.008084503933787346
+      },
+      {
+        "layer": 12,
+        "head": 26,
+        "physics_attr": 3.790460724136507e-05,
+        "english_induction": 0.015057151205837727,
+        "english_prev_token": 0.04305821284651756
+      },
+      {
+        "layer": 10,
+        "head": 17,
+        "physics_attr": 3.723564797689264e-05,
+        "english_induction": 0.001651328057050705,
+        "english_prev_token": 0.028791844844818115
+      },
+      {
+        "layer": 10,
+        "head": 18,
+        "physics_attr": 3.609660423683877e-05,
+        "english_induction": 0.0038501147646456957,
+        "english_prev_token": 0.026663625612854958
+      },
+      {
+        "layer": 11,
+        "head": 6,
+        "physics_attr": 3.5898237280091464e-05,
+        "english_induction": 0.0016368364449590445,
+        "english_prev_token": 0.024337410926818848
+      },
+      {
+        "layer": 10,
+        "head": 19,
+        "physics_attr": 3.536361892118442e-05,
+        "english_induction": 0.0091027170419693,
+        "english_prev_token": 0.024593763053417206
+      },
+      {
+        "layer": 10,
+        "head": 13,
+        "physics_attr": 3.5314175670928495e-05,
+        "english_induction": 0.004522653296589851,
+        "english_prev_token": 0.0678480714559555
+      },
+      {
+        "layer": 13,
+        "head": 8,
+        "physics_attr": 3.5224957581685516e-05,
+        "english_induction": 0.0006631542928516865,
+        "english_prev_token": 0.1780615597963333
+      },
+      {
+        "layer": 14,
+        "head": 0,
+        "physics_attr": 3.4594165912012056e-05,
+        "english_induction": 0.7964468002319336,
+        "english_prev_token": 0.0003647847333922982
+      },
+      {
+        "layer": 13,
+        "head": 18,
+        "physics_attr": 3.360817149490574e-05,
+        "english_induction": 0.019982678815722466,
+        "english_prev_token": 0.05510656163096428
+      },
+      {
+        "layer": 13,
+        "head": 10,
+        "physics_attr": 3.329539856854446e-05,
+        "english_induction": 0.0024491872172802687,
+        "english_prev_token": 0.10281996428966522
+      },
+      {
+        "layer": 10,
+        "head": 9,
+        "physics_attr": 3.255192399481121e-05,
+        "english_induction": 0.01757224276661873,
+        "english_prev_token": 0.045291461050510406
+      },
+      {
+        "layer": 10,
+        "head": 15,
+        "physics_attr": 3.2349851348304325e-05,
+        "english_induction": 0.0009124087519012392,
+        "english_prev_token": 0.05761389806866646
+      },
+      {
+        "layer": 12,
+        "head": 3,
+        "physics_attr": 3.230459667381127e-05,
+        "english_induction": 0.0016408616211265326,
+        "english_prev_token": 0.09764346480369568
+      },
+      {
+        "layer": 14,
+        "head": 3,
+        "physics_attr": 3.1857150820635105e-05,
+        "english_induction": 0.1793678253889084,
+        "english_prev_token": 0.003937534987926483
+      },
+      {
+        "layer": 10,
+        "head": 25,
+        "physics_attr": 3.167179208819051e-05,
+        "english_induction": 0.0011229001684114337,
+        "english_prev_token": 0.08514878153800964
+      },
+      {
+        "layer": 12,
+        "head": 5,
+        "physics_attr": 3.096653143780268e-05,
+        "english_induction": 0.006287523079663515,
+        "english_prev_token": 0.04826615750789642
+      },
+      {
+        "layer": 15,
+        "head": 11,
+        "physics_attr": 3.0940690800091445e-05,
+        "english_induction": 1.0578974070085678e-05,
+        "english_prev_token": 0.5634387135505676
+      },
+      {
+        "layer": 14,
+        "head": 6,
+        "physics_attr": 3.021941235174938e-05,
+        "english_induction": 0.8127329349517822,
+        "english_prev_token": 0.00134043931029737
+      },
+      {
+        "layer": 13,
+        "head": 11,
+        "physics_attr": 2.999612776448532e-05,
+        "english_induction": 0.0200536847114563,
+        "english_prev_token": 0.02597038634121418
+      },
+      {
+        "layer": 12,
+        "head": 24,
+        "physics_attr": 2.9786090765680585e-05,
+        "english_induction": 0.05395850911736488,
+        "english_prev_token": 0.024237316101789474
+      },
+      {
+        "layer": 13,
+        "head": 7,
+        "physics_attr": 2.93827027662144e-05,
+        "english_induction": 0.006324866786599159,
+        "english_prev_token": 0.023316526785492897
+      },
+      {
+        "layer": 11,
+        "head": 3,
+        "physics_attr": 2.8725703988148243e-05,
+        "english_induction": 0.0004348870425019413,
+        "english_prev_token": 0.11738602817058563
+      },
+      {
+        "layer": 11,
+        "head": 17,
+        "physics_attr": 2.8245288840666108e-05,
+        "english_induction": 0.0026008528657257557,
+        "english_prev_token": 0.08594341576099396
+      },
+      {
+        "layer": 11,
+        "head": 14,
+        "physics_attr": 2.7336565687378146e-05,
+        "english_induction": 0.0033975555561482906,
+        "english_prev_token": 0.10462575405836105
+      },
+      {
+        "layer": 12,
+        "head": 17,
+        "physics_attr": 2.71368088742376e-05,
+        "english_induction": 0.017843889072537422,
+        "english_prev_token": 0.043140146881341934
+      },
+      {
+        "layer": 11,
+        "head": 21,
+        "physics_attr": 2.7037460870128504e-05,
+        "english_induction": 0.020164484158158302,
+        "english_prev_token": 0.06097118556499481
+      },
+      {
+        "layer": 11,
+        "head": 25,
+        "physics_attr": 2.6475539554518705e-05,
+        "english_induction": 0.022889742627739906,
+        "english_prev_token": 0.06108367070555687
+      },
+      {
+        "layer": 14,
+        "head": 5,
+        "physics_attr": 2.6465225513378274e-05,
+        "english_induction": 1.623763091629371e-05,
+        "english_prev_token": 2.373941924815881e-06
+      },
+      {
+        "layer": 14,
+        "head": 9,
+        "physics_attr": 2.639606412101005e-05,
+        "english_induction": 0.007860623300075531,
+        "english_prev_token": 0.034500159323215485
+      },
+      {
+        "layer": 10,
+        "head": 20,
+        "physics_attr": 2.6305254230427803e-05,
+        "english_induction": 0.009767684154212475,
+        "english_prev_token": 0.03664536029100418
+      },
+      {
+        "layer": 10,
+        "head": 8,
+        "physics_attr": 2.6199683946158204e-05,
+        "english_induction": 0.01020330935716629,
+        "english_prev_token": 0.06419571489095688
+      },
+      {
+        "layer": 11,
+        "head": 5,
+        "physics_attr": 2.6176955636438666e-05,
+        "english_induction": 0.018901711329817772,
+        "english_prev_token": 0.019677646458148956
+      },
+      {
+        "layer": 11,
+        "head": 24,
+        "physics_attr": 2.6137578153830706e-05,
+        "english_induction": 0.05770009383559227,
+        "english_prev_token": 0.021664055064320564
+      },
+      {
+        "layer": 12,
+        "head": 4,
+        "physics_attr": 2.5808274845725725e-05,
+        "english_induction": 0.008956624194979668,
+        "english_prev_token": 0.036553625017404556
+      },
+      {
+        "layer": 11,
+        "head": 23,
+        "physics_attr": 2.5736166245056962e-05,
+        "english_induction": 0.023933984339237213,
+        "english_prev_token": 0.02651231922209263
+      },
+      {
+        "layer": 12,
+        "head": 20,
+        "physics_attr": 2.542994524428279e-05,
+        "english_induction": 0.028375884518027306,
+        "english_prev_token": 0.029184505343437195
+      },
+      {
+        "layer": 12,
+        "head": 19,
+        "physics_attr": 2.521702874813001e-05,
+        "english_induction": 0.006400536745786667,
+        "english_prev_token": 0.010663975030183792
+      },
+      {
+        "layer": 14,
+        "head": 4,
+        "physics_attr": 2.519387694797954e-05,
+        "english_induction": 0.2287401705980301,
+        "english_prev_token": 0.00010669200128177181
+      },
+      {
+        "layer": 11,
+        "head": 12,
+        "physics_attr": 2.515361862903347e-05,
+        "english_induction": 0.012689839117228985,
+        "english_prev_token": 0.004579767119139433
+      },
+      {
+        "layer": 12,
+        "head": 2,
+        "physics_attr": 2.4916439041571348e-05,
+        "english_induction": 0.007540713530033827,
+        "english_prev_token": 0.04096638411283493
+      },
+      {
+        "layer": 10,
+        "head": 27,
+        "physics_attr": 2.4784836865847513e-05,
+        "english_induction": 0.0006573746795766056,
+        "english_prev_token": 0.15491576492786407
+      },
+      {
+        "layer": 13,
+        "head": 12,
+        "physics_attr": 2.4556520285693055e-05,
+        "english_induction": 0.04147738590836525,
+        "english_prev_token": 0.07567010074853897
+      },
+      {
+        "layer": 11,
+        "head": 7,
+        "physics_attr": 2.4160824606803304e-05,
+        "english_induction": 0.01952262409031391,
+        "english_prev_token": 0.040706247091293335
+      },
+      {
+        "layer": 12,
+        "head": 21,
+        "physics_attr": 2.399087367978479e-05,
+        "english_induction": 0.004076749552041292,
+        "english_prev_token": 0.13197164237499237
+      },
+      {
+        "layer": 11,
+        "head": 15,
+        "physics_attr": 2.380871518077899e-05,
+        "english_induction": 0.006115976721048355,
+        "english_prev_token": 0.09167136251926422
+      },
+      {
+        "layer": 12,
+        "head": 6,
+        "physics_attr": 2.3705964998285077e-05,
+        "english_induction": 0.008056019432842731,
+        "english_prev_token": 0.01129867322742939
+      },
+      {
+        "layer": 11,
+        "head": 18,
+        "physics_attr": 2.3626758032763493e-05,
+        "english_induction": 0.0011744429357349873,
+        "english_prev_token": 0.11068316549062729
+      },
+      {
+        "layer": 10,
+        "head": 22,
+        "physics_attr": 2.361462114150731e-05,
+        "english_induction": 0.0004041238280478865,
+        "english_prev_token": 0.13723495602607727
+      },
+      {
+        "layer": 11,
+        "head": 8,
+        "physics_attr": 2.3572631441626926e-05,
+        "english_induction": 0.024534372612833977,
+        "english_prev_token": 0.0014774646842852235
+      },
+      {
+        "layer": 10,
+        "head": 10,
+        "physics_attr": 2.3518201339115597e-05,
+        "english_induction": 0.0020456728525459766,
+        "english_prev_token": 0.02382812276482582
+      },
+      {
+        "layer": 10,
+        "head": 21,
+        "physics_attr": 2.347008201616759e-05,
+        "english_induction": 0.00433796551078558,
+        "english_prev_token": 0.04427351430058479
+      },
+      {
+        "layer": 12,
+        "head": 22,
+        "physics_attr": 2.339460212281164e-05,
+        "english_induction": 0.017184263095259666,
+        "english_prev_token": 0.03418833017349243
+      },
+      {
+        "layer": 12,
+        "head": 16,
+        "physics_attr": 2.3308569418114363e-05,
+        "english_induction": 0.014151429757475853,
+        "english_prev_token": 0.014569762162864208
+      },
+      {
+        "layer": 11,
+        "head": 1,
+        "physics_attr": 2.3150955545430887e-05,
+        "english_induction": 2.996855741344007e-08,
+        "english_prev_token": 0.3111083209514618
+      },
+      {
+        "layer": 12,
+        "head": 1,
+        "physics_attr": 2.299819874567721e-05,
+        "english_induction": 0.014879738911986351,
+        "english_prev_token": 0.06103922799229622
+      },
+      {
+        "layer": 13,
+        "head": 1,
+        "physics_attr": 2.2945295406353413e-05,
+        "english_induction": 0.010670020245015621,
+        "english_prev_token": 0.06175103783607483
+      },
+      {
+        "layer": 13,
+        "head": 6,
+        "physics_attr": 2.2569055341146125e-05,
+        "english_induction": 0.0025030781980603933,
+        "english_prev_token": 0.024425268173217773
+      },
+      {
+        "layer": 13,
+        "head": 9,
+        "physics_attr": 2.248087370464084e-05,
+        "english_induction": 0.0013370009837672114,
+        "english_prev_token": 0.1264200657606125
+      },
+      {
+        "layer": 13,
+        "head": 0,
+        "physics_attr": 2.2229051623702505e-05,
+        "english_induction": 0.01825164444744587,
+        "english_prev_token": 0.06019274517893791
+      },
+      {
+        "layer": 11,
+        "head": 27,
+        "physics_attr": 2.2157253364899327e-05,
+        "english_induction": 0.022292181849479675,
+        "english_prev_token": 0.0360235832631588
+      },
+      {
+        "layer": 15,
+        "head": 9,
+        "physics_attr": 2.2126702361322027e-05,
+        "english_induction": 0.0011134595843032002,
+        "english_prev_token": 0.2715994417667389
+      },
+      {
+        "layer": 11,
+        "head": 19,
+        "physics_attr": 2.2089089818146764e-05,
+        "english_induction": 0.003486387664452195,
+        "english_prev_token": 0.0870044156908989
+      },
+      {
+        "layer": 12,
+        "head": 14,
+        "physics_attr": 2.2077613405655235e-05,
+        "english_induction": 0.02028455212712288,
+        "english_prev_token": 0.03234194964170456
+      },
+      {
+        "layer": 12,
+        "head": 15,
+        "physics_attr": 2.205442299838273e-05,
+        "english_induction": 0.010684122331440449,
+        "english_prev_token": 0.01953894831240177
+      },
+      {
+        "layer": 10,
+        "head": 4,
+        "physics_attr": 2.1864205411141167e-05,
+        "english_induction": 0.00020144735754001886,
+        "english_prev_token": 0.20808234810829163
+      },
+      {
+        "layer": 12,
+        "head": 18,
+        "physics_attr": 2.176539998558559e-05,
+        "english_induction": 0.012742800638079643,
+        "english_prev_token": 0.04542543366551399
+      },
+      {
+        "layer": 10,
+        "head": 5,
+        "physics_attr": 2.1678942305568073e-05,
+        "english_induction": 0.0003206370456609875,
+        "english_prev_token": 0.0379563644528389
+      },
+      {
+        "layer": 11,
+        "head": 11,
+        "physics_attr": 2.1674081668903935e-05,
+        "english_induction": 0.011076517403125763,
+        "english_prev_token": 0.007685394026339054
+      },
+      {
+        "layer": 11,
+        "head": 20,
+        "physics_attr": 2.166925726353894e-05,
+        "english_induction": 0.004303195048123598,
+        "english_prev_token": 0.06152292713522911
+      },
+      {
+        "layer": 12,
+        "head": 11,
+        "physics_attr": 2.156309421145718e-05,
+        "english_induction": 0.0034352210350334644,
+        "english_prev_token": 0.027291079983115196
+      },
+      {
+        "layer": 12,
+        "head": 12,
+        "physics_attr": 2.1421765713781424e-05,
+        "english_induction": 0.0074830190278589725,
+        "english_prev_token": 0.01686033234000206
+      },
+      {
+        "layer": 15,
+        "head": 23,
+        "physics_attr": 2.1256845888719724e-05,
+        "english_induction": 0.013897277414798737,
+        "english_prev_token": 0.12741483747959137
+      },
+      {
+        "layer": 10,
+        "head": 3,
+        "physics_attr": 2.1098277826166275e-05,
+        "english_induction": 0.0037785638123750687,
+        "english_prev_token": 0.006945036817342043
+      },
+      {
+        "layer": 10,
+        "head": 26,
+        "physics_attr": 2.1020784125929432e-05,
+        "english_induction": 0.0011558240512385964,
+        "english_prev_token": 0.06549528241157532
+      },
+      {
+        "layer": 11,
+        "head": 0,
+        "physics_attr": 2.081124337713177e-05,
+        "english_induction": 0.04881976172327995,
+        "english_prev_token": 0.002759838942438364
+      },
+      {
+        "layer": 11,
+        "head": 26,
+        "physics_attr": 2.0695040691453886e-05,
+        "english_induction": 0.032880015671253204,
+        "english_prev_token": 0.058417752385139465
+      },
+      {
+        "layer": 14,
+        "head": 17,
+        "physics_attr": 2.063680630253286e-05,
+        "english_induction": 0.007238865830004215,
+        "english_prev_token": 0.06333933770656586
+      },
+      {
+        "layer": 12,
+        "head": 9,
+        "physics_attr": 2.030719384047374e-05,
+        "english_induction": 0.01475410908460617,
+        "english_prev_token": 0.0778888538479805
+      },
+      {
+        "layer": 13,
+        "head": 21,
+        "physics_attr": 2.0249331564813547e-05,
+        "english_induction": 0.011423378251492977,
+        "english_prev_token": 0.03623264282941818
+      },
+      {
+        "layer": 15,
+        "head": 14,
+        "physics_attr": 2.0156633192008095e-05,
+        "english_induction": 0.0724511593580246,
+        "english_prev_token": 0.004760412033647299
+      },
+      {
+        "layer": 14,
+        "head": 10,
+        "physics_attr": 2.0122925610737686e-05,
+        "english_induction": 0.013857162557542324,
+        "english_prev_token": 0.009673085995018482
+      },
+      {
+        "layer": 13,
+        "head": 25,
+        "physics_attr": 2.0071530324996125e-05,
+        "english_induction": 0.03122788853943348,
+        "english_prev_token": 0.05894703418016434
+      },
+      {
+        "layer": 11,
+        "head": 2,
+        "physics_attr": 2.003757654907828e-05,
+        "english_induction": 0.004415791016072035,
+        "english_prev_token": 0.0028336604591459036
+      },
+      {
+        "layer": 12,
+        "head": 23,
+        "physics_attr": 1.9938461969568564e-05,
+        "english_induction": 0.018583668395876884,
+        "english_prev_token": 0.020767556503415108
+      },
+      {
+        "layer": 12,
+        "head": 25,
+        "physics_attr": 1.992150780041607e-05,
+        "english_induction": 0.007576643954962492,
+        "english_prev_token": 0.07001188397407532
+      },
+      {
+        "layer": 14,
+        "head": 23,
+        "physics_attr": 1.9842043355088302e-05,
+        "english_induction": 0.035025499761104584,
+        "english_prev_token": 0.04435121640563011
+      },
+      {
+        "layer": 13,
+        "head": 23,
+        "physics_attr": 1.9767985688712525e-05,
+        "english_induction": 0.009647127240896225,
+        "english_prev_token": 0.030277306213974953
+      },
+      {
+        "layer": 15,
+        "head": 25,
+        "physics_attr": 1.9687121883699937e-05,
+        "english_induction": 0.004990781657397747,
+        "english_prev_token": 0.023533647879958153
+      },
+      {
+        "layer": 10,
+        "head": 6,
+        "physics_attr": 1.9673573456666602e-05,
+        "english_induction": 0.013593783602118492,
+        "english_prev_token": 0.04014706611633301
+      },
+      {
+        "layer": 11,
+        "head": 4,
+        "physics_attr": 1.9655385641476178e-05,
+        "english_induction": 0.002053593285381794,
+        "english_prev_token": 0.012021598406136036
+      },
+      {
+        "layer": 15,
+        "head": 27,
+        "physics_attr": 1.9609923082479863e-05,
+        "english_induction": 0.02787598967552185,
+        "english_prev_token": 0.08968205749988556
+      },
+      {
+        "layer": 14,
+        "head": 20,
+        "physics_attr": 1.9547376871983312e-05,
+        "english_induction": 0.01755612902343273,
+        "english_prev_token": 0.04801875352859497
+      },
+      {
+        "layer": 14,
+        "head": 1,
+        "physics_attr": 1.9541352082100906e-05,
+        "english_induction": 0.11126816272735596,
+        "english_prev_token": 0.008291242644190788
+      },
+      {
+        "layer": 11,
+        "head": 9,
+        "physics_attr": 1.9389859517104924e-05,
+        "english_induction": 0.017275327816605568,
+        "english_prev_token": 0.013783372938632965
+      },
+      {
+        "layer": 12,
+        "head": 13,
+        "physics_attr": 1.9372052130555467e-05,
+        "english_induction": 0.0202992744743824,
+        "english_prev_token": 0.039055321365594864
+      },
+      {
+        "layer": 14,
+        "head": 26,
+        "physics_attr": 1.9338273274598226e-05,
+        "english_induction": 0.011873754672706127,
+        "english_prev_token": 0.10982336848974228
+      },
+      {
+        "layer": 12,
+        "head": 8,
+        "physics_attr": 1.9257000234092072e-05,
+        "english_induction": 0.015619390644133091,
+        "english_prev_token": 0.031285934150218964
+      },
+      {
+        "layer": 10,
+        "head": 23,
+        "physics_attr": 1.9016841958676067e-05,
+        "english_induction": 0.0012739186640828848,
+        "english_prev_token": 0.06999866664409637
+      },
+      {
+        "layer": 15,
+        "head": 8,
+        "physics_attr": 1.900222738111886e-05,
+        "english_induction": 0.0010400398168712854,
+        "english_prev_token": 0.20984254777431488
+      },
+      {
+        "layer": 10,
+        "head": 0,
+        "physics_attr": 1.8895045397993254e-05,
+        "english_induction": 0.004111204296350479,
+        "english_prev_token": 0.016630513593554497
+      },
+      {
+        "layer": 13,
+        "head": 22,
+        "physics_attr": 1.8721009540485636e-05,
+        "english_induction": 0.01657155342400074,
+        "english_prev_token": 0.04224623739719391
+      },
+      {
+        "layer": 13,
+        "head": 27,
+        "physics_attr": 1.8472466986075195e-05,
+        "english_induction": 0.01775006204843521,
+        "english_prev_token": 0.04595819115638733
+      },
+      {
+        "layer": 13,
+        "head": 3,
+        "physics_attr": 1.8436267760544254e-05,
+        "english_induction": 0.010949581861495972,
+        "english_prev_token": 0.020062968134880066
+      },
+      {
+        "layer": 14,
+        "head": 27,
+        "physics_attr": 1.8320136349553204e-05,
+        "english_induction": 0.024862239137291908,
+        "english_prev_token": 0.03730472922325134
+      },
+      {
+        "layer": 14,
+        "head": 15,
+        "physics_attr": 1.814917866758318e-05,
+        "english_induction": 0.028316736221313477,
+        "english_prev_token": 0.04173200950026512
+      },
+      {
+        "layer": 14,
+        "head": 2,
+        "physics_attr": 1.8141369040751335e-05,
+        "english_induction": 0.23813648521900177,
+        "english_prev_token": 0.0029436429031193256
+      },
+      {
+        "layer": 12,
+        "head": 27,
+        "physics_attr": 1.806844642376337e-05,
+        "english_induction": 0.009816919453442097,
+        "english_prev_token": 0.015980403870344162
+      },
+      {
+        "layer": 15,
+        "head": 21,
+        "physics_attr": 1.8015723053023826e-05,
+        "english_induction": 0.003257955890148878,
+        "english_prev_token": 0.11361607909202576
+      },
+      {
+        "layer": 14,
+        "head": 18,
+        "physics_attr": 1.7720263342049962e-05,
+        "english_induction": 0.01084388978779316,
+        "english_prev_token": 0.016133587807416916
+      },
+      {
+        "layer": 14,
+        "head": 24,
+        "physics_attr": 1.735291182424645e-05,
+        "english_induction": 0.010354350320994854,
+        "english_prev_token": 0.02762545645236969
+      },
+      {
+        "layer": 14,
+        "head": 7,
+        "physics_attr": 1.7248428478951052e-05,
+        "english_induction": 0.00013958335330244154,
+        "english_prev_token": 7.788595394231379e-05
+      },
+      {
+        "layer": 12,
+        "head": 10,
+        "physics_attr": 1.713950145390949e-05,
+        "english_induction": 0.008944133296608925,
+        "english_prev_token": 0.026715343818068504
+      },
+      {
+        "layer": 11,
+        "head": 13,
+        "physics_attr": 1.7030897837759432e-05,
+        "english_induction": 0.011365124024450779,
+        "english_prev_token": 0.020055582746863365
+      },
+      {
+        "layer": 14,
+        "head": 13,
+        "physics_attr": 1.6716538158682535e-05,
+        "english_induction": 0.05185957998037338,
+        "english_prev_token": 0.009833495132625103
+      },
+      {
+        "layer": 13,
+        "head": 16,
+        "physics_attr": 1.6480245347115764e-05,
+        "english_induction": 0.016289373859763145,
+        "english_prev_token": 0.05395108088850975
+      },
+      {
+        "layer": 14,
+        "head": 22,
+        "physics_attr": 1.638584083649425e-05,
+        "english_induction": 0.013174551539123058,
+        "english_prev_token": 0.03602246940135956
+      },
+      {
+        "layer": 14,
+        "head": 11,
+        "physics_attr": 1.6344871849524885e-05,
+        "english_induction": 0.03821635618805885,
+        "english_prev_token": 0.027626384049654007
+      },
+      {
+        "layer": 13,
+        "head": 26,
+        "physics_attr": 1.6344733754819143e-05,
+        "english_induction": 0.01093254517763853,
+        "english_prev_token": 0.04442741721868515
+      },
+      {
+        "layer": 13,
+        "head": 5,
+        "physics_attr": 1.633958683149623e-05,
+        "english_induction": 0.01305340975522995,
+        "english_prev_token": 0.0388219952583313
+      },
+      {
+        "layer": 12,
+        "head": 7,
+        "physics_attr": 1.616928576757865e-05,
+        "english_induction": 0.022645412012934685,
+        "english_prev_token": 0.003436454338952899
+      },
+      {
+        "layer": 13,
+        "head": 20,
+        "physics_attr": 1.5769327862416298e-05,
+        "english_induction": 0.020252685993909836,
+        "english_prev_token": 0.047310199588537216
+      },
+      {
+        "layer": 15,
+        "head": 6,
+        "physics_attr": 1.5552007481550836e-05,
+        "english_induction": 0.0021168978419154882,
+        "english_prev_token": 0.11584078520536423
+      },
+      {
+        "layer": 13,
+        "head": 24,
+        "physics_attr": 1.5377259174152753e-05,
+        "english_induction": 0.016246305778622627,
+        "english_prev_token": 0.05257342383265495
+      },
+      {
+        "layer": 15,
+        "head": 15,
+        "physics_attr": 1.5313615333478975e-05,
+        "english_induction": 0.016509966924786568,
+        "english_prev_token": 0.0021532666869461536
+      },
+      {
+        "layer": 11,
+        "head": 10,
+        "physics_attr": 1.5209334527085327e-05,
+        "english_induction": 0.002596462145447731,
+        "english_prev_token": 0.018269559368491173
+      },
+      {
+        "layer": 14,
+        "head": 14,
+        "physics_attr": 1.5160685098654001e-05,
+        "english_induction": 0.013467716984450817,
+        "english_prev_token": 0.02205752208828926
+      },
+      {
+        "layer": 14,
+        "head": 8,
+        "physics_attr": 1.510764425858019e-05,
+        "english_induction": 0.033035848289728165,
+        "english_prev_token": 0.0015469474019482732
+      },
+      {
+        "layer": 13,
+        "head": 4,
+        "physics_attr": 1.4987079265090276e-05,
+        "english_induction": 0.015567377209663391,
+        "english_prev_token": 0.035911399871110916
+      },
+      {
+        "layer": 14,
+        "head": 21,
+        "physics_attr": 1.4962214793610786e-05,
+        "english_induction": 0.003494500182569027,
+        "english_prev_token": 0.04207393154501915
+      },
+      {
+        "layer": 15,
+        "head": 17,
+        "physics_attr": 1.440192952904166e-05,
+        "english_induction": 0.005382599774748087,
+        "english_prev_token": 0.02073979191482067
+      },
+      {
+        "layer": 13,
+        "head": 14,
+        "physics_attr": 1.4273421565659953e-05,
+        "english_induction": 0.012918918393552303,
+        "english_prev_token": 0.03626953810453415
+      },
+      {
+        "layer": 15,
+        "head": 20,
+        "physics_attr": 1.4249253804244254e-05,
+        "english_induction": 0.01245153322815895,
+        "english_prev_token": 0.0016937379259616137
+      },
+      {
+        "layer": 15,
+        "head": 0,
+        "physics_attr": 1.3966496430375441e-05,
+        "english_induction": 0.0072014303877949715,
+        "english_prev_token": 0.05179956927895546
+      },
+      {
+        "layer": 14,
+        "head": 12,
+        "physics_attr": 1.3938920847995549e-05,
+        "english_induction": 0.033561524003744125,
+        "english_prev_token": 0.013412103988230228
+      },
+      {
+        "layer": 14,
+        "head": 16,
+        "physics_attr": 1.381964770820448e-05,
+        "english_induction": 0.011961832642555237,
+        "english_prev_token": 0.024847829714417458
+      },
+      {
+        "layer": 13,
+        "head": 15,
+        "physics_attr": 1.362250400326994e-05,
+        "english_induction": 0.011147578246891499,
+        "english_prev_token": 0.03734154999256134
+      },
+      {
+        "layer": 13,
+        "head": 19,
+        "physics_attr": 1.3379792906153872e-05,
+        "english_induction": 0.007310026790946722,
+        "english_prev_token": 0.02460690774023533
+      },
+      {
+        "layer": 15,
+        "head": 13,
+        "physics_attr": 1.3305152866191097e-05,
+        "english_induction": 0.012806965038180351,
+        "english_prev_token": 0.13944965600967407
+      },
+      {
+        "layer": 15,
+        "head": 16,
+        "physics_attr": 1.3204365410385843e-05,
+        "english_induction": 0.00566370552405715,
+        "english_prev_token": 0.03439103811979294
+      },
+      {
+        "layer": 15,
+        "head": 5,
+        "physics_attr": 1.3152902710669655e-05,
+        "english_induction": 0.0002881035325117409,
+        "english_prev_token": 0.21085405349731445
+      },
+      {
+        "layer": 15,
+        "head": 12,
+        "physics_attr": 1.3092191229403322e-05,
+        "english_induction": 0.0049216654151678085,
+        "english_prev_token": 0.11929083615541458
+      },
+      {
+        "layer": 15,
+        "head": 18,
+        "physics_attr": 1.2846988785004585e-05,
+        "english_induction": 0.003499424085021019,
+        "english_prev_token": 0.00014566874597221613
+      },
+      {
+        "layer": 14,
+        "head": 19,
+        "physics_attr": 1.2637344984888878e-05,
+        "english_induction": 0.019171083346009254,
+        "english_prev_token": 0.0282023623585701
+      },
+      {
+        "layer": 15,
+        "head": 1,
+        "physics_attr": 1.2140310956260228e-05,
+        "english_induction": 0.030005620792508125,
+        "english_prev_token": 0.002862111199647188
+      },
+      {
+        "layer": 13,
+        "head": 17,
+        "physics_attr": 1.2074136567226022e-05,
+        "english_induction": 0.009980346076190472,
+        "english_prev_token": 0.0276035089045763
+      },
+      {
+        "layer": 15,
+        "head": 24,
+        "physics_attr": 1.1853085104993792e-05,
+        "english_induction": 0.03629474714398384,
+        "english_prev_token": 0.029345622286200523
+      },
+      {
+        "layer": 15,
+        "head": 10,
+        "physics_attr": 1.1839865283964544e-05,
+        "english_induction": 0.0024602606426924467,
+        "english_prev_token": 0.03502446785569191
+      },
+      {
+        "layer": 15,
+        "head": 22,
+        "physics_attr": 1.1611381208296029e-05,
+        "english_induction": 0.013475066050887108,
+        "english_prev_token": 0.046432461589574814
+      },
+      {
+        "layer": 15,
+        "head": 26,
+        "physics_attr": 1.1000012633229169e-05,
+        "english_induction": 0.0036937957629561424,
+        "english_prev_token": 0.06777568906545639
+      },
+      {
+        "layer": 15,
+        "head": 2,
+        "physics_attr": 1.0292046663009239e-05,
+        "english_induction": 0.00820282194763422,
+        "english_prev_token": 0.03229258954524994
+      },
+      {
+        "layer": 15,
+        "head": 4,
+        "physics_attr": 9.547721099212994e-06,
+        "english_induction": 0.009312705136835575,
+        "english_prev_token": 0.002760930685326457
+      },
+      {
+        "layer": 15,
+        "head": 3,
+        "physics_attr": 9.489302138550852e-06,
+        "english_induction": 0.003233209950849414,
+        "english_prev_token": 0.04725704342126846
+      },
+      {
+        "layer": 15,
+        "head": 19,
+        "physics_attr": 8.6113025329779e-06,
+        "english_induction": 0.009939705953001976,
+        "english_prev_token": 0.0029515158385038376
+      },
+      {
+        "layer": 15,
+        "head": 7,
+        "physics_attr": 8.248304116672703e-06,
+        "english_induction": 0.04611161723732948,
+        "english_prev_token": 0.006489222403615713
+      }
+    ],
+    "sufficiency_comparison": {
+      "4": {
+        "k": 4,
+        "top_k_english": {
+          "heads": [
+            [
+              13,
+              13
+            ],
+            [
+              14,
+              0
+            ],
+            [
+              14,
+              6
+            ],
+            [
+              15,
+              11
+            ]
+          ],
+          "metric": {
+            "16": 0.3119029626250267,
+            "32": 0.25423408672213554
+          },
+          "sufficiency_fraction": {
+            "16": 0.12778415427117987,
+            "32": 0.19201625866707672
+          }
+        },
+        "top_k_physics_attributed": {
+          "heads": [
+            [
+              10,
+              1
+            ],
+            [
+              10,
+              11
+            ],
+            [
+              10,
+              14
+            ],
+            [
+              12,
+              0
+            ]
+          ],
+          "metric": {
+            "16": 0.3279527947306633,
+            "32": 0.2726162299513817
+          },
+          "sufficiency_fraction": {
+            "16": 0.04967793455928431,
+            "32": 0.09323682477270723
+          }
+        },
+        "top_k_non_induction_physics": {
+          "heads": [
+            [
+              10,
+              1
+            ],
+            [
+              10,
+              11
+            ],
+            [
+              10,
+              14
+            ],
+            [
+              12,
+              0
+            ]
+          ],
+          "metric": {
+            "16": 0.3279527947306633,
+            "32": 0.2726162299513817
+          },
+          "sufficiency_fraction": {
+            "16": 0.04967793455928431,
+            "32": 0.09323682477270723
+          }
+        }
+      },
+      "8": {
+        "k": 8,
+        "top_k_english": {
+          "heads": [
+            [
+              11,
+              1
+            ],
+            [
+              13,
+              13
+            ],
+            [
+              14,
+              0
+            ],
+            [
+              14,
+              2
+            ],
+            [
+              14,
+              4
+            ],
+            [
+              14,
+              6
+            ],
+            [
+              15,
+              9
+            ],
+            [
+              15,
+              11
+            ]
+          ],
+          "metric": {
+            "16": 0.30446242541074753,
+            "32": 0.24691001325845718
+          },
+          "sufficiency_fraction": {
+            "16": 0.16399339500391796,
+            "32": 0.23137335764734573
+          }
+        },
+        "top_k_physics_attributed": {
+          "heads": [
+            [
+              10,
+              1
+            ],
+            [
+              10,
+              11
+            ],
+            [
+              10,
+              14
+            ],
+            [
+              10,
+              16
+            ],
+            [
+              10,
+              24
+            ],
+            [
+              12,
+              0
+            ],
+            [
+              13,
+              2
+            ],
+            [
+              13,
+              13
+            ]
+          ],
+          "metric": {
+            "16": 0.35201292484998703,
+            "32": 0.2985047698020935
+          },
+          "sufficiency_fraction": {
+            "16": -0.06741025658364458,
+            "32": -0.04587945121933947
+          }
+        },
+        "top_k_non_induction_physics": {
+          "heads": [
+            [
+              10,
+              1
+            ],
+            [
+              10,
+              11
+            ],
+            [
+              10,
+              14
+            ],
+            [
+              10,
+              16
+            ],
+            [
+              10,
+              24
+            ],
+            [
+              12,
+              0
+            ],
+            [
+              13,
+              2
+            ],
+            [
+              13,
+              13
+            ]
+          ],
+          "metric": {
+            "16": 0.35201292484998703,
+            "32": 0.2985047698020935
+          },
+          "sufficiency_fraction": {
+            "16": -0.06741025658364458,
+            "32": -0.04587945121933947
+          }
+        }
+      },
+      "16": {
+        "k": 16,
+        "top_k_english": {
+          "heads": [
+            [
+              10,
+              4
+            ],
+            [
+              11,
+              1
+            ],
+            [
+              11,
+              24
+            ],
+            [
+              13,
+              8
+            ],
+            [
+              13,
+              13
+            ],
+            [
+              14,
+              0
+            ],
+            [
+              14,
+              1
+            ],
+            [
+              14,
+              2
+            ],
+            [
+              14,
+              3
+            ],
+            [
+              14,
+              4
+            ],
+            [
+              14,
+              6
+            ],
+            [
+              15,
+              5
+            ],
+            [
+              15,
+              8
+            ],
+            [
+              15,
+              9
+            ],
+            [
+              15,
+              11
+            ],
+            [
+              15,
+              14
+            ]
+          ],
+          "metric": {
+            "16": 0.31091709434986115,
+            "32": 0.25322315841913223
+          },
+          "sufficiency_fraction": {
+            "16": 0.13258186452760215,
+            "32": 0.19744864618756924
+          }
+        },
+        "top_k_physics_attributed": {
+          "heads": [
+            [
+              10,
+              1
+            ],
+            [
+              10,
+              2
+            ],
+            [
+              10,
+              7
+            ],
+            [
+              10,
+              11
+            ],
+            [
+              10,
+              12
+            ],
+            [
+              10,
+              14
+            ],
+            [
+              10,
+              16
+            ],
+            [
+              10,
+              17
+            ],
+            [
+              10,
+              24
+            ],
+            [
+              11,
+              16
+            ],
+            [
+              11,
+              22
+            ],
+            [
+              12,
+              0
+            ],
+            [
+              12,
+              26
+            ],
+            [
+              13,
+              2
+            ],
+            [
+              13,
+              13
+            ],
+            [
+              14,
+              25
+            ]
+          ],
+          "metric": {
+            "16": 0.38237396627664566,
+            "32": 0.32821783423423767
+          },
+          "sufficiency_fraction": {
+            "16": -0.21516171944908766,
+            "32": -0.2055474315669441
+          }
+        },
+        "top_k_non_induction_physics": {
+          "heads": [
+            [
+              10,
+              1
+            ],
+            [
+              10,
+              7
+            ],
+            [
+              10,
+              11
+            ],
+            [
+              10,
+              12
+            ],
+            [
+              10,
+              14
+            ],
+            [
+              10,
+              16
+            ],
+            [
+              10,
+              17
+            ],
+            [
+              10,
+              18
+            ],
+            [
+              10,
+              24
+            ],
+            [
+              11,
+              16
+            ],
+            [
+              11,
+              22
+            ],
+            [
+              12,
+              0
+            ],
+            [
+              12,
+              26
+            ],
+            [
+              13,
+              2
+            ],
+            [
+              13,
+              13
+            ],
+            [
+              14,
+              25
+            ]
+          ],
+          "metric": {
+            "16": 0.37240733951330185,
+            "32": 0.31595586240291595
+          },
+          "sufficiency_fraction": {
+            "16": -0.16665930929049155,
+            "32": -0.13965573325836023
+          }
+        }
+      }
+    }
+  },
+  "mlp_ablation": {
+    "metric": "mse_second_half",
+    "lengths": [
+      16,
+      32
+    ],
+    "eval_samples": 128,
+    "mean_cache_samples": 64,
+    "seed": 92004,
+    "layer_indices": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "hook_targets": [
+      "mlp",
+      "mlp",
+      "mlp",
+      "mlp",
+      "mlp",
+      "mlp"
+    ],
+    "ind_layer": 14,
+    "prev_layer": 13,
+    "pre_ind_layers": [
+      10,
+      11,
+      12,
+      13
+    ],
+    "post_ind_layers": [
+      14,
+      15
+    ],
+    "intact": {
+      "16": 0.14113015122711658,
+      "32": 0.12473400868475437
+    },
+    "ablate_all_mlps": {
+      "16": 3.7517152428627014,
+      "32": 3.605460286140442
+    },
+    "ablate_pre_ind_mlps": {
+      "16": 1.764151245355606,
+      "32": 1.7766019999980927
+    },
+    "ablate_post_ind_mlps": {
+      "16": 0.4120929688215256,
+      "32": 0.41379716992378235
+    },
+    "ablate_each_layer_mlp": {
+      "10": {
+        "local_idx": 0,
+        "layer": 10,
+        "is_pre_ind": true,
+        "per_length": {
+          "16": 0.4555482789874077,
+          "32": 0.3962305709719658
+        }
+      },
+      "11": {
+        "local_idx": 1,
+        "layer": 11,
+        "is_pre_ind": true,
+        "per_length": {
+          "16": 0.3389049246907234,
+          "32": 0.2969142869114876
+        }
+      },
+      "12": {
+        "local_idx": 2,
+        "layer": 12,
+        "is_pre_ind": true,
+        "per_length": {
+          "16": 0.4078938513994217,
+          "32": 0.3865484893321991
+        }
+      },
+      "13": {
+        "local_idx": 3,
+        "layer": 13,
+        "is_pre_ind": true,
+        "per_length": {
+          "16": 0.30735765397548676,
+          "32": 0.27837657928466797
+        }
+      },
+      "14": {
+        "local_idx": 4,
+        "layer": 14,
+        "is_pre_ind": false,
+        "per_length": {
+          "16": 0.26617642864584923,
+          "32": 0.256984680891037
+        }
+      },
+      "15": {
+        "local_idx": 5,
+        "layer": 15,
+        "is_pre_ind": false,
+        "per_length": {
+          "16": 0.22618186473846436,
+          "32": 0.23150961101055145
+        }
+      }
+    }
+  },
+  "monomial_probe": {
+    "length": 32,
+    "n_episodes": 128,
+    "d_x": 8,
+    "nonlinear_dim": 36,
+    "layer_indices": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "sublayer_order": [
+      "entry",
+      "L10_post_attn",
+      "L10_post_mlp",
+      "L11_post_attn",
+      "L11_post_mlp",
+      "L12_post_attn",
+      "L12_post_mlp",
+      "L13_post_attn",
+      "L13_post_mlp",
+      "L14_post_attn",
+      "L14_post_mlp",
+      "L15_post_attn",
+      "L15_post_mlp"
+    ],
+    "sublayers": {
+      "entry": {
+        "linear_r2": 0.8779552580897553,
+        "nonlinear_r2": 0.12395659650713708,
+        "target_r2": 0.787833238126199,
+        "delta_linear_r2": 0.0,
+        "delta_nonlinear_r2": 0.0,
+        "best_alpha_linear": 0.1,
+        "best_alpha_nonlinear": 0.1
+      },
+      "L10_post_attn": {
+        "linear_r2": 0.9582950287906349,
+        "nonlinear_r2": 0.5089085779391072,
+        "target_r2": 0.8555172997028254,
+        "delta_linear_r2": 0.08033977070087961,
+        "delta_nonlinear_r2": 0.38495198143197007,
+        "best_alpha_linear": 0.0001,
+        "best_alpha_nonlinear": 0.001
+      },
+      "L10_post_mlp": {
+        "linear_r2": 0.995102007842789,
+        "nonlinear_r2": 0.8847239305825635,
+        "target_r2": 0.9285310991330356,
+        "delta_linear_r2": 0.03680697905215413,
+        "delta_nonlinear_r2": 0.37581535264345634,
+        "best_alpha_linear": 0.001,
+        "best_alpha_nonlinear": 0.001
+      },
+      "L11_post_attn": {
+        "linear_r2": 0.9941253605799963,
+        "nonlinear_r2": 0.863172013931689,
+        "target_r2": 0.9298455301936039,
+        "delta_linear_r2": -0.0009766472627926737,
+        "delta_nonlinear_r2": -0.021551916650874525,
+        "best_alpha_linear": 0.001,
+        "best_alpha_nonlinear": 0.001
+      },
+      "L11_post_mlp": {
+        "linear_r2": 0.9954705697678657,
+        "nonlinear_r2": 0.889714055274659,
+        "target_r2": 0.9404013063532636,
+        "delta_linear_r2": 0.0013452091878694006,
+        "delta_nonlinear_r2": 0.026542041342970002,
+        "best_alpha_linear": 0.001,
+        "best_alpha_nonlinear": 0.01
+      },
+      "L12_post_attn": {
+        "linear_r2": 0.9945855806996122,
+        "nonlinear_r2": 0.8796678922366515,
+        "target_r2": 0.9376864384610585,
+        "delta_linear_r2": -0.0008849890682535166,
+        "delta_nonlinear_r2": -0.010046163038007427,
+        "best_alpha_linear": 0.001,
+        "best_alpha_nonlinear": 0.01
+      },
+      "L12_post_mlp": {
+        "linear_r2": 0.9955144984037001,
+        "nonlinear_r2": 0.8913658422232782,
+        "target_r2": 0.9409160743810336,
+        "delta_linear_r2": 0.0009289177040878727,
+        "delta_nonlinear_r2": 0.011697949986626655,
+        "best_alpha_linear": 0.01,
+        "best_alpha_nonlinear": 0.01
+      },
+      "L13_post_attn": {
+        "linear_r2": 0.9951360189062135,
+        "nonlinear_r2": 0.8815382020013932,
+        "target_r2": 0.9398419227084931,
+        "delta_linear_r2": -0.0003784794974865946,
+        "delta_nonlinear_r2": -0.009827640221884981,
+        "best_alpha_linear": 0.01,
+        "best_alpha_nonlinear": 0.01
+      },
+      "L13_post_mlp": {
+        "linear_r2": 0.9949637669813863,
+        "nonlinear_r2": 0.8835376924429202,
+        "target_r2": 0.9439797037335775,
+        "delta_linear_r2": -0.00017225192482717144,
+        "delta_nonlinear_r2": 0.00199949044152703,
+        "best_alpha_linear": 0.01,
+        "best_alpha_nonlinear": 0.01
+      },
+      "L14_post_attn": {
+        "linear_r2": 0.9945781374677806,
+        "nonlinear_r2": 0.8763785291684735,
+        "target_r2": 0.9475443930060565,
+        "delta_linear_r2": -0.00038562951360576747,
+        "delta_nonlinear_r2": -0.007159163274446767,
+        "best_alpha_linear": 0.01,
+        "best_alpha_nonlinear": 0.01
+      },
+      "L14_post_mlp": {
+        "linear_r2": 0.9937160080815433,
+        "nonlinear_r2": 0.873709204683678,
+        "target_r2": 0.9505971261482129,
+        "delta_linear_r2": -0.0008621293862373092,
+        "delta_nonlinear_r2": -0.00266932448479551,
+        "best_alpha_linear": 0.01,
+        "best_alpha_nonlinear": 0.01
+      },
+      "L15_post_attn": {
+        "linear_r2": 0.9934357961323341,
+        "nonlinear_r2": 0.8647260702759022,
+        "target_r2": 0.9509901334437337,
+        "delta_linear_r2": -0.0002802119492091304,
+        "delta_nonlinear_r2": -0.008983134407775761,
+        "best_alpha_linear": 0.01,
+        "best_alpha_nonlinear": 0.01
+      },
+      "L15_post_mlp": {
+        "linear_r2": 0.9923307178533252,
+        "nonlinear_r2": 0.8515274574951244,
+        "target_r2": 0.9523339056212833,
+        "delta_linear_r2": -0.0011050782790089642,
+        "delta_nonlinear_r2": -0.01319861278077783,
+        "best_alpha_linear": 0.01,
+        "best_alpha_nonlinear": 0.01
+      }
+    },
+    "summary": {
+      "entry_linear_r2": 0.8779552580897553,
+      "final_linear_r2": 0.9923307178533252,
+      "entry_nonlinear_r2": 0.12395659650713708,
+      "final_nonlinear_r2": 0.8515274574951244,
+      "total_nonlinear_r2_gain": 0.7275708609879873,
+      "final_target_r2": 0.9523339056212833
+    }
+  }
+}

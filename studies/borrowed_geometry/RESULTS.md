@@ -432,6 +432,56 @@ Cutting **strictly between `L_prev` and `L_ind`** (`find_topological_split`) eli
 
 - **Clean Universality Boundary:** Borrowed Geometry is **NOT** a generic property of pretrained transformers — bidirectional MLM (`ESM-2-3B`, `ModernBERT-large`) and Vision SSL (`DINOv2-giant`) **fail completely** even on zero-leakage bidirectional masked ICL (`1.13–1.27`), and `Qwen → ESM-2/DINOv2` stitching fails (`0.92–1.09`). Conversely, **Causal Autoregressive Sequence Modeling** unlocks Borrowed Geometry across **BOTH** Softmax Attention (Text & Code) **AND** **Pure SSM (`Falcon-Mamba-7B`, zero self-attention!)** on continuous regression (`0.175`), quadratic `L4-B` (`0.300`), dynamical `C2` (`0.194`), and non-Abelian `S5` (`0.231`), while failing discrete exact-key `1A` (`0.481`, where content-addressed attention is required).
 
+---
+
+## Experiment 7: Borrowed Physics, Zero-Backprop Frozen CPUs, & Referee Controls (`results/exp7_full/`)
+
+- **Hardware & Cost:** Vast.ai spot `1× H200 NVL (140.4 GB)` (`67168524`, `$1.18–$1.39/hr`, total spend `$14.36`, verified `0` running instances after teardown). Selective shard downloading (`_SafetensorsCheckpoint.select_needed_shards`) reduced `Qwen2.5-72B` and `Llama-3.1-70B` downloads from `~145 GB` to `9–10` shards (`~15 GB`, `10–13s`).
+- **Artifacts:** `17/17` JSONs synced to `results/exp7_full/` (`baselines/physics_baselines.json`, `referee/protgpt2_control.json`, `physics/scale_{qwen_0p5b,qwen_7b,qwen_32b,qwen_72b,llama_70b}.json`, `autopsy/autopsy_{qwen_7b,qwen_32b,qwen_72b}_{p1_id,p2}.json`, `stitch/physics_stitch.json`, `demos/{arm_trajectories,lorenz_trajectories}.json` = `29,650 B` combined).
+
+### 1. Referee Reversal: Pure Protein AR (`ProtGPT2`) Beats Matched English `GPT-2-large` Once Scale Is Fixed
+Exp 6's `ProtGPT2` failure (`9.222`) was traced at the metal to a scale explosion (step-1 loss `1.68e7` from GPT-2 Large's unnormalized `RMS ~ 4000` residual stream with no `ln_f` before `W_out`). Adding parameterless `RMSNorm` (`pre_readout_rmsnorm=True`) + corpus-calibrated `InputStatsMatcher` cleanly reverses the protein-AR result:
+
+| Model (`L14–19`, identical GPT-2-large arch) | `C1a` (`L64` / `RS`) | `C2` (`L64` / `RS`) | `L4-B` (`L64` / `RS`) |
+|---|---|---|---|
+| **`openai-community/gpt2-large`** (English Text AR) | `0.723` / `0.979` | `0.661` / `0.909` | `1.017` / `1.018` |
+| **`nferruz/ProtGPT2`** (Pure Protein AR) | **`0.536`** / `0.975` | **`0.531`** / `0.852` | `1.017` / `1.017` |
+
+- **Takeaway:** Causal autoregressive pretraining transfers across **Text, Code, Pure Proteins (`ProtGPT2`), and Pure SSMs (`Falcon-Mamba-7B`)**, whereas **Bidirectional MLM (`ESM-2`, `ModernBERT`) and Vision SSL (`DINOv2`) fail completely**. *(Both `gpt2-large` and `ProtGPT2` fail quadratic `L4-B`, likely because middle slices lack RoPE; `progen2-large` hit a `transformers 5.x` `get_head_mask` incompatibility and was cleanly logged.)*
+
+### 2. Freshly Simulated Nonlinear Physics & Zero-Backprop "Frozen CPU" Scaling (`0.5B → 72B`)
+Three contamination-proof `float64` RK4 physics tasks (fresh random physical parameters every episode; decoupled `dt_obs` kills persistence: `Zero ≈ 1.0`, `Persistence = 2.19–2.66`, `Oracle = 0.0025`):
+- **`P1-ID`:** 2-Link Planar Robotic Arm inverse dynamics with sudden mid-episode tip payload jump (`0 → U[1.5, 4.0] kg`).
+- **`P2`:** Haar-Rotated Chaotic Lorenz-63 ($\sigma \in [9.5, 13.5], \beta \in [2, 3], \rho \in [28, 42] > \rho_H$).
+- **`P3`:** Hamiltonian Chaotic Double Pendulum ($|\Delta E / E_0| = 2.3 \times 10^{-8}$, breaks even Degree-2 SINDy at `1.415`).
+
+**Zero-Backprop Universal Bus Protocol:** Train ONE shared linear `W_in` (`d_bus=20`) purely on synthetic math primitives (`1A + C1a + L4-B`), freeze **both `W_in` and the LLM slice permanently**, and fit only closed-form fp64 SVD Ridge `W_out` (`5-fold` episode-disjoint CV, `N_fit=512`, `L=16 → eval L=64`, **0 gradients through the LLM**):
+
+| Model / Baseline (`L=64`, 4× OOD) | Zero-BP Joint Bus (`P1-ID / P2 / P3`) | Zero-BP `C1a`-only Bus | RowShuffle Bus | Task-Specific Linear (`P1-ID / P2 / P3`) |
+|---|---|---|---|---|
+| **Trivial Zero / Persistence** | — | — | — | `1.048 / 1.000 / 1.060` (`Pers: 2.33 / 2.66 / 2.19`) |
+| **Causal Linear RLS / FF-RLS** | — | — | — | `0.498 / 0.933 / 1.226` (`FF: 0.377 / 0.969 / 1.244`) |
+| **Degree-2 SINDy-Ridge** | — | — | — | `0.897 / 0.005 (late) / 1.415` (`Oracle: 0.0025`) |
+| **`3.2M` `MT-RoPE` Scratch (`10k` steps)** | — | — | — | `0.040 / 0.047 / 0.015` |
+| **`Qwen2.5-0.5B`** (`L10–15`) | `0.640 / 0.976 / 0.885` | — | `0.838 / 4.092 / 1.108` | `0.199 / 0.208 / 0.192` |
+| **`Qwen2.5-7B`** (`L10–15`) | `0.383 / 0.265 / 0.553` | `0.311 / 0.366 / 0.659` | `0.380 / 0.935 / 0.679` | **`0.112 / 0.070 / 0.079`** |
+| **`Qwen2.5-32B`** (`L33–38`) | `0.549 / 0.632 / 0.788` | — | `0.324 / 0.831 / 0.606` | `0.146 / 0.144 / 0.160` |
+| **`Qwen2.5-72B`** (`L58–63`) | **`0.295` / `0.375` / `0.701`** | `0.397 / 0.396 / 1.198` | `0.284 / 0.688 / 0.604` | `0.161 / 0.146 / 0.165` |
+| **`Llama-3.1-70B`** (`L34–39`) | `0.390` / **`0.261`** / `0.714` | — | `0.263 / 0.687 / 0.595` | `0.197 / 0.334 / 0.173` |
+
+- **Key takeaways:** (1) On `P2` (Lorenz-63), the zero-backprop Universal Bus shows a sharp `0.5B → 7B/70B` phase transition (`0.976 → 0.265 / 0.261` vs. `RowShuffle 0.935 / 0.687` and `Linear RLS 0.933`), and adding `L4-B` quadratic primitives to the bus beats `C1a`-only across all 3 physics tasks at `72B`. (2) On fixed 6-layer slices, `Qwen-7B` is the task-specific sweet spot (`0.112 / 0.070 / 0.079`, beating `Linear RLS`, `FF-RLS`, and `SINDy` on `P1-ID` and `P3` by `3.4×–18×`).
+
+### 3. Circuit Autopsy (`7B → 32B → 72B`), Cross-Family `70B ↔ 72B` Stitching, & Live Lorenz Rollout
+- **Circuit Autopsy (`autopsy/autopsy_*.json`, `L=32`):**
+  - On nonlinear physics, **frozen MLPs are catastrophically necessary at every scale**: ablating all MLPs explodes `P1-ID` (`7B: 0.112→3.605`, `32B: 0.135→3.576`, `72B: 0.153→1.304`) and `P2` (`7B: 0.063→1.106`, `32B: 0.124→3.799`, `72B: 0.111→0.978`).
+  - Attention is equally essential on `P2` (`all_attn_abl = 1.07–1.15`), and `16` English heads alone recover **`66.1%`** of `7B` `P2` (`0.401`), dropping to **`28.1%` (`32B`)** and **`32.6%` (`72B`)** as computation distributes across more heads and MLPs.
+- **`Llama-3.1-70B ↔ Qwen2.5-72B` Zero-Shot Bidirectional Stitching (`stitch/physics_stitch.json`, `L=64`):**
+  - `P1-ID`: `Llama→Qwen = 0.1856` (`101.7%` skill, `val R²=0.980`, `RS=0.222`); `Qwen→Llama = 0.1936` (`100.7%` skill, `val R²=0.998`, `RS=0.336`).
+  - `P2` (Lorenz-63): `Llama→Qwen = 0.2136` (`117.1%` skill, `val R²=0.985`, `RS=0.442`); `Qwen→Llama = 0.3203` (`101.2%` skill, `val R²=0.995`, `RS=1.024`).
+- **Live Free-Running Lorenz-63 Attractor Rollout (`demos/lorenz_trajectories.json`, `T=96`):**
+  - `Llama-70B → Qwen-72B Stitch` (`mean_err=1.094`, `VPT=0.272`, `diverged=False`), `Intact Qwen-72B` (`1.122`, `VPT=0.226`, `diverged=False`), and `Zero-Backprop Bus` (`1.247`, `diverged=False`) stay **bounded** (though they damp into a fixed point after 1 lobe switch vs. 6 true switches), whereas `Online RLS` (`2.676`), `RowShuffle` (`8.479`), and `Keep 38 English Heads` (`10%` of 384 heads, `8.517`) all **diverge off the attractor**. *(Honest caveats: on `P1-ID`, Zero-BP Bus does not beat `RowShuffle` on 4/5 models, and on the closed-loop 2-link arm rollout `arm_trajectories.json`, open-loop teacher-forced adapters suffered closed-loop covariate shift relative to `Online RLS`, so Plate X showcases Lorenz-63 + open-loop `P1-ID/P2/P3` honestly.)*
+
+
 
 
 

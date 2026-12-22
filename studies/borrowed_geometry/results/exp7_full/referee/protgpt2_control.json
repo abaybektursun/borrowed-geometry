@@ -1,0 +1,114 @@
+{
+  "phase": "7a_referee",
+  "experiment": "protgpt2_control",
+  "models": {
+    "gpt2_large": {
+      "repo_id": "openai-community/gpt2-large",
+      "slice_indices": [
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "pre_readout_rmsnorm": true,
+      "calibration_corpus": "english",
+      "calib_std_median": 1.8372639417648315,
+      "tasks": {
+        "c1a_pretrained": {
+          "16": 0.626290038228035,
+          "32": 0.660840630531311,
+          "64": 0.7230694368481636
+        },
+        "c1a_row_shuffle": {
+          "16": 1.017378255724907,
+          "32": 1.0353316590189934,
+          "64": 0.9790747165679932
+        },
+        "l4b_pretrained": {
+          "16": 0.9290845096111298,
+          "32": 1.0278689563274384,
+          "64": 1.0165347829461098
+        },
+        "l4b_row_shuffle": {
+          "16": 0.9301003441214561,
+          "32": 1.0286434069275856,
+          "64": 1.017534390091896
+        },
+        "c2_pretrained": {
+          "16": 0.3403456285595894,
+          "32": 0.4774271585047245,
+          "64": 0.6609619557857513
+        },
+        "c2_row_shuffle": {
+          "16": 0.7170203030109406,
+          "32": 0.8659050762653351,
+          "64": 0.9087067320942879
+        }
+      }
+    },
+    "protgpt2": {
+      "repo_id": "nferruz/ProtGPT2",
+      "slice_indices": [
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "pre_readout_rmsnorm": true,
+      "calibration_corpus": "protein",
+      "calib_std_median": 3.512476682662964,
+      "tasks": {
+        "c1a_pretrained": {
+          "16": 0.5554217882454395,
+          "32": 0.5396410636603832,
+          "64": 0.5356676541268826
+        },
+        "c1a_row_shuffle": {
+          "16": 1.016169898211956,
+          "32": 1.033179610967636,
+          "64": 0.9754310920834541
+        },
+        "l4b_pretrained": {
+          "16": 0.9290823340415955,
+          "32": 1.027168020606041,
+          "64": 1.016615353524685
+        },
+        "l4b_row_shuffle": {
+          "16": 0.9280857294797897,
+          "32": 1.026849903166294,
+          "64": 1.017154335975647
+        },
+        "c2_pretrained": {
+          "16": 0.3425491005182266,
+          "32": 0.4320138804614544,
+          "64": 0.5308636203408241
+        },
+        "c2_row_shuffle": {
+          "16": 0.6996590867638588,
+          "32": 0.8325803205370903,
+          "64": 0.8524654805660248
+        }
+      }
+    },
+    "progen2_large": {
+      "repo_id": "hugohrban/progen2-large",
+      "slice_indices": [
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "pre_readout_rmsnorm": false,
+      "calibration_corpus": "protein",
+      "error": "AttributeError: 'ProGenModel' object has no attribute 'get_head_mask'",
+      "traceback": "Traceback (most recent call last):\n  File \"/workspace/interp_research/studies/borrowed_geometry/experiments/exp7_borrowed_physics.py\", line 512, in _run_protgpt2_control\n    mean_ref, std_ref = calibrate_layer_stats(\n                        ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.11/site-packages/torch/utils/_contextlib.py\", line 157, in no_grad\n    return func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/interp_research/studies/borrowed_geometry/lib/backbones.py\", line 167, in calibrate_layer_stats\n    hf_model(input_ids=ids_dev, **fwd_kwargs)\n  File \"/opt/conda/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1788, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1799, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/hf_cache/modules/transformers_modules/hugohrban/progen2_hyphen_large/ac9681ecdc991414dca8ce71fb988c257a2552e8/modeling_progen.py\", line 598, in forward\n    transformer_outputs = self.transformer(\n                          ^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1788, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1799, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/hf_cache/modules/transformers_modules/hugohrban/progen2_hyphen_large/ac9681ecdc991414dca8ce71fb988c257a2552e8/modeling_progen.py\", line 441, in forward\n    head_mask = self.get_head_mask(head_mask, self.config.n_layer)\n                ^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1977, in __getattr__\n    raise AttributeError(\nAttributeError: 'ProGenModel' object has no attribute 'get_head_mask'\n"
+    }
+  },
+  "wall_s": 844.34
+}
