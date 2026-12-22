@@ -535,6 +535,55 @@ Across all cross-world edges (`tomo_edge_*.json`), the linear stitch map $S$ is 
 | **`ProtGPT2 → GPT-2-large`** (`C1a`) | `0.8055` (`89.0%`) | **`659.4`** | `76.9%` | `bayes_pred` | **`0.400`** | `0.400` | `0.217 ± 0.020` | **`+9.2σ`** |
 | **`ProtGPT2 → Qwen-7B`** (`C1a`) | `0.5543` (`103.3%`) | **`904.4`** | `28.7%` | **`lag1_pair`** | **`0.337`** | `0.097` | `0.106 ± 0.007` | **`+33.0σ`** |
 
+---
+
+## Experiment 9: The Universal Compiler Law (9A) & Closed-Loop Adaptive Robotics on Frozen Language/Protein Brains (9B) (`results/exp9_full/`)
+
+- **Hardware & Cost:**
+  - **Exp 9A:** Vast.ai spot `1× A100 SXM4 40GB` (`67389049`, `$0.348/hr` all-in, total spend **`~$0.62`**, destroyed immediately after `9a_stitch`, verified **`Total: 0 instances`**).
+  - **Exp 9B:** Free Google Colab Ultra `L4` (`exp9-colab`, `2.73 CU/hr` out of `1,503 CU` free balance; `Falcon-Mamba-7B` skipped after reference PyTorch selective scan stalled Round 0 at >60 min without `mamba_ssm`).
+- **Artifacts:** `results/exp9_full/` (`compiler/` 19 JSONs, `stitch/` 2 JSONs, `tomography/` 8 JSONs, `robotics/` 18 JSONs including `demo_arm2link.json` & `demo_quad2d.json`; `0` `.pt` files committed).
+
+### 1. Exp 9A — The Universal Compiler Law: Two-Stage Synthetic-to-Frontier Circuit Compilation
+We pretrained `8` identical `25.3M`-param (`25,305,600` non-emb) RoPE SwiGLU Transformers (`L=8, H=512, 8H, V=4096`, `60M` tokens each, ~4 min/model) strictly on **purely discrete symbolic token streams** (zero English, zero proteins, zero continuous numbers): `ar_iid`, `ar_markov1`, `ar_bursty`, `ar_hmm`, `ar_dyck`, plus exact matched-token objective flips `mlm_bursty`, `mlm_hmm`, and `prefix_bursty`.
+
+**Discovery — Two-Stage Compilation (`PrevToken` vs. `Induction`):**
+- At `V=4096 / 60M` tokens, **`ar_bursty` compiled Stage 1 (`prev_token = 0.996`)** without yet crossing the Stage-2 induction-head threshold (`induction = 0.056`), while matched-token **`mlm_bursty`** stayed suppressed (`prev_token = 0.242, ind = 0.033`) and **`ar_markov1`** stayed flat (`0.065 / 0.022`).
+- **Intact frozen transfer (`L1–6`, `4× OOD` `L=64`):** Without Stage-2 induction heads, all `8` models stayed at chance on `1A` (`0.453–0.476`), `C1a` (`0.978–0.980`), `C2` (`0.940–0.983`), and `L4-B` (`1.017`) — **yet `ar_hmm` (`0.436`), `ar_bursty` (`0.441`), and `mlm_hmm` (`0.394`) already cut chaotic Lorenz-63 (`P2`) error `>2×` below `ar_iid` (`0.974`) and `rand_init` (`1.046`)**, beating their own `RowShuffle` controls (`0.638–0.755`).
+- **The Killer Synthetic → Frontier Stitch (`L_cal=16 → L_test=64`, zero task gradients):** Cutting **`ar_bursty`** right after its synthetic Stage-1 `PrevToken` head (`s=4`) and stitching it into Stage 2 (`s=4`) of frozen **`Qwen2.5-7B`** or **`ProtGPT2`** (Pure Proteins!) **rescues BOTH `C1a` and `C2`**, even though intact `ar_bursty` alone scores pure chance (`0.980 / 0.961`) — while **every single negative control collapses**:
+
+| Synthetic 22M Model (`s`) | `Synth → Qwen-7B` (`C1a / C2`) | `byp1 / byp2` (`C1a`) | `Synth → ProtGPT2` (`C1a / C2`) | `byp1 / byp2` (`C1a`) | Reverse `Target → Synth` (`C1a / C2`) |
+|---|---|---|---|---|---|
+| **`ar_bursty`** (`prev=0.996, ind=0.056`) | **`0.343` / `0.301`** | `0.956 / 0.956` | **`0.563` / `0.501`** *(matches intact ProtGPT2!)* | `0.943 / 0.956` | `0.953 / 0.964` *(lacks Stage 2)* |
+| `mlm_bursty` *(same tokens, MLM)* | `0.728` / `0.719` | `0.955 / 0.967` | `0.689` / `0.638` | `0.943 / 0.980` | `0.954 / 0.941` |
+| `ar_hmm` (`prev=0.141`) | `0.881` / `0.723` | `0.955 / 0.965` | `0.830` / `0.634` | `0.942 / 0.965` | `0.954 / 0.925` |
+| `ar_markov1` (`prev=0.065`) | `0.879` / `0.872` | `0.955 / 0.970` | `0.808` / `0.744` | `0.942 / 0.968` | `0.957 / 0.951` |
+| `ar_iid` (IID Zipf) | `0.804` / `0.829` | `0.955 / 0.963` | `0.796` / `0.785` | `0.943 / 0.963` | `0.954 / 0.972` |
+| `rand_init` (untrained 22M) | `0.904` / `0.902` | `0.955 / 0.960` | `0.821` / `0.757` | `0.943 / 0.957` | `0.956 / 0.955` |
+
+- **SVD Tomography (`tomo_ar_bursty_to_*.json`):** `ar_bursty → Qwen-7B` (`erank = 260.6–301.0` out of 512 dims) isolates `lag1_x` (`R²=0.919`), `lag1_pair` (`0.696 vs 0.464 Haar`), and `gram_vech` (`0.483 vs 0.225 Haar`); `ar_bursty → ProtGPT2` (`C2 = 0.478`, beating intact `ProtGPT2 = 0.505`) isolates `gram_vech` (`0.550 vs 0.366 Haar`). *(A free Colab Ultra `V=256` follow-up `exp9a_induction_phase.py` is now running to push `ar_bursty` across Stage 2 `induction > 0.80` and test whether the reverse `Target → Synth` direction snaps on too.)*
+
+### 2. Exp 9B — Closed-Loop Adaptive Robotics on Frozen Language & Protein Brains (`0` Backbone Gradients)
+Fixing all four root causes of Exp 7's open-loop covariate shift (fixed physical scaling with zero `sigma_hat` feedback, computed-torque $\ddot q_{\text{cmd}}$, `25 Hz` `float64` RK4, and On-Policy Computed-Torque DAgger across 4 rounds) reverses the Exp 7 closed-loop failure across **64 unseen mid-episode physical shock episodes** on two freshly simulated environments:
+- **`CL-Arm2Link`:** Randomized 2-link planar arm with sudden mid-episode **`+1.5–4.0 kg` tip payload jump + `2.5–5×` joint friction spike**.
+- **`CL-Quad2D`:** 2D planar quadrotor with sudden mid-flight **40% asymmetric left-rotor thrust loss + lateral wind gust ($\pm 5\text{ N}$) + slung mass jump**.
+
+| Controller (`64` unseen shock episodes) | `Quad2D` Post RMSE | `Quad2D` Peak / Settle | `Quad2D` Crash | `Arm2Link` Post RMSE | `Arm2Link` Peak / Settle | `Arm2Link` Crash |
+|---|---:|---|---:|---:|---|---:|
+| **`NominalPD`** (no adaptation) | `1.1296` | `1.486` / `84.4` | `0.0%` | `1.6179` | `2.325` / `83.2` | `1.6%` |
+| **`OnlineRLS`** (standard RLS) | `3.4338` | `3.960` / `83.9` | `56.2%` | `1.2043` | `1.895` / `82.6` | `15.6%` |
+| **`FF_RLS_0.85`** *(best tuned w/ cov reset)* | `0.0531` | `0.130` / `5.0` | `0.0%` | **`0.1072`** | `0.242` / `11.8` | `0.0%` |
+| **`FF_RLS_0.92`** *(tuned w/ cov reset)* | `0.0535` | `0.131` / `5.3` | `0.0%` | `0.1455` | `0.265` / `14.1` | `0.0%` |
+| **Frozen `Qwen2.5-7B`** (`L10–15`, `0` frz grads) | **`0.0333`** | **`0.076` / `0.2`** | **`0.0%`** | **`0.1308`** | `0.234` / `15.0` | **`0.0%`** |
+| ↳ `Qwen2.5-7B` (`RowShuffle`) | `0.0421` | `0.087` / `1.0` | `0.0%` | `0.1823` | `0.378` / `39.8` | `0.0%` |
+| ↳ `Qwen2.5-7B` (`RandomInit`) | `0.2109` | `0.305` / `73.2` | `0.0%` | `0.4788` | `0.768` / `62.4` | `10.9%` |
+| **Frozen `ProtGPT2`** *(Pure Proteins, `0` frz grads)* | **`0.0346`** | **`0.079` / `0.2`** | **`0.0%`** | **`0.1446`** | **`0.187`** / `14.2` | **`0.0%`** |
+| ↳ `ProtGPT2` (`RowShuffle`) | `0.0386` | `0.086` / `0.7` | `0.0%` | `0.2699` | `0.223` / `20.0` | `0.0%` |
+| **Oracle Exact-Mass ID** *(upper bound)* | `0.0244` | `0.052` / `0.0` | `0.0%` | `0.0129` | `0.025` / `0.0` | `0.0%` |
+
+- **Headline (honest controls):** On `CL-Quad2D`, frozen **`Qwen2.5-7B` (`0.0333`)** and frozen **Pure-Protein `ProtGPT2` (`0.0346`)** beat every classical controller (`FF_RLS = 0.0531`, `5.0` steps vs `0.2` steps) and crush `RandomInit` (`0.2109`, `73.2` steps) — though notably **`RowShuffle` (`0.0421 / 0.0386`) also beats `FF_RLS`**, so pretraining accounts for only part of the quadrotor margin over RLS. On `CL-Arm2Link`, tuned `FF_RLS` (`0.105–0.107`) has lower post-shock RMSE than `Qwen` (`0.131`) / `ProtGPT2` (`0.145`), while `ProtGPT2` achieves the lowest peak overshoot (`0.187 vs 0.240–0.265`) and pretraining strongly separates from `RowShuffle` (`0.131 vs 0.182` Qwen with `2.7×` faster settling `15.0 vs 39.8` steps; `0.145 vs 0.270` ProtGPT2) and `RandomInit` (`0.479`, `10.9%` crash).
+
+
 
 
 

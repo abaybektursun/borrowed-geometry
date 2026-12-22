@@ -1,0 +1,55 @@
+{
+  "env_name": "quad2d",
+  "n_episodes": 64,
+  "eval_seed": 9901,
+  "controllers": {
+    "NominalPD": {
+      "pre_shock_rmse": 0.015581419249593801,
+      "post_shock_rmse": 1.1295670995242288,
+      "peak_overshoot": 1.486105550561748,
+      "settling_steps": 84.359375,
+      "crash_rate": 0.0,
+      "torque_mse_post": 180.1755219987272
+    },
+    "OnlineRLS": {
+      "pre_shock_rmse": 0.010129710361415788,
+      "post_shock_rmse": 3.433765651492122,
+      "peak_overshoot": 3.9600294723494605,
+      "settling_steps": 83.890625,
+      "crash_rate": 0.5625,
+      "torque_mse_post": 324.3861399534804
+    },
+    "FF_RLS_0.85": {
+      "pre_shock_rmse": 0.01013357417087949,
+      "post_shock_rmse": 0.053071700872461734,
+      "peak_overshoot": 0.12965638762586168,
+      "settling_steps": 5.015625,
+      "crash_rate": 0.0,
+      "torque_mse_post": 2.5544412218131036
+    },
+    "FF_RLS_0.92": {
+      "pre_shock_rmse": 0.010130646012802188,
+      "post_shock_rmse": 0.053496059939506846,
+      "peak_overshoot": 0.13063244598494703,
+      "settling_steps": 5.3125,
+      "crash_rate": 0.0,
+      "torque_mse_post": 2.5662247070295234
+    },
+    "FF_RLS_0.97": {
+      "pre_shock_rmse": 0.010129097595824435,
+      "post_shock_rmse": 0.0538983362044042,
+      "peak_overshoot": 0.13140147593591212,
+      "settling_steps": 5.328125,
+      "crash_rate": 0.0,
+      "torque_mse_post": 2.5762761284065676
+    },
+    "Oracle": {
+      "pre_shock_rmse": 0.0155758887784972,
+      "post_shock_rmse": 0.024402889272525402,
+      "peak_overshoot": 0.05166882318701141,
+      "settling_steps": 0.0,
+      "crash_rate": 0.0,
+      "torque_mse_post": 0.0
+    }
+  }
+}

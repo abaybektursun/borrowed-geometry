@@ -1,0 +1,49 @@
+{
+  "model_name": "ar_bursty_rs",
+  "slice_bounds": [
+    1,
+    7
+  ],
+  "tasks": {
+    "1a": {
+      "final_eval": {
+        "8": 0.40380859375,
+        "32": 0.46826171875,
+        "60": 0.46044921875
+      },
+      "ckpt_path": "studies/borrowed_geometry/results/exp9_full/ckpts/adapter_ar_bursty_rs_1a.pt"
+    },
+    "c1a": {
+      "final_eval": {
+        "16": 1.0189731270074844,
+        "32": 1.0406498238444328,
+        "64": 0.9781157374382019
+      },
+      "ckpt_path": "studies/borrowed_geometry/results/exp9_full/ckpts/adapter_ar_bursty_rs_c1a.pt"
+    },
+    "c2": {
+      "final_eval": {
+        "16": 0.8876877054572105,
+        "32": 0.9914490357041359,
+        "64": 0.962060920894146
+      },
+      "ckpt_path": "studies/borrowed_geometry/results/exp9_full/ckpts/adapter_ar_bursty_rs_c2.pt"
+    },
+    "l4b": {
+      "final_eval": {
+        "16": 0.9290644079446793,
+        "32": 1.0286993235349655,
+        "64": 1.0174542888998985
+      },
+      "ckpt_path": "studies/borrowed_geometry/results/exp9_full/ckpts/adapter_ar_bursty_rs_l4b.pt"
+    },
+    "p2": {
+      "final_eval": {
+        "16": 0.2931183837354183,
+        "32": 0.415975634008646,
+        "64": 0.6384070888161659
+      },
+      "ckpt_path": "studies/borrowed_geometry/results/exp9_full/ckpts/adapter_ar_bursty_rs_p2.pt"
+    }
+  }
+}

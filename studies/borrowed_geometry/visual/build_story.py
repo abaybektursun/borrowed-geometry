@@ -13,6 +13,7 @@ Sources (all under studies/borrowed_geometry/):
     stitch/physics_stitch.json, demos/lorenz_trajectories.json (demos/arm_trajectories.json is not shown)
   results/exp8_full/triangle/edge_*.json, tomography/tomo_edge_*.json, rosetta/rosetta_*.json (Plate XI; adapters_*, tomo_rosetta_*,
     probes/ and summary.json are not shown)
+  results/exp9_full/compiler/, stitch/synth_to_*.json, robotics/baselines_*, eval_*_{pretrained,row_shuffle,random_init}, demo_*.json (Plate XII)
 The Exp 5 decoder-reuse readout (geometry/metric3_*) is retracted (init_seed=42 RNG collision) and not shown.
   results/exp3_full/job.log: Llama and Mistral residual std_mean at the slice entry (printed by run_exp3.py,
     saved in no JSON). Qwen's std_mean comes from RESULTS.md (exp2 log line), since exp3 ran Qwen without stats.
@@ -20,6 +21,7 @@ Every continuous baseline uses mse_second_half, the metric of final_eval and per
 """
 
 import json
+import math
 import re
 from pathlib import Path
 
@@ -32,6 +34,7 @@ E5 = STUDY / "results" / "exp5_full"
 E6 = STUDY / "results" / "exp6_full"
 E7 = STUDY / "results" / "exp7_full"
 E8 = STUDY / "results" / "exp8_full"
+E9 = STUDY / "results" / "exp9_full"
 OUT = Path(__file__).resolve().parent / "index.html"
 
 
@@ -110,6 +113,15 @@ def last(d):
 
 def zero_mse(base, L):
     return BASE[base][str(L)]["trivial_zero_mse"]["mse_second_half"]
+
+PRE9 = {f.stem.removeprefix("pretrain_"): load(f) for f in (E9 / "compiler").glob("pretrain_*.json")}
+TR9 = {f.stem.removeprefix("transfer_"): load(f) for f in (E9 / "compiler").glob("transfer_*.json")}
+STITCH9 = {t: load(E9 / "stitch" / f"synth_to_{t}.json") for t in ["qwen", "protgpt2"]}
+ENVS9 = ["quad2d", "arm2link"]
+BASE9 = {e: load(E9 / "robotics" / f"baselines_{e}.json") for e in ENVS9}
+DEMO9 = {e: load(E9 / "robotics" / f"demo_{e}.json") for e in ENVS9}
+EVAL9 = {(e, b): load(E9 / "robotics" / f"eval_{e}_{b}.json") for e in ENVS9 for b in [
+    "qwen_7b_pretrained", "qwen_7b_row_shuffle", "qwen_7b_random_init", "protgpt2_pretrained", "protgpt2_row_shuffle"]}
 
 
 # ---------- Plate I: operator ----------
@@ -780,16 +792,81 @@ for n, label in PAIRS8.items():
 assert {(ad, r["d"]) for ad, r in dropped} == {("engpca512", "qwen_7b_to_llama_8b")} and min(r["intact"] for _, r in dropped) > 0.85
 cross = dict(world=WORLD, tasks=triangle, tomo=tomo, rosetta=rosetta)
 
+# ---------- Plate XII: synthetic front halves stitched into frontier models; closed-loop control ----------
+SYNTH = ["ar_bursty", "mlm_bursty", "ar_hmm", "ar_markov1", "ar_iid", "rand_init"]
+assert all(set(d["pretrained_pairs"]) == set(SYNTH) for d in STITCH9.values())
+SYNTH_PARAMS, = {p["metrics"]["non_emb_params"] for p in PRE9.values()}  # without the embedding; rand_init has the same architecture
+
+
+def synth_cell(target, m, tk):
+    """One synthetic model stitched into one target, both directions, with its controls. The *_rs pairs row-shuffle both models."""
+    d = STITCH9[target]
+    x, rs = d["pretrained_pairs"][m][tk], d["rs_controls"].get(f"{m}_rs", {}).get(tk)
+    q = x["stitch"]
+    assert (q["cal_length"], q["test_length"], q["n_test"], q["trivial_metric"]) == (16, 64, 256, TRIVIAL), (target, m, tk)
+    ctl = {name: q["a_to_b"]["controls"][k]["metric"] for k, name in CTL8}
+    if rs:
+        assert (rs["split_synth"], rs["split_target"]) == (x["split_synth"], x["split_target"]), (target, m, tk)
+        ctl["row-shuffled"] = rs["stitch"]["a_to_b"]["stitched_metric"]
+    return dict(cut=[x["split_synth"], x["split_target"]], v=q["a_to_b"]["stitched_metric"], rev=q["b_to_a"]["stitched_metric"],
+                intact=[q["intact_a"], q["intact_b"]], ctl=ctl)
+
+
+def head9(m, kind):
+    h = PRE9[m]["head_probe"][f"best_{kind}_head"] if m in PRE9 else None
+    return h and [h["score"], f"L{h['layer']}H{h['head']}"]
+
+
+compiler = dict(
+    targets=[["qwen", "Qwen2.5-7B"], ["protgpt2", "ProtGPT2"]], tasks={"c1a": "Regression (C1a)", "c2": "Dynamics (C2)"},
+    rows=[dict(name=m, prev=head9(m, "prev_token"), ind=head9(m, "induction"), alone={t: TR9[m]["tasks"][t]["final_eval"]["64"] for t in ["c1a", "c2"]},
+               cells={t: {tg: synth_cell(tg, m, t) for tg in STITCH9} for t in ["c1a", "c2"]}) for m in SYNTH])
+
+DRAWN = ["NominalPD", "FF_RLS_0.85", "qwen_7b", "protgpt2"]
+SETTLE = 0.15  # lib/exp9_robotics.py _compute_metrics_from_rollout: settle_thresh, metres
+METRICS9 = ["post_shock_rmse", "peak_overshoot", "settling_steps", "crash_rate"]
+
+
+def pos9(env, p, st):
+    """Tracked point: the quadrotor's centre, or the arm's tip."""
+    if env == "quad2d":
+        return st[0], st[1]
+    return tuple(p["l1"] * g(st[0]) + p["l2"] * g(st[0] + st[1]) for g in [math.cos, math.sin])
+
+
+flat = lambda xs: [v for x in xs for v in x]
+flight = {}
+for e in ENVS9:
+    d, eps = DEMO9[e], []
+    for ep in d["episodes"]:
+        ref, ts, p = ep["target"]["pos_des" if e == "quad2d" else "q_des"], ep["t_shock"], ep["params_post"]
+        for c in DRAWN:
+            q = ep["controllers"][c]
+            assert len(q["states"]) == len(q["err"]) == len(ref) == d["T"] == 160 and not q["crashed"], (e, c)
+            # Saved poses, errors and metrics agree (poses are saved to 3 decimals, references to 2).
+            assert max(abs(math.dist(pos9(e, p, a), pos9(e, p, b)) - v) for a, b, v in zip(q["states"], ref, q["err"])) < 0.025, (e, c)
+            assert abs(math.sqrt(sum(v * v for v in q["err"][ts:]) / (d["T"] - ts)) - q["metrics"]["post_shock_rmse"]) < 1e-3, (e, c)
+        eps.append(dict(shock=ts, pre=ep["params_pre"], post=p, ref=flat(ref),
+                        ctl=[dict(s=flat(ep["controllers"][c]["states"]), e=ep["controllers"][c]["err"]) for c in DRAWN]))
+    flight[e] = dict(T=d["T"], dt=d["dt_ctrl"], eps=eps)
+assert all((x["n_episodes"], x["eval_seed"]) == (64, 9901) for x in [*BASE9.values(), *EVAL9.values()])
+RROWS = [(k, k, "base") for k in ["NominalPD", "OnlineRLS", "FF_RLS_0.85", "FF_RLS_0.92", "FF_RLS_0.97"]] + [
+    ("qwen_7b_pretrained", "Frozen Qwen2.5-7B", "qwen"), ("qwen_7b_row_shuffle", "RowShuffle", "ctl"), ("qwen_7b_random_init", "RandomInit", "ctl"),
+    ("protgpt2_pretrained", "Frozen ProtGPT2", "prot"), ("protgpt2_row_shuffle", "RowShuffle", "ctl"), ("Oracle", "Oracle", "oracle")]
+robo = {k: {e: [(BASE9[e]["controllers"][k] if k in BASE9[e]["controllers"] else EVAL9[(e, k)]["metrics"])[m] for m in METRICS9] for e in ENVS9} for k, _, _ in RROWS}
+assert not list((E9 / "robotics").glob("*mamba*")), "Mamba is no longer omitted"
+closed = dict(settle=SETTLE, envs=flight, table=[dict(name=n, kind=kd, v=robo[k]) for k, n, kd in RROWS])
+
 MODELS = {m: (lambda n: n[0].upper() + n[1:])(FAM[m]["model_id"].split("/")[1]) for m in knock}
 for m in ["mistral", "mistral_shift"]:
     MODELS[m] = f"Mistral-7B L{slice_layers(m)[0]}–{slice_layers(m)[-1]}"
 DATA = dict(models=MODELS, operator=operator, knock=knock, probes=probes, notes=notes, curves=curves, depth=depth,
-            slices=slices, docking=docking, scale=scale, stitch=stitch, suff=suff, emergence=emergence, univ=univ, physics=physics, cross=cross)
+            slices=slices, docking=docking, scale=scale, stitch=stitch, suff=suff, emergence=emergence, univ=univ, physics=physics, cross=cross, compiler=compiler, closed=closed)
 
 fmt_b = lambda x: f"{x:g}B"
 QS = [size_b(META4[m]["model_id"]) for m in QWEN] + [size_b(META5[m]["model_id"]) for m in Q5]
 GS = [size_b(META4[m]["model_id"]) for m in GEMMA] + [size_b(META5[m]["model_id"]) for m in G5]
-facts = f"Llama-3.1 · Mistral · Gemma 4 · Qwen2.5 ({fmt_b(min(QS))}–{fmt_b(max(QS))}) · OLMo-2 · Pythia · Mamba · 0 frozen grad · 11 plates"
+facts = f"Llama-3.1 · Mistral · Gemma 4 · Qwen2.5 ({fmt_b(min(QS))}–{fmt_b(max(QS))}) · OLMo-2 · Pythia · Mamba · 0 frozen grad · 12 plates"
 
 # ---------- Parity: headline numbers (3 decimals) against the values read above ----------
 r3 = lambda x: [r3(y) for y in x] if isinstance(x, list) else round(x, 3) if isinstance(x, float) else x
@@ -831,7 +908,7 @@ EXPECT = [
     ("V llama + stats", [DK["Llama + stats"]["base"], DK["Llama + stats"]["ind"][0], DK["Llama + stats"]["ko"]], [0.059, 0.554, 0.421]),
     ("V qwen raw", [DK["Qwen raw"]["base"], DK["Qwen raw"]["ko"]], [0.052, 0.392]),
     ("V qwen + stats", DK["Qwen + stats"]["base"], 0.267),
-    ("masthead facts", facts, "Llama-3.1 · Mistral · Gemma 4 · Qwen2.5 (0.5B–72B) · OLMo-2 · Pythia · Mamba · 0 frozen grad · 11 plates"),
+    ("masthead facts", facts, "Llama-3.1 · Mistral · Gemma 4 · Qwen2.5 (0.5B–72B) · OLMo-2 · Pythia · Mamba · 0 frozen grad · 12 plates"),
     ("II mistral L15-20 slice/heads", [slice_layers("mistral_shift"), probes["mistral_shift"]["n"]], [[15, 16, 17, 18, 19, 20], 32]),
     ("II mistral L15-20 recall", [knock["mistral_shift"]["recall"]["base"], K("mistral_shift", "recall"), K("mistral_shift", "recall", "8", "ind")], [0.063, 0.330, 0.498]),
     ("II mistral L15-20 k=1 head", knock["mistral_shift"]["recall"]["modes"]["mean"]["1"]["prev"][1], [[17, 22]]),
@@ -1055,6 +1132,54 @@ EXPECT += [
     ("XI rosetta random-map range", RG("rand"), [[0.935, 1.686], [1.033, 1.655], [0.994, 1.329], [0.985, 1.137]]),
     ("XI task-fitted range", [f([r["v"] for t in triangle.values() for r in t["rows"]]) for f in [min, max]], [0.085, 0.726]),
 ]
+SY = lambda tg, t, k: [r["cells"][t][tg][k] for r in compiler["rows"]]  # row order: SYNTH
+SX = lambda tg, t, k: [r["cells"][t][tg]["ctl"].get(k) for r in compiler["rows"]]
+RB = lambda e, j: [robo[k][e][j] for k, _, _ in RROWS]
+EXPECT += [
+    # Exp 9, Plate XII: synthetic front half -> frontier back half, MSE second half, L=64
+    ("XII synthetic parameters", SYNTH_PARAMS, 25305600),
+    ("XII prev-token, induction", [[r[k] and r[k][0] for r in compiler["rows"]] for k in ["prev", "ind"]],
+     [[0.996, 0.242, 0.141, 0.065, 0.337, None], [0.056, 0.033, 0.064, 0.022, 0.069, None]]),
+    ("XII ar_bursty heads", [compiler["rows"][0][k][1] for k in ["prev", "ind"]], ["L3H5", "L6H7"]),
+    ("XII cuts", {tg: SY(tg, "c1a", "cut") + SY(tg, "c2", "cut") for tg in STITCH9}, {tg: [[4, 4], [4, 4], [3, 4], [4, 4], [4, 4], [4, 4]] * 2 for tg in STITCH9}),
+    ("XII to Qwen", [SY("qwen", t, "v") for t in ["c1a", "c2"]], [[0.343, 0.728, 0.881, 0.879, 0.804, 0.904], [0.301, 0.719, 0.723, 0.872, 0.829, 0.902]]),
+    ("XII to ProtGPT2", [SY("protgpt2", t, "v") for t in ["c1a", "c2"]], [[0.563, 0.689, 0.830, 0.808, 0.796, 0.821], [0.501, 0.638, 0.634, 0.744, 0.785, 0.757]]),
+    ("XII Qwen to synthetic", [SY("qwen", t, "rev") for t in ["c1a", "c2"]], [[0.953, 0.954, 0.954, 0.957, 0.954, 0.956], [0.964, 0.941, 0.925, 0.951, 0.972, 0.955]]),
+    ("XII ProtGPT2 to synthetic", [SY("protgpt2", t, "rev") for t in ["c1a", "c2"]], [[0.953, 0.954, 0.954, 0.958, 0.954, 0.956], [0.951, 0.931, 0.930, 0.956, 0.975, 0.959]]),
+    ("XII bypass 1st half", {tg: [SX(tg, t, "bypass 1st half") for t in ["c1a", "c2"]] for tg in STITCH9},
+     dict(qwen=[[0.956, 0.955, 0.955, 0.955, 0.955, 0.955], [0.965, 0.966, 0.964, 0.965, 0.969, 0.965]],
+          protgpt2=[[0.943, 0.943, 0.942, 0.942, 0.943, 0.943], [0.933, 0.931, 0.932, 0.931, 0.931, 0.932]])),
+    ("XII bypass 2nd half", {tg: [SX(tg, t, "bypass 2nd half") for t in ["c1a", "c2"]] for tg in STITCH9},
+     dict(qwen=[[0.956, 0.967, 0.965, 0.970, 0.963, 0.960], [1.013, 1.010, 0.979, 0.995, 0.987, 0.977]],
+          protgpt2=[[0.956, 0.980, 0.965, 0.968, 0.963, 0.957], [1.002, 0.983, 0.963, 0.986, 0.983, 0.973]])),
+    ("XII episode-shuffled", {tg: [SX(tg, t, "episode-shuffled") for t in ["c1a", "c2"]] for tg in STITCH9},
+     dict(qwen=[[0.977, 0.984, 0.974, 0.971, 0.978, 0.971], [1.009, 1.014, 1.014, 1.008, 1.003, 1.009]],
+          protgpt2=[[0.955, 0.959, 0.957, 0.954, 0.955, 0.954], [0.999, 0.998, 0.994, 0.999, 1.000, 0.998]])),
+    ("XII row-shuffled", {tg: [SX(tg, t, "row-shuffled")[:3] for t in ["c1a", "c2"]] for tg in STITCH9},
+     dict(qwen=[[0.971, None, 0.964], [0.958, None, 0.962]], protgpt2=[[0.955, None, 0.955], [0.970, None, 0.967]])),
+    ("XII intact ar_bursty, target", {tg: [compiler["rows"][0]["cells"][t][tg]["intact"] for t in ["c1a", "c2"]] for tg in STITCH9},
+     dict(qwen=[[0.954, 0.181], [0.942, 0.155]], protgpt2=[[0.954, 0.555], [0.942, 0.505]])),
+    ("XII synthetic slice alone", [[r["alone"][t] for r in compiler["rows"]] for t in ["c1a", "c2"]],
+     [[0.980, 0.979, 0.979, 0.978, 0.979, 0.978], [0.961, 0.952, 0.952, 0.967, 0.982, 0.970]]),
+    ("XII caption: ar_bursty stitches best everywhere", all(min(SY(tg, t, "v")) == SY(tg, t, "v")[0] for tg in STITCH9 for t in ["c1a", "c2"]), True),
+    # Exp 9, Plate XII: closed loop, 64 episodes. Order: RROWS
+    ("XII Quad2D post-shock RMSE", RB("quad2d", 0), [1.130, 3.434, 0.053, 0.053, 0.054, 0.033, 0.042, 0.211, 0.035, 0.039, 0.024]),
+    ("XII Quad2D peak", RB("quad2d", 1), [1.486, 3.960, 0.130, 0.131, 0.131, 0.076, 0.087, 0.305, 0.079, 0.086, 0.052]),
+    ("XII Quad2D settle", [round(v, 1) for v in RB("quad2d", 2)], [84.4, 83.9, 5.0, 5.3, 5.3, 0.2, 1.0, 73.2, 0.2, 0.7, 0.0]),
+    ("XII Quad2D crashes of 64", [v * 64 for v in RB("quad2d", 3)], [0.0, 36.0] + [0.0] * 9),
+    ("XII Arm2Link post-shock RMSE", RB("arm2link", 0), [1.618, 1.204, 0.107, 0.146, 0.105, 0.131, 0.182, 0.479, 0.145, 0.270, 0.013]),
+    ("XII Arm2Link peak", RB("arm2link", 1), [2.325, 1.895, 0.242, 0.265, 0.240, 0.234, 0.378, 0.768, 0.187, 0.223, 0.025]),
+    ("XII Arm2Link settle", [round(v, 1) for v in RB("arm2link", 2)], [83.2, 82.6, 11.8, 14.1, 15.3, 15.0, 39.8, 62.4, 14.2, 20.0, 0.0]),
+    ("XII Arm2Link crashes of 64", [v * 64 for v in RB("arm2link", 3)], [1.0, 10.0, 0.0, 0.0, 0.0, 0.0, 0.0, 7.0, 0.0, 0.0, 0.0]),
+    ("XII caption: quadrotor, frozen < RowShuffle < best RLS", max(RB("quad2d", 0)[i] for i in [5, 8]) < min(RB("quad2d", 0)[i] for i in [6, 9])
+     and max(RB("quad2d", 0)[i] for i in [6, 9]) < min(RB("quad2d", 0)[1:5]), True),
+    ("XII caption: arm, best RLS < frozen", min(RB("arm2link", 0)[1:5]) < min(RB("arm2link", 0)[i] for i in [5, 8]), True),
+    ("XII demo shock steps", {e: [p["shock"] for p in flight[e]["eps"]] for e in ENVS9}, dict(quad2d=[65, 68], arm2link=[82, 63])),
+    ("XII demo quad shock", [[p["post"][k] for k in ["eta1", "m", "F_w"]] for p in flight["quad2d"]["eps"]], [[0.6, 1.42, -1.749], [0.6, 1.579, 4.008]]),
+    ("XII demo arm shock", [[p["post"][k] for k in ["m_p", "b1", "b2"]] for p in flight["arm2link"]["eps"]], [[2.909, 0.64, 0.968], [3.56, 0.275, 0.462]]),
+    ("XII demo post-shock RMSE", {e: [[p["controllers"][c]["metrics"]["post_shock_rmse"] for c in DRAWN] for p in DEMO9[e]["episodes"]] for e in ENVS9},
+     dict(quad2d=[[0.950, 0.044, 0.017, 0.018], [1.263, 0.078, 0.026, 0.036]], arm2link=[[1.986, 0.163, 0.171, 0.117], [1.595, 0.065, 0.078, 0.092]])),
+]
 r3d = lambda x: {k: r3(v) for k, v in x.items()} if isinstance(x, dict) else r3(x)
 bad = [f"parity {name}: disk {r3d(got)} != expected {want}" for name, got, want in EXPECT if r3d(got) != want]
 assert not bad, "\n".join(bad)
@@ -1088,7 +1213,8 @@ svg .k{fill:var(--ink)}
 .read{font:12px var(--mono);font-variant-numeric:tabular-nums;color:var(--gr);min-height:18px;margin-top:14px;white-space:pre-wrap}
 .big{font:400 40px var(--mono);font-variant-numeric:tabular-nums;color:var(--ink);letter-spacing:-.02em}
 .cell{cursor:crosshair}
-#play10{margin-left:auto}
+#play10,#play12{margin-left:auto}
+canvas{display:block;width:100%}
 .scrub{cursor:ew-resize;touch-action:none}
 #c2 span:first-child{width:100%}
 @media (prefers-reduced-motion:reduce){animateMotion{display:none}}
@@ -1563,6 +1689,102 @@ function plate11r(){
 tabs($('#c11'),'',Object.entries(D.cross.tasks).map(([k,c])=>[k,c.title]),()=>P11.t,v=>{P11.t=v;plate11()});
 tabs($('#c11t'),'',D.cross.tomo.map((c,i)=>[i,c.label]),()=>P11.e,v=>{P11.e=v;plate11t()});
 plate11();plate11t();plate11r();
+/* ---------- XII ---------- */
+const P12={k:'c1a',env:'quad2d',ep:0,t:0,raf:0};
+const MARK12={'bypass 1st half':MARK['bypass 1st half'],'bypass 2nd half':MARK['bypass 2nd half'],'episode-shuffled':MARK['episode-shuffled'],'row-shuffled':MARK['row-shuffled']},REV=['d',C.ink];
+function plate12(){
+ const Q=D.compiler,W=900,t=78,rh=36,yb=t+Q.rows.length*rh-10,s=svg($('#p12'),W,yb+20),pw=300,X=(j,v)=>[244,600][j]+pw*v/1.05;
+ let lx=0;[['synthetic → target',['f',C.blue]],...Object.entries(MARK12),['target → synthetic',REV]].forEach(([k,m])=>{mark(s,lx+4,8,m);
+  const e=E('text',{x:lx+13,y:12,text:k.replace(' half','').replace('episode-','')},s);lx+=e.getBBox().width+28});
+ [[146,'Stage 1','prev-token'],[206,'Stage 2','induction']].forEach(([x,a,b])=>{E('text',{x,y:40,'text-anchor':'end',text:a},s);E('text',{x,y:54,'text-anchor':'end',text:b},s)});
+ Q.targets.forEach(([tg,name],j)=>{const [syn,tar]=Q.rows[0].cells[P12.k][tg].intact;
+  [[tar,40,C.blue,'intact '+name],[syn,54,C.ink,'intact ar_bursty']].forEach(([v,y,c,l])=>{E('line',{x1:X(j,v),x2:X(j,v),y1:y+4,y2:yb,stroke:c,'stroke-width':.75,'stroke-dasharray':'3 3'},s);
+   E('text',{x:v>.8?X(j,1.05):Math.max(X(j,v),X(j,0)+58),y,'text-anchor':v>.8?'end':'middle',class:'m',style:HALO+';fill:'+c,text:l+' '+f(v)},s)});
+  [0,.5,1].forEach(v=>E('text',{x:X(j,v),y:yb+16,'text-anchor':'middle',class:'m',text:v},s))});
+ E('text',{x:0,y:yb+16,text:'MSE, L=64'},s);
+ Q.rows.forEach((r,i)=>{const y=t+i*rh+6,b=i?'':'font-weight:600;';
+  E('text',{x:0,y:y+4,class:'m k',style:b,text:r.name},s);
+  [[146,r.prev],[206,r.ind]].forEach(([x,h])=>E('text',{x,y:y+4,'text-anchor':'end',class:'m'+(i?'':' k'),style:b,text:h?f(h[0]):'–'},s));
+  Q.targets.forEach(([tg,name],j)=>{const q=r.cells[P12.k][tg];
+   E('line',{x1:X(j,0),x2:X(j,1.05),y1:y,y2:y,stroke:C.rule,'stroke-width':.5},s);
+   for(const k in MARK12)if(q.ctl[k]!==undefined)mark(s,X(j,q.ctl[k]),k.startsWith('bypass')?y-8:y,MARK12[k]);
+   mark(s,X(j,q.rev),y+9,REV);E('circle',{cx:X(j,q.v),cy:y,r:4,fill:C.blue},s);
+   E('text',{x:X(j,q.v)-9,y:y+4,'text-anchor':'end',class:'m k',style:HALO+';'+b,text:f(q.v)},s);
+   E('rect',{x:X(j,0)-4,y:y-rh/2,width:pw+8,height:rh,fill:'transparent'},s).onmouseenter=()=>{$('#r12').textContent=
+    `${r.name} → ${name}   cut ${q.cut.join('|')}   stitched ${f(q.v)}   reverse ${f(q.rev)}   intact ${q.intact.map(v=>f(v)).join(' / ')}\n`+
+    Object.entries(q.ctl).map(([k,v])=>`${k.replace(' half','')} ${f(v)}`).join('   ')+`   ${r.name} L1–6 alone ${f(r.alone[P12.k])}`}})});
+ s.onmouseleave=()=>{$('#r12').textContent=''};
+}
+const DRAWN=[['NominalPD',C.ctrl],['FF_RLS_0.85',C.ink],['Frozen Qwen2.5-7B',C.blue],['Frozen ProtGPT2',C.forest]];
+const PW=213,PG=16,EW=860,ECAP=.5,ENV={quad2d:['Quadrotor (CL-Quad2D)',3],arm2link:['2-Link Arm (CL-Arm2Link)',2]};
+let draw12=()=>{};
+const sg2=v=>(v<0?'−':'+')+f(Math.abs(v),2);
+function plate12f(){
+ const F=D.closed.envs[P12.env],ep=F.eps[P12.ep],quad=P12.env==='quad2d',n=ENV[P12.env][1],p=ep.post,last=F.T-1;
+ const at=(a,m,t)=>{const i=Math.min(Math.floor(t),last-1),u=t-i;return Array.from({length:m},(_,k)=>a[m*i+k]*(1-u)+a[m*(i+1)+k]*u)};
+ const joints=q=>{const e=[p.l1*Math.cos(q[0]),p.l1*Math.sin(q[0])];return [[0,0],e,[e[0]+p.l2*Math.cos(q[0]+q[1]),e[1]+p.l2*Math.sin(q[0]+q[1])]]};
+ const pos=q=>quad?q:joints(q)[2],path=(a,m)=>Array.from({length:F.T},(_,i)=>pos(a.slice(m*i,m*i+m)));
+ const ref=path(ep.ref,2),trails=ep.ctl.map(c=>path(c.s,n)),pad=quad?p.L+.1:.15;
+ const pts=[ref,...trails,quad?[]:[[0,0]],...(quad?[]:ep.ctl.map(c=>Array.from({length:F.T},(_,i)=>joints(c.s.slice(2*i,2*i+2))[1])))].flat();
+ const lim=k=>[Math.min(...pts.map(q=>q[k]))-pad,Math.max(...pts.map(q=>q[k]))+pad],[xa,xb]=lim(0),[ya,yb]=lim(1),z=PW/Math.max(xb-xa,yb-ya);
+ const X=v=>PW/2+(v-(xa+xb)/2)*z,Y=v=>PW/2-(v-(ya+yb)/2)*z;
+ const h=svg($('#p12h'),900,34),errs=DRAWN.map(([name,c],i)=>{const x=i*(PW+PG);E('circle',{cx:x+4,cy:8,r:4,fill:c},h);E('text',{x:x+15,y:12,class:'k',text:name},h);
+  return E('text',{x:x+15,y:27,class:'m'},h)});
+ const cv=$('#p12c'),g=cv.getContext('2d'),k=cv.clientWidth/900*devicePixelRatio;cv.width=Math.round(900*k);cv.height=Math.round(PW*k);
+ const line=(a,col,w,dash=[])=>{g.beginPath();a.forEach((q,i)=>g[i?'lineTo':'moveTo'](X(q[0]),Y(q[1])));g.strokeStyle=col;g.lineWidth=w;g.setLineDash(dash);g.stroke();g.setLineDash([])};
+ const disc=(x,y,r,fill,stroke)=>{g.beginPath();g.arc(x,y,r,0,7);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=1.25;g.stroke()}};
+ const e0=26,e1=116,T=t=>EW*t/last,R=v=>e1-(e1-e0)*Math.min(v,ECAP)/ECAP,s=svg($('#p12e'),900,140);
+ [0,D.closed.settle,ECAP].forEach((v,i)=>{E('line',{x1:0,x2:EW,y1:R(v),y2:R(v),stroke:i===1?C.forest:C.rule,'stroke-width':i?.75:1,'stroke-dasharray':i===1?'1 3':''},s);E('text',{x:EW+8,y:R(v)+4,class:'m',text:v},s)});
+ E('text',{x:0,y:12,text:'tracking error, m'},s);E('text',{x:112,y:12,style:'fill:'+C.forest,text:'dotted: settle threshold'},s);
+ E('rect',{y:e0,width:EW,height:e1-e0},E('clipPath',{id:'clip12'},s));const ge=E('g',{'clip-path':'url(#clip12)'},s),px=(e1-e0)/ECAP;
+ ep.ctl.forEach((c,i)=>E('path',{d:c.e.map((v,j)=>(j?'L':'M')+T(j).toFixed(1)+' '+(e1-px*v).toFixed(1)).join(''),fill:'none',stroke:DRAWN[i][1],'stroke-width':1.5},ge));
+ E('line',{x1:T(ep.shock),x2:T(ep.shock),y1:4,y2:e1,stroke:C.red},s);
+ E('text',{x:T(ep.shock)+7,y:12,class:'m',style:'fill:'+C.red,text:`shock ${f(ep.shock*F.dt,2)} s  ·  `+(quad?`left rotor −${Math.round(100*(1-p.eta1))}%  ·  mass ${f(ep.pre.m,2)} → ${f(p.m,2)} kg  ·  gust ${sg2(p.F_w)} N`:
+  `payload +${f(p.m_p,2)} kg  ·  friction ×${f(p.b1/ep.pre.b1,1)}, ×${f(p.b2/ep.pre.b2,1)}`)},s);
+ for(let v=0;v<=last*F.dt;v++)E('text',{x:T(v/F.dt),y:e1+18,'text-anchor':v?'middle':'start',class:'m',text:v},s);E('text',{x:EW,y:e1+18,'text-anchor':'end',text:'s'},s);
+ const cur=E('line',{y1:e0,y2:e1,stroke:C.ink,'stroke-width':.75},s),kn=E('circle',{cy:e1,r:4.5,fill:C.ink},s);
+ draw12=()=>{const t=P12.t,hit=t>=ep.shock;g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,900,PW);g.lineJoin='round';g.lineCap='butt';
+  ep.ctl.forEach((c,i)=>{const col=DRAWN[i][1],q=at(c.s,n,t),a=pos(q),b=pos(at(ep.ref,2,t));
+   g.save();g.translate(i*(PW+PG),0);g.beginPath();g.rect(0,0,PW,PW);g.fillStyle='#FCFBF8';g.fill();g.clip();
+   line(ref,C.ink,.75,[3,3]);line([...trails[i].slice(0,Math.floor(t)+1),a],col,1.75);
+   if(hit){const o=trails[i][ep.shock];disc(X(o[0]),Y(o[1]),3.5,'#FCFBF8',C.red)}
+   if(quad){const u=Math.cos(q[2]),w=-Math.sin(q[2]),L=p.L,rot=(d,c2)=>{const x=X(a[0]+d*L*u),y=Y(a[1]+d*L*w),nx=-w*z*.07,ny=-u*z*.07;
+     g.strokeStyle=c2;g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x+nx,y+ny);g.moveTo(x+nx-u*7,y+ny+w*7);g.lineTo(x+nx+u*7,y+ny-w*7);g.stroke()};
+    line([[a[0]-L*u,a[1]-L*w],[a[0]+L*u,a[1]+L*w]],C.ink,2.5);rot(-1,hit?C.red:C.ink);rot(1,C.ink);disc(X(a[0]),Y(a[1]),3.5,col);
+    if(hit){const d=p.F_w*8,y=14,m=PW/2,r=Math.sign(d);g.strokeStyle=C.red;g.lineWidth=1.25;g.beginPath();g.moveTo(m-d/2,y);g.lineTo(m+d/2,y);g.moveTo(m+d/2-4*r,y-3);g.lineTo(m+d/2,y);g.lineTo(m+d/2-4*r,y+3);g.stroke()}
+   }else{const J=joints(q);line(J,C.ink,2.5);g.fillStyle=C.ink;g.fillRect(X(0)-4,Y(0)-4,8,8);disc(X(J[1][0]),Y(J[1][1]),3,'#FCFBF8',C.ink);disc(X(a[0]),Y(a[1]),hit?6:3.5,hit?C.red:col)}
+   disc(X(b[0]),Y(b[1]),4.5,null,C.ink);
+   g.restore();g.strokeStyle=C.rule;g.lineWidth=1;g.strokeRect(i*(PW+PG)+.5,.5,PW-1,PW-1);
+   const j=Math.min(Math.floor(t),last-1);errs[i].textContent=`error ${f(c.e[j]*(1-t+j)+c.e[j+1]*(t-j))} m`});
+  cur.setAttribute('x1',T(t));cur.setAttribute('x2',T(t));kn.setAttribute('cx',T(t))};
+ const ov=E('rect',{x:0,y:e0-8,width:EW,height:e1-e0+20,fill:'transparent',class:'scrub'},s);
+ const seek=ev=>{const q=s.createSVGPoint();q.x=ev.clientX;q.y=ev.clientY;P12.t=Math.max(0,Math.min(last,q.matrixTransform(s.getScreenCTM().inverse()).x/EW*last));draw12()};
+ ov.onpointerdown=ev=>{stop12();ov.setPointerCapture(ev.pointerId);seek(ev)};ov.onpointermove=ev=>{if(ov.hasPointerCapture(ev.pointerId))seek(ev)};
+ draw12();
+}
+function plate12t(){
+ const R=D.closed.table,W=900,t=66,rh=21,s=svg($('#p12t'),W,t+R.length*rh),cols={quad2d:[330,398,466,540],arm2link:[690,758,826,900]};
+ E('text',{x:0,y:32,text:'64 episodes'},s);
+ for(const e in cols){const on=e===P12.env,a=cols[e];E('text',{x:a[0]-46,y:12,class:on?'k':'',text:ENV[e][0]},s);
+  E('line',{x1:a[0]-46,x2:a[3],y1:18,y2:18,stroke:on?C.ink:C.rule},s);
+  ['RMSE, m','peak, m','settle','crash'].forEach((h,j)=>E('text',{x:a[j],y:32,'text-anchor':'end',text:h},s));E('text',{x:a[2],y:44,'text-anchor':'end',text:'steps'},s);
+  const best=[0,1,2].map(j=>Math.min(...R.filter(r=>r.kind!=='oracle').map(r=>r.v[e][j])));
+  R.forEach((r,i)=>r.v[e].forEach((v,j)=>E('text',{x:a[j],y:t+i*rh,'text-anchor':'end',class:'m',
+   style:(on?'fill:'+C.ink:'')+(v===best[j]?';font-weight:600':''),text:j===3?pct(v):f(v,j===2?1:3)},s)))}
+ R.forEach((r,i)=>{const y=t+i*rh,sub=r.kind==='ctl';E('text',{x:sub?14:0,y,class:sub?'':'k',style:r.kind==='qwen'?'fill:'+C.blue:r.kind==='prot'?'fill:'+C.forest:'',text:r.name},s);
+  if(i&&!sub&&r.kind!=='base')E('line',{x1:0,x2:W,y1:y-14.5,y2:y-14.5,stroke:C.rule,'stroke-width':.5},s)});
+}
+function stop12(){cancelAnimationFrame(P12.raf);P12.raf=0;$('#play12').textContent='Play'}
+function play12(){if(P12.raf){stop12();return}
+ $('#play12').textContent='Pause';const F=D.closed.envs[P12.env],n=F.T-1;if(P12.t>=n)P12.t=0;let last=null;
+ const step=now=>{if(last!==null)P12.t=Math.min(n,P12.t+(now-last)/1000/F.dt);last=now;draw12();if(P12.t>=n)stop12();else P12.raf=requestAnimationFrame(step)};
+ P12.raf=requestAnimationFrame(step)}
+function pick12(env,ep){Object.assign(P12,{env,ep,t:D.closed.envs[env].eps[ep].shock+16});plate12f();plate12t()}
+tabs($('#c12'),'',Object.entries(D.compiler.tasks),()=>P12.k,v=>{P12.k=v;plate12()});
+{const h=$('#c12f');tabs(h,'',Object.entries(ENV).map(([k,v])=>[k,v[0]]),()=>P12.env,v=>pick12(v,P12.ep));
+ tabs(h,'demo',[[0,'Episode 1'],[1,'Episode 2']],()=>P12.ep,v=>pick12(P12.env,v));
+ const b=document.createElement('button');b.id='play12';b.className='on';b.textContent='Play';b.onclick=play12;h.appendChild(b)}
+plate12();pick12('quad2d',0);addEventListener('resize',plate12f);
 plate1();plate2();plate3();plate4();plate5();plate6();plate7();plate8();plate9();plate10();
 
 /* Layout self-check: open with #check. Renders every state, reports text overlap and clipping in body[data-check]. */
@@ -1584,6 +1806,11 @@ if(location.hash==='#check'){const bad=[];
  P10.v='scale';ctl10();plate10();scan('X:scale');Object.assign(P10,{v:'lorenz',c:'intact',t:72});ctl10();plate10();
  for(const t of Object.keys(D.cross.tasks)){P11.t=t;plate11();scan('XI:'+t)}P11.t='c1a';plate11();
  D.cross.tomo.forEach((c,i)=>{P11.e=i;plate11t();scan('XI:'+c.key)});P11.e=0;plate11t();
+ for(const k of Object.keys(D.compiler.tasks)){P12.k=k;plate12();scan('XII:'+k)}P12.k='c1a';plate12();
+ for(const e of Object.keys(ENV))for(const i of [0,1])for(const t of [0,D.closed.envs[e].eps[i].shock,D.closed.envs[e].T-1]){pick12(e,i);P12.t=t;draw12();scan(`XII:${e}/${i}/${t}`);
+  const cv=$('#p12c'),w=cv.width/900;DRAWN.forEach(([name,col],j)=>{const d=cv.getContext('2d').getImageData(Math.round(j*(PW+PG)*w),0,Math.round(PW*w),cv.height).data;
+   let ink=0;for(let q=0;q<d.length;q+=4)ink+=d[q]<80&&d[q+3]===255;if(ink<40)bad.push(`XII:${e}/${i}/${t} canvas ${name} blank`)})}
+ pick12('quad2d',0);
  document.body.dataset.check=bad.length?bad.join(' | '):'OK'}
 """
 
@@ -1600,6 +1827,9 @@ CROSS_NOTES = ["dashed: a control wins  ·  random-init Mamba is an equally good
                "omitted: Qwen → Llama engpca512, whose source adapter fails"]
 assert max(len(x.split()) for x in [UNIV_LINE, PHYS_LINE, CROSS_LINE]) <= 14
 assert len([w for x in [CROSS_LINE, *CROSS_NOTES] for w in x.split() if w not in "·→"]) <= 35
+COMPILE_LINE = "ar_bursty stitches best. Frozen slices beat RLS on the quadrotor, but so does RowShuffle; RLS has lower arm RMSE."
+COMPILE_NOTE = "Mamba-7B omitted: slow scan on L4."
+assert 15 <= len(f"{COMPILE_LINE} {COMPILE_NOTE}".split()) <= 25
 SCALE_LINE = "C1a saturates by 7B; 2-hop peaks at 72B, S5 at 32B."
 HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Borrowed Geometry</title><style>{CSS}</style></head><body><main>
@@ -1626,10 +1856,16 @@ HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
        f'<div class="ctl" id="c11"></div><div id="p11"></div><div class="read">{CROSS_NOTES[0]}</div><div class="read" id="r11" style="min-height:34px"></div>'
        '<div class="ctl" id="c11t" style="margin-top:28px"></div><div id="p11t"></div><div class="read" id="r11t"></div>'
        f'<div id="p11r" style="margin-top:36px"></div><div class="read">{CROSS_NOTES[1]}</div><div class="read" id="r11r"></div>')}
+{plate("XII", "Synthetic Compiler &amp; Closed-Loop Flight", COMPILE_LINE,
+       f'<div class="ctl" style="margin-bottom:10px"><span><i>Synthetic {SYNTH_PARAMS / 1e6:.0f}M → Frontier Stitch</i></span></div><div class="ctl" id="c12"></div><div id="p12"></div>'
+       '<div class="read" id="r12" style="min-height:34px"></div>'
+       '<div class="ctl" style="margin:28px 0 10px"><span><i>Closed-Loop Adaptive Flight &amp; Manipulation</i></span></div><div class="ctl" id="c12f"></div>'
+       '<div id="p12h"></div><canvas id="p12c"></canvas><div id="p12e" style="margin-top:18px"></div><div id="p12t" style="margin-top:32px"></div>'
+       f'<div class="read">{COMPILE_NOTE}</div>')}
 </main><script type="application/json" id="data">{json.dumps(DATA, separators=(",", ":"))}</script>
 <script>{JS}</script></body></html>
 """
-assert HTML.count("<section>") == int(re.search(r"(\d+) plates", facts)[1]) == 11
+assert HTML.count("<section>") == int(re.search(r"(\d+) plates", facts)[1]) == 12
 copy = re.findall(r'<(?:h1|h2)>(.*?)</h\d>|<p class="(?:sub|facts|line)">(.*?)</p>|<div class="num">(.*?)</div>', HTML)
 words = [w for parts in copy for t in parts for w in t.replace("&amp;", "&").split() if w not in "·&"]
 print(f"copy: {len(words)} words (masthead + plate numerals, titles, captions)")
