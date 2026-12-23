@@ -1,0 +1,61 @@
+{
+  "model": "mlm_bursty_v256",
+  "tasks": {
+    "1a": {
+      "final_eval": {
+        "8": 0.40771484375,
+        "32": 0.49267578125,
+        "60": 0.50537109375
+      },
+      "ckpt_path": "studies/borrowed_geometry/results/exp9a_v2/ckpts/adapter_mlm_bursty_v256_1a.pt"
+    },
+    "c1a": {
+      "final_eval": {
+        "16": 1.018010400235653,
+        "32": 1.0403163358569145,
+        "64": 0.9790196269750595
+      },
+      "ckpt_path": "studies/borrowed_geometry/results/exp9a_v2/ckpts/adapter_mlm_bursty_v256_c1a.pt"
+    },
+    "c2": {
+      "final_eval": {
+        "16": 0.8667289614677429,
+        "32": 0.9712377190589905,
+        "64": 0.9518987238407135
+      },
+      "ckpt_path": "studies/borrowed_geometry/results/exp9a_v2/ckpts/adapter_mlm_bursty_v256_c2.pt"
+    },
+    "l4b": {
+      "final_eval": {
+        "16": 0.929741159081459,
+        "32": 1.0278633162379265,
+        "64": 1.0169555619359016
+      },
+      "ckpt_path": "studies/borrowed_geometry/results/exp9a_v2/ckpts/adapter_mlm_bursty_v256_l4b.pt"
+    },
+    "p2": {
+      "final_eval": {
+        "16": 0.33928628638386726,
+        "32": 0.4601992554962635,
+        "64": 0.5325568169355392
+      },
+      "ckpt_path": "studies/borrowed_geometry/results/exp9a_v2/ckpts/adapter_mlm_bursty_v256_p2.pt"
+    },
+    "bidir_c1a": {
+      "final_eval": {
+        "16": 1.0268970727920532,
+        "32": 1.0684299916028976,
+        "64": 0.9063134789466858
+      },
+      "ckpt_path": "studies/borrowed_geometry/results/exp9a_v2/ckpts/adapter_mlm_bursty_v256_bidir_c1a.pt"
+    },
+    "bidir_l4b": {
+      "final_eval": {
+        "16": 1.0180815607309341,
+        "32": 0.6362700834870338,
+        "64": 0.8245398364961147
+      },
+      "ckpt_path": "studies/borrowed_geometry/results/exp9a_v2/ckpts/adapter_mlm_bursty_v256_bidir_l4b.pt"
+    }
+  }
+}
