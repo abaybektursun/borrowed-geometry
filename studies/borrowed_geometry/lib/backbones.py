@@ -659,6 +659,32 @@ def _load_single_layer(
         k[len(layer_pfx) :]: ckpt.get_tensor(k).to(dtype=compute_dtype)
         for k in sub_keys
     }
+    # Fusion fallback for transformers v5.x fused 3D MoE experts (qwen3_moe, qwen2_moe, olmoe)
+    # when safetensors store unfused mlp.experts.{e}.{gate,up,down}_proj.weight.
+    expected_params = {k for k, _ in layer.named_parameters()}
+    if (
+        "mlp.experts.gate_up_proj" in expected_params
+        and "mlp.experts.gate_up_proj" not in sub_sd
+        and "mlp.experts.0.gate_proj.weight" in sub_sd
+    ):
+        n_exp = int(layer.mlp.experts.gate_up_proj.shape[0])
+        sub_sd["mlp.experts.gate_up_proj"] = torch.stack(
+            [
+                torch.cat(
+                    [
+                        sub_sd.pop(f"mlp.experts.{e}.gate_proj.weight"),
+                        sub_sd.pop(f"mlp.experts.{e}.up_proj.weight"),
+                    ],
+                    dim=0,
+                )
+                for e in range(n_exp)
+            ],
+            dim=0,
+        )
+        sub_sd["mlp.experts.down_proj"] = torch.stack(
+            [sub_sd.pop(f"mlp.experts.{e}.down_proj.weight") for e in range(n_exp)],
+            dim=0,
+        )
     layer.load_state_dict(sub_sd, strict=True, assign=True)
     # Materialize non-persistent weightless-RMSNorm dummy buffers (e.g., FalconMambaWeightlessRMSNorm).
     for mod in layer.modules():
@@ -1071,6 +1097,34 @@ class FrozenHFSlice(nn.Module):
                 if mod.bias is not None:
                     mod.bias.data = mod.bias.data[perm].contiguous()
                 shuffled += 1
+            # Also permute output channels of 3D fused MoE expert Parameters
+            # (transformers v5.x gate_up_proj [E, 2*d_moe, H] and down_proj [E, H, d_moe])
+            # and bare 2D router weight Parameters (e.g. Qwen3MoeTopKRouter.weight).
+            linear_param_ids = {
+                id(mod.weight)
+                for mod in self.layers.modules()
+                if isinstance(mod, nn.Linear) or (bool(_HFConv1D) and isinstance(mod, _HFConv1D))
+            }
+            for qname, param in self.layers.named_parameters():
+                leaf = qname.rsplit(".", 1)[-1]
+                if param.ndim == 3 and leaf in ("gate_up_proj", "down_proj"):
+                    digest = hashlib.sha256(f"{seed}::{qname}".encode()).digest()
+                    p_seed = int.from_bytes(digest[:8], "little", signed=False) % (2**63 - 1)
+                    gen = torch.Generator(device="cpu").manual_seed(p_seed)
+                    n_exp, out_dim = int(param.shape[0]), int(param.shape[1])
+                    new_data = torch.empty_like(param.data)
+                    for e in range(n_exp):
+                        perm = torch.randperm(out_dim, generator=gen).to(param.device)
+                        new_data[e] = param.data[e][perm]
+                    param.data = new_data.contiguous()
+                    shuffled += 1
+                elif param.ndim == 2 and leaf == "weight" and id(param) not in linear_param_ids and "gate" in qname:
+                    digest = hashlib.sha256(f"{seed}::{qname}".encode()).digest()
+                    p_seed = int.from_bytes(digest[:8], "little", signed=False) % (2**63 - 1)
+                    gen = torch.Generator(device="cpu").manual_seed(p_seed)
+                    perm = torch.randperm(int(param.shape[0]), generator=gen).to(param.device)
+                    param.data = param.data[perm].contiguous()
+                    shuffled += 1
         if shuffled == 0:
             raise RuntimeError(
                 "FrozenHFSlice._apply_row_shuffle shuffled 0 projection weights "
