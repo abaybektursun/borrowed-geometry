@@ -681,7 +681,7 @@ def _load_english_prose_texts() -> tuple[list[str], str]:
     try:
         from datasets import load_dataset  # type: ignore[import-untyped]
 
-        ds = load_dataset("wikitext", "wikitext-2-raw-v1", split="train")
+        ds = load_dataset("Salesforce/wikitext", "wikitext-2-raw-v1", split="train")
         texts = [
             row["text"].strip()
             for row in ds
