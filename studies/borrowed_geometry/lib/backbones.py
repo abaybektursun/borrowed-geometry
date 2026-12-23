@@ -607,6 +607,17 @@ def _resolve_text_model_classes(
         attn_impl if attn_impl is not None else getattr(skel.config, "_attn_implementation", None)
     )
     text_cfg._attn_implementation = resolved_attn_impl
+    if (
+        torch.cuda.is_available()
+        and getattr(text_cfg, "_experts_implementation", None) is None
+        and (hasattr(text_cfg, "num_experts") or hasattr(text_cfg, "n_routed_experts"))
+    ):
+        try:
+            import transformers.integrations.moe as _hf_moe  # noqa: F401
+            if hasattr(_hf_moe, "grouped_mm_experts_forward"):
+                text_cfg._experts_implementation = "grouped_mm"
+        except Exception:
+            pass
 
     base_skel = _get_base_backbone(skel)
     skel_layers = _get_layers_from_base(base_skel)
