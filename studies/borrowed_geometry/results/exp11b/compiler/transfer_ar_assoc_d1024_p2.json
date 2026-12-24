@@ -1,0 +1,15 @@
+{
+  "model_name": "ar_assoc_d1024",
+  "base_model": "ar_assoc_d1024",
+  "task": "p2",
+  "row_shuffle": false,
+  "causal_override": true,
+  "slice_start": 0,
+  "slice_end": 8,
+  "final_eval": {
+    "16": 0.37177154049277306,
+    "32": 0.5154235772788525,
+    "64": 0.8608469590544701
+  },
+  "ckpt_path": "/work/out/ckpts/adapter_ar_assoc_d1024_p2.pt"
+}

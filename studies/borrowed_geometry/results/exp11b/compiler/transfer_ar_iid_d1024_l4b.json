@@ -1,0 +1,15 @@
+{
+  "model_name": "ar_iid_d1024",
+  "base_model": "ar_iid_d1024",
+  "task": "l4b",
+  "row_shuffle": false,
+  "causal_override": true,
+  "slice_start": 0,
+  "slice_end": 8,
+  "final_eval": {
+    "16": 0.9292211085557938,
+    "32": 1.0272497311234474,
+    "64": 1.0168313384056091
+  },
+  "ckpt_path": "/work/out/ckpts/adapter_ar_iid_d1024_l4b.pt"
+}

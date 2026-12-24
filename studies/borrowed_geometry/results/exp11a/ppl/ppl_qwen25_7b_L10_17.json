@@ -1,0 +1,27 @@
+{
+  "entry_key": "qwen25_7b_L10_17",
+  "repo_id": "Qwen/Qwen2.5-7B",
+  "dataset": "Salesforce/wikitext:wikitext-2-raw-v1:test",
+  "model_id_or_dir": "Qwen/Qwen2.5-7B",
+  "start_layer": 10,
+  "end_layer": 18,
+  "ablated_layer_indices": [
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+  ],
+  "num_layers_total": 28,
+  "num_eval_tokens": 8192,
+  "removed_mlp_params": 1629487104,
+  "intact_nll": 2.4600371504202485,
+  "intact_ppl": 11.705246386725815,
+  "ablated_nll": 3.5818004277534783,
+  "ablated_ppl": 35.93818674328952,
+  "delta_nll": 1.1217632773332298,
+  "ppl_ratio": 3.0702631585820153
+}

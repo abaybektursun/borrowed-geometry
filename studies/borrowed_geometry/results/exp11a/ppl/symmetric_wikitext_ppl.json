@@ -1,0 +1,101 @@
+{
+  "dataset": "Salesforce/wikitext:wikitext-2-raw-v1:test",
+  "max_tokens": 8192,
+  "max_seq_len": 1024,
+  "entries": [
+    "qwen25_7b_L10_17",
+    "olmoe_L4_11",
+    "olmoe_L0_15"
+  ],
+  "results": {
+    "qwen25_7b_L10_17": {
+      "entry_key": "qwen25_7b_L10_17",
+      "repo_id": "Qwen/Qwen2.5-7B",
+      "dataset": "Salesforce/wikitext:wikitext-2-raw-v1:test",
+      "model_id_or_dir": "Qwen/Qwen2.5-7B",
+      "start_layer": 10,
+      "end_layer": 18,
+      "ablated_layer_indices": [
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "num_layers_total": 28,
+      "num_eval_tokens": 8192,
+      "removed_mlp_params": 1629487104,
+      "intact_nll": 2.4600371504202485,
+      "intact_ppl": 11.705246386725815,
+      "ablated_nll": 3.5818004277534783,
+      "ablated_ppl": 35.93818674328952,
+      "delta_nll": 1.1217632773332298,
+      "ppl_ratio": 3.0702631585820153
+    },
+    "olmoe_L4_11": {
+      "entry_key": "olmoe_L4_11",
+      "repo_id": "allenai/OLMoE-1B-7B-0924",
+      "dataset": "Salesforce/wikitext:wikitext-2-raw-v1:test",
+      "model_id_or_dir": "allenai/OLMoE-1B-7B-0924",
+      "start_layer": 4,
+      "end_layer": 12,
+      "ablated_layer_indices": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "num_layers_total": 16,
+      "num_eval_tokens": 8192,
+      "removed_mlp_params": 3222274048,
+      "intact_nll": 2.804281024262309,
+      "intact_ppl": 16.51519761008621,
+      "ablated_nll": 6.288744368124753,
+      "ablated_ppl": 538.4767758188102,
+      "delta_nll": 3.484463343862444,
+      "ppl_ratio": 32.60492478091513
+    },
+    "olmoe_L0_15": {
+      "entry_key": "olmoe_L0_15",
+      "repo_id": "allenai/OLMoE-1B-7B-0924",
+      "dataset": "Salesforce/wikitext:wikitext-2-raw-v1:test",
+      "model_id_or_dir": "allenai/OLMoE-1B-7B-0924",
+      "start_layer": 0,
+      "end_layer": 16,
+      "ablated_layer_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "num_layers_total": 16,
+      "num_eval_tokens": 8192,
+      "removed_mlp_params": 6444548096,
+      "intact_nll": 2.804281024262309,
+      "intact_ppl": 16.51519761008621,
+      "ablated_nll": 10.977635890245438,
+      "ablated_ppl": 58549.971967412785,
+      "delta_nll": 8.173354865983129,
+      "ppl_ratio": 3545.217765463186
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "repo_id": "allenai/OLMoE-1B-7B-0924",
+  "slice_8l_bounds": [
+    4,
+    11
+  ],
+  "frozen_total_params_8l": 3356557312,
+  "frozen_attn_params_8l": 134283264,
+  "frozen_total_params_16l": 6713114624,
+  "frozen_attn_params_16l": 268566528,
+  "gate_details": {
+    "c1a": {
+      "attn_only_max_len_mse": 0.9736712500452995,
+      "row_shuffle_attn_only_max_len_mse": 0.9834633022546768,
+      "attn_beats_row_shuffle": true
+    },
+    "c2": {
+      "attn_only_max_len_mse": 0.976004920899868,
+      "row_shuffle_attn_only_max_len_mse": 0.9671751484274864,
+      "attn_beats_row_shuffle": false
+    },
+    "p2": {
+      "attn_only_max_len_mse": 0.28836819902062416,
+      "row_shuffle_attn_only_max_len_mse": 0.5048435293138027,
+      "attn_beats_row_shuffle": true
+    },
+    "l4b": {
+      "attn_only_max_len_mse": 1.016871154308319,
+      "row_shuffle_attn_only_max_len_mse": 1.017558641731739,
+      "attn_beats_row_shuffle": true
+    }
+  },
+  "gate_mean_attn_only_mse": 0.8137288810685277,
+  "gate_mean_row_shuffle_mse": 0.8682601554319263,
+  "gate_passed": true,
+  "gate_forced_dry": false,
+  "run_full_16l": true
+}

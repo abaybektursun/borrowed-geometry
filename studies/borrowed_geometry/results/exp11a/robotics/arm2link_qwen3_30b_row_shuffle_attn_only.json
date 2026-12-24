@@ -1,0 +1,104 @@
+{
+  "cond_key": "qwen3_30b_row_shuffle_attn_only",
+  "mtag": "qwen3_30b",
+  "repo_id": "Qwen/Qwen3-30B-A3B",
+  "slice_bounds": [
+    16,
+    23
+  ],
+  "mode": "row_shuffle",
+  "zero_mlp": true,
+  "frozen_attn_params": 151029760,
+  "trainable_params": 43011,
+  "adapter_ckpt": "/work/out/ckpts/robotics_arm2link_qwen3_30b_row_shuffle_attn_only.pt",
+  "dagger_summary": {
+    "initial_loss": 1.3785492181777954,
+    "final_loss": 0.04103129357099533,
+    "total_steps": 3500,
+    "n_buffer_episodes": 320,
+    "round_losses": [
+      {
+        "round": 0,
+        "beta": 1.0,
+        "start_loss": 1.3785492181777954,
+        "end_loss": 0.022841107100248337,
+        "n_buffer_eps": 64,
+        "rollout_crash_rate": 0.0
+      },
+      {
+        "round": 1,
+        "beta": 0.5,
+        "start_loss": 0.036915093660354614,
+        "end_loss": 0.025487542152404785,
+        "n_buffer_eps": 128,
+        "rollout_crash_rate": 0.0
+      },
+      {
+        "round": 2,
+        "beta": 0.33333333333333337,
+        "start_loss": 0.051219165325164795,
+        "end_loss": 0.025246944278478622,
+        "n_buffer_eps": 192,
+        "rollout_crash_rate": 0.0
+      },
+      {
+        "round": 3,
+        "beta": 0.16666666666666669,
+        "start_loss": 0.03421814739704132,
+        "end_loss": 0.037000566720962524,
+        "n_buffer_eps": 256,
+        "rollout_crash_rate": 0.0
+      },
+      {
+        "round": 4,
+        "beta": 0.0,
+        "start_loss": 0.06780657172203064,
+        "end_loss": 0.04103129357099533,
+        "n_buffer_eps": 320,
+        "rollout_crash_rate": 0.0
+      }
+    ]
+  },
+  "closed_loop_metrics": {
+    "pre_shock_rmse": 0.19966087339802827,
+    "post_shock_rmse": 0.21656545547904454,
+    "peak_overshoot": 0.32451893596666465,
+    "settling_steps": 43.875,
+    "crash_rate": 0.0,
+    "torque_mse_post": 487.152733124552
+  },
+  "benchmark_b1_model": {
+    "batch_size": 1,
+    "seq_len": 32,
+    "input_dim": 18,
+    "device": "cuda",
+    "n_warmup": 10,
+    "n_iters": 50,
+    "latency_ms_mean": 7.551298059952387,
+    "latency_ms_median": 7.5507580004341435,
+    "latency_ms_p95": 7.585794999613427,
+    "latency_ms_min": 7.4952409995603375,
+    "throughput_hz": 132.42756305745735,
+    "state_dict_mb": 288.2578020095825,
+    "param_count": 151072771,
+    "param_bytes_mb": 288.2304801940918
+  },
+  "benchmark_b1_backbone": {
+    "batch_size": 1,
+    "seq_len": 32,
+    "input_dim": 2048,
+    "device": "cuda",
+    "n_warmup": 10,
+    "n_iters": 50,
+    "latency_ms_mean": 6.924178840126842,
+    "latency_ms_median": 6.9146260002526105,
+    "latency_ms_p95": 7.003769000220927,
+    "latency_ms_min": 6.866534999062424,
+    "throughput_hz": 144.4214574881895,
+    "state_dict_mb": 288.09087085723877,
+    "param_count": 151029760,
+    "param_bytes_mb": 288.06640625
+  },
+  "state_dict_mb": 288.2578020095825,
+  "throughput_hz": 132.42756305745735
+}

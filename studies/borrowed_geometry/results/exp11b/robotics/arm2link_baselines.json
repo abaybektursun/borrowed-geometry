@@ -1,0 +1,39 @@
+{
+  "env_name": "arm2link",
+  "n_episodes": 64,
+  "eval_seed": 9901,
+  "controllers": {
+    "NominalPD": {
+      "pre_shock_rmse": 0.710523592426237,
+      "post_shock_rmse": 1.6179049740306612,
+      "peak_overshoot": 2.325423494575401,
+      "settling_steps": 83.234375,
+      "crash_rate": 0.015625,
+      "torque_mse_post": 20969.016192573734
+    },
+    "OnlineRLS": {
+      "pre_shock_rmse": 0.08108660872528389,
+      "post_shock_rmse": 1.204346193468008,
+      "peak_overshoot": 1.8947141344883327,
+      "settling_steps": 82.59375,
+      "crash_rate": 0.15625,
+      "torque_mse_post": 12255.091379952608
+    },
+    "FF_RLS_0.92": {
+      "pre_shock_rmse": 0.07368195838934198,
+      "post_shock_rmse": 0.14554767291954582,
+      "peak_overshoot": 0.26450426284048756,
+      "settling_steps": 14.140625,
+      "crash_rate": 0.0,
+      "torque_mse_post": 240.013974509493
+    },
+    "Oracle": {
+      "pre_shock_rmse": 0.010622495386118563,
+      "post_shock_rmse": 0.012889397354823908,
+      "peak_overshoot": 0.02519754471163521,
+      "settling_steps": 0.0,
+      "crash_rate": 0.0,
+      "torque_mse_post": 0.0
+    }
+  }
+}

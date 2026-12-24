@@ -1,0 +1,104 @@
+{
+  "cond_key": "qwen25_7b_attn_only",
+  "mtag": "qwen25_7b",
+  "repo_id": "Qwen/Qwen2.5-7B",
+  "slice_bounds": [
+    10,
+    17
+  ],
+  "mode": "pretrained",
+  "zero_mlp": true,
+  "frozen_attn_params": 234975232,
+  "trainable_params": 75267,
+  "adapter_ckpt": "/work/out/ckpts/robotics_arm2link_qwen25_7b_attn_only.pt",
+  "dagger_summary": {
+    "initial_loss": 2.0313196182250977,
+    "final_loss": 0.021710261702537537,
+    "total_steps": 3500,
+    "n_buffer_episodes": 320,
+    "round_losses": [
+      {
+        "round": 0,
+        "beta": 1.0,
+        "start_loss": 2.0313196182250977,
+        "end_loss": 0.01598609983921051,
+        "n_buffer_eps": 64,
+        "rollout_crash_rate": 0.0
+      },
+      {
+        "round": 1,
+        "beta": 0.5,
+        "start_loss": 0.02346041426062584,
+        "end_loss": 0.011010274291038513,
+        "n_buffer_eps": 128,
+        "rollout_crash_rate": 0.0
+      },
+      {
+        "round": 2,
+        "beta": 0.33333333333333337,
+        "start_loss": 0.014047706499695778,
+        "end_loss": 0.009808030910789967,
+        "n_buffer_eps": 192,
+        "rollout_crash_rate": 0.0
+      },
+      {
+        "round": 3,
+        "beta": 0.16666666666666669,
+        "start_loss": 0.018969902768731117,
+        "end_loss": 0.014653295278549194,
+        "n_buffer_eps": 256,
+        "rollout_crash_rate": 0.0
+      },
+      {
+        "round": 4,
+        "beta": 0.0,
+        "start_loss": 0.02421395480632782,
+        "end_loss": 0.021710261702537537,
+        "n_buffer_eps": 320,
+        "rollout_crash_rate": 0.03125
+      }
+    ]
+  },
+  "closed_loop_metrics": {
+    "pre_shock_rmse": 0.3062556999250037,
+    "post_shock_rmse": 0.3439280288216281,
+    "peak_overshoot": 0.3662516413028641,
+    "settling_steps": 33.0,
+    "crash_rate": 0.0625,
+    "torque_mse_post": 688.3529187039745
+  },
+  "benchmark_b1_model": {
+    "batch_size": 1,
+    "seq_len": 32,
+    "input_dim": 18,
+    "device": "cuda",
+    "n_warmup": 10,
+    "n_iters": 50,
+    "latency_ms_mean": 5.689165880030487,
+    "latency_ms_median": 5.683487500391493,
+    "latency_ms_p95": 5.720492999898852,
+    "latency_ms_min": 5.658722000589478,
+    "throughput_hz": 175.77269165416587,
+    "state_dict_mb": 448.49577808380127,
+    "param_count": 235050499,
+    "param_bytes_mb": 448.4668083190918
+  },
+  "benchmark_b1_backbone": {
+    "batch_size": 1,
+    "seq_len": 32,
+    "input_dim": 3584,
+    "device": "cuda",
+    "n_warmup": 10,
+    "n_iters": 50,
+    "latency_ms_mean": 5.11734499996237,
+    "latency_ms_median": 5.107587000566127,
+    "latency_ms_p95": 5.197069000132615,
+    "latency_ms_min": 5.081976998553728,
+    "throughput_hz": 195.41383276041648,
+    "state_dict_mb": 448.2058000564575,
+    "param_count": 234975232,
+    "param_bytes_mb": 448.1796875
+  },
+  "state_dict_mb": 448.49577808380127,
+  "throughput_hz": 175.77269165416587
+}

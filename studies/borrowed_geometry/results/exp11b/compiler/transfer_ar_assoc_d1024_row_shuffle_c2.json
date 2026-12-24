@@ -1,0 +1,15 @@
+{
+  "model_name": "ar_assoc_d1024_row_shuffle",
+  "base_model": "ar_assoc_d1024",
+  "task": "c2",
+  "row_shuffle": true,
+  "causal_override": true,
+  "slice_start": 0,
+  "slice_end": 8,
+  "final_eval": {
+    "16": 0.8145425617694855,
+    "32": 0.9551931098103523,
+    "64": 0.9688862040638924
+  },
+  "ckpt_path": "/work/out/ckpts/adapter_ar_assoc_d1024_row_shuffle_c2.pt"
+}

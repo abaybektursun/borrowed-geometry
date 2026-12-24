@@ -1,0 +1,15 @@
+{
+  "model_name": "ar_noisy_majority",
+  "base_model": "ar_noisy_majority",
+  "task": "c2",
+  "row_shuffle": false,
+  "causal_override": true,
+  "slice_start": 0,
+  "slice_end": 8,
+  "final_eval": {
+    "16": 0.6885474696755409,
+    "32": 0.8361949622631073,
+    "64": 0.8870352655649185
+  },
+  "ckpt_path": "/work/out/ckpts/adapter_ar_noisy_majority_c2.pt"
+}

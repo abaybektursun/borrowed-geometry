@@ -40,17 +40,27 @@ from safetensors.torch import save_file
 from transformers import (
     AutoConfig,
     AutoTokenizer,
-    Gemma4Config,
-    Gemma4ForConditionalGeneration,
-    Gemma4TextConfig,
-    Gemma4UnifiedConfig,
-    Gemma4UnifiedForConditionalGeneration,
-    Gemma4UnifiedTextConfig,
     MistralConfig,
     MistralForCausalLM,
     Qwen2Config,
     Qwen2ForCausalLM,
 )
+try:
+    from transformers import (
+        Gemma4Config,
+        Gemma4ForConditionalGeneration,
+        Gemma4TextConfig,
+        Gemma4UnifiedConfig,
+        Gemma4UnifiedForConditionalGeneration,
+        Gemma4UnifiedTextConfig,
+    )
+except ImportError:
+    Gemma4Config = None  # type: ignore[assignment]
+    Gemma4ForConditionalGeneration = None  # type: ignore[assignment]
+    Gemma4TextConfig = None  # type: ignore[assignment]
+    Gemma4UnifiedConfig = None  # type: ignore[assignment]
+    Gemma4UnifiedForConditionalGeneration = None  # type: ignore[assignment]
+    Gemma4UnifiedTextConfig = None  # type: ignore[assignment]
 
 from studies.borrowed_geometry.lib.backbones import (
     CALIBRATION_TEXTS,

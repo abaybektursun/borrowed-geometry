@@ -1,0 +1,15 @@
+{
+  "model_name": "ar_noisy_majority",
+  "base_model": "ar_noisy_majority",
+  "task": "l4b",
+  "row_shuffle": false,
+  "causal_override": true,
+  "slice_start": 0,
+  "slice_end": 8,
+  "final_eval": {
+    "16": 0.930430606007576,
+    "32": 1.0272891074419022,
+    "64": 1.0182793661952019
+  },
+  "ckpt_path": "/work/out/ckpts/adapter_ar_noisy_majority_l4b.pt"
+}

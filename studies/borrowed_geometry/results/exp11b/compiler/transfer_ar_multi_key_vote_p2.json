@@ -1,0 +1,15 @@
+{
+  "model_name": "ar_multi_key_vote",
+  "base_model": "ar_multi_key_vote",
+  "task": "p2",
+  "row_shuffle": false,
+  "causal_override": true,
+  "slice_start": 0,
+  "slice_end": 8,
+  "final_eval": {
+    "16": 0.51371905580163,
+    "32": 0.6560607403516769,
+    "64": 0.7762121707201004
+  },
+  "ckpt_path": "/work/out/ckpts/adapter_ar_multi_key_vote_p2.pt"
+}
