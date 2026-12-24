@@ -1,0 +1,85 @@
+{
+  "model": "Qwen/Qwen2.5-7B",
+  "runs": {
+    "L10_17": {
+      "layer_range_stripped": [
+        10,
+        17
+      ],
+      "n_layers_stripped": 8,
+      "intact": {
+        "rom": {
+          "trivia": {
+            "top1_acc": 0.86,
+            "mean_nll": 1.1957913789898158,
+            "mean_logprob": -1.1957913789898158,
+            "n_items": 50
+          },
+          "wikitext_ppl": 14.871097204031717
+        },
+        "cpu": {
+          "assoc_copy": {
+            "top1_acc": 0.40625,
+            "mean_nll": 4.709521507844329,
+            "mean_logprob": -4.709521507844329,
+            "n_items": 32
+          },
+          "sub_cipher": {
+            "top1_acc": 0.3125,
+            "mean_nll": 3.9725173311890103,
+            "mean_logprob": -3.9725173311890103,
+            "n_items": 32
+          },
+          "two_hop_syllogism": {
+            "top1_acc": 0.03125,
+            "mean_nll": 7.913753166794777,
+            "mean_logprob": -7.913753166794777,
+            "n_items": 32
+          },
+          "mean_top1_acc": 0.25,
+          "mean_nll": 5.531930668609372
+        }
+      },
+      "attn_only": {
+        "rom": {
+          "trivia": {
+            "top1_acc": 0.54,
+            "mean_nll": 1.8801238125190138,
+            "mean_logprob": -1.8801238125190138,
+            "n_items": 50
+          },
+          "wikitext_ppl": 72.80586322852707
+        },
+        "cpu": {
+          "assoc_copy": {
+            "top1_acc": 0.125,
+            "mean_nll": 6.751140026375651,
+            "mean_logprob": -6.751140026375651,
+            "n_items": 32
+          },
+          "sub_cipher": {
+            "top1_acc": 0.0625,
+            "mean_nll": 8.465372647158802,
+            "mean_logprob": -8.465372647158802,
+            "n_items": 32
+          },
+          "two_hop_syllogism": {
+            "top1_acc": 0.09375,
+            "mean_nll": 7.843576800078154,
+            "mean_logprob": -7.843576800078154,
+            "n_items": 32
+          },
+          "mean_top1_acc": 0.09375,
+          "mean_nll": 7.686696491204202
+        }
+      },
+      "dissociation": {
+        "ppl_explosion_ratio": 4.8957963376628735,
+        "rom_acc_retention": 0.627906976744186,
+        "cpu_acc_retention": 0.375,
+        "rom_nll_delta": 0.684332433529198,
+        "cpu_nll_delta": 2.15476582259483
+      }
+    }
+  }
+}
