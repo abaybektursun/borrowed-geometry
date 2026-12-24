@@ -1,0 +1,93 @@
+{
+  "operator": {
+    "d_model": 256,
+    "n_layers": 4,
+    "n_heads": 8,
+    "head_dim": 32,
+    "total_params": 1049600,
+    "mlp_params": 0,
+    "state_dict_mb": 2.001953125,
+    "isotropy_summary": {
+      "mean_qk_erank": 15.499997628007781,
+      "mean_ov_erank": 31.999993641319154,
+      "mean_qk_sv_cv": 0.9687502965021889,
+      "mean_ov_sv_cv": 0.0006301015811668742,
+      "mean_qk_identity_alignment": 0.3795549993322217,
+      "max_qk_identity_alignment": 0.707106671688551,
+      "max_qk_abs_identity_alignment": 0.707106671688551,
+      "mean_ov_identity_alignment": 0.1562511442135248,
+      "max_ov_identity_alignment": 0.9999973032213376,
+      "max_ov_abs_identity_alignment": 0.9999973032213376
+    }
+  },
+  "results": {
+    "feynman": {
+      "c1a": {
+        "final_eval": {
+          "16": 1.0192257463932037,
+          "32": 1.0431604757905006,
+          "64": 0.9825653806328773
+        },
+        "ckpt_path": "/work/out/ckpts/exp12c_feynman_c1a.pt"
+      },
+      "c2": {
+        "final_eval": {
+          "16": 0.8821435496211052,
+          "32": 0.9882413372397423,
+          "64": 0.9607411250472069
+        },
+        "ckpt_path": "/work/out/ckpts/exp12c_feynman_c2.pt"
+      },
+      "l4b": {
+        "final_eval": {
+          "16": 0.9038070738315582,
+          "32": 0.9859886765480042,
+          "64": 1.0597486644983292
+        },
+        "ckpt_path": "/work/out/ckpts/exp12c_feynman_l4b.pt"
+      },
+      "p2": {
+        "final_eval": {
+          "16": 0.4635871611535549,
+          "32": 0.5978656336665154,
+          "64": 0.7188589125871658
+        },
+        "ckpt_path": "/work/out/ckpts/exp12c_feynman_p2.pt"
+      }
+    },
+    "feynman_row_shuffle": {
+      "c1a": {
+        "final_eval": {
+          "16": 1.0161296427249908,
+          "32": 1.0407422184944153,
+          "64": 0.9794245064258575
+        },
+        "ckpt_path": "/work/out/ckpts/exp12c_feynman_row_shuffle_c1a.pt"
+      },
+      "c2": {
+        "final_eval": {
+          "16": 0.8781478255987167,
+          "32": 0.988903284072876,
+          "64": 0.964392825961113
+        },
+        "ckpt_path": "/work/out/ckpts/exp12c_feynman_row_shuffle_c2.pt"
+      },
+      "l4b": {
+        "final_eval": {
+          "16": 0.9289551377296448,
+          "32": 1.0286937803030014,
+          "64": 1.0179821252822876
+        },
+        "ckpt_path": "/work/out/ckpts/exp12c_feynman_row_shuffle_l4b.pt"
+      },
+      "p2": {
+        "final_eval": {
+          "16": 0.3305082991719246,
+          "32": 0.7067743837833405,
+          "64": 1.1148835867643356
+        },
+        "ckpt_path": "/work/out/ckpts/exp12c_feynman_row_shuffle_p2.pt"
+      }
+    }
+  }
+}

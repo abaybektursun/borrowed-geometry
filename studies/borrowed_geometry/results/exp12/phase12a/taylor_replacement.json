@@ -1,0 +1,85 @@
+{
+  "top2_heads": [
+    [
+      2,
+      3
+    ],
+    [
+      2,
+      0
+    ]
+  ],
+  "degree": 2,
+  "beta": 1.0,
+  "tasks": {
+    "c1a": {
+      "task": "InContextLinearRegressionTask",
+      "degree": 2,
+      "beta": 1.0,
+      "heads": [
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "full_softmax_err": 0.3986220850343555,
+      "taylor_err": 0.4872904742163637,
+      "taylor_err_positive": 0.4872904742163637,
+      "taylor_err_raw": 0.487289018781306,
+      "pred_r2_vs_softmax": 0.9313881929979091,
+      "pred_cosine_vs_softmax": 0.9796290141103434,
+      "pred_r2_vs_softmax_raw": 0.9313901121471341,
+      "pred_cosine_vs_softmax_raw": 0.9796294908688288
+    },
+    "c2": {
+      "task": "InContextLDSTask",
+      "degree": 2,
+      "beta": 1.0,
+      "heads": [
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "full_softmax_err": 0.27771182674093375,
+      "taylor_err": 0.3642376099773665,
+      "taylor_err_positive": 0.3642376099773665,
+      "taylor_err_raw": 0.36423380973208014,
+      "pred_r2_vs_softmax": 0.8737552795865282,
+      "pred_cosine_vs_softmax": 0.9662469756759728,
+      "pred_r2_vs_softmax_raw": 0.8737546422674709,
+      "pred_cosine_vs_softmax_raw": 0.9662466416480693
+    },
+    "l4b": {
+      "task": "InContextBilinearRegressionTask",
+      "degree": 2,
+      "beta": 1.0,
+      "heads": [
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "full_softmax_err": 1.0034032036126963,
+      "taylor_err": 1.0034263963103147,
+      "taylor_err_positive": 1.0034263963103147,
+      "taylor_err_raw": 1.0034278044656053,
+      "pred_r2_vs_softmax": 0.9190838686545589,
+      "pred_cosine_vs_softmax": 0.989427120963968,
+      "pred_r2_vs_softmax_raw": 0.9190140359353115,
+      "pred_cosine_vs_softmax_raw": 0.9894188982903932
+    }
+  }
+}
