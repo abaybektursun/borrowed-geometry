@@ -583,6 +583,149 @@ Fixing all four root causes of Exp 7's open-loop covariate shift (fixed physical
 
 - **Headline (honest controls):** On `CL-Quad2D`, frozen **`Qwen2.5-7B` (`0.0333`)** and frozen **Pure-Protein `ProtGPT2` (`0.0346`)** beat every classical controller (`FF_RLS = 0.0531`, `5.0` steps vs `0.2` steps) and crush `RandomInit` (`0.2109`, `73.2` steps) — though notably **`RowShuffle` (`0.0421 / 0.0386`) also beats `FF_RLS`**, so pretraining accounts for only part of the quadrotor margin over RLS. On `CL-Arm2Link`, tuned `FF_RLS` (`0.105–0.107`) has lower post-shock RMSE than `Qwen` (`0.131`) / `ProtGPT2` (`0.145`), while `ProtGPT2` achieves the lowest peak overshoot (`0.187 vs 0.240–0.265`) and pretraining strongly separates from `RowShuffle` (`0.131 vs 0.182` Qwen with `2.7×` faster settling `15.0 vs 39.8` steps; `0.145 vs 0.270` ProtGPT2) and `RandomInit` (`0.479`, `10.9%` crash).
 
+---
+
+## Experiment 10A: The Algorithmic Crystal (`Qwen3-30B-A3B`, `results/exp10a/`)
+
+- **Setup:** 8-layer middle slice `L16..23` of `Qwen/Qwen3-30B-A3B` (`4,984,965,120` slice params: `151,029,760` attention [`3.03%`] + `4,833,935,360` routed MoE [`96.97%`, `128` routed experts/layer, **`0` shared experts**]). Tested 10 structural carving conditions (keeping `3%` of expert neurons via WikiText-2 activation energy `Core-3% Raw/Chol`, `TopNorm-3%`, `Complement-97%` live & router-cached, `Random-3% Raw/Chol`, `RowShuffle`, and **`Attn-Only`** deleting `100%` of routed MoE experts = `96.97%` of slice parameters) on `C1a` and chaotic Lorenz-63 `P2` (`L=64`, 4× OOD), plus cross-family stitching with dense `Qwen2.5-7B` (`L10..17`) and SVD tomography.
+- **Artifacts:** `results/exp10a/` (`carve/carving_audit.json`, `transfer/` 22 JSONs, `stitch/crystal_to_qwen7b.json`, `tomography/crystal_tomography.json`, `summary.json`).
+
+### 1. Deleting 96.97% of Slice Parameters (`Attn-Only`) *Improves* Both `C1a` and `P2` Over Intact MoE
+
+| Condition (`Qwen3-30B-A3B L16..23`, `L=64` 4× OOD) | `C1a` (`L16 / L32 / L64`) | `P2` Lorenz-63 (`L16 / L32 / L64`) | Notes |
+|---|---|---|---|
+| **`Intact`** (`4.98B` frozen, `100%`) | `0.2100 / 0.1342 / 0.1497` | `0.0763 / 0.1230 / 0.2073` | Full 128-expert routed MoE |
+| **`Attn-Only`** (`151M` active, **`96.97%` deleted**) | `0.2291 / 0.1253 /` **`0.1120`** | `0.0688 / 0.0980 /` **`0.1874`** | **Beats Intact on both `C1a` (`-25.2%`) and `P2` (`-9.6%`)** |
+| **`Core-3% Raw`** (top-3% WikiText-2 neurons) | `0.2248 / 0.1261 /` **`0.1146`** | `0.0721 / 0.1015 /` **`0.1793`** | Matches `Attn-Only` |
+| **`Core-3% Chol`** (top-3% + Cholesky refit) | `0.2193 / 0.1271 / 0.1178` | `0.0731 / 0.1029 / 0.1835` | `rel_chol = 0.844` vs `rel_raw = 0.859` |
+| **`TopNorm-3%`** (weight-norm top-3%) | `0.2224 / 0.1336 / 0.1397` | `0.0731 / 0.1028 / 0.1880` | Jaccard `0.315` with `Core-3%` |
+| **`Complement-97%`** (delete top-3%, keep `97%`) | `0.2111 / 0.1286 / 0.1562` | `0.0778 / 0.1234 / 0.2041` | Matches `Intact` |
+| **`Complement-97% Cached`** (frozen intact router) | `0.2189 / 0.1347 / 0.1411` | `0.0881 / 0.1259 / 0.2228` | Router caching does not rescue or hurt |
+| **`Random-3% Raw`** (random 3% neurons) | `0.2300 / 0.1404 / 0.1688` | `0.0743 / 0.1025 /` **`0.1770`** | Best `P2` (`0.1770`), worse `C1a` (`0.1688`) |
+| **`Random-3% Chol`** (random 3% + Cholesky refit) | `0.2340 / 0.1533 / 0.2158` | `0.0880 / 0.1252 / 0.2093` | Cholesky refit hurts random subset |
+| **`RowShuffle`** (permuted weights) | `0.8469 / 0.9072 / 0.9061` | `0.1916 / 0.2954 / 0.3884` | Complete collapse on `C1a`, `2.1×` worse on `P2` |
+| *Reference: Dense `Qwen2.5-7B` (`L10..17`, `1.86B`)* | `0.4025 / 0.2713 / 0.1841` | `0.0628 / 0.0822 / 0.0849` | Dense MLPs give `2.2×` lower `P2` than MoE |
+
+- **Discovery (Falsification of MoE MLP Necessity):** On `Qwen3-30B-A3B` (`0` shared experts), **the entire `96.97%` routed MoE FFN bank is dispensable—and slightly noisy—for in-context computation**. Zeroing all 128 routed experts per layer (`Attn-Only`) *improves* `L=64` transfer on both `C1a` (`0.1497 → 0.1120`) and chaotic Lorenz-63 `P2` (`0.2073 → 0.1874`), whereas `RowShuffle` collapses (`0.9061 / 0.3884`).
+
+### 2. Cross-Family Stitching (`Qwen3-30B-A3B Attn-Only ↔ Dense Qwen2.5-7B`) & SVD Tomography
+- **Bidirectional Zero-Shot Stitching (`4|4` cut, `L_cal=32 → L_test=64`):** Removing all routed MoE experts *improves* cross-family stitching into and out of dense `Qwen2.5-7B` (`stitch/crystal_to_qwen7b.json`):
+  - **`C1a`:** `Intact MoE ↔ Qwen-7B` = `0.1730` (`99.6%`) / `0.1685` (`100.1%`) vs. **`Attn-Only MoE ↔ Qwen-7B` = `0.1704` (`99.9%`) / `0.1299` (`104.8%`, `val R² = 0.976`)** (`byp1 = 0.2289 / 0.7893`, `byp2 = 0.4426 / 1.0176`, `shuf = 0.9864 / 0.9546`).
+  - **`P2` (Lorenz-63):** `Intact MoE ↔ Qwen-7B` = `0.1100` (`112.6%`) / `0.1856` (`103.0%`) vs. **`Attn-Only MoE ↔ Qwen-7B` = `0.1104` (`108.5%`) / `0.1373` (`105.2%`, `val R² = 0.988`)** (`byp1 = 0.5565 / 0.5596`, `byp2 = 0.2496 / 0.1787`, `shuf = 1.0138 / 1.0085`).
+- **SVD Tomography (`tomography/crystal_tomography.json`):** Deleting the MoE experts **compresses the stitch operator's effective rank by `-27%` to `-28%`** (`Qwen-7B → MoE`: `C1a` `erank 1212.3 → 886.1` [`-26.9%`], `P2` `erank 1393.0 → 996.6` [`-28.5%`]; `Core-3% Chol`: `902.4` / `1048.0`) while **unmasking exact causal sufficient statistics** in the top-$r$ stitched subspace:
+  - `MoE → Qwen-7B` (`P2`, `r=32`): **`query_quad` $R^2$ jumps `0.502 → 0.920`** (`+0.418`, `Core-Chol = 0.921`).
+  - `Qwen-7B → MoE` (`C1a`, `r=256`): **`hebbian` jumps `0.327 → 0.519`**, **`bayes_w` jumps `0.288 → 0.381`**, and **`bayes_pred` rises `0.604 → 0.648`** (`r=256` stitched skill hits `104.5%` on `C1a` and `103.2%` on `P2`).
+
+---
+
+## Experiment 10B: Universal Compiler Stage-2/3 (`25.3M`, `V=256`, `results/exp10b/`)
+
+- **Setup:** Pretrained `5` `25.3M`-param (`L=8, H=512, 8H, V=256`, `60.0M` tokens each) RoPE SwiGLU Transformers strictly on **pure discrete integer streams** (`ar_uniform_span_copy`, `ar_assoc_recall`, `ar_hybrid_compiler`, `mlm_hybrid_compiler`, `ar_iid_unif`), testing whether shrinking vocabulary `4096 → 256` triggers the Stage-2 Olsson induction phase transition and unlocks standalone continuous ICL, bidirectional frontier stitching, and closed-loop robotics.
+- **Artifacts:** `results/exp10b/` (`compiler/` 43 files, `stitch/` 2 JSONs, `robotics/` 5 JSONs, `summary.json`).
+
+### 1. Olsson Phase Transition & Standalone Continuous Transfer (`L=64`, 4× OOD)
+- **Sharp Phase Transition:** On `ar_uniform_span_copy`, induction snaps from pre-transition at `29.5M` tokens (`prev=0.223, min_P_ind=0.117, ov=0.000`) to full Stage-2 induction by `39.3M` tokens (`prev=0.987, min_P_ind=0.799, ov=+2.100 nats`), finishing at `min_P_ind=0.9557, ov=+4.856 nats`. On `ar_assoc_recall`, induction snaps even earlier between `19.7M` (`0.043`) and `29.5M` tokens (`0.982`, `ov=+1.538 nats`), finishing at `min_P_ind=0.9867, ov=+1.105 nats, assoc_query_acc=1.000`.
+
+| Synthetic `25.3M` (`V=256`, `60M` tok) | `max_prev` / `min_P_ind` / `OV Δ` | `1A` (`L60` bit-err) | `C1a` (`L64`) | `C2` (`L64`) | `L4-B` (`L64`) | `P2` (`L64`) |
+|---|---|---:|---:|---:|---:|---:|
+| **`ar_assoc_recall`** | `0.956 / 0.987 / +1.11` | `0.4644` | `0.9781` | **`0.2843`** | `1.0180` | `1.0492` |
+| **`ar_hybrid_compiler`** | `0.592 / 0.045 / 0.00` | `0.4580` | `0.9796` | `0.7852` | `1.0175` | **`0.5551`** |
+| **`ar_uniform_span_copy`** | `0.986 / 0.956 / +4.86` | `0.5176` | `0.9402` | `0.8127` | `0.9558` | `0.6056` |
+| **`mlm_hybrid_compiler`** *(same tokens, MLM)* | `0.057 / 0.025 / 0.00` | `0.4785` | `0.9793` | `0.9697` | `1.0175` | `0.4642` |
+| **`ar_iid_unif`** (IID uniform) | `0.294 / 0.022 / 0.00` | `0.4678` | `0.9784` | `0.9775` | `1.0170` | `1.0990` |
+| **`ar_hybrid_row_shuffle`** | — | `0.4575` | `0.9803` | `0.9628` | `1.0166` | `1.0128` |
+
+- **Honest Caveats & Dissociation:**
+  1. **`1A` bit-error clarification:** `1A` reports bit-error rate on 8-bit exact-key retrieval (chance `= 0.50`), so `0.458–0.518` is near-chance across all five `V=256` models.
+  2. **`C2` vs. `C1a` 1-NN dissociation:** `ar_assoc_recall` cleanly unlocks standalone continuous dynamical state-space `C2` (**`0.2843`** vs `ar_iid 0.9775`), while staying at chance on `C1a` (`0.9781`), because 1-NN exact associative copying suffices for Markovian `C2` (`x_t → x_{t+1}`) without yet forming multi-example linear-regression circuits (resolved in Exp 11B). On chaotic `P2`, `ar_hybrid_compiler` (`0.5551`) and `ar_uniform_span_copy` (`0.6056`) beat `ar_iid` (`1.0990`) and `RowShuffle` (`1.0128`), though `mlm_hybrid_compiler` also reaches `0.4642` on `P2` via local sequence statistics.
+
+### 2. Full Bidirectional Zero-Shot Stitching & `CL-Arm2Link` Robotics
+- **Bidirectional Synthetic ↔ Frontier Stitching (`C2`, `L=64`, zero task gradients):** Crossing the Stage-2 induction threshold on **`ar_assoc_recall`** (`sp=2|4`) unlocks **both directions** of zero-shot stitching into frontier language and pure-protein models (unlike Exp 9A where `Target → Synth` stayed at chance):
+  - **`ar_assoc_recall ↔ Qwen2.5-7B` (`L10..15`):** `Synth → Qwen =` **`0.1977`** (`112.1%` skill; `byp1=0.9649, byp2=1.0034, shuf=1.0145`) and **`Qwen → Synth =` `0.2624`** (`103.1%` skill; `byp1=1.0270, byp2=1.0095, shuf=1.0565`).
+  - **`ar_assoc_recall ↔ ProtGPT2` (`L14..19`, Pure Proteins):** `Synth → ProtGPT2 =` **`0.4630`** (`108.6%`, beating intact `ProtGPT2 = 0.5053`; `byp1=0.9319, byp2=0.9874, shuf=0.9929`) and **`ProtGPT2 → Synth =` `0.4812`** (`104.9%`; `byp1=1.0258, byp2=0.7643, shuf=1.0515`).
+  - *Controls:* `ar_iid_unif` fails both directions (`T→S = 0.9700` ProtGPT2, `S→T = 0.7850`), and `ar_hybrid_row_shuffle` fails (`T→S = 0.9452`).
+- **`CL-Arm2Link` Closed-Loop Robotics (`64` unseen shock episodes):** `ar_hybrid_compiler` (`post_shock_rmse = 0.2524`, `peak = 0.2168`, `settle = 19.48`, `crash = 4.7%`) outperforms `ar_iid_unif` (`0.2818`, `peak = 0.4023`, `settle = 62.28`, `crash = 1.6%`) and `ar_uniform_span_copy` (`0.3009`, `settle = 74.05`, `crash = 3.1%`), though `ar_hybrid_row_shuffle` is close in RMSE (`0.2750`, `peak = 0.2944`, `settle = 20.53`, `crash = 6.2%`).
+
+---
+
+## Experiment 11A: The Pure-Attention Crystal — Dense vs. MoE Factorization, Zero-MLP Stitching & Memory Boundary (`results/exp11a/`)
+
+- **Setup:** Tests **H1.5** (whether the pure-attention algorithmic crystal generalizes from routed MoE to dense transformers, another MoE family, and full-depth 16-layer ablation), maps the **Memory vs. Computation boundary** via symmetric WikiText-2 perplexity, tests **Zero-MLP ↔ Zero-MLP** cross-family stitching, and benchmarks a `288.26 MB` pure-attention `Qwen3-30B-A3B` crystal on real-time closed-loop `CL-Arm2Link` robotics.
+- **Artifacts:** `results/exp11a/` (`transfer/` 44 JSONs, `olmoe/olmoe_summary.json`, `stitch/` 7 JSONs, `ppl/` 4 JSONs, `robotics/` 5 JSONs).
+
+### 1. Dense vs. MoE Factorization (`L=64`, 4× OOD)
+
+| Model & Slice (`Attn / Total Params`, `% Deleted`) | Condition | `C1a` | `C2` | `L4-B` | `P2` (Lorenz) | `P3` (Dbl Pend) |
+|---|---|---:|---:|---:|---:|---:|
+| **Dense `Qwen2.5-7B`** (`L10..17`) | `Intact` (`1.86B`) | `0.1597` | `0.1644` | `0.2823` | **`0.0618`** | **`0.0743`** |
+| *(`235.0M / 1.864B`, **`87.4%` deleted**)* | **`Attn-Only`** (`235M`, retrained adapter) | **`0.2087`** | **`0.1715`** | **`0.3409`** | **`0.1666`** | **`0.2114`** |
+| | `RowShuffle(Attn-Only)` | `0.5990` | `0.8619` | `1.0184` | `2.2299` | `1.0981` |
+| | `Zero-Shot MLP Ablation` *(intact adapter)* | `0.9765` | `1.1836` | `1.2685` | `1.9517` | `1.0660` |
+| **MoE `OLMoE-1B-7B`** (`L4..11`, 8L) | `Intact` (`3.36B`) | `0.9690` | `0.9760` | `1.0168` | `0.2796` | — |
+| *(`134.3M / 3.357B`, **`96.0%` deleted**)* | **`Attn-Only`** (`134M`) | `0.9737` | `0.9760` | `1.0169` | **`0.2884`** | — |
+| | `RowShuffle(Attn-Only)` | `0.9835` | `0.9672` | `1.0176` | `0.5048` | — |
+| **MoE `OLMoE-1B-7B`** (`L0..15`, **Full 16L**) | `Intact` (`6.71B`) | `0.9706` | — | — | `0.2740` | — |
+| *(`268.6M / 6.713B`, **`96.0%` deleted**)* | **`Attn-Only`** (`269M`) | `0.9610` | — | — | **`0.2974`** (`96.8%` skill) | — |
+| | `RowShuffle(Attn-Only)` | `0.9803` | — | — | `1.1724` | — |
+
+- **H1.5 Confirmed (and Exp 7 Reconciled):**
+  - On **Dense `Qwen2.5-7B`**, zero-shot ablating MLPs under an *intact* adapter collapses all 5 tasks (`0.98–1.95`, reproducing Exp 7) because intact adapters co-adapt to MLP residual geometry. Once linear adapters are retrained on frozen **`Attn-Only` (`87.4%` params deleted)**, pure attention retains strong transfer across **all 5 tasks** (`C1a=0.2087`, `C2=0.1715`, `L4-B=0.3409`, `P2=0.1666`, `P3=0.2114`), crushing `RowShuffle(Attn-Only)` (`0.60–2.23`). Dense MLPs are **not** required for algorithmic existence, but provide a **`2.70×` (`P2`) / `2.84×` (`P3`)** nonlinear precision boost on chaotic physics (whereas MoE experts in `Qwen3-30B-A3B` and `OLMoE` do not).
+  - On **Full-16L `OLMoE-1B-7B` (`L0..15`)**, deleting all `6.44B` routed MoE parameters (`6.71B → 269M`, `96.0%` deleted) preserves **`96.8%` of `P2` skill (`0.2974` vs `Intact 0.2740`, `RowShuffle 1.1724`)**. *(Honest nulls: `OLMoE` stays at chance on `C1a/C2/L4-B` [`0.96–1.02`], and `ProtGPT2 L12..19` [`52.5M / 157.4M`] stayed at chance [`0.97–1.02`] on both `Intact` and `Attn-Only` under this protocol without Exp 7's `InputStatsMatcher` + `pre_readout_rmsnorm`.)*
+
+### 2. Zero-MLP ↔ Zero-MLP Cross-Family Brain Transplant & Symmetric Memory-vs-Computation Boundary
+- **Zero-MLP ↔ Zero-MLP Stitching (`P2` Lorenz-63, `L=64`, zero task gradients):**
+  - **`OLMoE Attn-Only ↔ Qwen2.5-7B Attn-Only`** (two completely MLP-free attention backbones from distinct model families): `OLMoE → Qwen =` **`0.3465`** (`90.0%`, `val R²=0.972`; `byp1=0.7539, byp2=0.5569, shuf=0.9761`) and **`Qwen → OLMoE =` `0.2710`** (`100.3%`, `val R²=1.000`; `byp1=0.4656, byp2=0.4116, shuf=1.1637`).
+  - **`OLMoE Attn-Only ↔ Qwen2.5-7B Intact` (`P2`):** `0.2184` (`107.6%`) / `0.2440` (`104.1%`, `shuf = 0.990 / 1.173`).
+  - **`Qwen2.5-7B Attn-Only ↔ Qwen2.5-7B Intact`:** `C1a =` **`0.1480`** (`106.4%`) / **`0.2267`** (`96.6%`, `shuf = 0.977 / 0.954`); `P2 =` **`0.1019`** (`107.9%`) / **`0.1432`** (`103.0%`, `shuf = 0.992 / 0.975`).
+- **Symmetric WikiText-2 PPL Memory-vs-Computation Boundary (`8,192` test tokens, `ppl/symmetric_wikitext_ppl.json`):**
+
+| Model & Ablated Layers | Removed MLP Params | Intact PPL (`NLL`) | Attn-Only PPL (`NLL`) | **PPL Explosion** | `P2` Lorenz-63 (`Intact → Attn-Only`) |
+|---|---:|---:|---:|---:|---|
+| **`OLMoE-1B-7B` (`L0..15`, Full 16L)** | `6.44B` (`96.0%`) | `16.515` (`2.804`) | **`58,550.0`** (`10.978`) | **`3,545×`** | `0.2740 → 0.2974` (**`96.8%` preserved**) |
+| **`OLMoE-1B-7B` (`L4..11`, 8L)** | `3.22B` (`48.0%`) | `16.515` (`2.804`) | `538.5` (`6.289`) | **`32.6×`** | `0.2796 → 0.2884` (**`98.8%` preserved**) |
+| **`Qwen2.5-7B` (`L10..17`, 8L)** | `1.63B` (`87.4%` slice) | `11.705` (`2.460`) | `35.94` (`3.582`) | **`3.07×`** | `0.0618 → 0.1666` (`88.9%` preserved) |
+
+- **Takeaway:** Deleting `100%` of MLPs across all 16 layers of `OLMoE-1B-7B` **obliterates language modeling (`3,545×` PPL explosion to `58,550`) while leaving `96.8%` of chaotic physics computation intact** — cleanly separating lexical/factual memory (MLPs) from the universal in-context computational substrate (attention).
+
+### 3. Real-Time `288.26 MB` Pure-Attention Robotics (`CL-Arm2Link`, `B=1, T=32`)
+- **`Qwen3-30B-A3B Attn-Only` (`L16..23`, `151.0M` frozen attn params = `288.26 MB` state dict = `0.5%` of the 30.5B model):** Runs at **`129.5 Hz` (`7.72 ms` mean latency, `B=1, T=32`)** and achieves **`post_shock_rmse = 0.1457`**, **`peak_overshoot = 0.2054`**, **`settling_steps = 12.09`** (**`3.63×` faster** than `RowShuffle(Attn-Only)` at `43.88` steps, `post_shock_rmse = 0.2166`, `peak = 0.3245`), and **`0.0%` crash rate** — matching `FF_RLS_0.92` (`0.1455`, `14.14` steps) with zero MoE experts. *(By contrast, `Qwen2.5-7B Attn-Only` [`448.5 MB`, `175.8 Hz` / `5.69 ms`] degraded on closed-loop `CL-Arm2Link`: `post_shock_rmse = 0.3439`, `settle = 33.00`, `crash = 6.2%`, consistent with Dense MLPs aiding high-precision nonlinear control.)*
+
+---
+
+## Experiment 11B: Universal Compiler Closure (`V=256`, `60M` tok, `results/exp11b/`)
+
+- **Setup:** Closes the Exp 10B `C1a` gap and tests whether the Stage-2 induction phase transition—rather than model width—is the causal switch for continuous ICL. Trained `5` pure-discrete-integer models (`V=256`): `ar_assoc_d512` (`H=512`, `60M` tok), `ar_noisy_majority` (`H=512`, `60M` tok), `ar_multi_key_vote` (`H=512`, `60M` tok), `ar_assoc_d1024` (`H=1024`, `120M` tok), and `ar_iid_d1024` (`H=1024`, `20M` tok).
+- **Artifacts:** `results/exp11b/` (`compiler/` 38 files, `ablation/causal_head_knockout.json`, `stitch/` 2 JSONs, `robotics/` 5 JSONs, `summary.json`).
+
+### 1. Induction Phase Transition — Not Width — Is the Switch (`L=64`, 4× OOD)
+
+| Pure-Integer Model (`V=256`) | `H` / Tokens | `max_prev` / `min_P_ind` / `OV Δ` | `C1a` (`L64`) | `C2` (`L64`) | `L4-B` (`L64`) | `P2` (`L64`) |
+|---|---|---|---:|---:|---:|---:|
+| **`ar_assoc_d512`** | `512` / `60M` | `0.581 /` **`0.9743`** `/` **`+1.87`** | **`0.3962`** | **`0.2827`** | `1.0167` | `0.7890` |
+| **`ar_noisy_majority`** | `512` / `60M` | `0.833 / 0.1373 / +0.42` | `0.9776` | `0.8870` | `1.0183` | **`0.3723`** |
+| **`ar_assoc_d1024`** *(2× wider, 2× tok, pre-transition)* | `1024` / `120M` | `0.821 /` **`0.0758`** `/ +0.03` | `0.9788` | `0.9354` | `1.0170` | `0.8608` |
+| `ar_multi_key_vote` | `512` / `60M` | `0.698 / 0.1193 / +0.17` | `0.9775` | `0.9729` | `1.0177` | `0.7762` |
+| `ar_iid_d1024` (IID control) | `1024` / `20M` | `0.362 / 0.0395 / 0.00` | `0.9792` | `0.9861` | `1.0168` | `0.8229` |
+| `ar_assoc_d1024` / `multi_key` (`RowShuffle`) | — | — | `0.9806 / 0.9763` | `0.9689 / 0.9588` | `1.0175 / 1.0216` | `0.6494 / 0.6333` |
+
+- **Key Results:**
+  1. **`ar_assoc_d512` unlocks BOTH `C1a = 0.3962` AND `C2 = 0.2827`** from pure discrete integers alone (`min_P_max_ind = 0.9743`, OV `+1.87 nats`), closing the Exp 10B `C1a` gap.
+  2. **`ar_noisy_majority` hits `P2 = 0.3723`** on chaotic Lorenz-63 (**`-32.9%` error** vs. Exp 10B's best `ar_hybrid_compiler = 0.5551`, and well below `RowShuffle = 0.6333–0.6494`).
+  3. **Width control (`ar_assoc_d1024`):** Despite having `2×` the hidden width (`H=1024`) and `2×` the tokens (`120M`), `ar_assoc_d1024` stayed pre-transition (`min_P_max_ind = 0.0758`) and remained at chance (`C1a = 0.9788`, `C2 = 0.9354`) — proving the **Olsson induction phase transition, not model width**, is the causal switch.
+
+### 2. Causal Head Knockout (`z = +30.13σ`), Frontier Stitching, & `CL-Arm2Link` Robotics
+- **Causal Head Knockout (`ablation/causal_head_knockout.json`, `ar_assoc_d512` on continuous `C2`, `L=64`, zero retraining):**
+  - Baseline intact `C2` MSE = **`0.3531`**. Two heads out of 64 dominate the discrete induction score: **`L2.H1` (`0.9689`)** and **`L2.H0` (`0.9674`)** (next highest: `L2.H7 = 0.1840`).
+  - Zero-shot ablating **top-1 (`L2.H1`, `1.6%` of heads)** jumps `C2` MSE `0.3531 →` **`0.7572`** (`Δ = +0.4042` vs. random 1-head ablation `0.3706 ± 0.0180`, **`z = +21.49σ`**).
+  - Zero-shot ablating **top-2 (`L2.H1, L2.H0`, `3.1%` of heads)** collapses `C2` completely to **`1.1764`** (`Δ = +0.8234` vs. random 2-head ablation `0.3878 ± 0.0262`, **`z = +30.13σ`**; top-4 = `1.2552` vs. random `0.3997`). This proves directly that the **exact same discrete-token induction heads** execute continuous dynamical in-context learning.
+- **Zero-Shot Stitching (`ar_assoc_d512 → Frontier`, `sp=4|4`, `L=64`):**
+  - **`ar_assoc_d512 → Qwen2.5-7B Attn-Only` (`L10..17`, zero MLPs!):** `C1a =` **`0.2255`** (`128.3%`, `byp1=0.9209, byp2=0.3891, shuf=0.9978`), `C2 =` **`0.2465`** (`104.8%`, `byp1=0.8837, byp2=0.2888, shuf=1.0137`).
+  - **`ar_assoc_d512 → ProtGPT2` (`L12..19`, Pure Proteins):** `C1a =` **`0.4422`** (`108.2%`, **beating intact `ProtGPT2 = 0.4843`**; `byp1=0.9006, byp2=0.4495, shuf=0.9743`), `C2 =` **`0.4011`** (`119.7%`, **beating intact `ProtGPT2 = 0.4998`**; `byp1=0.8788, byp2=0.2959, shuf=0.9989`). *(Honest note: at `sp=4`, `ar_assoc_d512`'s `L2` induction heads sit in its first half, so `byp2` is already strong [`0.29–0.45`] and reverse `Target → Synth` at `sp=4` stays at chance [`0.94–1.08`].)*
+- **`CL-Arm2Link` Closed-Loop Robotics (`64` unseen shock episodes):** Both pure-integer models achieve **`0.0%` crash rate** and strongly beat `RowShuffle` (`0.2953`) and `ar_multi_key_vote` (`0.4308`, `9.4%` crash):
+  - **`ar_assoc_d512`:** `post_shock_rmse =` **`0.1881`**, `peak = 0.2636`, `settle = 29.81`, **`crash = 0.0%`**.
+  - **`ar_noisy_majority`:** `post_shock_rmse =` **`0.1945`**, `peak =` **`0.2344`**, `settle =` **`18.45`**, **`crash = 0.0%`**.
+
+
 
 
 

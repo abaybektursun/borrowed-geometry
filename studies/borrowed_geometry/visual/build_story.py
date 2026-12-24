@@ -14,6 +14,10 @@ Sources (all under studies/borrowed_geometry/):
   results/exp8_full/triangle/edge_*.json, tomography/tomo_edge_*.json, rosetta/rosetta_*.json (Plate XI; adapters_*, tomo_rosetta_*,
     probes/ and summary.json are not shown)
   results/exp9_full/compiler/, stitch/synth_to_*.json, robotics/baselines_*, eval_*_{pretrained,row_shuffle,random_init}, demo_*.json (Plate XII)
+  results/exp10a/summary.json, carve/carving_audit.json, transfer/transfer_*.json, tomography/crystal_tomography.json (Plate XIII)
+  results/exp10b/compiler/pretrain_*.json, compiler/curve_*.jsonl, stitch/stage2_to_*.json (Plate XIII)
+  results/exp11a/ppl/symmetric_wikitext_ppl.json, transfer/transfer_*.json, stitch/attn_crystal_stitches.json, robotics/arm2link_*.json (Plate XIV)
+  results/exp11b/compiler/transfer_ar_assoc_d512_*.json, ablation/causal_head_knockout.json (Plate XIV)
 The Exp 5 decoder-reuse readout (geometry/metric3_*) is retracted (init_seed=42 RNG collision) and not shown.
   results/exp3_full/job.log: Llama and Mistral residual std_mean at the slice entry (printed by run_exp3.py,
     saved in no JSON). Qwen's std_mean comes from RESULTS.md (exp2 log line), since exp3 ran Qwen without stats.
@@ -35,6 +39,10 @@ E6 = STUDY / "results" / "exp6_full"
 E7 = STUDY / "results" / "exp7_full"
 E8 = STUDY / "results" / "exp8_full"
 E9 = STUDY / "results" / "exp9_full"
+E10A = STUDY / "results" / "exp10a"
+E10B = STUDY / "results" / "exp10b"
+E11A = STUDY / "results" / "exp11a"
+E11B = STUDY / "results" / "exp11b"
 OUT = Path(__file__).resolve().parent / "index.html"
 
 
@@ -857,16 +865,179 @@ robo = {k: {e: [(BASE9[e]["controllers"][k] if k in BASE9[e]["controllers"] else
 assert not list((E9 / "robotics").glob("*mamba*")), "Mamba is no longer omitted"
 closed = dict(settle=SETTLE, envs=flight, table=[dict(name=n, kind=kd, v=robo[k]) for k, n, kd in RROWS])
 
+# ---------- Plate XIII: The Algorithmic Crystal & Universal Compiler (Exp 10A & 10B) ----------
+S10A = load(E10A / "summary.json")
+assert S10A["model_id"] == "Qwen/Qwen3-30B-A3B" and (S10A["start_layer"], S10A["end_layer"]) == (16, 24)
+CARVE_COND = [
+    ("intact", "Intact (100% MoE)", "intact"),
+    ("complement", "Complement (97% MoE)", "base"),
+    ("top_norm", "Top-Norm (3% MoE)", "base"),
+    ("core_raw", "Core-Raw (3% MoE)", "core"),
+    ("core_chol", "Core-Chol (3% MoE)", "core"),
+    ("attn_only", "Attn-Only (0% MoE)", "attn"),
+    ("random_raw", "Random-Raw (3% MoE)", "ctl"),
+    ("random_chol", "Random-Chol (3% MoE)", "ctl"),
+    ("row_shuffle", "RowShuffle", "rs"),
+]
+T10A = {(c, tk): load(E10A / "transfer" / f"transfer_{c}_{tk}.json") for c, _, _ in CARVE_COND for tk in ["c1a", "p2"]}
+FROZEN_10A_TOTAL = T10A[("intact", "c1a")]["frozen_params"]
+R11_Q3 = load(E11A / "robotics" / "arm2link_qwen3_30b_attn_only.json")
+FROZEN_10A_ATTN = R11_Q3["frozen_attn_params"]
+MOE_FRAC = 1.0 - FROZEN_10A_ATTN / FROZEN_10A_TOTAL
+TOMO10A = load(E10A / "tomography" / "crystal_tomography.json")["results"]
+tomo13 = {}
+for tk in ["c1a", "p2"]:
+    tomo13[tk] = {}
+    for d in ["moe_to_qwen7b", "qwen7b_to_moe"]:
+        conds = {}
+        for c in ["intact", "core_chol", "attn_only"]:
+            v = TOMO10A[c][tk][d]
+            sc, ss = v["svd_stitch_curve"], v["sufficient_stats_tomography"]["summary"]
+            conds[c] = dict(erank=sc["erank"], full_rank=sc["full_rank"], mse=sc["full_stitched_mse"],
+                            stats={k: sv["top_r_stitched"] for k, sv in ss.items()})
+        e0, e1 = conds["intact"]["erank"], conds["attn_only"]["erank"]
+        tomo13[tk][d] = dict(conds=conds, erank_delta=(e1 - e0) / e0, stat_keys=list(conds["intact"]["stats"].keys()))
+
+# Exp 10B: 25.3M Pure-Integer Compiler
+SYNTH10B = ["ar_assoc_recall", "ar_uniform_span_copy", "ar_hybrid_compiler", "mlm_hybrid_compiler", "ar_iid_unif", "ar_hybrid_row_shuffle"]
+PRE10B = {m: load(E10B / "compiler" / f"pretrain_{m}.json") for m in SYNTH10B[:5]}
+SYNTH10B_PARAMS, = {p["metrics"]["non_emb_params"] for p in PRE10B.values()}
+assert SYNTH10B_PARAMS == SYNTH_PARAMS == 25305600
+
+
+def load_jsonl(p):
+    return [json.loads(line) for line in Path(p).read_text().splitlines() if line.strip()]
+
+
+curves10b = {}
+for m in ["ar_uniform_span_copy", "ar_assoc_recall"]:
+    pts = load_jsonl(E10B / "compiler" / f"curve_{m}.jsonl")
+    curves10b[m] = [dict(step=q["step"], tok=q["tokens_seen"], loss=q["loss"], prev=q["max_prev"],
+                         ind=q["min_P_max_ind"], ov=q["ov_ablation_loss_delta"]) for q in pts]
+
+STITCH10B = {tg: load(E10B / "stitch" / f"stage2_to_{tg}.json") for tg in ["qwen_7b", "protgpt2"]}
+stitch10b_rows = []
+for m in SYNTH10B:
+    pr = PRE10B[m]["probe"] if m in PRE10B else None
+    cells = {}
+    for tk in ["c2", "c1a"]:
+        cells[tk] = {}
+        for tg in ["qwen_7b", "protgpt2"]:
+            x = STITCH10B[tg]["pairs"][m][tk]
+            st = x["stitch"]
+            assert (st["cal_length"], st["test_length"], st["n_test"]) == (16, 64, 256), (tg, m, tk)
+            cells[tk][tg] = dict(
+                cut=[x["split_synth"], x["split_target"]],
+                ab=st["a_to_b"]["stitched_metric"], ba=st["b_to_a"]["stitched_metric"],
+                intact=[st["intact_a"], st["intact_b"]],
+                ctl={name: st["a_to_b"]["controls"][k]["metric"] for k, name in CTL8})
+    stitch10b_rows.append(dict(
+        name=m,
+        prev=[pr["max_prev"], f"L{pr['best_prev_layer']}H{pr['best_prev_head']}"] if pr else None,
+        ind=[pr["min_P_max_ind"], f"L{pr['best_ind_layer']}H{pr['best_ind_head']}"] if pr else None,
+        cells=cells))
+
+crystal13 = dict(
+    moe_frac=MOE_FRAC, slice=[16, 23],
+    carve={tk: [dict(key=c, label=lab, kind=kd, v=T10A[(c, tk)]["final_eval"]["64"],
+                     l16=T10A[(c, tk)]["final_eval"]["16"], l32=T10A[(c, tk)]["final_eval"]["32"])
+                for c, lab, kd in CARVE_COND] for tk in ["c1a", "p2"]},
+    tomo=tomo13,
+    params10b=SYNTH10B_PARAMS,
+    curves=curves10b,
+    targets=[["qwen_7b", "Qwen2.5-7B"], ["protgpt2", "ProtGPT2"]],
+    stitch=stitch10b_rows,
+)
+
+# ---------- Plate XIV: The Pure-Attention Crystal, 288 MB Robotics & Causal Head Knockout (Exp 11A & 11B) ----------
+PPL11A = load(E11A / "ppl" / "symmetric_wikitext_ppl.json")["results"]
+ppl14 = [dict(key=k, label=lab, intact=PPL11A[k]["intact_ppl"], ablated=PPL11A[k]["ablated_ppl"],
+              ratio=PPL11A[k]["ppl_ratio"], removed_b=PPL11A[k]["removed_mlp_params"] / 1e9)
+         for k, lab in [("olmoe_L0_15", "OLMoE L0–15"), ("olmoe_L4_11", "OLMoE L4–11"), ("qwen25_7b_L10_17", "Qwen2.5-7B L10–17")]]
+
+
+def t11a(stem):
+    return load(E11A / "transfer" / f"transfer_{stem}.json")["final_eval"]["64"]
+
+
+transfer14 = [
+    dict(label="Qwen-7B C1a", intact=t11a("qwen25_7b_intact_c1a"), attn=t11a("qwen25_7b_attn_only_c1a"),
+         rs=t11a("qwen25_7b_row_shuffle_attn_only_c1a"), zs=t11a("qwen25_7b_zero_shot_mlp_abl_c1a")),
+    dict(label="Qwen-7B C2", intact=t11a("qwen25_7b_intact_c2"), attn=t11a("qwen25_7b_attn_only_c2"),
+         rs=t11a("qwen25_7b_row_shuffle_attn_only_c2"), zs=t11a("qwen25_7b_zero_shot_mlp_abl_c2")),
+    dict(label="Qwen-7B P2", intact=t11a("qwen25_7b_intact_p2"), attn=t11a("qwen25_7b_attn_only_p2"),
+         rs=t11a("qwen25_7b_row_shuffle_attn_only_p2"), zs=t11a("qwen25_7b_zero_shot_mlp_abl_p2")),
+    dict(label="Qwen-7B P3", intact=t11a("qwen25_7b_intact_p3"), attn=t11a("qwen25_7b_attn_only_p3"),
+         rs=t11a("qwen25_7b_row_shuffle_attn_only_p3"), zs=t11a("qwen25_7b_zero_shot_mlp_abl_p3")),
+    dict(label="OLMoE 8L P2", intact=t11a("olmoe_8l_intact_p2"), attn=t11a("olmoe_8l_attn_only_p2"),
+         rs=t11a("olmoe_8l_row_shuffle_attn_only_p2"), zs=None),
+    dict(label="OLMoE 16L P2", intact=t11a("olmoe_16l_intact_p2"), attn=t11a("olmoe_16l_attn_only_p2"),
+         rs=t11a("olmoe_16l_row_shuffle_attn_only_p2"), zs=None),
+]
+
+ST11A = load(E11A / "stitch" / "attn_crystal_stitches.json")["results"]
+stitch14 = []
+for pair, label, tk in [
+    ("olmoe_attn_to_qwen7b_attn", "OLMoE Attn ↔ Qwen-7B Attn (P2)", "p2"),
+    ("olmoe_attn_to_qwen7b_intact", "OLMoE Attn ↔ Qwen-7B Intact (P2)", "p2"),
+    ("qwen7b_attn_to_qwen7b_intact", "Qwen-7B Attn ↔ Qwen-7B Intact (P2)", "p2"),
+    ("qwen7b_attn_to_qwen7b_intact", "Qwen-7B Attn ↔ Qwen-7B Intact (C1a)", "c1a"),
+]:
+    v = ST11A[pair][tk]
+    stitch14.append(dict(
+        pair=pair, label=label, tk=tk, intact=[v["intact_a"], v["intact_b"]],
+        ab=v["a_to_b"]["stitched_metric"], ba=v["b_to_a"]["stitched_metric"],
+        ctl_ab={name: v["a_to_b"]["controls"][k]["metric"] for k, name in CTL8},
+        ctl_ba={name: v["b_to_a"]["controls"][k]["metric"] for k, name in CTL8},
+    ))
+
+RB11A_BASE = load(E11A / "robotics" / "arm2link_baselines.json")
+RB11A_Q3_RS = load(E11A / "robotics" / "arm2link_qwen3_30b_row_shuffle_attn_only.json")
+RB11A_Q7 = load(E11A / "robotics" / "arm2link_qwen25_7b_attn_only.json")
+robo14 = [
+    dict(key="qwen3_attn", label="Qwen3-30B-A3B Attn-Only", kind="attn", mb=R11_Q3["state_dict_mb"], hz=R11_Q3["throughput_hz"],
+         rmse=R11_Q3["closed_loop_metrics"]["post_shock_rmse"], peak=R11_Q3["closed_loop_metrics"]["peak_overshoot"],
+         settle=R11_Q3["closed_loop_metrics"]["settling_steps"], crash=R11_Q3["closed_loop_metrics"]["crash_rate"]),
+    dict(key="qwen3_rs", label="RowShuffle Attn-Only", kind="ctl", mb=RB11A_Q3_RS["state_dict_mb"], hz=RB11A_Q3_RS["throughput_hz"],
+         rmse=RB11A_Q3_RS["closed_loop_metrics"]["post_shock_rmse"], peak=RB11A_Q3_RS["closed_loop_metrics"]["peak_overshoot"],
+         settle=RB11A_Q3_RS["closed_loop_metrics"]["settling_steps"], crash=RB11A_Q3_RS["closed_loop_metrics"]["crash_rate"]),
+    dict(key="qwen7_attn", label="Qwen2.5-7B Attn-Only", kind="base", mb=RB11A_Q7["state_dict_mb"], hz=RB11A_Q7["throughput_hz"],
+         rmse=RB11A_Q7["closed_loop_metrics"]["post_shock_rmse"], peak=RB11A_Q7["closed_loop_metrics"]["peak_overshoot"],
+         settle=RB11A_Q7["closed_loop_metrics"]["settling_steps"], crash=RB11A_Q7["closed_loop_metrics"]["crash_rate"]),
+    dict(key="nominal_pd", label="Nominal PD", kind="rs", mb=None, hz=None,
+         rmse=RB11A_BASE["nominal_pd"]["post_shock_rmse"], peak=RB11A_BASE["nominal_pd"]["peak_overshoot"],
+         settle=RB11A_BASE["nominal_pd"]["settling_steps"], crash=RB11A_BASE["nominal_pd"]["crash_rate"]),
+    dict(key="oracle", label="Oracle", kind="oracle", mb=None, hz=None,
+         rmse=RB11A_BASE["oracle"]["post_shock_rmse"], peak=RB11A_BASE["oracle"]["peak_overshoot"],
+         settle=RB11A_BASE["oracle"]["settling_steps"], crash=RB11A_BASE["oracle"]["crash_rate"]),
+]
+
+AB11B = load(E11B / "ablation" / "causal_head_knockout.json")["entries"]["ar_assoc_d512"]["c2"]
+TR11B_C1A = load(E11B / "compiler" / "transfer_ar_assoc_d512_c1a.json")["final_eval"]["64"]
+TR11B_C2 = load(E11B / "compiler" / "transfer_ar_assoc_d512_c2.json")["final_eval"]["64"]
+ko14 = dict(
+    c1a=TR11B_C1A, c2=TR11B_C2, base=AB11B["baseline_mse"],
+    scores=AB11B["head_scores"],
+    top=AB11B["ranked_heads"][:4],
+    ks=[dict(k=0, mse=AB11B["baseline_mse"], rand_mean=AB11B["baseline_mse"], rand_std=0.0, rand_draws=[], z=0.0, heads=[])] + [
+        dict(k=int(k), mse=v["ablated_mse"], rand_mean=v["random_mean"], rand_std=v["random_std"],
+             rand_draws=v["random_mses"], z=None if math.isinf(v["z_score"]) else v["z_score"], heads=v["ablated_heads"])
+        for k, v in sorted(AB11B["results_by_k"].items(), key=lambda kv: int(kv[0]))
+    ],
+)
+pure14 = dict(ppl=ppl14, transfer=transfer14, stitch=stitch14, robo=robo14, ko=ko14)
+
 MODELS = {m: (lambda n: n[0].upper() + n[1:])(FAM[m]["model_id"].split("/")[1]) for m in knock}
 for m in ["mistral", "mistral_shift"]:
     MODELS[m] = f"Mistral-7B L{slice_layers(m)[0]}–{slice_layers(m)[-1]}"
 DATA = dict(models=MODELS, operator=operator, knock=knock, probes=probes, notes=notes, curves=curves, depth=depth,
-            slices=slices, docking=docking, scale=scale, stitch=stitch, suff=suff, emergence=emergence, univ=univ, physics=physics, cross=cross, compiler=compiler, closed=closed)
+            slices=slices, docking=docking, scale=scale, stitch=stitch, suff=suff, emergence=emergence, univ=univ,
+            physics=physics, cross=cross, compiler=compiler, closed=closed, crystal13=crystal13, pure14=pure14)
 
 fmt_b = lambda x: f"{x:g}B"
 QS = [size_b(META4[m]["model_id"]) for m in QWEN] + [size_b(META5[m]["model_id"]) for m in Q5]
 GS = [size_b(META4[m]["model_id"]) for m in GEMMA] + [size_b(META5[m]["model_id"]) for m in G5]
-facts = f"Llama-3.1 · Mistral · Gemma 4 · Qwen2.5 ({fmt_b(min(QS))}–{fmt_b(max(QS))}) · OLMo-2 · Pythia · Mamba · 0 frozen grad · 12 plates"
+facts = f"Llama-3.1 · Mistral · Gemma 4 · Qwen2.5 ({fmt_b(min(QS))}–{fmt_b(max(QS))}) · Qwen3-30B-A3B · OLMoE · OLMo-2 · Pythia · Mamba · 0 frozen grad · 14 plates"
 
 # ---------- Parity: headline numbers (3 decimals) against the values read above ----------
 r3 = lambda x: [r3(y) for y in x] if isinstance(x, list) else round(x, 3) if isinstance(x, float) else x
@@ -908,7 +1079,7 @@ EXPECT = [
     ("V llama + stats", [DK["Llama + stats"]["base"], DK["Llama + stats"]["ind"][0], DK["Llama + stats"]["ko"]], [0.059, 0.554, 0.421]),
     ("V qwen raw", [DK["Qwen raw"]["base"], DK["Qwen raw"]["ko"]], [0.052, 0.392]),
     ("V qwen + stats", DK["Qwen + stats"]["base"], 0.267),
-    ("masthead facts", facts, "Llama-3.1 · Mistral · Gemma 4 · Qwen2.5 (0.5B–72B) · OLMo-2 · Pythia · Mamba · 0 frozen grad · 12 plates"),
+    ("masthead facts", facts, "Llama-3.1 · Mistral · Gemma 4 · Qwen2.5 (0.5B–72B) · Qwen3-30B-A3B · OLMoE · OLMo-2 · Pythia · Mamba · 0 frozen grad · 14 plates"),
     ("II mistral L15-20 slice/heads", [slice_layers("mistral_shift"), probes["mistral_shift"]["n"]], [[15, 16, 17, 18, 19, 20], 32]),
     ("II mistral L15-20 recall", [knock["mistral_shift"]["recall"]["base"], K("mistral_shift", "recall"), K("mistral_shift", "recall", "8", "ind")], [0.063, 0.330, 0.498]),
     ("II mistral L15-20 k=1 head", knock["mistral_shift"]["recall"]["modes"]["mean"]["1"]["prev"][1], [[17, 22]]),
@@ -1179,7 +1350,58 @@ EXPECT += [
     ("XII demo arm shock", [[p["post"][k] for k in ["m_p", "b1", "b2"]] for p in flight["arm2link"]["eps"]], [[2.909, 0.64, 0.968], [3.56, 0.275, 0.462]]),
     ("XII demo post-shock RMSE", {e: [[p["controllers"][c]["metrics"]["post_shock_rmse"] for c in DRAWN] for p in DEMO9[e]["episodes"]] for e in ENVS9},
      dict(quad2d=[[0.950, 0.044, 0.017, 0.018], [1.263, 0.078, 0.026, 0.036]], arm2link=[[1.986, 0.163, 0.171, 0.117], [1.595, 0.065, 0.078, 0.092]])),
+    # Exp 10A & 10B, Plate XIII: Algorithmic Crystal & Pure-Integer Compiler
+    ("XIII Qwen3-30B-A3B MoE frac", MOE_FRAC, 0.970),
+    ("XIII carving ladder C1a (intact, core_raw, core_chol, attn_only, row_shuffle)",
+     [T10A[(c, "c1a")]["final_eval"]["64"] for c in ["intact", "core_raw", "core_chol", "attn_only", "row_shuffle"]],
+     [0.150, 0.115, 0.118, 0.112, 0.906]),
+    ("XIII carving ladder P2 (intact, core_raw, core_chol, attn_only, row_shuffle)",
+     [T10A[(c, "p2")]["final_eval"]["64"] for c in ["intact", "core_raw", "core_chol", "attn_only", "row_shuffle"]],
+     [0.207, 0.179, 0.184, 0.187, 0.388]),
+    ("XIII tomography P2 erank compression (qwen7b_to_moe)",
+     [round(tomo13["p2"]["qwen7b_to_moe"]["conds"][c]["erank"], 1) for c in ["intact", "core_chol", "attn_only"]]
+     + [tomo13["p2"]["qwen7b_to_moe"]["erank_delta"]],
+     [1393.0, 1048.0, 996.6, -0.285]),
+    ("XIII tomography P2 query_quad unmasking (moe_to_qwen7b)",
+     [tomo13["p2"]["moe_to_qwen7b"]["conds"][c]["stats"]["query_quad"] for c in ["intact", "core_chol", "attn_only"]],
+     [0.502, 0.921, 0.920]),
+    ("XIII tomography C1a erank compression (qwen7b_to_moe)",
+     [round(tomo13["c1a"]["qwen7b_to_moe"]["conds"][c]["erank"], 1) for c in ["intact", "core_chol", "attn_only"]]
+     + [tomo13["c1a"]["qwen7b_to_moe"]["erank_delta"]],
+     [1212.3, 902.4, 886.1, -0.269]),
+    ("XIII 10B Olsson snap ar_uniform_span_copy (step 900 -> 1200 -> 1832 ind)",
+     [curves10b["ar_uniform_span_copy"][i]["ind"] for i in [2, 3, -1]], [0.117, 0.799, 0.966]),
+    ("XIII 10B Olsson snap ar_assoc_recall (step 600 -> 900 -> 1832 ind)",
+     [curves10b["ar_assoc_recall"][i]["ind"] for i in [1, 2, -1]], [0.043, 0.982, 0.987]),
+    ("XIII 10B ar_assoc_recall C2 bidirectional stitch (Qwen, ProtGPT2)",
+     [[stitch10b_rows[0]["cells"]["c2"][tg][d] for d in ["ab", "ba"]] for tg in ["qwen_7b", "protgpt2"]],
+     [[0.198, 0.262], [0.463, 0.481]]),
+    # Exp 11A & 11B, Plate XIV: Pure-Attention Crystal, 288 MB Robotics & Causal Head Knockout
+    ("XIV WikiText-2 PPL ratios (OLMoE L0-15, OLMoE L4-11, Qwen-7B L10-17)",
+     [round(q["ratio"], 2) for q in ppl14], [3545.22, 32.60, 3.07]),
+    ("XIV Qwen-7B Attn-Only continuous transfer (C1a, C2, P2, P3)",
+     [[q["intact"], q["attn"], q["rs"]] for q in transfer14[:4]],
+     [[0.160, 0.209, 0.599], [0.164, 0.172, 0.862], [0.062, 0.167, 2.230], [0.074, 0.211, 1.098]]),
+    ("XIV OLMoE Attn-Only P2 (8L, 16L)",
+     [[q["intact"], q["attn"], q["rs"]] for q in transfer14[4:]],
+     [[0.280, 0.288, 0.505], [0.274, 0.297, 1.172]]),
+    ("XIV Zero-MLP <-> Zero-MLP stitch (OLMoE Attn <-> Qwen-7B Attn P2)",
+     [stitch14[0]["ab"], stitch14[0]["ba"]], [0.347, 0.271]),
+    ("XIV 288 MB 129.5 Hz Robotics (Qwen3 Attn, RowShuffle, Nominal PD)",
+     [round(robo14[0]["mb"], 1), round(robo14[0]["hz"], 1), robo14[0]["rmse"], round(robo14[0]["settle"], 1),
+      robo14[1]["rmse"], round(robo14[1]["settle"], 1), robo14[3]["rmse"]],
+     [288.3, 129.5, 0.146, 12.1, 0.217, 43.9, 1.618]),
+    ("XIV ar_assoc_d512 standalone transfer (C1a, C2)", [TR11B_C1A, TR11B_C2], [0.396, 0.283]),
+    ("XIV causal head knockout k=0,1,2,4 & z-scores",
+     [ko14["ks"][0]["mse"], ko14["ks"][1]["mse"], round(ko14["ks"][1]["z"], 1),
+      ko14["ks"][2]["mse"], round(ko14["ks"][2]["z"], 1), ko14["ks"][2]["rand_mean"], ko14["ks"][2]["rand_std"]],
+     [0.353, 0.757, 21.5, 1.176, 30.1, 0.388, 0.026]),
+    ("XIV causal head knockout top-2 heads", ko14["ks"][2]["heads"], [[2, 1], [2, 0]]),
 ]
+assert [round(T10A[(c, "c1a")]["final_eval"]["64"], 4) for c in ["intact", "attn_only"]] == [0.1497, 0.1120]
+assert [round(T10A[(c, "p2")]["final_eval"]["64"], 4) for c in ["intact", "attn_only"]] == [0.2073, 0.1874]
+assert [round(robo14[i]["rmse"], 4) for i in [0, 1, 3]] == [0.1457, 0.2166, 1.6179]
+assert [round(TR11B_C1A, 4), round(TR11B_C2, 4)] == [0.3962, 0.2827]
 r3d = lambda x: {k: r3(v) for k, v in x.items()} if isinstance(x, dict) else r3(x)
 bad = [f"parity {name}: disk {r3d(got)} != expected {want}" for name, got, want in EXPECT if r3d(got) != want]
 assert not bad, "\n".join(bad)
@@ -1785,6 +2007,194 @@ tabs($('#c12'),'',Object.entries(D.compiler.tasks),()=>P12.k,v=>{P12.k=v;plate12
  tabs(h,'demo',[[0,'Episode 1'],[1,'Episode 2']],()=>P12.ep,v=>pick12(P12.env,v));
  const b=document.createElement('button');b.id='play12';b.className='on';b.textContent='Play';b.onclick=play12;h.appendChild(b)}
 plate12();pick12('quad2d',0);addEventListener('resize',plate12f);
+/* ---------- XIII ---------- */
+const P13={tk:'c1a',dir:'moe_to_qwen7b',cm:'ar_uniform_span_copy',stk:'c2'};
+function plate13a(){
+ const Q=D.crystal13,rows=Q.carve[P13.tk],T=Q.tomo[P13.tk][P13.dir],W=900,H=306,s=svg($('#p13a'),W,H);
+ const mx=P13.tk==='c1a'?1.0:0.45,x0=152,x1=404,X=v=>x0+(x1-x0)*Math.min(v,mx)/mx,t0=40,rh=26;
+ E('text',{x:0,y:14,class:'k',text:`Qwen3-30B-A3B L${Q.slice[0]}–${Q.slice[1]} (${(100*Q.moe_frac).toFixed(1)}% routed MoE)`},s);
+ E('text',{x:x0,y:30,text:`MSE, L=64`},s);
+ const intactV=rows[0].v;
+ E('line',{x1:X(intactV),x2:X(intactV),y1:t0-6,y2:t0+rows.length*rh-8,stroke:C.ink,'stroke-width':.75,'stroke-dasharray':'2 3'},s);
+ [0,mx/2,mx].forEach(v=>E('text',{x:X(v),y:t0+rows.length*rh+10,'text-anchor':'middle',class:'m',text:f(v,2)},s));
+ rows.forEach((r,i)=>{const y=t0+i*rh+6,isA=r.kind==='attn',isR=r.kind==='rs',col=isA?C.blue:isR?C.red:r.kind==='core'?C.forest:r.kind==='intact'?C.ink:C.ctrl;
+  E('text',{x:0,y:y+4,class:isA||r.kind==='intact'?'k':'',style:isA?'fill:'+C.blue+';font-weight:600':isR?'fill:'+C.red:'',text:r.label},s);
+  E('line',{x1:x0,x2:x1,y1:y,y2:y,stroke:C.rule,'stroke-width':.5},s);
+  E('line',{x1:x0,x2:X(r.v),y1:y,y2:y,stroke:col,'stroke-width':isA?3:1.5},s);
+  E('circle',{cx:X(r.v),cy:y,r:isA?4.5:3.25,fill:col},s);
+  E('text',{x:X(r.v)+(r.v>mx*.78?-8:8),y:y+4,'text-anchor':r.v>mx*.78?'end':'start',class:'m',style:HALO+';fill:'+col+(isA?';font-weight:600':''),text:f(r.v,4)},s);
+  E('rect',{x:0,y:y-rh/2,width:430,height:rh,fill:'transparent'},s).onmouseenter=()=>{$('#r13a').textContent=
+   `${r.label}  ${P13.tk.toUpperCase()}   L16 ${f(r.l16,4)}   L32 ${f(r.l32,4)}   L64 ${f(r.v,4)}   vs intact ${(r.v-intactV>=0?'+':'−')+f(Math.abs(r.v-intactV),4)}`}});
+ // Right: SVD erank compression + Sufficient-Statistic Unmasking
+ const rx0=472,rx1=836,eMax=T.conds.intact.full_rank,EX=v=>rx0+82+(rx1-rx0-82)*v/eMax;
+ E('text',{x:rx0,y:14,class:'k',text:`SVD erank compression (${(100*T.erank_delta).toFixed(1)}%)`},s);
+ [['intact','Intact',C.ink],['core_chol','Core-Chol 3%',C.forest],['attn_only','Attn-Only 0%',C.blue]].forEach(([k,lab,col],i)=>{
+  const y=36+i*20,er=T.conds[k].erank;
+  E('text',{x:rx0,y:y+4,class:k==='attn_only'?'k':'',style:k==='attn_only'?'fill:'+C.blue:'',text:lab},s);
+  E('rect',{x:rx0+82,y:y-4,width:EX(er)-(rx0+82),height:8,fill:col,opacity:k==='intact'?.45:1},s);
+  E('text',{x:EX(er)+7,y:y+4,class:'m',style:'fill:'+col,text:`${er.toFixed(0)}`},s);
+ });
+ const sy0=118,sr=28,sx0=rx0+82,sx1=816,SX=v=>sx0+(sx1-sx0)*Math.max(0,Math.min(1,v));
+ E('text',{x:rx0,y:sy0-8,class:'k',text:'Sufficient-statistic unmasking (top-32 R²)'},s);
+ E('text',{x:852,y:sy0-8,'text-anchor':'end',style:'fill:'+C.ctrl,text:'Intact'},s);
+ E('text',{x:900,y:sy0-8,'text-anchor':'end',style:'fill:'+C.blue,text:'Attn'},s);
+ T.stat_keys.forEach((sk,i)=>{const y=sy0+14+i*sr,v0=T.conds.intact.stats[sk],v1=T.conds.attn_only.stats[sk],jump=v1-v0>.15;
+  E('text',{x:rx0,y:y+4,class:'m'+(jump?' k':''),style:jump?'font-weight:600':'',text:sk},s);
+  E('line',{x1:sx0,x2:sx1,y1:y,y2:y,stroke:C.rule,'stroke-width':.5},s);
+  E('rect',{x:sx0,y:y-5,width:Math.max(0,SX(v0)-sx0),height:4,fill:C.ctrl},s);
+  E('rect',{x:sx0,y:y+1,width:Math.max(0,SX(v1)-sx0),height:4,fill:jump?C.blue:C.ink},s);
+  E('text',{x:852,y:y+4,'text-anchor':'end',class:'m',style:'fill:'+C.gr,text:f(v0,3).replace('-','−')},s);
+  E('text',{x:900,y:y+4,'text-anchor':'end',class:'m',style:'fill:'+(jump?C.blue:C.ink)+(jump?';font-weight:600':''),text:f(v1,3).replace('-','−')},s);
+  E('rect',{x:rx0,y:y-12,width:W-rx0,height:sr,fill:'transparent'},s).onmouseenter=()=>{$('#r13a').textContent=
+   `${P13.dir.replace('_to_',' → ')}  ${sk}   Intact ${f(v0,3)}   Core-Chol ${f(T.conds.core_chol.stats[sk],3)}   Attn-Only ${f(v1,3)}`}});
+ s.onmouseleave=()=>{$('#r13a').textContent=''};
+}
+function plate13b(){
+ const Q=D.crystal13,pts=Q.curves[P13.cm],W=900,H=276,s=svg($('#p13b'),W,H);
+ // Left: Olsson phase snap curve
+ const lx0=38,lx1=320,ly0=36,ly1=224,sMin=pts[0].step,sMax=pts[pts.length-1].step;
+ const LX=st=>lx0+(lx1-lx0)*(st-sMin)/(sMax-sMin),LY=v=>ly1-(ly1-ly0)*v;
+ E('text',{x:0,y:14,class:'k',text:`25.3M Pure-Integer Compiler · ${P13.cm}`},s);
+ [0,.5,1].forEach(v=>{E('line',{x1:lx0,x2:lx1,y1:LY(v),y2:LY(v),stroke:C.rule,'stroke-width':.5},s);E('text',{x:lx0-6,y:LY(v)+4,'text-anchor':'end',class:'m',text:v},s)});
+ const lp=(k,col,w,da)=>{E('path',{d:pts.map((p,i)=>(i?'L':'M')+LX(p.step).toFixed(1)+' '+LY(p[k]).toFixed(1)).join(''),fill:'none',stroke:col,'stroke-width':w,'stroke-dasharray':da},s);
+  pts.forEach(p=>E('circle',{cx:LX(p.step),cy:LY(p[k]),r:k==='ind'?3.5:2.5,fill:col},s))};
+ lp('prev',C.ink,1.25,'3 3');lp('ind',C.blue,2,'');
+ const lastP=pts[pts.length-1];
+ E('text',{x:LX(lastP.step),y:LY(lastP.ind)-9,'text-anchor':'end',class:'m',style:HALO+';fill:'+C.blue+';font-weight:600',text:`ind ${f(lastP.ind,3)}`},s);
+ E('text',{x:lx0+4,y:ly0+10,style:'fill:'+C.ink,text:'dashed: prev-token · solid: induction'},s);
+ [300,900,1200,1832].forEach((st,i)=>E('text',{x:LX(st),y:ly1+20,'text-anchor':i?'middle':'start',class:'m',text:st},s));
+ E('text',{x:lx1,y:ly1+36,'text-anchor':'end',text:'pretraining step (60M tokens)'},s);
+ pts.forEach((p,i)=>{const a=i?(LX(pts[i-1].step)+LX(p.step))/2:lx0-8,b=i<pts.length-1?(LX(p.step)+LX(pts[i+1].step))/2:lx1+8;
+  E('rect',{x:a,y:ly0,width:b-a,height:ly1-ly0,fill:'transparent'},s).onmouseenter=()=>{$('#r13b').textContent=
+   `${P13.cm}  step ${p.step} (${(p.tok/1e6).toFixed(1)}M tok)   prev ${f(p.prev,3)}   ind ${f(p.ind,3)}   loss ${f(p.loss,2)}   OV Δloss +${f(p.ov,2)}`}});
+ // Right: Stage-2 bidirectional zero-shot stitch into Qwen2.5-7B and ProtGPT2
+ const rx0=370,t0=56,rh=30,pw=174,SX=(j,v)=>[512,718][j]+pw*Math.min(v,1.15)/1.15;
+ E('text',{x:rx0,y:14,class:'k',text:`Bidirectional Stitch (${P13.stk.toUpperCase()}, L=64)`},s);
+ [['● synth → target',C.blue,590],['◇ target → synth',C.ink,726]].forEach(([t,c,x])=>E('text',{x,y:14,style:'fill:'+c,text:t},s));
+ Q.targets.forEach(([tg,name],j)=>{const y=36,tar=Q.stitch[0].cells[P13.stk][tg].intact[1];
+  E('text',{x:SX(j,0),y,class:'k',text:name},s);
+  E('line',{x1:SX(j,tar),x2:SX(j,tar),y1:t0-6,y2:t0+Q.stitch.length*rh-8,stroke:C.blue,'stroke-width':.75,'stroke-dasharray':'2 3'},s);
+  [0,.5,1].forEach(v=>E('text',{x:SX(j,v),y:t0+Q.stitch.length*rh+10,'text-anchor':'middle',class:'m',text:v},s))});
+ Q.stitch.forEach((r,i)=>{const y=t0+i*rh+8,hi=r.name==='ar_assoc_recall';
+  E('text',{x:rx0,y:y+4,class:'m'+(hi?' k':''),style:hi?'font-weight:600':'',text:r.name.replace('ar_uniform_span_copy','ar_span_copy').replace('_compiler','').replace('ar_hybrid_row_shuffle','row_shuffle')},s);
+  Q.targets.forEach(([tg,name],j)=>{const q=r.cells[P13.stk][tg];
+   E('line',{x1:SX(j,0),x2:SX(j,1.15),y1:y,y2:y,stroke:C.rule,'stroke-width':.5},s);
+   E('line',{x1:SX(j,q.ab),x2:SX(j,q.ba),y1:y,y2:y,stroke:hi?C.blue:C.ctrl,'stroke-width':hi?1.5:.75},s);
+   mark(s,SX(j,q.ba),y,['d',hi?C.ink:C.ctrl]);
+   E('circle',{cx:SX(j,q.ab),cy:y,r:hi?4.5:3.25,fill:hi?C.blue:C.gr},s);
+   if(hi){const right=Math.max(q.ab,q.ba)<.68;
+    E('text',{x:right?SX(j,Math.max(q.ab,q.ba))+8:SX(j,Math.min(q.ab,q.ba))-8,y:y+4,'text-anchor':right?'start':'end',class:'m k',style:HALO+';font-weight:600',text:`${f(q.ab,3)} / ${f(q.ba,3)}`},s)}
+   E('rect',{x:SX(j,0)-4,y:y-rh/2,width:pw+8,height:rh,fill:'transparent'},s).onmouseenter=()=>{$('#r13b').textContent=
+    `${r.name} ↔ ${name} (${P13.stk.toUpperCase()})   cut ${q.cut.join('|')}   synth→tar ${f(q.ab,3)}   tar→synth ${f(q.ba,3)}   intact ${q.intact.map(v=>f(v,3)).join(' / ')}`}})});
+ s.onmouseleave=()=>{$('#r13b').textContent=''};
+}
+{const h=$('#c13a');tabs(h,'task',[['c1a','Linear Regression (C1a)'],['p2','Lorenz-63 (P2)']],()=>P13.tk,v=>{P13.tk=v;plate13a()});
+ tabs(h,'tomography',[['moe_to_qwen7b','Qwen3 → Qwen-7B'],['qwen7b_to_moe','Qwen-7B → Qwen3']],()=>P13.dir,v=>{P13.dir=v;plate13a()})}
+{const h=$('#c13b');tabs(h,'phase snap',[['ar_uniform_span_copy','ar_uniform_span_copy'],['ar_assoc_recall','ar_assoc_recall']],()=>P13.cm,v=>{P13.cm=v;plate13b()});
+ tabs(h,'stitch task',[['c2','Dynamics (C2)'],['c1a','Regression (C1a)']],()=>P13.stk,v=>{P13.stk=v;plate13b()})}
+
+/* ---------- XIV ---------- */
+function plate14a(){
+ const Q=D.pure14,W=900,H=258,s=svg($('#p14a'),W,H);
+ // Left: Symmetric WikiText-2 PPL explosion (log scale)
+ const px0=0,px1=230,pTop=44,pRh=58,LP=v=>px0+(px1-px0)*Math.log10(Math.max(1,v))/4;
+ E('text',{x:0,y:14,class:'k',text:'WikiText-2 PPL Explosion (0% MLP)'},s);
+ [1,10,100,1000,10000].forEach((v,i)=>{E('line',{x1:LP(v),x2:LP(v),y1:pTop-8,y2:pTop+3*pRh-16,stroke:C.rule,'stroke-width':.5},s);
+  E('text',{x:LP(v),y:pTop+3*pRh-2,'text-anchor':i===0?'start':i===4?'end':'middle',class:'m',text:v===1?'1×':v===1000?'1k×':v===10000?'10k×':v+'×'},s)});
+ Q.ppl.forEach((p,i)=>{const y=pTop+i*pRh+10;
+  E('text',{x:0,y:y-6,class:'k',text:`${p.label}  (−${p.removed_b.toFixed(2)}B MLP)`},s);
+  E('rect',{x:px0,y:y+2,width:LP(p.ratio)-px0,height:10,fill:C.red},s);
+  E('text',{x:Math.min(LP(p.ratio)+6,px1),y:y+11,'text-anchor':LP(p.ratio)>px1-50?'end':'start',class:'m',
+   style:HALO+';fill:'+(LP(p.ratio)>px1-50?'#FCFBF8':C.red)+';font-weight:600',text:p.ratio>100?`${int(Math.round(p.ratio))}×`:`${p.ratio.toFixed(p.ratio>10?1:2)}×`},s);
+  E('text',{x:0,y:y+26,class:'m',text:`PPL ${p.intact.toFixed(1)} → ${p.ablated>1000?int(Math.round(p.ablated)):p.ablated.toFixed(1)}`},s);
+  E('rect',{x:0,y:y-18,width:240,height:pRh,fill:'transparent'},s).onmouseenter=()=>{$('#r14a').textContent=
+   `${p.label}   intact PPL ${p.intact.toFixed(2)}   0% MLP PPL ${p.ablated.toFixed(1)}   explosion ${p.ratio.toFixed(1)}×   removed ${p.removed_b.toFixed(2)}B MLP params`}});
+ // Middle: Preserved continuous transfer
+ const tx0=364,tx1=566,tTop=44,tRh=31,TX=v=>tx0+(tx1-tx0)*Math.min(v,1.25)/1.25;
+ E('text',{x:274,y:14,class:'k',text:'Continuous Transfer (L=64)'},s);
+ E('text',{x:274,y:28,text:'○ Intact · ● Attn-Only · ◇ RS Attn'},s);
+ [0,.5,1].forEach(v=>{E('line',{x1:TX(v),x2:TX(v),y1:tTop-6,y2:tTop+Q.transfer.length*tRh-8,stroke:v===1?C.forest:C.rule,'stroke-width':.5,'stroke-dasharray':v===1?'1 3':''},s);
+  E('text',{x:TX(v),y:tTop+Q.transfer.length*tRh+8,'text-anchor':'middle',class:'m',text:v},s)});
+ Q.transfer.forEach((r,i)=>{const y=tTop+i*tRh+8;
+  E('text',{x:274,y:y+4,class:'k',text:r.label},s);
+  E('line',{x1:tx0,x2:tx1,y1:y,y2:y,stroke:C.rule,'stroke-width':.5},s);
+  E('line',{x1:TX(r.intact),x2:TX(r.attn),y1:y,y2:y,stroke:C.blue,'stroke-width':1.5},s);
+  mark(s,TX(r.rs),y,['d',C.ctrl]);
+  E('circle',{cx:TX(r.intact),cy:y,r:3.25,fill:'#F7F5F0',stroke:C.ink,'stroke-width':1.25},s);
+  E('circle',{cx:TX(r.attn),cy:y,r:4,fill:C.blue},s);
+  if(r.rs>1.25)E('path',{d:`M${tx1+3} ${y-3} L${tx1+8} ${y} L${tx1+3} ${y+3}Z`,fill:C.ctrl},s);
+  E('rect',{x:274,y:y-tRh/2,width:305,height:tRh,fill:'transparent'},s).onmouseenter=()=>{$('#r14a').textContent=
+   `${r.label}   Intact ${f(r.intact,3)}   Attn-Only ${f(r.attn,3)}   RowShuffle Attn ${f(r.rs,3)}`+(r.zs!==null?`   Zero-shot MLP-abl ${f(r.zs,3)}`:'')}});
+ // Right: Zero-MLP <-> Zero-MLP Stitch
+ const sx0=610,sx1=890,sTop=48,sRh=46,SX=v=>sx0+(sx1-sx0)*Math.min(v,1.2)/1.2;
+ E('text',{x:sx0,y:14,class:'k',text:'Zero-MLP ↔ Zero-MLP Stitch (L=64)'},s);
+ E('text',{x:sx0,y:28,text:'● a→b · ◇ b→a · red: bypass · grey: ep-shuf'},s);
+ [0,.5,1].forEach(v=>{E('line',{x1:SX(v),x2:SX(v),y1:sTop-6,y2:sTop+Q.stitch.length*sRh-10,stroke:v===1?C.forest:C.rule,'stroke-width':.5,'stroke-dasharray':v===1?'1 3':''},s);
+  E('text',{x:SX(v),y:sTop+Q.stitch.length*sRh+6,'text-anchor':'middle',class:'m',text:v},s)});
+ Q.stitch.forEach((r,i)=>{const y=sTop+i*sRh+14,hi=i===0;
+  E('text',{x:sx0,y:y-10,class:hi?'k':'',style:hi?'font-weight:600;fill:'+C.blue:'',text:r.label},s);
+  E('line',{x1:sx0,x2:sx1,y1:y,y2:y,stroke:C.rule,'stroke-width':.5},s);
+  mark(s,SX(r.ctl_ab['bypass 1st half']),y,['o',C.red]);mark(s,SX(r.ctl_ab['bypass 2nd half']),y,['f',C.red]);
+  mark(s,SX(r.ctl_ab['episode-shuffled']),y,['f',C.ctrl]);
+  mark(s,SX(r.ba),y,['d',C.ink]);E('circle',{cx:SX(r.ab),cy:y,r:hi?4.5:3.5,fill:C.blue},s);
+  E('text',{x:sx1,y:y-10,'text-anchor':'end',class:'m'+(hi?' k':''),text:`${f(r.ab,3)} / ${f(r.ba,3)}`},s);
+  E('rect',{x:sx0,y:y-22,width:sx1-sx0,height:sRh,fill:'transparent'},s).onmouseenter=()=>{$('#r14a').textContent=
+   `${r.label}   a→b ${f(r.ab,3)}   b→a ${f(r.ba,3)}   intact ${r.intact.map(v=>f(v,3)).join(' / ')}   bypass1 ${f(r.ctl_ab['bypass 1st half'],3)}   bypass2 ${f(r.ctl_ab['bypass 2nd half'],3)}`}});
+ s.onmouseleave=()=>{$('#r14a').textContent=''};
+}
+function plate14b(){
+ const R=D.pure14.robo,W=900,t0=40,rh=26,H=t0+R.length*rh+12,s=svg($('#p14b'),W,H);
+ const bx0=210,bx1=430,BX=v=>bx0+(bx1-bx0)*Math.min(v,1.7)/1.7;
+ const cols=[500,582,664,740,816,900];
+ E('text',{x:0,y:14,class:'k',text:'CL-Arm2Link Closed-Loop Robotics (64 episodes · 0% MLP Skeleton)'},s);
+ [['post-shock RMSE',bx0,'start'],['Size',cols[0],'end'],['Speed',cols[1],'end'],['RMSE, m',cols[2],'end'],['Peak, m',cols[3],'end'],['Settle',cols[4],'end'],['Crash',cols[5],'end']].forEach(([h,x,an])=>E('text',{x,y:28,'text-anchor':an,text:h},s));
+ E('line',{x1:0,x2:W,y1:34,y2:34,stroke:C.rule},s);
+ R.forEach((r,i)=>{const y=t0+i*rh+10,hi=r.kind==='attn',col=hi?C.blue:r.kind==='rs'?C.red:r.kind==='oracle'?C.forest:C.ctrl;
+  E('text',{x:0,y:y+4,class:hi||r.kind==='oracle'?'k':'',style:hi?'fill:'+C.blue+';font-weight:600':r.kind==='rs'?'fill:'+C.red:'',text:r.label},s);
+  E('line',{x1:bx0,x2:bx1,y1:y,y2:y,stroke:C.rule,'stroke-width':.5},s);
+  E('line',{x1:bx0,x2:BX(r.rmse),y1:y,y2:y,stroke:col,'stroke-width':hi?3:1.5},s);
+  E('circle',{cx:BX(r.rmse),cy:y,r:hi?4.5:3.25,fill:col},s);
+  const vals=[r.mb===null?'—':`${r.mb.toFixed(1)} MB`,r.hz===null?'—':`${r.hz.toFixed(1)} Hz`,f(r.rmse,4),f(r.peak,3),f(r.settle,1),pct(r.crash)];
+  vals.forEach((v,j)=>E('text',{x:cols[j],y:y+4,'text-anchor':'end',class:'m',style:(hi?'fill:'+C.blue+';font-weight:600':r.kind==='rs'&&j===2?'fill:'+C.red:'fill:'+C.ink),text:v},s));
+  if(i===3)E('line',{x1:0,x2:W,y1:y-14,y2:y-14,stroke:C.rule,'stroke-width':.5},s);
+ });
+}
+function plate14c(){
+ const K=D.pure14.ko,W=900,H=232,s=svg($('#p14c'),W,H);
+ // Left: 8x8 induction head heatmap for ar_assoc_d512
+ const gx0=28,gy0=42,cw=24,ch=19;
+ E('text',{x:0,y:14,class:'k',text:`ar_assoc_d512 Induction Heads (C1a ${f(K.c1a,4)} · C2 ${f(K.c2,4)})`},s);
+ for(let h=0;h<8;h++)E('text',{x:gx0+h*cw+cw/2,y:gy0-6,'text-anchor':'middle',class:'m',text:'H'+h},s);
+ K.scores.forEach((row,l)=>{E('text',{x:gx0-6,y:gy0+l*ch+ch/2+4,'text-anchor':'end',class:'m',text:'L'+l},s);
+  row.forEach((sc,h)=>{const top=l===2&&(h===0||h===1),x=gx0+h*cw,y=gy0+l*ch;
+   const fill=top?C.red:sc>0.1?C.blue:C.tint;
+   const op=top?1:sc>0.1?0.35+0.65*sc:0.25+0.75*Math.min(1,sc*15);
+   const cell=E('rect',{x:x+1,y:y+1,width:cw-2,height:ch-2,fill,opacity:op,stroke:top?C.ink:C.rule,'stroke-width':top?1:.5,class:'cell'},s);
+   cell.onmouseenter=()=>{$('#r14c').textContent=`ar_assoc_d512  L${l}H${h}   induction score ${f(sc,4)}`+(top?'   [CAUSAL CIRCUIT HEAD]':'')}})});
+ E('text',{x:gx0,y:gy0+8*ch+16,class:'m',style:'fill:'+C.red,text:'L2.H1 0.969 · L2.H0 0.967'},s);
+ // Right: Zero-shot causal head knockout curve on C2
+ const rx0=340,rx1=856,ry0=38,ry1=196,ks=[0,1,2,4],RX=i=>rx0+26+(rx1-rx0-52)*i/3,RY=v=>ry1-(ry1-ry0)*Math.min(v,1.4)/1.4;
+ E('text',{x:rx0,y:14,class:'k',text:'Zero-Shot C2 Causal Head Knockout (z = +30.1σ at k=2)'},s);
+ [0,.5,1,1.4].forEach(v=>{E('line',{x1:rx0,x2:rx1,y1:RY(v),y2:RY(v),stroke:v===1?C.forest:C.rule,'stroke-width':v===1?1:.5,'stroke-dasharray':v===1?'1 3':''},s);
+  E('text',{x:rx0-8,y:RY(v)+4,'text-anchor':'end',class:'m',text:v===1.4?'1.4':v},s)});
+ E('text',{x:rx1,y:RY(1)-5,'text-anchor':'end',style:'fill:'+C.forest,text:'chance 1.0'},s);
+ // Random baseline band + line
+ E('path',{d:K.ks.map((q,i)=>(i?'L':'M')+RX(i)+' '+RY(q.rand_mean)).join(''),fill:'none',stroke:C.ctrl,'stroke-width':1.5,'stroke-dasharray':'3 3'},s);
+ K.ks.forEach((q,i)=>{q.rand_draws.forEach(d=>E('circle',{cx:RX(i),cy:RY(d),r:2.25,fill:'none',stroke:C.ctrl,'stroke-width':1},s));
+  E('circle',{cx:RX(i),cy:RY(q.rand_mean),r:3.5,fill:'#F7F5F0',stroke:C.gr,'stroke-width':1.25},s)});
+ // Top induction head knockout line
+ E('path',{d:K.ks.map((q,i)=>(i?'L':'M')+RX(i)+' '+RY(q.mse)).join(''),fill:'none',stroke:C.red,'stroke-width':2.25},s);
+ K.ks.forEach((q,i)=>{const x=RX(i),y=RY(q.mse);
+  E('circle',{cx:x,cy:y,r:4.5,fill:i?C.red:C.blue},s);
+  const tag=i===0?`k=0: ${f(q.mse,3)}`:i===1?`${f(q.mse,3)} (+${q.z.toFixed(1)}σ)`:i===2?`${f(q.mse,3)} (+${q.z.toFixed(1)}σ)`:`${f(q.mse,3)}`;
+  E('text',{x:i===3?x-8:x+8,y:i===0?y-10:y+(i===2?-10:4),'text-anchor':i===3?'end':'start',class:'m',style:HALO+';fill:'+(i?C.red:C.blue)+';font-weight:600',text:tag},s);
+  if(i===2)E('text',{x:x+8,y:RY(q.rand_mean)+14,class:'m',style:HALO+';fill:'+C.gr,text:`rand ${f(q.rand_mean,3)} ± ${f(q.rand_std,3)}`},s);
+  E('text',{x,y:ry1+18,'text-anchor':'middle',class:'m',text:i===0?'k=0 (intact)':i===1?'k=1 (L2.H1)':i===2?'k=2 (+L2.H0)':'k=4'},s);
+  E('rect',{x:x-55,y:ry0,width:110,height:ry1-ry0,fill:'transparent'},s).onmouseenter=()=>{$('#r14c').textContent=
+   `k=${q.k}   ablated MSE ${f(q.mse,4)}   random ${f(q.rand_mean,4)} ± ${f(q.rand_std,4)}`+(q.z?`   z = +${q.z.toFixed(1)}σ`:'')+(q.heads.length?`   heads ${q.heads.map(([l,h])=>`L${l}H${h}`).join(', ')}`:'')}});
+ s.onmouseleave=()=>{$('#r14c').textContent=''};
+}
+plate13a();plate13b();plate14a();plate14b();plate14c();
 plate1();plate2();plate3();plate4();plate5();plate6();plate7();plate8();plate9();plate10();
 
 /* Layout self-check: open with #check. Renders every state, reports text overlap and clipping in body[data-check]. */
@@ -1811,6 +2221,11 @@ if(location.hash==='#check'){const bad=[];
   const cv=$('#p12c'),w=cv.width/900;DRAWN.forEach(([name,col],j)=>{const d=cv.getContext('2d').getImageData(Math.round(j*(PW+PG)*w),0,Math.round(PW*w),cv.height).data;
    let ink=0;for(let q=0;q<d.length;q+=4)ink+=d[q]<80&&d[q+3]===255;if(ink<40)bad.push(`XII:${e}/${i}/${t} canvas ${name} blank`)})}
  pick12('quad2d',0);
+ for(const tk of ['c1a','p2'])for(const dir of ['moe_to_qwen7b','qwen7b_to_moe']){Object.assign(P13,{tk,dir});plate13a();scan(`XIII-a:${tk}/${dir}`)}
+ Object.assign(P13,{tk:'c1a',dir:'moe_to_qwen7b'});plate13a();
+ for(const cm of ['ar_uniform_span_copy','ar_assoc_recall'])for(const stk of ['c2','c1a']){Object.assign(P13,{cm,stk});plate13b();scan(`XIII-b:${cm}/${stk}`)}
+ Object.assign(P13,{cm:'ar_uniform_span_copy',stk:'c2'});plate13b();
+ plate14a();plate14b();plate14c();scan('XIV');
  document.body.dataset.check=bad.length?bad.join(' | '):'OK'}
 """
 
@@ -1830,6 +2245,9 @@ assert len([w for x in [CROSS_LINE, *CROSS_NOTES] for w in x.split() if w not in
 COMPILE_LINE = "ar_bursty stitches best. Frozen slices beat RLS on the quadrotor, but so does RowShuffle; RLS has lower arm RMSE."
 COMPILE_NOTE = "Mamba-7B omitted: slow scan on L4."
 assert 15 <= len(f"{COMPILE_LINE} {COMPILE_NOTE}".split()) <= 25
+CRYSTAL_LINE = "Deleting 100% of routed MoE improves transfer, compresses erank 28%, and unmasks quadratic statistics. A 25.3M integer compiler snaps and stitches bidirectionally."
+PURE_LINE = "Zeroing MLPs explodes WikiText PPL 3,545× while preserving transfer, 288 MB 129.5 Hz control, and a +30.1σ two-head circuit."
+assert max(len(x.split()) for x in [CRYSTAL_LINE, PURE_LINE]) <= 24
 SCALE_LINE = "C1a saturates by 7B; 2-hop peaks at 72B, S5 at 32B."
 HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Borrowed Geometry</title><style>{CSS}</style></head><body><main>
@@ -1862,10 +2280,17 @@ HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
        '<div class="ctl" style="margin:28px 0 10px"><span><i>Closed-Loop Adaptive Flight &amp; Manipulation</i></span></div><div class="ctl" id="c12f"></div>'
        '<div id="p12h"></div><canvas id="p12c"></canvas><div id="p12e" style="margin-top:18px"></div><div id="p12t" style="margin-top:32px"></div>'
        f'<div class="read">{COMPILE_NOTE}</div>')}
+{plate("XIII", "The Algorithmic Crystal &amp; Universal Compiler", CRYSTAL_LINE,
+       '<div class="ctl" id="c13a"></div><div id="p13a"></div><div class="read" id="r13a"></div>'
+       '<div class="ctl" id="c13b" style="margin-top:32px"></div><div id="p13b"></div><div class="read" id="r13b"></div>')}
+{plate("XIV", "The Pure-Attention Crystal &amp; Causal Closure", PURE_LINE,
+       '<div id="p14a"></div><div class="read" id="r14a"></div>'
+       '<div id="p14b" style="margin-top:32px"></div>'
+       '<div id="p14c" style="margin-top:32px"></div><div class="read" id="r14c"></div>')}
 </main><script type="application/json" id="data">{json.dumps(DATA, separators=(",", ":"))}</script>
 <script>{JS}</script></body></html>
 """
-assert HTML.count("<section>") == int(re.search(r"(\d+) plates", facts)[1]) == 12
+assert HTML.count("<section>") == int(re.search(r"(\d+) plates", facts)[1]) == 14
 copy = re.findall(r'<(?:h1|h2)>(.*?)</h\d>|<p class="(?:sub|facts|line)">(.*?)</p>|<div class="num">(.*?)</div>', HTML)
 words = [w for parts in copy for t in parts for w in t.replace("&amp;", "&").split() if w not in "·&"]
 print(f"copy: {len(words)} words (masthead + plate numerals, titles, captions)")
