@@ -21,6 +21,7 @@ import inspect
 import json
 import math
 import os
+import re
 import shutil
 from pathlib import Path
 from typing import Any, Sequence
@@ -648,28 +649,144 @@ def _assert_no_meta_tensors(module: nn.Module, label: str) -> None:
         raise RuntimeError(f"{label} still has unmaterialized meta tensors: {meta_names}")
 
 
+# ---------------------------------------------------------------------------
+# Pure-Attention (_ZeroMLP) ablation helpers
+# ---------------------------------------------------------------------------
+
+_MLP_ATTR_NAMES: tuple[str, ...] = ("mlp", "block_sparse_mlp", "feed_forward")
+
+
+class _ZeroMLP(nn.Module):
+    """Parameter-free zero-output MLP replacement for pure-attention ablations.
+
+    Accepts arbitrary positional/keyword arguments and returns ``torch.zeros_like(x)``
+    (or ``(torch.zeros_like(x), None)`` when ``return_tuple=True`` for decoder layers
+    that unpack ``(hidden_states, router_logits)`` such as ``transformers`` v4.x MoEs).
+    """
+
+    def __init__(self, return_tuple: bool = False):
+        super().__init__()
+        self.return_tuple = bool(return_tuple)
+
+    def forward(self, *args: Any, **kwargs: Any) -> Tensor | tuple[Tensor, None]:
+        if args:
+            x = args[0]
+        elif "hidden_states" in kwargs:
+            x = kwargs["hidden_states"]
+        else:
+            raise ValueError(
+                "_ZeroMLP.forward expected hidden_states as first positional arg or 'hidden_states' kwarg"
+            )
+        zeros = torch.zeros_like(x)
+        if self.return_tuple:
+            return zeros, None
+        return zeros
+
+
+def _get_layer_mlp_attr(layer: nn.Module) -> str | None:
+    """Return the attribute name of the MLP/MoE submodule on ``layer``, or ``None``."""
+    for attr in _MLP_ATTR_NAMES:
+        sub = getattr(layer, attr, None)
+        if isinstance(sub, nn.Module):
+            return attr
+    return None
+
+
+def _layer_mlp_expects_tuple(layer: nn.Module, mlp_attr: str) -> bool:
+    """Detect whether ``layer.forward`` expects ``layer.<mlp_attr>(...)`` to return a tuple."""
+    mlp = getattr(layer, mlp_attr, None)
+    if isinstance(mlp, _ZeroMLP):
+        return bool(mlp.return_tuple)
+    if getattr(mlp, "return_tuple", False) or getattr(mlp, "returns_tuple", False):
+        return True
+
+    # 1. Check whether layer.forward unpacks a tuple directly from self.<mlp_attr>(...).
+    try:
+        layer_src = inspect.getsource(type(layer).forward)
+        if re.search(
+            rf"^\s*[^#\n]*,\s*[^=\n]*=\s*self\.{re.escape(mlp_attr)}\s*\(",
+            layer_src,
+            flags=re.MULTILINE,
+        ):
+            return True
+    except (OSError, TypeError):
+        pass
+
+    # 2. Check mlp.forward return annotation (e.g. tuple[Tensor, Tensor] in v4.x MoEs).
+    if mlp is not None:
+        try:
+            ret_ann = inspect.signature(mlp.forward).return_annotation
+            if ret_ann is not inspect.Signature.empty and "tuple" in str(ret_ann).lower():
+                return True
+        except (ValueError, TypeError):
+            pass
+
+    return False
+
+
+def _replace_layer_mlp_with_zero(
+    layer: nn.Module,
+    return_tuple: bool | None = None,
+) -> tuple[str, int]:
+    """Physically replace ``layer``'s MLP/MoE submodule with ``_ZeroMLP``.
+
+    Returns ``(mlp_attr_name, removed_param_count)``. Idempotent if already ``_ZeroMLP``.
+    """
+    mlp_attr = _get_layer_mlp_attr(layer)
+    if mlp_attr is None:
+        raise ValueError(
+            f"Layer {type(layer).__name__} has no recognized MLP submodule in {_MLP_ATTR_NAMES}"
+        )
+    old_mlp = getattr(layer, mlp_attr)
+    if isinstance(old_mlp, _ZeroMLP):
+        if return_tuple is not None and old_mlp.return_tuple != bool(return_tuple):
+            setattr(layer, mlp_attr, _ZeroMLP(return_tuple=bool(return_tuple)))
+        return mlp_attr, 0
+
+    removed_params = sum(p.numel() for p in old_mlp.parameters())
+    ret_tuple = (
+        _layer_mlp_expects_tuple(layer, mlp_attr)
+        if return_tuple is None
+        else bool(return_tuple)
+    )
+    setattr(layer, mlp_attr, _ZeroMLP(return_tuple=ret_tuple))
+    return mlp_attr, int(removed_params)
+
+
 def _load_single_layer(
     ckpt: _SafetensorsCheckpoint,
     text_cfg: Any,
     layer_cls: type[nn.Module],
     layer_idx: int,
     compute_dtype: torch.dtype,
+    zero_mlp: bool = False,
 ) -> nn.Module:
-    """Materialize exactly one layer from ``ckpt`` on CPU in ``compute_dtype``."""
+    """Materialize exactly one layer from ``ckpt`` on CPU in ``compute_dtype``.
+
+    When ``zero_mlp=True``, physically replaces the layer's MLP/MoE submodule with
+    ``_ZeroMLP`` on the ``meta`` skeleton BEFORE reading tensors from disk, skipping
+    all MLP / MoE expert weights completely.
+    """
     init_params = inspect.signature(layer_cls.__init__).parameters
     with torch.device("meta"):
         if "layer_idx" in init_params:
             layer = layer_cls(text_cfg, layer_idx=layer_idx)
         else:
             layer = layer_cls(text_cfg)
+    skip_mlp_prefix: str | None = None
+    if zero_mlp:
+        mlp_attr, _ = _replace_layer_mlp_with_zero(layer)
+        skip_mlp_prefix = f"{mlp_attr}."
     layer_pfx = f"{ckpt.layer_prefix}{layer_idx}."
     sub_keys = ckpt.keys_with_prefix(layer_pfx)
     if not sub_keys:
         raise KeyError(f"No tensors found in checkpoint for prefix {layer_pfx!r}")
-    sub_sd = {
-        k[len(layer_pfx) :]: ckpt.get_tensor(k).to(dtype=compute_dtype)
-        for k in sub_keys
-    }
+    sub_sd: dict[str, Tensor] = {}
+    for k in sub_keys:
+        rel_k = k[len(layer_pfx) :]
+        if skip_mlp_prefix is not None and rel_k.startswith(skip_mlp_prefix):
+            continue
+        sub_sd[rel_k] = ckpt.get_tensor(k).to(dtype=compute_dtype)
     # Fusion fallback for transformers v5.x fused 3D MoE experts (qwen3_moe, qwen2_moe, olmoe)
     # when safetensors store unfused mlp.experts.{e}.{gate,up,down}_proj.weight.
     expected_params = {k for k, _ in layer.named_parameters()}
@@ -815,6 +932,7 @@ class FrozenHFSlice(nn.Module):
         shuffle_seed: int = 7,
         grad_checkpointing: bool = False,
         is_bidirectional: bool = False,
+        zero_mlp: bool = False,
     ):
         super().__init__()
         self.layers = layers
@@ -829,7 +947,11 @@ class FrozenHFSlice(nn.Module):
         self.shuffle_seed = shuffle_seed
         self.grad_checkpointing = bool(grad_checkpointing)
         self.is_bidirectional = bool(is_bidirectional)
+        self.zero_mlp = bool(zero_mlp)
         self.layer_perm: list[int] | None = None
+
+        if self.zero_mlp:
+            self._apply_zero_mlp()
 
         if mode == "row_shuffle":
             self._apply_row_shuffle(shuffle_seed)
@@ -922,6 +1044,14 @@ class FrozenHFSlice(nn.Module):
                         "without a preceding store_full_length_kv source in this slice."
                     )
 
+    def _apply_zero_mlp(self) -> int:
+        """Physically replace every layer's MLP/MoE submodule with ``_ZeroMLP``."""
+        removed_total = 0
+        for layer in self.layers:
+            _, removed = _replace_layer_mlp_with_zero(layer)
+            removed_total += removed
+        return removed_total
+
     @classmethod
     def from_hf_model(
         cls,
@@ -934,6 +1064,7 @@ class FrozenHFSlice(nn.Module):
         grad_checkpointing: bool = False,
         is_bidirectional: bool = False,
         revision: str | None = None,
+        zero_mlp: bool = False,
     ) -> "FrozenHFSlice":
         loaded_tmp: nn.Module | None = None
         if isinstance(hf_model, (str, Path)):
@@ -959,7 +1090,7 @@ class FrozenHFSlice(nn.Module):
             indices = list(range(start, end + 1))
             hidden_dim, layer_types, sliding_window, attn_impl = _extract_slice_config_meta(cfg, indices)
 
-            # Deep-copy layers & rotary_emb so mode="row_shuffle" and dtype/device moves
+            # Deep-copy layers & rotary_emb so mode="row_shuffle", zero_mlp, and dtype/device moves
             # never mutate the caller's live hf_model.
             sliced = nn.ModuleList([copy.deepcopy(all_layers[i]) for i in indices])
             rotary_src = _get_rotary_emb(target_model, base)
@@ -977,6 +1108,7 @@ class FrozenHFSlice(nn.Module):
                 shuffle_seed=shuffle_seed,
                 grad_checkpointing=grad_checkpointing,
                 is_bidirectional=is_bidirectional,
+                zero_mlp=zero_mlp,
             )
         finally:
             if loaded_tmp is not None:
@@ -997,11 +1129,13 @@ class FrozenHFSlice(nn.Module):
         device: str | torch.device | None = None,
         is_bidirectional: bool = False,
         revision: str | None = None,
+        zero_mlp: bool = False,
     ) -> "FrozenHFSlice":
         """Load ONLY layers ``[start, end]`` (inclusive) directly from safetensors.
 
         When ``device`` is provided, moves each loaded layer to ``device`` inside the
         load loop so host CPU RAM stays bounded by a single layer (~1.6 GiB for 72B).
+        When ``zero_mlp=True``, skips loading MLP / MoE expert tensors altogether.
         """
         if start < 0 or end < start:
             raise ValueError(f"Invalid slice [{start}, {end}]")
@@ -1023,7 +1157,9 @@ class FrozenHFSlice(nn.Module):
             hidden_dim, layer_types, sliding_window, _ = _extract_slice_config_meta(text_cfg, indices)
             loaded_layers: list[nn.Module] = []
             for i in indices:
-                lyr = _load_single_layer(ckpt, text_cfg, layer_cls, i, compute_dtype)
+                lyr = _load_single_layer(
+                    ckpt, text_cfg, layer_cls, i, compute_dtype, zero_mlp=zero_mlp
+                )
                 if target_dev is not None:
                     lyr = lyr.to(device=target_dev)
                 loaded_layers.append(lyr)
@@ -1047,6 +1183,7 @@ class FrozenHFSlice(nn.Module):
             shuffle_seed=shuffle_seed,
             grad_checkpointing=grad_checkpointing,
             is_bidirectional=is_bidirectional,
+            zero_mlp=zero_mlp,
         )
 
     def sub_slice(self, local_start: int, local_end: int) -> "FrozenHFSlice":
@@ -1073,8 +1210,10 @@ class FrozenHFSlice(nn.Module):
             shuffle_seed=self.shuffle_seed,
             grad_checkpointing=self.grad_checkpointing,
             is_bidirectional=self.is_bidirectional,
+            zero_mlp=False,
         )
         sub.mode = self.mode
+        sub.zero_mlp = self.zero_mlp
         return sub
 
     def _apply_row_shuffle(self, seed: int) -> None:
