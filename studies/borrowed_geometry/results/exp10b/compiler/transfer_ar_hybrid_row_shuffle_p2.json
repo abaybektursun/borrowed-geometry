@@ -1,0 +1,15 @@
+{
+  "model_name": "ar_hybrid_row_shuffle",
+  "base_model": "ar_hybrid_compiler",
+  "task": "p2",
+  "row_shuffle": true,
+  "causal_override": true,
+  "slice_start": 0,
+  "slice_end": 8,
+  "final_eval": {
+    "16": 0.29076498933136463,
+    "32": 0.5394088290631771,
+    "64": 1.0128403007984161
+  },
+  "ckpt_path": "studies/borrowed_geometry/results/exp10b/ckpts/adapter_ar_hybrid_row_shuffle_p2.pt"
+}

@@ -1,0 +1,26 @@
+{
+  "model_id": "Qwen/Qwen3-30B-A3B",
+  "start_layer": 16,
+  "end_layer": 24,
+  "keep_frac": 0.03,
+  "phases_run": [
+    "carve",
+    "transfer",
+    "stitch",
+    "tomography"
+  ],
+  "tasks": [
+    "p2",
+    "c1a"
+  ],
+  "dry": false,
+  "resume": true,
+  "total_wall_s": 7133.22,
+  "outputs": {
+    "gate0": "studies/borrowed_geometry/results/exp10a/gate0_kill_test.json",
+    "carve_audit": "studies/borrowed_geometry/results/exp10a/carve/carving_audit.json",
+    "carve_artifacts": "studies/borrowed_geometry/results/exp10a/ckpts/carving_artifacts.pt",
+    "stitch": "studies/borrowed_geometry/results/exp10a/stitch/crystal_to_qwen7b.json",
+    "tomography": "studies/borrowed_geometry/results/exp10a/tomography/crystal_tomography.json"
+  }
+}

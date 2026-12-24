@@ -1,0 +1,15 @@
+{
+  "model_name": "mlm_hybrid_compiler",
+  "base_model": "mlm_hybrid_compiler",
+  "task": "l4b",
+  "row_shuffle": false,
+  "causal_override": true,
+  "slice_start": 0,
+  "slice_end": 8,
+  "final_eval": {
+    "16": 0.9305769205093384,
+    "32": 1.0279579758644104,
+    "64": 1.0174945294857025
+  },
+  "ckpt_path": "studies/borrowed_geometry/results/exp10b/ckpts/adapter_mlm_hybrid_compiler_l4b.pt"
+}

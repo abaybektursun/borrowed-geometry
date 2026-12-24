@@ -1,0 +1,15 @@
+{
+  "model_name": "mlm_hybrid_bidir",
+  "base_model": "mlm_hybrid_compiler",
+  "task": "bidir_l4b",
+  "row_shuffle": false,
+  "causal_override": false,
+  "slice_start": 0,
+  "slice_end": 8,
+  "final_eval": {
+    "16": 1.029261514544487,
+    "32": 0.6352905742824078,
+    "64": 0.8165724352002144
+  },
+  "ckpt_path": "studies/borrowed_geometry/results/exp10b/ckpts/adapter_mlm_hybrid_bidir_bidir_l4b.pt"
+}

@@ -1,0 +1,15 @@
+{
+  "model_name": "ar_iid_unif",
+  "base_model": "ar_iid_unif",
+  "task": "1a",
+  "row_shuffle": false,
+  "causal_override": true,
+  "slice_start": 0,
+  "slice_end": 8,
+  "final_eval": {
+    "8": 0.4453125,
+    "32": 0.48876953125,
+    "60": 0.4677734375
+  },
+  "ckpt_path": "studies/borrowed_geometry/results/exp10b/ckpts/adapter_ar_iid_unif_1a.pt"
+}

@@ -1,0 +1,15 @@
+{
+  "model_name": "ar_assoc_recall",
+  "base_model": "ar_assoc_recall",
+  "task": "1a",
+  "row_shuffle": false,
+  "causal_override": true,
+  "slice_start": 0,
+  "slice_end": 8,
+  "final_eval": {
+    "8": 0.4130859375,
+    "32": 0.48486328125,
+    "60": 0.46435546875
+  },
+  "ckpt_path": "studies/borrowed_geometry/results/exp10b/ckpts/adapter_ar_assoc_recall_1a.pt"
+}

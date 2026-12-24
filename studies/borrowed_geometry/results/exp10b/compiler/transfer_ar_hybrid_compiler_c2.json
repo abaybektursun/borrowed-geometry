@@ -1,0 +1,15 @@
+{
+  "model_name": "ar_hybrid_compiler",
+  "base_model": "ar_hybrid_compiler",
+  "task": "c2",
+  "row_shuffle": false,
+  "causal_override": true,
+  "slice_start": 0,
+  "slice_end": 8,
+  "final_eval": {
+    "16": 0.494134109467268,
+    "32": 0.6591017320752144,
+    "64": 0.7852408811450005
+  },
+  "ckpt_path": "studies/borrowed_geometry/results/exp10b/ckpts/adapter_ar_hybrid_compiler_c2.pt"
+}

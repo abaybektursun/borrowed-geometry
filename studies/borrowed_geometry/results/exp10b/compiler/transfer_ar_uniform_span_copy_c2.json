@@ -1,0 +1,15 @@
+{
+  "model_name": "ar_uniform_span_copy",
+  "base_model": "ar_uniform_span_copy",
+  "task": "c2",
+  "row_shuffle": false,
+  "causal_override": true,
+  "slice_start": 0,
+  "slice_end": 8,
+  "final_eval": {
+    "16": 0.7852601185441017,
+    "32": 0.8450955599546432,
+    "64": 0.8127049431204796
+  },
+  "ckpt_path": "studies/borrowed_geometry/results/exp10b/ckpts/adapter_ar_uniform_span_copy_c2.pt"
+}
