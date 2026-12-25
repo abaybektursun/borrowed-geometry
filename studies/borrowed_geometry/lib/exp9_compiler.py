@@ -188,8 +188,9 @@ class TinyCompilerBlock(nn.Module):
         attn_out = attn_out.transpose(1, 2).contiguous().view(B, T, H)
         x = x + self.o_proj(attn_out)
 
-        h2 = self.norm2(x)
-        x = x + self.down_proj(F.silu(self.gate_proj(h2)) * self.up_proj(h2))
+        if not getattr(self, "zero_mlp", False):
+            h2 = self.norm2(x)
+            x = x + self.down_proj(F.silu(self.gate_proj(h2)) * self.up_proj(h2))
 
         if return_attn_weights:
             assert attn_weights is not None
@@ -301,6 +302,7 @@ class FrozenCompilerSlice(nn.Module):
         compute_dtype: torch.dtype = torch.float32,
         bidirectional: bool = False,
         init_std: float = 0.02,
+        zero_mlp: bool = False,
         _layers: nn.ModuleList | None = None,
         _hidden_size: int | None = None,
         _head_dim: int | None = None,
@@ -340,8 +342,17 @@ class FrozenCompilerSlice(nn.Module):
         self.shuffle_seed = int(shuffle_seed)
         self.bidirectional = bool(bidirectional)
         self.is_bidirectional = self.bidirectional
+        self.zero_mlp = bool(zero_mlp)
 
         if _layers is None:
+            if self.zero_mlp:
+                for blk in self.layers:
+                    blk.zero_mlp = True
+                    blk.norm2 = None
+                    blk.gate_proj = None
+                    blk.up_proj = None
+                    blk.down_proj = None
+
             if mode == "row_shuffle":
                 self._apply_row_shuffle(self.shuffle_seed)
             elif mode == "random_init":
@@ -414,6 +425,7 @@ class FrozenCompilerSlice(nn.Module):
             shuffle_seed=self.shuffle_seed,
             compute_dtype=self.compute_dtype,
             bidirectional=self.bidirectional,
+            zero_mlp=self.zero_mlp,
             _layers=sub_layers,
             _hidden_size=self.hidden_size,
             _head_dim=self.head_dim,

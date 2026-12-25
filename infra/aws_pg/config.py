@@ -91,4 +91,9 @@ SHIPPED = ["infra", "configs", "scripts", "studies/lineage/cross-lineage/results
            "studies/borrowed_geometry/run_exp14_aws.py",
            "studies/borrowed_geometry/run_exp15a_aws.py",
            "studies/borrowed_geometry/run_exp15b_aws.py",
-           "studies/borrowed_geometry/run_exp15c_aws.py"]
+           "studies/borrowed_geometry/run_exp15c_aws.py",
+           "studies/borrowed_geometry/run_exp16a_integers_aws.py",
+           "studies/borrowed_geometry/run_exp16a_proteins_aws.py",
+           "studies/borrowed_geometry/run_exp16a_english_aws.py",
+           "studies/borrowed_geometry/run_exp16a_eval_aws.py",
+           "studies/borrowed_geometry/run_exp16b_aws.py"]

@@ -779,8 +779,9 @@ def _forward_slice_with_head_knockout(
             attn_out = attn_out.transpose(1, 2).contiguous().view(B, T, layer.hidden_size)
             h = h + layer.o_proj(attn_out)
 
-            h2 = layer.norm2(h)
-            h = h + layer.down_proj(F.silu(layer.gate_proj(h2)) * layer.up_proj(h2))
+            if not getattr(layer, "zero_mlp", False):
+                h2 = layer.norm2(h)
+                h = h + layer.down_proj(F.silu(layer.gate_proj(h2)) * layer.up_proj(h2))
 
     return h.float()
 
