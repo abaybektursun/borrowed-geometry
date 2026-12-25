@@ -135,6 +135,7 @@ __all__ = [
     "TeleportedSparseGatedSwiGLU",
     "build_cross_lora_raw_svd_gauges",
     "build_random_orthogonal_gauges",
+    "calibrate_affine_for_fixed_rotation",
     "classify_showdown_outcome",
     "compute_gauge_geometric_overlap",
     "evaluate_cartridge_teleportation_arms",
@@ -414,6 +415,108 @@ def fit_exact_procrustes_gauge(
         "active_basis_src": active_basis_src,                        # [d_src, k_keep] fp64
         "active_basis_tgt": active_basis_tgt,                        # [d_tgt, k_keep] fp64
         "singular_values": sigmas[:k_keep].contiguous(),             # [k_keep] fp64
+    }
+
+
+def calibrate_affine_for_fixed_rotation(
+    R: Tensor,
+    H_src: Tensor,
+    H_tgt: Tensor,
+    *,
+    scale_mode: str = "ols",
+    clamp_nonneg_ols: bool = True,
+) -> dict[str, Any]:
+    """Hold rotation/partial-isometry ``R`` strictly frozen and fit ONLY the target-domain
+    centering means ``(mu_src, mu_tgt)`` and 1 uniform scalar ``s`` in fp64.
+
+    Essential for apples-to-apples cross-domain 17C.1 Showdown evaluation (Physics <-> English):
+    guarantees an exact unified gauge ``R_TT == R_PK == Q`` transfers at 100% fidelity across
+    domains with distinct mean/RMS scales without learning any directional freedom.
+    """
+    if scale_mode not in ("iso", "ols"):
+        raise ValueError(f"scale_mode must be 'iso' or 'ols', got {scale_mode!r}")
+
+    if H_src.ndim == 3 and H_tgt.ndim == 3:
+        if H_src.shape[:2] != H_tgt.shape[:2]:
+            raise ValueError(
+                f"Mismatched [N, T] shapes: {tuple(H_src.shape[:2])} vs {tuple(H_tgt.shape[:2])}"
+            )
+        X_in = H_src.reshape(-1, H_src.shape[-1])
+        Y_in = H_tgt.reshape(-1, H_tgt.shape[-1])
+    elif H_src.ndim == 2 and H_tgt.ndim == 2:
+        if H_src.shape[0] != H_tgt.shape[0]:
+            raise ValueError(f"Mismatched row counts: {H_src.shape[0]} vs {H_tgt.shape[0]}")
+        X_in = H_src
+        Y_in = H_tgt
+    else:
+        raise ValueError(
+            f"Expected matching 2D or 3D tensors, got {tuple(H_src.shape)} and {tuple(H_tgt.shape)}"
+        )
+
+    if X_in.shape[0] < 2:
+        raise ValueError(f"Need at least 2 rows for fixed-R calibration, got {X_in.shape[0]}")
+
+    R64 = R.detach().to(dtype=torch.float64, device="cpu")
+    Xd = X_in.detach().to(dtype=torch.float64, device="cpu")
+    Yd = Y_in.detach().to(dtype=torch.float64, device="cpu")
+    _check_finite(R64, "R")
+    _check_finite(Xd, "H_src")
+    _check_finite(Yd, "H_tgt")
+
+    d_src, d_tgt = int(Xd.shape[1]), int(Yd.shape[1])
+    if R64.shape != (d_src, d_tgt):
+        raise ValueError(f"R shape {tuple(R64.shape)} != ({d_src}, {d_tgt})")
+
+    mu_src = Xd.mean(dim=0)
+    mu_tgt = Yd.mean(dim=0)
+    Xc = Xd - mu_src
+    Yc = Yd - mu_tgt
+
+    XR = Xc @ R64
+    xr_fro_sq = float((XR * XR).sum().item())
+    y_fro = float(torch.linalg.norm(Yc).item())
+    x_fro = float(torch.linalg.norm(Xc).item())
+    yrt_fro = float(torch.linalg.norm(Yc @ R64.T).item())
+
+    if xr_fro_sq <= 1e-15 or not math.isfinite(xr_fro_sq):
+        s_ols = 0.0
+        s_iso = 1.0
+    else:
+        raw_ols = float((XR * Yc).sum().item() / xr_fro_sq)
+        s_ols = max(raw_ols, 0.0) if clamp_nonneg_ols else raw_ols
+        s_iso = float(y_fro / math.sqrt(xr_fro_sq))
+
+    s_iso_ba = float(x_fro / max(yrt_fro, 1e-15)) if yrt_fro > 1e-15 else 1.0
+    s_ols_ba = float((XR * Yc).sum().item() / max(yrt_fro * yrt_fro, 1e-15)) if yrt_fro > 1e-15 else 0.0
+    if clamp_nonneg_ols:
+        s_ols_ba = max(s_ols_ba, 0.0)
+
+    scale_ab = s_ols if scale_mode == "ols" else s_iso
+    scale_ba = s_ols_ba if scale_mode == "ols" else s_iso_ba
+
+    W = scale_ab * R64
+    b_d = mu_tgt - mu_src @ W
+    W_ba = scale_ba * R64.T
+    b_ba = mu_src - mu_tgt @ W_ba
+
+    return {
+        "S": W.T.to(dtype=torch.float32).contiguous(),
+        "b": b_d.to(dtype=torch.float32).contiguous(),
+        "S_ba": W_ba.T.to(dtype=torch.float32).contiguous(),
+        "b_ba": b_ba.to(dtype=torch.float32).contiguous(),
+        "R": R64,
+        "scale": float(scale_ab),
+        "scale_ab": float(scale_ab),
+        "scale_ba": float(scale_ba),
+        "s_iso_ab": float(s_iso),
+        "s_iso_ba": float(s_iso_ba),
+        "s_ols_ab": float(s_ols),
+        "s_ols_ba": float(s_ols_ba),
+        "scale_mode": scale_mode,
+        "mu_src": mu_src,
+        "mu_tgt": mu_tgt,
+        "d_src": d_src,
+        "d_tgt": d_tgt,
     }
 
 
@@ -741,10 +844,10 @@ def extract_midpoint_states_mode(
             text_cfg, _, layer_cls, rotary_cls, embed_meta, resolved_attn_impl = (
                 _resolve_text_model_classes(ckpt.snapshot_dir)
             )
-            if dev.type == "cuda" and (
-                hasattr(text_cfg, "num_experts") or hasattr(text_cfg, "n_routed_experts")
-            ):
-                text_cfg._experts_implementation = "grouped_mm"
+            if hasattr(text_cfg, "num_experts") or hasattr(text_cfg, "n_routed_experts"):
+                text_cfg.output_router_logits = False
+                if dev.type == "cuda" and compute_dtype in (torch.bfloat16, torch.float16):
+                    text_cfg._experts_implementation = "grouped_mm"
             num_layers = int(text_cfg.num_hidden_layers)
             if layer_out >= num_layers:
                 raise ValueError(f"layer_out={layer_out} >= num_hidden_layers={num_layers}")
@@ -953,10 +1056,11 @@ def _run_model_suffix_multi_to_last_logits(
             text_cfg, _, layer_cls, rotary_cls, embed_meta, resolved_attn_impl = (
                 _resolve_text_model_classes(ckpt.snapshot_dir)
             )
-            if device.type == "cuda" and (
-                hasattr(text_cfg, "num_experts") or hasattr(text_cfg, "n_routed_experts")
-            ):
-                text_cfg._experts_implementation = "grouped_mm"
+            if hasattr(text_cfg, "num_experts") or hasattr(text_cfg, "n_routed_experts"):
+                text_cfg.output_router_logits = False
+                top_cfg.output_router_logits = False
+                if device.type == "cuda" and compute_dtype in (torch.bfloat16, torch.float16):
+                    text_cfg._experts_implementation = "grouped_mm"
             num_layers = int(text_cfg.num_hidden_layers)
             suffix_indices = list(range(layer_mid + 1, num_layers))
             _, layer_types, sliding_window, _ = _extract_slice_config_meta(
@@ -1119,12 +1223,21 @@ def evaluate_english_factual_stitch_multi(
     precomputed_b: dict[str, Any] | None = None,
     precomputed_wt_a: dict[str, Any] | None = None,
     precomputed_wt_b: dict[str, Any] | None = None,
+    cal_h_a: Tensor | None = None,
+    cal_h_b: Tensor | None = None,
+    wt_cal_h_a: Tensor | None = None,
+    wt_cal_h_b: Tensor | None = None,
     n_rand_null_draws: int = 0,
     rand_null_ref_gauge: Mapping[str, Any] | None = None,
     seed: int = 17077,
 ) -> dict[str, dict[str, Any]]:
     """Batched *Plato's Key* English factual & WikiText-2 evaluation across ALL candidate
     gauges in a SINGLE streaming pass of recipient B's suffix layers.
+
+    When ``cal_h_a, cal_h_b`` (strictly from the disjoint English train split!) are
+    provided, holds every candidate gauge's rotation ``R`` strictly frozen and calibrates
+    ONLY the target-domain means ``(mu_a^dom, mu_b^dom)`` and 1 uniform scalar ``s^dom``
+    as the primary metric, while ALSO persisting raw unadapted ``(S, b)`` diagnostics!
     """
     dev = torch.device(device)
     st_a = (
@@ -1162,24 +1275,44 @@ def evaluate_english_factual_stitch_multi(
             out_seq.append(c)
         return out_seq
 
+    use_dom_cal = cal_h_a is not None and cal_h_b is not None
+    cal_pop_maps: dict[str, Mapping[str, Any]] = {}
     for g_name, g_map in gauges_by_name.items():
-        pop_sets[f"pop::{g_name}"] = (_patch_last(h_a_last, st_b["mid"], g_map), st_b["token_lengths"])
+        if use_dom_cal and "R" in g_map:
+            assert cal_h_a is not None and cal_h_b is not None
+            g_cal = calibrate_affine_for_fixed_rotation(
+                g_map["R"], cal_h_a, cal_h_b, scale_mode="ols"
+            )
+            cal_pop_maps[g_name] = g_cal
+            pop_sets[f"pop::{g_name}"] = (_patch_last(h_a_last, st_b["mid"], g_cal), st_b["token_lengths"])
+            pop_sets[f"pop_raw::{g_name}"] = (_patch_last(h_a_last, st_b["mid"], g_map), st_b["token_lengths"])
+        else:
+            cal_pop_maps[g_name] = g_map
+            pop_sets[f"pop::{g_name}"] = (_patch_last(h_a_last, st_b["mid"], g_map), st_b["token_lengths"])
 
-    # Optional empirical multi-draw Haar null for retention_std
+    # Optional empirical multi-draw Haar null for retention_null_mean & retention_std
     rand_draw_keys: list[str] = []
     if n_rand_null_draws > 0 and rand_null_ref_gauge is not None:
         ref_wrap = {
             "n_layers": 1,
             "d_src": rand_null_ref_gauge["d_src"],
             "d_tgt": rand_null_ref_gauge["d_tgt"],
+            "scale_mode": str(rand_null_ref_gauge.get("scale_mode", "ols")),
             "entry_gauge": rand_null_ref_gauge,
             "layers": [{"in_gauge": rand_null_ref_gauge, "delta_gauge": rand_null_ref_gauge}],
         }
         for di in range(int(n_rand_null_draws)):
             rg = build_random_orthogonal_gauges(ref_wrap, seed=int(seed) + 131 * di)["entry_gauge"]
+            if use_dom_cal:
+                assert cal_h_a is not None and cal_h_b is not None
+                rg_use = calibrate_affine_for_fixed_rotation(
+                    rg["R"], cal_h_a, cal_h_b, scale_mode="ols"
+                )
+            else:
+                rg_use = rg
             rk = f"pop_rand_draw::{di}"
             rand_draw_keys.append(rk)
-            pop_sets[rk] = (_patch_last(h_a_last, st_b["mid"], rg), st_b["token_lengths"])
+            pop_sets[rk] = (_patch_last(h_a_last, st_b["mid"], rg_use), st_b["token_lengths"])
 
     if wikitext_passages:
         wt_a = (
@@ -1201,9 +1334,19 @@ def evaluate_english_factual_stitch_multi(
             )
         )
         pop_sets["__wt_intact__"] = (wt_b["mid"], wt_b["token_lengths"])
+        wt_c_a = wt_cal_h_a if (wt_cal_h_a is not None and wt_cal_h_b is not None) else cal_h_a
+        wt_c_b = wt_cal_h_b if (wt_cal_h_a is not None and wt_cal_h_b is not None) else cal_h_b
+        use_wt_cal = wt_c_a is not None and wt_c_b is not None
         for g_name, g_map in gauges_by_name.items():
+            if use_wt_cal and "R" in g_map:
+                assert wt_c_a is not None and wt_c_b is not None
+                g_wt = calibrate_affine_for_fixed_rotation(
+                    g_map["R"], wt_c_a, wt_c_b, scale_mode="ols"
+                )
+            else:
+                g_wt = g_map
             pop_sets[f"wt::{g_name}"] = (
-                _patch_last(wt_a["last_mid"].float(), wt_b["mid"], g_map),
+                _patch_last(wt_a["last_mid"].float(), wt_b["mid"], g_wt),
                 wt_b["token_lengths"],
             )
 
@@ -1234,6 +1377,7 @@ def evaluate_english_factual_stitch_multi(
         return st_acc, ret, float(agree / max(n_eval, 1)), kl
 
     rand_rets = [_score_pop(all_logits[rk])[1] for rk in rand_draw_keys]
+    rand_ret_mean = float(np.mean(np.asarray(rand_rets, dtype=np.float64))) if rand_rets else None
     rand_ret_std = (
         float(np.std(np.asarray(rand_rets, dtype=np.float64), ddof=1))
         if len(rand_rets) > 1
@@ -1257,6 +1401,8 @@ def evaluate_english_factual_stitch_multi(
 
         row: dict[str, Any] = {
             "n_eval_prompts": int(n_eval),
+            "domain_affine_calibrated": bool(use_dom_cal and "R" in gauges_by_name[g_name]),
+            "calibrated_scale": float(cal_pop_maps[g_name].get("scale", 1.0)),
             "self_swap_top1_acc": self_swap_acc,
             "stitched_top1_acc": st_acc,
             "self_swap_retention": ret,
@@ -1265,7 +1411,17 @@ def evaluate_english_factual_stitch_multi(
             "wikitext_top1_agreement": wt_agree,
             "wikitext_kl_vs_intact": wt_kl,
         }
-        if g_name == "R_rand" and rand_ret_std is not None:
+        raw_key = f"pop_raw::{g_name}"
+        if raw_key in all_logits:
+            r_acc, r_ret, r_ag, r_kl = _score_pop(all_logits[raw_key])
+            row["raw_unadapted"] = {
+                "stitched_top1_acc": r_acc,
+                "self_swap_retention": r_ret,
+                "top1_agreement_with_intact": r_ag,
+                "popqa_kl_vs_intact": r_kl,
+            }
+        if g_name == "R_rand" and rand_ret_std is not None and rand_ret_mean is not None:
+            row["retention_null_mean"] = rand_ret_mean
             row["retention_std"] = rand_ret_std
             row["retention_null_draws"] = rand_rets
         results[g_name] = row
@@ -1422,12 +1578,27 @@ def evaluate_fixed_gauge_physics_stitch(
         b2_S, b2_b = fit_b2["S"].to(dev), fit_b2["b"].to(dev)
         perm_maps = [(pf["S"].to(dev), pf["b"].to(dev)) for pf in perm_fits]
 
+        # Hold each candidate rotation R strictly frozen and refit ONLY the target-domain
+        # centering means (mu_src^dom, mu_tgt^dom) and 1 scalar s^dom on (src_mid, dst_mid)
+        # for apples-to-apples cross-domain comparison; also log raw unadapted (S, b)!
         cand_maps: dict[str, tuple[Tensor, Tensor]] = {}
+        cand_raw_maps: dict[str, tuple[Tensor, Tensor]] = {}
         for g_name, g_dict in candidate_gauges.items():
-            cand_maps[g_name] = (
-                g_dict["S"].detach().to(device=dev, dtype=torch.float32),
-                g_dict["b"].detach().to(device=dev, dtype=torch.float32),
-            )
+            if "R" in g_dict:
+                cal_g = calibrate_affine_for_fixed_rotation(
+                    g_dict["R"], src_mid, dst_mid, scale_mode="ols"
+                )
+                cand_maps[g_name] = (cal_g["S"].to(dev), cal_g["b"].to(dev))
+                if "S" in g_dict and "b" in g_dict:
+                    cand_raw_maps[g_name] = (
+                        g_dict["S"].detach().to(device=dev, dtype=torch.float32),
+                        g_dict["b"].detach().to(device=dev, dtype=torch.float32),
+                    )
+            else:
+                cand_maps[g_name] = (
+                    g_dict["S"].detach().to(device=dev, dtype=torch.float32),
+                    g_dict["b"].detach().to(device=dev, dtype=torch.float32),
+                )
 
         def _apply_second(h_src: Tensor, S_m: Tensor, b_v: Tensor, T_data: int) -> Tensor:
             if same_prefix:
@@ -1449,6 +1620,7 @@ def evaluate_fixed_gauge_physics_stitch(
         acc_b2 = 0.0
         acc_perms = [0.0 for _ in range(int(n_perm))]
         acc_cands = {k: 0.0 for k in cand_maps}
+        acc_cands_raw = {k: 0.0 for k in cand_raw_maps}
         total_test = 0
 
         for bi in range(max(1, math.ceil(n_test / batch_size))):
@@ -1495,6 +1667,10 @@ def evaluate_fixed_gauge_physics_stitch(
                 p_st = _apply_second(cap_a[split_a], gS, gb, T_te)
                 acc_cands[g_name] += _batch_task_error(p_st, batch, loss_kind, task)[0]
 
+            for g_name, (rS, rb) in cand_raw_maps.items():
+                p_raw = _apply_second(cap_a[split_a], rS, rb, T_te)
+                acc_cands_raw[g_name] += _batch_task_error(p_raw, batch, loss_kind, task)[0]
+
             total_test += cur_bs
 
         denom = float(max(total_test, 1))
@@ -1518,6 +1694,19 @@ def evaluate_fixed_gauge_physics_stitch(
                 perm_metrics=perm_mses,
             )
 
+        by_gauge_raw: dict[str, BoundedStitchMetrics] = {}
+        for g_name in cand_raw_maps:
+            st_mse_raw = acc_cands_raw[g_name] / denom
+            by_gauge_raw[g_name] = compute_bounded_stitch_metrics(
+                stitched_mse=st_mse_raw,
+                byp1_mse=byp1_mse,
+                byp2_mse=byp2_mse,
+                intact_src_mse=intact_a,
+                intact_dst_mse=intact_b,
+                mse_zero=mse_zero,
+                perm_metrics=perm_mses,
+            )
+
         return {
             "task": task_id,
             "cal_length": int(cal_length),
@@ -1531,6 +1720,7 @@ def evaluate_fixed_gauge_physics_stitch(
             "byp1_mse": float(byp1_mse),
             "byp2_mse": float(byp2_mse),
             "by_gauge": by_gauge,
+            "by_gauge_raw_unadapted": by_gauge_raw,
         }
     finally:
         if was_train_a:
@@ -1546,17 +1736,41 @@ def classify_showdown_outcome(
     geometric_overlap: Mapping[str, Any],
 ) -> tuple[bool, str]:
     """Apply the pre-registered Phase-V 17C.1 Win-Win Interpretation Matrix."""
-    # Check instrument validity (VOID gate)
     eng_pk = functional_english.get("R_platos_key_intact", {})
     eng_rand = functional_english.get("R_rand", {})
     eng_tt = functional_english.get("R_test_tone", {})
 
     pk_ret = float(eng_pk.get("self_swap_retention", 0.0) or 0.0)
-    rand_ret = float(eng_rand.get("self_swap_retention", 0.0) or 0.0)
     tt_ret = float(eng_tt.get("self_swap_retention", 0.0) or 0.0)
-    eng_rand_std = max(float(eng_rand.get("retention_std", 0.02) or 0.02), 1e-4)
-    pk_eng_z = (pk_ret - rand_ret) / eng_rand_std
-    tt_eng_z = (tt_ret - rand_ret) / eng_rand_std
+    null_draws = eng_rand.get("retention_null_draws")
+    if isinstance(null_draws, Sequence) and len(null_draws) > 0:
+        rand_null_mean = float(np.mean(np.asarray(null_draws, dtype=np.float64)))
+        rand_null_max = float(np.max(np.asarray(null_draws, dtype=np.float64)))
+    else:
+        rand_null_mean = float(
+            eng_rand.get("retention_null_mean", eng_rand.get("self_swap_retention", 0.0)) or 0.0
+        )
+        rand_null_max = rand_null_mean
+
+    raw_std = eng_rand.get("retention_std", None)
+    eng_rand_std: float | None = (
+        float(raw_std) if (raw_std is not None and float(raw_std) >= 1e-6) else None
+    )
+    pk_eng_z: float | None = (pk_ret - rand_null_mean) / eng_rand_std if eng_rand_std is not None else None
+    tt_eng_z: float | None = (tt_ret - rand_null_mean) / eng_rand_std if eng_rand_std is not None else None
+
+    # When every random draw gets 0% (std < 1e-6), never fabricate a fake std=0.02;
+    # require strict dominance over max null draw + large absolute margin.
+    pk_beats_rand = (
+        bool(pk_eng_z > 5.0)
+        if pk_eng_z is not None
+        else bool(pk_ret > rand_null_max and (pk_ret - rand_null_mean) >= 0.30)
+    )
+    tt_lifts_eng = (
+        bool(tt_eng_z > 5.0)
+        if tt_eng_z is not None
+        else bool(tt_ret > rand_null_max and (tt_ret - rand_null_mean) >= 0.15)
+    )
 
     c1a_gauges = functional_physics.get("c1a", {}).get("by_gauge", {})
     tt_c1a = c1a_gauges.get("R_test_tone", {})
@@ -1565,7 +1779,7 @@ def classify_showdown_outcome(
 
     void_passed = bool(
         pk_ret >= 0.40
-        and pk_eng_z > 5.0
+        and pk_beats_rand
         and tt_c1a_skill >= 0.70
         and tt_c1a_z > 5.0
     )
@@ -1588,14 +1802,25 @@ def classify_showdown_outcome(
     best_ao_sk = max(pk_slice_sk, pk_full_sk)
     best_ao_z = max(pk_slice_z, pk_full_z)
 
-    # Check active-subspace rho_64 (or largest available k <= 64)
-    ov_tt_ao = geometric_overlap.get("R_test_tone_vs_R_platos_key_attn_only_slice", {})
-    by_k = ov_tt_ao.get("by_k", {})
-    k_key = "64" if "64" in by_k else (max(by_k.keys(), key=int) if by_k else None)
-    rho_64 = float(by_k[k_key]["abs_rho_k"]) if k_key else 0.0
-    rho_64_z = float(abs(by_k[k_key]["rho_k_haar_z"])) if k_key else 0.0
+    # Check active-subspace rho_64 across BOTH attn_only_slice AND attn_only_full!
+    best_rho_64 = 0.0
+    best_rho_64_z = 0.0
+    for ov_key in (
+        "R_test_tone_vs_R_platos_key_attn_only_slice",
+        "R_test_tone_vs_R_platos_key_attn_only_full",
+    ):
+        ov = geometric_overlap.get(ov_key, {})
+        by_k = ov.get("by_k", {})
+        k_cands = [int(k) for k in by_k.keys() if int(k) <= 64]
+        k_key = "64" if "64" in by_k else (str(max(k_cands)) if k_cands else None)
+        if k_key is not None:
+            r_val = float(by_k[k_key]["abs_rho_k"])
+            z_val = float(abs(by_k[k_key]["rho_k_haar_z"]))
+            if r_val > best_rho_64:
+                best_rho_64 = r_val
+                best_rho_64_z = z_val
 
-    if best_ao_sk >= 0.30 and best_ao_z > 5.0 and rho_64 > 0.25 and rho_64_z > 10.0 and tt_eng_z > 5.0:
+    if best_ao_sk >= 0.30 and best_ao_z > 5.0 and best_rho_64 > 0.25 and best_rho_64_z > 10.0 and tt_lifts_eng:
         return True, "A_UNIFIED_GAUGE"
     if pk_intact_sk < 0.15 and best_ao_sk >= 0.35:
         return True, "C_ROM_MASKING_ASYMMETRY"
@@ -1871,7 +2096,8 @@ def fit_layer_gauges_from_captured_states(
             }
         )
 
-    exit_gauge = layer_entries[-1]["delta_gauge"]
+    # exit_gauge maps the final residual state states[L] into readout (NEVER delta_gauge!)
+    exit_gauge = layer_entries[-1]["in_gauge"]
     return {
         "n_layers": int(n_layers),
         "d_src": int(entry_gauge["d_src"]),
@@ -1964,15 +2190,29 @@ def fit_test_tone_layer_gauges(
 # Section 4: 17C.2 Exact Reconciled Rectangular Cartridge Teleportation
 # ---------------------------------------------------------------------------
 
+def _can_use_pythagorean_norm(R_in: Tensor) -> bool:
+    """Return True iff ``d_a >= d_b`` AND ``R_in^T @ R_in == I_{d_b}`` to ``1e-5``.
+
+    Guards against rank-deficient gauges (e.g. truncated Cross-LoRA ``r < d_b``) where
+    the Pythagorean shortcut would include non-isometric nullspace energy.
+    """
+    R64 = R_in.detach().to(dtype=torch.float64, device="cpu")
+    d_a, d_b = int(R64.shape[0]), int(R64.shape[1])
+    if d_a < d_b:
+        return False
+    eye_b = torch.eye(d_b, dtype=torch.float64)
+    return bool(torch.allclose(R64.T @ R64, eye_b, atol=1e-5, rtol=0.0))
+
+
 class TeleportedSparseGatedSwiGLU(nn.Module):
     """Exact RMSNorm-folded, Pythagorean-norm, mean-shift-exact teleported contact switch.
 
     Drop-in replacement for ``SparseGatedDomainSwiGLU`` inside ``LieTrotterContactSwitchModel``.
     Computes the EXACT source ``inv_rms_A(h_B) = (||h_hat_A(h_B)||_2^2 / d_A + eps_A)^(-1/2)``:
-      - When ``d_A >= d_B`` (e.g. ``3584 -> 2048`` or ``96 -> 64`` or square ``64 -> 64``):
+      - When ``d_A >= d_B`` AND ``R_in^T @ R_in == I_{d_B}`` (full-column isometry):
         O(d_B) Pythagorean identity
         ``||h_hat_A||_2^2 = ||s_ba * (h_B - mu_B) + R_in^T mu_A||_2^2 + ||mu_{A,perp}||_2^2``
-      - When ``d_A < d_B`` (e.g. ``2048 -> 3584`` or ``64 -> 96``):
+      - When ``d_A < d_B`` OR ``R_in`` is rank-deficient (e.g. Cross-LoRA ``r < d_B``):
         Exact projected pullback norm ``||s_ba * (h_B - mu_B) R_in^T + mu_A||_2^2``
 
     Folds BOTH ``gate_norm.weight`` and ``mlp_norm.weight`` into rotated weights BEFORE
@@ -1990,6 +2230,7 @@ class TeleportedSparseGatedSwiGLU(nn.Module):
         rms_eps_a: float = 1e-6,
         has_gate_proj_bias_orig: bool = False,
         has_up_proj_bias_orig: bool = False,
+        use_pythagorean: bool | None = None,
         dtype: torch.dtype = torch.float32,
     ):
         super().__init__()
@@ -1998,7 +2239,7 @@ class TeleportedSparseGatedSwiGLU(nn.Module):
         self.hidden_dim = int(d_b)
         self.d_ff = int(d_ff)
         self.rms_eps_a = float(rms_eps_a)
-        self.use_pythagorean = bool(self.d_a >= self.d_b)
+        self.use_pythagorean = bool(self.d_a >= self.d_b) if use_pythagorean is None else bool(use_pythagorean)
         self._compute_dtype = dtype
 
         # Norm-pullback buffers (exact inv_rms_A(h_B))
@@ -2076,44 +2317,68 @@ class TeleportedSparseGatedSwiGLU(nn.Module):
 
 
 class TeleportedInputAdapter(nn.Module):
-    """Exact entry RMS-matcher + gauge affine shift for Protocol 1 full-package teleportation.
+    """Exact entry encoder + RMS-matcher + gauge affine shift for Protocol 1 teleportation.
 
-    Given ``z_b = input_enc_B(x)`` (where ``W_in_B = R_0^T @ W_in_A, b_in_B = R_0^T @ b_in_A``),
-    computes ``inv_rms_A(z_A)`` with exact ``d_a`` & perpendicular energy, then applies
-    ``(s_ab * gamma_a) * (z_b * inv_rms_A) + shift_b``.
+    Replaces ``tgt_model.input_enc`` (with ``tgt_model.stats_matcher = None``) and computes
+    the EXACT source norm ``||W_in_a @ x + b_in_a||_2^2`` directly from the low-dimensional
+    input ``x`` (``d_in ~ 6..20``), making ``inv_rms_A(z_A)`` 100% exact for ALL ``(d_A, d_B)``
+    (including contracting ``d_A > d_B`` with arbitrary ``W_perp @ x``) AND all ranks of ``R_0``!
     """
 
     def __init__(
         self,
+        input_dim: int,
         d_a: int,
         d_b: int,
         *,
+        src_weight: Tensor,
+        src_bias: Tensor,
+        tgt_weight: Tensor,
+        tgt_bias: Tensor,
         eps_a: float = 1e-6,
         s_ab_gamma: float = 1.0,
         shift_b: Tensor | None = None,
-        perp_sq_in: float = 0.0,
         dtype: torch.dtype = torch.float32,
     ):
         super().__init__()
+        self.input_dim = int(input_dim)
         self.d_a = int(d_a)
         self.d_b = int(d_b)
         self.eps_a = float(eps_a)
+
+        # Frozen source encoder copy for exact ||W_in_a x + b_in_a||^2 norm evaluation
+        self.register_buffer("src_weight", src_weight.detach().to(dtype=dtype).clone())
+        self.register_buffer("src_bias", src_bias.detach().to(dtype=dtype).clone())
+
+        # Trainable target projection & affine scale/shift (lives strictly in Target B's d_b space!)
+        self.proj = nn.Linear(self.input_dim, self.d_b, bias=True, dtype=dtype)
+        with torch.no_grad():
+            self.proj.weight.copy_(tgt_weight.detach().to(dtype=dtype))
+            self.proj.bias.copy_(tgt_bias.detach().to(dtype=dtype))
         self.s_ab_gamma = nn.Parameter(torch.tensor(float(s_ab_gamma), dtype=dtype))
         sb = torch.zeros((self.d_b,), dtype=dtype) if shift_b is None else shift_b.detach().to(dtype=dtype)
         self.shift_b = nn.Parameter(sb.clone())
-        self.register_buffer("perp_sq_in", torch.tensor(float(max(perp_sq_in, 0.0)), dtype=dtype))
 
-    def forward(self, z_b: Tensor) -> Tensor:
-        dt = self.shift_b.dtype
-        zf = z_b.to(dtype=dt)
-        norm_sq_a = (zf * zf).sum(dim=-1, keepdim=True) + self.perp_sq_in
-        inv_rms_a = torch.rsqrt(norm_sq_a / float(self.d_a) + self.eps_a)
-        out = self.s_ab_gamma * (zf * inv_rms_a) + self.shift_b
+    @property
+    def weight(self) -> nn.Parameter:
+        return self.proj.weight
+
+    @property
+    def bias(self) -> nn.Parameter:
+        return self.proj.bias
+
+    def forward(self, x: Tensor) -> Tensor:
+        dt = self.proj.weight.dtype
+        xf = x.to(dtype=dt)
+        z_a = F.linear(xf, self.src_weight, self.src_bias)
+        inv_rms_a = torch.rsqrt((z_a * z_a).mean(dim=-1, keepdim=True) + self.eps_a)
+        z_b = self.proj(xf)
+        out = self.s_ab_gamma * (z_b * inv_rms_a) + self.shift_b
         return out if dt == torch.float64 else out.float()
 
 
 class TeleportedReadoutDecoder(nn.Module):
-    """Exact pre-readout-RMSNorm-folded + Pythagorean-norm readout decoder for Protocol 1."""
+    """Exact pre-readout-RMSNorm-folded + Pythagorean/pullback-norm readout decoder for Protocol 1."""
 
     def __init__(
         self,
@@ -2122,6 +2387,7 @@ class TeleportedReadoutDecoder(nn.Module):
         output_dim: int,
         *,
         rms_eps_a: float = 1e-6,
+        use_pythagorean: bool | None = None,
         dtype: torch.dtype = torch.float32,
     ):
         super().__init__()
@@ -2129,7 +2395,7 @@ class TeleportedReadoutDecoder(nn.Module):
         self.d_b = int(d_b)
         self.output_dim = int(output_dim)
         self.rms_eps_a = float(rms_eps_a)
-        self.use_pythagorean = bool(self.d_a >= self.d_b)
+        self.use_pythagorean = bool(self.d_a >= self.d_b) if use_pythagorean is None else bool(use_pythagorean)
 
         if self.use_pythagorean:
             self.register_buffer("s_ba", torch.ones((), dtype=dtype))
@@ -2185,6 +2451,16 @@ def _populate_norm_buffers_f64(
 
     # Row-vector convention: mu_b @ R_in^T == R_in @ mu_b
     c_a = mu_a64 - s_ba_f * (R64 @ mu_b64)  # [d_A]
+
+    # Safety guard: enforce Pythagorean shortcut ONLY when R_in^T @ R_in == I_{d_b}!
+    if mod.use_pythagorean and not _can_use_pythagorean_norm(R64):
+        mod.use_pythagorean = False
+        mod.register_buffer("s_ba", None)
+        mod.register_buffer("mu_b", None)
+        mod.register_buffer("r_t_mu_a", None)
+        mod.register_buffer("mu_a_perp_sq", None)
+        mod.register_buffer("pull_weight", torch.zeros((int(R64.shape[0]), int(R64.shape[1])), dtype=dtype))
+        mod.register_buffer("pull_bias", torch.zeros((int(R64.shape[0]),), dtype=dtype))
 
     with torch.no_grad():
         if mod.use_pythagorean:
@@ -2262,6 +2538,7 @@ def teleport_switch_exact(
         rms_eps_a=eps_a,
         has_gate_proj_bias_orig=has_gp_bias,
         has_up_proj_bias_orig=has_up_bias,
+        use_pythagorean=_can_use_pythagorean_norm(R_in),
         dtype=dtype,
     )
     c_a = _populate_norm_buffers_f64(tgt, R_in=R_in, s_ba=s_ba, mu_a=mu_a, mu_b=mu_b, dtype=dtype)
@@ -2478,14 +2755,11 @@ def teleport_lie_trotter_cartridge(
                 tgt_model.input_enc.bias.copy_(b_in_b.to(dtype=dtype))
             tgt_model.stats_matcher = None
         else:
-            # Exact RMS-matcher transport preserving d_a & affine shift mu_b0 - s0_ab * (R0.T @ mu_a0)
+            # Exact RMS-matcher transport via TeleportedInputAdapter (computes exact
+            # ||W_in_a x + b_in_a||^2 directly on low-dim x -> 100% exact for ALL (d_a, d_b)
+            # and ALL ranks of R0!)
             W_in_b = R0.T @ W_in_a
             b_in_b = R0.T @ b_in_a
-            if d_a >= d_b:
-                b_perp = b_in_a - R0 @ b_in_b
-                perp_sq_in = float((b_perp * b_perp).sum().item())
-            else:
-                perp_sq_in = 0.0
             gamma_a = (
                 float(src_model.stats_matcher.gamma.detach().item())
                 if hasattr(src_model.stats_matcher, "gamma")
@@ -2493,18 +2767,20 @@ def teleport_lie_trotter_cartridge(
             )
             eps_a_in = float(getattr(src_model.stats_matcher, "eps", src_model.rms_eps))
             shift_b = mu_b0 - s0_ab * (R0.T @ mu_a0)
-            with torch.no_grad():
-                tgt_model.input_enc.weight.copy_(W_in_b.to(dtype=dtype))
-                tgt_model.input_enc.bias.copy_(b_in_b.to(dtype=dtype))
-            tgt_model.stats_matcher = TeleportedInputAdapter(
+            tgt_model.input_enc = TeleportedInputAdapter(
+                input_dim=src_model.input_dim,
                 d_a=d_a,
                 d_b=d_b,
+                src_weight=W_in_a,
+                src_bias=b_in_a,
+                tgt_weight=W_in_b,
+                tgt_bias=b_in_b,
                 eps_a=eps_a_in,
                 s_ab_gamma=s0_ab * gamma_a,
                 shift_b=shift_b,
-                perp_sq_in=perp_sq_in,
                 dtype=dtype,
             )
+            tgt_model.stats_matcher = None
 
         # Output / Readout lens transport
         RL = gL["R"].detach().to(dtype=torch.float64, device="cpu")
@@ -2524,6 +2800,7 @@ def teleport_lie_trotter_cartridge(
                 d_b=d_b,
                 output_dim=src_model.output_dim,
                 rms_eps_a=src_model.rms_eps,
+                use_pythagorean=_can_use_pythagorean_norm(RL),
                 dtype=dtype,
             )
             _populate_norm_buffers_f64(dec, R_in=RL, s_ba=sL_ba, mu_a=mu_aL, mu_b=mu_bL, dtype=dtype)
@@ -2641,7 +2918,7 @@ def build_cross_lora_raw_svd_gauges(
         "rank": int(layer_entries[0]["in_gauge"]["rank"]),
         "entry_gauge": layer_entries[0]["in_gauge"],
         "layers": layer_entries,
-        "exit_gauge": layer_entries[-1]["delta_gauge"],
+        "exit_gauge": layer_entries[-1]["in_gauge"],
     }
 
 
@@ -2651,13 +2928,14 @@ def build_random_orthogonal_gauges(
     seed: int = 17099,
 ) -> dict[str, Any]:
     """Matched-norm, matched-scale Mezzadri Haar partial-isometry ``R_rand`` control."""
+    top_scale_mode = str(layer_gauges.get("scale_mode", "iso"))
 
     def _randomize_one(g: Mapping[str, Any], draw_seed: int) -> dict[str, Any]:
         d_src = int(g["d_src"])
         d_tgt = int(g["d_tgt"])
         Q = _haar_partial_isometry_f64(d_src, d_tgt, seed=draw_seed)
-        s_ab = float(g.get("s_iso_ab", g.get("scale_ab", g.get("scale", 1.0))))
-        s_ba = float(g.get("s_iso_ba", g.get("scale_ba", 1.0 / max(s_ab, 1e-12))))
+        sm = str(g.get("scale_mode", top_scale_mode))
+        s_ab, s_ba = _select_gauge_scales(g, sm)
         mu_src = g["mu_src"].detach().to(dtype=torch.float64, device="cpu").clone()
         mu_tgt = g["mu_tgt"].detach().to(dtype=torch.float64, device="cpu").clone()
         W_act = s_ab * Q
@@ -2672,6 +2950,10 @@ def build_random_orthogonal_gauges(
                 "b": b_act.to(dtype=torch.float32).contiguous(),
                 "S_ba": W_ba_act.T.to(dtype=torch.float32).contiguous(),
                 "b_ba": b_ba_act.to(dtype=torch.float32).contiguous(),
+                "scale": float(s_ab),
+                "scale_ab": float(s_ab),
+                "scale_ba": float(s_ba),
+                "scale_mode": sm,
                 "mu_src": mu_src,
                 "mu_tgt": mu_tgt,
                 "method": "random_haar_orthogonal",
@@ -2701,10 +2983,10 @@ def build_random_orthogonal_gauges(
         "n_layers": int(layer_gauges["n_layers"]),
         "d_src": int(layer_gauges["d_src"]),
         "d_tgt": int(layer_gauges["d_tgt"]),
-        "scale_mode": str(layer_gauges.get("scale_mode", "iso")),
+        "scale_mode": top_scale_mode,
         "entry_gauge": entry_r,
         "layers": layers_r,
-        "exit_gauge": layers_r[-1]["delta_gauge"],
+        "exit_gauge": layers_r[-1]["in_gauge"],
     }
 
 
@@ -2887,6 +3169,11 @@ def evaluate_cartridge_teleportation_arms(
             with torch.no_grad():
                 m_fresh.input_enc.weight.copy_(tgt_attn_only_model.input_enc.weight.detach().float())
                 m_fresh.input_enc.bias.copy_(tgt_attn_only_model.input_enc.bias.detach().float())
+                if getattr(tgt_attn_only_model, "stats_matcher", None) is not None:
+                    m_fresh.stats_matcher = copy.deepcopy(tgt_attn_only_model.stats_matcher).to(dev)
+                else:
+                    m_fresh.stats_matcher = None
+                m_fresh.pre_readout_rmsnorm = bool(getattr(tgt_attn_only_model, "pre_readout_rmsnorm", True))
                 m_fresh.decoder.weight.copy_(tgt_attn_only_model.decoder.weight.detach().float())
                 m_fresh.decoder.bias.copy_(tgt_attn_only_model.decoder.bias.detach().float())
                 for sw in m_fresh.contact_switches:
@@ -3052,8 +3339,12 @@ def _select_top_induction_heads(
         cand_lens = [P for P in (17, 31, 47) if 2 * P <= max_len and P <= v_eff]
         if not cand_lens:
             cand_lens = [max(3, min(max_len // 2, v_eff))]
+        try:
+            probe_dev = next(ar_model.parameters()).device
+        except StopIteration:
+            probe_dev = torch.device(device)
         probe = probe_per_head_circuit_scores(
-            ar_model, device=device, repeat_lens=cand_lens, batch_size=8
+            ar_model, device=probe_dev, repeat_lens=cand_lens, batch_size=8
         )
         return _select_top_induction_heads(ar_model, ar_probe_scores=probe, top_k=top_k)
 
@@ -3280,6 +3571,10 @@ def run_gauge_showdown(
     pk_gauges: dict[str, dict[str, Any]] = {}
     pk_wt_gauges: dict[str, dict[str, Any]] = {}
     ext_bs = 8 if dry else 32
+    pop_tr_intact_a: Tensor | None = None
+    pop_tr_intact_b: Tensor | None = None
+    wt_cal_intact_a: Tensor | None = None
+    wt_cal_intact_b: Tensor | None = None
 
     for mode_key, mlp_mode in (
         ("R_platos_key_intact", "intact"),
@@ -3294,6 +3589,9 @@ def run_gauge_showdown(
             model_b_full, lo_b, mid_b, hi_b, pop_tr, tok_b,
             mlp_mode=mlp_mode, device=dev, compute_dtype=compute_dtype, batch_size=ext_bs,
         )
+        if mlp_mode == "intact":
+            pop_tr_intact_a = st_a["last_mid"]
+            pop_tr_intact_b = st_b["last_mid"]
         pk_gauges[mode_key] = fit_exact_procrustes_gauge(
             st_a["last_mid"], st_b["last_mid"], scale_mode="ols"
         )
@@ -3306,6 +3604,12 @@ def run_gauge_showdown(
                     min_char_end="split_char_idx",
                     min_aligned_per_passage=4 if dry else 20,
                 )
+            except RuntimeError as exc:
+                if not dry:
+                    raise
+                print(f"[Exp17C dry] Skipping repeated WikiText-2 alignment ({mode_key}): {exc}", flush=True)
+                idx_a, idx_b = [], []
+            if idx_a and idx_b:
                 wta = extract_midpoint_states_mode(
                     model_a_full, lo_a, mid_a, hi_a, wt_rep, tok_a,
                     mlp_mode=mlp_mode, device=dev, compute_dtype=compute_dtype, batch_size=ext_bs,
@@ -3316,25 +3620,41 @@ def run_gauge_showdown(
                 )
                 Ha_wt = gather_aligned_states(wta["mid"], idx_a)
                 Hb_wt = gather_aligned_states(wtb["mid"], idx_b)
+                if mlp_mode == "intact":
+                    wt_cal_intact_a = Ha_wt
+                    wt_cal_intact_b = Hb_wt
                 pk_wt_gauges[f"{mode_key}_wikitext"] = fit_exact_procrustes_gauge(
                     Ha_wt, Hb_wt, scale_mode="ols"
                 )
-            except Exception:
-                pass
 
-    # Build matched-scale R_rand control
-    g_rand_wrap = build_random_orthogonal_gauges(
+    # Build domain-matched R_rand controls:
+    # - Physics R_rand anchored to Test-Tone gauge
+    # - English R_rand anchored to Plato's Key Intact gauge
+    pk_intact_g = pk_gauges["R_platos_key_intact"]
+    g_rand_phys = build_random_orthogonal_gauges(
         {"n_layers": 1, "d_src": g_test_tone["d_src"], "d_tgt": g_test_tone["d_tgt"],
-         "entry_gauge": g_test_tone, "layers": [{"in_gauge": g_test_tone, "delta_gauge": g_test_tone}]},
-        seed=derive_seed(f"17c1_rand::{pair_id}::{seed}"),
-    )
-    g_rand = g_rand_wrap["entry_gauge"]
+         "scale_mode": "ols", "entry_gauge": g_test_tone,
+         "layers": [{"in_gauge": g_test_tone, "delta_gauge": g_test_tone}]},
+        seed=derive_seed(f"17c1_rand_phys::{pair_id}::{seed}"),
+    )["entry_gauge"]
+    g_rand_eng = build_random_orthogonal_gauges(
+        {"n_layers": 1, "d_src": pk_intact_g["d_src"], "d_tgt": pk_intact_g["d_tgt"],
+         "scale_mode": "ols", "entry_gauge": pk_intact_g,
+         "layers": [{"in_gauge": pk_intact_g, "delta_gauge": pk_intact_g}]},
+        seed=derive_seed(f"17c1_rand_eng::{pair_id}::{seed}"),
+    )["entry_gauge"]
 
-    all_gauges: dict[str, dict[str, Any]] = {
+    all_gauges_phys: dict[str, dict[str, Any]] = {
         "R_test_tone": g_test_tone,
         **pk_gauges,
         **pk_wt_gauges,
-        "R_rand": g_rand,
+        "R_rand": g_rand_phys,
+    }
+    all_gauges_eng: dict[str, dict[str, Any]] = {
+        "R_test_tone": g_test_tone,
+        **pk_gauges,
+        **pk_wt_gauges,
+        "R_rand": g_rand_eng,
     }
 
     # 4. Active-Subspace Geometric Overlap (on BOTH Test-Tone basis and PopQA basis)
@@ -3342,7 +3662,7 @@ def run_gauge_showdown(
     n_haar = 10 if dry else 20
     geo_overlap: dict[str, Any] = {}
     tt_basis = g_test_tone["active_basis_src"]
-    pk_basis = pk_gauges["R_platos_key_intact"]["active_basis_src"]
+    pk_basis = pk_intact_g["active_basis_src"]
     for pk_name, pk_g in pk_gauges.items():
         geo_overlap[f"R_test_tone_vs_{pk_name}"] = compute_gauge_geometric_overlap(
             g_test_tone["R"], pk_g["R"], active_basis_a=tt_basis,
@@ -3353,12 +3673,20 @@ def run_gauge_showdown(
             ks=ks_use, n_haar_draws=n_haar, seed=derive_seed(f"17c1_geo_pk::{pair_id}::{pk_name}"),
         )
     geo_overlap["R_pk_intact_vs_R_pk_attn_only_slice"] = compute_gauge_geometric_overlap(
-        pk_gauges["R_platos_key_intact"]["R"],
+        pk_intact_g["R"],
         pk_gauges["R_platos_key_attn_only_slice"]["R"],
         active_basis_a=pk_basis,
         ks=ks_use,
         n_haar_draws=n_haar,
-        seed=derive_seed(f"17c1_geo_int_ao::{pair_id}"),
+        seed=derive_seed(f"17c1_geo_int_ao_slice::{pair_id}"),
+    )
+    geo_overlap["R_pk_intact_vs_R_pk_attn_only_full"] = compute_gauge_geometric_overlap(
+        pk_intact_g["R"],
+        pk_gauges["R_platos_key_attn_only_full"]["R"],
+        active_basis_a=pk_basis,
+        ks=ks_use,
+        n_haar_draws=n_haar,
+        seed=derive_seed(f"17c1_geo_int_ao_full::{pair_id}"),
     )
 
     # 5. Functional Target 1: Continuous Physics Stitching (C1a, C2, P2) with n_perm=50
@@ -3402,7 +3730,7 @@ def run_gauge_showdown(
             train_transfer(mb_tk, task, cfg_tr, device=dev, verbose=False)
 
         func_physics[tk] = evaluate_fixed_gauge_physics_stitch(
-            ma_tk, mb_tk, all_gauges, task, split_a, split_b,
+            ma_tk, mb_tk, all_gauges_phys, task, split_a, split_b,
             cal_length=8 if dry else 16,
             test_length=12 if dry else 64,
             n_cal=12 if dry else int(n_phys_cal),
@@ -3442,7 +3770,7 @@ def run_gauge_showdown(
     func_english = evaluate_english_factual_stitch_multi(
         model_a_full,
         model_b_full,
-        all_gauges,
+        all_gauges_eng,
         pop_ev,
         tok_a,
         tok_b,
@@ -3456,8 +3784,12 @@ def run_gauge_showdown(
         precomputed_b=pre_b_ev,
         precomputed_wt_a=pre_wt_a,
         precomputed_wt_b=pre_wt_b,
+        cal_h_a=pop_tr_intact_a,
+        cal_h_b=pop_tr_intact_b,
+        wt_cal_h_a=wt_cal_intact_a,
+        wt_cal_h_b=wt_cal_intact_b,
         n_rand_null_draws=3 if dry else 8,
-        rand_null_ref_gauge=g_test_tone,
+        rand_null_ref_gauge=pk_intact_g,
         seed=derive_seed(f"17c1_eng_null::{pair_id}::{seed}"),
     )
 

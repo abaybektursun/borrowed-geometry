@@ -29,6 +29,8 @@ from __future__ import annotations
 import argparse
 import gc
 import json
+import os
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -64,7 +66,6 @@ from studies.borrowed_geometry.lib.exp15b_coprocessor import (
 from studies.borrowed_geometry.lib.exp16b_pythia_scaling import (
     _strip_tensors,
     is_valid_json,
-    maybe_s3_sync,
 )
 from studies.borrowed_geometry.lib.exp17_schema import (
     SCHEMA_VERSION,
@@ -73,6 +74,7 @@ from studies.borrowed_geometry.lib.exp17_schema import (
     validate_exp17_payload,
 )
 from studies.borrowed_geometry.lib.exp17c_gauge_teleport import (
+    MultiTaskLinearTransferModel,
     build_cross_lora_raw_svd_gauges,
     build_random_orthogonal_gauges,
     evaluate_cartridge_teleportation_arms,
@@ -136,6 +138,136 @@ def _cleanup_cuda() -> None:
         torch.cuda.empty_cache()
 
 
+S3_DEFAULT_REGION = "us-east-1"
+
+
+def _s3_cp_upload(
+    local_path: Path,
+    s3_sync_prefix: str | None,
+    rel_path: str,
+) -> bool:
+    if not s3_sync_prefix:
+        return False
+    dst = f"{str(s3_sync_prefix).rstrip('/')}/{str(rel_path).lstrip('/')}"
+    try:
+        res = subprocess.run(
+            ["aws", "s3", "cp", str(local_path), dst, "--region", S3_DEFAULT_REGION, "--only-show-errors"],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode != 0:
+            print(f"[Exp17C][WARN] S3 upload failed ({dst}): {res.stderr.strip()}", flush=True)
+            return False
+        return True
+    except FileNotFoundError:
+        print(f"[Exp17C][WARN] aws CLI not found; skipping S3 upload to {dst}", flush=True)
+        return False
+
+
+def _maybe_s3_pull_dir(s3_sync_prefix: str | None, out_dir: Path) -> bool:
+    """Pull previously synced outputs/checkpoints from S3 into ``out_dir`` on ``--resume``."""
+    if not s3_sync_prefix:
+        return False
+    src = f"{str(s3_sync_prefix).rstrip('/')}/"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        res = subprocess.run(
+            ["aws", "s3", "sync", src, str(out_dir), "--region", S3_DEFAULT_REGION, "--only-show-errors"],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode != 0:
+            print(f"[Exp17C][WARN] S3 resume pull returned {res.returncode} ({src}): {res.stderr.strip()}", flush=True)
+            return False
+        print(f"[Exp17C] Pulled resume state from {src} -> {out_dir}", flush=True)
+        return True
+    except FileNotFoundError:
+        print(f"[Exp17C][WARN] aws CLI not found; skipping S3 resume pull from {src}", flush=True)
+        return False
+
+
+def _save_non_backbone_ckpt(
+    model: nn.Module,
+    ckpt_path: Path,
+    out_dir: Path,
+    s3_sync_prefix: str | None,
+) -> Path:
+    """Atomically persist only the small trainable non-backbone parameters of ``model``."""
+    ckpt_path.parent.mkdir(parents=True, exist_ok=True)
+    sd = {k: v.detach().cpu() for k, v in model.state_dict().items() if not k.startswith("backbone.")}
+    tmp_path = ckpt_path.with_name(f"{ckpt_path.name}.tmp.{os.getpid()}")
+    torch.save(sd, tmp_path)
+    os.replace(tmp_path, ckpt_path)
+    if s3_sync_prefix:
+        try:
+            rel = str(ckpt_path.relative_to(out_dir))
+        except ValueError:
+            rel = ckpt_path.name
+        _s3_cp_upload(ckpt_path, s3_sync_prefix, rel)
+    return ckpt_path
+
+
+def _try_load_non_backbone_ckpt(
+    model: nn.Module,
+    ckpt_path: Path,
+    device: torch.device,
+) -> bool:
+    """Reload cached non-backbone trainable weights if present and shape-compatible."""
+    if not ckpt_path.is_file():
+        return False
+    try:
+        sd = torch.load(ckpt_path, map_location="cpu", weights_only=True)
+    except Exception as exc:
+        print(f"[Exp17C][WARN] Ignoring unreadable checkpoint {ckpt_path}: {exc}", flush=True)
+        return False
+    if not isinstance(sd, dict):
+        return False
+    model_sd = model.state_dict()
+    expected = {k for k in model_sd.keys() if not k.startswith("backbone.")}
+    if set(sd.keys()) != expected:
+        print(f"[Exp17C][WARN] Checkpoint key mismatch for {ckpt_path}; retraining cleanly", flush=True)
+        return False
+    for k in expected:
+        if tuple(sd[k].shape) != tuple(model_sd[k].shape):
+            print(f"[Exp17C][WARN] Checkpoint shape mismatch for {ckpt_path} ({k}); retraining cleanly", flush=True)
+            return False
+    model.load_state_dict(sd, strict=False)
+    model.to(device).eval()
+    return True
+
+
+def _resolve_ar_assoc_ckpt(ar_assoc_ckpt: str, out_dir: Path) -> Path:
+    """Resolve explicit ``--ar-assoc-ckpt`` (local path or ``s3://...`` URI), failing loud if missing."""
+    raw = str(ar_assoc_ckpt).strip()
+    if raw.startswith("s3://"):
+        local_dir = out_dir / "ar_assoc_ckpt"
+        local_dir.mkdir(parents=True, exist_ok=True)
+        fname = Path(raw.rstrip("/")).name or "ckpt_ar_assoc_d512.pt"
+        local_dst = local_dir / fname
+        if not local_dst.is_file():
+            tmp_dst = local_dst.with_name(f"{local_dst.name}.tmp.{os.getpid()}")
+            res = subprocess.run(
+                ["aws", "s3", "cp", raw, str(tmp_dst), "--region", S3_DEFAULT_REGION, "--only-show-errors"],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            if res.returncode != 0 or not tmp_dst.is_file():
+                if tmp_dst.exists():
+                    tmp_dst.unlink(missing_ok=True)
+                raise FileNotFoundError(
+                    f"Failed to pull explicit --ar-assoc-ckpt from {raw}: {res.stderr.strip()}"
+                )
+            os.replace(tmp_dst, local_dst)
+        return local_dst
+    p = Path(raw)
+    if not p.is_file():
+        raise FileNotFoundError(f"Explicit --ar-assoc-ckpt does not exist: {p}")
+    return p
+
+
 def _save_and_sync_json(
     path: Path,
     payload: dict[str, Any],
@@ -149,7 +281,7 @@ def _save_and_sync_json(
             rel = str(path.relative_to(out_dir))
         except ValueError:
             rel = path.name
-        maybe_s3_sync(path, s3_sync_prefix, rel)
+        _s3_cp_upload(path, s3_sync_prefix, rel)
     return path
 
 
@@ -565,6 +697,26 @@ def run_phase_stage0c_teleport_billiards(
 
     _check_watchdog(t_start, max_minutes, "stage0c_teleport_billiards:load")
     pair_id = "qwen25_7b_vs_qwen3_30b"
+    dir_names = ("a_to_b_3584_to_2048", "b_to_a_2048_to_3584")
+    dir_paths = {d: out_dir / "teleport" / f"{pair_id}_{d}.json" for d in dir_names}
+
+    # Short-circuit before loading multi-GB backbones if BOTH direction JSONs are already complete!
+    if resume and all(is_valid_json(dir_paths[d]) for d in dir_names):
+        print(
+            "[Exp17C] Resuming: both teleport directions already complete; assembling phase JSON without reloading backbones",
+            flush=True,
+        )
+        directions_out = {d: _load_json(dir_paths[d]) for d in dir_names}
+        any_pass = any(bool(d.get("any_protocol_pass", False)) for d in directions_out.values())
+        phase_payload = {
+            "phase": "stage0c_teleport_billiards",
+            "pair_id": pair_id,
+            "dry": bool(dry),
+            "directions": directions_out,
+            "stage0c_teleport_pass": bool(any_pass),
+        }
+        _save_and_sync_json(phase_path, phase_payload, out_dir, s3_sync_prefix)
+        return phase_payload
 
     if dry:
         _, sl_a = _build_dry_lm_and_slice(48, slice_bounds=(1, 4), seed=seed + 201, device=device, compute_dtype=compute_dtype)
@@ -594,41 +746,95 @@ def run_phase_stage0c_teleport_billiards(
     eval_lengths = (8, 12) if dry else (16, 32, 64)
     eval_eps = 12 if dry else 128
     fs_steps = (0, 2, 4) if dry else (0, 5, 50)
+    ckpt_dir = out_dir / "teleport" / "ckpts"
 
-    # Train shared multi-task test-tone models on A and B ONCE
-    mt_a, _ = train_multitask_test_tone_model(
-        sl_a, tt_tasks, steps=mt_steps, batch_size=bs, length=8 if dry else 16,
-        pre_readout_rmsnorm=False, device=device, seed=seed + 210,
-    )
-    mt_b, _ = train_multitask_test_tone_model(
-        sl_b, tt_tasks, steps=mt_steps, batch_size=bs, length=8 if dry else 16,
-        pre_readout_rmsnorm=True, device=device, seed=seed + 211,
-    )
+    tt_specs = {
+        tk: (int(t.input_dim), int(t.output_dim), str(getattr(t, "loss_kind", "mse")))
+        for tk, t in tt_tasks.items()
+    }
 
-    # Train native Attn-Only lenses and native Lie-Trotter cartridges on A and B
-    lens_a = _train_attn_only_lens(
-        sl_a, billiards_tr, steps=lens_steps, batch_size=bs, train_length=8 if dry else 16,
-        lr=1e-3, pre_readout_rmsnorm=False, device=device, seed=seed + 220,
-    )
-    lens_b = _train_attn_only_lens(
-        sl_b, billiards_tr, steps=lens_steps, batch_size=bs, train_length=8 if dry else 16,
-        lr=1e-3, pre_readout_rmsnorm=True, device=device, seed=seed + 221,
-    )
-    src_lt_a = _train_lie_trotter_source(
-        sl_a, billiards_tr, d_ff=d_ff, steps=lt_steps, batch_size=bs, train_length=8 if dry else 16,
-        lr=1e-3, pre_readout_rmsnorm=False, device=device, seed=seed + 230,
-    )
-    src_lt_b = _train_lie_trotter_source(
-        sl_b, billiards_tr, d_ff=d_ff, steps=lt_steps, batch_size=bs, train_length=8 if dry else 16,
-        lr=1e-3, pre_readout_rmsnorm=True, device=device, seed=seed + 231,
-    )
+    def _get_or_train_mt(name: str, bb: nn.Module, pre_rmsnorm: bool, m_seed: int) -> MultiTaskLinearTransferModel:
+        cpath = ckpt_dir / f"{pair_id}_{name}.pt"
+        if resume and cpath.is_file():
+            cand = MultiTaskLinearTransferModel(
+                backbone=bb,
+                task_specs=tt_specs,
+                use_rms_matcher=True,
+                pre_readout_rmsnorm=pre_rmsnorm,
+                init_rms=1.0,
+                init_seed=m_seed,
+            ).to(device)
+            if _try_load_non_backbone_ckpt(cand, cpath, device):
+                print(f"[Exp17C] Resuming: loaded cached {name} from {cpath.name}", flush=True)
+                return cand
+        m, _ = train_multitask_test_tone_model(
+            bb, tt_tasks, steps=mt_steps, batch_size=bs, length=8 if dry else 16,
+            pre_readout_rmsnorm=pre_rmsnorm, device=device, seed=m_seed,
+        )
+        _save_non_backbone_ckpt(m, cpath, out_dir, s3_sync_prefix)
+        return m
+
+    def _get_or_train_lens(name: str, bb: nn.Module, pre_rmsnorm: bool, m_seed: int) -> LinearTransferModel:
+        cpath = ckpt_dir / f"{pair_id}_{name}.pt"
+        if resume and cpath.is_file():
+            cand = LinearTransferModel(
+                backbone=bb,
+                input_dim=int(billiards_tr.input_dim),
+                output_dim=int(billiards_tr.output_dim),
+                stats_matcher=ScalarRMSMatcher(1.0),
+                loss_kind=str(getattr(billiards_tr, "loss_kind", "mse")),
+                pre_readout_rmsnorm=pre_rmsnorm,
+                init_seed=m_seed,
+            ).to(device)
+            if _try_load_non_backbone_ckpt(cand, cpath, device):
+                print(f"[Exp17C] Resuming: loaded cached {name} from {cpath.name}", flush=True)
+                return cand
+        m = _train_attn_only_lens(
+            bb, billiards_tr, steps=lens_steps, batch_size=bs, train_length=8 if dry else 16,
+            lr=1e-3, pre_readout_rmsnorm=pre_rmsnorm, device=device, seed=m_seed,
+        )
+        _save_non_backbone_ckpt(m, cpath, out_dir, s3_sync_prefix)
+        return m
+
+    def _get_or_train_lt(name: str, bb: nn.Module, pre_rmsnorm: bool, m_seed: int) -> LieTrotterContactSwitchModel:
+        cpath = ckpt_dir / f"{pair_id}_{name}.pt"
+        if resume and cpath.is_file():
+            cand = LieTrotterContactSwitchModel(
+                attn_only_backbone=bb,
+                input_dim=int(billiards_tr.input_dim),
+                output_dim=int(billiards_tr.output_dim),
+                loss_kind=str(getattr(billiards_tr, "loss_kind", "mse")),
+                d_ff=int(d_ff),
+                lambda_gate=0.02,
+                gate_init_bias=-3.0,
+                use_rms_matcher=True,
+                pre_readout_rmsnorm=pre_rmsnorm,
+                init_seed=m_seed,
+            ).to(device)
+            if _try_load_non_backbone_ckpt(cand, cpath, device):
+                print(f"[Exp17C] Resuming: loaded cached {name} from {cpath.name}", flush=True)
+                return cand
+        m = _train_lie_trotter_source(
+            bb, billiards_tr, d_ff=d_ff, steps=lt_steps, batch_size=bs, train_length=8 if dry else 16,
+            lr=1e-3, pre_readout_rmsnorm=pre_rmsnorm, device=device, seed=m_seed,
+        )
+        _save_non_backbone_ckpt(m, cpath, out_dir, s3_sync_prefix)
+        return m
+
+    # Train (or resume cached) shared multi-task test-tone models, Attn-Only lenses, & Lie-Trotter cartridges
+    mt_a = _get_or_train_mt("mt_a", sl_a, False, seed + 210)
+    mt_b = _get_or_train_mt("mt_b", sl_b, True, seed + 211)
+    lens_a = _get_or_train_lens("lens_a", sl_a, False, seed + 220)
+    lens_b = _get_or_train_lens("lens_b", sl_b, True, seed + 221)
+    src_lt_a = _get_or_train_lt("src_lt_a", sl_a, False, seed + 230)
+    src_lt_b = _get_or_train_lt("src_lt_b", sl_b, True, seed + 231)
 
     directions_out: dict[str, Any] = {}
     for dir_name, (m_src_lt, bb_tgt, m_tgt_lens, mt_src, mt_tgt, lens_src) in (
         ("a_to_b_3584_to_2048", (src_lt_a, sl_b, lens_b, mt_a, mt_b, lens_a)),
         ("b_to_a_2048_to_3584", (src_lt_b, sl_a, lens_a, mt_b, mt_a, lens_b)),
     ):
-        dir_path = out_dir / "teleport" / f"{pair_id}_{dir_name}.json"
+        dir_path = dir_paths[dir_name]
         if resume and is_valid_json(dir_path):
             print(f"[Exp17C] Resuming: loading completed teleport direction {dir_name}", flush=True)
             directions_out[dir_name] = _load_json(dir_path)
@@ -658,10 +864,11 @@ def run_phase_stage0c_teleport_billiards(
             seed=derive_seed(f"17c2_p2::{dir_name}::{seed}"),
         )
 
-        # Evaluate native ceiling on target
+        # Evaluate native ceiling on target using the EXACT same eval_tag as the 5 teleport arms!
         nat_src = src_lt_b if dir_name.startswith("a_to_b") else src_lt_a
         from studies.borrowed_geometry.lib.transfer import evaluate_lengths
 
+        task_id = getattr(billiards_ev, "name", type(billiards_ev).__name__)
         nat_ev = evaluate_lengths(
             nat_src,
             billiards_ev,
@@ -669,7 +876,7 @@ def run_phase_stage0c_teleport_billiards(
             batch_size=bs,
             samples_per_length=eval_eps,
             device=device,
-            eval_tag=f"17c2_nat::{dir_name}",
+            eval_tag=f"exp17c_eval::{pair_id}::{dir_name}::{task_id}",
         )
         nat_lmax = float(nat_ev[str(max(eval_lengths))])
 
@@ -742,6 +949,11 @@ def run_phase_stage0c_feynman_kv(
     _check_watchdog(t_start, max_minutes, "stage0c_feynman_kv")
     print("[Exp17C] Running 17C.2 Feynman v2 <-> ar_assoc_d512 2-head K/V verification", flush=True)
 
+    # Validate explicit --ar-assoc-ckpt (local or s3://) loudly before any fallback!
+    resolved_ar_ckpt: Path | None = (
+        _resolve_ar_assoc_ckpt(ar_assoc_ckpt, out_dir) if ar_assoc_ckpt is not None else None
+    )
+
     feynman = build_feynman_v2_operator(
         d_model=64 if dry else 256,
         n_layers=4,
@@ -751,7 +963,7 @@ def run_phase_stage0c_feynman_kv(
         seed=42,
     ).to(device)
 
-    if dry:
+    if dry and resolved_ar_ckpt is None:
         cfg = CompilerConfig(
             n_layers=4, hidden_size=96, n_heads=8, head_dim=12,
             ffn_size=192, vocab_size=64, max_seq_len=64,
@@ -762,8 +974,8 @@ def run_phase_stage0c_feynman_kv(
         ).to(device)
         split_ar = 2
     else:
-        if ar_assoc_ckpt is not None and Path(ar_assoc_ckpt).is_file():
-            ckpt = torch.load(ar_assoc_ckpt, map_location="cpu", weights_only=False)
+        if resolved_ar_ckpt is not None:
+            ckpt = torch.load(resolved_ar_ckpt, map_location="cpu", weights_only=False)
             cfg_dict = ckpt.get("config") or ckpt.get("cfg")
             cfg = CompilerConfig(**cfg_dict) if isinstance(cfg_dict, dict) else default_exp10_config()
             ar_lm = TinyCompilerLM(cfg, init_seed=42)
@@ -774,9 +986,10 @@ def run_phase_stage0c_feynman_kv(
             cfg = default_exp10_config()
             ar_ckpt_dir = out_dir / "ar_assoc_auto"
             ar_ckpt_dir.mkdir(parents=True, exist_ok=True)
+            ar_ckpt_file = ar_ckpt_dir / "ckpt_ar_assoc_d512.pt"
             ar_lm, _ = train_compiler_v2(
                 cfg,
-                stream_name="uniform_span_copy",
+                stream_name="assoc_recall",
                 objective="causal",
                 total_tokens=60_000_000,
                 batch_size=64,
@@ -787,12 +1000,19 @@ def run_phase_stage0c_feynman_kv(
                 seq_len=256,
                 ckpt_dir=ar_ckpt_dir,
                 run_name="ar_assoc_d512",
+                resume_path=ar_ckpt_file if (resume and ar_ckpt_file.is_file()) else None,
             )
             ar_lm.eval()
+            if ar_ckpt_file.is_file() and s3_sync_prefix:
+                try:
+                    rel = str(ar_ckpt_file.relative_to(out_dir))
+                except ValueError:
+                    rel = ar_ckpt_file.name
+                _s3_cp_upload(ar_ckpt_file, s3_sync_prefix, rel)
         ar_slice = FrozenCompilerSlice(
             ar_lm, start=0, end=len(ar_lm.layers), zero_mlp=True, compute_dtype=compute_dtype
         ).to(device)
-        split_ar = 3
+        split_ar = 2 if dry else 3
 
     tt_tasks = {
         "c1a": InContextLinearRegressionTask(d=8),
@@ -878,8 +1098,15 @@ def run_phase_full17c_contact_robotics(
 ) -> dict[str, Any]:
     phase_path = out_dir / "phase_full17c_contact_robotics.json"
     if resume and is_valid_json(phase_path):
-        print(f"[Exp17C] Resuming: skipping completed phase full17c_contact_robotics ({phase_path})", flush=True)
-        return _load_json(phase_path)
+        prev = _load_json(phase_path)
+        if not (prev.get("skipped_due_to_stage0c_kill") and (force_full or stage0c_passed)):
+            print(f"[Exp17C] Resuming: skipping completed phase full17c_contact_robotics ({phase_path})", flush=True)
+            return prev
+        print(
+            "[Exp17C] Resuming: previous full17c_contact_robotics was skipped under Stage-0C kill, "
+            f"re-running now (force_full={force_full}, stage0c_passed={stage0c_passed})",
+            flush=True,
+        )
 
     if not stage0c_passed and not force_full:
         skipped = {
@@ -1087,6 +1314,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    if args.resume and args.s3_sync_prefix:
+        _maybe_s3_pull_dir(args.s3_sync_prefix, out_dir)
+
     phases = _parse_phases(args.phases, bool(args.stage0_only))
     device = _resolve_device(args.device)
     compute_dtype = _resolve_dtype(args.dtype, device, bool(args.dry))
@@ -1098,6 +1328,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
 
     phases_out: dict[str, Any] = {}
+    if args.resume:
+        summary_prev_path = out_dir / "summary.json"
+        if is_valid_json(summary_prev_path):
+            prev_summary = _load_json(summary_prev_path)
+            prev_phases = prev_summary.get("phases")
+            if isinstance(prev_phases, dict):
+                for pk, pv in prev_phases.items():
+                    if pk in ALL_PHASES and isinstance(pv, dict):
+                        phases_out[pk] = pv
+        for p_name in ALL_PHASES:
+            p_file = out_dir / f"phase_{p_name}.json"
+            if is_valid_json(p_file):
+                phases_out[p_name] = _load_json(p_file)
     watchdog_triggered = False
 
     try:

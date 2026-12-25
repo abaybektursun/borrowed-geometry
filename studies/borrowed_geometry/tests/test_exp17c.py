@@ -57,14 +57,21 @@ from studies.borrowed_geometry.lib.exp15a_feynman_procrustes import (
 from studies.borrowed_geometry.lib.exp15c_language_vonneumann import _param_sha256
 from studies.borrowed_geometry.lib.exp17_schema import SCHEMA_VERSION, validate_exp17_payload
 from studies.borrowed_geometry.lib.exp17c_gauge_teleport import (
+    TeleportedInputAdapter,
+    TeleportedReadoutDecoder,
+    TeleportedSparseGatedSwiGLU,
     _haar_partial_isometry_f64,
     build_cross_lora_raw_svd_gauges,
     build_random_orthogonal_gauges,
+    calibrate_affine_for_fixed_rotation,
+    classify_showdown_outcome,
     compute_gauge_geometric_overlap,
+    evaluate_cartridge_teleportation_arms,
     evaluate_english_factual_stitch_multi,
     evaluate_fixed_gauge_physics_stitch,
     extract_midpoint_states_mode,
     fit_exact_procrustes_gauge,
+    fit_layer_gauges_from_captured_states,
     fit_test_tone_layer_gauges,
     load_popqa_factual_prompts,
     teleport_lie_trotter_cartridge,
@@ -79,6 +86,32 @@ from studies.borrowed_geometry.lib.transfer import LinearTransferModel
 # ---------------------------------------------------------------------------
 # Exact Affine-Orthogonal Gauge-Conjugated Twin Helpers
 # ---------------------------------------------------------------------------
+
+class _AffineTwinLayer(nn.Module):
+    """Single affine-orthogonal twin layer exposing genuine ``d_twin``-dim outputs to forward hooks."""
+
+    def __init__(
+        self,
+        base_op: FeynmanV2Operator,
+        layer_idx: int,
+        proj_to_base: Tensor,
+        proj_from_base: Tensor,
+        mu: Tensor,
+    ):
+        super().__init__()
+        self.base_op = base_op
+        self.layer_idx = int(layer_idx)
+        self.register_buffer("proj_to_base", proj_to_base.detach().float().clone())
+        self.register_buffer("proj_from_base", proj_from_base.detach().float().clone())
+        self.register_buffer("mu", mu.detach().float().clone())
+
+    def forward(self, x: Tensor, position_ids: Tensor | None = None) -> Tensor:
+        h_base = (x.float() - self.mu) @ self.proj_to_base
+        h_base_out = self.base_op.sub_slice(self.layer_idx, self.layer_idx)(
+            h_base, position_ids=position_ids
+        ).float()
+        return self.mu + h_base_out @ self.proj_from_base
+
 
 class _AffineGaugeTwinBackbone(nn.Module):
     """Exact affine-orthogonal gauge twin of a ``FeynmanV2Operator`` exposing
@@ -104,7 +137,12 @@ class _AffineGaugeTwinBackbone(nn.Module):
         self.layer_indices = (
             list(range(len(base_op.layers))) if layer_indices is None else list(layer_indices)
         )
-        self.layers = nn.ModuleList([base_op.layers[i] for i in self.layer_indices])
+        self.layers = nn.ModuleList(
+            [
+                _AffineTwinLayer(base_op, i, proj_to_base, proj_from_base, mu)
+                for i in self.layer_indices
+            ]
+        )
         self.n_layers = len(self.layers)
         self.register_buffer("proj_to_base", proj_to_base.detach().float().clone())
         self.register_buffer("proj_from_base", proj_from_base.detach().float().clone())
@@ -125,10 +163,10 @@ class _AffineGaugeTwinBackbone(nn.Module):
         )
 
     def forward(self, x: Tensor, position_ids: Tensor | None = None) -> Tensor:
-        h_base = (x.float() - self.mu) @ self.proj_to_base
-        sub_base = self.base_op.sub_slice(self.layer_indices[0], self.layer_indices[-1])
-        h_base_out = sub_base(h_base, position_ids=position_ids).float()
-        return self.mu + h_base_out @ self.proj_from_base
+        h = x
+        for layer in self.layers:
+            h = layer(h, position_ids=position_ids)
+        return h
 
 
 def _make_anisotropic_switch(
@@ -344,12 +382,15 @@ def test_gauge_exact_cartridge_teleportation_algebraic_identity_square_and_nonsq
             src_model.input_enc.weight.copy_(torch.randn((d_a, in_dim), generator=gen) * 0.4)
             src_model.input_enc.bias.copy_(mu_a.float() + torch.randn((d_a,), generator=gen) * 0.1)
 
-        src_model.contact_switches = nn.ModuleList(
-            [
-                _make_anisotropic_switch(d_a, d_ff=32, seed=seed_base + 20 + li, col_basis_down=col_basis_a)
-                for li in range(4)
-            ]
-        )
+        switches = [
+            _make_anisotropic_switch(d_a, d_ff=32, seed=seed_base + 20 + li, col_basis_down=col_basis_a)
+            for li in range(4)
+        ]
+        # Scale down_proj to realistic O(1)-O(10) residual range (still 20x larger than init std=1e-3,
+        # so naive unfolded fails catastrophically by > 1.0 while avoiding O(100) fp32 blowup).
+        for sw in switches:
+            sw.down_proj.weight.mul_(0.15)
+        src_model.contact_switches = nn.ModuleList(switches)
         src_model.decoder.weight.copy_(torch.randn((out_dim, d_a), generator=gen) * 0.3)
         src_model.decoder.bias.copy_(torch.randn((out_dim,), generator=gen) * 0.1)
     src_model.eval()
@@ -397,11 +438,12 @@ def test_gauge_exact_cartridge_teleportation_algebraic_identity_square_and_nonsq
             st_a.append(ha_cur.reshape(-1, d_a))
             st_b.append(hb_cur.reshape(-1, d_b))
 
-    from studies.borrowed_geometry.lib.exp17c_gauge_teleport import fit_layer_gauges_from_captured_states
-
     layer_gauges = fit_layer_gauges_from_captured_states(st_a, st_b, scale_mode="iso")
     tgt_model = teleport_lie_trotter_cartridge(
         src_model, bb_b, layer_gauges, teleport_io=True, scale_mode="iso"
+    )
+    tgt_naive = teleport_lie_trotter_cartridge(
+        src_model, bb_b, layer_gauges, teleport_io=True, scale_mode="iso", naive_unfolded=True
     )
 
     # Evaluate ZERO-SHOT (0 gradient steps!) on held-out random sequences
@@ -409,28 +451,33 @@ def test_gauge_exact_cartridge_teleportation_algebraic_identity_square_and_nonsq
     with torch.no_grad():
         preds_a, gates_a = src_model.predict_with_gates(test_batch)
         preds_b, gates_b = tgt_model.predict_with_gates(test_batch)
+        preds_naive, _ = tgt_naive.predict_with_gates(test_batch)
 
     max_pred_diff = float((preds_a - preds_b).abs().max().item())
     max_gate_diff = float((gates_a - gates_b).abs().max().item())
+    naive_pred_diff = float((preds_a - preds_naive).abs().max().item())
     assert max_pred_diff < 1e-4, f"[{case_name}] max_abs_pred_diff={max_pred_diff:.3e} >= 1e-4"
     assert max_gate_diff < 1e-4, f"[{case_name}] max_abs_gate_diff={max_gate_diff:.3e} >= 1e-4"
+    assert naive_pred_diff > 1.0, f"[{case_name}] naive_unfolded unexpectedly small: {naive_pred_diff:.3e}"
 
-    # Also verify TeleportedInputAdapter (use_rms_matcher=True, pre_readout_rmsnorm=True) for d_a <= d_b
-    if d_a <= d_b:
-        src_rms = copy.deepcopy(src_model)
-        from studies.borrowed_geometry.lib.backbones import ScalarRMSMatcher
+    # Verify TeleportedInputAdapter (use_rms_matcher=True, pre_readout_rmsnorm=True) across ALL 3
+    # geometries including contracting 96->64 with large mu_{A,perp}!
+    src_rms = copy.deepcopy(src_model)
+    from studies.borrowed_geometry.lib.backbones import ScalarRMSMatcher
 
-        src_rms.stats_matcher = ScalarRMSMatcher(init_rms=1.0, eps=1e-6)
-        tgt_rms = teleport_lie_trotter_cartridge(
-            src_rms, bb_b, layer_gauges, teleport_io=True, scale_mode="iso"
-        )
-        with torch.no_grad():
-            pa_r, ga_r = src_rms.predict_with_gates(test_batch)
-            pb_r, gb_r = tgt_rms.predict_with_gates(test_batch)
-        pred_diff_r = float((pa_r - pb_r).abs().max().item())
-        gate_diff_r = float((ga_r - gb_r).abs().max().item())
-        assert pred_diff_r < 1e-4, f"[{case_name}] rms_matcher pred diff={pred_diff_r:.3e} >= 1e-4"
-        assert gate_diff_r < 1e-4, f"[{case_name}] rms_matcher gate diff={gate_diff_r:.3e} >= 1e-4"
+    src_rms.stats_matcher = ScalarRMSMatcher(init_rms=1.7, eps=1e-6)
+    tgt_rms = teleport_lie_trotter_cartridge(
+        src_rms, bb_b, layer_gauges, teleport_io=True, scale_mode="iso"
+    )
+    assert isinstance(tgt_rms.input_enc, TeleportedInputAdapter)
+    assert tgt_rms.stats_matcher is None
+    with torch.no_grad():
+        pa_r, ga_r = src_rms.predict_with_gates(test_batch)
+        pb_r, gb_r = tgt_rms.predict_with_gates(test_batch)
+    pred_diff_r = float((pa_r - pb_r).abs().max().item())
+    gate_diff_r = float((ga_r - gb_r).abs().max().item())
+    assert pred_diff_r < 1e-4, f"[{case_name}] rms_matcher pred diff={pred_diff_r:.3e} >= 1e-4"
+    assert gate_diff_r < 1e-4, f"[{case_name}] rms_matcher gate diff={gate_diff_r:.3e} >= 1e-4"
 
 
 # ---------------------------------------------------------------------------
@@ -595,6 +642,21 @@ def test_cross_lora_raw_svd_and_random_orthogonal_controls() -> None:
     g_rand = rand_w["layers"][0]["in_gauge"]
     assert abs(g_rand["s_iso_ab"] - g["s_iso_ab"]) < 1e-12
     assert abs(g_rand["s_iso_ba"] - g["s_iso_ba"]) < 1e-12
+
+    # P1 #6: Verify build_random_orthogonal_gauges respects scale_mode="ols" when noisy (s_ols != s_iso)
+    gen_ols = torch.Generator(device="cpu").manual_seed(17318)
+    Y_noisy = 1.75 * (X @ Q) + 2.5 * torch.randn((128, 64), generator=gen_ols, dtype=torch.float64)
+    g_ols = fit_exact_procrustes_gauge(X, Y_noisy, scale_mode="ols")
+    assert abs(g_ols["s_ols_ab"] - g_ols["s_iso_ab"]) > 0.2
+    wrapped_ols = {
+        "n_layers": 1, "d_src": 64, "d_tgt": 64, "scale_mode": "ols",
+        "entry_gauge": g_ols, "layers": [{"layer_idx": 0, "in_gauge": g_ols, "delta_gauge": g_ols}],
+        "exit_gauge": g_ols,
+    }
+    rand_ols = build_random_orthogonal_gauges(wrapped_ols, seed=17319)["entry_gauge"]
+    assert rand_ols["scale_mode"] == "ols"
+    assert abs(rand_ols["scale_ab"] - g_ols["s_ols_ab"]) < 1e-12
+    assert abs(rand_ols["scale_ba"] - g_ols["s_ols_ba"]) < 1e-12
 
     sw_a = _make_anisotropic_switch(64, d_ff=32, seed=17313)
     sw_ex = teleport_switch_exact(sw_a, g, dtype=torch.float32)
@@ -893,3 +955,440 @@ def test_bounded_stitch_and_english_factual_stitch_immutability() -> None:
     ex_m = phys["by_gauge"]["exact_Q"]
     # Exact conjugation must match intact dst MSE to numerical precision!
     assert abs(ex_m["stitched_mse"] - ex_m["intact_dst_mse"]) < 1e-4
+
+
+# ---------------------------------------------------------------------------
+# Test 9 (Audit P0 #1): Cross-Domain Unified Gauge Survives Mean/Scale Shift
+# ---------------------------------------------------------------------------
+
+def test_cross_domain_unified_gauge_survives_domain_mean_scale_shift() -> None:
+    """When ``R_TT == R_PK == Q`` is an exact unified rotation, evaluating ``R_TT`` on
+    a target domain with radically different ``(mu_A, mu_B, s)`` MUST hold ``R`` frozen,
+    calibrate ONLY target-domain ``(mu^dom, s^dom)``, and recover exact parity across BOTH
+    Physics (``evaluate_fixed_gauge_physics_stitch``) AND English
+    (``evaluate_english_factual_stitch_multi``), while raw unadapted ``(S, b)`` fails!
+    """
+    gen = torch.Generator(device="cpu").manual_seed(17901)
+
+    # --- Part A: Physics stitching with huge cross-domain mean & scale shift ---
+    d_a, d_b = 48, 64
+    Q = _haar_partial_isometry_f64(d_a, d_b, seed=17902)
+    mu_a_dom = torch.randn((d_a,), generator=gen, dtype=torch.float64) * 0.8 + 1.5
+    mu_b_dom = torch.randn((d_b,), generator=gen, dtype=torch.float64) * 0.8 - 2.0
+    s_dom = 0.65
+
+    # Source "test-tone" domain where R_TT was originally calibrated has totally different (mu, s)!
+    mu_a_tt = torch.full((d_a,), -9.0, dtype=torch.float64)
+    mu_b_tt = torch.full((d_b,), +11.0, dtype=torch.float64)
+    s_tt = 3.8
+    Z_tt = torch.randn((256, d_a), generator=gen, dtype=torch.float64)
+    g_tt = fit_exact_procrustes_gauge(
+        mu_a_tt + Z_tt, mu_b_tt + s_tt * (Z_tt @ Q), scale_mode="ols"
+    )
+
+    base_feyn = build_feynman_v2_operator(
+        d_model=d_a, n_layers=4, n_heads=8, head_dim=d_a // 8, compute_dtype=torch.float32, seed=42
+    )
+    bb_a = _AffineGaugeTwinBackbone(
+        base_feyn, hidden_dim=d_a, proj_to_base=torch.eye(d_a), proj_from_base=torch.eye(d_a), mu=mu_a_dom
+    )
+    bb_b = _AffineGaugeTwinBackbone(
+        base_feyn, hidden_dim=d_b, proj_to_base=(1.0 / s_dom) * Q.T, proj_from_base=s_dom * Q, mu=mu_b_dom
+    )
+    task = InContextLinearRegressionTask(d=8)
+    ma = LinearTransferModel(bb_a, task.input_dim, task.output_dim, loss_kind="mse", pre_readout_rmsnorm=False, init_seed=17905)
+    mb = LinearTransferModel(bb_b, task.input_dim, task.output_dim, loss_kind="mse", pre_readout_rmsnorm=False, init_seed=17905)
+    with torch.no_grad():
+        W_in_a = ma.input_enc.weight.double()
+        b_in_a = ma.input_enc.bias.double()
+        mb.input_enc.weight.copy_((s_dom * (Q.T @ W_in_a)).float())
+        mb.input_enc.bias.copy_((mu_b_dom + s_dom * (Q.T @ (b_in_a - mu_a_dom))).float())
+        W_out_a = ma.decoder.weight.double()
+        b_out_a = ma.decoder.bias.double()
+        mb.decoder.weight.copy_(((1.0 / s_dom) * (W_out_a @ Q)).float())
+        mb.decoder.bias.copy_((b_out_a + W_out_a @ (mu_a_dom - (1.0 / s_dom) * (Q @ mu_b_dom))).float())
+
+    phys = evaluate_fixed_gauge_physics_stitch(
+        ma, mb, {"R_test_tone": g_tt}, task,
+        split_a=2, split_b=2, cal_length=8, test_length=8, n_cal=24, n_test=16, n_perm=50, batch_size=8,
+    )
+    cal_m = phys["by_gauge"]["R_test_tone"]
+    raw_m = phys["by_gauge_raw_unadapted"]["R_test_tone"]
+    assert abs(cal_m["stitched_mse"] - cal_m["intact_dst_mse"]) < 1e-4, (
+        f"Domain-calibrated frozen R_TT failed: stitched={cal_m['stitched_mse']} vs intact={cal_m['intact_dst_mse']}"
+    )
+    assert raw_m["stitched_mse"] > cal_m["intact_dst_mse"] + 1.0, (
+        f"Raw unadapted R_TT unexpectedly survived massive domain shift: raw={raw_m['stitched_mse']}"
+    )
+
+    # --- Part B: English PopQA + WikiText stitching with huge cross-domain mean & scale shift ---
+    torch.manual_seed(17910)
+    lm_b = _DryCausalLM(vocab_size=256, hidden_size=d_b, n_layers=4, ffn_size=d_b * 2).eval()
+    tok = _DryFastTokenizer(chunk_size=3, vocab_size=256)
+    tr_p, ev_p = load_popqa_factual_prompts(n_train=16, n_eval=8, dry=True, seed=17911)
+
+    st_b_tr = extract_midpoint_states_mode(lm_b, 1, 2, 3, tr_p, tok, mlp_mode="intact")
+    st_b_ev = extract_midpoint_states_mode(lm_b, 1, 2, 3, ev_p, tok, mlp_mode="intact")
+
+    # Construct exact affine-orthogonal twin states in A's space (with d_a = 48 <= d_b = 64
+    # projected cleanly onto col(Q) so h_b = mu_b_dom + s_dom * (h_a - mu_a_dom) @ Q holds identically!)
+    Q_sq = _haar_partial_isometry_f64(d_b, d_b, seed=17912)
+    mu_a_eng = torch.randn((d_b,), generator=gen, dtype=torch.float64) * 0.7 - 3.0
+    mu_b_eng = torch.randn((d_b,), generator=gen, dtype=torch.float64) * 0.7 + 2.5
+    s_eng = 0.55
+
+    def _inv_to_a(h_b: Tensor) -> Tensor:
+        return (mu_a_eng + (1.0 / s_eng) * ((h_b.double() - mu_b_eng) @ Q_sq.T)).float()
+
+    cal_h_b = st_b_tr["last_mid"]
+    cal_h_a = _inv_to_a(cal_h_b)
+    pre_a_ev = {
+        "last_mid": _inv_to_a(st_b_ev["last_mid"]),
+        "mid": [_inv_to_a(seq) for seq in st_b_ev["mid"]],
+        "token_lengths": list(st_b_ev["token_lengths"]),
+    }
+
+    # Fit R_TT with exact same Q_sq but totally shifted mean (+15/-12) and scale (4.2x)!
+    Z_tt_sq = torch.randn((256, d_b), generator=gen, dtype=torch.float64)
+    g_tt_eng = fit_exact_procrustes_gauge(
+        15.0 + Z_tt_sq, -12.0 + 4.2 * (Z_tt_sq @ Q_sq), scale_mode="ols"
+    )
+    g_rand_eng = build_random_orthogonal_gauges(
+        {"n_layers": 1, "d_src": d_b, "d_tgt": d_b, "scale_mode": "ols",
+         "entry_gauge": g_tt_eng, "layers": [{"in_gauge": g_tt_eng, "delta_gauge": g_tt_eng}]},
+        seed=17915,
+    )["entry_gauge"]
+    eng = evaluate_english_factual_stitch_multi(
+        lm_b, lm_b, {"R_test_tone": g_tt_eng, "R_rand": g_rand_eng},
+        ev_p, tok, tok, layer_mid_a=2, layer_mid_b=2,
+        wikitext_passages=ev_p[:4],
+        precomputed_a=pre_a_ev,
+        precomputed_b=st_b_ev,
+        precomputed_wt_a={
+            "last_mid": pre_a_ev["last_mid"][:4],
+            "mid": pre_a_ev["mid"][:4],
+            "token_lengths": pre_a_ev["token_lengths"][:4],
+        },
+        precomputed_wt_b={
+            "last_mid": st_b_ev["last_mid"][:4],
+            "mid": st_b_ev["mid"][:4],
+            "token_lengths": st_b_ev["token_lengths"][:4],
+        },
+        cal_h_a=cal_h_a,
+        cal_h_b=cal_h_b,
+        wt_cal_h_a=cal_h_a,
+        wt_cal_h_b=cal_h_b,
+        n_rand_null_draws=3,
+        rand_null_ref_gauge=g_tt_eng,
+    )
+    row = eng["R_test_tone"]
+    assert row["domain_affine_calibrated"] is True
+    assert row["top1_agreement_with_intact"] == 1.0, (
+        f"Expected exact 1.0 agreement, got {row['top1_agreement_with_intact']}"
+    )
+    assert row["popqa_kl_vs_intact"] < 1e-5, f"Expected KL < 1e-5, got {row['popqa_kl_vs_intact']}"
+    assert row["wikitext_kl_vs_intact"] is not None and row["wikitext_kl_vs_intact"] < 1e-5
+    assert "raw_unadapted" in row
+    assert row["raw_unadapted"]["popqa_kl_vs_intact"] > 0.1, (
+        f"Raw unadapted unexpectedly matched intact under huge domain shift: {row['raw_unadapted']}"
+    )
+    assert "retention_null_mean" in eng["R_rand"]
+    assert "retention_std" in eng["R_rand"]
+
+
+# ---------------------------------------------------------------------------
+# Test 10 (Audit P0 #2 & #3): Rank-Deficient Cross-LoRA Guard & InputAdapter W_perp
+# ---------------------------------------------------------------------------
+
+def test_rank_deficient_cross_lora_pythagorean_guard_and_input_adapter_w_perp() -> None:
+    """Verify:
+      (P0 #2) Truncated rank-deficient Cross-LoRA ``R_in`` (``r=8 < d_b=48 <= d_a=64``)
+              automatically disables the Pythagorean shortcut (``use_pythagorean is False``)
+              and computes EXACT ``inv_rms_a`` to ``< 1e-13`` in fp64 (``< 1e-6`` in fp32)
+              in BOTH ``TeleportedSparseGatedSwiGLU`` and ``TeleportedReadoutDecoder``.
+      (P0 #3) ``TeleportedInputAdapter`` on contracting ``96->64`` with HUGE arbitrary
+              ``W_perp @ x`` AND rank-deficient ``R_0`` (``r=8``) matches exact source
+              ``ScalarRMSMatcher(W_in_a x + b_in_a)`` transport to ``< 1e-13`` in fp64!
+    """
+    gen = torch.Generator(device="cpu").manual_seed(17920)
+
+    # --- Part A: P0 #2 Rank-deficient R_in (d_a=64, d_b=48, rank=8) ---
+    d_a, d_b, rank = 64, 48, 8
+    U = _haar_partial_isometry_f64(d_a, rank, seed=17921)
+    V = _haar_partial_isometry_f64(d_b, rank, seed=17922)
+    R_lr = U @ V.T  # [64, 48], rank 8 -> R_lr.T @ R_lr != I_48!
+    mu_a = torch.randn((d_a,), generator=gen, dtype=torch.float64) * 1.1
+    mu_b = torch.randn((d_b,), generator=gen, dtype=torch.float64) * 0.9
+    s_ab, s_ba = 1.4, 1.0 / 1.4
+
+    g_lr = {
+        "R": R_lr, "s_iso_ab": s_ab, "s_iso_ba": s_ba,
+        "s_ols_ab": s_ab, "s_ols_ba": s_ba,
+        "scale_ab": s_ab, "scale_ba": s_ba, "scale_mode": "iso",
+        "mu_src": mu_a, "mu_tgt": mu_b, "d_src": d_a, "d_tgt": d_b,
+    }
+    sw_a = _make_anisotropic_switch(d_a, d_ff=32, seed=17923)
+    sw_b64 = teleport_switch_exact(sw_a, g_lr, scale_mode="iso", dtype=torch.float64)
+    sw_b32 = teleport_switch_exact(sw_a, g_lr, scale_mode="iso", dtype=torch.float32)
+    assert sw_b64.use_pythagorean is False, "Rank-deficient R_in MUST disable Pythagorean shortcut!"
+    assert sw_b32.use_pythagorean is False
+
+    h_b = torch.randn((2, 16, d_b), generator=gen, dtype=torch.float64)
+    h_hat_a_exact = mu_a + s_ba * ((h_b - mu_b) @ R_lr.T)
+    eps_a = sw_a.mlp_norm.eps
+    inv_rms_ref = torch.rsqrt((h_hat_a_exact ** 2).mean(dim=-1, keepdim=True) + eps_a)
+
+    with torch.no_grad():
+        inv_rms_64 = sw_b64.compute_inv_rms_a(h_b)
+        inv_rms_32 = sw_b32.compute_inv_rms_a(h_b.float())
+        # Verify naive Pythagorean formula would be badly wrong on rank-deficient R_in!
+        r_t_mu_a = R_lr.T @ mu_a
+        mu_perp_sq = float(((mu_a - R_lr @ r_t_mu_a) ** 2).sum().item())
+        v_b_wrong = s_ba * (h_b - mu_b) + r_t_mu_a
+        inv_rms_wrong = torch.rsqrt(((v_b_wrong ** 2).sum(dim=-1, keepdim=True) + mu_perp_sq) / float(d_a) + eps_a)
+
+    assert float((inv_rms_64 - inv_rms_ref).abs().max().item()) < 1e-13
+    assert float((inv_rms_32 - inv_rms_ref.float()).abs().max().item()) < 1e-6
+    assert float((inv_rms_wrong - inv_rms_ref).abs().max().item()) > 0.1
+
+    # Also verify TeleportedReadoutDecoder via teleport_lie_trotter_cartridge disables Pythagorean!
+    base_f = build_feynman_v2_operator(d_model=d_a, n_layers=2, n_heads=8, head_dim=d_a // 8, compute_dtype=torch.float32, seed=42)
+    base_b = build_feynman_v2_operator(d_model=d_b, n_layers=2, n_heads=8, head_dim=d_b // 8, compute_dtype=torch.float32, seed=43)
+    src_lt = LieTrotterContactSwitchModel(
+        base_f, input_dim=10, output_dim=3, d_ff=16, use_rms_matcher=True, pre_readout_rmsnorm=True, init_seed=17924
+    )
+    lg_lr = {
+        "n_layers": 2, "d_src": d_a, "d_tgt": d_b, "scale_mode": "iso",
+        "entry_gauge": g_lr,
+        "layers": [{"layer_idx": i, "in_gauge": g_lr, "delta_gauge": g_lr} for i in range(2)],
+        "exit_gauge": g_lr,
+    }
+    tgt_lt = teleport_lie_trotter_cartridge(src_lt, base_b, lg_lr, teleport_io=True, dtype=torch.float64)
+    assert isinstance(tgt_lt.decoder, TeleportedReadoutDecoder)
+    assert tgt_lt.decoder.use_pythagorean is False
+    with torch.no_grad():
+        dec_got = tgt_lt.decoder(h_b)
+        dec_ref = (h_hat_a_exact * inv_rms_ref) @ src_lt.decoder.weight.double().T + src_lt.decoder.bias.double()
+    assert float((dec_got - dec_ref).abs().max().item()) < 1e-13
+
+    # --- Part B: P0 #3 TeleportedInputAdapter with arbitrary W_perp @ x AND rank-deficient R_0 ---
+    d_a2, d_b2, r0 = 96, 64, 8
+    U0 = _haar_partial_isometry_f64(d_a2, r0, seed=17925)
+    V0 = _haar_partial_isometry_f64(d_b2, r0, seed=17926)
+    R0_lr = U0 @ V0.T  # rank 8!
+    mu_a0 = torch.randn((d_a2,), generator=gen, dtype=torch.float64) * 1.2
+    mu_b0 = torch.randn((d_b2,), generator=gen, dtype=torch.float64) * 0.8
+    s0_ab = 1.65
+    g0_lr = {
+        "R": R0_lr, "s_iso_ab": s0_ab, "s_iso_ba": 1.0 / s0_ab,
+        "scale_ab": s0_ab, "scale_ba": 1.0 / s0_ab, "scale_mode": "iso",
+        "mu_src": mu_a0, "mu_tgt": mu_b0, "d_src": d_a2, "d_tgt": d_b2,
+    }
+    # Deliberately make W_in_a have huge energy in ker(R0_lr^T) so ||z_b|| << ||z_a||!
+    W_in_a = torch.randn((d_a2, 10), generator=gen, dtype=torch.float64) * 2.5
+    b_in_a = torch.randn((d_a2,), generator=gen, dtype=torch.float64) * 1.5
+    gamma_a = 2.3
+    eps_in = 1e-6
+    adapter64 = TeleportedInputAdapter(
+        input_dim=10, d_a=d_a2, d_b=d_b2,
+        src_weight=W_in_a, src_bias=b_in_a,
+        tgt_weight=R0_lr.T @ W_in_a, tgt_bias=R0_lr.T @ b_in_a,
+        eps_a=eps_in, s_ab_gamma=s0_ab * gamma_a,
+        shift_b=mu_b0 - s0_ab * (R0_lr.T @ mu_a0),
+        dtype=torch.float64,
+    )
+    x_in = torch.randn((4, 12, 10), generator=gen, dtype=torch.float64)
+    with torch.no_grad():
+        z_a = x_in @ W_in_a.T + b_in_a
+        z_b = z_a @ R0_lr
+        # Confirm huge norm drop ||z_a|| > 2.5 * ||z_b|| that old adapter would get catastrophically wrong!
+        assert float(z_a.norm() / z_b.norm()) > 2.5
+        h_a_rms = z_a * torch.rsqrt((z_a ** 2).mean(dim=-1, keepdim=True) + eps_in) * gamma_a
+        h_b_ref = mu_b0 + s0_ab * ((h_a_rms - mu_a0) @ R0_lr)
+        h_b_got = adapter64(x_in)
+    assert float((h_b_got - h_b_ref).abs().max().item()) < 1e-13
+
+
+# ---------------------------------------------------------------------------
+# Test 11 (Audit P0 #4): Wave-2 Resume Merge, Unstick --force-full, Missing AR Ckpt
+# ---------------------------------------------------------------------------
+
+def test_wave2_resume_merges_stage0c_unstick_force_full_and_missing_ar_ckpt(tmp_path: Path) -> None:
+    """Verify all P0 #4 CLI spot-preemption / Wave-2 resume invariants:
+      1. ``--force-full --resume`` re-runs a previously skipped ``full17c_contact_robotics``.
+      2. Wave-2 ``--phases full17c_contact_robotics --resume`` loads Stage-0C PASS verdicts
+         from disk, runs ``full17c_contact_robotics`` WITHOUT ``--force-full``, and merges
+         all 4 phases into ``summary.json`` without wiping Stage-0C.
+      3. Missing explicit ``--ar-assoc-ckpt`` fails loud with ``FileNotFoundError``.
+    """
+    # 1. Previously skipped full17c MUST NOT stay stuck under --force-full --resume
+    d1 = tmp_path / "unstick"
+    assert exp17c_cli_main(["--out-dir", str(d1), "--dry", "--phases", "full17c_contact_robotics", "--device", "cpu"]) == 0
+    rob1 = json.loads((d1 / "phase_full17c_contact_robotics.json").read_text(encoding="utf-8"))
+    assert rob1["skipped_due_to_stage0c_kill"] is True
+
+    assert exp17c_cli_main(
+        ["--out-dir", str(d1), "--dry", "--phases", "full17c_contact_robotics", "--resume", "--force-full", "--device", "cpu"]
+    ) == 0
+    rob2 = json.loads((d1 / "phase_full17c_contact_robotics.json").read_text(encoding="utf-8"))
+    assert rob2["skipped_due_to_stage0c_kill"] is False
+    assert len(rob2["pairs"]) == 2
+
+    # 2. Wave-2 split resume reads Stage-0C PASS from disk & merges summary.json without wiping Stage-0C
+    d2 = tmp_path / "wave2_merge"
+    d2.mkdir(parents=True, exist_ok=True)
+    s0_showdown = {"phase": "stage0c_showdown", "any_pair_valid": True, "outcomes": {"p1": "OUTCOME_1_UNIFIED"}}
+    s0_tele = {"phase": "stage0c_teleport_billiards", "stage0c_teleport_pass": True}
+    s0_kv = {"phase": "stage0c_feynman_kv", "stage0c_kv_pass": True}
+    (d2 / "phase_stage0c_showdown.json").write_text(json.dumps(s0_showdown), encoding="utf-8")
+    (d2 / "phase_stage0c_teleport_billiards.json").write_text(json.dumps(s0_tele), encoding="utf-8")
+    (d2 / "phase_stage0c_feynman_kv.json").write_text(json.dumps(s0_kv), encoding="utf-8")
+
+    # Run Wave 2 WITHOUT --force-full! Must detect stage0c_pass == True from disk & run robotics!
+    assert exp17c_cli_main(
+        ["--out-dir", str(d2), "--dry", "--phases", "full17c_contact_robotics", "--resume", "--device", "cpu"]
+    ) == 0
+    w2_summary = json.loads((d2 / "summary.json").read_text(encoding="utf-8"))
+    validate_exp17_payload(w2_summary, "exp17c")
+    assert w2_summary["verdicts"]["stage0c_pass"] is True
+    for p_name in ("stage0c_showdown", "stage0c_teleport_billiards", "stage0c_feynman_kv", "full17c_contact_robotics"):
+        assert p_name in w2_summary["phases"], f"Wave-2 resume wiped phase {p_name} from summary.json!"
+    assert w2_summary["phases"]["full17c_contact_robotics"]["skipped_due_to_stage0c_kill"] is False
+
+    # 3. Missing explicit --ar-assoc-ckpt MUST fail loud with FileNotFoundError!
+    d3 = tmp_path / "missing_ckpt"
+    with pytest.raises(FileNotFoundError, match="ar-assoc-ckpt"):
+        exp17c_cli_main(
+            [
+                "--out-dir", str(d3),
+                "--dry",
+                "--phases", "stage0c_feynman_kv",
+                "--ar-assoc-ckpt", str(tmp_path / "does_not_exist.pt"),
+                "--device", "cpu",
+            ]
+        )
+
+
+# ---------------------------------------------------------------------------
+# Test 12 (Audit P1 #5, #6, #7): exit_gauge, Showdown Null/rho_64, Proto-2 Fresh StatsMatcher
+# ---------------------------------------------------------------------------
+
+def test_exit_gauge_showdown_classifier_and_protocol2_fresh_stats_matcher() -> None:
+    """Verify:
+      (P1 #5) ``fit_layer_gauges_from_captured_states`` sets ``exit_gauge`` to the final
+              residual ``in_gauge`` (NEVER ``delta_gauge`` when ``delta_states != None``).
+      (P1 #6) ``classify_showdown_outcome`` guards ``std < 1e-6`` as ``None`` (no fake ``0.02``)
+              and checks ``rho_64`` across BOTH ``attn_only_slice`` AND ``attn_only_full``.
+      (P1 #7) Protocol 2 ``fresh_zero_init`` copies ``tgt_attn_only_model.stats_matcher``
+              so step-0 closely matches ``target_attn_only`` even for large ``init_rms=4.0``.
+    """
+    gen = torch.Generator(device="cpu").manual_seed(17940)
+
+    # --- Part A (P1 #5): exit_gauge == layers[-1]["in_gauge"] != delta_gauge ---
+    d = 32
+    Q_in = _haar_partial_isometry_f64(d, d, seed=17941)
+    Q_delta = _haar_partial_isometry_f64(d, d, seed=17942)
+    assert float((Q_in - Q_delta).abs().max().item()) > 0.2
+    st_a = [torch.randn((64, d), generator=gen, dtype=torch.float64) for _ in range(3)]
+    st_b = [x @ Q_in for x in st_a]
+    da = [torch.randn((64, d), generator=gen, dtype=torch.float64) for _ in range(2)]
+    db = [x @ Q_delta for x in da]
+
+    lg = fit_layer_gauges_from_captured_states(st_a, st_b, delta_states_a=da, delta_states_b=db)
+    assert float((lg["exit_gauge"]["R"] - Q_in).abs().max().item()) < 1e-12
+    assert float((lg["layers"][-1]["delta_gauge"]["R"] - Q_delta).abs().max().item()) < 1e-12
+    assert float((lg["exit_gauge"]["R"] - lg["layers"][-1]["delta_gauge"]["R"]).abs().max().item()) > 0.2
+
+    # --- Part B (P1 #6): std < 1e-6 guard & rho_64 across slice + full ---
+    geo_mock = {
+        "R_test_tone_vs_R_platos_key_intact": {"by_k": {"64": {"abs_rho_k": 0.15, "rho_k_haar_z": 2.0}}},
+        "R_test_tone_vs_R_platos_key_attn_only_slice": {"by_k": {"64": {"abs_rho_k": 0.05, "rho_k_haar_z": 1.0}}},
+        "R_test_tone_vs_R_platos_key_attn_only_full": {"by_k": {"64": {"abs_rho_k": 0.85, "rho_k_haar_z": 25.0}}},
+    }
+    eng_zero_null = {
+        "R_platos_key_intact": {"self_swap_retention": 0.72, "popqa_top1_agreement": 0.72},
+        "R_test_tone": {"self_swap_retention": 0.65, "popqa_top1_agreement": 0.65},
+        "R_rand": {
+            "self_swap_retention": 0.0,
+            "retention_null_draws": [0.0, 0.0, 0.0],
+            "retention_null_mean": 0.0,
+            "retention_std": 0.0,
+        },
+    }
+    phys_mock = {
+        "c1a": {
+            "by_gauge": {
+                "R_test_tone": {"skill_vs_dst": 0.90, "perm_z": 12.0},
+                "R_platos_key_intact": {"skill_vs_dst": 0.10, "perm_z": 1.0},
+                "R_platos_key_attn_only_slice": {"skill_vs_dst": 0.10, "perm_z": 1.0},
+                "R_platos_key_attn_only_full": {"skill_vs_dst": 0.75, "perm_z": 10.0},
+            }
+        }
+    }
+    void_ok, outcome = classify_showdown_outcome(
+        functional_physics=phys_mock,
+        functional_english=eng_zero_null,
+        geometric_overlap=geo_mock,
+    )
+    assert void_ok is True, "Strict dominance over 0-variance zero null must pass void check!"
+    assert outcome == "A_UNIFIED_GAUGE", (
+        f"Expected A_UNIFIED_GAUGE using attn_only_full rho_64=0.85 even when slice=0.05, got {outcome}"
+    )
+    # Also verify that if pk_ret only barely beats zero null (< 0.30 margin), zero-std does NOT
+    # fabricate a fake z > 5 via std=0.02!
+    eng_weak_zero_null = copy.deepcopy(eng_zero_null)
+    eng_weak_zero_null["R_platos_key_intact"]["self_swap_retention"] = 0.42
+    eng_weak_zero_null["R_rand"]["retention_null_draws"] = [0.25, 0.25, 0.25]
+    eng_weak_zero_null["R_rand"]["retention_null_mean"] = 0.25
+    eng_weak_zero_null["R_rand"]["retention_std"] = 0.0
+    void_ok_weak, outcome_weak = classify_showdown_outcome(
+        functional_physics=phys_mock,
+        functional_english=eng_weak_zero_null,
+        geometric_overlap=geo_mock,
+    )
+    # Margin 0.42 - 0.25 = 0.17 < 0.30 -> MUST NOT fabricate fake z = 0.17/0.02 = 8.5!
+    assert void_ok_weak is False and outcome_weak == "VOID"
+
+    # --- Part C (P1 #7): Protocol 2 fresh_zero_init copies tgt_attn_only_model.stats_matcher ---
+    from studies.borrowed_geometry.lib.backbones import ScalarRMSMatcher
+
+    bb_s = build_feynman_v2_operator(d_model=32, n_layers=2, n_heads=8, head_dim=4, compute_dtype=torch.float32, seed=42)
+    bb_t = build_feynman_v2_operator(d_model=32, n_layers=2, n_heads=8, head_dim=4, compute_dtype=torch.float32, seed=43)
+    task = InContextLinearRegressionTask(d=8)
+    src_m = LieTrotterContactSwitchModel(
+        bb_s, task.input_dim, task.output_dim, d_ff=16, use_rms_matcher=True, pre_readout_rmsnorm=False, init_seed=17945
+    )
+    tgt_ao = LinearTransferModel(
+        bb_t, task.input_dim, task.output_dim,
+        stats_matcher=ScalarRMSMatcher(init_rms=4.0, eps=1e-6),
+        loss_kind="mse", pre_readout_rmsnorm=False, init_seed=17946,
+    )
+    gauges_id = fit_test_tone_layer_gauges(src_m, tgt_ao, [task], n_cal=8, cal_length=8, batch_size=4, seed=17947)
+    arms = evaluate_cartridge_teleportation_arms(
+        src_model=src_m,
+        tgt_backbone=bb_t,
+        tgt_attn_only_model=tgt_ao,
+        layer_gauges_protocol1=gauges_id,
+        layer_gauges_protocol2=gauges_id,
+        task=task,
+        pair_id="p2_fresh_test",
+        direction="a_to_b",
+        protocols=("cartridge_only",),
+        cross_lora_ranks=(16,),
+        few_shot_steps=(0,),
+        eval_lengths=(8,),
+        eval_episodes=8,
+        batch_size=4,
+        device="cpu",
+        seed=17948,
+    )
+    p2 = arms["cartridge_only"]
+    ao_mse = float(p2["target_attn_only_l64"])
+    fresh0_mse = float(p2["few_shot_curve"]["fresh_zero_init"]["0"])
+    # Because down_init_std=1e-3 and gate_init_bias=-3.0, step-0 fresh_zero_init with copied
+    # stats_matcher (gamma=4.0) MUST match target_attn_only within < 1% relative MSE!
+    rel_diff = abs(fresh0_mse - ao_mse) / max(abs(ao_mse), 1e-8)
+    assert rel_diff < 0.01, (
+        f"Protocol 2 fresh_zero_init step-0 ({fresh0_mse:.6f}) diverged from target_attn_only "
+        f"({ao_mse:.6f}, rel_diff={rel_diff:.4f}); stats_matcher was not copied!"
+    )

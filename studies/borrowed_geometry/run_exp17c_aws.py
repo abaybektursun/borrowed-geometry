@@ -17,6 +17,7 @@ if str(_REPO_ROOT) not in sys.path:
 def _ensure_deps() -> None:
     os.environ["HF_HUB_OFFLINE"] = "0"
     os.environ.pop("TRANSFORMERS_OFFLINE", None)
+    os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
     for mod, pkg in (("scipy", "scipy"), ("datasets", "datasets")):
         try:
             __import__(mod)
