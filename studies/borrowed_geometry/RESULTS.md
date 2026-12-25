@@ -947,6 +947,85 @@ Fixing all four root causes of Exp 7's open-loop covariate shift (fixed physical
 ### 2. Part 3 — von Neumann Plug-in ROM Cartridge (`OLMoE-1B-7B L4..11`, `6.31M` params, `50` novel facts)
 - **Plug-in / Unplug Results (`von_neumann.json`):** Plugging the `d_ff=128` SwiGLU ROM cartridge into the frozen `OLMoE` core lifts **`direct_rom_facts` `0.0% → 64.0%`** (`NLL 16.30 → 0.96`), and unplugging restores the exact prior state with **`unplug_max_abs_logit_diff = 0.0`** and **`cpu_forgetting_after_unplug = 0.0`** (exact bit-identical unplugging). *(Honest null: `hybrid_2hop` and `hybrid_2hop_fact_cued` remain at **`0.0%`** because the underlying full-depth `0%`-MoE `OLMoE` CPU sits at `0.0%` on unseen discrete tokens; testing the same cartridge on `Qwen2.5-7B L10..17` Rung 1 is the direct next step.)*
 
+---
+
+# Phase IV — The Birth & Scaling Law of the Platonic Operator
+
+## Experiment 16A: Three Alien Universes, Live Genesis (`0 → 1.0B` Tokens, `results/exp16a_eval/`)
+
+- **Setup:** Trains three identical **`88.1M`-param** (`12L, d=768, 12H, V=4096`, `84.95M` non-emb, matched `init_seed=42`) causal Transformers from scratch over `0 → 1.0B` tokens (`9` log-spaced checkpoints × `3` universes = **`27` checkpoints**) on zero-overlap symbol universes — **Universe C (FineWeb-Edu English)**, **Universe B (Real UniRef50 Biological Proteins — zero human language, zero physics)**, and **Universe A (High-Entropy `V=4096` Mixed Integers — causal necessity control)** — then strips `100%` of MLPs (`Attn-Only`) and tracks `4×` OOD physics (`C1a, C2, P2`), Schur/induction order parameters, and a **5-Node Rigid Procrustes Pentagram** (`Integers, Proteins, English, Feynman v2, Qwen3-30B-A3B`) at `1000M`.
+- **Artifacts:** `results/exp16a_eval/` (`phase_transfer.json`, `phase_order_params.json`, `phase_procrustes_traj.json`, `phase_pentagram.json`, `exp16a_genesis_summary.json`), `results/exp16a_train/` (`*_train_summary.json`).
+
+### 1. Live Genesis Trajectory (`0%`-MLP `Attn-Only`, `L=64` 4× OOD & Order Parameters)
+
+| Universe (`1000M val_loss`) | Ckpt | `C1a` (`L64`) | `C2` (`L64`) | `P2` (`L64`) | `maxInd` | `max\|OV_id\|` | `max\|QK_id\|` | Phase Regime |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| **C: FineWeb-Edu English** | `0M` | `0.9788` | `0.8932` | `0.9364` | `0.0157` | `0.0098` | `0.0160` | Chance init |
+| *(`val_loss = 2.68`)* | `10M` | `0.9785` | `0.7105` | **`0.2743`** | `0.0168` | `0.1208` | `0.1427` | `P2` snaps first |
+| | **`30M`** | **`0.1999`** | **`0.1734`** | **`0.1735`** | `0.1788` | **`0.3219`** | `0.2560` | **Full Platonic Operator snap** |
+| | `100M` | `0.2099` | `0.1911` | `0.2491` | **`0.8004`** | `0.4106` | `0.3391` | Induction crystallized |
+| | `1000M` | **`0.2223`** | **`0.2701`** | **`0.2968`** | `0.8388` | `0.4915` | `0.3698` | Razor-sharp vs `RS: 1.006 / 0.929 / 0.813` |
+| **B: UniRef50 Proteins** | `3M` | `0.9815` | `0.9689` | `1.0341` | `0.0177` | `0.0117` | `0.0160` | Chance pre-transition |
+| *(`val_loss = 4.79`)* | `10M` | `0.9788` | `0.9617` | **`0.3837`** | `0.0203` | `0.0721` | `0.0543` | `P2` snaps (`1.034 → 0.384`) |
+| | `30M` | `0.9805` | `0.9828` | `0.5026` | `0.0332` | `0.1852` | `0.2126` | Pre-induction plateau |
+| | **`100M`** | `1.1189` | **`0.4560`** | `0.4437` | **`0.8040`** | **`0.4524`** | **`0.4483`** | **Simultaneous `Ind + Schur + C2` snap** |
+| | `1000M` | `0.9846` | **`0.3816`** | `0.5497` | **`0.8800`** | `0.3160` | **`0.4857`** | `C2` vs `RS 1.0068`; `P2` vs `RS 0.8027` |
+| **A: Mixed Integers** | `10M` | `0.9798` | `0.9453` | `0.2980` | `0.0150` | `0.2031` | `0.2990` | Brief `10M–30M` `P2` dip only |
+| *(`val_loss = 6.46`, null)* | `100M` | `1.0000` | `1.0461` | `0.6861` | `0.0255` | `0.6171` | `0.3719` | No induction; `P2` decays |
+| | `1000M` | `1.7863` | `1.3937` | `1.2534` | **`0.0245`** | **`0.8197`** | **`0.6713`** | **Causal necessity null (`83×` OV, `0` Ind)** |
+
+- **Causal Necessity Verdict:** Universe A (`Mixed Integers`) drives `max|OV_id|` up **`83.9×`** (`0.0098 → 0.8197`) and `max|QK_id|` up `42×` (`0.0160 → 0.6713`), yet induction heads **never crystallize** (`maxInd = 0.0245`) and `C1a / C2` stay at/worse than chance (`1.79 / 1.39`). Conversely, in **real biological proteins** (zero human language, zero physics), the exact moment `maxInd` crosses `0.80` at `100M` (`0.0332 → 0.8040 → 0.8800`), continuous `C2` snaps (`0.9828 → 0.4560 → 0.3816` vs `RowShuffle 1.0068`). *(Honest note: standalone `Proteins` remains at chance on `C1a` [`0.9846`], whereas `English` snaps on all three tasks simultaneously at `30M`.)*
+
+### 2. 5-Node Platonic Pentagram at `1000M` (*Plato's Key* Rigid Procrustes `O(d) × R_+`, `n_perm=10`)
+
+| Directed Stitch (`1000M`, `L_cal=16 → L_test=64`) | Task | Ridge MSE (`Skill`, `z`) | **Rigid Procrustes MSE (`Skill`, `z`)** | Scale / Domain Gap |
+|---|---|---|---:|---|
+| **`UniRef50 Proteins → FineWeb English`** | **`C2`** | `0.3478` (**`103.4%`**, `+99.0σ`) | **`0.5402`** (**`72.9%`**, **`+87.4σ`**) | Zero-overlap alien universes |
+| **`UniRef50 Proteins → Feynman v2`** | **`C2`** | `0.6745` (`51.6%`, `+102.7σ`) | **`0.7422`** (**`40.9%`**, **`+52.3σ`**) | Biology → `0`-SGD analytical math |
+| *(`Feynman v2 → UniRef50 Proteins`)* | *`C2`* | *`0.3183` (`108.1%`, `+112.3σ`)* | ***`0.4576`** (`86.0%`, **`+125.5σ`**)* | *`0`-SGD math → Biology* |
+| **`English (88M) → Qwen3-30B-A3B`** | **`C1a`** | `0.5405` (`60.7%`, `+129.1σ`) | **`0.7657`** (`31.0%`, **`+13.7σ`**) | **`340×`** parameter scale gap |
+| | `P2` | `0.3483` (`92.6%`, `+82.1σ`) | `0.8779` (`17.4%`, **`+4.1σ`**) | *(`Qwen3 → Eng` `C2`: `67.5%`, `+74.3σ`)* |
+| **`Feynman v2 (2 MB) → Qwen3-30B-A3B`** | **`C1a`** | `0.1587` (**`146.7%`**, `+212.2σ`) | **`0.4969`** (**`87.7%`**, **`+17.0σ`**) | **`15,000×`** size gap, `0` SGD |
+| | **`C2`** | `0.2507` (**`101.7%`**, `+85.5σ`) | **`0.3059`** (**`94.2%`**, **`+46.7σ`**) | *(`Qwen3 → Feyn` `C2`: `103.2%`, `+41.6σ`)* |
+| `Mixed Integers → {Proteins, English, Qwen3}` | `C1a/C2` | Null / negative skill | Null (`z = -16.6σ..+0.7σ`) | Causal control confirms no shared crystal |
+
+- **Headline:** Two universes with **zero vocabulary, domain, or modality overlap** (`UniRef50` proteins and `FineWeb-Edu` English) converge to **rigidly isometric** continuous operators (`72.9%` pure orthogonal rotation, **`z = +87.4σ`**), and both align rigidly to zero-SGD `Feynman v2` (`+52.3σ` / `+125.5σ`) and `340×–15,000×` larger `Qwen3-30B-A3B`.
+
+---
+
+## Experiment 16B: Scaling Law & Dense Parallel-Residual Entanglement (`Pythia-70M → 12B`, `results/exp16b/`)
+
+- **Setup:** Evaluates `EleutherAI/pythia-{70m,160m,410m,1b,2.8b,6.9b,12b}-deduped` across training compute (`step0 → step143000`, `0 → 299.9B` tokens; **`58` checkpoints** stripped to `mid50` & `mid4` `0%`-MLP `Attn-Only`) plus **`43` cross-architecture Procrustes stitches** into `Qwen3-30B-A3B` and `Feynman v2`.
+- **Artifacts:** `results/exp16b/ckpts/*.json` (`58` files), `results/exp16b/procrustes/*.json` (`43` files).
+
+### 1. The Transient Platonic Window & Dense Parallel-Residual Entanglement (`mid50 Attn-Only`, `L=64`)
+
+| Scale (`L, H`) | `step0` (`0B`) `C1a/C2/P2` | **Peak Birth Window (`2.1B–16.8B`)** `C1a / C2 / P2` | `step143000` (`299.9B`) `C1a / C2 / P2` | Late-Training Trajectory (`33B → 300B`) |
+|---|---|---|---|---|
+| **`70M`** (`6, 512`) | `0.980 / 0.965 / 0.982` | **`0.2580`** `(8k)` / **`0.2077`** `(16k)` / **`0.2662`** `(32k)` | `0.9577 / 0.3927 / 0.6058` | `C1a` degrades `0.258 → 0.958` |
+| **`160M`** (`12, 768`) | `0.980 / 0.966 / 1.007` | **`0.2282`** `(8k)` / **`0.1840`** `(8k)` / **`0.3100`** `(4k)` | `0.5560 / 0.2583 / 0.4078` | `C1a` degrades `0.228 → 0.556` |
+| **`410M`** (`24, 1024`) | `0.980 / 0.966 / 1.030` | **`0.2556`** `(8k)` / **`0.2397`** `(8k)` / `0.4955` `(8k)` | `0.4755 / 0.3202 / 0.7855` | `mid4` stays sharp (`C1a 0.2359→0.2861`, `C2 0.2006`) |
+| **`1B`** (`16, 2048`) | `0.979 / 0.969 / 0.992` | **`0.3514`** `(4k)` / **`0.3434`** `(8k)` / **`0.3002`** `(4k)` | `0.6582 / 0.3054 / 0.8377` | `C1a` degrades `0.351 → 0.658`, `P2 → 0.838` |
+| **`2.8B`** (`32, 2560`) | `0.981 / 0.969 / 1.037` | **`0.2536`** `(8k)` / **`0.3661`** `(16k)` / **`0.3108`** `(4k)` | `0.7724 / 0.5084 / 1.0793` | `C1a` degrades `0.254 → 0.772`, `P2 → 1.079` |
+| `6.9B` (`32, 4096`) | `0.971 / 0.914 / 0.607` | `0.9298 / 0.7997 / 1.3567` `(4k)` | `0.9661 / 0.9524 / 0.7678` | Entangled across `4k..143k` (`mid4 C2 0.646`) |
+| `12B` (`36, 5120`) | `0.958 / 0.895 / 0.598` | `0.9106 / 0.8229 / 0.7680` `(4k)` | `1.0208 / 0.9889 / 0.9460` | Entangled across `4k..143k` (`mid4 C2 0.624`) |
+
+- **Mechanistic Law — Dense Parallel-Residual Entanglement:** Every scale `70M..2.8B` starts at chance at `step0` and undergoes a violent universal birth snap between **`step1000` (`2.1B`) and `step8000` (`16.8B`)**. Beyond `33B → 300B` tokens—and accelerating at `6.9B / 12B`—`GPTNeoX`'s **dense parallel-residual block** (`h = h + attn(LN(h)) + mlp(LN(h))`) allows dense MLPs to co-adapt and entangle directly with attention, eroding stripped `Attn-Only` skill back toward chance. This directly corroborates Exp 14A's MoE Purification law and explains why **Sparse MoE (`Qwen3-30B-A3B`, `OLMoE-1B-7B`)** is the natural frontier-scale habitat that quarantines the `97%` factual ROM from entangling with the `3%` Platonic Operator.
+
+### 2. Cross-Lab, `75×`-Scale Rigid Procrustes (`Pythia → Qwen3-30B-A3B` at `step143000`, `n_perm=10`)
+
+| Source (`EleutherAI`) → Target (`Alibaba Qwen3-30B`) | Task | Ridge MSE (`Skill`, `z`) | **Rigid Procrustes MSE (`Skill`, `z`)** | Scale Ratio |
+|---|---|---|---:|---:|
+| **`Pythia-410M → Qwen3-30B-A3B`** | **`C1a`** | `0.4790` (**`103.5%`**, `+172.7σ`) | **`0.6120`** (**`77.1%`**, **`+32.1σ`**) | **`75×`** |
+| **`Pythia-160M → Qwen3-30B-A3B`** | **`C1a`** | `0.6029` (`93.4%`, `+245.5σ`) | **`0.7758`** (`52.8%`, **`+24.0σ`**) | `190×` |
+| | **`P2`** | `0.2705` (`121.6%`, `+52.3σ`) | **`0.4056`** (**`99.1%`**, **`+7.4σ`**) | `190×` |
+| **`Pythia-1B → Qwen3-30B-A3B`** | **`C1a`** | `0.5440` (`149.1%`, `+154.6σ`) | **`0.8395`** (`52.5%`, **`+18.5σ`**) | `30×` |
+| | **`P2`** | `0.3771` (`444.4%`, `+23.2σ`) | **`0.8768`** (`87.9%`, **`+4.0σ`**) | `30×` |
+| `Pythia-{2.8B, 6.9B, 12B} → Qwen3-30B` | `C1a/P2` | Linear projections remain (`+24..+141σ`) | Breaks under entanglement (`z = -9.3σ..+3.4σ`) | `2.5×–11×` |
+
+- **Takeaway:** Across independent labs (`EleutherAI` vs. `Alibaba`), tokenizers, corpora (`The Pile` vs. `Qwen3`), architectures (parallel `GPTNeoX` vs. sequential `Qwen3 MoE`), and **`30×–190×`** parameter ratios, `Pythia-{160M, 410M, 1B}` align to `Qwen3-30B-A3B` via **pure rigid orthogonal rotation** up to **`77.1%` (`z = +32.1σ`)** on `C1a` and **`99.1%` (`z = +7.4σ`)** on `P2`—until dense parallel-residual entanglement breaks the isolated attention crystal at `2.8B–12B`.
+
+
 
 
 
