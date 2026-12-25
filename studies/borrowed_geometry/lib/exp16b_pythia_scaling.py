@@ -270,7 +270,7 @@ def maybe_s3_sync(local_path: Path | str, s3_sync_prefix: str | None, rel_path: 
     dst = f"{s3_sync_prefix.rstrip('/')}/{rel_path.lstrip('/')}"
     try:
         res = subprocess.run(
-            [aws_bin, "s3", "cp", str(local_path), dst, "--only-show-errors"],
+            [aws_bin, "s3", "cp", str(local_path), dst, "--region", "us-east-1", "--only-show-errors"],
             capture_output=True,
             text=True,
             timeout=120,

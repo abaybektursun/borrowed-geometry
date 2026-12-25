@@ -96,4 +96,12 @@ SHIPPED = ["infra", "configs", "scripts", "studies/lineage/cross-lineage/results
            "studies/borrowed_geometry/run_exp16a_proteins_aws.py",
            "studies/borrowed_geometry/run_exp16a_english_aws.py",
            "studies/borrowed_geometry/run_exp16a_eval_aws.py",
-           "studies/borrowed_geometry/run_exp16b_aws.py"]
+           "studies/borrowed_geometry/run_exp16b_aws.py",
+           # 2026-12-25: Phase V (Exp 17A, 17B, 17C) + bundled WikiText-2 data & historical Exp 16 metrics
+           "studies/borrowed_geometry/data",
+           "studies/borrowed_geometry/results/exp16a_eval/phase_transfer.json",
+           "studies/borrowed_geometry/results/exp16b/ckpts",
+           "studies/borrowed_geometry/report_exp17.py",
+           "studies/borrowed_geometry/run_exp17a_aws.py",
+           "studies/borrowed_geometry/run_exp17b_aws.py",
+           "studies/borrowed_geometry/run_exp17c_aws.py"]
