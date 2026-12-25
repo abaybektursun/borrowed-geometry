@@ -856,6 +856,98 @@ Fixing all four root causes of Exp 7's open-loop covariate shift (fixed physical
   - **`Qwen2.5-7B` (`L10..17`):** PPL `14.87 → 72.81` (`4.90×`), Trivia `86.0% → 54.0%` (`62.8%` retained), CPU mean `25.0% → 9.4%` (`37.5%` retained).
   - *Interpretation:* Unlike retrained linear adapters (Exp 11A) or domain grafts (Exp 14B), the pretrained token `lm_head` is tightly co-adapted to the intact MLP residual norm/subspace, so zero-shot MLP removal breaks token decoding on both ROM and CPU prompts simultaneously.
 
+---
+
+# Phase III — Analytical Operators, Platonic Coprocessor, & Language CPU/ROM
+
+## Experiment 15A: `Feynman v2`, *Plato's Key* Procrustes Isometry, & Lie–Trotter Contact Switch (`results/exp15a/`)
+
+- **Setup:** Closes three foundational questions in one suite: **(1)** whether a `2.003 MB`, `0`-MLP, `0`-SGD analytical operator (**`Feynman v2`**, `d=256, 4L, 8H`, `layer_rope_thetas=[16, 1e6, 1e6, 1e6]`, `1,050,112` params) unlocks standalone continuous ICL (`C1a, C2, L4-B, P2`) and closed-loop robotics (`CL-Arm2Link`); **(2)** whether cross-family stitching is a **rigid orthogonal isometry** ($s R, R^\top R = I$, **Orthogonal Procrustes**) vs unconstrained Ridge against a 10-draw Gröger permutation null (`L_cal=16 → L_test=64`); and **(3)** whether a **Lie–Trotter Sparse-Gated Contact Switch** (`d_ff=256, λ_gate=0.02`) on frozen `Qwen3-30B-A3B Attn-Only` closes Exp 14B's smooth-vs-impact tradeoff.
+- **Artifacts:** `results/exp15a/` (`summary.json`, `phase_feynman_v2/{feynman_v2_transfer,feynman_v2_robotics}.json`, `phase_procrustes/procrustes_stitch.json`, `phase_lie_trotter/lie_trotter_all.json`).
+
+### 1. `Feynman v2` — Zero-SGD, Zero-MLP `2.003 MB` Standalone Operator (`P_prev = 1.0000`)
+
+| Operator (`1.05M` params, `0` MLP, `0` SGD) | `C1a` (`L16/32/64`) | `C2` (`L16/32/64`) | `L4-B` (`L16/32/64`) | `P2` (`L16/32/64`) | `CL-Arm2Link` (`post_rmse` / `Hz`) |
+|---|---|---|---|---|---|
+| **`Feynman v2`** (`2.003 MB`, `P_prev=1.0000`) | `0.590 / 0.483 /` **`0.3785`** | `0.342 / 0.314 /` **`0.2750`** | `0.670 / 0.603 /` **`0.4686`** | `0.300 / 0.313 /` **`0.3559`** | `0.2847` / `363.5 Hz` (`crash 4.7%`) |
+| `RowShuffle(Feynman v2)` (`2.003 MB`) | `1.019 / 1.037 / 0.9776` | `0.900 / 0.996 / 0.9653` | `0.930 / 1.027 / 1.0176` | `0.483 / 0.730 / 0.8689` | `0.2620` / `368.0 Hz` (`crash 0.0%`) |
+
+- **Headline (and Honest Caveat):** With exact lag-1 sharpness (`mean = min = max P_prev = 1.0000`), zero MLPs, and zero pretraining SGD, `Feynman v2` breaks Exp 12C's standalone null across **all four** `4×` OOD benchmarks (`C1a = 0.3785`, `C2 = 0.2750`, pure 2nd-order `L4-B = 0.4686`, chaotic `P2 = 0.3559` — **`2.17×–3.51×` lower MSE** than `RowShuffle` `0.869–1.018`). *(Honest caveat: on closed-loop `CL-Arm2Link`, `Feynman v2`'s sharp `θ₀=16` lag-1 head does not beat `RowShuffle` [`0.2847` vs `0.2620`, `settle 32.4 vs 29.6`], contrasting with Exp 12C's softer `Feynman v1` [`0.1744 vs 0.2411`].)*
+
+### 2. *Plato's Key* — Orthogonal Procrustes vs. Ridge Bidirectional Stitching (`L=64`, `n_perm=10`)
+
+| Pair (`split`) & Task | Dir | Ridge MSE (`Skill`, `z`) | **Procrustes MSE (`Skill`, `z`)** | **Isometric Retention** | Procrustes `byp1 / byp2 / perm` |
+|---|---|---|---:|---:|---|
+| **`Qwen3-30B ↔ Qwen2.5-7B`** (`4\|4`) `C1a` | `A→B` | `0.5343` (`91.7%`, `+433.4σ`) | **`0.5504`** (`88.6%`, **`+44.9σ`**) | **`96.6%`** | `0.971 / 0.999 / 1.021±0.010` |
+| | `B→A` | `0.3660` (`124.9%`, `+261.6σ`) | **`0.4470`** (`108.9%`, **`+49.6σ`**) | **`87.2%`** | `0.865 / 1.011 / 1.026±0.012` |
+| **`Qwen3-30B ↔ Qwen2.5-7B`** (`4\|4`) `P2` | `A→B` | `0.4342` (`91.3%`, `+73.7σ`) | **`0.5176`** (`77.9%`, **`+13.6σ`**) | **`85.3%`** | `0.736 / 0.780 / 1.119±0.044` |
+| | `B→A` | `0.2917` (`114.3%`, `+37.6σ`) | **`0.4612`** (`87.0%`, **`+5.7σ`**) | **`76.1%`** | `0.448 / 0.970 / 1.476±0.178` |
+| **`Feynman v2 ↔ Qwen3-30B`** (`2\|4`) `C1a` | `A→B` | `0.3009` (`137.7%`, `+114.2σ`) | **`0.3165`** (**`134.6%`**, **`+16.6σ`**) | **`97.8%`** | `0.869 / 1.607 / 1.032±0.043` |
+| | `B→A` | `0.6884` (`61.4%`, `+233.2σ`) | `0.8704` (`25.5%`, `+6.5σ`) | `41.6%` | `1.018 / 1.002 / 1.059±0.029` |
+| **`Feynman v2 ↔ Qwen3-30B`** (`2\|4`) `C2` | `A→B` | `0.5349` (`177.0%`, `+102.2σ`) | **`0.3423`** (**`250.4%`**, **`+143.6σ`**) | **`141.4%`** | `0.957 / 0.390 / 1.025±0.005` |
+| | `B→A` | `0.7700` (`87.6%`, `+70.8σ`) | `0.8785` (`46.2%`, `+30.4σ`) | `52.8%` | `0.982 / 0.948 / 1.061±0.006` |
+| `Feynman v2 ↔ Qwen3-30B` (`2\|4`) `P2` | `A→B / B→A` | `0.3105 (106.2%) / 0.4983 (77.3%)` | `1.6704 (-103%) / 0.9052 (14.6%)` | `-97.2% / 18.9%` | `perm z = -1.2σ / +3.9σ` |
+| `Feynman v2 ↔ Qwen2.5-7B` (`2\|4`) `C1a / C2 / P2` | `A→B` | `120.6% / 102.4% / 97.6%` (`+81..+165σ`) | `39.2% / 56.2% / -24.0%` | `32.5% / 54.9% / -24.5%` | `perm z = +7.7σ / +86.6σ / -0.8σ` |
+| | `B→A` | `92.6% / 72.8% / 96.2%` (`+56..+193σ`) | `17.1% / 40.7% / 1.1%` | `18.4% / 55.9% / 1.2%` | `perm z = +4.9σ / +73.1σ / +4.4σ` |
+
+- **Takeaway:** Between pretrained pure-attention crystals (`Qwen3-30B ↔ Qwen2.5-7B`), a strict **rigid orthogonal rotation (`s R`)** retains **`76.1%–96.6%`** of unconstrained Ridge skill across all 4 directions/tasks (`z = +5.7σ..+49.6σ` above the Gröger permutation null), confirming genuine **isometric geometry**. Between zero-SGD `Feynman v2` and `Qwen`, Ridge aligns all 12 directed stitches (`61.4%–177.0%`, `z = +43.0σ..+233.2σ`), and rigid Procrustes `Feynman v2 → Qwen3` hits **`134.6%` (`C1a`)** and **`250.4%` (`C2`, beating Ridge itself!)**. *(Honest note: rigid isotropic Procrustes breaks on chaotic `P2` between `d=256` `Feynman v2` and `Qwen` [`z = -1.2σ / -0.8σ`] due to strong channel-scale anisotropy on Lorenz-63.)*
+
+### 3. Lie–Trotter Sparse-Gated Contact Switch (`Qwen3-30B Attn-Only`, `d_ff=256, λ=0.02`, `L=64`)
+
+| Task (`L=64` 4× OOD) | `Attn-Only` (`0` MLP) | **`Attn-Only + Lie-Trotter`** | `RowShuffle + LT` | Mean Gate (`overall`) | **Discontinuity Selectivity** |
+|---|---:|---:|---:|---:|---|
+| **`P2`** (smooth Lorenz-63) | `0.0894` | **`0.0735`** (`-17.8%`) | `0.2290` | **`1.10e-7`** *(self-zeroed)* | — *(0 discontinuities)* |
+| **`t1_billiards`** (elastic impact) | `0.1782` | **`0.1272`** (**`-28.6%`**) | `0.1940` | `7.22e-4` | **`283.9×`** (`L3`: **`30,945×`**, `0.0422 vs 1.36e-6`) |
+| `t2_friction` (stick-slip) | `0.0182` | `0.0184` *(honest null)* | `0.0235` | `3.80e-11` | `0.077×` *(`λ=0.02` over-sparsifies low-MSE regime)* |
+
+- **Takeaway:** Sparse gating completely resolves Exp 14B's smooth-vs-impact tradeoff: on smooth `P2`, the gate **self-zeros to `1.1e-7`** (improving OOD MSE `0.0894 → 0.0735` instead of Exp 14B's `1.0289` blowup), while on `t1_billiards` it cuts MSE by **`-28.6%`** with **`283.9×` overall** and **`30,945×` Layer-3** contact selectivity. *(Honest note: on `t2_friction`, where `Attn-Only` MSE is already `0.0182`, `λ=0.02` dominates the residual loss and forces the gate to `3.8e-11`.)*
+
+---
+
+## Experiment 15B: The Platonic Coprocessor (`results/exp15b/summary.json`)
+
+- **Setup:** Single-process CUDA coprocessor holding **one immutable `288.07 MB` (`151.03M`-param) `Qwen3-30B-A3B Attn-Only` crystal (`L16..23`)** resident in **`329.5 MB` GPU VRAM (`331.5 MB` peak)**, hot-swapping 3 alien physical worlds in **`0.38 µs` mean** (`p50 = 0.38 µs, p99 = 0.57 µs`) with **`0.0000%` catastrophic forgetting (`max_abs_diff == 0.0`, bit-identical across all 3 worlds)**.
+
+| World & Domain | Adapter Size (`Hz` at `T=32`) | **Platonic Coprocessor** | `RowShuffle` Control | `FF-RLS` / `Linear AR(4)` | `Scratch Transformer` (`7.45M`) |
+|---|---:|---|---|---|---|
+| **World 1: Real MIT-BIH ECG** *(8 unseen clinical subjects)* | `40.0 KB` (`10.2K`) **`138.5 Hz`** (`7.22 ms`) | `L16=0.0531`, **`L64=0.0947`** | `L64=0.2016` (**`2.13×` worse**) | `0.1588` (**`-40.4%`**) / `0.0509` | `0.0610` |
+| **World 2: 1D KS-PDE** *(16 spectral modes)* | `264.1 KB` (`67.6K` `K=1`) **`138.8 Hz`** (`7.20 ms`) | `K=1: 1.78e-3 / 6.80e-3` **`K=2: 2.69e-4 / 1.97e-3`** | `L64=1.58e-2` (**`8.03×` worse**) | `1.72e-5` / `1.59e-5` *(local-linear)* | `L16=4.41e-4` (**`-39.0%`**), `L64=1.76e-3` |
+| **World 3: `ContactHopperFault`** *(64 shock eps, `t_shock=40`)* | `24.24 MB` (`6.35M` graft) **`93.3 Hz`** (`10.72 ms`) | **`Split-Brain: 0.0538`** `settle 7.34`, `τ_mse 1.28` | `RS+Cart: 0.1026` `settle 21.63`, `τ_mse 6.52` | `FF-RLS: 0.4237` (`crash 3.1%`, `τ 128.5`) | `0.0501`, `settle 5.36`, `τ_mse 2.05` |
+
+- **World-by-World Metal Verdict:**
+  1. **World 1 (Real Clinical PhysioNet MIT-BIH ECG):** A `40 KB` linear adapter on the immutable crystal runs at **`138.5 Hz`**, beats `RowShuffle` by **`2.13×`** at `L64`, and beats online `FF-RLS` by **`-40.4%`** (`0.0947 vs 0.1588`). *(Honest note: `7.44M` `Scratch` `0.0610` and `AR(4)` `0.0509` remain stronger on quasi-periodic 2-lead ECG.)*
+  2. **World 2 (1D Chaotic KS-PDE):** Looping the same immutable crystal `K=1 → K=2` (`94.2K` params) cuts `L16` MSE **`6.61×`** (`1.776e-3 → 2.688e-4`, beating `7.45M` `Scratch` `4.407e-4` by **`-39.0%`**) and beats `RowShuffle` **`8.03×`** at `L64` (`1.973e-3 vs 1.584e-2`). *(Honest note: local-linear `FF-RLS` `1.72e-5` and `AR(4)` `1.59e-5` dominate smooth small-`dt` single-step spectral increments.)*
+  3. **World 3 (`ContactHopperFaultEnv` Double-Necessity):** **`Split-Brain` (`0.0538` RMSE, `7.34` settling steps, `1.28` post-shock torque MSE, `0.0%` crash, `93.3 Hz`)** proves **double-necessity** of both the frozen pretrained attention crystal and the domain contact cartridge: scrambling attention (`RowShuffle + Cartridge`) degrades to `0.1026 / 21.63 / 6.52`; removing the cartridge (`Attn-Only` linear lens `47.1K`) degrades to `0.0875 / 17.72 / 5.01`; and `FF-RLS` collapses (`0.4237`, `45.67` settle, `3.1%` crash; `Nominal PD = 0.2796`; `Oracle = 0.0213`).
+
+---
+
+## Experiment 15C: 5-Rung Language CPU/ROM Calibration Ladder & von Neumann ROM Cartridge (`results/exp15c/`)
+
+- **Setup:** Resolves Exp 14B's zero-shot LM-head co-adaptation finding and reconciles `@shonuudle`'s `~3%` MoE requirement with Exp 11A's `96.8%` continuous physics result. Evaluates a 5-rung calibration ladder (`Rung 0` zero-param cosine → `Rung 1` RMSNorm+bias → `Rung 2` rank-16 readout bridge → `Rung 3` per-layer rank-16 linear bridges → `Rung 4a` `RowShuffle` kill-switch / `Rung 4b` keep-`L0`-MLP control) calibrated on `cal_pool` (`assoc_copy + sub_cipher`, `128` items) and tested on strictly BPE-disjoint unseen `eval_pool` (`64` items/task), plus a **Part 3 von Neumann Plug-in ROM Cartridge** (`50` novel facts, `d_ff=128`, `6.31M` params on `OLMoE L4..11`).
+- **Artifacts:** `results/exp15c/` (`summary.json`, `qwen_ladder.json`, `olmoe_ladder.json`, `von_neumann.json`).
+
+### 1. Middle-Layer `0%`-MLP `Qwen2.5-7B` (`L10..17`) vs. Full-Depth `0%`-MoE `OLMoE-1B-7B` (`L0..15`)
+
+| Model & Condition | Trainable (`% Total`) | `assoc_copy` (`top1`) | `sub_cipher` (`top1`) | `two_hop` (`top1`) | `contradict` (`top1`) | `Trivia` (`ROM`) | `WikiText PPL` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **`Qwen2.5-7B` (`L10..17` stripped)** `Intact` | `0` (`0%`) | `90.6%` | `90.6%` | `34.4%` | `100.0%` | `86.0%` | `14.87` |
+| `Raw Attn-Only` / `Rung 0` | `0` (`0%`) | `43.8%` | `3.1%` | `18.8%` | `57.8%` | `54.0%` | `72.81` |
+| **`Rung 1` (RMSNorm + bias)** | **`89.6K` (`0.00118%`)** | **`100.0%`** | **`98.4%`** | `0.0%` | `51.6%` | `56.0%` | `61.61` |
+| `Rung 2` (Readout bridge) | `207.9K` (`0.00273%`) | `34.4%` *(cand 100%)* | `20.3%` *(cand 96.9%)* | `0.0%` | `53.1%` | `40.0%` | `8,201` |
+| `Rung 3` (Linear bridges) | `1.01M` (`0.0132%`) | `89.1%` | `48.4%` | `4.7%` | `4.7%` | `8.0%` | `1,828` |
+| **`Rung 4a` (`RowShuffle` kill-switch)** | `1.01M` (`0.0132%`) | **`14.1%`** | **`9.4%`** | `7.8%` | `0.0%` | `0.0%` | `143,285` |
+| `Rung 4b` (Keep `L10` MLP) | `888.8K` (`0.0117%`) | `84.4%` | `42.2%` | `4.7%` | `23.4%` | `4.0%` | `2,253` |
+| **`OLMoE-1B-7B` (`L0..15` ALL stripped)** `Intact` | `0` (`0%`) | `65.6%` | `26.6%` | `17.2%` | `54.7%` | `96.0%` | `21.05` |
+| **`Raw` & ALL 5 Rungs (`R0..R4b`)** | `0..1.15M` (`0..0.0166%`) | **`0.0%`** | **`0.0%`** | **`0.0%`** | **`0.0%`** | **`0.0%`** | `363K–151.6M` |
+
+- **Sharp Mechanistic Boundary Discovered:**
+  1. **Middle-Layer Pure-Attention Language CPU (`Qwen2.5-7B L10..17`):** Recalibrating just **`0.00118%`** (`89.6K` RMSNorm+bias params, `Rung 1`) recovers **`100.0%` unseen `assoc_copy`** (`NLL = 0.0007`) and **`98.4%` unseen `sub_cipher`** (`NLL = 0.0379`) — **outperforming `Intact` (`90.6%` on both)** — while `Rung 4a` `RowShuffle` collapses to `14.1% / 9.4%`. *(Honest boundary: `Rung 1` does not transfer zero-shot to uncalibrated `two_hop` [`0.0%`] or `contradiction` [`51.6%`].)*
+  2. **Outer Nonlinear MLP Shell Requirement for Discrete BPE (`OLMoE-1B-7B L0..15`):** When `100%` of MoE layers are stripped from `L0` to `L15`, **every rung (`R0..R4b`) scores `0.0%`** on unseen `eval_pool` BPE tokens (even though `Rung 3` drops `cal_pool` loss `11.9 → 1.38`). This cleanly resolves the apparent tension between `@shonuudle`'s `~3%` MoE requirement and our Exp 11A `96.8%` continuous physics result: **continuous `W_in/W_out` interfaces** couple directly into full-depth `0%`-MoE attention, whereas **discrete BPE `W_E ↔ W_U` decoding** requires an outer nonlinear MLP shell (`L0..9` / `L18..27` in `Qwen2.5-7B`).
+
+### 2. Part 3 — von Neumann Plug-in ROM Cartridge (`OLMoE-1B-7B L4..11`, `6.31M` params, `50` novel facts)
+- **Plug-in / Unplug Results (`von_neumann.json`):** Plugging the `d_ff=128` SwiGLU ROM cartridge into the frozen `OLMoE` core lifts **`direct_rom_facts` `0.0% → 64.0%`** (`NLL 16.30 → 0.96`), and unplugging restores the exact prior state with **`unplug_max_abs_logit_diff = 0.0`** and **`cpu_forgetting_after_unplug = 0.0`** (exact bit-identical unplugging). *(Honest null: `hybrid_2hop` and `hybrid_2hop_fact_cued` remain at **`0.0%`** because the underlying full-depth `0%`-MoE `OLMoE` CPU sits at `0.0%` on unseen discrete tokens; testing the same cartridge on `Qwen2.5-7B L10..17` Rung 1 is the direct next step.)*
+
+
 
 
 
