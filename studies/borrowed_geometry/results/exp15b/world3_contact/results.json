@@ -1,0 +1,282 @@
+{
+  "world": "world3_contact",
+  "env": "contact_hopper_fault",
+  "T": 100,
+  "t_shock": 40,
+  "context_len": 32,
+  "d_ff": 128,
+  "n_eval_episodes": 64,
+  "baselines": {
+    "oracle": {
+      "pre_shock_rmse": 0.01214722715551289,
+      "post_shock_rmse": 0.021315611004343215,
+      "peak_overshoot": 0.031911921588012364,
+      "settling_steps": 1.59375,
+      "crash_rate": 0.0,
+      "torque_mse_post": 0.0,
+      "contact_fraction": 0.10515625
+    },
+    "nominal_pd": {
+      "pre_shock_rmse": 0.13607731465698705,
+      "post_shock_rmse": 0.2795636109000943,
+      "peak_overshoot": 0.4474949572910524,
+      "settling_steps": 57.03125,
+      "crash_rate": 0.03125,
+      "torque_mse_post": 183.87987397469203,
+      "contact_fraction": 0.215625
+    }
+  },
+  "models": {
+    "ff_rls_092": {
+      "closed_loop_metrics": {
+        "pre_shock_rmse": 0.0393962248158387,
+        "post_shock_rmse": 0.4236947800667559,
+        "peak_overshoot": 0.6678679923732617,
+        "settling_steps": 45.671875,
+        "crash_rate": 0.03125,
+        "torque_mse_post": 128.4627294512784,
+        "contact_fraction": 0.13078125
+      }
+    },
+    "scratch_transformer": {
+      "trainable_params": 7445442,
+      "dagger_summary": {
+        "round_losses": [
+          {
+            "round": 0,
+            "beta": 1.0,
+            "start_loss": 0.3924422860145569,
+            "end_loss": 0.0009242349769920111,
+            "rollout_crash_rate": 0.0
+          },
+          {
+            "round": 1,
+            "beta": 0.5,
+            "start_loss": 0.0007988687139004469,
+            "end_loss": 0.000355551834218204,
+            "rollout_crash_rate": 0.0
+          },
+          {
+            "round": 2,
+            "beta": 0.33333333333333337,
+            "start_loss": 0.0004414100549183786,
+            "end_loss": 0.00025237759109586477,
+            "rollout_crash_rate": 0.0
+          },
+          {
+            "round": 3,
+            "beta": 0.16666666666666669,
+            "start_loss": 0.00028034538263455033,
+            "end_loss": 0.0003594118752516806,
+            "rollout_crash_rate": 0.0
+          },
+          {
+            "round": 4,
+            "beta": 0.0,
+            "start_loss": 0.0003921894822269678,
+            "end_loss": 0.00015136846923269331,
+            "rollout_crash_rate": 0.0
+          }
+        ],
+        "initial_loss": 0.3924422860145569,
+        "final_loss": 0.00015136846923269331,
+        "total_steps": 2800,
+        "n_buffer_episodes": 320
+      },
+      "closed_loop_metrics": {
+        "pre_shock_rmse": 0.02784982128172193,
+        "post_shock_rmse": 0.050131259670903434,
+        "peak_overshoot": 0.0755077924182342,
+        "settling_steps": 5.359375,
+        "crash_rate": 0.0,
+        "torque_mse_post": 2.0506412616047482,
+        "contact_fraction": 0.096875
+      }
+    },
+    "qwen3_30b_split_brain": {
+      "slice_bounds": [
+        16,
+        23
+      ],
+      "d_ff": 128,
+      "trainable_params": 6354947,
+      "graft_params": 6307840,
+      "frozen_params": 151029760,
+      "dagger_summary": {
+        "round_losses": [
+          {
+            "round": 0,
+            "beta": 1.0,
+            "start_loss": 0.2748141288757324,
+            "end_loss": 0.0012548721861094236,
+            "rollout_crash_rate": 0.0
+          },
+          {
+            "round": 1,
+            "beta": 0.5,
+            "start_loss": 0.0024740765802562237,
+            "end_loss": 0.0009871200891211629,
+            "rollout_crash_rate": 0.0
+          },
+          {
+            "round": 2,
+            "beta": 0.33333333333333337,
+            "start_loss": 0.0009539183229207993,
+            "end_loss": 0.0004373175906948745,
+            "rollout_crash_rate": 0.0
+          },
+          {
+            "round": 3,
+            "beta": 0.16666666666666669,
+            "start_loss": 0.0004913319135084748,
+            "end_loss": 0.000593676813878119,
+            "rollout_crash_rate": 0.0
+          },
+          {
+            "round": 4,
+            "beta": 0.0,
+            "start_loss": 0.0004325122572481632,
+            "end_loss": 0.00022756180260330439,
+            "rollout_crash_rate": 0.0
+          }
+        ],
+        "initial_loss": 0.2748141288757324,
+        "final_loss": 0.00022756180260330439,
+        "total_steps": 2800,
+        "n_buffer_episodes": 320
+      },
+      "closed_loop_metrics": {
+        "pre_shock_rmse": 0.03654643841173488,
+        "post_shock_rmse": 0.053840901351125216,
+        "peak_overshoot": 0.08972144598651241,
+        "settling_steps": 7.34375,
+        "crash_rate": 0.0,
+        "torque_mse_post": 1.280079093931767,
+        "contact_fraction": 0.114375
+      }
+    },
+    "qwen3_30b_linear_lens": {
+      "slice_bounds": [
+        16,
+        23
+      ],
+      "trainable_params": 47107,
+      "frozen_params": 151029760,
+      "dagger_summary": {
+        "round_losses": [
+          {
+            "round": 0,
+            "beta": 1.0,
+            "start_loss": 0.24752181768417358,
+            "end_loss": 0.004455003421753645,
+            "rollout_crash_rate": 0.0
+          },
+          {
+            "round": 1,
+            "beta": 0.5,
+            "start_loss": 0.0028084609657526016,
+            "end_loss": 0.004110896959900856,
+            "rollout_crash_rate": 0.0
+          },
+          {
+            "round": 2,
+            "beta": 0.33333333333333337,
+            "start_loss": 0.0027688604313880205,
+            "end_loss": 0.002273797057569027,
+            "rollout_crash_rate": 0.0
+          },
+          {
+            "round": 3,
+            "beta": 0.16666666666666669,
+            "start_loss": 0.002137374132871628,
+            "end_loss": 0.0012272533494979143,
+            "rollout_crash_rate": 0.0
+          },
+          {
+            "round": 4,
+            "beta": 0.0,
+            "start_loss": 0.00207639392465353,
+            "end_loss": 0.0008875119965523481,
+            "rollout_crash_rate": 0.0
+          }
+        ],
+        "initial_loss": 0.24752181768417358,
+        "final_loss": 0.0008875119965523481,
+        "total_steps": 2800,
+        "n_buffer_episodes": 320
+      },
+      "closed_loop_metrics": {
+        "pre_shock_rmse": 0.06280693005828562,
+        "post_shock_rmse": 0.08752916271798826,
+        "peak_overshoot": 0.13359237387968004,
+        "settling_steps": 17.71875,
+        "crash_rate": 0.0,
+        "torque_mse_post": 5.0109337669341265,
+        "contact_fraction": 0.078125
+      }
+    },
+    "qwen3_30b_row_shuffle_split_brain": {
+      "slice_bounds": [
+        16,
+        23
+      ],
+      "mode": "row_shuffle",
+      "d_ff": 128,
+      "trainable_params": 6354947,
+      "graft_params": 6307840,
+      "frozen_params": 151029760,
+      "dagger_summary": {
+        "round_losses": [
+          {
+            "round": 0,
+            "beta": 1.0,
+            "start_loss": 0.3971936106681824,
+            "end_loss": 0.0041128117591142654,
+            "rollout_crash_rate": 0.0
+          },
+          {
+            "round": 1,
+            "beta": 0.5,
+            "start_loss": 0.0043837158009409904,
+            "end_loss": 0.0046188319101929665,
+            "rollout_crash_rate": 0.0
+          },
+          {
+            "round": 2,
+            "beta": 0.33333333333333337,
+            "start_loss": 0.004020068794488907,
+            "end_loss": 0.0030654696747660637,
+            "rollout_crash_rate": 0.0
+          },
+          {
+            "round": 3,
+            "beta": 0.16666666666666669,
+            "start_loss": 0.0017005889676511288,
+            "end_loss": 0.0021292278543114662,
+            "rollout_crash_rate": 0.0
+          },
+          {
+            "round": 4,
+            "beta": 0.0,
+            "start_loss": 0.001947422744706273,
+            "end_loss": 0.0010524585377424955,
+            "rollout_crash_rate": 0.0
+          }
+        ],
+        "initial_loss": 0.3971936106681824,
+        "final_loss": 0.0010524585377424955,
+        "total_steps": 2800,
+        "n_buffer_episodes": 320
+      },
+      "closed_loop_metrics": {
+        "pre_shock_rmse": 0.05383530009880487,
+        "post_shock_rmse": 0.10258437252635197,
+        "peak_overshoot": 0.16228147987585897,
+        "settling_steps": 21.625,
+        "crash_rate": 0.0,
+        "torque_mse_post": 6.522338072315733,
+        "contact_fraction": 0.14359375
+      }
+    }
+  }
+}

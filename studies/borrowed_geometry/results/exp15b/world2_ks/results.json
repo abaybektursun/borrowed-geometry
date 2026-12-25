@@ -1,0 +1,87 @@
+{
+  "world": "world2_ks",
+  "d_modes": 16,
+  "train_length": 16,
+  "eval_lengths": [
+    16,
+    32,
+    64
+  ],
+  "models": {
+    "ff_rls": {
+      "eval_metrics": {
+        "L16_mse": 5.1729959411454e-05,
+        "L16_mse_second_half": 2.2332413414720665e-05,
+        "L32_mse": 2.931233395967068e-05,
+        "L32_mse_second_half": 1.192971921636721e-05,
+        "L64_mse": 1.718570474517986e-05,
+        "L64_mse_second_half": 7.250119422505382e-06
+      }
+    },
+    "linear_ar4": {
+      "eval_metrics": {
+        "L16_mse": 5.1679164887337383e-05,
+        "L16_mse_second_half": 1.3633130479857821e-05,
+        "L32_mse": 2.673471112889746e-05,
+        "L32_mse_second_half": 8.800238998670301e-06,
+        "L64_mse": 1.5879009207045555e-05,
+        "L64_mse_second_half": 8.2952420317792e-06
+      }
+    },
+    "scratch_transformer": {
+      "trainable_params": 7448656,
+      "frozen_params": 0,
+      "train_final_loss": NaN,
+      "eval_metrics": {
+        "16": 0.0004407130036270246,
+        "32": 0.000523524679010734,
+        "64": 0.0017622698214836419
+      }
+    },
+    "qwen3_30b_attn_only_k1": {
+      "trainable_params": 67601,
+      "frozen_params": 151029760,
+      "train_final_loss": NaN,
+      "eval_metrics": {
+        "16": 0.001776157645508647,
+        "32": 0.0033461068524047732,
+        "64": 0.0068047791719436646
+      },
+      "slice_bounds": [
+        16,
+        23
+      ],
+      "num_passes": 1
+    },
+    "qwen3_30b_attn_only_k2": {
+      "trainable_params": 94229,
+      "frozen_params": 151029760,
+      "train_final_loss": NaN,
+      "eval_metrics": {
+        "16": 0.0002688383683562279,
+        "32": 0.0006918481085449457,
+        "64": 0.0019725330639630556
+      },
+      "slice_bounds": [
+        16,
+        23
+      ],
+      "num_passes": 2
+    },
+    "qwen3_30b_row_shuffle": {
+      "trainable_params": 67601,
+      "frozen_params": 151029760,
+      "train_final_loss": NaN,
+      "eval_metrics": {
+        "16": 0.0046019405126571655,
+        "32": 0.007567781489342451,
+        "64": 0.015844504348933697
+      },
+      "slice_bounds": [
+        16,
+        23
+      ],
+      "mode": "row_shuffle"
+    }
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "device": "cuda",
+  "n_worlds": 3,
+  "shared_crystal_verified": true,
+  "backbone_params": 151029760,
+  "backbone_mb": 288.06640625,
+  "resident_gpu_mb": 329.49755859375,
+  "peak_gpu_mb": 331.5244140625,
+  "hot_swap_ms_mean": 0.0003844333317222966,
+  "hot_swap_ms_p50": 0.0003800000740739051,
+  "hot_swap_ms_p99": 0.0005699998837371822,
+  "all_bit_identical": true,
+  "forgetting_pct": 0.0,
+  "forgetting_by_world": {
+    "world1_ecg": {
+      "bit_identical": true,
+      "max_abs_diff": 0.0,
+      "forgetting_pct": 0.0
+    },
+    "world2_ks": {
+      "bit_identical": true,
+      "max_abs_diff": 0.0,
+      "forgetting_pct": 0.0
+    },
+    "world3_contact": {
+      "bit_identical": true,
+      "max_abs_diff": 0.0,
+      "forgetting_pct": 0.0
+    }
+  },
+  "per_world": {
+    "world1_ecg": {
+      "seq_len": 32,
+      "adapter_params": 10243,
+      "adapter_kb": 40.01171875,
+      "adapter_mb": 0.039073944091796875,
+      "latency_ms_mean": 7.221516280010292,
+      "latency_ms_p50": 7.19751300016469,
+      "latency_ms_p95": 7.309648000045854,
+      "latency_ms_p99": 7.362960000136809,
+      "hz_mean": 138.47507382460333,
+      "hz_p50": 138.93687999967744
+    },
+    "world2_ks": {
+      "seq_len": 32,
+      "adapter_params": 67601,
+      "adapter_kb": 264.06640625,
+      "adapter_mb": 0.2578773498535156,
+      "latency_ms_mean": 7.202235319982719,
+      "latency_ms_p50": 7.1815520000200195,
+      "latency_ms_p95": 7.284817000027033,
+      "latency_ms_p99": 7.2888370000327996,
+      "hz_mean": 138.8457826732603,
+      "hz_p50": 139.24566723143025
+    },
+    "world3_contact": {
+      "seq_len": 32,
+      "adapter_params": 6354947,
+      "adapter_kb": 24824.01171875,
+      "adapter_mb": 24.242198944091797,
+      "latency_ms_mean": 10.717098519994579,
+      "latency_ms_p50": 10.675798999955077,
+      "latency_ms_p95": 10.845886999959475,
+      "latency_ms_p99": 10.85888700004034,
+      "hz_mean": 93.30883710122932,
+      "hz_p50": 93.66980401225312
+    }
+  },
+  "repo_id": "Qwen/Qwen3-30B-A3B",
+  "slice_bounds": [
+    16,
+    23
+  ],
+  "loaded_trained_ckpts": {
+    "world1_ecg": true,
+    "world2_ks": true,
+    "world3_contact": true
+  },
+  "dry": false
+}
