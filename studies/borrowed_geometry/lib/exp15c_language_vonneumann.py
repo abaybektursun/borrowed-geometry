@@ -153,12 +153,57 @@ def _get_attention_submodule(layer: nn.Module) -> nn.Module | None:
 
 
 def _param_sha256(params: Sequence[nn.Parameter]) -> str:
-    """Deterministic digest over parameter tensors (for strict zero-mutation verification)."""
+    """Deterministic digest over parameter tensors (for strict zero-mutation verification).
+
+    For small/CPU parameter sets (<=128 MB), hashes raw float32 bytes directly via SHA-256.
+    For large CUDA models (e.g., 30B MoE with 50-60 GB of bf16 weights), computes an exact
+    bit-level position-sensitive GPU digest over raw tensor bytes with zero CPU transfer,
+    avoiding >10 min single-threaded CPU SHA-256 stalls while still detecting any 1-bit ULP flip.
+    """
     h = hashlib.sha256()
+    total_cuda_bytes = sum(
+        p.numel() * p.element_size() for p in params if p.device.type == "cuda"
+    )
+    use_gpu_fast = total_cuda_bytes > (128 * 1024 * 1024)
+    col_weights_cache: dict[torch.device, Tensor] = {}
     with torch.no_grad():
         for p in params:
-            arr = p.detach().float().cpu().contiguous().numpy().tobytes()
-            h.update(arr)
+            if use_gpu_fast and p.device.type == "cuda":
+                raw = p.detach().contiguous().view(torch.uint8).reshape(-1)
+                n_bytes = int(raw.numel())
+                rem = n_bytes % 8
+                if rem:
+                    raw = F.pad(raw, (0, 8 - rem))
+                words = raw.view(torch.int64)
+                n_w = int(words.numel())
+                # Pad to multiple of 1024 for O(sqrt(N)) position-sensitive hashing on GPU
+                cols = 1024
+                pad_w = (cols - (n_w % cols)) % cols
+                if pad_w:
+                    words = F.pad(words, (0, pad_w))
+                mat = words.view(-1, cols)
+                rows = int(mat.shape[0])
+                dev = p.device
+                cw = col_weights_cache.get(dev)
+                if cw is None:
+                    cw = (
+                        torch.arange(1, cols + 1, device=dev, dtype=torch.int64)
+                        * 6364136223846793005
+                        + 1442695040888963407
+                    )
+                    col_weights_cache[dev] = cw
+                rw = (
+                    torch.arange(1, rows + 1, device=dev, dtype=torch.int64)
+                    * 2862933555777941757
+                    + 3037000493
+                )
+                s1 = int(words.sum().item())
+                s2 = int((mat * cw.unsqueeze(0)).sum(dim=1).mul(rw).sum().item())
+                s3 = int((words ^ (words >> 17)).sum().item())
+                h.update(f"{tuple(p.shape)}:{p.dtype}:{s1}:{s2}:{s3};".encode("ascii"))
+            else:
+                arr = p.detach().float().cpu().contiguous().numpy().tobytes()
+                h.update(arr)
     return h.hexdigest()
 
 
