@@ -95,7 +95,7 @@ VALID_PHASES: tuple[str, ...] = (
 )
 
 QWEN25_7B_REPO = "Qwen/Qwen2.5-7B"
-QWEN3_30B_REPO = "Qwen/Qwen3-30B-A3B"
+QWEN3_30B_REPO = "Qwen/Qwen3-30B-A3B-Base"
 QWEN3_4B_REPO = "Qwen/Qwen3-4B-Base"
 
 
@@ -808,6 +808,22 @@ def _run_stage0b_model(
                     out_dir,
                     args.s3_sync_prefix,
                 )
+        if not verdict.get("passed") and linear_bridge_rows:
+            lb_ordered = [linear_bridge_rows[k] for k in sorted(linear_bridge_rows.keys())]
+            v_lb = evaluate_gate_0b2_qwen3(rows_by_k[0], lb_ordered, row_shuffle_row=rs_row)
+            if v_lb.get("passed"):
+                verdict = v_lb
+                verdict["best_cal_mode"] = "linear_bridge_r16"
+                for k_str, k_info in verdict.get("per_k", {}).items():
+                    k_val = int(k_str)
+                    if k_info.get("passed") and k_val in linear_bridge_rows:
+                        linear_bridge_rows[k_val]["gate_pass"] = True
+                        _save_and_sync_json(
+                            phase_dir / f"carve_K{k_val}_linear_bridge_r16.json",
+                            dict(linear_bridge_rows[k_val]),
+                            out_dir,
+                            args.s3_sync_prefix,
+                        )
 
     payload = {
         "phase": phase_name,
@@ -872,7 +888,7 @@ def _run_full17b_model(
             k_star = int(verdict["selected_k_star"])
         cal_mode = str(verdict.get("best_cal_mode", "bias_only"))
 
-    if repo_id == QWEN3_30B_REPO and args.qwen3_k_star is not None:
+    if repo_id == args.qwen3_repo and args.qwen3_k_star is not None:
         k_star = int(args.qwen3_k_star)
 
     # Fail loudly BEFORE touching HF tokenizer / model weights if Stage-0B cal_state is missing in non-dry mode!
@@ -1260,6 +1276,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-evict", action="store_true", help="Do not evict HF Hub caches after model finishes")
     p.add_argument("--s3-sync-prefix", type=str, default=None, help="Optional s3://bucket/prefix for immediate per-unit sync")
     p.add_argument("--qwen25-k-list", type=str, default="0,8,12", help="Comma-separated K depths for Qwen2.5-7B")
+    p.add_argument("--qwen3-repo", type=str, default=QWEN3_30B_REPO, help="HF repo ID for Qwen3-30B-A3B MoE")
     p.add_argument("--qwen3-k-list", type=str, default="0,8,16,24,32,40", help="Comma-separated K depths for Qwen3-30B-A3B")
     p.add_argument("--qwen3-k-star", type=int, default=None, help="Manual override for Qwen3-30B K* in full17b_qwen3")
     p.add_argument("--n-facts-list", type=str, default="50,200,500", help="Comma-separated fact counts N for Full 17B")
@@ -1357,7 +1374,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 payload = _run_stage0b_model(
                     phase_name=phase,
                     model_tag="qwen3_30b",
-                    repo_id=QWEN3_30B_REPO,
+                    repo_id=str(args.qwen3_repo),
                     k_list=ks,
                     row_shuffle_k=2 if args.dry else 24,
                     out_dir=out_dir,
@@ -1387,7 +1404,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     phase_name=phase,
                     stage0b_phase_name="stage0b_qwen3",
                     model_tag="qwen3_30b",
-                    repo_id=QWEN3_30B_REPO,
+                    repo_id=str(args.qwen3_repo),
                     default_k=2 if args.dry else 24,
                     run_depth_ablation=False,
                     evict_after=True,
