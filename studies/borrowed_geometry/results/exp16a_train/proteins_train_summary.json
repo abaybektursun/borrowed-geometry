@@ -1,0 +1,111 @@
+{
+  "universe": "proteins",
+  "config": {
+    "n_layers": 12,
+    "hidden_size": 768,
+    "n_heads": 12,
+    "head_dim": 64,
+    "ffn_size": 2048,
+    "vocab_size": 4096,
+    "max_seq_len": 512,
+    "rope_theta": 10000.0,
+    "rms_norm_eps": 1e-06,
+    "init_std": 0.02,
+    "tie_word_embeddings": true
+  },
+  "total_params": 88099584,
+  "non_embedding_params": 84953856,
+  "compiled": false,
+  "total_steps": 15259,
+  "tokens_seen": 1000013824,
+  "last_train_loss": 5.550815105438232,
+  "stopped_early": false,
+  "saved_ckpts": {
+    "0M": "/work/out/checkpoints/proteins/proteins_0M.pt",
+    "1M": "/work/out/checkpoints/proteins/proteins_1M.pt",
+    "3M": "/work/out/checkpoints/proteins/proteins_3M.pt",
+    "10M": "/work/out/checkpoints/proteins/proteins_10M.pt",
+    "30M": "/work/out/checkpoints/proteins/proteins_30M.pt",
+    "100M": "/work/out/checkpoints/proteins/proteins_100M.pt",
+    "300M": "/work/out/checkpoints/proteins/proteins_300M.pt",
+    "600M": "/work/out/checkpoints/proteins/proteins_600M.pt",
+    "1000M": "/work/out/checkpoints/proteins/proteins_1000M.pt"
+  },
+  "history": [
+    {
+      "step": 0,
+      "tokens_m": 0,
+      "tokens_seen": 0,
+      "train_loss": null,
+      "val_loss": 8.474026322364807
+    },
+    {
+      "step": 15,
+      "tokens_m": 1,
+      "tokens_seen": 983040,
+      "train_loss": 7.681285619735718,
+      "val_loss": 7.730438411235809
+    },
+    {
+      "step": 46,
+      "tokens_m": 3,
+      "tokens_seen": 3014656,
+      "train_loss": 6.963805198669434,
+      "val_loss": 7.170926988124847
+    },
+    {
+      "step": 153,
+      "tokens_m": 10,
+      "tokens_seen": 10027008,
+      "train_loss": 6.794708251953125,
+      "val_loss": 6.9970574378967285
+    },
+    {
+      "step": 458,
+      "tokens_m": 30,
+      "tokens_seen": 30015488,
+      "train_loss": 6.492523908615112,
+      "val_loss": 6.595797896385193
+    },
+    {
+      "step": 1526,
+      "tokens_m": 100,
+      "tokens_seen": 100007936,
+      "train_loss": 6.152521371841431,
+      "val_loss": 5.732409119606018
+    },
+    {
+      "step": 4578,
+      "tokens_m": 300,
+      "tokens_seen": 300023808,
+      "train_loss": 5.936768054962158,
+      "val_loss": 5.145908832550049
+    },
+    {
+      "step": 9155,
+      "tokens_m": 600,
+      "tokens_seen": 599982080,
+      "train_loss": 5.7563536167144775,
+      "val_loss": 4.929022550582886
+    },
+    {
+      "step": 15259,
+      "tokens_m": 1000,
+      "tokens_seen": 1000013824,
+      "train_loss": 5.550815105438232,
+      "val_loss": 4.787031590938568
+    }
+  ],
+  "data_meta": {
+    "universe": "proteins",
+    "source": "https://ftp.uniprot.org/pub/databases/uniprot/uniref/uniref50/uniref50.fasta.gz",
+    "vocab_size": 4096,
+    "eos_token_id": 4095,
+    "train_path": "/work/data/proteins/train.bin",
+    "val_path": "/work/data/proteins/val.bin",
+    "tokenizer_path": "/work/data/proteins/tokenizer.json",
+    "train_tokens": 1050000000,
+    "val_tokens": 10000000,
+    "docs_encoded": 1538048
+  }
+}
