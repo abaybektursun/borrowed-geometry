@@ -338,8 +338,17 @@ def fit_exact_procrustes_gauge(
         raise ValueError(f"Degenerate zero-variance H_tgt in Procrustes: ||Y_c||_F={y_fro}")
 
     M = Xc.T @ Yc  # [d_src, d_tgt]
-    U, sigmas, Vh = torch.linalg.svd(M, full_matrices=False)  # U:[d_src, r], Vh:[r, d_tgt]
-    R = (U @ Vh).contiguous()  # [d_src, d_tgt], partial isometry
+    if M.numel() >= 512 * 512 and torch.cuda.is_available():
+        U_g, sigmas_g, Vh_g = torch.linalg.svd(M.cuda(), full_matrices=False)
+        R_g = U_g @ Vh_g
+        U = U_g.cpu()
+        sigmas = sigmas_g.cpu()
+        Vh = Vh_g.cpu()
+        R = R_g.cpu().contiguous()
+        del U_g, sigmas_g, Vh_g, R_g
+    else:
+        U, sigmas, Vh = torch.linalg.svd(M, full_matrices=False)  # U:[d_src, r], Vh:[r, d_tgt]
+        R = (U @ Vh).contiguous()  # [d_src, d_tgt], partial isometry
 
     xr_fro = float(torch.linalg.norm(Xc @ R).item())
     yrt_fro = float(torch.linalg.norm(Yc @ R.T).item())
@@ -1564,19 +1573,19 @@ def evaluate_fixed_gauge_physics_stitch(
         # Fit bypass & n_perm=50 true-derangement Procrustes controls
         fit_b1 = fit_exact_procrustes_gauge(src_ent, dst_mid, scale_mode="ols")
         fit_b2 = fit_exact_procrustes_gauge(src_mid_data, Zb_ro, scale_mode="ols")
+        b1_S, b1_b = fit_b1["S"].to(dev), fit_b1["b"].to(dev)
+        b2_S, b2_b = fit_b2["S"].to(dev), fit_b2["b"].to(dev)
         perm_arr = sample_true_derangement_perms(int(src_mid.shape[0]), int(n_perm), seed=int(perm_seed))
-        perm_fits = [
-            fit_exact_procrustes_gauge(
+        perm_maps: list[tuple[Tensor, Tensor]] = []
+        for pi in range(int(n_perm)):
+            pf = fit_exact_procrustes_gauge(
                 src_mid.index_select(0, torch.from_numpy(perm_arr[pi])),
                 dst_mid,
                 scale_mode="ols",
+                max_svd_vecs=1,
             )
-            for pi in range(int(n_perm))
-        ]
-
-        b1_S, b1_b = fit_b1["S"].to(dev), fit_b1["b"].to(dev)
-        b2_S, b2_b = fit_b2["S"].to(dev), fit_b2["b"].to(dev)
-        perm_maps = [(pf["S"].to(dev), pf["b"].to(dev)) for pf in perm_fits]
+            perm_maps.append((pf["S"].to(dev), pf["b"].to(dev)))
+            del pf
 
         # Hold each candidate rotation R strictly frozen and refit ONLY the target-domain
         # centering means (mu_src^dom, mu_tgt^dom) and 1 scalar s^dom on (src_mid, dst_mid)

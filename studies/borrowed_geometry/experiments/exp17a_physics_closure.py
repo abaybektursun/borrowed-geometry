@@ -970,7 +970,7 @@ def run_phase_17a2(
         rms_opts = (True,)
         betas_eng = (1.0, 4.0)
     else:
-        betas_prot = (0.05, 0.1, 0.25, 0.5, 1.0, 2.0)
+        betas_prot = (0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0)
         scopes_prot = ("top8_ind_L6_8", "all_L0_11")
         rms_opts = (False, True)
         betas_eng = (0.25, 0.5, 1.0, 2.0, 4.0)
