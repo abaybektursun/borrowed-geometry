@@ -1,0 +1,489 @@
+{
+  "phase": "olmoe_ladder",
+  "repo_id": "allenai/OLMoE-1B-7B-0924",
+  "dry": false,
+  "elapsed_sec": 974.7925727367401,
+  "pool_sizes": {
+    "cal": 96,
+    "eval": 96,
+    "cartridge": 160,
+    "bpe_verified": true
+  },
+  "ladder": {
+    "layer_range": [
+      0,
+      15
+    ],
+    "n_layers_total": 16,
+    "total_model_params": 6919161856,
+    "cal_task_names": [
+      "assoc_copy",
+      "sub_cipher"
+    ],
+    "n_cal_items": 128,
+    "frozen_core_verified": true,
+    "intact": {
+      "cpu": {
+        "assoc_copy": {
+          "top1_acc": 0.65625,
+          "cand_acc": 0.71875,
+          "mean_nll": 3.534857664257288,
+          "mean_logprob": -3.534857664257288,
+          "n_items": 64
+        },
+        "sub_cipher": {
+          "top1_acc": 0.265625,
+          "cand_acc": 0.328125,
+          "mean_nll": 3.0583222988061607,
+          "mean_logprob": -3.0583222988061607,
+          "n_items": 64
+        },
+        "two_hop_syllogism": {
+          "top1_acc": 0.171875,
+          "cand_acc": 0.1875,
+          "mean_nll": 3.997698299586773,
+          "mean_logprob": -3.997698299586773,
+          "n_items": 64
+        },
+        "in_context_contradiction": {
+          "top1_acc": 0.546875,
+          "cand_acc": 0.546875,
+          "mean_nll": 0.7086137335281819,
+          "mean_logprob": -0.7086137335281819,
+          "n_items": 64
+        },
+        "mean_top1_acc": 0.41015625,
+        "mean_cand_acc": 0.4453125,
+        "mean_nll": 2.824872999044601
+      },
+      "rom": {
+        "trivia": {
+          "top1_acc": 0.96,
+          "cand_acc": 1.0,
+          "mean_nll": 0.41986734500154854,
+          "mean_logprob": -0.41986734500154854,
+          "n_items": 50
+        },
+        "wikitext_ppl": 21.05174857092819
+      }
+    },
+    "raw_attn_only": {
+      "cpu": {
+        "assoc_copy": {
+          "top1_acc": 0.0,
+          "cand_acc": 0.109375,
+          "mean_nll": 12.23367478698492,
+          "mean_logprob": -12.23367478698492,
+          "n_items": 64
+        },
+        "sub_cipher": {
+          "top1_acc": 0.0,
+          "cand_acc": 0.0625,
+          "mean_nll": 12.597517110407352,
+          "mean_logprob": -12.597517110407352,
+          "n_items": 64
+        },
+        "two_hop_syllogism": {
+          "top1_acc": 0.0,
+          "cand_acc": 0.015625,
+          "mean_nll": 13.559841103851795,
+          "mean_logprob": -13.559841103851795,
+          "n_items": 64
+        },
+        "in_context_contradiction": {
+          "top1_acc": 0.0,
+          "cand_acc": 0.484375,
+          "mean_nll": 11.534304961562157,
+          "mean_logprob": -11.534304961562157,
+          "n_items": 64
+        },
+        "mean_top1_acc": 0.0,
+        "mean_cand_acc": 0.16796875,
+        "mean_nll": 12.481334490701556
+      },
+      "rom": {
+        "trivia": {
+          "top1_acc": 0.0,
+          "cand_acc": 0.08,
+          "mean_nll": 11.719789295196533,
+          "mean_logprob": -11.719789295196533,
+          "n_items": 50
+        },
+        "wikitext_ppl": 363099.08554414246
+      }
+    },
+    "rung0_zero_param_cosine": {
+      "trainable_params": 0,
+      "trainable_pct": 0.0,
+      "diagnostic": {
+        "cpu": {
+          "assoc_copy": {
+            "centered_cos_WE_acc": 0.015625,
+            "uncentered_cos_WE_acc": 0.078125,
+            "centered_cos_WU_acc": 0.0,
+            "chance_acc": 0.08333333333333333,
+            "n_items": 64
+          },
+          "sub_cipher": {
+            "centered_cos_WE_acc": 0.015625,
+            "uncentered_cos_WE_acc": 0.0625,
+            "centered_cos_WU_acc": 0.078125,
+            "chance_acc": 0.08333333333333333,
+            "n_items": 64
+          },
+          "two_hop_syllogism": {
+            "centered_cos_WE_acc": 0.0625,
+            "uncentered_cos_WE_acc": 0.046875,
+            "centered_cos_WU_acc": 0.03125,
+            "chance_acc": 0.06666666666666667,
+            "n_items": 64
+          },
+          "in_context_contradiction": {
+            "centered_cos_WE_acc": 0.453125,
+            "uncentered_cos_WE_acc": 0.484375,
+            "centered_cos_WU_acc": 0.546875,
+            "chance_acc": 0.5,
+            "n_items": 64
+          },
+          "mean_centered_cos_WE_acc": 0.13671875
+        },
+        "rom_trivia": {
+          "centered_cos_WE_acc": 0.12,
+          "uncentered_cos_WE_acc": 0.0,
+          "centered_cos_WU_acc": 0.42,
+          "chance_acc": 0.020408163265306124,
+          "n_items": 50
+        }
+      },
+      "eval": {
+        "cpu": {
+          "assoc_copy": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.109375,
+            "mean_nll": 12.23367478698492,
+            "mean_logprob": -12.23367478698492,
+            "n_items": 64
+          },
+          "sub_cipher": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.0625,
+            "mean_nll": 12.597517110407352,
+            "mean_logprob": -12.597517110407352,
+            "n_items": 64
+          },
+          "two_hop_syllogism": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.015625,
+            "mean_nll": 13.559841103851795,
+            "mean_logprob": -13.559841103851795,
+            "n_items": 64
+          },
+          "in_context_contradiction": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.484375,
+            "mean_nll": 11.534304961562157,
+            "mean_logprob": -11.534304961562157,
+            "n_items": 64
+          },
+          "mean_top1_acc": 0.0,
+          "mean_cand_acc": 0.16796875,
+          "mean_nll": 12.481334490701556
+        },
+        "rom": {
+          "trivia": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.08,
+            "mean_nll": 11.719789295196533,
+            "mean_logprob": -11.719789295196533,
+            "n_items": 50
+          },
+          "wikitext_ppl": 363099.08554414246
+        }
+      }
+    },
+    "rung1_rmsnorm_bias": {
+      "trainable_params": 100352,
+      "trainable_pct": 0.0014503490753432666,
+      "train": {
+        "steps": 400,
+        "batch_size": 8,
+        "lr": 0.003,
+        "loss_first": 11.379592776298523,
+        "loss_last": 4.0973381996154785
+      },
+      "eval": {
+        "cpu": {
+          "assoc_copy": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.046875,
+            "mean_nll": 15.333187580108643,
+            "mean_logprob": -15.333187580108643,
+            "n_items": 64
+          },
+          "sub_cipher": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.03125,
+            "mean_nll": 15.325584352016449,
+            "mean_logprob": -15.325584352016449,
+            "n_items": 64
+          },
+          "two_hop_syllogism": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.109375,
+            "mean_nll": 14.833923622965813,
+            "mean_logprob": -14.833923622965813,
+            "n_items": 64
+          },
+          "in_context_contradiction": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.5,
+            "mean_nll": 14.843205913901329,
+            "mean_logprob": -14.843205913901329,
+            "n_items": 64
+          },
+          "mean_top1_acc": 0.0,
+          "mean_cand_acc": 0.171875,
+          "mean_nll": 15.083975367248058
+        },
+        "rom": {
+          "trivia": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.02,
+            "mean_nll": 16.154816226959227,
+            "mean_logprob": -16.154816226959227,
+            "n_items": 50
+          },
+          "wikitext_ppl": 2687455.20994355
+        }
+      }
+    },
+    "rung2_readout_bridge": {
+      "trainable_params": 167936,
+      "trainable_pct": 0.0024271147791458747,
+      "rank": 16,
+      "train": {
+        "steps": 400,
+        "batch_size": 8,
+        "lr": 0.003,
+        "loss_first": 12.499991655349731,
+        "loss_last": 3.433555230498314
+      },
+      "eval": {
+        "cpu": {
+          "assoc_copy": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.046875,
+            "mean_nll": 14.909097224473953,
+            "mean_logprob": -14.909097224473953,
+            "n_items": 64
+          },
+          "sub_cipher": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.046875,
+            "mean_nll": 14.95671571791172,
+            "mean_logprob": -14.95671571791172,
+            "n_items": 64
+          },
+          "two_hop_syllogism": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.09375,
+            "mean_nll": 14.027760058641434,
+            "mean_logprob": -14.027760058641434,
+            "n_items": 64
+          },
+          "in_context_contradiction": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.5,
+            "mean_nll": 14.651244789361954,
+            "mean_logprob": -14.651244789361954,
+            "n_items": 64
+          },
+          "mean_top1_acc": 0.0,
+          "mean_cand_acc": 0.171875,
+          "mean_nll": 14.636204447597265
+        },
+        "rom": {
+          "trivia": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.02,
+            "mean_nll": 15.356787490844727,
+            "mean_logprob": -15.356787490844727,
+            "n_items": 50
+          },
+          "wikitext_ppl": 1854828.4145011888
+        }
+      }
+    },
+    "rung3_linear_bridges": {
+      "trainable_params": 1148928,
+      "trainable_pct": 0.016605016964644337,
+      "rank": 16,
+      "train": {
+        "steps": 400,
+        "batch_size": 8,
+        "lr": 0.003,
+        "loss_first": 11.901580810546875,
+        "loss_last": 1.3764410568401217
+      },
+      "eval": {
+        "cpu": {
+          "assoc_copy": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.078125,
+            "mean_nll": 14.450077012181282,
+            "mean_logprob": -14.450077012181282,
+            "n_items": 64
+          },
+          "sub_cipher": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.109375,
+            "mean_nll": 18.994778856635094,
+            "mean_logprob": -18.994778856635094,
+            "n_items": 64
+          },
+          "two_hop_syllogism": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.09375,
+            "mean_nll": 15.454427376389503,
+            "mean_logprob": -15.454427376389503,
+            "n_items": 64
+          },
+          "in_context_contradiction": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.5,
+            "mean_nll": 18.372798264026642,
+            "mean_logprob": -18.372798264026642,
+            "n_items": 64
+          },
+          "mean_top1_acc": 0.0,
+          "mean_cand_acc": 0.1953125,
+          "mean_nll": 16.81802037730813
+        },
+        "rom": {
+          "trivia": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.04,
+            "mean_nll": 17.07114866256714,
+            "mean_logprob": -17.07114866256714,
+            "n_items": 50
+          },
+          "wikitext_ppl": 151599217.44848016
+        }
+      }
+    },
+    "rung4a_row_shuffle_kill_switch": {
+      "trainable_params": 1148928,
+      "trainable_pct": 0.016605016964644337,
+      "n_attn_linears_shuffled": 64,
+      "train": {
+        "steps": 400,
+        "batch_size": 8,
+        "lr": 0.003,
+        "loss_first": 13.2124685049057,
+        "loss_last": 2.338356629014015
+      },
+      "eval": {
+        "cpu": {
+          "assoc_copy": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.046875,
+            "mean_nll": 15.248109728097916,
+            "mean_logprob": -15.248109728097916,
+            "n_items": 64
+          },
+          "sub_cipher": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.09375,
+            "mean_nll": 16.06540308892727,
+            "mean_logprob": -16.06540308892727,
+            "n_items": 64
+          },
+          "two_hop_syllogism": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.125,
+            "mean_nll": 14.286685451865196,
+            "mean_logprob": -14.286685451865196,
+            "n_items": 64
+          },
+          "in_context_contradiction": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.5,
+            "mean_nll": 15.944674581289291,
+            "mean_logprob": -15.944674581289291,
+            "n_items": 64
+          },
+          "mean_top1_acc": 0.0,
+          "mean_cand_acc": 0.19140625,
+          "mean_nll": 15.386218212544918
+        },
+        "rom": {
+          "trivia": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.04,
+            "mean_nll": 16.355356578826903,
+            "mean_logprob": -16.355356578826903,
+            "n_items": 50
+          },
+          "wikitext_ppl": 17415505.266920302
+        }
+      }
+    },
+    "rung4b_keep_l0_mlp_control": {
+      "kept_mlp_layer": 0,
+      "trainable_params": 1081344,
+      "trainable_pct": 0.01562825126084173,
+      "train": {
+        "steps": 400,
+        "batch_size": 8,
+        "lr": 0.003,
+        "loss_first": 14.577373027801514,
+        "loss_last": 3.888543963432312
+      },
+      "eval": {
+        "cpu": {
+          "assoc_copy": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.078125,
+            "mean_nll": 15.172307416796684,
+            "mean_logprob": -15.172307416796684,
+            "n_items": 64
+          },
+          "sub_cipher": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.0625,
+            "mean_nll": 16.155334383249283,
+            "mean_logprob": -16.155334383249283,
+            "n_items": 64
+          },
+          "two_hop_syllogism": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.109375,
+            "mean_nll": 14.18724812567234,
+            "mean_logprob": -14.18724812567234,
+            "n_items": 64
+          },
+          "in_context_contradiction": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.5,
+            "mean_nll": 15.049513533711433,
+            "mean_logprob": -15.049513533711433,
+            "n_items": 64
+          },
+          "mean_top1_acc": 0.0,
+          "mean_cand_acc": 0.1875,
+          "mean_nll": 15.141100864857435
+        },
+        "rom": {
+          "trivia": {
+            "top1_acc": 0.0,
+            "cand_acc": 0.04,
+            "mean_nll": 16.783223123550414,
+            "mean_logprob": -16.783223123550414,
+            "n_items": 50
+          },
+          "wikitext_ppl": 20232123.090053342
+        }
+      }
+    }
+  }
+}
