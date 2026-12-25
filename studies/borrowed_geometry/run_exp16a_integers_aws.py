@@ -54,6 +54,7 @@ def main(argv: list[str] | None = None) -> int:
                 str(args.s3_ckpt_prefix),
                 "--max-minutes",
                 str(args.max_minutes),
+                "--no-compile",
                 "--resume",
                 *extra,
             ]
