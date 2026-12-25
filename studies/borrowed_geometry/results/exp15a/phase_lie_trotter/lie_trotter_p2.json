@@ -1,0 +1,124 @@
+{
+  "task": "p2",
+  "d_ff": 256,
+  "lambda_gate": 0.02,
+  "arms": {
+    "attn_only_no_mlp": {
+      "eval": {
+        "16": 0.0669402964413166,
+        "32": 0.07324150577187538,
+        "64": 0.08938513696193695
+      },
+      "trainable_params": 26628,
+      "frozen_params": 151029760
+    },
+    "attn_only_plus_lie_trotter": {
+      "eval": {
+        "16": 0.055909398943185806,
+        "32": 0.057436831295490265,
+        "64": 0.07346367463469505
+      },
+      "trainable_params": 12658700,
+      "frozen_params": 151029760,
+      "gate_selectivity": {
+        "task": "HaarLorenz63Task",
+        "length": 64,
+        "n_episodes": 128,
+        "mean_gate_overall": 1.1026458016458614e-07,
+        "mean_gate_at_discontinuity": null,
+        "mean_gate_smooth_interior": null,
+        "contact_selectivity_ratio": null,
+        "n_discontinuity_steps": 0,
+        "n_smooth_steps": 0,
+        "per_layer": [
+          {
+            "layer_idx": 0,
+            "mean_gate_overall": 8.49508678658771e-07
+          },
+          {
+            "layer_idx": 1,
+            "mean_gate_overall": 4.235133588597553e-10
+          },
+          {
+            "layer_idx": 2,
+            "mean_gate_overall": 1.606345496558869e-09
+          },
+          {
+            "layer_idx": 3,
+            "mean_gate_overall": 5.089964279783621e-10
+          },
+          {
+            "layer_idx": 4,
+            "mean_gate_overall": 9.913052418359167e-11
+          },
+          {
+            "layer_idx": 5,
+            "mean_gate_overall": 2.953356734050184e-08
+          },
+          {
+            "layer_idx": 6,
+            "mean_gate_overall": 9.957262038335818e-12
+          },
+          {
+            "layer_idx": 7,
+            "mean_gate_overall": 4.2645224779738306e-10
+          }
+        ]
+      }
+    },
+    "row_shuffle_plus_lie_trotter": {
+      "eval": {
+        "16": 0.11819928511977196,
+        "32": 0.1445188969373703,
+        "64": 0.22897925972938538
+      },
+      "trainable_params": 12658700,
+      "frozen_params": 151029760,
+      "gate_selectivity": {
+        "task": "HaarLorenz63Task",
+        "length": 64,
+        "n_episodes": 128,
+        "mean_gate_overall": 3.959435090710743e-09,
+        "mean_gate_at_discontinuity": null,
+        "mean_gate_smooth_interior": null,
+        "contact_selectivity_ratio": null,
+        "n_discontinuity_steps": 0,
+        "n_smooth_steps": 0,
+        "per_layer": [
+          {
+            "layer_idx": 0,
+            "mean_gate_overall": 2.1251918116147796e-08
+          },
+          {
+            "layer_idx": 1,
+            "mean_gate_overall": 5.231599438250854e-09
+          },
+          {
+            "layer_idx": 2,
+            "mean_gate_overall": 1.5399308081661764e-12
+          },
+          {
+            "layer_idx": 3,
+            "mean_gate_overall": 6.368480036833014e-14
+          },
+          {
+            "layer_idx": 4,
+            "mean_gate_overall": 8.865517625072536e-16
+          },
+          {
+            "layer_idx": 5,
+            "mean_gate_overall": 2.411852058736302e-16
+          },
+          {
+            "layer_idx": 6,
+            "mean_gate_overall": 2.843200186266639e-09
+          },
+          {
+            "layer_idx": 7,
+            "mean_gate_overall": 2.347158241675158e-09
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,156 @@
+{
+  "task": "t2_friction",
+  "d_ff": 256,
+  "lambda_gate": 0.02,
+  "arms": {
+    "attn_only_no_mlp": {
+      "eval": {
+        "16": 0.003876243019476533,
+        "32": 0.006088888272643089,
+        "64": 0.018234645016491413
+      },
+      "trainable_params": 22531,
+      "frozen_params": 151029760
+    },
+    "attn_only_plus_lie_trotter": {
+      "eval": {
+        "16": 0.0035281460732221603,
+        "32": 0.005410192301496863,
+        "64": 0.018402383662760258
+      },
+      "trainable_params": 12654603,
+      "frozen_params": 151029760,
+      "gate_selectivity": {
+        "task": "t2_friction",
+        "length": 64,
+        "n_episodes": 128,
+        "mean_gate_overall": 3.796956919806845e-11,
+        "mean_gate_at_discontinuity": 7.689829285518409e-11,
+        "mean_gate_smooth_interior": 3.476536853240812e-11,
+        "contact_selectivity_ratio": 0.07689829285518408,
+        "n_discontinuity_steps": 623,
+        "n_smooth_steps": 7569,
+        "per_layer": [
+          {
+            "layer_idx": 0,
+            "mean_gate_discontinuity": 3.924711567285978e-15,
+            "mean_gate_smooth": 2.8685526448223686e-15,
+            "selectivity_ratio": 3.924711567285978e-06
+          },
+          {
+            "layer_idx": 1,
+            "mean_gate_discontinuity": 2.3818821339837633e-15,
+            "mean_gate_smooth": 8.311350859924458e-15,
+            "selectivity_ratio": 2.381882133983763e-06
+          },
+          {
+            "layer_idx": 2,
+            "mean_gate_discontinuity": 6.180925180869716e-15,
+            "mean_gate_smooth": 9.586920114685928e-15,
+            "selectivity_ratio": 6.1809251808697155e-06
+          },
+          {
+            "layer_idx": 3,
+            "mean_gate_discontinuity": 8.727732962805868e-13,
+            "mean_gate_smooth": 1.7361804776453608e-12,
+            "selectivity_ratio": 0.0008727732962805867
+          },
+          {
+            "layer_idx": 4,
+            "mean_gate_discontinuity": 2.6512744129788808e-14,
+            "mean_gate_smooth": 2.385708561688785e-13,
+            "selectivity_ratio": 2.6512744129788807e-05
+          },
+          {
+            "layer_idx": 5,
+            "mean_gate_discontinuity": 1.148264978530253e-12,
+            "mean_gate_smooth": 2.4462042258703857e-12,
+            "selectivity_ratio": 0.0011482649785302529
+          },
+          {
+            "layer_idx": 6,
+            "mean_gate_discontinuity": 6.129538980029054e-10,
+            "mean_gate_smooth": 2.73610873185389e-10,
+            "selectivity_ratio": 0.6129538980029053
+          },
+          {
+            "layer_idx": 7,
+            "mean_gate_discontinuity": 1.7240630074445872e-13,
+            "mean_gate_smooth": 7.035269057193718e-14,
+            "selectivity_ratio": 0.00017240630074445872
+          }
+        ]
+      }
+    },
+    "row_shuffle_plus_lie_trotter": {
+      "eval": {
+        "16": 0.005244354601018131,
+        "32": 0.007819005753844976,
+        "64": 0.02346759382635355
+      },
+      "trainable_params": 12654603,
+      "frozen_params": 151029760,
+      "gate_selectivity": {
+        "task": "t2_friction",
+        "length": 64,
+        "n_episodes": 128,
+        "mean_gate_overall": 2.464599997272255e-10,
+        "mean_gate_at_discontinuity": 1.7733242272570443e-10,
+        "mean_gate_smooth_interior": 2.520609936938307e-10,
+        "contact_selectivity_ratio": 0.17733242272570443,
+        "n_discontinuity_steps": 614,
+        "n_smooth_steps": 7578,
+        "per_layer": [
+          {
+            "layer_idx": 0,
+            "mean_gate_discontinuity": 4.1756748235772414e-15,
+            "mean_gate_smooth": 8.742259300342966e-10,
+            "selectivity_ratio": 4.1756748235772415e-06
+          },
+          {
+            "layer_idx": 1,
+            "mean_gate_discontinuity": 8.295390142490732e-16,
+            "mean_gate_smooth": 2.4072358095576217e-11,
+            "selectivity_ratio": 8.295390142490731e-07
+          },
+          {
+            "layer_idx": 2,
+            "mean_gate_discontinuity": 1.2653310764895015e-17,
+            "mean_gate_smooth": 8.223845422173325e-14,
+            "selectivity_ratio": 1.2653310764895015e-08
+          },
+          {
+            "layer_idx": 3,
+            "mean_gate_discontinuity": 1.018205525295014e-13,
+            "mean_gate_smooth": 8.012019853205981e-13,
+            "selectivity_ratio": 0.0001018205525295014
+          },
+          {
+            "layer_idx": 4,
+            "mean_gate_discontinuity": 4.516281516922023e-22,
+            "mean_gate_smooth": 1.465039542918176e-16,
+            "selectivity_ratio": 4.5162815169220227e-13
+          },
+          {
+            "layer_idx": 5,
+            "mean_gate_discontinuity": 6.441746117711382e-18,
+            "mean_gate_smooth": 2.6382959757729675e-14,
+            "selectivity_ratio": 6.441746117711382e-09
+          },
+          {
+            "layer_idx": 6,
+            "mean_gate_discontinuity": 3.0404072082498008e-18,
+            "mean_gate_smooth": 6.97667154069232e-18,
+            "selectivity_ratio": 3.0404072082498004e-09
+          },
+          {
+            "layer_idx": 7,
+            "mean_gate_discontinuity": 1.4185525339033523e-09,
+            "mean_gate_smooth": 1.1172796845408468e-09,
+            "selectivity_ratio": 1.269648552221117
+          }
+        ]
+      }
+    }
+  }
+}

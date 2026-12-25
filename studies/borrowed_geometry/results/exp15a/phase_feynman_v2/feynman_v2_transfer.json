@@ -1,0 +1,94 @@
+{
+  "operator": {
+    "d_model": 256,
+    "n_layers": 4,
+    "n_heads": 8,
+    "head_dim": 32,
+    "layer_rope_thetas": [
+      16.0,
+      1000000.0,
+      1000000.0,
+      1000000.0
+    ],
+    "total_params": 1050112,
+    "mlp_params": 0,
+    "state_dict_mb": 2.0029296875,
+    "lag1_sharpness": {
+      "mean_p_prev": 1.0,
+      "min_p_prev": 1.0,
+      "max_p_prev": 1.0,
+      "head_idx": 0,
+      "seq_len": 64
+    }
+  },
+  "results": {
+    "feynman_v2": {
+      "c1a": {
+        "final_eval": {
+          "16": 0.5901957377791405,
+          "32": 0.48254095390439034,
+          "64": 0.3784966729581356
+        },
+        "ckpt_path": "/work/out/checkpoints/exp15a_feynman_v2_c1a.pt"
+      },
+      "c2": {
+        "final_eval": {
+          "16": 0.3423698991537094,
+          "32": 0.31444747373461723,
+          "64": 0.27496884763240814
+        },
+        "ckpt_path": "/work/out/checkpoints/exp15a_feynman_v2_c2.pt"
+      },
+      "l4b": {
+        "final_eval": {
+          "16": 0.6696945950388908,
+          "32": 0.6031125076115131,
+          "64": 0.468557421118021
+        },
+        "ckpt_path": "/work/out/checkpoints/exp15a_feynman_v2_l4b.pt"
+      },
+      "p2": {
+        "final_eval": {
+          "16": 0.300432275980711,
+          "32": 0.31349553912878036,
+          "64": 0.35592903569340706
+        },
+        "ckpt_path": "/work/out/checkpoints/exp15a_feynman_v2_p2.pt"
+      }
+    },
+    "feynman_v2_row_shuffle": {
+      "c1a": {
+        "final_eval": {
+          "16": 1.019295647740364,
+          "32": 1.0367923229932785,
+          "64": 0.9775768145918846
+        },
+        "ckpt_path": "/work/out/checkpoints/exp15a_feynman_v2_row_shuffle_c1a.pt"
+      },
+      "c2": {
+        "final_eval": {
+          "16": 0.8996914252638817,
+          "32": 0.9962622821331024,
+          "64": 0.9652938023209572
+        },
+        "ckpt_path": "/work/out/checkpoints/exp15a_feynman_v2_row_shuffle_c2.pt"
+      },
+      "l4b": {
+        "final_eval": {
+          "16": 0.9301817938685417,
+          "32": 1.0273800790309906,
+          "64": 1.0176431760191917
+        },
+        "ckpt_path": "/work/out/checkpoints/exp15a_feynman_v2_row_shuffle_l4b.pt"
+      },
+      "p2": {
+        "final_eval": {
+          "16": 0.4830576851963997,
+          "32": 0.7295276075601578,
+          "64": 0.86888387799263
+        },
+        "ckpt_path": "/work/out/checkpoints/exp15a_feynman_v2_row_shuffle_p2.pt"
+      }
+    }
+  }
+}
