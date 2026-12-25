@@ -445,9 +445,11 @@ def _atomic_torch_save(path: str | Path, obj: Any) -> Path:
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".tmp", dir=str(target.parent))
-    os.close(fd)
     try:
-        torch.save(obj, tmp_name)
+        with os.fdopen(fd, "wb") as f:
+            torch.save(obj, f)
+            f.flush()
+            os.fsync(f.fileno())
         os.replace(tmp_name, target)
     except Exception:
         try:
@@ -799,8 +801,16 @@ def load_carved_causal_lm_streaming(
                     lm_key = cand
                     break
 
-            tied = bool(getattr(top_cfg, "tie_word_embeddings", False))
-            if tied and lm_key is None:
+            tied = bool(
+                getattr(
+                    top_cfg,
+                    "tie_word_embeddings",
+                    getattr(text_cfg, "tie_word_embeddings", False),
+                )
+            )
+            if tied:
+                # ALWAYS tie when config declares tie_word_embeddings=True, even if a redundant
+                # lm_head.weight key exists in safetensors (zero extra RAM/VRAM, exact weight sharing).
                 lm_new = copy.deepcopy(lm_meta)
                 lm_new.weight = model.get_input_embeddings().weight
                 if getattr(lm_meta, "bias", None) is not None:
@@ -931,6 +941,30 @@ def make_wikitext_token_chunks(
     return torch.tensor(chunks, dtype=torch.int32)
 
 
+def _resolve_cache_file(
+    teacher_cache: dict[str, Any],
+    raw_entry: str | Path,
+    cache_dir_override: str | Path | None = None,
+) -> Path:
+    """Resolve a teacher-cache file path (supports portable relative names & absolute paths)."""
+    p = Path(raw_entry)
+    base_dir = Path(cache_dir_override) if cache_dir_override is not None else (
+        Path(teacher_cache["out_dir"]) if teacher_cache.get("out_dir") else None
+    )
+    if p.is_absolute():
+        if p.is_file():
+            return p
+        # Cross-machine S3 resume fallback: look for same basename inside local cache dir
+        if base_dir is not None:
+            cand = base_dir / p.name
+            if cand.is_file():
+                return cand
+        return p
+    if base_dir is not None:
+        return base_dir / p
+    return p
+
+
 @torch.no_grad()
 def cache_intact_teacher_targets(
     hf_model: nn.Module,
@@ -940,9 +974,15 @@ def cache_intact_teacher_targets(
     *,
     top_k: int = 128,
     batch_size: int = 8,
+    chunk_t: int = 64,
     device: torch.device | str | None = None,
 ) -> dict[str, Any]:
-    """Single Intact pass caching exact top-K sparse logits (``int32`` IDs!) + exit hidden states."""
+    """Single Intact pass caching exact top-K sparse logits (``int32`` IDs!) + exit hidden states.
+
+    Uses ``_forward_final_hidden`` + ``chunk_t`` slicing through ``lm_head`` to avoid huge
+    unchunked ``[B, T-1, V]`` fp32 logits allocations (cuts peak VRAM by 4x on 152k vocabs).
+    Persists portable relative filenames inside ``teacher_cache_meta.json`` for S3/spot resume.
+    """
     dev = torch.device(device) if device is not None else next(hf_model.parameters()).device
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
@@ -955,15 +995,17 @@ def cache_intact_teacher_targets(
         raise ValueError(f"Expected 2D cal_chunks [N, T>=2], got {tuple(chunks_t.shape)}")
 
     N, T = int(chunks_t.shape[0]), int(chunks_t.shape[1])
+    T_pred = T - 1
     V = _get_vocab_size(hf_model)
     eff_k = min(int(top_k), int(V))
     layers = _get_decoder_layers(hf_model)
+    lm_head = _get_lm_head(hf_model)
     sorted_exits = sorted({int(li) for li in exit_layers if 0 <= int(li) < len(layers)})
     hid_store_dtype = torch.bfloat16 if dev.type == "cuda" else torch.float32
 
-    topk_ids_all = torch.empty((N, T - 1, eff_k), dtype=torch.int32)
-    topk_lp_all = torch.empty((N, T - 1, eff_k), dtype=torch.float16)
-    tail_prob_all = torch.empty((N, T - 1), dtype=torch.float16)
+    topk_ids_all = torch.empty((N, T_pred, eff_k), dtype=torch.int32)
+    topk_lp_all = torch.empty((N, T_pred, eff_k), dtype=torch.float16)
+    tail_prob_all = torch.empty((N, T_pred), dtype=torch.float16)
     exit_buffers: dict[int, list[Tensor]] = {li: [] for li in sorted_exits}
 
     handles = []
@@ -980,27 +1022,31 @@ def cache_intact_teacher_targets(
     hf_model.eval()
     try:
         bs = max(1, int(batch_size))
+        step_t = max(1, int(chunk_t))
         for start in range(0, N, bs):
             end = min(N, start + bs)
             inp = chunks_t[start:end].to(device=dev, dtype=torch.long)
-            logits = _forward_logits_17b(hf_model, inp)[:, :-1, :].float()  # [B, T-1, V]
-            log_probs = F.log_softmax(logits, dim=-1)
-            top_lp, top_idx = torch.topk(log_probs, k=eff_k, dim=-1)
-            head_mass = torch.exp(top_lp).sum(dim=-1)
-            tail_p = torch.clamp(1.0 - head_mass, min=0.0, max=1.0)
+            h_pred = _forward_final_hidden(hf_model, inp)[:, :-1, :]  # [B, T-1, H]
+            for t0 in range(0, T_pred, step_t):
+                t1 = min(T_pred, t0 + step_t)
+                logits_sl = lm_head(h_pred[:, t0:t1, :]).float()  # [B, dt, V]
+                log_probs_sl = F.log_softmax(logits_sl, dim=-1)
+                top_lp_sl, top_idx_sl = torch.topk(log_probs_sl, k=eff_k, dim=-1)
+                head_mass_sl = torch.exp(top_lp_sl).sum(dim=-1)
+                tail_p_sl = torch.clamp(1.0 - head_mass_sl, min=0.0, max=1.0)
 
-            # CRITICAL: int32 for topk_ids (Qwen V=151,936 > 65,535 uint16 overflow!)
-            topk_ids_all[start:end] = top_idx.to(device="cpu", dtype=torch.int32)
-            topk_lp_all[start:end] = top_lp.to(device="cpu", dtype=torch.float16)
-            tail_prob_all[start:end] = tail_p.to(device="cpu", dtype=torch.float16)
+                # CRITICAL: int32 for topk_ids (Qwen V=151,936 > 65,535 uint16 overflow!)
+                topk_ids_all[start:end, t0:t1] = top_idx_sl.to(device="cpu", dtype=torch.int32)
+                topk_lp_all[start:end, t0:t1] = top_lp_sl.to(device="cpu", dtype=torch.float16)
+                tail_prob_all[start:end, t0:t1] = tail_p_sl.to(device="cpu", dtype=torch.float16)
     finally:
         for h in handles:
             h.remove()
         if was_training:
             hf_model.train()
 
-    ids_file = _atomic_torch_save(out_path / "input_ids.pt", chunks_t)
-    sparse_file = _atomic_torch_save(
+    _atomic_torch_save(out_path / "input_ids.pt", chunks_t)
+    _atomic_torch_save(
         out_path / "sparse_logits_top128.pt",
         {
             "topk_ids": topk_ids_all,
@@ -1010,11 +1056,12 @@ def cache_intact_teacher_targets(
             "vocab_size": int(V),
         },
     )
-    exit_files: dict[str, str] = {}
+    exit_files_rel: dict[str, str] = {}
     for li in sorted_exits:
         h_cat = torch.cat(exit_buffers[li], dim=0)
-        ef = _atomic_torch_save(out_path / f"exit_hidden_L{li}.pt", h_cat)
-        exit_files[str(li)] = str(ef)
+        rel_name = f"exit_hidden_L{li}.pt"
+        _atomic_torch_save(out_path / rel_name, h_cat)
+        exit_files_rel[str(li)] = rel_name
 
     meta = {
         "out_dir": str(out_path),
@@ -1022,9 +1069,9 @@ def cache_intact_teacher_targets(
         "seq_len": int(T),
         "vocab_size": int(V),
         "top_k": int(eff_k),
-        "input_ids_path": str(ids_file),
-        "sparse_logits_path": str(sparse_file),
-        "exit_hidden_paths": exit_files,
+        "input_ids_path": "input_ids.pt",
+        "sparse_logits_path": "sparse_logits_top128.pt",
+        "exit_hidden_paths": exit_files_rel,
         "exit_layers": sorted_exits,
     }
     atomic_write_json(out_path / "teacher_cache_meta.json", meta)
@@ -1080,8 +1127,15 @@ def _collect_cal_trainable_norms(
     hf_model: nn.Module,
     l_start: int,
     l_end: int,
+    *,
+    cal_mode: str = "bias_only",
 ) -> list[tuple[str, nn.Parameter]]:
-    """Return ``(canonical_key, param)`` for carved-layer norms + boundary entry norm + final norm."""
+    """Return ``(canonical_key, param)`` for active carved-layer norms + boundary entry norm + final norm.
+
+    In ``bias_only`` mode, ``ResidualBiasMLP`` ignores its input ``x`` completely, so
+    ``post_attention_layernorm`` in ``l_start..l_end`` receives zero gradient and is NOT unfrozen
+    or counted in trainable parameters; only active ``input_layernorm`` (pre-attention) norms are included.
+    """
     layers = _get_decoder_layers(hf_model)
     n_layers = len(layers)
     named_norms: list[tuple[str, nn.Parameter]] = []
@@ -1096,8 +1150,11 @@ def _collect_cal_trainable_norms(
                 named_norms.append((f"{prefix}.{pname}", p))
 
     for li in range(l_start, l_end + 1):
-        for ni, nmod in enumerate(_get_layer_residual_norms(layers[li])):
-            _add_mod(f"layers.{li}.norm{ni}", nmod)
+        if cal_mode == "bias_only":
+            _add_mod(f"layers.{li}.input_norm", _get_boundary_entry_norm(layers[li]))
+        else:
+            for ni, nmod in enumerate(_get_layer_residual_norms(layers[li])):
+                _add_mod(f"layers.{li}.norm{ni}", nmod)
     if l_end + 1 < n_layers:
         _add_mod(f"layers.{l_end + 1}.entry_norm", _get_boundary_entry_norm(layers[l_end + 1]))
     _add_mod("final_norm", _get_final_norm(hf_model))
@@ -1210,20 +1267,34 @@ def calibrate_carved_cpu_task_agnostic(
     if not (0 <= l_start <= l_end < n_layers):
         raise ValueError(f"Invalid strip_layer_range=({l_start}, {l_end}) for {n_layers} layers")
 
-    # Load pre-cached intact teacher targets (lazy per-K exit hidden state!)
-    input_ids_all: Tensor = torch.load(teacher_cache["input_ids_path"], map_location="cpu", weights_only=True)
-    sparse_pkg: dict[str, Any] = torch.load(teacher_cache["sparse_logits_path"], map_location="cpu", weights_only=True)
+    # Load pre-cached intact teacher targets (portable relative resolution; fail loud if missing!)
+    ids_path = _resolve_cache_file(teacher_cache, teacher_cache["input_ids_path"])
+    sparse_path = _resolve_cache_file(teacher_cache, teacher_cache["sparse_logits_path"])
+    input_ids_all: Tensor = torch.load(ids_path, map_location="cpu", weights_only=True)
+    sparse_pkg: dict[str, Any] = torch.load(sparse_path, map_location="cpu", weights_only=True)
     topk_ids_all: Tensor = sparse_pkg["topk_ids"]
     topk_lp_all: Tensor = sparse_pkg["topk_logprobs"]
     tail_p_all: Tensor = sparse_pkg["tail_prob"]
 
     exit_hid_paths = teacher_cache.get("exit_hidden_paths", {})
-    exit_path = exit_hid_paths.get(str(l_end)) or exit_hid_paths.get(l_end)
-    exit_hid_all: Tensor | None = (
-        torch.load(exit_path, map_location="cpu", weights_only=True)
-        if (exit_path is not None and Path(exit_path).is_file())
-        else None
-    )
+    raw_exit = exit_hid_paths.get(str(l_end)) or exit_hid_paths.get(l_end)
+    exit_hid_all: Tensor | None = None
+    if float(lambda_hid) > 0.0:
+        if raw_exit is None:
+            raise FileNotFoundError(
+                f"lambda_hid={lambda_hid} > 0 but teacher_cache has no exit_hidden entry for L{l_end} "
+                f"(available: {sorted(exit_hid_paths.keys())})"
+            )
+        exit_file = _resolve_cache_file(teacher_cache, raw_exit)
+        if not exit_file.is_file():
+            raise FileNotFoundError(
+                f"lambda_hid={lambda_hid} > 0 but expected teacher exit hidden file is missing: {exit_file}"
+            )
+        exit_hid_all = torch.load(exit_file, map_location="cpu", weights_only=True)
+    elif raw_exit is not None:
+        exit_file = _resolve_cache_file(teacher_cache, raw_exit)
+        if exit_file.is_file():
+            exit_hid_all = torch.load(exit_file, map_location="cpu", weights_only=True)
 
     N_chunks = int(input_ids_all.shape[0])
     total_model_params = sum(p.numel() for p in {id(p): p for p in hf_model.parameters()}.values())
@@ -1248,7 +1319,7 @@ def calibrate_carved_cpu_task_agnostic(
         setattr(layer, mlp_attr, mod)
         cal_mlps[li] = mod
 
-    named_norms = _collect_cal_trainable_norms(hf_model, l_start, l_end)
+    named_norms = _collect_cal_trainable_norms(hf_model, l_start, l_end, cal_mode=cal_mode)
     norm_before = {k: p.detach().float().cpu().clone() for k, p in named_norms}
 
     trainable_params: list[nn.Parameter] = []
@@ -1477,7 +1548,7 @@ def apply_calibration_state(
         mod.load_state_dict(sd)
         setattr(layer, mlp_attr, mod)
 
-    named_norms = _collect_cal_trainable_norms(hf_model, l_start, l_end)
+    named_norms = _collect_cal_trainable_norms(hf_model, l_start, l_end, cal_mode=cal_mode)
     saved_norms = cal_state["norms"]
     with torch.no_grad():
         for k, p in named_norms:
@@ -1558,6 +1629,7 @@ _LEFT_BOUNDARY_PREFIXES: tuple[str, ...] = (
     "corresponds to",
     "links to",
     "resolves to",
+    "implies",
     "is",
     "into",
     "to",
@@ -1580,6 +1652,8 @@ _LEFT_BOUNDARY_PREFIXES: tuple[str, ...] = (
     "\nFact:",
     "\nEntry:",
     "\nChain:",
+    "\nNote:",
+    "\nRecord:",
 )
 
 _RIGHT_BOUNDARY_SUFFIXES: tuple[str, ...] = (
@@ -1587,6 +1661,14 @@ _RIGHT_BOUNDARY_SUFFIXES: tuple[str, ...] = (
     " =>",
     " ==>",
     " maps",
+    " implies",
+    " was",
+    " moved",
+    " corresponds",
+    " links",
+    " transforms",
+    " resolves",
+    " point",
     ".",
     ",",
     "?",
@@ -2016,14 +2098,30 @@ def _build_demo_disjoint_cpu_tasks(
         assoc_items.append(BenchmarkItem(prefix_ids=prefix, target_id=int(vals[q_idx][1]), candidate_ids=cands))
 
         # ---------------------------------------------------------------
-        # 2. sub_cipher (codebook from eval_pool, 2 demos + query)
+        # 2. sub_cipher (codebook from eval_pool, 2 demos excluding query/target + query)
         # ---------------------------------------------------------------
         n_sym = min(6, max(3, len(eval_pool) // 2))
         chosen_c = _pick_from(eval_pool, 2 * n_sym)
         c_syms = chosen_c[:n_sym]
         p_syms = chosen_c[n_sym : 2 * n_sym]
-        demos_c = [tuple(torch.randperm(n_sym, generator=gen)[:2].tolist()) for _ in range(2)]
         qa, qb = torch.randperm(n_sym, generator=gen)[:2].tolist()
+        # Exclude query target qb (and qa when n_sym >= 4) so demos never leak (qa, qb) or qb!
+        demo_idx_pool = [idx for idx in range(n_sym) if idx not in (qa, qb)] if n_sym >= 4 else [
+            idx for idx in range(n_sym) if idx != qb
+        ]
+        demos_c: list[tuple[int, int]] = []
+        used_demo_pairs: set[tuple[int, int]] = set()
+        for _ in range(2):
+            for _attempt in range(16):
+                dp = torch.randperm(len(demo_idx_pool), generator=gen)[:2].tolist()
+                pair = (demo_idx_pool[dp[0]], demo_idx_pool[dp[1]])
+                if pair not in used_demo_pairs and pair != (qa, qb) and pair[1] != qb:
+                    used_demo_pairs.add(pair)
+                    demos_c.append(pair)
+                    break
+            else:
+                pair = (demo_idx_pool[0], demo_idx_pool[1 % len(demo_idx_pool)])
+                demos_c.append(pair)
         if use_text:
             lines_c = [f"Rule: {cw} -> {pw}" for (cw, _), (pw, _) in zip(c_syms, p_syms)]
             for d0, d1 in demos_c:
@@ -2192,10 +2290,15 @@ def _build_demo_disjoint_cpu_tasks(
             seg3 = " ".join(words[c3:c4])
             seg4 = " ".join(words[c4:])
 
-            n1 = f"Note: {pa[0]} moved to {pb[0]}."
-            n2 = f"Note: {dp[0]} moved to {dpl[0]}."
-            n3 = f"Note: {ox[0]} is held by {pa[0]}."
-            n4 = f"Note: {dox[0]} is held by {dp[0]}."
+            needles = [
+                f"Note: {pa[0]} moved to {pb[0]}.",
+                f"Note: {dp[0]} moved to {dpl[0]}.",
+                f"Note: {ox[0]} is held by {pa[0]}.",
+                f"Note: {dox[0]} is held by {dp[0]}.",
+            ]
+            # Deterministically permute target vs distractor needle positions per item!
+            n_ord = torch.randperm(4, generator=gen).tolist()
+            shuf_needles = [needles[k] for k in n_ord]
             demo_bb = (
                 f"Note: {d_bb[0][0]} moved to {d_bb[1][0]}. "
                 f"Note: {d_bb[2][0]} is held by {d_bb[0][0]}.\n"
@@ -2203,21 +2306,30 @@ def _build_demo_disjoint_cpu_tasks(
             )
             prompt_bb = (
                 f"{demo_bb}\n"
-                f"{seg0}\n{n1}\n{seg1}\n{n2}\n{seg2}\n{n3}\n{seg3}\n{n4}\n{seg4}\n"
+                f"{seg0}\n{shuf_needles[0]}\n{seg1}\n{shuf_needles[1]}\n"
+                f"{seg2}\n{shuf_needles[2]}\n{seg3}\n{shuf_needles[3]}\n{seg4}\n"
                 f"Question: Where is {ox[0]}? Answer:"
             )
             prefix_bb = torch.tensor(_encode_prompt(tokenizer, prompt_bb), dtype=torch.long)
         else:
-            # Compact token haystack for tokenizer-free dry mode
+            # Compact token haystack for tokenizer-free dry mode with permuted needle placement
             hay_len = max(8, min(32, haystack_target_tokens // 8))
             hay = torch.randint(10, max(11, 20), (hay_len,), generator=gen).tolist()
-            mid = hay_len // 2
+            q1 = hay_len // 4
+            q2 = hay_len // 2
+            q3 = (3 * hay_len) // 4
+            tok_needles = [
+                [pa[1], 1, pb[1], 2],
+                [dp[1], 1, dpl[1], 2],
+                [ox[1], 1, pa[1], 2],
+                [dox[1], 1, dp[1], 2],
+            ]
+            n_ord = torch.randperm(4, generator=gen).tolist()
+            sn = [tok_needles[k] for k in n_ord]
             seq_bb = (
                 [1, d_bb[0][1], 1, d_bb[1][1], 2, d_bb[2][1], 1, d_bb[0][1], 2, d_bb[2][1], 3, d_bb[1][1], 2]
-                + hay[:mid]
-                + [pa[1], 1, pb[1], 2, dp[1], 1, dpl[1], 2]
-                + hay[mid:]
-                + [ox[1], 1, pa[1], 2, dox[1], 1, dp[1], 2, ox[1], 3]
+                + hay[:q1] + sn[0] + hay[q1:q2] + sn[1] + hay[q2:q3] + sn[2] + hay[q3:] + sn[3]
+                + [ox[1], 3]
             )
             prefix_bb = torch.tensor(seq_bb, dtype=torch.long)
         cands_bb = tuple(dict.fromkeys([pb[1], dpl[1], pa[1], dp[1], ox[1], dox[1]]))
@@ -2479,34 +2591,16 @@ def _score_multitoken_items_with_samples(
             correct += 1
         nll_sum += -seq_lp
 
-        # Candidate scoring: exact teacher-forced sequence log-prob (fast path for 1-token cands)
+        # Fast 0-extra-forward candidate scoring (eliminates O(|items|*|cands|) forward passes
+        # and avoids multi-token vs single-token length-bias): checks first-token rank among
+        # unique candidate first tokens in log_probs_all[0] AND exact continuation match for m > 1.
         if item.candidate_sequences:
-            all_len1 = all(len(cs) == 1 for cs in item.candidate_sequences)
-            if all_len1:
-                c_idx = torch.tensor([cs[0] for cs in item.candidate_sequences], device=device, dtype=torch.long)
-                best_ci = int(log_probs_all[0].index_select(0, c_idx).argmax().item())
-                if item.candidate_sequences[best_ci] == t_ids:
-                    cand_correct += 1
-            else:
-                best_lp = float("-inf")
-                best_seq: tuple[int, ...] | None = None
-                first_lp_vec = log_probs_all[0]
-                for cseq in item.candidate_sequences:
-                    if len(cseq) == 1:
-                        clp = float(first_lp_vec[int(cseq[0])].item())
-                    elif cseq == t_ids:
-                        clp = seq_lp
-                    else:
-                        c_full = torch.cat(
-                            [prefix, torch.tensor(cseq[:-1], device=device, dtype=torch.long)], dim=0
-                        ).unsqueeze(0)
-                        c_logits = _forward_logits_17b(hf_model, c_full, logits_to_keep=len(cseq))[0].float()
-                        c_lps = F.log_softmax(c_logits, dim=-1)
-                        clp = sum(float(c_lps[j, int(cseq[j])].item()) for j in range(len(cseq)))
-                    if clp > best_lp:
-                        best_lp = clp
-                        best_seq = cseq
-                if best_seq == t_ids:
+            uniq_first = list(dict.fromkeys(int(cs[0]) for cs in item.candidate_sequences if cs))
+            if uniq_first:
+                c_idx = torch.tensor(uniq_first, device=device, dtype=torch.long)
+                best_first = uniq_first[int(log_probs_all[0].index_select(0, c_idx).argmax().item())]
+                cont_ok = (m == 1) or (tuple(pred_ids[1:]) == tuple(t_ids[1:]))
+                if best_first == int(t_ids[0]) and cont_ok:
                     cand_correct += 1
 
         if save_samples and ((is_ok and sample_correct is None) or ((not is_ok) and sample_wrong is None)):
@@ -3318,6 +3412,7 @@ def build_dual_world_datasets(
 
     return {
         "tokenizer": tokenizer,
+        "cal_pool": cal_pool,
         "n_facts": int(eff_n),
         "world_a_pairs": world_a_pairs,
         "world_b_pairs": world_b_pairs,
@@ -3926,14 +4021,14 @@ def evaluate_dual_cartridge_von_neumann(
             "a_only": float(cross_a["step1_top1"]),
             "b_only": float(cross_b["step1_top1"]),
             "ab": float(cross_ab["step1_top1"]),
-            "ab_shuffled": float(cross_ab_shuf["step1_top1"]),
+            "ab_shuf": float(cross_ab_shuf["step1_top1"]),
         },
         cross_cart_2hop_latent={
             "none": float(cross_none["latent_top1"]),
             "a_only": float(cross_a["latent_top1"]),
             "b_only": float(cross_b["latent_top1"]),
             "ab": float(cross_ab["latent_top1"]),
-            "ab_shuffled": float(cross_ab_shuf["latent_top1"]),
+            "ab_shuf": float(cross_ab_shuf["latent_top1"]),
         },
         logit_lens_e2_mean_rank=cross_ab["logit_lens_e2_mean_rank"],
         baselines={
@@ -4231,6 +4326,31 @@ def run_in_context_rag_baseline(
         prefill_ms_median = float(statistics.median(lat_ms))
         kv_cache_mb = float(2 * n_layers * n_kv_heads * head_dim * prompt_tokens * 2.0 / 1e6)
 
+        # Build the exact same 2 cal_pool format demos for Chain: X ==> so RAG is evaluated fairly
+        # alongside cross_cartridge_2hop!
+        cal_pool_rag: list[tuple[str, int]] = list(dual_data.get("cal_pool", []))
+        if len(cal_pool_rag) >= 6:
+            d_idx = torch.randperm(len(cal_pool_rag), generator=gen)[:6].tolist()
+            d_rag = [cal_pool_rag[k] for k in d_idx]
+        else:
+            d_rag = [(f"d{k}", 10 + k) for k in range(6)]
+        if tokenizer is not None:
+            rag_chain_demos = "\n".join(
+                [
+                    f"Fact: {d_rag[0][0]} maps to {d_rag[1][0]}. Fact: {d_rag[1][0]} maps to {d_rag[2][0]}.",
+                    f"Chain: {d_rag[0][0]} ==> {d_rag[2][0]}",
+                    f"Fact: {d_rag[3][0]} maps to {d_rag[4][0]}. Fact: {d_rag[4][0]} maps to {d_rag[5][0]}.",
+                    f"Chain: {d_rag[3][0]} ==> {d_rag[5][0]}",
+                ]
+            )
+            rag_demo_tok_seq: list[int] = []
+        else:
+            rag_chain_demos = ""
+            rag_demo_tok_seq = [
+                d_rag[0][1], 1, d_rag[1][1], 1, d_rag[2][1], 3, d_rag[2][1], 2,
+                d_rag[3][1], 1, d_rag[4][1], 1, d_rag[5][1], 3, d_rag[5][1], 2,
+            ]
+
         # Evaluate direct recall A & B + 2-hop (latent & 1-step) on up to n_eval_queries
         nq = min(int(n_eval_queries), eff_n)
         dir_a_ok = 0
@@ -4243,11 +4363,15 @@ def run_in_context_rag_baseline(
             if tokenizer is not None:
                 p_a = torch.tensor(_encode_prompt(tokenizer, ctx_text + f"\nFact: {e1[0]} maps to"), device=dev, dtype=torch.long).unsqueeze(0)
                 p_b = torch.tensor(_encode_prompt(tokenizer, ctx_text + f"\nFact: {e2[0]} maps to"), device=dev, dtype=torch.long).unsqueeze(0)
-                p_lat = torch.tensor(_encode_prompt(tokenizer, ctx_text + f"\nChain: {e1[0]} ==>"), device=dev, dtype=torch.long).unsqueeze(0)
+                p_lat = torch.tensor(
+                    _encode_prompt(tokenizer, rag_chain_demos + "\n" + ctx_text + f"\nChain: {e1[0]} ==>"),
+                    device=dev,
+                    dtype=torch.long,
+                ).unsqueeze(0)
             else:
                 p_a = torch.tensor(base_ctx_ids + [10, e1[1], 3], device=dev, dtype=torch.long).unsqueeze(0)
                 p_b = torch.tensor(base_ctx_ids + [11, e2[1], 3], device=dev, dtype=torch.long).unsqueeze(0)
-                p_lat = torch.tensor(base_ctx_ids + [e1[1], 3], device=dev, dtype=torch.long).unsqueeze(0)
+                p_lat = torch.tensor(base_ctx_ids + rag_demo_tok_seq + [e1[1], 3], device=dev, dtype=torch.long).unsqueeze(0)
 
             pred_e2 = int(_forward_logits_17b(hf_model, p_a, logits_to_keep=1)[0, -1, :].argmax().item())
             if pred_e2 == int(e2[1]):

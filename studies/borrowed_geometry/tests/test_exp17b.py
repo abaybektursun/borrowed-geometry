@@ -26,6 +26,7 @@ from transformers import (
     Qwen3MoeForCausalLM,
 )
 
+import studies.borrowed_geometry.experiments.exp17b_von_neumann as exp17b_cli_mod
 from studies.borrowed_geometry.experiments.exp17b_von_neumann import main as exp17b_cli_main
 from studies.borrowed_geometry.lib.backbones import (
     _SafetensorsCheckpoint,
@@ -189,35 +190,47 @@ class _MockBPETokenizer17B:
             (64, "was"),
             (65, "by"),
             (66, "does"),
+            (67, "implies"),
+            (68, " was"),
+            (69, " moved"),
+            (70, " corresponds"),
+            (71, " links"),
+            (72, " transforms"),
+            (73, " resolves"),
+            (74, " point"),
             # Multi-token collision trap: " Hg" tokenizes into [" H", "g"] while " H" is [" H"]!
-            (67, " H"),
-            (68, "g"),
+            (75, " H"),
+            (76, "g"),
             # Intentional BPE boundary traps (ALL MUST BE REJECTED):
-            (69, " Paris"),             # trivia answer trap
-            (70, " Helsinki"),          # extra trivia-100 answer trap
-            (71, "nospace"),            # no leading space trap
-            (72, " leftmerge"),         # left boundary merge trap
-            (73, " -> leftmerge"),      # merged left token
-            (74, " rightdot"),          # right boundary "." trap
-            (75, " rightdot."),         # merged right "." token
-            (76, " rightarrow"),        # right boundary " ->" trap
-            (77, " rightarrow ->"),     # merged right " ->" token
-            (78, " rightmaps"),         # right boundary " maps" trap
-            (79, " rightmaps maps"),    # merged right " maps" token
-            (80, " rightis"),           # right boundary " is" trap
-            (81, " rightis is"),        # merged right " is" token
-            (82, " nltrap"),            # newline-Rule left trap
-            (83, "\nRule: nltrap"),     # merged \nRule: token
-            (84, "\n "),                # byte-level ĊĠ trap
+            (77, " Paris"),             # trivia answer trap
+            (78, " Helsinki"),          # extra trivia-100 answer trap
+            (79, "nospace"),            # no leading space trap
+            (80, " leftmerge"),         # left boundary merge trap
+            (81, " -> leftmerge"),      # merged left token
+            (82, " rightdot"),          # right boundary "." trap
+            (83, " rightdot."),         # merged right "." token
+            (84, " rightarrow"),        # right boundary " ->" trap
+            (85, " rightarrow ->"),     # merged right " ->" token
+            (86, " rightmaps"),         # right boundary " maps" trap
+            (87, " rightmaps maps"),    # merged right " maps" token
+            (88, " rightis"),           # right boundary " is" trap
+            (89, " rightis is"),        # merged right " is" token
+            (90, " nltrap"),            # newline-Rule left trap
+            (91, "\nRule: nltrap"),     # merged \nRule: token
+            (92, "\n "),                # byte-level ĊĠ trap
+            (93, " rightwas"),          # right boundary " was" trap
+            (94, " rightwas was"),      # merged right " was" token
+            (95, " notetrap"),          # \nNote: trap
+            (96, "\nNote: notetrap"),   # merged \nNote: token
         ]
         self.id_to_str: dict[int, str] = {i: s for i, s in base_tokens}
-        self.trap_ids = set(range(69, 85))
-        self.newline_space_merge_id = 84
-        self.tok_space_H = 67
-        self.tok_g = 68
+        self.trap_ids = set(range(77, 97))
+        self.newline_space_merge_id = 92
+        self.tok_space_H = 75
+        self.tok_g = 76
         self.tok_dot = 28
 
-        nxt = 85
+        nxt = 97
         for i in range(n_clean_words):
             w = []
             v = i
@@ -387,6 +400,22 @@ def test_streaming_carved_loader_zero_copy_and_exact_parity(
         )
     assert diff_q2 == 0.0
 
+    # 1C. Tied Qwen2ForCausalLM WITH redundant lm_head.weight saved on disk: MUST STILL tie and NOT read lm_head!
+    q2_redundant_dir, _ = _save_sharded_hf_ckpt(q2_ref, tmp_path / "qwen2_tied_redundant", omit_lm_head=False)
+    q2_keys_read: list[str] = []
+
+    def _spy_q2(self_ckpt: _SafetensorsCheckpoint, key: str) -> torch.Tensor:
+        q2_keys_read.append(str(key))
+        return orig_get_tensor(self_ckpt, key)
+
+    monkeypatch.setattr(_SafetensorsCheckpoint, "get_tensor", _spy_q2)
+    q2_tied_stream, _ = load_carved_causal_lm_streaming(
+        q2_redundant_dir, strip_layer_range=None, device="cpu", compute_dtype=torch.float32
+    )
+    monkeypatch.undo()
+    assert q2_tied_stream.lm_head.weight.data_ptr() == q2_tied_stream.get_input_embeddings().weight.data_ptr()
+    assert "lm_head.weight" not in q2_keys_read
+
 
 # ---------------------------------------------------------------------------
 # Test 2: Tail-Preserving Top-128 Sparse KL Exactness & int32 > 65535 Safety
@@ -457,12 +486,26 @@ def test_task_agnostic_calibration_freezes_core_and_reduces_kl(tmp_path: Path, c
 
     cache_dir = tmp_path / f"cache_{cal_mode}"
     teacher_cache = cache_intact_teacher_targets(
-        intact_model, chunks, exit_layers=[2], out_dir=cache_dir, top_k=32, batch_size=3, device="cpu"
+        intact_model, chunks, exit_layers=[2], out_dir=cache_dir, top_k=32, batch_size=3, chunk_t=4, device="cpu"
     )
-    sparse_pkg = torch.load(teacher_cache["sparse_logits_path"], map_location="cpu", weights_only=True)
+    # Portable relative filenames stored in teacher_cache_meta.json
+    assert not Path(teacher_cache["input_ids_path"]).is_absolute()
+    assert not Path(teacher_cache["sparse_logits_path"]).is_absolute()
+    assert not Path(teacher_cache["exit_hidden_paths"]["2"]).is_absolute()
+    sparse_pkg = torch.load(cache_dir / teacher_cache["sparse_logits_path"], map_location="cpu", weights_only=True)
     assert sparse_pkg["topk_ids"].dtype == torch.int32
     assert sparse_pkg["topk_logprobs"].dtype == torch.float16
     assert sparse_pkg["tail_prob"].dtype == torch.float16
+
+    # Verify chunk_t=4 matches unchunked chunk_t=64 bit-identically!
+    cache_dir_unch = tmp_path / f"cache_{cal_mode}_unch"
+    tc_unch = cache_intact_teacher_targets(
+        intact_model, chunks, exit_layers=[2], out_dir=cache_dir_unch, top_k=32, batch_size=3, chunk_t=64, device="cpu"
+    )
+    sp_unch = torch.load(cache_dir_unch / tc_unch["sparse_logits_path"], map_location="cpu", weights_only=True)
+    assert torch.equal(sparse_pkg["topk_ids"], sp_unch["topk_ids"])
+    assert torch.equal(sparse_pkg["topk_logprobs"], sp_unch["topk_logprobs"])
+    assert torch.equal(sparse_pkg["tail_prob"], sp_unch["tail_prob"])
 
     # Carve layers 1..2 on a fresh copy
     carved = copy.deepcopy(intact_model)
@@ -470,6 +513,7 @@ def test_task_agnostic_calibration_freezes_core_and_reduces_kl(tmp_path: Path, c
     _replace_layer_mlp_with_zero(carved.model.layers[2])
 
     # Snapshot frozen core: W_E, W_U, ALL attention L0..3, outer MLPs L0 & L3
+    # (+ dead post_attention_layernorm in L1..2 for bias_only!)
     frozen_core = (
         list(carved.model.embed_tokens.parameters())
         + list(carved.lm_head.parameters())
@@ -477,6 +521,9 @@ def test_task_agnostic_calibration_freezes_core_and_reduces_kl(tmp_path: Path, c
         + list(carved.model.layers[3].mlp.parameters())
         + [p for lyr in carved.model.layers for p in lyr.self_attn.parameters()]
     )
+    if cal_mode == "bias_only":
+        frozen_core += list(carved.model.layers[1].post_attention_layernorm.parameters())
+        frozen_core += list(carved.model.layers[2].post_attention_layernorm.parameters())
     digest_before = _param_sha256(frozen_core)
 
     cal_state, metrics = calibrate_carved_cpu_task_agnostic(
@@ -785,7 +832,7 @@ def test_dual_cartridge_isolated_training_freezes_cpu_and_learns_facts() -> None
     assert math.isfinite(eval_res["gate_selectivity_a_vs_b"])
     assert math.isfinite(eval_res["gate_selectivity_a_vs_wt2"])
     assert eval_res["logit_lens_e2_mean_rank"] is not None and eval_res["logit_lens_e2_mean_rank"] >= 1.0
-    expected_states = {"none", "a_only", "b_only", "ab", "ab_shuffled"}
+    expected_states = {"none", "a_only", "b_only", "ab", "ab_shuf"}
     assert set(eval_res["cross_cart_2hop_1step"].keys()) == expected_states
     assert set(eval_res["cross_cart_2hop_latent"].keys()) == expected_states
 
@@ -1012,6 +1059,45 @@ def test_exp17b_cli_dry_end_to_end_and_resume(tmp_path: Path) -> None:
     assert k0_file.stat().st_mtime_ns == k0_mtime
     assert k2_file.stat().st_mtime_ns == k2_mtime
 
+    # Verify partial --phases --resume NEVER wipes previously completed phases from summary.json!
+    summary_after_partial = json.loads(summary_path.read_text(encoding="utf-8"))
+    assert set(summary_after_partial["phases"].keys()) == {
+        "stage0b_qwen25",
+        "stage0b_qwen3",
+        "full17b_qwen25",
+        "full17b_qwen3",
+        "baselines_lora",
+    }
+
+    # Verify independent linear_bridge_r16 resume: deleting ONLY carve_K2_linear_bridge_r16.json
+    # keeps carve_K2.json untouched while regenerating linear_bridge_r16!
+    lb_k2 = tmp_path / "stage0b_qwen25" / "carve_K2_linear_bridge_r16.json"
+    assert lb_k2.is_file()
+    k2_mtime_before_lb = k2_file.stat().st_mtime_ns
+    lb_k2.unlink()
+    phase_file.unlink()
+    rc4 = exp17b_cli_main(
+        [
+            "--out-dir",
+            str(tmp_path),
+            "--device",
+            "cpu",
+            "--dtype",
+            "float32",
+            "--phases",
+            "stage0b_qwen25",
+            "--dry",
+            "--resume",
+            "--seed",
+            "17042",
+        ]
+    )
+    assert rc4 == 0
+    assert lb_k2.is_file()
+    assert k2_file.stat().st_mtime_ns == k2_mtime_before_lb
+    s0_after = json.loads(phase_file.read_text(encoding="utf-8"))
+    assert len(s0_after["linear_bridge_rows"]) >= 1
+
 
 # ---------------------------------------------------------------------------
 # Test 11: Real HF Qwen3MoeForCausalLM (bf16) Full Pipeline: Stream -> Calibrate -> Dual Cartridge
@@ -1114,4 +1200,200 @@ def test_qwen3_moe_end_to_end_stream_calibrate_and_cartridge_bf16(tmp_path: Path
     with torch.no_grad():
         logits_after = carved(input_ids=probe_inp, use_cache=False).logits.clone()
     assert torch.equal(logits_before, logits_after)
+
+
+# ---------------------------------------------------------------------------
+# Test 12: Audit Regression Suite (No Self-Distill, 1-Pass Trivia, S3 Region,
+#          Fail-Loud Missing Hidden, Sub-Cipher / BABILong / RAG Fairness, Eviction)
+# ---------------------------------------------------------------------------
+
+def test_audit_regressions_efficiency_fairness_and_spot_safety(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # 12A. Multi-token trivia scoring runs EXACTLY 1 forward pass per item (zero O(|items|*|cands|) blowup!)
+    tok = _MockBPETokenizer17B(n_clean_words=160, bos_token_id=0)
+    hg_prompt = "The chemical symbol for mercury is"
+    pref_hg = torch.tensor(tok.encode(hg_prompt, add_special_tokens=True), dtype=torch.long)
+    ans_hg = (tok.tok_space_H, tok.tok_g)
+    many_multi_cands = tuple([(70 + i, 71 + i) for i in range(25)] + [ans_hg, (tok.tok_space_H,)])
+    items_10 = [
+        MultiTokenBenchmarkItem(
+            prefix_ids=pref_hg,
+            target_ids=ans_hg,
+            candidate_sequences=many_multi_cands,
+            prompt_text=hg_prompt,
+            target_text=" Hg",
+        )
+        for _ in range(10)
+    ]
+
+    fwd_calls = [0]
+
+    class _CountingModel(nn.Module):
+        def __init__(self, vocab_size: int):
+            super().__init__()
+            self.vocab_size = vocab_size
+
+        def forward(self, input_ids: torch.Tensor, use_cache: bool = False, logits_to_keep: int = 0):
+            del use_cache
+            fwd_calls[0] += 1
+            B, T = input_ids.shape
+            logits = torch.full((B, T, self.vocab_size), -5.0)
+            if T >= 2:
+                logits[:, -2, tok.tok_space_H] = 5.0
+                logits[:, -1, tok.tok_g] = 5.0
+            else:
+                logits[:, -1, tok.tok_space_H] = 5.0
+            if logits_to_keep > 0:
+                logits = logits[:, -logits_to_keep:, :]
+            return SimpleNamespace(logits=logits)
+
+    res_cnt = _score_multitoken_items_with_samples(_CountingModel(len(tok)), items_10, torch.device("cpu"), tokenizer=tok)
+    assert fwd_calls[0] == 10, f"Expected exactly 10 forward passes (1/item), got {fwd_calls[0]}!"
+    assert res_cnt["top1_acc"] == 1.0
+    assert res_cnt["cand_acc"] == 1.0
+
+    # 12B. sub_cipher excludes target qb from demos, babilong_2hop permutes needle order, RAG includes Chain demos!
+    pools = extract_5way_bpe_clean_pools(tok, len(tok), n_cal=24, n_eval=24, n_world=30, seed=17042)
+    suite = build_stage0b_benchmark_suite(tok, len(tok), pools=pools, n_items=24, haystack_target_tokens=40, seed=17042)
+
+    # Check sub_cipher: target symbol NEVER appears inside any demo line (only in codebook + query line)
+    for it in suite["cpu_tasks"]["sub_cipher"]:
+        decoded = tok.decode(it.prefix_ids.tolist())
+        lines = decoded.split("\n")
+        demo_lines = [ln for ln in lines[:-1] if "=>" in ln]
+        tgt_word = tok.decode([it.target_id])
+        assert len(demo_lines) == 2
+        for dln in demo_lines:
+            assert tgt_word not in dln, f"Target {tgt_word!r} leaked into sub_cipher demo line: {dln!r}"
+
+    # Check babilong_2hop: target needle slot position varies across items (no fixed positional shortcut!)
+    target_slot_indices: set[int] = set()
+    for it in suite["cpu_tasks"]["babilong_2hop"]:
+        decoded = tok.decode(it.prefix_ids.tolist())
+        note_lines = [ln for ln in decoded.split("\n") if ln.startswith("Note:") and "Question:" not in ln]
+        # Skip demo line (which has two Notes on one line); the 4 haystack needles are separate lines
+        hay_notes = [ln for ln in note_lines if ln.count("Note:") == 1]
+        assert len(hay_notes) == 4
+        tgt_word = tok.decode([it.target_id])
+        for slot_i, ln in enumerate(hay_notes):
+            if f"moved to{tgt_word}." in ln:
+                target_slot_indices.add(slot_i)
+                break
+    assert len(target_slot_indices) >= 3, f"babilong_2hop needle order was not permuted: slots={target_slot_indices}"
+
+    # Check RAG baseline includes 2 cal_pool Chain demos on Chain: queries!
+    dual = build_dual_world_datasets(pools, tok, n_facts=4, seed=17300)
+    rag_prompts_seen: list[str] = []
+
+    class _SpyRAGModel(DryCausalLM):
+        def forward(self, input_ids: torch.Tensor, use_cache: bool = False, logits_to_keep: int = 0, output_attentions: bool = False):
+            rag_prompts_seen.append(tok.decode(input_ids[0].tolist()))
+            return super().forward(input_ids, use_cache=use_cache, logits_to_keep=logits_to_keep, output_attentions=output_attentions)
+
+    spy_rag = _SpyRAGModel(vocab_size=len(tok), hidden_size=32, n_layers=4, ffn_size=64, n_heads=4)
+    run_in_context_rag_baseline(spy_rag, tok, dual, n_facts_list=(2,), n_eval_queries=2, n_timing_runs=1, device="cpu", seed=17600)
+    chain_prompts = [p for p in rag_prompts_seen if "Chain:" in p]
+    assert len(chain_prompts) == 2
+    for cp in chain_prompts:
+        assert cp.count("==>") == 3, f"RAG Chain prompt missing 2 cal_pool format demos: {cp!r}"
+
+    # 12C. Fail-loud when lambda_hid > 0 and expected exit_hidden file is missing!
+    dry_m = DryCausalLM(vocab_size=64, hidden_size=32, n_layers=4, ffn_size=64, n_heads=4)
+    chunks = torch.randint(0, 64, (4, 12), dtype=torch.int32)
+    cdir = tmp_path / "fail_loud_cache"
+    tc = cache_intact_teacher_targets(dry_m, chunks, exit_layers=[2], out_dir=cdir, top_k=16, batch_size=2, device="cpu")
+    (cdir / "exit_hidden_L2.pt").unlink()
+    with pytest.raises(FileNotFoundError):
+        calibrate_carved_cpu_task_agnostic(
+            dry_m, tc, strip_layer_range=(1, 2), cal_mode="bias_only", steps=2, lambda_hid=1.0, device="cpu"
+        )
+
+    # 12D. _run_full17b_model NEVER self-distills: fails loud in non-dry mode if cal_state is missing,
+    # and in standalone dry mode calls cache_intact_teacher_targets on an UNCARVED model!
+    with pytest.raises(FileNotFoundError):
+        exp17b_cli_main(
+            [
+                "--out-dir",
+                str(tmp_path / "non_dry_missing"),
+                "--phases",
+                "full17b_qwen25",
+                "--device",
+                "cpu",
+                "--dtype",
+                "float32",
+            ]
+        )
+
+    load_ranges_seen: list[tuple[int, int] | None] = []
+    orig_loader = exp17b_cli_mod._load_model_and_tokenizer
+
+    def _spy_load(repo_id, *, strip_layer_range, device, dtype, dry, seed):
+        load_ranges_seen.append(strip_layer_range)
+        return orig_loader(repo_id, strip_layer_range=strip_layer_range, device=device, dtype=dtype, dry=dry, seed=seed)
+
+    monkeypatch.setattr(exp17b_cli_mod, "_load_model_and_tokenizer", _spy_load)
+    rc_standalone = exp17b_cli_main(
+        [
+            "--out-dir",
+            str(tmp_path / "dry_standalone_full"),
+            "--phases",
+            "full17b_qwen25",
+            "--device",
+            "cpu",
+            "--dtype",
+            "float32",
+            "--dry",
+        ]
+    )
+    monkeypatch.undo()
+    assert rc_standalone == 0
+    assert load_ranges_seen[0] is None, f"Standalone full17b did NOT load intact K=0 teacher first: {load_ranges_seen}"
+    assert load_ranges_seen[1] == (2, 3)
+
+    # 12E. S3 upload/pull helpers ALWAYS pass --region us-east-1!
+    aws_cmds: list[list[str]] = []
+    monkeypatch.setattr(exp17b_cli_mod.shutil, "which", lambda name: "/usr/bin/aws" if name == "aws" else None)
+
+    def _fake_run(cmd, **kwargs):
+        del kwargs
+        aws_cmds.append(list(cmd))
+        return SimpleNamespace(returncode=0, stderr="")
+
+    monkeypatch.setattr(exp17b_cli_mod.subprocess, "run", _fake_run)
+    dummy_file = tmp_path / "dummy.json"
+    dummy_file.write_text("{}\n", encoding="utf-8")
+    assert exp17b_cli_mod._s3_pull_prefix("s3://test-bucket/exp17b", tmp_path / "s3_pull") is True
+    assert exp17b_cli_mod._s3_upload_file(dummy_file, "s3://test-bucket/exp17b", "dummy.json") is True
+    monkeypatch.undo()
+    assert len(aws_cmds) == 2
+    for cmd in aws_cmds:
+        assert "--region" in cmd and cmd[cmd.index("--region") + 1] == "us-east-1"
+
+    # 12F. Eviction safety: full17b_qwen25 followed by baselines_lora MUST NOT evict Qwen2.5-7B!
+    evicted_repos: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        exp17b_cli_mod,
+        "_maybe_evict",
+        lambda repo_id, tag, dry, no_evict: evicted_repos.append((repo_id, tag)),
+    )
+    rc_ev = exp17b_cli_main(
+        [
+            "--out-dir",
+            str(tmp_path / "dry_standalone_full"),
+            "--phases",
+            "full17b_qwen25",
+            "baselines_lora",
+            "--device",
+            "cpu",
+            "--dtype",
+            "float32",
+            "--dry",
+        ]
+    )
+    monkeypatch.undo()
+    assert rc_ev == 0
+    assert (exp17b_cli_mod.QWEN25_7B_REPO, "full17b_qwen25") not in evicted_repos
+    assert (exp17b_cli_mod.QWEN25_7B_REPO, "qwen25_7b_intact_lora") in evicted_repos
+
 
