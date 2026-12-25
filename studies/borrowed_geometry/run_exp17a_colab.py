@@ -37,6 +37,23 @@ def _default_out_dir() -> str:
     return str(_REPO_ROOT / "studies" / "borrowed_geometry" / "results" / "exp17a_colab")
 
 
+def _pull_from_drive(out_dir: Path, drive_dir: str | None) -> None:
+    """Restore prior atomic JSON checkpoints from Google Drive on Colab reconnect."""
+    if not drive_dir:
+        return
+    src = Path(drive_dir)
+    if not src.is_dir():
+        return
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for src_file in src.rglob("*"):
+        if src_file.is_file() and src_file.suffix in (".json", ".md", ".png"):
+            rel = src_file.relative_to(src)
+            target = out_dir / rel
+            if not target.exists():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src_file, target)
+
+
 def _mirror_to_drive(out_dir: Path, drive_dir: str | None) -> None:
     if not drive_dir:
         return
@@ -55,6 +72,7 @@ def main(argv: list[str] | None = None) -> int:
         description="Colab Ultra resumable launcher for Phase V — Exp 17A Physics Closure"
     )
     parser.add_argument("--out-dir", type=str, default=_default_out_dir())
+    parser.add_argument("--ckpt-dir", type=str, default=None, help="Checkpoint cache dir (default: outside --out-dir)")
     parser.add_argument("--drive-sync-dir", type=str, default=None, help="Optional Google Drive mirror directory")
     parser.add_argument("--phase", "--phases", dest="phases", nargs="+", default=None)
     parser.add_argument("--max-minutes", type=float, default=600.0)
@@ -68,14 +86,24 @@ def main(argv: list[str] | None = None) -> int:
 
     _ensure_deps()
 
-    out_dir = Path(args.out_dir)
+    out_dir = Path(args.out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
+    ckpt_dir = Path(args.ckpt_dir).resolve() if args.ckpt_dir else (out_dir.parent / "ckpt_cache")
+    ckpt_dir.mkdir(parents=True, exist_ok=True)
 
-    from studies.borrowed_geometry.experiments.exp17a_physics_closure import main as exp17a_main
+    # Restore any prior Drive checkpoints before running
+    _pull_from_drive(out_dir, args.drive_sync_dir)
 
-    cli_args: list[str] = [
+    from studies.borrowed_geometry.experiments.exp17a_physics_closure import (
+        _parse_phases,
+        main as exp17a_main,
+    )
+
+    base_cli_args: list[str] = [
         "--out-dir",
         str(out_dir),
+        "--ckpt-dir",
+        str(ckpt_dir),
         "--s3-ckpt-prefix",
         str(args.s3_ckpt_prefix),
         "--device",
@@ -86,28 +114,42 @@ def main(argv: list[str] | None = None) -> int:
         str(args.max_minutes),
         "--resume",
     ]
-    if args.phases:
-        cli_args.extend(["--phases", *args.phases])
     if args.s3_sync_prefix:
-        cli_args.extend(["--s3-sync-prefix", str(args.s3_sync_prefix)])
+        base_cli_args.extend(["--s3-sync-prefix", str(args.s3_sync_prefix)])
     if args.stage0:
-        cli_args.append("--stage0")
+        base_cli_args.append("--stage0")
     if args.dry:
-        cli_args.append("--dry")
+        base_cli_args.append("--dry")
     if args.include_musicgen:
-        cli_args.append("--include-musicgen")
+        base_cli_args.append("--include-musicgen")
     if args.no_evict:
-        cli_args.append("--no-evict")
-    cli_args.extend(extra)
+        base_cli_args.append("--no-evict")
+    base_cli_args.extend(extra)
 
-    rc = int(exp17a_main(cli_args))
+    rc = 0
+    try:
+        if args.drive_sync_dir:
+            # Run incrementally phase-by-phase and mirror to Drive after EACH phase (disconnect-safe!)
+            target_phases = _parse_phases(args.phases)
+            for ph in target_phases:
+                rc = int(exp17a_main([*base_cli_args, "--phases", ph]))
+                _mirror_to_drive(out_dir, args.drive_sync_dir)
+                if rc != 0:
+                    break
+        else:
+            cli_args = list(base_cli_args)
+            if args.phases:
+                cli_args.extend(["--phases", *args.phases])
+            rc = int(exp17a_main(cli_args))
 
-    if rc == 0:
-        try:
-            from studies.borrowed_geometry.report_exp17 import main as report_main
-            report_main(["--exp17a-dir", str(out_dir)])
-        except Exception as exc:
-            print(f"[Exp17A Colab] Report rendering warning (non-fatal): {exc}", flush=True)
+        if rc == 0:
+            try:
+                from studies.borrowed_geometry.report_exp17 import main as report_main
+                report_main(["--exp17a-dir", str(out_dir)])
+            except Exception as exc:
+                print(f"[Exp17A Colab] Report rendering warning (non-fatal): {exc}", flush=True)
+    finally:
+        # Always mirror whatever progress exists to Drive (even on interruption/failure)
         _mirror_to_drive(out_dir, args.drive_sync_dir)
     return rc
 

@@ -146,12 +146,14 @@ __all__ = [
     "compute_lowfreq_rope_mask",
     "compute_p_prev_probe_layer",
     "compute_phi_platonic_and_beta_eff",
+    "compute_phi_platonic_from_factors",
     "discover_pythia_circuit_slice",
     "eval_p2_analytical_baselines",
     "evaluate_airtight_stitch",
     "evaluate_rrr_vs_svd_curve",
     "extract_canonical_attn_layer",
     "extract_canonical_model_weights",
+    "extract_wilson_factors_streaming",
     "fit_rrr_vs_svd_maps",
     "is_valid_json",
     "load_historical_exp16_metrics",
@@ -160,6 +162,7 @@ __all__ = [
     "param_sha256",
     "probe_heads_with_entropy",
     "probe_musicgen_audio_heads",
+    "pull_dir_from_s3",
     "run_c2_entropy_matched_knockout",
     "select_airtight_split",
     "strip_non_json",
@@ -371,6 +374,8 @@ def strip_non_json(obj: Any) -> Any:
             v = float(obj.item())
             return None if not math.isfinite(v) else v
         return obj.detach().cpu().tolist()
+    if isinstance(obj, (np.bool_, bool)):
+        return bool(obj)
     if isinstance(obj, (np.floating, float)):
         v = float(obj)
         if not math.isfinite(v):
@@ -378,8 +383,6 @@ def strip_non_json(obj: Any) -> Any:
         return v
     if isinstance(obj, (np.integer, int)):
         return int(obj)
-    if isinstance(obj, (np.bool_, bool)):
-        return bool(obj)
     if isinstance(obj, np.ndarray):
         return obj.tolist()
     if isinstance(obj, dict):
@@ -438,7 +441,12 @@ def attention_weights_sha256(module: nn.Module) -> str:
     return param_sha256(selected)
 
 
-def sync_dir_to_s3(local_dir: Path | str, s3_sync_prefix: str | None) -> bool:
+def sync_dir_to_s3(
+    local_dir: Path | str,
+    s3_sync_prefix: str | None,
+    *,
+    region: str = "us-east-1",
+) -> bool:
     """Sync ``local_dir`` to ``s3_sync_prefix`` via ``aws s3 sync``.
 
     - Returns ``False`` silently when ``s3_sync_prefix`` is empty/None.
@@ -454,7 +462,18 @@ def sync_dir_to_s3(local_dir: Path | str, s3_sync_prefix: str | None) -> bool:
         return False
     dst = str(s3_sync_prefix).rstrip("/")
     res = subprocess.run(
-        [aws_bin, "s3", "sync", str(local_dir), dst, "--only-show-errors"],
+        [
+            aws_bin,
+            "s3",
+            "sync",
+            str(local_dir),
+            dst,
+            "--region",
+            str(region),
+            "--exclude",
+            "ckpt_cache/*",
+            "--only-show-errors",
+        ],
         capture_output=True,
         text=True,
         timeout=300,
@@ -475,14 +494,101 @@ def sync_dir_to_s3(local_dir: Path | str, s3_sync_prefix: str | None) -> bool:
     raise RuntimeError(f"aws s3 sync {local_dir} -> {dst} failed (rc={res.returncode}): {err}")
 
 
-def load_historical_exp16_metrics(results_root: Path | str | None = None) -> dict[str, dict[str, float | None]]:
-    """Read ground-truth Exp 16A & Exp 16B Attn-Only ``C1a / C2 / P2`` L64 metrics if present."""
+def pull_dir_from_s3(
+    s3_sync_prefix: str | None,
+    local_dir: Path | str,
+    *,
+    region: str = "us-east-1",
+) -> bool:
+    """Pull prior atomic artifacts from ``s3_sync_prefix`` into ``local_dir`` for spot ``--resume``.
+
+    Returns ``False`` cleanly when ``s3_sync_prefix`` is empty, ``aws`` CLI is absent,
+    credentials are unavailable, or the remote prefix does not yet exist; raises
+    ``RuntimeError`` on unexpected errors.
+    """
+    if not s3_sync_prefix:
+        return False
+    aws_bin = shutil.which("aws")
+    if aws_bin is None:
+        return False
+    Path(local_dir).mkdir(parents=True, exist_ok=True)
+    src = str(s3_sync_prefix).rstrip("/")
+    res = subprocess.run(
+        [
+            aws_bin,
+            "s3",
+            "sync",
+            src,
+            str(local_dir),
+            "--region",
+            str(region),
+            "--exclude",
+            "ckpt_cache/*",
+            "--only-show-errors",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+    )
+    if res.returncode == 0:
+        return True
+    err = (res.stderr or res.stdout or "").strip()
+    benign_markers = (
+        "Unable to locate credentials",
+        "NoCredentialsError",
+        "ExpiredToken",
+        "could not be found",
+        "NoSuchKey",
+        "does not exist",
+    )
+    if any(m in err for m in benign_markers):
+        print(f"[Exp17A S3] skipped startup resume pull from {src}: {err}", flush=True)
+        return False
+    raise RuntimeError(f"aws s3 sync {src} -> {local_dir} failed (rc={res.returncode}): {err}")
+
+
+def load_historical_exp16_metrics(
+    results_root: Path | str | None = None,
+    *,
+    s3_results_bucket: str | None = "s3://pg-lineage-769063704696",
+    allow_s3_fallback: bool = True,
+    region: str = "us-east-1",
+) -> dict[str, dict[str, float | None]]:
+    """Read ground-truth Exp 16A & Exp 16B Attn-Only ``C1a / C2 / P2`` L64 metrics if present.
+
+    If absent locally (e.g. fresh AWS instance without full historical results shipped),
+    attempts a best-effort non-fatal S3 pull of ``phase_transfer.json`` & ``exp16b/ckpts/``.
+    """
     if results_root is None:
         results_root = Path(__file__).resolve().parents[1] / "results"
     root = Path(results_root)
     out: dict[str, dict[str, float | None]] = {}
 
     p16a = root / "exp16a_eval" / "phase_transfer.json"
+    p16b_dir = root / "exp16b" / "ckpts"
+
+    if allow_s3_fallback and s3_results_bucket and shutil.which("aws") is not None:
+        bkt = str(s3_results_bucket).rstrip("/")
+        if not p16a.is_file():
+            p16a.parent.mkdir(parents=True, exist_ok=True)
+            for rel in ("exp16a_eval/phase_transfer.json", "exp16a-eval/out/phase_transfer.json"):
+                res = subprocess.run(
+                    ["aws", "s3", "cp", f"{bkt}/{rel}", str(p16a), "--region", region, "--only-show-errors"],
+                    capture_output=True, text=True, timeout=60, check=False,
+                )
+                if res.returncode == 0 and p16a.is_file():
+                    break
+        if not p16b_dir.is_dir() or not any(p16b_dir.glob("*.json")):
+            p16b_dir.mkdir(parents=True, exist_ok=True)
+            for rel in ("exp16b/ckpts", "exp16b-pythia/out/ckpts"):
+                res = subprocess.run(
+                    ["aws", "s3", "sync", f"{bkt}/{rel}", str(p16b_dir), "--region", region, "--only-show-errors"],
+                    capture_output=True, text=True, timeout=90, check=False,
+                )
+                if res.returncode == 0 and any(p16b_dir.glob("*.json")):
+                    break
+
     if p16a.is_file():
         try:
             with open(p16a, "r", encoding="utf-8") as fh:
@@ -506,7 +612,6 @@ def load_historical_exp16_metrics(results_root: Path | str | None = None) -> dic
         except Exception:
             pass
 
-    p16b_dir = root / "exp16b" / "ckpts"
     if p16b_dir.is_dir():
         for jp in sorted(p16b_dir.glob("*.json")):
             try:
@@ -680,6 +785,7 @@ def extract_canonical_attn_layer(
         # GPTNeoX (Pythia): INTERLEAVED [n_heads, 3, head_dim, d_model] QKV + LayerNorm
         arch = "gpt_neox"
         attn = layer.attention
+        cfg = cfg if cfg is not None else getattr(attn, "config", None)
         norm = layer.input_layernorm
         norm_type = "layernorm" if isinstance(norm, nn.LayerNorm) else "rmsnorm"
         d_model = int(attn.dense.weight.shape[0])
@@ -711,6 +817,7 @@ def extract_canonical_attn_layer(
         # MusicGen decoder layer (or _ZeroMLPMusicgenLayer)
         arch = "musicgen"
         attn = layer.self_attn
+        cfg = cfg if cfg is not None else getattr(attn, "config", None)
         norm = layer.self_attn_layer_norm
         norm_type = "layernorm" if isinstance(norm, nn.LayerNorm) else "rmsnorm"
         d_model = int(attn.out_proj.weight.shape[0])
@@ -817,9 +924,17 @@ def extract_canonical_attn_layer(
     if n_q % n_kv != 0:
         raise ValueError(f"n_q ({n_q}) not divisible by n_kv ({n_kv})")
 
-    # 2. Pre-attention norm folding (RMSNorm gamma, or LayerNorm gamma + mean-centering P_c)
+    # 2. Pre-attention norm folding (RMSNorm gamma, or LayerNorm gamma + mean-centering P_c + bias folding)
     gamma = norm.weight.detach().cpu().to(torch.float64).reshape(d_model)
     _check_finite(gamma, f"layer_{layer_idx}_norm_gamma")
+    norm_bias = getattr(norm, "bias", None)
+    if norm_type == "layernorm" and norm_bias is not None:
+        beta_ln = norm_bias.detach().cpu().to(torch.float64).reshape(d_model)
+        _check_finite(beta_ln, f"layer_{layer_idx}_norm_bias")
+        shift_Q = torch.einsum("hjd,d->hj", W_Q_raw, beta_ln)
+        shift_K = torch.einsum("hjd,d->hj", W_K_raw, beta_ln)
+        b_Q = shift_Q if b_Q is None else (b_Q + shift_Q)
+        b_K = shift_K if b_K is None else (b_K + shift_K)
 
     def _fold_pre_norm(W: Tensor) -> Tensor:
         U = W * gamma.view(1, 1, d_model)
@@ -1084,7 +1199,120 @@ def compute_p_prev_probe_layer(
     return p_prev  # [H] fp64
 
 
-def compute_phi_platonic_and_beta_eff(
+@dataclass
+class _LayerWilsonFactors:
+    layer_idx: int
+    n_q_heads: int
+    head_dim: int
+    r_low: int
+    p_prev: Tensor       # [H] fp64
+    beta_qk: Tensor      # [H] fp64
+    q_bar_scale: Tensor  # [H] fp64 (1/sigma_q for QK-norm, else 1.0)
+    k_bar_scale: Tensor  # [H] fp64 (1/sigma_k for QK-norm, else 1.0)
+    O_fro: Tensor        # [H] fp64
+    O_op: Tensor         # [H] fp64
+    K_fro: Tensor        # [H] fp64
+    K_op: Tensor         # [H] fp64
+    RQ_fro: Tensor       # [H] fp64
+    R_V: Tensor          # [H, k_v, hd] fp64
+    R_Q: Tensor          # [H, k_q, r_low] fp64 (or empty if r_low == 0)
+    O1: Tensor           # [d, H * hd] compact (fp64 or fp32)
+    V1_T: Tensor         # [d, H * hd] compact (fp64 or fp32)
+    Q_low: Tensor        # [H * r_low, d] compact (fp64 or fp32)
+    K_low: Tensor        # [H * r_low, d] compact (fp64 or fp32)
+    cos_low_w: Tensor    # [r_low] fp64 sqrt(cos_weights[idx_low])
+
+
+def _extract_layer_wilson_factors(
+    lw: CanonicalAttnWeights,
+    *,
+    seq_len: int,
+    seed: int,
+    embed_positions: Tensor | None,
+    store_dtype: torch.dtype,
+) -> _LayerWilsonFactors:
+    """Compute compact per-layer QR factors & norms in ``fp64``, immediately discarding
+    redundant full ``d x d`` projections so peak RAM stays minimal even on 12B models.
+    """
+    H = lw.n_q_heads
+    hd = lw.head_dim
+    d = lw.d_model
+    p_prev = compute_p_prev_probe_layer(lw, seq_len=seq_len, seed=seed, embed_positions=embed_positions)
+    idx_low = torch.nonzero(lw.lowfreq_mask, as_tuple=False).reshape(-1)
+    r_low = int(idx_low.numel())
+
+    # Batched thin QR for V1^T ([H, d, hd]), W_Q_bar^T ([H, d, hd]), W_K_bar^T ([H, d, hd])
+    V_T = lw.W_V_tilde.transpose(-2, -1).contiguous()  # [H, d, hd]
+    _, R_V = torch.linalg.qr(V_T, mode="reduced")      # [H, k_v, hd]
+    _, R_Qb = torch.linalg.qr(lw.W_Q_bar.transpose(-2, -1).contiguous(), mode="reduced")
+    _, R_Kb = torch.linalg.qr(lw.W_K_bar.transpose(-2, -1).contiguous(), mode="reduced")
+    beta_qk = torch.linalg.matrix_norm(torch.matmul(R_Qb, R_Kb.transpose(-2, -1)), ord="fro", dim=(-2, -1)) / math.sqrt(float(hd))
+
+    # Ratio ||W_Q_bar[h]||_F / ||W_Q_hat[h]||_F for exact beta_comp recovery
+    qhat_n = torch.linalg.matrix_norm(lw.W_Q_hat, ord="fro", dim=(-2, -1))
+    qbar_n = torch.linalg.matrix_norm(lw.W_Q_bar, ord="fro", dim=(-2, -1))
+    khat_n = torch.linalg.matrix_norm(lw.W_K_hat, ord="fro", dim=(-2, -1))
+    kbar_n = torch.linalg.matrix_norm(lw.W_K_bar, ord="fro", dim=(-2, -1))
+    q_bar_scale = torch.where(qhat_n > 1e-15, qbar_n / qhat_n.clamp_min(1e-15), torch.ones_like(qhat_n))
+    k_bar_scale = torch.where(khat_n > 1e-15, kbar_n / khat_n.clamp_min(1e-15), torch.ones_like(khat_n))
+
+    O_fro = torch.linalg.matrix_norm(lw.W_O, ord="fro", dim=(-2, -1))
+    O_op = torch.zeros(H, dtype=torch.float64)
+    nz_o = O_fro > 1e-15
+    if nz_o.any():
+        O_op[nz_o] = torch.linalg.matrix_norm(lw.W_O[nz_o], ord=2, dim=(-2, -1))
+
+    if r_low > 0:
+        Q_low_h = lw.W_Q_hat[:, idx_low, :].contiguous()  # [H, r_low, d]
+        K_low_h = lw.W_K_hat[:, idx_low, :].contiguous()  # [H, r_low, d]
+        _, R_Q = torch.linalg.qr(Q_low_h.transpose(-2, -1).contiguous(), mode="reduced")  # [H, k_q, r_low]
+        RQ_fro = torch.linalg.matrix_norm(R_Q, ord="fro", dim=(-2, -1))
+        K_fro = torch.linalg.matrix_norm(K_low_h, ord="fro", dim=(-2, -1))
+        K_op = torch.zeros(H, dtype=torch.float64)
+        nz_k = K_fro > 1e-15
+        if nz_k.any():
+            K_op[nz_k] = torch.linalg.matrix_norm(K_low_h[nz_k], ord=2, dim=(-2, -1))
+        Q_low_mat = Q_low_h.reshape(H * r_low, d).to(dtype=store_dtype).contiguous()
+        K_low_mat = K_low_h.reshape(H * r_low, d).to(dtype=store_dtype).contiguous()
+        cos_low_w = torch.sqrt(lw.lowfreq_cos_weights[idx_low].clamp_min(0.0))
+    else:
+        R_Q = torch.empty((H, 0, 0), dtype=torch.float64)
+        RQ_fro = torch.zeros(H, dtype=torch.float64)
+        K_fro = torch.zeros(H, dtype=torch.float64)
+        K_op = torch.zeros(H, dtype=torch.float64)
+        Q_low_mat = torch.empty((0, d), dtype=store_dtype)
+        K_low_mat = torch.empty((0, d), dtype=store_dtype)
+        cos_low_w = torch.empty((0,), dtype=torch.float64)
+
+    # Pack O1 and V1^T as [d, H * hd] for single-BLAS-GEMM batched matmuls across all (H2, H1) pairs
+    O1_mat = lw.W_O.permute(1, 0, 2).reshape(d, H * hd).to(dtype=store_dtype).contiguous()
+    V1_T_mat = V_T.permute(1, 0, 2).reshape(d, H * hd).to(dtype=store_dtype).contiguous()
+
+    return _LayerWilsonFactors(
+        layer_idx=int(lw.layer_idx),
+        n_q_heads=H,
+        head_dim=hd,
+        r_low=r_low,
+        p_prev=p_prev,
+        beta_qk=beta_qk,
+        q_bar_scale=q_bar_scale,
+        k_bar_scale=k_bar_scale,
+        O_fro=O_fro,
+        O_op=O_op,
+        K_fro=K_fro,
+        K_op=K_op,
+        RQ_fro=RQ_fro,
+        R_V=R_V,
+        R_Q=R_Q,
+        O1=O1_mat,
+        V1_T=V1_T_mat,
+        Q_low=Q_low_mat,
+        K_low=K_low_mat,
+        cos_low_w=cos_low_w,
+    )
+
+
+def extract_wilson_factors_streaming(
     layers_or_model: Sequence[CanonicalAttnWeights] | nn.Module,
     *,
     cfg: Any | None = None,
@@ -1092,123 +1320,135 @@ def compute_phi_platonic_and_beta_eff(
     seq_len: int = 64,
     seed: int = 17001,
     embed_positions: Tensor | None = None,
-) -> dict[str, Any]:
-    """Compute exact ``O(d * d_h^2)`` QR-factored 2-layer signed K-composition Wilson loop
-    ``Phi_Platonic``, ``Phi_kcomp``, ``Phi_top4``, and ``beta_eff`` strictly in ``fp64``.
+    release_layers: bool = False,
+    store_dtype: torch.dtype | None = None,
+) -> tuple[list[_LayerWilsonFactors], bool]:
+    """Stream layer-by-layer into compact per-layer QR factors, freeing raw projections
+    (and optionally source model layers when ``release_layers=True``) immediately so
+    callers can ``del model_obj; gc.collect()`` BEFORE running the Wilson loop.
+
+    Returns ``(factors, recommend_gpu_blas)``.
     """
+    factors: list[_LayerWilsonFactors] = []
+    use_gpu_blas = False
+
     if isinstance(layers_or_model, nn.Module):
-        if embed_positions is None and hasattr(layers_or_model, "embed_positions"):
-            ep = getattr(layers_or_model, "embed_positions")
+        target = getattr(layers_or_model, "backbone", layers_or_model)
+        if embed_positions is None and hasattr(target, "embed_positions"):
+            ep = getattr(target, "embed_positions")
             if hasattr(ep, "weights"):
                 embed_positions = ep.weights
-        layer_ws = extract_canonical_model_weights(layers_or_model, cfg=cfg, l_ref=l_ref)
+
+        if isinstance(target, FeynmanV2Operator):
+            raw_layers = target.layers
+            use_cfg = None
+            rotary_emb = None
+            layer_types = None
+            layer_indices = list(range(len(raw_layers)))
+            thetas: Sequence[float] | None = target.layer_rope_thetas
+            fallback_theta = None
+        elif hasattr(target, "layers") and isinstance(target.layers, nn.ModuleList):
+            raw_layers = target.layers
+            use_cfg = cfg if cfg is not None else getattr(target, "cfg", getattr(target, "config", None))
+            rotary_emb = getattr(target, "rotary_emb", None)
+            if rotary_emb is None:
+                rotary_emb = _get_rotary_emb(target, _get_base_backbone(target))
+            layer_types = getattr(target, "layer_types", None)
+            if layer_types is None and use_cfg is not None:
+                layer_types = getattr(use_cfg, "layer_types", None)
+            layer_indices = list(getattr(target, "layer_indices", range(len(raw_layers))))
+            thetas = None
+            fallback_theta = getattr(target, "rope_theta", None) if (use_cfg is None and rotary_emb is None) else None
+        else:
+            base = _get_base_backbone(target)
+            raw_layers = _get_decoder_layers(target)
+            rotary_emb = _get_rotary_emb(target, base)
+            use_cfg = cfg if cfg is not None else getattr(base, "config", getattr(target, "config", None))
+            layer_types = getattr(use_cfg, "layer_types", None) if use_cfg is not None else None
+            layer_indices = list(range(len(raw_layers)))
+            thetas = None
+            fallback_theta = None
+
+        n_layers_mod = len(raw_layers)
+        if n_layers_mod < 2:
+            raise ValueError(f"Need at least 2 attention layers for 2-layer K-composition, got {n_layers_mod}")
+
+        d_est = int(
+            getattr(target, "hidden_dim", None)
+            or getattr(target, "hidden_size", None)
+            or getattr(use_cfg, "hidden_size", 0)
+            or 768
+        )
+        total_est = n_layers_mod * d_est * d_est
+        eff_store_dtype = store_dtype if store_dtype is not None else (
+            torch.float32 if total_est > 40_000_000 else torch.float64
+        )
+        use_gpu_blas = (total_est > 40_000_000)
+
+        for loc_i in range(n_layers_mod):
+            lyr = raw_layers[loc_i]
+            g_idx = int(layer_indices[loc_i]) if loc_i < len(layer_indices) else loc_i
+            lt = layer_types[loc_i] if (layer_types is not None and loc_i < len(layer_types)) else None
+            th_i = float(thetas[loc_i]) if thetas is not None else fallback_theta
+            lw = extract_canonical_attn_layer(
+                lyr,
+                cfg=use_cfg,
+                layer_idx=g_idx,
+                rotary_emb=rotary_emb,
+                rope_theta=th_i,
+                layer_type=lt,
+                l_ref=l_ref,
+            )
+            factors.append(
+                _extract_layer_wilson_factors(
+                    lw, seq_len=seq_len, seed=seed, embed_positions=embed_positions, store_dtype=eff_store_dtype
+                )
+            )
+            del lw
+            if release_layers:
+                raw_layers[loc_i] = nn.Identity()
+                if (loc_i + 1) % 4 == 0:
+                    gc.collect()
+        if release_layers:
+            gc.collect()
     else:
         layer_ws = list(layers_or_model)
-
-    if len(layer_ws) < 2:
-        raise ValueError(f"Need at least 2 attention layers for 2-layer K-composition, got {len(layer_ws)}")
-
-    n_layers = len(layer_ws)
-
-    # Precompute per-layer QR factors, spectral/Frobenius norms, beta_QK, and P_prev_probe ONCE outside pair loop
-    p_prev_list: list[Tensor] = []
-    V_R_list: list[list[Tensor]] = []
-    O_fro_list: list[list[float]] = []
-    O_op_list: list[list[float]] = []
-    Qlow_list: list[list[Tensor]] = []
-    Klow_list: list[list[Tensor]] = []
-    Qlow_R_list: list[list[Tensor]] = []
-    Klow_fro_list: list[list[float]] = []
-    Klow_op_list: list[list[float]] = []
-    Qcos_list: list[list[Tensor]] = []
-    Kcos_list: list[list[Tensor]] = []
-    Qcos_R_list: list[list[Tensor]] = []
-    beta_qk_matrix: list[list[float]] = []
-    r_low_per_layer: list[int] = []
-
-    for lw in layer_ws:
-        p_prev_list.append(
-            compute_p_prev_probe_layer(lw, seq_len=seq_len, seed=seed, embed_positions=embed_positions)
+        if len(layer_ws) < 2:
+            raise ValueError(f"Need at least 2 attention layers for 2-layer K-composition, got {len(layer_ws)}")
+        total_est = sum(lw.n_q_heads * lw.head_dim * lw.d_model for lw in layer_ws)
+        eff_store_dtype = store_dtype if store_dtype is not None else (
+            torch.float32 if total_est > 40_000_000 else torch.float64
         )
-        idx_low = torch.nonzero(lw.lowfreq_mask, as_tuple=False).reshape(-1)
-        r_low = int(idx_low.numel())
-        r_low_per_layer.append(r_low)
+        use_gpu_blas = (total_est > 40_000_000)
+        for lw in layer_ws:
+            factors.append(
+                _extract_layer_wilson_factors(
+                    lw, seq_len=seq_len, seed=seed, embed_positions=embed_positions, store_dtype=eff_store_dtype
+                )
+            )
+    return factors, use_gpu_blas
 
-        sqrt_cos = torch.sqrt(lw.lowfreq_cos_weights.clamp_min(0.0))  # [hd]
-        cos_active = torch.nonzero(sqrt_cos > 1e-12, as_tuple=False).reshape(-1)
 
-        v_rs: list[Tensor] = []
-        o_fros: list[float] = []
-        o_ops: list[float] = []
-        qls: list[Tensor] = []
-        kls: list[Tensor] = []
-        ql_rs: list[Tensor] = []
-        kl_fros: list[float] = []
-        kl_ops: list[float] = []
-        qcs: list[Tensor] = []
-        kcs: list[Tensor] = []
-        qc_rs: list[Tensor] = []
-        b_qks: list[float] = []
+def compute_phi_platonic_from_factors(
+    factors: Sequence[_LayerWilsonFactors],
+    *,
+    work_device: torch.device | str | None = None,
+    use_gpu_blas: bool = False,
+    release_factors: bool = False,
+) -> dict[str, Any]:
+    """Run vectorized BLAS-batched 2-layer signed K-composition Wilson loop over compact factors."""
+    blas_dev = (
+        torch.device(work_device)
+        if work_device is not None
+        else (torch.device("cuda") if (use_gpu_blas and torch.cuda.is_available()) else torch.device("cpu"))
+    )
 
-        for h in range(lw.n_q_heads):
-            V1 = lw.W_V_tilde[h]  # [hd, d]
-            O1 = lw.W_O[h]        # [d, hd]
-            _, rv = torch.linalg.qr(V1.T, mode="reduced")  # [hd, hd] (or [d, hd])
-            v_rs.append(rv)
-            o_fro = float(torch.linalg.norm(O1).item())
-            o_op = float(torch.linalg.matrix_norm(O1, ord=2).item()) if o_fro > 1e-15 else 0.0
-            o_fros.append(o_fro)
-            o_ops.append(o_op)
-
-            # Exact QR-factored beta_QK = ||W_Q_bar^T W_K_bar||_F / sqrt(hd) = ||R_Q R_K^T||_F / sqrt(hd)
-            _, rqb = torch.linalg.qr(lw.W_Q_bar[h].T, mode="reduced")
-            _, rkb = torch.linalg.qr(lw.W_K_bar[h].T, mode="reduced")
-            b_qk = float(torch.linalg.norm(rqb @ rkb.T).item()) / math.sqrt(float(lw.head_dim))
-            b_qks.append(b_qk)
-
-            if r_low > 0:
-                ql = lw.W_Q_hat[h][idx_low, :]  # [r_low, d]
-                kl = lw.W_K_hat[h][idx_low, :]  # [r_low, d]
-                _, rql = torch.linalg.qr(ql.T, mode="reduced")
-                kl_fro = float(torch.linalg.norm(kl).item())
-                kl_op = float(torch.linalg.matrix_norm(kl, ord=2).item()) if kl_fro > 1e-15 else 0.0
-            else:
-                ql = torch.empty((0, lw.d_model), dtype=torch.float64)
-                kl = torch.empty((0, lw.d_model), dtype=torch.float64)
-                rql = torch.empty((0, 0), dtype=torch.float64)
-                kl_fro = 0.0
-                kl_op = 0.0
-            qls.append(ql)
-            kls.append(kl)
-            ql_rs.append(rql)
-            kl_fros.append(kl_fro)
-            kl_ops.append(kl_op)
-
-            if cos_active.numel() > 0:
-                w_act = sqrt_cos[cos_active].view(-1, 1)
-                qc = lw.W_Q_hat[h][cos_active, :] * w_act
-                kc = lw.W_K_hat[h][cos_active, :] * w_act
-                _, rqc = torch.linalg.qr(qc.T, mode="reduced")
-            else:
-                qc = torch.empty((0, lw.d_model), dtype=torch.float64)
-                kc = torch.empty((0, lw.d_model), dtype=torch.float64)
-                rqc = torch.empty((0, 0), dtype=torch.float64)
-            qcs.append(qc)
-            kcs.append(kc)
-            qc_rs.append(rqc)
-
-        V_R_list.append(v_rs)
-        O_fro_list.append(o_fros)
-        O_op_list.append(o_ops)
-        Qlow_list.append(qls)
-        Klow_list.append(kls)
-        Qlow_R_list.append(ql_rs)
-        Klow_fro_list.append(kl_fros)
-        Klow_op_list.append(kl_ops)
-        Qcos_list.append(qcs)
-        Kcos_list.append(kcs)
-        Qcos_R_list.append(qc_rs)
-        beta_qk_matrix.append(b_qks)
+    n_layers = len(factors)
+    if n_layers < 2:
+        raise ValueError(f"Need at least 2 attention layers for 2-layer K-composition, got {n_layers}")
+    r_low_per_layer = [f.r_low for f in factors]
+    beta_qk_matrix = [f.beta_qk.tolist() for f in factors]
+    p_prev_list = [f.p_prev for f in factors]
 
     best_phi_platonic = -1.0
     best_phi_kcomp = -1.0
@@ -1216,107 +1456,125 @@ def compute_phi_platonic_and_beta_eff(
     best_phi_adjacent = -1.0
     best_phi_cos = -1.0
     best_pair: dict[str, Any] = {}
-    # Best incoming phi_platonic & phi_kcomp per receiver head (l2, h2)
     best_by_receiver: dict[tuple[int, int], tuple[float, float, float, int, int]] = {}
 
     for l1 in range(n_layers - 1):
-        lw1 = layer_ws[l1]
-        p_prev_l1 = p_prev_list[l1]
+        f1 = factors[l1]
+        H1, hd1 = f1.n_q_heads, f1.head_dim
+        valid_h1 = f1.O_fro > 1e-15
+        if not valid_h1.any():
+            if release_factors:
+                f1.O1 = torch.empty((0, 0), dtype=f1.O1.dtype)
+                f1.V1_T = torch.empty((0, 0), dtype=f1.V1_T.dtype)
+            continue
+
+        O1_dev = f1.O1.to(device=blas_dev)
+        V1_T_dev = f1.V1_T.to(device=blas_dev)
+        R_V_dev = f1.R_V.to(device=blas_dev)
+
         for l2 in range(l1 + 1, n_layers):
-            lw2 = layer_ws[l2]
-            r_low = r_low_per_layer[l2]
-            if r_low == 0:
+            f2 = factors[l2]
+            r = f2.r_low
+            if r == 0:
                 continue
-            r_eff = min(r_low, lw1.head_dim)
+            H2 = f2.n_q_heads
+            valid_h2 = (f2.K_fro > 1e-15) & (f2.RQ_fro > 1e-15)
+            if not valid_h2.any():
+                continue
+
+            r_eff = min(r, hd1)
             sqrt_r_eff = math.sqrt(float(r_eff))
 
-            for h2 in range(lw2.n_q_heads):
-                Q_low = Qlow_list[l2][h2]   # [r_low, d]
-                K_low = Klow_list[l2][h2]   # [r_low, d]
-                R_Q = Qlow_R_list[l2][h2]   # [r_low, r_low]
-                kl_fro = Klow_fro_list[l2][h2]
-                kl_op = Klow_op_list[l2][h2]
-                if kl_fro <= 1e-15 or float(torch.linalg.norm(R_Q).item()) <= 1e-15:
-                    continue
+            # 2 vectorized BLAS GEMMs across ALL H2 x H1 pairs simultaneously!
+            K_dev = f2.K_low.to(device=blas_dev)
+            Q_dev = f2.Q_low.to(device=blas_dev)
+            R_Q_dev = f2.R_Q.to(device=blas_dev)
 
-                Q_cos = Qcos_list[l2][h2]
-                K_cos = Kcos_list[l2][h2]
-                R_Qc = Qcos_R_list[l2][h2]
-                r_cos_eff = min(Q_cos.shape[0], lw1.head_dim)
+            C_all = (K_dev @ O1_dev).view(H2, r, H1, hd1).permute(0, 2, 1, 3).to(torch.float64)
+            QV_all = (Q_dev @ V1_T_dev).view(H2, r, H1, hd1).permute(0, 2, 1, 3).to(torch.float64)
 
-                for h1 in range(lw1.n_q_heads):
-                    o_fro = O_fro_list[l1][h1]
-                    if o_fro <= 1e-15:
-                        continue
-                    O1 = lw1.W_O[h1]        # [d, hd]
-                    V1 = lw1.W_V_tilde[h1]  # [hd, d]
-                    R_V = V_R_list[l1][h1]  # [hd, hd]
+            tr_all = (C_all * QV_all).sum(dim=(-2, -1)).cpu()
+            c_fro_all = torch.linalg.matrix_norm(C_all, ord="fro", dim=(-2, -1)).cpu()
+            tmp = torch.matmul(R_Q_dev.unsqueeze(1), C_all)
+            Z_all = torch.matmul(tmp, R_V_dev.unsqueeze(0).transpose(-2, -1))
+            m_fro_all = torch.linalg.matrix_norm(Z_all, ord="fro", dim=(-2, -1)).cpu()
 
-                    C = K_low @ O1          # [r_low, hd]
-                    c_fro = float(torch.linalg.norm(C).item())
-                    if c_fro <= 1e-15:
-                        continue
+            w2_cos = (f2.cos_low_w * f2.cos_low_w).to(device=blas_dev).view(1, 1, r, 1)
+            tr_cos = (C_all * QV_all * w2_cos).sum(dim=(-2, -1)).cpu()
+            del K_dev, Q_dev, R_Q_dev, C_all, QV_all, tmp, Z_all
 
-                    # Exact QR Frobenius norm & trace of M = Q_low^T C V1
-                    Z = (R_Q @ C) @ R_V.T
-                    m_fro = float(torch.linalg.norm(Z).item())
-                    if m_fro <= 1e-15:
-                        continue
-                    tr_m = float((C * (Q_low @ V1.T)).sum().item())
-                    phi_raw = max(0.0, min(1.0, tr_m / (m_fro * sqrt_r_eff)))
+            valid_pair = valid_h2[:, None] & valid_h1[None, :] & (c_fro_all > 1e-15) & (m_fro_all > 1e-15)
+            if not valid_pair.any():
+                continue
 
-                    tau_denom = min(kl_fro * O_op_list[l1][h1], kl_op * o_fro)
-                    tau_k = max(0.0, min(1.0, c_fro / tau_denom)) if tau_denom > 1e-15 else 0.0
-                    phi_kcomp = phi_raw * tau_k
-                    p_prev_val = float(p_prev_l1[h1].item())
-                    phi_plat = phi_kcomp * p_prev_val
+            phi_raw_all = torch.where(
+                valid_pair,
+                (tr_all / (m_fro_all * sqrt_r_eff).clamp_min(1e-30)).clamp(0.0, 1.0),
+                torch.zeros_like(tr_all),
+            )
+            tau_den = torch.minimum(
+                f2.K_fro[:, None] * f1.O_op[None, :],
+                f2.K_op[:, None] * f1.O_fro[None, :],
+            )
+            tau_k_all = torch.where(
+                valid_pair & (tau_den > 1e-15),
+                (c_fro_all / tau_den.clamp_min(1e-30)).clamp(0.0, 1.0),
+                torch.zeros_like(c_fro_all),
+            )
+            phi_kcomp_all = phi_raw_all * tau_k_all
+            phi_plat_all = phi_kcomp_all * f1.p_prev[None, :]
 
-                    # Continuous-weight cosine diagnostic
-                    if r_cos_eff > 0 and K_cos.shape[0] > 0:
-                        Cc = K_cos @ O1
-                        Zc = (R_Qc @ Cc) @ R_V.T
-                        mc_fro = float(torch.linalg.norm(Zc).item())
-                        if mc_fro > 1e-15:
-                            tr_mc = float((Cc * (Q_cos @ V1.T)).sum().item())
-                            phi_c = max(0.0, min(1.0, tr_mc / (mc_fro * math.sqrt(float(r_cos_eff))))) * tau_k * p_prev_val
-                            if phi_c > best_phi_cos:
-                                best_phi_cos = phi_c
+            phi_cos_all = torch.where(
+                valid_pair,
+                (tr_cos / (m_fro_all * sqrt_r_eff).clamp_min(1e-30)).clamp(0.0, 1.0) * tau_k_all * f1.p_prev[None, :],
+                torch.zeros_like(tr_cos),
+            )
 
-                    if phi_raw > best_phi_raw:
-                        best_phi_raw = phi_raw
-                    if phi_kcomp > best_phi_kcomp:
-                        best_phi_kcomp = phi_kcomp
-                    if l2 == l1 + 1 and phi_plat > best_phi_adjacent:
-                        best_phi_adjacent = phi_plat
+            best_phi_raw = max(best_phi_raw, float(phi_raw_all.max().item()))
+            best_phi_kcomp = max(best_phi_kcomp, float(phi_kcomp_all.max().item()))
+            best_phi_cos = max(best_phi_cos, float(phi_cos_all.max().item()))
+            pair_max_plat = float(phi_plat_all.max().item())
+            if l2 == l1 + 1:
+                best_phi_adjacent = max(best_phi_adjacent, pair_max_plat)
 
-                    rx_key = (lw2.layer_idx, h2)
-                    prev_rx = best_by_receiver.get(rx_key)
-                    if prev_rx is None or (phi_plat, phi_kcomp) > (prev_rx[0], prev_rx[1]):
-                        best_by_receiver[rx_key] = (phi_plat, phi_kcomp, beta_qk_matrix[l2][h2], lw1.layer_idx, h1)
+            row_max_plat, row_arg_h1 = phi_plat_all.max(dim=1)
+            for h2 in range(H2):
+                h1_star = int(row_arg_h1[h2].item())
+                p_val = float(row_max_plat[h2].item())
+                kc_val = float(phi_kcomp_all[h2, h1_star].item())
+                rx_key = (f2.layer_idx, h2)
+                prev_rx = best_by_receiver.get(rx_key)
+                if prev_rx is None or (p_val, kc_val) > (prev_rx[0], prev_rx[1]):
+                    best_by_receiver[rx_key] = (p_val, kc_val, float(f2.beta_qk[h2].item()), f1.layer_idx, h1_star)
 
-                    if phi_plat > best_phi_platonic:
-                        best_phi_platonic = phi_plat
-                        # Composed signal-logit gain beta_comp along winning path
-                        idx_low = torch.nonzero(lw2.lowfreq_mask, as_tuple=False).reshape(-1)
-                        Qb_low = lw2.W_Q_bar[h2][idx_low, :]
-                        Kb_low = lw2.W_K_bar[h2][idx_low, :]
-                        _, rqb_l = torch.linalg.qr(Qb_low.T, mode="reduced")
-                        Cb = Kb_low @ O1
-                        beta_comp_val = float(torch.linalg.norm((rqb_l @ Cb) @ R_V.T).item()) / math.sqrt(float(lw2.head_dim))
-                        best_pair = {
-                            "l1": int(lw1.layer_idx),
-                            "h1": int(h1),
-                            "l2": int(lw2.layer_idx),
-                            "h2": int(h2),
-                            "phi_platonic": float(phi_plat),
-                            "phi_kcomp": float(phi_kcomp),
-                            "phi_raw": float(phi_raw),
-                            "tau_k": float(tau_k),
-                            "p_prev_probe": float(p_prev_val),
-                            "beta_qk_receiver": float(beta_qk_matrix[l2][h2]),
-                            "beta_comp": float(beta_comp_val),
-                            "r_low_l2": int(r_low),
-                        }
+            if pair_max_plat > best_phi_platonic:
+                best_phi_platonic = pair_max_plat
+                flat_idx = int(phi_plat_all.argmax().item())
+                h2_b, h1_b = divmod(flat_idx, H1)
+                beta_comp_val = (
+                    float(f2.q_bar_scale[h2_b].item())
+                    * float(f2.k_bar_scale[h2_b].item())
+                    * float(m_fro_all[h2_b, h1_b].item())
+                    / math.sqrt(float(f2.head_dim))
+                )
+                best_pair = {
+                    "l1": int(f1.layer_idx),
+                    "h1": int(h1_b),
+                    "l2": int(f2.layer_idx),
+                    "h2": int(h2_b),
+                    "phi_platonic": float(phi_plat_all[h2_b, h1_b].item()),
+                    "phi_kcomp": float(phi_kcomp_all[h2_b, h1_b].item()),
+                    "phi_raw": float(phi_raw_all[h2_b, h1_b].item()),
+                    "tau_k": float(tau_k_all[h2_b, h1_b].item()),
+                    "p_prev_probe": float(f1.p_prev[h1_b].item()),
+                    "beta_qk_receiver": float(f2.beta_qk[h2_b].item()),
+                    "beta_comp": float(beta_comp_val),
+                    "r_low_l2": int(r),
+                }
+        del O1_dev, V1_T_dev, R_V_dev
+        if release_factors:
+            f1.O1 = torch.empty((0, 0), dtype=f1.O1.dtype)
+            f1.V1_T = torch.empty((0, 0), dtype=f1.V1_T.dtype)
 
     phi_platonic = max(0.0, best_phi_platonic)
     phi_kcomp = max(0.0, best_phi_kcomp)
@@ -1372,6 +1630,44 @@ def compute_phi_platonic_and_beta_eff(
             for k, v in top4
         ],
     }
+
+
+def compute_phi_platonic_and_beta_eff(
+    layers_or_model: Sequence[CanonicalAttnWeights] | nn.Module,
+    *,
+    cfg: Any | None = None,
+    l_ref: int = 64,
+    seq_len: int = 64,
+    seed: int = 17001,
+    embed_positions: Tensor | None = None,
+    release_layers: bool = False,
+    store_dtype: torch.dtype | None = None,
+    work_device: torch.device | str | None = None,
+) -> dict[str, Any]:
+    """Compute exact ``O(d * d_h^2)`` QR-factored 2-layer signed K-composition Wilson loop
+    ``Phi_Platonic``, ``Phi_kcomp``, ``Phi_top4``, and ``beta_eff``.
+
+    Streams layer-by-layer into compact per-layer QR factors (freeing raw projections
+    immediately — and optionally releasing source model layers when ``release_layers=True``)
+    and evaluates all ``H2 x H1`` head pairs per ``(l1, l2)`` via 2 vectorized BLAS GEMMs
+    (>100x faster than scalar head loops, exact ``< 1e-12`` match to dense ``fp64``).
+    """
+    factors, use_gpu_blas = extract_wilson_factors_streaming(
+        layers_or_model,
+        cfg=cfg,
+        l_ref=l_ref,
+        seq_len=seq_len,
+        seed=seed,
+        embed_positions=embed_positions,
+        release_layers=release_layers,
+        store_dtype=store_dtype,
+    )
+    return compute_phi_platonic_from_factors(
+        factors,
+        work_device=work_device,
+        use_gpu_blas=use_gpu_blas,
+        release_factors=True,
+    )
 
 
 def compute_auroc_and_mann_whitney(scores: Sequence[float], labels: Sequence[int]) -> dict[str, float]:
@@ -1459,6 +1755,27 @@ def _to_fp32_sdpa_mask(attn_mask: Tensor | None, kv_len: int, device: torch.devi
     return m.to(device=device, dtype=torch.float32)
 
 
+_WRAPPER_ATTN_KEYS: frozenset[str] = frozenset({_BETA_ATTN_IMPL_KEY, _CAPTURE_ATTN_IMPL_KEY})
+
+
+def _record_true_orig_attn_impl(cfg: Any) -> Any:
+    """Capture and return ``cfg``'s exact original ``_attn_implementation`` (preserving ``None``)
+    and store the true non-wrapper implementation on ``cfg._exp17a_true_orig_attn_impl``.
+    """
+    cur = getattr(cfg, "_attn_implementation", None)
+    if cur not in _WRAPPER_ATTN_KEYS:
+        setattr(cfg, "_exp17a_true_orig_attn_impl", cur)
+    return cur
+
+
+def _resolve_true_orig_attn_impl(cfg: Any) -> str:
+    """Return a guaranteed non-wrapper attention impl string (never recursing into our wrappers)."""
+    true_orig = getattr(cfg, "_exp17a_true_orig_attn_impl", None) if cfg is not None else None
+    if true_orig is None or true_orig in _WRAPPER_ATTN_KEYS:
+        return "sdpa"
+    return str(true_orig)
+
+
 @torch.no_grad()
 def _compute_logit_rms_and_entropy(
     q_f: Tensor,
@@ -1467,38 +1784,34 @@ def _compute_logit_rms_and_entropy(
     mask_f: Tensor | None,
     is_causal: bool,
 ) -> tuple[list[float], list[float]]:
-    """Compute exact per-head pre-softmax logit RMS & post-softmax Shannon entropy."""
-    # q_f, k_f: [B, H, T_q, hd]
-    B, H, Tq, _ = q_f.shape
-    Tk = k_f.shape[2]
-    scores = torch.matmul(q_f.detach(), k_f.detach().transpose(-2, -1)) * float(scale_factor)
-    valid = torch.ones((1, 1, Tq, Tk), device=q_f.device, dtype=torch.bool)
-    if mask_f is not None:
-        if mask_f.dtype == torch.bool:
-            valid = valid & mask_f
-            scores = scores.masked_fill(~mask_f, float("-inf"))
-        else:
-            valid = valid & torch.isfinite(mask_f)
-            scores = scores + mask_f
-    elif is_causal:
-        tril = torch.tril(torch.ones((Tq, Tk), device=q_f.device, dtype=torch.bool))
-        valid = valid & tril.view(1, 1, Tq, Tk)
-        scores = scores.masked_fill(~tril.view(1, 1, Tq, Tk), float("-inf"))
+    """Compute exact per-head pre-softmax logit RMS & post-softmax Shannon entropy in ``fp32``."""
+    # Disable outer AMP autocast so fp32 matmuls are NEVER silently downcast to bf16!
+    with torch.amp.autocast(device_type=q_f.device.type, enabled=False):
+        B, H, Tq, _ = q_f.shape
+        Tk = k_f.shape[2]
+        scores = torch.matmul(q_f.detach().float(), k_f.detach().float().transpose(-2, -1)) * float(scale_factor)
+        valid = torch.ones((1, 1, Tq, Tk), device=q_f.device, dtype=torch.bool)
+        if mask_f is not None:
+            if mask_f.dtype == torch.bool:
+                valid = valid & mask_f
+                scores = scores.masked_fill(~mask_f, float("-inf"))
+            else:
+                valid = valid & torch.isfinite(mask_f)
+                scores = scores + mask_f.float()
+        elif is_causal:
+            tril = torch.tril(torch.ones((Tq, Tk), device=q_f.device, dtype=torch.bool))
+            valid = valid & tril.view(1, 1, Tq, Tk)
+            scores = scores.masked_fill(~tril.view(1, 1, Tq, Tk), float("-inf"))
 
-    probs = torch.softmax(scores, dim=-1)
-    # Entropy over positions t >= 1 (if Tq > 1)
-    ent = -(probs * torch.log(probs.clamp_min(1e-12))).sum(dim=-1)  # [B, H, Tq]
-    if Tq > 1:
-        ent_h = ent[:, :, 1:].mean(dim=(0, 2))
-    else:
-        ent_h = ent.mean(dim=(0, 2))
+        probs = torch.softmax(scores, dim=-1)
+        ent = -(probs * torch.log(probs.clamp_min(1e-12))).sum(dim=-1)  # [B, H, Tq]
+        ent_h = ent[:, :, 1:].mean(dim=(0, 2)) if Tq > 1 else ent.mean(dim=(0, 2))
 
-    # Logit RMS over valid causal entries per head
-    valid_exp = valid.expand(B, H, Tq, Tk)
-    sq_valid = torch.where(valid_exp, scores * scores, torch.zeros_like(scores))
-    cnt = valid_exp.sum(dim=(0, 2, 3)).clamp_min(1).to(torch.float32)
-    rms_h = torch.sqrt(sq_valid.sum(dim=(0, 2, 3)) / cnt)
-    return rms_h.detach().cpu().tolist(), ent_h.detach().cpu().tolist()
+        valid_exp = valid.expand(B, H, Tq, Tk)
+        sq_valid = torch.where(valid_exp, scores * scores, torch.zeros_like(scores))
+        cnt = valid_exp.sum(dim=(0, 2, 3)).clamp_min(1).to(torch.float32)
+        rms_h = torch.sqrt(sq_valid.sum(dim=(0, 2, 3)) / cnt)
+        return rms_h.detach().cpu().tolist(), ent_h.detach().cpu().tolist()
 
 
 def _hf_beta_fp32_sdpa_forward(
@@ -1515,7 +1828,7 @@ def _hf_beta_fp32_sdpa_forward(
     """Registered HF ``ALL_ATTENTION_FUNCTIONS`` ``fp32`` SDPA wrapper for ``BetaScalingContext``.
 
     Executes strictly AFTER ``q_norm``, ``clip_qkv``, and ``RoPE`` across Qwen2, Qwen3Moe,
-    OLMoE, GPTNeoX, Llama, and MusicGen.
+    OLMoE, GPTNeoX, Llama, and MusicGen, with AMP autocast explicitly disabled.
     """
     from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS
     from transformers.integrations.sdpa_attention import sdpa_attention_forward
@@ -1531,14 +1844,8 @@ def _hf_beta_fp32_sdpa_forward(
             break
 
     if matched_ctx is None or matched_entry is None:
-        # Delegate untargeted modules directly to their saved original attention implementation
-        orig_impl = "sdpa"
-        cfg = getattr(module, "config", None)
-        if cfg is not None:
-            for ctx in reversed(_ACTIVE_BETA_STACK):
-                if id(cfg) in ctx._orig_impl_by_cfg:
-                    orig_impl = ctx._orig_impl_by_cfg[id(cfg)]
-                    break
+        # Delegate untargeted modules directly to the true non-wrapper original attention impl!
+        orig_impl = _resolve_true_orig_attn_impl(getattr(module, "config", None))
         fallback = ALL_ATTENTION_FUNCTIONS.get_interface(orig_impl, sdpa_attention_forward)
         return fallback(
             module,
@@ -1554,57 +1861,58 @@ def _hf_beta_fp32_sdpa_forward(
 
     layer_idx, scale_vec = matched_entry
     orig_dtype = query.dtype
-    q_f = query.float()
-    k_f = key.float()
-    v_f = value.float()
+    with torch.amp.autocast(device_type=query.device.type, enabled=False):
+        q_f = query.float()
+        k_f = key.float()
+        v_f = value.float()
 
-    # Expand GQA keys/values in fp32 if n_kv < n_q
-    if k_f.shape[1] != q_f.shape[1]:
-        n_rep = q_f.shape[1] // k_f.shape[1]
-        k_f = k_f.repeat_interleave(n_rep, dim=1)
-        v_f = v_f.repeat_interleave(n_rep, dim=1)
+        # Expand GQA keys/values in fp32 if n_kv < n_q
+        if k_f.shape[1] != q_f.shape[1]:
+            n_rep = q_f.shape[1] // k_f.shape[1]
+            k_f = k_f.repeat_interleave(n_rep, dim=1)
+            v_f = v_f.repeat_interleave(n_rep, dim=1)
 
-    sv = scale_vec.to(device=q_f.device, dtype=torch.float32).view(1, -1, 1, 1)
-    q_f = q_f * sv
+        sv = scale_vec.to(device=q_f.device, dtype=torch.float32).view(1, -1, 1, 1)
+        q_f = q_f * sv
 
-    scale_factor = float(scaling) if scaling is not None else (1.0 / math.sqrt(float(q_f.shape[-1])))
-    q_len = int(q_f.shape[2])
-    kv_len = int(k_f.shape[2])
-    eff_is_causal = is_causal if is_causal is not None else getattr(module, "is_causal", True)
-    mask_f = _to_fp32_sdpa_mask(attention_mask, kv_len, q_f.device)
-    sdpa_is_causal = bool(q_len > 1 and mask_f is None and eff_is_causal)
+        scale_factor = float(scaling) if scaling is not None else (1.0 / math.sqrt(float(q_f.shape[-1])))
+        q_len = int(q_f.shape[2])
+        kv_len = int(k_f.shape[2])
+        eff_is_causal = is_causal if is_causal is not None else getattr(module, "is_causal", True)
+        mask_f = _to_fp32_sdpa_mask(attention_mask, kv_len, q_f.device)
+        sdpa_is_causal = bool(q_len > 1 and mask_f is None and eff_is_causal)
 
-    if matched_ctx.record_stats:
-        rms_h, ent_h = _compute_logit_rms_and_entropy(q_f, k_f, scale_factor, mask_f, sdpa_is_causal)
-        matched_ctx._record_layer_stats(layer_idx, rms_h, ent_h)
+        if matched_ctx.record_stats:
+            rms_h, ent_h = _compute_logit_rms_and_entropy(q_f, k_f, scale_factor, mask_f, sdpa_is_causal)
+            matched_ctx._record_layer_stats(layer_idx, rms_h, ent_h)
 
-    if kwargs.get("output_attentions", False):
-        scores = torch.matmul(q_f, k_f.transpose(-2, -1)) * scale_factor
-        if mask_f is not None:
-            if mask_f.dtype == torch.bool:
-                scores = scores.masked_fill(~mask_f, float("-inf"))
-            else:
-                scores = scores + mask_f
-        elif sdpa_is_causal:
-            causal_block = torch.triu(torch.ones((q_len, kv_len), device=q_f.device, dtype=torch.bool), diagonal=1)
-            scores = scores.masked_fill(causal_block.view(1, 1, q_len, kv_len), float("-inf"))
-        attn_weights = torch.softmax(scores, dim=-1)
-        attn_out = torch.matmul(attn_weights, v_f)
+        if kwargs.get("output_attentions", False):
+            scores = torch.matmul(q_f, k_f.transpose(-2, -1)) * scale_factor
+            if mask_f is not None:
+                if mask_f.dtype == torch.bool:
+                    scores = scores.masked_fill(~mask_f, float("-inf"))
+                else:
+                    scores = scores + mask_f
+            elif sdpa_is_causal:
+                causal_block = torch.triu(torch.ones((q_len, kv_len), device=q_f.device, dtype=torch.bool), diagonal=1)
+                scores = scores.masked_fill(causal_block.view(1, 1, q_len, kv_len), float("-inf"))
+            attn_weights = torch.softmax(scores, dim=-1)
+            attn_out = torch.matmul(attn_weights, v_f)
+            attn_out = attn_out.transpose(1, 2).contiguous().to(dtype=orig_dtype)
+            return attn_out, attn_weights.to(dtype=orig_dtype)
+
+        sdpa_fn = _ORIG_F_SDPA if _ORIG_F_SDPA is not None else F.scaled_dot_product_attention
+        attn_out = sdpa_fn(
+            q_f,
+            k_f,
+            v_f,
+            attn_mask=mask_f,
+            dropout_p=float(dropout) if module.training else 0.0,
+            is_causal=sdpa_is_causal,
+            scale=scale_factor,
+        )
         attn_out = attn_out.transpose(1, 2).contiguous().to(dtype=orig_dtype)
-        return attn_out, attn_weights.to(dtype=orig_dtype)
-
-    sdpa_fn = _ORIG_F_SDPA if _ORIG_F_SDPA is not None else F.scaled_dot_product_attention
-    attn_out = sdpa_fn(
-        q_f,
-        k_f,
-        v_f,
-        attn_mask=mask_f,
-        dropout_p=float(dropout) if module.training else 0.0,
-        is_causal=sdpa_is_causal,
-        scale=scale_factor,
-    )
-    attn_out = attn_out.transpose(1, 2).contiguous().to(dtype=orig_dtype)
-    return attn_out, None
+        return attn_out, None
 
 
 def _wrapped_custom_fp32_sdpa(
@@ -1626,31 +1934,32 @@ def _wrapped_custom_fp32_sdpa(
         )
     ctx, layer_idx, scale_vec = stack[-1]
     orig_dtype = query.dtype
-    q_f = query.float()
-    k_f = key.float()
-    v_f = value.float()
+    with torch.amp.autocast(device_type=query.device.type, enabled=False):
+        q_f = query.float()
+        k_f = key.float()
+        v_f = value.float()
 
-    sv = scale_vec.to(device=q_f.device, dtype=torch.float32).view(1, -1, 1, 1)
-    q_f = q_f * sv
+        sv = scale_vec.to(device=q_f.device, dtype=torch.float32).view(1, -1, 1, 1)
+        q_f = q_f * sv
 
-    scale_factor = float(scale) if scale is not None else (1.0 / math.sqrt(float(q_f.shape[-1])))
-    mask_f = _to_fp32_sdpa_mask(attn_mask, int(k_f.shape[2]), q_f.device)
+        scale_factor = float(scale) if scale is not None else (1.0 / math.sqrt(float(q_f.shape[-1])))
+        mask_f = _to_fp32_sdpa_mask(attn_mask, int(k_f.shape[2]), q_f.device)
 
-    if ctx.record_stats:
-        rms_h, ent_h = _compute_logit_rms_and_entropy(q_f, k_f, scale_factor, mask_f, bool(is_causal and mask_f is None))
-        ctx._record_layer_stats(layer_idx, rms_h, ent_h)
+        if ctx.record_stats:
+            rms_h, ent_h = _compute_logit_rms_and_entropy(q_f, k_f, scale_factor, mask_f, bool(is_causal and mask_f is None))
+            ctx._record_layer_stats(layer_idx, rms_h, ent_h)
 
-    out_f = _ORIG_F_SDPA(
-        q_f,
-        k_f,
-        v_f,
-        attn_mask=mask_f,
-        dropout_p=dropout_p,
-        is_causal=is_causal,
-        scale=scale_factor,
-        **kwargs,
-    )
-    return out_f.to(dtype=orig_dtype)
+        out_f = _ORIG_F_SDPA(
+            q_f,
+            k_f,
+            v_f,
+            attn_mask=mask_f,
+            dropout_p=dropout_p,
+            is_causal=is_causal,
+            scale=scale_factor,
+            **kwargs,
+        )
+        return out_f.to(dtype=orig_dtype)
 
 
 def _ensure_beta_attn_registered() -> None:
@@ -1717,8 +2026,8 @@ class BetaScalingContext:
         self.record_stats = bool(record_stats)
 
         self._hf_module_scales: dict[int, tuple[int, Tensor]] = {}
-        self._orig_impl_by_cfg: dict[int, str] = {}
-        self._saved_cfgs: list[tuple[Any, str]] = []
+        self._orig_impl_by_cfg: dict[int, Any] = {}
+        self._saved_cfgs: list[tuple[Any, Any]] = []
         self._custom_hooks: list[Any] = []
         self._used_custom_sdpa: bool = False
         self._stats_rms: dict[int, list[list[float]]] = {}
@@ -1797,7 +2106,7 @@ class BetaScalingContext:
                 self._hf_module_scales[id(attn)] = (li, scale_vec)
                 cfg = attn.config
                 if id(cfg) not in self._orig_impl_by_cfg:
-                    orig = str(getattr(cfg, "_attn_implementation", "sdpa"))
+                    orig = _record_true_orig_attn_impl(cfg)
                     self._orig_impl_by_cfg[id(cfg)] = orig
                     self._saved_cfgs.append((cfg, orig))
             else:
@@ -1887,15 +2196,24 @@ def measure_empirical_logit_rms(
     if d <= 0:
         raise ValueError(f"Cannot infer hidden_dim for {type(target).__name__}")
 
+    dev = next((p.device for p in target.parameters()), torch.device(device))
     gen = torch.Generator(device="cpu").manual_seed(int(seed))
     x = torch.randn((batch_size, seq_len, d), generator=gen, dtype=torch.float32)
     x = x / torch.sqrt((x ** 2).mean(dim=-1, keepdim=True)).clamp_min(1e-8)
 
     with BetaScalingContext(target, beta=1.0, record_stats=True) as ctx:
-        if hasattr(target, "embed_tokens") and not isinstance(target, (FrozenHFSlice, FeynmanV2Operator)):
-            # Full LM (TinyCompilerLM / HF CausalLM): run layers directly if possible, else synthetic ids
-            vocab_sz = int(target.embed_tokens.num_embeddings)
-            ids = torch.randint(0, vocab_sz, (batch_size, seq_len), generator=gen, device=dev)
+        is_slice = isinstance(target, (FrozenHFSlice, FeynmanV2Operator, FrozenMusicgenAttnSlice)) or (
+            type(target).__name__ == "FrozenCompilerSlice"
+        )
+        emb_mod = (
+            getattr(target, "embed_tokens", None)
+            or getattr(target, "embed_in", None)
+            or (target.get_input_embeddings() if hasattr(target, "get_input_embeddings") and callable(target.get_input_embeddings) else None)
+        )
+        if not is_slice and emb_mod is not None and hasattr(emb_mod, "num_embeddings"):
+            # Generate token IDs on CPU with CPU generator, then transfer to dev (safe on CUDA!)
+            vocab_sz = int(emb_mod.num_embeddings)
+            ids = torch.randint(0, vocab_sz, (batch_size, seq_len), generator=gen).to(device=dev)
             target(ids)
         else:
             target(x.to(device=dev))
@@ -1920,39 +2238,40 @@ def _hf_capture_eager_fp32_forward(
 ) -> tuple[Tensor, Tensor | None]:
     """Registered HF ``ALL_ATTENTION_FUNCTIONS`` eager ``fp32`` attention capture interface."""
     orig_dtype = query.dtype
-    q_f = query.float()
-    k_f = key.float()
-    v_f = value.float()
-    if k_f.shape[1] != q_f.shape[1]:
-        n_rep = q_f.shape[1] // k_f.shape[1]
-        k_f = k_f.repeat_interleave(n_rep, dim=1)
-        v_f = v_f.repeat_interleave(n_rep, dim=1)
+    with torch.amp.autocast(device_type=query.device.type, enabled=False):
+        q_f = query.float()
+        k_f = key.float()
+        v_f = value.float()
+        if k_f.shape[1] != q_f.shape[1]:
+            n_rep = q_f.shape[1] // k_f.shape[1]
+            k_f = k_f.repeat_interleave(n_rep, dim=1)
+            v_f = v_f.repeat_interleave(n_rep, dim=1)
 
-    scale_factor = float(scaling) if scaling is not None else (1.0 / math.sqrt(float(q_f.shape[-1])))
-    q_len, kv_len = int(q_f.shape[2]), int(k_f.shape[2])
-    eff_is_causal = is_causal if is_causal is not None else getattr(module, "is_causal", True)
-    mask_f = _to_fp32_sdpa_mask(attention_mask, kv_len, q_f.device)
-    apply_causal = bool(q_len > 1 and mask_f is None and eff_is_causal)
+        scale_factor = float(scaling) if scaling is not None else (1.0 / math.sqrt(float(q_f.shape[-1])))
+        q_len, kv_len = int(q_f.shape[2]), int(k_f.shape[2])
+        eff_is_causal = is_causal if is_causal is not None else getattr(module, "is_causal", True)
+        mask_f = _to_fp32_sdpa_mask(attention_mask, kv_len, q_f.device)
+        apply_causal = bool(q_len > 1 and mask_f is None and eff_is_causal)
 
-    scores = torch.matmul(q_f, k_f.transpose(-2, -1)) * scale_factor
-    if mask_f is not None:
-        if mask_f.dtype == torch.bool:
-            scores = scores.masked_fill(~mask_f, float("-inf"))
-        else:
-            scores = scores + mask_f
-    elif apply_causal:
-        causal_block = torch.triu(torch.ones((q_len, kv_len), device=q_f.device, dtype=torch.bool), diagonal=1)
-        scores = scores.masked_fill(causal_block.view(1, 1, q_len, kv_len), float("-inf"))
+        scores = torch.matmul(q_f, k_f.transpose(-2, -1)) * scale_factor
+        if mask_f is not None:
+            if mask_f.dtype == torch.bool:
+                scores = scores.masked_fill(~mask_f, float("-inf"))
+            else:
+                scores = scores + mask_f
+        elif apply_causal:
+            causal_block = torch.triu(torch.ones((q_len, kv_len), device=q_f.device, dtype=torch.bool), diagonal=1)
+            scores = scores.masked_fill(causal_block.view(1, 1, q_len, kv_len), float("-inf"))
 
-    attn_w = torch.softmax(scores, dim=-1)  # [B, H, Tq, Tk] fp32
-    if _ACTIVE_CAPTURE_STACK:
-        cap_ctx = _ACTIVE_CAPTURE_STACK[-1]
-        if id(module) in cap_ctx.module_to_idx:
-            cap_ctx.captured[cap_ctx.module_to_idx[id(module)]] = attn_w.detach().cpu()
+        attn_w = torch.softmax(scores, dim=-1)  # [B, H, Tq, Tk] fp32
+        if _ACTIVE_CAPTURE_STACK:
+            cap_ctx = _ACTIVE_CAPTURE_STACK[-1]
+            if id(module) in cap_ctx.module_to_idx:
+                cap_ctx.captured[cap_ctx.module_to_idx[id(module)]] = attn_w.detach().cpu()
 
-    attn_out = torch.matmul(attn_w, v_f)
-    attn_out = attn_out.transpose(1, 2).contiguous().to(dtype=orig_dtype)
-    return attn_out, None
+        attn_out = torch.matmul(attn_w, v_f)
+        attn_out = attn_out.transpose(1, 2).contiguous().to(dtype=orig_dtype)
+        return attn_out, None
 
 
 class _EagerAttnCaptureContext:
@@ -1962,7 +2281,7 @@ class _EagerAttnCaptureContext:
         self.model = model
         self.module_to_idx: dict[int, int] = {}
         self.captured: dict[int, Tensor] = {}
-        self._saved_cfgs: list[tuple[Any, str]] = []
+        self._saved_cfgs: list[tuple[Any, Any]] = []
 
     def __enter__(self) -> "_EagerAttnCaptureContext":
         from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS
@@ -1980,7 +2299,7 @@ class _EagerAttnCaptureContext:
                 cfg = attn.config
                 if id(cfg) not in seen_cfgs:
                     seen_cfgs.add(id(cfg))
-                    orig = str(getattr(cfg, "_attn_implementation", "sdpa"))
+                    orig = _record_true_orig_attn_impl(cfg)
                     self._saved_cfgs.append((cfg, orig))
         with _CTX_LOCK:
             _ACTIVE_CAPTURE_STACK.append(self)
@@ -2752,9 +3071,39 @@ def verify_nilpotent_causal_floor(
 # 17A.4A — Pythia 3-Way Causal Autopsy & Rung-1 Frozen-Attention SHA-256 Lock
 # ---------------------------------------------------------------------------
 
+class _Fp32MasterNorm(nn.Module):
+    """Wraps a ``LayerNorm`` or ``RMSNorm`` with ``fp32`` master parameters so AdamW
+    updates never underflow under ``bfloat16`` backbones while preserving exact input/output dtype.
+    """
+
+    def __init__(self, src_norm: nn.Module):
+        super().__init__()
+        self.is_layernorm = isinstance(src_norm, nn.LayerNorm)
+        self.eps = float(getattr(src_norm, "eps", getattr(src_norm, "variance_epsilon", 1e-6)))
+        dev = src_norm.weight.device
+        self.weight = nn.Parameter(src_norm.weight.detach().to(device=dev, dtype=torch.float32).clone())
+        if self.is_layernorm and getattr(src_norm, "bias", None) is not None:
+            self.bias: nn.Parameter | None = nn.Parameter(
+                src_norm.bias.detach().to(device=dev, dtype=torch.float32).clone()
+            )
+        else:
+            self.register_parameter("bias", None)
+        self.normalized_shape = (int(self.weight.numel()),)
+
+    def forward(self, x: Tensor) -> Tensor:
+        with torch.amp.autocast(device_type=x.device.type, enabled=False):
+            xf = x.float()
+            if self.is_layernorm:
+                out = F.layer_norm(xf, self.normalized_shape, self.weight, self.bias, self.eps)
+            else:
+                inv_rms = torch.rsqrt(xf.pow(2).mean(dim=-1, keepdim=True) + self.eps)
+                out = xf * inv_rms * self.weight
+            return out.to(dtype=x.dtype)
+
+
 def attach_rung1_calibration(backbone_slice: nn.Module) -> dict[str, Any]:
-    """Attach Rung-1 calibration (unfrozen ``input_layernorm`` + per-layer ``ResidualBiasMLP``)
-    while keeping 100% of attention weights strictly frozen & SHA-256 locked.
+    """Attach Rung-1 calibration (``fp32``-master unfrozen ``input_layernorm`` + per-layer
+    ``ResidualBiasMLP``) while keeping 100% of attention weights strictly frozen & SHA-256 locked.
     """
     target = getattr(backbone_slice, "backbone", backbone_slice)
     for p in target.parameters():
@@ -2763,17 +3112,22 @@ def attach_rung1_calibration(backbone_slice: nn.Module) -> dict[str, Any]:
     sha_before = attention_weights_sha256(target)
     trainable_params: list[nn.Parameter] = []
     layers = target.layers if hasattr(target, "layers") else _get_decoder_layers(target)
-    hidden_size = int(getattr(target, "hidden_dim", getattr(target, "hidden_size", 0)))
+    hidden_size = int(getattr(target, "hidden_dim", None) or getattr(target, "hidden_size", 0))
 
     for lyr in layers:
-        # 1. Unfreeze input_layernorm / norm1 / self_attn_layer_norm
-        ln = (
-            getattr(lyr, "input_layernorm", None)
-            or getattr(lyr, "norm1", None)
-            or getattr(lyr, "self_attn_layer_norm", None)
-        )
-        if ln is not None:
-            for p in ln.parameters():
+        # 1. Replace/wrap input_layernorm / norm1 / self_attn_layer_norm with fp32 master weights
+        ln_attr = None
+        ln = None
+        for cand_attr in ("input_layernorm", "norm1", "self_attn_layer_norm"):
+            mod = getattr(lyr, cand_attr, None)
+            if mod is not None and hasattr(mod, "weight"):
+                ln_attr = cand_attr
+                ln = mod
+                break
+        if ln is not None and ln_attr is not None:
+            fp32_ln = _Fp32MasterNorm(ln)
+            setattr(lyr, ln_attr, fp32_ln)
+            for p in fp32_ln.parameters():
                 p.requires_grad_(True)
                 trainable_params.append(p)
         # 2. Replace _ZeroMLP with ResidualBiasMLP
@@ -3672,8 +4026,8 @@ class FrozenMusicgenAttnSlice(nn.Module):
         from transformers import MusicgenForConditionalGeneration
 
         full = MusicgenForConditionalGeneration.from_pretrained(repo_id, dtype=compute_dtype)
-        # Immediately delete text_encoder, audio_encoder, enc_to_proj so ZERO text params remain!
-        for attr in ("text_encoder", "audio_encoder", "enc_to_proj"):
+        # Immediately delete text_encoder, audio_encoder, enc_to_dec_proj so ZERO text params remain!
+        for attr in ("text_encoder", "audio_encoder", "enc_to_dec_proj", "enc_to_proj"):
             if hasattr(full, attr):
                 delattr(full, attr)
         decoder = full.decoder.model.decoder

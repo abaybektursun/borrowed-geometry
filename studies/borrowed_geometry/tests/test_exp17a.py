@@ -1,4 +1,4 @@
-"""Gate-2 CPU Unit & Integration Test Suite for Phase V — Exp 17A (22 Tests).
+"""Gate-2 CPU Unit & Integration Test Suite for Phase V — Exp 17A (30 Tests).
 
 Runs 100% on CPU with ZERO network access. Verifies every reconciled mathematical,
 architectural, numerical, spot-preemption, and schema invariant before touching GPU.
@@ -53,12 +53,15 @@ from studies.borrowed_geometry.lib.exp17a_physics import (
     attention_weights_sha256,
     compute_airtight_stitch_metrics,
     compute_lowfreq_rope_mask,
+    compute_p_prev_probe_layer,
     compute_phi_platonic_and_beta_eff,
     eval_p2_analytical_baselines,
     extract_canonical_attn_layer,
+    extract_canonical_model_weights,
     fit_rrr_vs_svd_maps,
     is_valid_json,
     measure_downstream_attn_kl,
+    measure_empirical_logit_rms,
     param_sha256,
     probe_heads_with_entropy,
     run_c2_entropy_matched_knockout,
@@ -990,3 +993,479 @@ def test_report_exp17_dry_rendering(tmp_path: Path) -> None:
         fp = fig_dir / fname
         assert fp.is_file() and fp.stat().st_size > 200, f"Missing/empty PNG {fname}"
         assert fp.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n", f"Invalid PNG header in {fname}"
+
+
+# ---------------------------------------------------------------------------
+# 23. Regression: strip_non_json Preserves Booleans (Never Casts to int!)
+# ---------------------------------------------------------------------------
+
+def test_strip_non_json_preserves_booleans(tmp_path: Path) -> None:
+    raw = {
+        "py_true": True,
+        "py_false": False,
+        "np_true": np.bool_(True),
+        "np_false": np.bool_(False),
+        "py_int": 1,
+        "np_int": np.int64(7),
+        "nested": [True, False, np.bool_(True), 0],
+    }
+    clean = strip_non_json(raw)
+    assert type(clean["py_true"]) is bool and clean["py_true"] is True
+    assert type(clean["py_false"]) is bool and clean["py_false"] is False
+    assert type(clean["np_true"]) is bool and clean["np_true"] is True
+    assert type(clean["np_false"]) is bool and clean["np_false"] is False
+    assert type(clean["py_int"]) is int and clean["py_int"] == 1
+    assert type(clean["np_int"]) is int and clean["np_int"] == 7
+    assert type(clean["nested"][0]) is bool and type(clean["nested"][2]) is bool and type(clean["nested"][3]) is int
+
+    p = tmp_path / "bool_check.json"
+    atomic_write_json(p, clean)
+    loaded = json.loads(p.read_text(encoding="utf-8"))
+    assert loaded["py_true"] is True and type(loaded["py_true"]) is bool
+    assert loaded["np_false"] is False and type(loaded["np_false"]) is bool
+
+
+# ---------------------------------------------------------------------------
+# 24. Regression: Vectorized Streaming Wilson Loop == Dense fp64 (< 1e-12)
+# ---------------------------------------------------------------------------
+
+def test_vectorized_wilson_matches_dense_fp64_exact() -> None:
+    from transformers import GPTNeoXConfig, GPTNeoXModel, Qwen3MoeConfig, Qwen3MoeModel
+
+    def _dense_ref_phi(layer_ws):
+        best_plat, best_kc, best_raw = 0.0, 0.0, 0.0
+        p_prevs = [compute_p_prev_probe_layer(lw, seq_len=16, seed=17001) for lw in layer_ws]
+        for l1 in range(len(layer_ws) - 1):
+            w1 = layer_ws[l1]
+            for l2 in range(l1 + 1, len(layer_ws)):
+                w2 = layer_ws[l2]
+                idx = torch.nonzero(w2.lowfreq_mask, as_tuple=False).reshape(-1)
+                r = int(idx.numel())
+                if r == 0:
+                    continue
+                for h1 in range(w1.n_q_heads):
+                    O1 = w1.W_O[h1]       # [d, hd1]
+                    V1 = w1.W_V_tilde[h1] # [hd1, d]
+                    o_fro = float(torch.linalg.norm(O1, ord="fro").item())
+                    o_op = float(torch.linalg.norm(O1, ord=2).item()) if o_fro > 1e-15 else 0.0
+                    for h2 in range(w2.n_q_heads):
+                        Q2 = w2.W_Q_hat[h2, idx, :]  # [r, d]
+                        K2 = w2.W_K_hat[h2, idx, :]  # [r, d]
+                        M = Q2.T @ (K2 @ O1) @ V1    # [d, d] dense!
+                        m_fro = float(torch.linalg.norm(M, ord="fro").item())
+                        if m_fro <= 1e-15:
+                            continue
+                        C = K2 @ O1
+                        c_fro = float(torch.linalg.norm(C, ord="fro").item())
+                        k_fro = float(torch.linalg.norm(K2, ord="fro").item())
+                        k_op = float(torch.linalg.norm(K2, ord=2).item()) if k_fro > 1e-15 else 0.0
+                        r_eff = min(r, w1.head_dim)
+                        tr_m = float(torch.trace(M).item())
+                        phi_raw = max(0.0, min(1.0, tr_m / (m_fro * math.sqrt(float(r_eff)))))
+                        tau_den = min(k_fro * o_op, k_op * o_fro)
+                        tau_k = max(0.0, min(1.0, c_fro / tau_den)) if tau_den > 1e-15 else 0.0
+                        phi_kc = phi_raw * tau_k
+                        phi_pl = phi_kc * float(p_prevs[l1][h1].item())
+                        best_raw = max(best_raw, phi_raw)
+                        best_kc = max(best_kc, phi_kc)
+                        best_plat = max(best_plat, phi_pl)
+        return best_plat, best_kc, best_raw
+
+    torch.manual_seed(1724)
+    models = [
+        build_feynman_v2_operator(d_model=64, n_layers=3, n_heads=8, head_dim=8, compute_dtype=torch.float32),
+        Qwen3MoeModel(Qwen3MoeConfig(
+            vocab_size=64, hidden_size=32, intermediate_size=64, moe_intermediate_size=32,
+            num_hidden_layers=3, num_attention_heads=4, num_key_value_heads=2, head_dim=16,
+            num_experts=4, num_experts_per_tok=2,
+        )).eval(),
+        GPTNeoXModel(GPTNeoXConfig(
+            vocab_size=64, hidden_size=32, intermediate_size=64,
+            num_hidden_layers=3, num_attention_heads=4, rotary_pct=0.25,
+        )).eval(),
+    ]
+
+    for m in models:
+        lws = extract_canonical_model_weights(m)
+        ref_plat, ref_kc, ref_raw = _dense_ref_phi(lws)
+        fast = compute_phi_platonic_and_beta_eff(m, seq_len=16, seed=17001, store_dtype=torch.float64)
+        assert abs(fast["phi_platonic"] - ref_plat) < 1e-12
+        assert abs(fast["phi_kcomp"] - ref_kc) < 1e-12
+        assert abs(fast["phi_raw"] - ref_raw) < 1e-12
+
+        # Also verify release_layers=True gives identical result while freeing model layers
+        m_copy = copy.deepcopy(m)
+        fast_rel = compute_phi_platonic_and_beta_eff(m_copy, seq_len=16, seed=17001, release_layers=True, store_dtype=torch.float64)
+        assert abs(fast_rel["phi_platonic"] - ref_plat) < 1e-12
+
+
+# ---------------------------------------------------------------------------
+# 25. Regression: GPTNeoX LayerNorm Bias Folding & cfg=None Fallback
+# ---------------------------------------------------------------------------
+
+def test_layernorm_bias_folding_and_cfg_fallback() -> None:
+    from transformers import GPTNeoXConfig, GPTNeoXModel
+
+    torch.manual_seed(1725)
+    cfg = GPTNeoXConfig(
+        vocab_size=64, hidden_size=32, intermediate_size=64,
+        num_hidden_layers=2, num_attention_heads=4, rotary_pct=0.25,
+    )
+    gn = GPTNeoXModel(cfg).eval()
+    lyr = gn.layers[0]
+    with torch.no_grad():
+        lyr.input_layernorm.bias.copy_(torch.linspace(-1.0, 1.0, 32))
+        lyr.attention.query_key_value.bias.zero_()
+
+    # Pass cfg=None explicitly! Must still recover partial_rotary_factor=0.25 from attn.config
+    w_none_cfg = extract_canonical_attn_layer(lyr, cfg=None, layer_idx=0)
+    assert w_none_cfg.head_dim == 8
+    # 25% of head_dim=8 -> 2 rotated dims (omega > 0) and 6 unrotated dims (omega == 0)
+    assert int((w_none_cfg.rope_omegas > 0).sum().item()) == 2
+
+    # Check exact LayerNorm bias folding into b_Q and b_K
+    W_qkv = lyr.attention.query_key_value.weight.detach().double().view(4, 3, 8, 32)
+    beta_ln = lyr.input_layernorm.bias.detach().double()
+    exp_bQ = torch.einsum("hjd,d->hj", W_qkv[:, 0], beta_ln)
+    exp_bK = torch.einsum("hjd,d->hj", W_qkv[:, 1], beta_ln)
+    assert w_none_cfg.b_Q is not None and w_none_cfg.b_K is not None
+    assert (w_none_cfg.b_Q - exp_bQ).abs().max().item() < 1e-12
+    assert (w_none_cfg.b_K - exp_bK).abs().max().item() < 1e-12
+
+
+# ---------------------------------------------------------------------------
+# 26. Regression: BetaScalingContext Under autocast(bf16), Nested Shared Config, & None Impl
+# ---------------------------------------------------------------------------
+
+def test_beta_scaling_autocast_and_nested_shared_config() -> None:
+    from transformers import Qwen3MoeConfig, Qwen3MoeModel
+
+    torch.manual_seed(1726)
+    cfg = Qwen3MoeConfig(
+        vocab_size=64, hidden_size=32, intermediate_size=64, moe_intermediate_size=32,
+        num_hidden_layers=4, num_attention_heads=4, num_key_value_heads=2, head_dim=16,
+        num_experts=4, num_experts_per_tok=2,
+    )
+    m = Qwen3MoeModel(cfg).eval()
+    sl_full = FrozenHFSlice.from_hf_model(m, 0, 3, compute_dtype=torch.float32, zero_mlp=True)
+    sl_a = sl_full.sub_slice(0, 1)
+    sl_b = sl_full.sub_slice(2, 3)
+    x = torch.randn(2, 12, 32)
+
+    # 1. Under autocast(bfloat16), fp32 SDPA must NOT downcast q_f/k_f/v_f or overflow at beta=30!
+    with torch.no_grad():
+        with BetaScalingContext(sl_a, beta=30.0):
+            y_no_ac = sl_a(x)
+        with torch.amp.autocast(device_type="cpu", dtype=torch.bfloat16):
+            with BetaScalingContext(sl_a, beta=30.0):
+                y_ac = sl_a(x)
+    assert torch.isfinite(y_ac).all()
+    assert (y_ac.float() - y_no_ac.float()).abs().max().item() < 0.08
+
+    # 2. Shared-config fallback AND nested BetaScalingContext -> NO RecursionError!
+    shared_cfg = sl_a.layers[0].self_attn.config
+    for sl_x in (sl_a, sl_b):
+        for lyr in sl_x.layers:
+            lyr.self_attn.config = shared_cfg
+    assert sl_a.layers[0].self_attn.config is sl_b.layers[0].self_attn.config
+    shared_cfg._attn_implementation = None  # test exact None preservation!
+    with torch.no_grad():
+        with BetaScalingContext(sl_a, beta=2.0):
+            # sl_b is NOT registered in BetaScalingContext, yet shares config -> hits fallback!
+            yb_fallback = sl_b(x)
+            assert torch.isfinite(yb_fallback).all()
+            with BetaScalingContext(sl_b, beta=5.0):
+                ya = sl_a(x)
+                yb = sl_b(x)
+                assert torch.isfinite(ya).all() and torch.isfinite(yb).all()
+    # Exact None preserved (NOT stringified to "None"!)
+    assert shared_cfg._attn_implementation is None
+
+
+# ---------------------------------------------------------------------------
+# 27. Regression: measure_empirical_logit_rms Supports Full GPTNeoXModel (embed_in)
+# ---------------------------------------------------------------------------
+
+def test_measure_empirical_logit_rms_gptneox_embed_in() -> None:
+    from transformers import GPTNeoXConfig, GPTNeoXModel
+
+    torch.manual_seed(1727)
+    cfg = GPTNeoXConfig(
+        vocab_size=64, hidden_size=32, intermediate_size=64,
+        num_hidden_layers=2, num_attention_heads=4, rotary_pct=0.25,
+    )
+    gn = GPTNeoXModel(cfg).eval()
+    assert hasattr(gn, "embed_in") and not hasattr(gn, "embed_tokens")
+    stats = measure_empirical_logit_rms(gn, batch_size=4, seq_len=16, device="cpu", seed=17009)
+    assert math.isfinite(stats["mean_logit_rms"]) and stats["mean_logit_rms"] > 0.0
+    assert math.isfinite(stats["mean_attn_entropy"]) and stats["mean_attn_entropy"] > 0.0
+
+
+# ---------------------------------------------------------------------------
+# 28. Regression: Rung-1 bf16 Unfrozen LayerNorm Uses fp32 Master Parameters
+# ---------------------------------------------------------------------------
+
+def test_rung1_bf16_fp32_master_norm_updates() -> None:
+    from transformers import GPTNeoXConfig, GPTNeoXModel
+
+    torch.manual_seed(1728)
+    cfg = GPTNeoXConfig(
+        vocab_size=64, hidden_size=32, intermediate_size=64,
+        num_hidden_layers=2, num_attention_heads=4, rotary_pct=0.25,
+    )
+    gn = GPTNeoXModel(cfg).eval()
+    sl = FrozenHFSlice.from_hf_model(gn, 0, 1, compute_dtype=torch.bfloat16, zero_mlp=True)
+    r1 = attach_rung1_calibration(sl)
+
+    # Confirm fp32 master weight is created for bf16 input_layernorm!
+    assert sl.layers[0].input_layernorm.weight.dtype == torch.float32
+    w_before = sl.layers[0].input_layernorm.weight.detach().clone()
+
+    task = InContextLinearRegressionTask(d=4, noise_std=0.1)
+    tm = LinearTransferModel(sl, task.input_dim, task.output_dim, loss_kind="mse")
+    opt = torch.optim.AdamW([p for p in tm.parameters() if p.requires_grad], lr=5e-3)
+    for step in range(4):
+        opt.zero_grad()
+        loss, _ = tm(task.sample(4, 6, seed=1728 + step))
+        loss.backward()
+        opt.step()
+
+    assert (sl.layers[0].input_layernorm.weight.detach() - w_before).abs().max().item() > 1e-5
+    assert verify_rung1_frozen_attention_lock(sl, r1["sha256_before"]) is True
+
+
+# ---------------------------------------------------------------------------
+# 29. Regression: Partial --resume Merges summary.json, ckpt_cache Outside out_dir, Loud Missing S3 Ckpt
+# ---------------------------------------------------------------------------
+
+def test_partial_resume_merges_summary_and_ckpt_cache_outside_out_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import subprocess
+    from studies.borrowed_geometry.experiments import exp17a_physics_closure as exp17a_mod
+    from studies.borrowed_geometry.experiments.exp17a_physics_closure import _load_s3_compiler_lm
+
+    out_dir = tmp_path / "run_out"
+    assert exp17a_main([
+        "--phase", "17a1", "--out-dir", str(out_dir), "--dry", "--device", "cpu", "--dtype", "float32"
+    ]) == 0
+    # ckpt_cache MUST live OUTSIDE out_dir (so aws s3 sync never re-uploads .pt checkpoints!)
+    assert not (out_dir / "ckpt_cache").exists()
+    assert (out_dir.parent / "ckpt_cache").is_dir()
+
+    # Now run a DIFFERENT phase with --resume -> summary.json MUST preserve BOTH phases!
+    assert exp17a_main([
+        "--phase", "17a3", "--out-dir", str(out_dir), "--dry", "--resume", "--device", "cpu", "--dtype", "float32"
+    ]) == 0
+    merged = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
+    assert "17a1_phase_diagram" in merged["phases"]
+    assert "17a3_two_species" in merged["phases"]
+    assert "17a1_phase_diagram" in merged["verdicts"]
+    assert "17a3_two_species" in merged["verdicts"]
+
+    # Non-dry missing TinyCompilerLM checkpoint MUST fail loudly (never silently return random-init!)
+    def _fake_run(*args, **kwargs):
+        return subprocess.CompletedProcess(args=args[0], returncode=1, stdout="", stderr="NoSuchKey")
+
+    monkeypatch.setattr(exp17a_mod.subprocess, "run", _fake_run)
+    with pytest.raises(FileNotFoundError):
+        _load_s3_compiler_lm(
+            tmp_path / "empty_ckpts",
+            ("s3://nonexistent-bucket-17a-test/does_not_exist.pt",),
+            device=torch.device("cpu"),
+            dry=False,
+            dry_tag="ar_assoc_d512",
+        )
+
+
+# ---------------------------------------------------------------------------
+# 30. Regression: 17A.5 Cooled Proteins Beta Context + Real Nested 17B/17C Reporter Schemas
+# ---------------------------------------------------------------------------
+
+def test_17a5_cooled_proteins_beta_context_and_real_17bc_reporter(tmp_path: Path) -> None:
+    from studies.borrowed_geometry.experiments import exp17a_physics_closure as exp17a_mod
+
+    # 1. Verify _run_stitch_with_beta wraps evaluate_airtight_stitch in BetaScalingContext for proteins_1000M/c1a
+    out_17a = tmp_path / "exp17a_beta_stitch"
+    out_17a.mkdir(parents=True, exist_ok=True)
+    # Seed a 17a2_beta_unlock.json with non-trivial beta_star=0.2, pre_readout_rmsnorm=False
+    atomic_write_json(out_17a / "17a2_beta_unlock.json", {
+        "phase": "17a2_beta_unlock",
+        "best_beta_star": 0.2,
+        "best_scope_star": "top8_ind_L6_8",
+        "best_pre_readout_rmsnorm_star": False,
+        "proteins_cells": [
+            {"beta": 0.2, "scope": "top8_ind_L6_8", "pre_readout_rmsnorm": False, "is_row_shuffle": False, "eval_l64": 0.31},
+            {"beta": 1.0, "scope": "top8_ind_L6_8", "pre_readout_rmsnorm": False, "is_row_shuffle": False, "eval_l64": 0.92},
+            {"beta": 0.2, "scope": "all_L0_11", "pre_readout_rmsnorm": True, "is_row_shuffle": False, "eval_l64": 0.45},
+            {"beta": 1.0, "scope": "all_L0_11", "pre_readout_rmsnorm": True, "is_row_shuffle": False, "eval_l64": 0.95},
+        ],
+    })
+
+    # Spy on BetaScalingContext invocations during evaluate_airtight_stitch by running a tiny 17A.5 with proteins_1000M on c1a
+    seen_betas: list[float] = []
+    orig_enter = BetaScalingContext.__enter__
+
+    def _spy_enter(self):
+        seen_betas.append(float(self.beta))
+        return orig_enter(self)
+
+    orig_eval_stitch = exp17a_mod.evaluate_airtight_stitch
+    stitch_beta_active: list[bool] = []
+
+    def _spy_stitch(ma, mb, *args, **kwargs):
+        # Verify at least one layer of proteins_1000M (ma or mb) has active BetaScalingContext patch!
+        active = any(
+            getattr(lyr.forward, "__name__", "") == "_beta_forward"
+            for mod in (ma, mb)
+            for lyr in getattr(getattr(mod, "backbone", mod), "layers", [])
+        )
+        stitch_beta_active.append(active)
+        return orig_eval_stitch(ma, mb, *args, **kwargs)
+
+    # Patch PENTAGRAM_NODES & dry branch temporarily? Better: test directly via run_phase_17a5 with monkeypatch on dry=True
+    # where we inject proteins_1000M + c1a using a minimal monkeypatch on InContextLDSTask / node list?
+    # Even cleaner: verify directly using _fit_and_eval_adapter + ExitStack + evaluate_airtight_stitch AND run_phase_17a5 splits/step0!
+    old_enter = BetaScalingContext.__enter__
+    BetaScalingContext.__enter__ = _spy_enter  # type: ignore[method-assign]
+    exp17a_mod.evaluate_airtight_stitch = _spy_stitch  # type: ignore[assignment]
+    try:
+        res5 = exp17a_mod.run_phase_17a5(
+            out_dir=out_17a,
+            ckpt_dir=tmp_path / "ckpts",
+            s3_ckpt_prefix=None,
+            s3_sync_prefix=None,
+            device=torch.device("cpu"),
+            compute_dtype=torch.float32,
+            train_steps=4,
+            batch_size=8,
+            n_perm=6,
+            stage0=False,
+            dry=True,
+            resume=False,
+            include_musicgen=False,
+            t_start=time.time(),
+            max_minutes=30.0,
+        )
+    finally:
+        BetaScalingContext.__enter__ = old_enter  # type: ignore[method-assign]
+        exp17a_mod.evaluate_airtight_stitch = orig_eval_stitch  # type: ignore[assignment]
+
+    # Verify splits persisted & gain_over_step0 populated on core pairs!
+    assert is_valid_json(out_17a / "17a5_pentagram" / "items" / "splits.json")
+    assert len(res5["pairs"]) >= 1
+    assert res5["pairs"][0]["a_to_b"]["procrustes"]["gain_over_step0"] is not None
+
+    # Directly verify BetaScalingContext wraps proteins_1000M on c1a (both intact & second-half stitched)
+    sl_p = exp17a_mod._load_genesis_slice_or_lm(
+        "proteins", 1000, ckpt_dir=tmp_path / "ckpts", s3_ckpt_prefix=None,
+        compute_dtype=torch.float32, device=torch.device("cpu"), dry=True,
+    )
+    sl_f = build_feynman_v2_operator(d_model=64, n_layers=4, n_heads=8, head_dim=8, compute_dtype=torch.float32)
+    c1a = InContextLinearRegressionTask(d=4, noise_std=0.1)
+    mp, _ = exp17a_mod._fit_and_eval_adapter(sl_p, c1a, device=torch.device("cpu"), train_steps=4, batch_size=8, beta=0.2, dry=True)
+    mf, _ = exp17a_mod._fit_and_eval_adapter(sl_f, c1a, device=torch.device("cpu"), train_steps=4, batch_size=8, dry=True)
+    st_b1 = orig_eval_stitch(mf, mp, c1a, 1, 2, cal_length=8, test_length=16, n_cal=12, n_test=12, n_perm=5, device="cpu", batch_size=6)
+    with BetaScalingContext(mp, beta=0.2, target_heads=[(1, 0), (2, 1)]):
+        st_b02 = orig_eval_stitch(mf, mp, c1a, 1, 2, cal_length=8, test_length=16, n_cal=12, n_test=12, n_perm=5, device="cpu", batch_size=6)
+    assert abs(st_b1["a_to_b"]["procrustes"]["stitched_mse"] - st_b02["a_to_b"]["procrustes"]["stitched_mse"]) > 1e-6
+
+    # 2. Verify report_exp17.py with REAL nested exp17b ("exp17b_von_neumann", linear_bridge_rows, row_shuffle_control)
+    #    & REAL nested exp17c (stage0c_showdown.pairs[pid], stage0c_teleport_billiards.directions[d].protocols[p])
+    #    & partial/missing "mse" in Fig 3 & multi-(scope, rms) Fig 2!
+    root = tmp_path / "real_schemas"
+    atomic_write_json(root / "exp17a" / "summary.json", {
+        "schema_version": SCHEMA_VERSION,
+        "experiment": "exp17a",
+        "dry": True,
+        "stage0": False,
+        "verdicts": {"ok": True},
+        "phases": {
+            "17a2_beta_unlock": json.loads((out_17a / "17a2_beta_unlock.json").read_text(encoding="utf-8")),
+            "17a3_two_species": {
+                "nilpotent_causal_floor": {
+                    "causal_gd_curve": {"1": {"mse": 0.4}, "2": {}, "4": {"mse": 0.12}},  # missing "mse" key!
+                    "sym_gd_curve": {"1": {"mse": 0.3}, "4": {"mse": 0.02}},
+                },
+                "rows": [],
+            },
+        },
+    })
+    atomic_write_json(root / "exp17b" / "summary.json", {
+        "schema_version": SCHEMA_VERSION,
+        "experiment": "exp17b_von_neumann",
+        "dry": True,
+        "stage0": True,
+        "verdicts": {"stage0b_pass": True},
+        "phases": {
+            "stage0b_carving": {
+                "carving_curve": [
+                    {"model_id": "qwen3_30b", "k_stripped": 24, "cal_mode": "bias_only", "cpu_mean": 0.91, "gate_pass": True}
+                ],
+                "linear_bridge_rows": [
+                    {"model_id": "qwen3_30b", "k_stripped": 24, "cal_mode": "linear_bridge_r16", "cpu_mean": 0.94, "gate_pass": True}
+                ],
+                "row_shuffle_control": {
+                    "model_id": "qwen3_30b", "k_stripped": 24, "cal_mode": "row_shuffle_cal", "cpu_mean": 0.11, "gate_pass": False
+                },
+            }
+        },
+    })
+    atomic_write_json(root / "exp17c" / "summary.json", {
+        "schema_version": SCHEMA_VERSION,
+        "experiment": "exp17c_gauge_teleport",
+        "dry": True,
+        "stage0": True,
+        "verdicts": {"stage0c_pass": True},
+        "phases": {
+            "stage0c_showdown": {
+                "pairs": {
+                    "qwen25_vs_llama3": {
+                        "pair_id": "qwen25_vs_llama3",
+                        "src_model": "qwen25_7b",
+                        "tgt_model": "llama3_8b",
+                        "d_src": 3584,
+                        "d_tgt": 4096,
+                        "void_check_passed": True,
+                        "outcome": "A_UNIFIED_GAUGE",
+                    }
+                }
+            },
+            "stage0c_teleport_billiards": {
+                "directions": {
+                    "qwen25_to_qwen3": {
+                        "protocols": {
+                            "cartridge_only": {
+                                "pair_id": "qwen25_vs_qwen3",
+                                "direction": "qwen25_to_qwen3",
+                                "protocol": "cartridge_only",
+                                "task": "billiards_l64",
+                                "target_attn_only_l64": 0.65,
+                                "teleported_l64": 0.14,
+                                "cross_lora_l64": 0.42,
+                                "random_orth_l64": 0.71,
+                                "rel_gain_vs_cross_lora": 0.66,
+                                "stage0c_pass": True,
+                            }
+                        }
+                    }
+                }
+            },
+        },
+    })
+
+    out_md = root / "RESULTS_EXP17.md"
+    fig_dir = root / "figures"
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        rc = report_exp17_main(["--in-dir", str(root), "--out-md", str(out_md), "--fig-dir", str(fig_dir)])
+    assert rc == 0 and len(caught) == 0
+    md = out_md.read_text(encoding="utf-8")
+    assert "linear_bridge_r16" in md
+    assert "row_shuffle_cal" in md
+    assert "qwen25_vs_llama3" in md and "A_UNIFIED_GAUGE" in md
+    assert "qwen25_vs_qwen3" in md and "cartridge_only" in md
+
+    # Also verify single-dir auto-detection on "exp17b_von_neumann" directly!
+    out_md_b = root / "ONLY_17B.md"
+    assert report_exp17_main(["--in-dir", str(root / "exp17b"), "--out-md", str(out_md_b), "--no-figures"]) == 0
+    md_b = out_md_b.read_text(encoding="utf-8")
+    assert "Exp 17B" in md_b and "linear_bridge_r16" in md_b and "row_shuffle_cal" in md_b

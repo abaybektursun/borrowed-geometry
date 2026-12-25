@@ -70,6 +70,38 @@ def _fmt_bool(val: Any, fallback: str = "—") -> str:
     return "PASS" if bool(val) else "FAIL"
 
 
+def _walk_dicts(obj: Any) -> list[dict[str, Any]]:
+    """Recursively collect every nested ``dict`` in deterministic pre-order (cycle-safe)."""
+    out: list[dict[str, Any]] = []
+    seen: set[int] = set()
+
+    def _rec(cur: Any) -> None:
+        if isinstance(cur, dict):
+            oid = id(cur)
+            if oid in seen:
+                return
+            seen.add(oid)
+            out.append(cur)
+            for v in cur.values():
+                _rec(v)
+        elif isinstance(cur, (list, tuple)):
+            for item in cur:
+                _rec(item)
+
+    _rec(obj)
+    return out
+
+
+def _safe_float(val: Any) -> float | None:
+    if val is None or isinstance(val, bool):
+        return None
+    try:
+        fv = float(val)
+        return fv if math.isfinite(fv) else None
+    except (TypeError, ValueError):
+        return None
+
+
 def _load_summary(path_or_dir: str | Path | None) -> tuple[dict[str, Any] | None, Path | None]:
     if not path_or_dir:
         return None, None
@@ -259,60 +291,97 @@ def generate_exp17a_figures(summary_a: dict[str, Any], fig_dir: Path) -> list[Pa
         _render_fallback_scatter(f1, xs1, ys1, cols1)
     created.append(f1)
 
-    # Fig 2: Beta-Unlock & C2 Knockout
+    # Fig 2: Beta-Unlock & C2 Knockout (separate curve per (scope, pre_readout_rmsnorm)!)
     f2 = fig_dir / "fig2_beta_unlock_and_c2_knockout.png"
     p2 = _get(phases, "17a2_beta_unlock", default={}) or {}
-    p_cells = [c for c in (_get(p2, "proteins_cells", default=[]) or []) if isinstance(c, dict) and not c.get("is_row_shuffle")]
-    p_cells.sort(key=lambda c: float(c.get("beta", 1.0)))
-    xs2 = [float(c.get("beta", 1.0)) for c in p_cells]
-    ys2 = [float(c.get("eval_l64", 1.0)) for c in p_cells]
+    p_cells = [
+        c for c in (_get(p2, "proteins_cells", default=[]) or [])
+        if isinstance(c, dict) and not c.get("is_row_shuffle")
+    ]
+    grouped2: dict[tuple[str, bool], list[tuple[float, float]]] = {}
+    for c in p_cells:
+        bx = _safe_float(c.get("beta"))
+        by = _safe_float(c.get("eval_l64"))
+        if bx is None or by is None:
+            continue
+        key = (str(c.get("scope", "all")), bool(c.get("pre_readout_rmsnorm", True)))
+        grouped2.setdefault(key, []).append((bx, by))
+    palette2 = [
+        ("#1f77b4", (31, 119, 180)),
+        ("#ff7f0e", (255, 127, 14)),
+        ("#2ca02c", (44, 160, 44)),
+        ("#d62728", (214, 39, 40)),
+        ("#9467bd", (148, 103, 189)),
+    ]
+    sorted_groups2 = sorted(grouped2.items(), key=lambda kv: (kv[0][0], kv[0][1]))
     if has_mpl and plt is not None:
         fig, ax = plt.subplots(figsize=(6.4, 4.0), dpi=140)
-        if xs2:
-            ax.plot(xs2, ys2, "o-", color="#1f77b4", label="Proteins 1000M C1a L64")
+        for idx_g, ((sc_g, rms_g), pts_g) in enumerate(sorted_groups2):
+            pts_g.sort(key=lambda t: t[0])
+            xs_g = [t[0] for t in pts_g]
+            ys_g = [t[1] for t in pts_g]
+            hex_c = palette2[idx_g % len(palette2)][0]
+            ax.plot(xs_g, ys_g, "o-", color=hex_c, label=f"{sc_g} (rms={rms_g})")
         ax.set_xlabel("Inverse Temperature Scale beta")
         ax.set_ylabel("C1a L64 MSE (lower = better)")
         ax.set_title("Exp 17A.2: Proteins 1000M Beta-Thermometer Unlock")
         ax.grid(True, alpha=0.3)
-        if xs2:
-            ax.legend()
+        if sorted_groups2:
+            ax.legend(fontsize=8)
         fig.tight_layout()
         fig.savefig(f2)
         plt.close(fig)
     else:
-        _render_fallback_curves(f2, [(xs2, ys2, (31, 119, 180))] if xs2 else [])
+        ser2 = []
+        for idx_g, (_, pts_g) in enumerate(sorted_groups2):
+            pts_g.sort(key=lambda t: t[0])
+            ser2.append(([t[0] for t in pts_g], [t[1] for t in pts_g], palette2[idx_g % len(palette2)][1]))
+        _render_fallback_curves(f2, ser2)
     created.append(f2)
 
-    # Fig 3: Two-Species & Nilpotent Volterra Floor
+    # Fig 3: Two-Species & Nilpotent Volterra Floor (guarded against partial/missing "mse" keys!)
     f3 = fig_dir / "fig3_two_species_and_nilpotent_floor.png"
     p3 = _get(phases, "17a3_two_species", default={}) or {}
     nilp = _get(p3, "nilpotent_causal_floor", default={}) or {}
     cg = _get(nilp, "causal_gd_curve", default={}) or {}
     sg = _get(nilp, "sym_gd_curve", default={}) or {}
-    ks3 = sorted([int(k) for k in cg.keys() if k.isdigit()])
-    cy3 = [float(cg[str(k)]["mse"]) for k in ks3]
-    sy3 = [float(sg[str(k)]["mse"]) for k in ks3 if str(k) in sg]
+    cg_pts: list[tuple[int, float]] = []
+    if isinstance(cg, dict):
+        for k, v in cg.items():
+            if str(k).isdigit() and isinstance(v, dict):
+                mv = _safe_float(v.get("mse"))
+                if mv is not None:
+                    cg_pts.append((int(k), mv))
+    cg_pts.sort(key=lambda t: t[0])
+    sg_pts: list[tuple[int, float]] = []
+    if isinstance(sg, dict):
+        for k, v in sg.items():
+            if str(k).isdigit() and isinstance(v, dict):
+                mv = _safe_float(v.get("mse"))
+                if mv is not None:
+                    sg_pts.append((int(k), mv))
+    sg_pts.sort(key=lambda t: t[0])
     if has_mpl and plt is not None:
         fig, ax = plt.subplots(figsize=(6.4, 4.0), dpi=140)
-        if ks3:
-            ax.plot(ks3, cy3, "o-", color="#d62728", label="Causal Nilpotent GD")
-            if len(sy3) == len(ks3):
-                ax.plot(ks3, sy3, "s--", color="#2ca02c", label="Symmetric Batch GD")
+        if cg_pts:
+            ax.plot([t[0] for t in cg_pts], [t[1] for t in cg_pts], "o-", color="#d62728", label="Causal Nilpotent GD")
+        if sg_pts:
+            ax.plot([t[0] for t in sg_pts], [t[1] for t in sg_pts], "s--", color="#2ca02c", label="Symmetric Batch GD")
         ax.set_xlabel("Depth K")
         ax.set_ylabel("MSE (C1a L64)")
         ax.set_title("Exp 17A.3: Nilpotent Causal Volterra Floor vs Batch GD")
         ax.grid(True, alpha=0.3)
-        if ks3:
+        if cg_pts or sg_pts:
             ax.legend()
         fig.tight_layout()
         fig.savefig(f3)
         plt.close(fig)
     else:
         ser3 = []
-        if ks3:
-            ser3.append(([float(k) for k in ks3], cy3, (214, 39, 40)))
-        if ks3 and len(sy3) == len(ks3):
-            ser3.append(([float(k) for k in ks3], sy3, (44, 160, 44)))
+        if cg_pts:
+            ser3.append(([float(t[0]) for t in cg_pts], [t[1] for t in cg_pts], (214, 39, 40)))
+        if sg_pts:
+            ser3.append(([float(t[0]) for t in sg_pts], [t[1] for t in sg_pts], (44, 160, 44)))
         _render_fallback_curves(f3, ser3)
     created.append(f3)
 
@@ -587,34 +656,18 @@ def render_exp17b_markdown(summary_b: dict[str, Any]) -> str:
     )
     lines.append("")
 
-    # Carving curve rows (support multiple possible phase key names defensively)
+    # Recursively extract CarvingCurveRow (carving_curve, linear_bridge_rows, row_shuffle_control)
+    # and CartridgeEvalResult from arbitrary nesting depth (Zero-KeyError!)
     carving_rows: list[dict[str, Any]] = []
     cart_rows: list[dict[str, Any]] = []
-    for pval in phases.values():
-        if isinstance(pval, dict):
-            for k in ("carving_curve", "rows", "stage0b_rows"):
-                cand = pval.get(k)
-                if isinstance(cand, list):
-                    for item in cand:
-                        if isinstance(item, dict) and "k_stripped" in item and "cal_mode" in item:
-                            carving_rows.append(item)
-            for k in ("cartridge_evals", "cartridges", "results"):
-                cand = pval.get(k)
-                if isinstance(cand, list):
-                    for item in cand:
-                        if isinstance(item, dict) and "n_facts" in item:
-                            cart_rows.append(item)
-                elif isinstance(cand, dict) and "n_facts" in cand:
-                    cart_rows.append(cand)
-        elif isinstance(pval, list):
-            for item in pval:
-                if isinstance(item, dict) and "k_stripped" in item and "cal_mode" in item:
-                    carving_rows.append(item)
-                elif isinstance(item, dict) and "n_facts" in item:
-                    cart_rows.append(item)
+    for d in _walk_dicts(phases):
+        if "n_facts" in d and any(k in d for k in ("direct_a_seen", "d_ff", "cross_cart_2hop_1step", "unplug_max_abs_logit_diff")):
+            cart_rows.append(d)
+        elif "k_stripped" in d and ("cal_mode" in d or "cpu_mean" in d) and "n_facts" not in d:
+            carving_rows.append(d)
 
     if carving_rows:
-        lines.append("### 17B Carving Curve (Stage-0B)")
+        lines.append("### 17B Carving Curve, Linear Bridge & Row-Shuffle Control (Stage-0B)")
         lines.append("")
         lines.append("| model_id | K | Del (B) | GB | cal_mode | WT2 PPL | Trivia | 2-Hop | CPU Mean | SHA256 | Gate |")
         lines.append("|---|---:|---:|---:|---|---:|---:|---:|---:|---|---|")
@@ -667,27 +720,15 @@ def render_exp17c_markdown(summary_c: dict[str, Any]) -> str:
     )
     lines.append("")
 
+    # Recursively extract GaugeShowdownPairResult & CartridgeTeleportResult at arbitrary nesting depth
+    # (e.g. phases["stage0c_showdown"]["pairs"][pid] and phases["stage0c_teleport_billiards"]["directions"][d]["protocols"][p])
     showdowns: list[dict[str, Any]] = []
     teleports: list[dict[str, Any]] = []
-    for pval in phases.values():
-        if isinstance(pval, dict):
-            if "outcome" in pval and "pair_id" in pval:
-                showdowns.append(pval)
-            if "teleported_l64" in pval and "pair_id" in pval:
-                teleports.append(pval)
-            for v in pval.values():
-                if isinstance(v, list):
-                    for item in v:
-                        if isinstance(item, dict):
-                            if "outcome" in item and "pair_id" in item:
-                                showdowns.append(item)
-                            if "teleported_l64" in item and "pair_id" in item:
-                                teleports.append(item)
-                elif isinstance(v, dict):
-                    if "outcome" in v and "pair_id" in v:
-                        showdowns.append(v)
-                    if "teleported_l64" in v and "pair_id" in v:
-                        teleports.append(v)
+    for d in _walk_dicts(phases):
+        if "outcome" in d and "pair_id" in d:
+            showdowns.append(d)
+        if "teleported_l64" in d and "pair_id" in d:
+            teleports.append(d)
 
     if showdowns:
         lines.append("### 17C.1 — Zero-Text Test-Tone vs *Plato's Key* Gauge Showdown")
@@ -766,11 +807,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         single, _ = _load_summary(in_p)
         if single is not None:
             exp_name = str(single.get("experiment", "")).lower()
-            if exp_name == "exp17a" and a_src is None:
+            if exp_name.startswith("exp17a") and a_src is None:
                 a_src = in_p
-            elif exp_name == "exp17b" and b_src is None:
+            elif exp_name.startswith("exp17b") and b_src is None:
                 b_src = in_p
-            elif exp_name == "exp17c" and c_src is None:
+            elif exp_name.startswith("exp17c") and c_src is None:
                 c_src = in_p
             elif a_src is None:
                 a_src = in_p

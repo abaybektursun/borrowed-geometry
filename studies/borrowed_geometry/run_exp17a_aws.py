@@ -51,6 +51,7 @@ def main(argv: list[str] | None = None) -> int:
         description="AWS L40S launcher for Phase V — Exp 17A Physics Closure"
     )
     parser.add_argument("--out", "--out-dir", dest="out", required=True, help="Output directory (/work/out)")
+    parser.add_argument("--ckpt-dir", type=str, default=None, help="Checkpoint cache dir (default: outside --out)")
     parser.add_argument("--phase", "--phases", dest="phases", nargs="+", default=None)
     parser.add_argument("--max-minutes", type=float, default=360.0)
     parser.add_argument("--s3-ckpt-prefix", type=str, default="s3://pg-lineage-769063704696/exp16a/checkpoints")
@@ -63,8 +64,10 @@ def main(argv: list[str] | None = None) -> int:
 
     _ensure_deps()
 
-    out_dir = Path(args.out)
+    out_dir = Path(args.out).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
+    ckpt_dir = Path(args.ckpt_dir).resolve() if args.ckpt_dir else (out_dir.parent / "ckpt_cache")
+    ckpt_dir.mkdir(parents=True, exist_ok=True)
     _check_disk_space(out_dir)
 
     from studies.borrowed_geometry.experiments.exp17a_physics_closure import main as exp17a_main
@@ -72,6 +75,8 @@ def main(argv: list[str] | None = None) -> int:
     cli_args: list[str] = [
         "--out-dir",
         str(out_dir),
+        "--ckpt-dir",
+        str(ckpt_dir),
         "--s3-ckpt-prefix",
         str(args.s3_ckpt_prefix),
         "--device",
