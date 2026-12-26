@@ -170,17 +170,18 @@ def _haar_partial_isometry_f64(rows: int, cols: int, seed: int) -> Tensor:
     if rows < 1 or cols < 1:
         raise ValueError(f"Expected positive dimensions, got ({rows}, {cols})")
     gen = torch.Generator(device="cpu").manual_seed(int(seed))
+    work_dev = torch.device("cuda") if (torch.cuda.is_available() and rows * cols >= 262_144) else torch.device("cpu")
     if rows >= cols:
-        g = torch.randn((rows, cols), generator=gen, dtype=torch.float64)
+        g = torch.randn((rows, cols), generator=gen, dtype=torch.float64).to(work_dev)
         q, r = torch.linalg.qr(g, mode="reduced")
         diag = torch.diagonal(r)
         sign = torch.where(diag >= 0.0, torch.ones_like(diag), -torch.ones_like(diag))
-        return (q * sign.unsqueeze(0)).contiguous()
-    g = torch.randn((cols, rows), generator=gen, dtype=torch.float64)
+        return (q * sign.unsqueeze(0)).cpu().contiguous()
+    g = torch.randn((cols, rows), generator=gen, dtype=torch.float64).to(work_dev)
     q, r = torch.linalg.qr(g, mode="reduced")
     diag = torch.diagonal(r)
     sign = torch.where(diag >= 0.0, torch.ones_like(diag), -torch.ones_like(diag))
-    return (q * sign.unsqueeze(0)).T.contiguous()
+    return (q * sign.unsqueeze(0)).T.cpu().contiguous()
 
 
 def _orthonormal_basis_svd_f64(mat: Tensor, rel_tol: float = 1e-8) -> Tensor:
