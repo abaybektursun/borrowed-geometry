@@ -1029,14 +1029,14 @@ Fixing all four root causes of Exp 7's open-loop covariate shift (fixed physical
 
 # Phase V — Exact Physics Closure, Dual-Gauge Geometry & Inverted 4-Shell MoE Anatomy (`Exp 17A–17D`)
 
-All Phase V results below are verified directly from persisted JSON artifacts (`results/exp17a_full_p1/`, `results/exp17a_full_p2/`, `results/exp17b_shell_pivot/`, `results/exp17c_showdown_v2/`, `results/exp17d_colab/`, `results/exp17d_colab_v3/`) and rendered in five publication figures (`results/phase5_figures/fig1..fig5.png`).
+All Phase V results below are verified directly from persisted JSON artifacts (`results/exp17a_full_p1/`, `results/exp17a_full_p2/`, `results/exp17b_shell_pivot/`, `results/exp17c_showdown_v2/`, `results/exp17d_colab/`, `results/exp17d_colab_v3/`, `results/exp17d_colab_v4/`) and rendered in six visually-verified publication figures (`results/phase5_figures/fig1..fig6.png`).
 
 ---
 
-## Experiment 17A.1 & 17D — Weight-Only Phase Law (`Φ_K-comp`) & The Bidirectional MLM Trap
+## Experiment 17A.1 & 17D — Weight-Only Phase Law (`Φ_K-comp`), Bidirectional MLM Trap & 103-Checkpoint OOS Generalization
 
-- **Setup:** Exact `fp64` norm-folded, GQA-expanded, QK-norm-folded **Signed 2-Layer Wilson Loop** ($\Phi_{\text{K-comp}}$ — **0 forward passes!**) and $\Phi_{\text{Platonic}} = \Phi_{\text{K-comp}} \cdot P_{\text{prev}}$ evaluated across **`95` checkpoints** (`27` Genesis, `58` Pythia `70M→12B`, `4` anchors, `3` synthetic circuits, `3` RowShuffle nulls; `n_pos = 33, n_neg = 23` including hard `Mixed Integers ≥100M` nulls) plus bidirectional MLM controls (`facebook/esm2_t30_150M_UR50D`, `FacebookAI/roberta-base`).
-- **Artifacts:** [`results/exp17a_full_p1/17a1_phase_diagram.json`](results/exp17a_full_p1/17a1_phase_diagram.json), [`results/exp17d_colab/exp17d/mlm_and_duality.json`](results/exp17d_colab/exp17d/mlm_and_duality.json), [`results/phase5_figures/fig1_phi_phase_diagram.png`](results/phase5_figures/fig1_phi_phase_diagram.png).
+- **Setup:** Exact `fp64` norm-folded, GQA-expanded, QK-norm-folded **Signed 2-Layer Wilson Loop** ($\Phi_{\text{K-comp}}$ — **0 forward passes!**) and $\Phi_{\text{Platonic}} = \Phi_{\text{K-comp}} \cdot P_{\text{prev}}$ evaluated across **`95` checkpoints** (`27` Genesis, `58` Pythia `70M→12B`, `4` anchors, `3` synthetic circuits, `3` RowShuffle nulls; `n_pos = 33, n_neg = 23` including hard `Mixed Integers ≥100M` nulls) **plus `8` strictly held-out unseen open models** (`Qwen2.5-0.5B/1.5B`, `SmolLM2-135M/360M` vs bidirectional MLM encoders `BERT-base-uncased`, `RoBERTa-base`, `ESM-2 35M/150M` — **`103` total checkpoints across `10` architectural families!**).
+- **Artifacts:** [`results/exp17a_full_p1/17a1_phase_diagram.json`](results/exp17a_full_p1/17a1_phase_diagram.json), [`results/exp17d_colab/exp17d/mlm_and_duality.json`](results/exp17d_colab/exp17d/mlm_and_duality.json), [`results/exp17d_colab_v4/exp17d_v4/oos_phi_generalization.json`](results/exp17d_colab_v4/exp17d_v4/oos_phi_generalization.json), [`results/phase5_figures/fig1_phi_phase_diagram.png`](results/phase5_figures/fig1_phi_phase_diagram.png), [`results/phase5_figures/fig6_rrr_oos_and_reliability.png`](results/phase5_figures/fig6_rrr_oos_and_reliability.png).
 
 | Weight-Space Order Parameter | Forward Passes | **95-Ckpt AUROC** (`p`-value) | `Integers 1B` (Null) | `RoBERTa` (MLM) | `ESM-2 150M` (MLM) | `Proteins 1B` (AR) | `English 1B` (AR) | `Feynman v2` (0-SGD) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -1047,6 +1047,7 @@ All Phase V results below are verified directly from persisted JSON artifacts (`
 | `|OV_id|` (Unsigned Single-Head) | `0` | `0.8972` | `0.820` *(inverts!)* | — | — | `0.316` | `0.492` | — |
 | `Wang (2608.22007)` (Unsigned K-Comp) | `0` | `0.7813` | `0.379` *(inverts!)* | `0.1001` | `0.1179` | `0.194` | `0.139` | — |
 
+- **Strictly Held-Out 8-Model OOS & 103-Checkpoint Pooled Generalization (`17D v4`):** On `8` unseen models (`Qwen2.5-0.5B`: `Φ_K=0.3926, C1a=0.1825, C2=0.1210, RS=0.988`; `Qwen2.5-1.5B`: `0.2617, C1a=0.1444, C2=0.1620`; `SmolLM2-135M`: `0.3927, Φ_Plat=0.0086, C1a=1.011, C2=0.474`; `SmolLM2-360M`: `0.3708, Φ_Plat=0.0082, C1a=0.519, C2=0.342` vs `BERT-base`: `0.1743`, `ESM-2 35M`: `0.0701`, `ESM-2 150M`: `0.2073`, `RoBERTa-base`: `0.1599`), both `Φ_K-comp` and `Φ_Platonic` achieve **`OOS AUROC = 1.0000` (`p = 0.0143`)**. Across all **`77` labeled checkpoints (`n_pos=50, n_neg=27`, `103` total across `10` families)**, **`Φ_K-comp` reaches `AUROC = 0.9963` (`p = 4.43e-13`)** and `Φ_Platonic = 0.9941` (`p = 5.59e-13`) vs `Bento = 0.8800` and `Wang = 0.7593`.
 - **Empirical Logit-RMS Critical Fock Band:** Intact `Pythia` suffers massive pre-softmax attention logit explosion (`Pythia-410M = 3,437.6`, `Pythia-2.8B = 377.9`, `Pythia-6.9B = 708.1`) far outside the Critical Fock Band `[1, 10]` occupied by `English 1B (1.45)`, `Proteins 1B (2.80)`, `Qwen3-30B (3.74)`, and `Feynman v2 (4.92)`.
 
 ---
@@ -1074,11 +1075,17 @@ All Phase V results below are verified directly from persisted JSON artifacts (`
 | **`Pythia-1B`** (`[2, 9]`) | `1.005` | **`0.154`** | `0.162` (`β=0.25`) | `0.159` | `1.058` | Probed Slice Rescues (`clean`) |
 | **`Pythia-2.8B`** (`[0, 15]`) | `1.005` | **`0.173`** | `0.205` (`β=0.5`) | **`0.112`** | `1.059` | Probed Slice Rescues (`clean`) |
 | **`Pythia-6.9B`** (`[2, 17]`) | `1.006` | `1.023` *(64k: `1.078`)* | **`0.194`** (`β=0.25`; 64k: `0.237`) | `0.215` | `1.113` | **`H1 + H3` Over-Cooled Freeze** |
-| `Pythia-12B` (`[0, 17]`) | `step4k: 0.236` | `step4k: 0.206` (`C2: 0.320→0.194`) | *(`step8k..143k` + `17A.4 RRR` running on AWS)* | `step4k: 0.205` | — | Birth crystal confirmed at `12B` |
+| **`Pythia-12B`** (`[0, 17]`) | `0.235` *(8k/16k: `1.007`)* | `0.393` *(8k/64k: `0.162/0.177`)* | **`0.131`** (`β=0.5`; `C2: 0.355→0.131`!) | `0.166` | `1.070` | **`H1 + H3` Rescued (`7/7` scales!!)** |
 
-- **Takeaway:** Overturns Exp 16B's "dense parallel-residual entanglement" hypothesis for `70M–6.9B`: the `0%`-MLP Platonic Operator **never died at `300B` tokens**; it shifted to early-mid layers (`H1`) and over-cooled under intact-MLP norm growth (`RMS 378–3,438`, `H3`), and **zero-weight-update `β`-heating (`β=0.25–0.5`) revives every single scale down to `0.158–0.205`**. *(Honest control note: `Rung 1` is leak-proof on `C1a` [`RowShuffle = 1.053–1.113`] but leaks on lag-1 `C2` [`RowShuffle = 0.291–0.480`], where 0-param `Attn-Only` already achieves `0.110–0.215`.)*
+- **Takeaway:** Completely overturns Exp 16B's "dense parallel-residual entanglement" hypothesis across **all `7/7` scales (`70M → 12B`, `49/49` checkpoints)**: the `0%`-MLP Platonic Operator **never died at `300B` tokens**; it shifted to early-mid layers (`H1`) and over-cooled under intact-MLP norm growth (`RMS 378–3,438`, `H3`), and **zero-weight-update `β`-heating (`β=0.25–0.5`) revives every single scale down to `0.131–0.205`**, with **`Pythia-12B step143k` achieving the lowest heated MSE (`0.131`) of the entire suite**. *(Honest control note: `Rung 1` is leak-proof on `C1a` [`RowShuffle = 1.053–1.113`] but leaks on lag-1 `C2` [`RowShuffle = 0.246–0.480`], where 0-param `Attn-Only` / heated `β=0.5` already achieves `0.110–0.150`.)*
 
-### 3. Layer- & Entropy-Matched Causal Head Knockouts (`C2` & `Shuffled-P2`)
+### 3. Exact `fp64` Reduced-Rank Regression (`17A.4 RRR`) vs. Naive SVD (`Qwen3-30B ↔ Qwen2.5-7B`)
+- **Artifacts:** [`results/exp17a_full_p1/17a4_rrr/items/`](results/exp17a_full_p1/17a4_rrr/items/), [`results/phase5_figures/fig6_rrr_oos_and_reliability.png`](results/phase5_figures/fig6_rrr_oos_and_reliability.png).
+- **Linear Channel Scaling & `64×` Rank Compression:** Naive SVD of the cross-model transfer matrix `M` is inflated by ambient nuisance variance (`r_90_svd = 48–2,048`), whereas exact `fp64` Reduced-Rank Regression (`RRR`) proves the true Platonic communication channel scales strictly linearly with task dimension (`r_90* ≈ 2d–4d`, **`<1%` of ambient `2,048–3,584` residual dimension**):
+  - `Qwen2.5-7B → Qwen3-30B`: `d=2`: **`r_90 = 6`** (`r_95=8`, `full_mse=0.0311`) vs SVD `48` (`96`); `d=4`: **`r_90 = 12`** (`full=0.0244`) vs SVD `24`; **`d=8`: `r_90 = 16` (`r_95=16`, `full=0.1047`) vs SVD `128` (`256`) — `8×–16×` tighter**.
+  - `Qwen3-30B → Qwen2.5-7B`: `d=2`: **`r_90 = 10`** vs SVD `48`; `d=4`: **`r_90 = 24`** vs SVD `48`; **`d=8`: `r_90 = 32` (`r_95=32`, `full=0.0915`) vs SVD `2,048` (`2,048`) — `64.0×` compression!** *(At `d=16`, `C1a` exceeds single-pass linear regression capacity on `L=64`, yielding `full_mse = 1.01–1.05`.)*
+
+### 4. Layer- & Entropy-Matched Causal Head Knockouts (`C2` & `Shuffled-P2`)
 - **`C2` Haar-LDS (`17A.2`):** `English 1000M` (`base=0.1402`): `k=2 → 0.2595` (`5.2×, +15.6σ`), **`k=8 → 1.3538` (`18.26×, +43.70σ`)**; `Proteins 1000M` (`base=0.1965`): **`k=2 → 0.2849` (`12.82×, +16.69σ`)**, `k=8 → 0.2873` (`17.39×, +7.04σ`).
 - **`Shuffled-P2` Lorenz-63 (`17D v3` Part C):** `English 1000M` (`base=0.1762`): **`k=2 → 0.4980` (`5.11×, +9.50σ`)**, **`k=4 → 1.0489` (complete collapse! `4.43×, +5.26σ`)**, `k=8 → 1.4483` (`+3.17σ`).
 

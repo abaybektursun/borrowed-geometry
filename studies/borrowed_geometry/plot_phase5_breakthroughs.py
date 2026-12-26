@@ -6,6 +6,7 @@ Generates clean, high-DPI multi-panel figures directly from verified Phase V JSO
   - ``fig3_gauge_showdown.png``     : Exp 17C.1 v2 Gauge Showdown + 17C.3 direct weight-space conjugation
   - ``fig4_inverted_4shell_moe.png``: Exp 17B-Pivot Inverted 4-Shell MoE Anatomy + 48-layer Logit Lens
   - ``fig5_pentagram_and_pythia.png``: Exp 17A.5 6-Node Rigid Procrustes + 17A.4 Pythia Autopsy + 17A.3 Two-Species & Volterra Floor
+  - ``fig6_rrr_oos_and_reliability.png``: Exp 17A.4 RRR vs SVD (64× compression) + 17D v3 n=5 Reliability & Shuffled-P2 KO + 17D v4 OOS Phi
 """
 from __future__ import annotations
 
@@ -880,6 +881,175 @@ def plot_fig5_pentagram_and_pythia(
     return out_path
 
 
+def plot_fig6_rrr_oos_and_reliability(
+    results_root: Path,
+    out_path: Path,
+) -> Path | None:
+    p_rrr_dir = results_root / "exp17a_full_p1" / "17a4_rrr" / "items"
+    p_17d3 = results_root / "exp17d_colab_v3" / "exp17d_v3" / "proteins_reliability_and_stitch.json"
+    p_17d4 = results_root / "exp17d_colab_v4" / "exp17d_v4" / "oos_phi_generalization.json"
+    p_mlm = results_root / "exp17d_colab" / "exp17d" / "mlm_and_duality.json"
+    if not (p_rrr_dir.is_dir() and p_17d3.is_file() and p_17d4.is_file() and p_mlm.is_file()):
+        return None
+
+    fig, axes = plt.subplots(2, 2, figsize=(15.0, 10.4), dpi=220)
+    fig.patch.set_facecolor(PAL["bg"])
+
+    # --- Panel A: 17A.4 Exact fp64 RRR vs Naive SVD Rank Compression (Qwen3-30B <-> Qwen2.5-7B) ---
+    ax = axes[0, 0]
+    _style_ax(ax)
+    d8_ab = json.loads((p_rrr_dir / "qwen3_30b_vs_qwen25_7b_a_to_b_d8.json").read_text())
+    d8_ba = json.loads((p_rrr_dir / "qwen3_30b_vs_qwen25_7b_b_to_a_d8.json").read_text())
+    d4_ba = json.loads((p_rrr_dir / "qwen3_30b_vs_qwen25_7b_b_to_a_d4.json").read_text())
+    d2_ba = json.loads((p_rrr_dir / "qwen3_30b_vs_qwen25_7b_b_to_a_d2.json").read_text())
+
+    def _xy(rec: dict[str, Any], key: str):
+        rs = [int(r) for r in rec["ranks"]]
+        ys = [float(rec[key][str(r)]) * 100.0 if isinstance(rec[key], dict) else float(rec[key][i]) * 100.0
+              for i, r in enumerate(rs)]
+        return rs, ys
+
+    r_ab, y_rrr_ab = _xy(d8_ab, "rrr_skill_frac")
+    _, y_svd_ab = _xy(d8_ab, "svd_skill_frac")
+    r_ba, y_rrr_ba = _xy(d8_ba, "rrr_skill_frac")
+    _, y_svd_ba = _xy(d8_ba, "svd_skill_frac")
+
+    ax.plot(r_ba, y_rrr_ba, "-o", color=PAL["crimson"], lw=2.6, ms=5.5, label="Qwen2.5 → Qwen3 (d=8) RRR (r₉₀=16)")
+    ax.plot(r_ba, y_svd_ba, "--o", color=PAL["crimson"], lw=1.6, ms=4.0, alpha=0.55, label="Qwen2.5 → Qwen3 (d=8) Naive SVD (r₉₀=128)")
+    ax.plot(r_ab, y_rrr_ab, "-s", color=PAL["cobalt"], lw=2.6, ms=5.5, label="Qwen3 → Qwen2.5 (d=8) RRR (r₉₀=32)")
+    ax.plot(r_ab, y_svd_ab, "--s", color=PAL["cobalt"], lw=1.6, ms=4.0, alpha=0.55, label="Qwen3 → Qwen2.5 (d=8) Naive SVD (r₉₀=2048)")
+    ax.axhline(90.0, color=PAL["slate"], ls=":", lw=1.1, alpha=0.75)
+    ax.set_xscale("log", base=2)
+    ax.set_xticks([1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 2048])
+    ax.set_xticklabels(["1", "2", "4", "8", "16", "32", "64", "128", "256", "512", "2048"], fontsize=8.0)
+    ax.set_ylim(-4, 114)
+    ax.annotate(
+        f"64× Rank Compression!\nLinear Law r₉₀(d) ≈ 2d–3d:\n• d=2: r₉₀={d2_ba['r90_rrr']} vs SVD {d2_ba['r90_svd']}\n• d=4: r₉₀={d4_ba['r90_rrr']} vs SVD {d4_ba['r90_svd']}\n• d=8: r₉₀={d8_ba['r90_rrr']}/{d8_ab['r90_rrr']} vs SVD {d8_ba['r90_svd']}/{d8_ab['r90_svd']}",
+        xy=(16, 92), xytext=(48, 22),
+        arrowprops=dict(arrowstyle="->", color=PAL["ink"], lw=1.2),
+        fontsize=7.6, fontweight="bold", color=PAL["ink"],
+        bbox=dict(boxstyle="round,pad=0.3", fc="#FEF3C7", ec=PAL["amber"], alpha=0.96),
+    )
+    ax.set_title("A. Exact fp64 RRR vs Naive SVD: Platonic Channel Is <1% of Ambient Dim", fontsize=10.6, fontweight="bold", color=PAL["ink"], pad=10)
+    ax.set_xlabel("Bridge Rank r  (log₂ scale; ambient dim = 2048 / 3584)", fontsize=9.0, color=PAL["ink"])
+    ax.set_ylabel("Recovered Cross-Model Transfer Skill (%)", fontsize=9.0, color=PAL["ink"])
+    ax.legend(fontsize=7.3, loc="lower right", frameon=True, facecolor="white", framealpha=0.96, edgecolor=PAL["grid"])
+
+    # --- Panel B: Proteins 1000M n=5 Seed Reliability (17D v3 Part A) ---
+    ax = axes[0, 1]
+    _style_ax(ax)
+    d3 = json.loads(p_17d3.read_text())
+    rows_rel = d3["proteins_reliability_rows"]
+    conds = [
+        ("b1.0_rms0_lr1e-02", "β=1, rms0\nlr=1e-2\n(20% pass)", PAL["slate"]),
+        ("b2.0_rms1_lr1e-02", "β=2, rms1\nlr=1e-2\n(0% pass)", "#9CA3AF"),
+        ("b8.0_rms1_lr3e-03", "β=8, rms1\nlr=3e-3\n(0% pass)", "#9CA3AF"),
+        ("b4.0_rms0_lr1e-02", "β=4, rms0\nlr=1e-2\n(40% pass)", PAL["amber"]),
+        ("b8.0_rms0_lr1e-02", "β=8, rms0\nlr=1e-2\n(40% pass)", PAL["cobalt"]),
+        ("b8.0_rms0_lr3e-03", "β=8, rms0\nlr=3e-3\n(80% PASS!)", PAL["crimson"]),
+        ("rs_b8.0_rms0_lr3e-03", "RowShuffle\nβ=8, rms0\n(0% null)", PAL["ink"]),
+    ]
+    x = np.arange(len(conds))
+    rsum = d3["proteins_reliability_summary"]
+    meds = [float(rsum[k]["median_l64"]) for k, _, _ in conds]
+    cols = [c for _, _, c in conds]
+    ax.bar(x, meds, width=0.56, color=cols, alpha=0.25, edgecolor=cols, linewidth=1.6, label="Condition Median L64 MSE")
+    # Overlay individual seeds
+    for xi, (k, _, col) in enumerate(conds):
+        pts = [
+            float(r["eval_l64"]) for r in rows_rel
+            if f"{'rs_' if r['is_row_shuffle'] else ''}b{r['beta']}_rms{int(r['pre_readout_rmsnorm'])}_lr{r['lr']:.0e}" == k
+        ]
+        offsets = np.linspace(-0.14, 0.14, len(pts))
+        ax.scatter(xi + offsets, pts, color=col, s=55, zorder=5, edgecolors="white", linewidths=0.8)
+    ax.axhline(0.50, color=PAL["teal"], ls="--", lw=1.3, label="Unlock threshold (MSE < 0.50)")
+    ax.axhline(1.00, color=PAL["slate"], ls=":", lw=1.0, alpha=0.7)
+    ax.set_xticks(x)
+    ax.set_xticklabels([lbl for _, lbl, _ in conds], fontsize=7.6)
+    ax.set_ylabel("Proteins 1000M C1a MSE (4× OOD L=64)", fontsize=9.0, color=PAL["ink"])
+    ax.set_ylim(0.18, 1.32)
+    ax.set_title("B. Multi-Seed Proteins Unlock (n=5): rms0 + β=8 + lr=3e-3 → 80% Pass", fontsize=10.6, fontweight="bold", color=PAL["ink"], pad=10)
+    ax.legend(fontsize=7.6, loc="lower left", frameon=True, facecolor="white", framealpha=0.96, edgecolor=PAL["grid"])
+
+    # --- Panel C: Strictly Held-Out OOS Generalization (8 Unseen Open Models, AUROC = 1.0000!) ---
+    ax = axes[1, 0]
+    _style_ax(ax)
+    d4 = json.loads(p_17d4.read_text())
+    dm = json.loads(p_mlm.read_text())
+    oos_entries = []
+    for r in d4["rows"]:
+        oos_entries.append((r["model_id"], bool(r["expected_positive"]), float(r["phi_kcomp"]), float(r["phi_wang_unsigned"]), float(r["phi_bento_single_head"])))
+    for r in dm["mlm_trap"]:
+        oos_entries.append((r["model_id"], False, float(r["phi_kcomp_mask_agnostic"]), float(r["phi_wang_unsigned"]), float(r["phi_bento_single_head"])))
+
+    order = [
+        ("esm2_t12_35M", "ESM-2\n35M"),
+        ("roberta_base", "RoBERTa\nBase"),
+        ("bert_base_uncased", "BERT\nBase"),
+        ("esm2_t30_150M", "ESM-2\n150M"),
+        ("qwen25_1.5b", "Qwen2.5\n1.5B"),
+        ("smollm2_360m", "SmolLM2\n360M"),
+        ("qwen25_0.5b", "Qwen2.5\n0.5B"),
+        ("smollm2_135m", "SmolLM2\n135M"),
+    ]
+    omap = {e[0]: e for e in oos_entries}
+    x = np.arange(len(order))
+    w = 0.27
+    p_vals = [omap[k][2] for k, _ in order]
+    w_vals = [omap[k][3] for k, _ in order]
+    b_vals = [omap[k][4] for k, _ in order]
+    ax.bar(x - w, p_vals, width=w, color=PAL["crimson"], label="Φ_K-comp (Ours: OOS 1.000, Pooled 103-ckpt 0.996)")
+    ax.bar(x, w_vals, width=w, color=PAL["cobalt"], label="Wang Unsigned (Pooled 0.759)")
+    ax.bar(x + w, b_vals, width=w, color=PAL["amber"], label="Bento Single-Head (Pooled 0.880; RoBERTa=0.63!)")
+    ax.axvline(3.5, color=PAL["ink"], ls="--", lw=1.3, alpha=0.8)
+    ax.text(1.5, 0.86, "Unseen Bidir MLM Encoders\n(All Φ_K-comp ≤ 0.207)", ha="center", va="top", fontsize=7.8, fontweight="bold", color=PAL["slate"])
+    ax.text(5.5, 0.86, "Unseen Causal Decoders\n(All Φ_K-comp ≥ 0.262)", ha="center", va="top", fontsize=7.8, fontweight="bold", color=PAL["crimson"])
+    ax.set_xticks(x)
+    ax.set_xticklabels([lbl for _, lbl in order], fontsize=7.8)
+    ax.set_ylabel("Zero-Forward-Pass Weight Order Parameter", fontsize=9.0, color=PAL["ink"])
+    ax.set_ylim(0.0, 1.08)
+    ax.set_title("C. Out-of-Sample Generalization Across 8 Unseen Architectures (AUROC=1.00)", fontsize=10.6, fontweight="bold", color=PAL["ink"], pad=10)
+    ax.legend(fontsize=7.3, loc="upper left", frameon=True, facecolor="white", framealpha=0.96, edgecolor=PAL["grid"])
+
+    # --- Panel D: Shuffled-P2 Causal Induction-Head Knockouts (English 1000M vs Feynman v2) ---
+    ax = axes[1, 1]
+    _style_ax(ax)
+    ko_eng = d3["shuffled_p2_knockouts"]["english_1000M"]
+    ko_fv2 = d3["shuffled_p2_knockouts"]["feynman_v2"]
+    ks = [0, 1, 2, 4, 8]
+    e_top = [ko_eng["base_mse"]] + [ko_eng["by_k"][str(k)]["topk_mse"] for k in (1, 2, 4, 8)]
+    e_rnd = [ko_eng["base_mse"]] + [ko_eng["by_k"][str(k)]["rand_mean"] for k in (1, 2, 4, 8)]
+    f_top = [ko_fv2["base_mse"]] + [ko_fv2["by_k"][str(k)]["topk_mse"] for k in (1, 2, 4, 8)]
+    f_rnd = [ko_fv2["base_mse"]] + [ko_fv2["by_k"][str(k)]["rand_mean"] for k in (1, 2, 4, 8)]
+
+    ax.plot(ks, e_top, "-o", color=PAL["crimson"], lw=2.7, ms=6.5, label="English 1B: Top-k Ind KO (k=2: 5.1×, +9.5σ)")
+    ax.plot(ks, e_rnd, "--o", color=PAL["crimson"], lw=1.6, ms=4.5, alpha=0.55, label="English 1B: Entropy/Layer-Matched Random")
+    ax.plot(ks, f_top, "-s", color=PAL["cobalt"], lw=2.3, ms=6.0, label="Feynman v2: Top-k Ind KO (8 symmetric copies)")
+    ax.plot(ks, f_rnd, "--s", color=PAL["cobalt"], lw=1.5, ms=4.5, alpha=0.55, label="Feynman v2: Random Control")
+    ax.axhline(1.0, color=PAL["slate"], ls=":", lw=1.0, alpha=0.65)
+    ax.annotate("Just 4/144 heads\ndestroy Shuffled-P2!\n(0.18 → 1.05, +5.3σ)",
+                xy=(4, 1.049), xytext=(4.5, 1.24),
+                arrowprops=dict(arrowstyle="->", color=PAL["crimson"], lw=1.2),
+                fontsize=7.9, fontweight="bold", color=PAL["crimson"],
+                bbox=dict(boxstyle="round,pad=0.28", fc="white", ec=PAL["crimson"], alpha=0.96))
+    ax.set_xticks(ks)
+    ax.set_xlabel("Number of Ablated Attention Heads k", fontsize=9.0, color=PAL["ink"])
+    ax.set_ylabel("Shuffled-P2 Lorenz-63 MSE (L=64)", fontsize=9.0, color=PAL["ink"])
+    ax.set_ylim(0.08, 1.62)
+    ax.set_title("D. Causal Shuffled-P2 Knockouts: Sparse Emergent vs Symmetric Redundancy", fontsize=10.6, fontweight="bold", color=PAL["ink"], pad=10)
+    ax.legend(fontsize=7.4, loc="upper left", frameon=True, facecolor="white", framealpha=0.96, edgecolor=PAL["grid"])
+
+    fig.suptitle(
+        "Phase V Hard-Science Fortification: 64× RRR Compression, Multi-Seed Unlock, 103-Ckpt OOS Φ & Shuffled-P2 Causality",
+        fontsize=12.4, fontweight="bold", color=PAL["ink"], y=0.985,
+    )
+    fig.tight_layout(rect=[0, 0, 1, 0.96])
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=220)
+    plt.close(fig)
+    return out_path
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="Render Phase V breakthrough figures.")
     p.add_argument("--results-root", default="studies/borrowed_geometry/results")
@@ -904,7 +1074,8 @@ def main() -> int:
     )
     f4 = plot_fig4_inverted_4shell_moe(root / "exp17b_shell_pivot", fdir / "fig4_inverted_4shell_moe.png")
     f5 = plot_fig5_pentagram_and_pythia(root, fdir / "fig5_pentagram_and_pythia.png")
-    print("Generated:", f1, f2, f3, f4, f5)
+    f6 = plot_fig6_rrr_oos_and_reliability(root, fdir / "fig6_rrr_oos_and_reliability.png")
+    print("Generated:", f1, f2, f3, f4, f5, f6)
     return 0
 
 

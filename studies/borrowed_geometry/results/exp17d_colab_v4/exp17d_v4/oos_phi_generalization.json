@@ -1,0 +1,114 @@
+{
+  "schema_version": "exp17.v1",
+  "phase": "oos_phi_generalization",
+  "dry": false,
+  "n_models": 6,
+  "rows": [
+    {
+      "model_id": "qwen25_0.5b",
+      "kind": "causal_decoder",
+      "expected_positive": true,
+      "n_layers": 24,
+      "slice_bounds": [
+        6,
+        18
+      ],
+      "phi_kcomp": 0.3926428933884951,
+      "phi_platonic": 0.3149453982282105,
+      "phi_wang_unsigned": 0.17223914453919567,
+      "phi_bento_single_head": 0.6882173375746754,
+      "beta_eff": 2.2243351988080784,
+      "tau_k_max": 0.74968966578131,
+      "c1a_l64": 0.18250098172575235,
+      "c2_l64": 0.12095510168001056,
+      "rowshuffle_c1a_l64": 0.9882217831909657
+    },
+    {
+      "model_id": "qwen25_1.5b",
+      "kind": "causal_decoder",
+      "expected_positive": true,
+      "n_layers": 28,
+      "slice_bounds": [
+        7,
+        21
+      ],
+      "phi_kcomp": 0.2617361343195843,
+      "phi_platonic": 0.142760933220872,
+      "phi_wang_unsigned": 0.14190887099142024,
+      "phi_bento_single_head": 0.6353368712317199,
+      "beta_eff": 2.733597532395778,
+      "tau_k_max": 0.7121364002457927,
+      "c1a_l64": 0.14444490941241384,
+      "c2_l64": 0.16201691702008247,
+      "rowshuffle_c1a_l64": 0.9857726320624352
+    },
+    {
+      "model_id": "smollm2_135m",
+      "kind": "causal_decoder",
+      "expected_positive": true,
+      "n_layers": 30,
+      "slice_bounds": [
+        7,
+        22
+      ],
+      "phi_kcomp": 0.39273572649062555,
+      "phi_platonic": 0.008553951237260457,
+      "phi_wang_unsigned": 0.1795216122665602,
+      "phi_bento_single_head": 0.726763861898434,
+      "beta_eff": 3.930118352231493,
+      "tau_k_max": 0.8095477202680639,
+      "c1a_l64": 1.0113575048744678,
+      "c2_l64": 0.4740978181362152,
+      "rowshuffle_c1a_l64": 0.9933638237416744
+    },
+    {
+      "model_id": "smollm2_360m",
+      "kind": "causal_decoder",
+      "expected_positive": true,
+      "n_layers": 32,
+      "slice_bounds": [
+        8,
+        24
+      ],
+      "phi_kcomp": 0.37075822656807833,
+      "phi_platonic": 0.008231374359565911,
+      "phi_wang_unsigned": 0.18435826079519108,
+      "phi_bento_single_head": 0.7587462169228097,
+      "beta_eff": 4.809534707159284,
+      "tau_k_max": 0.8382677706812534,
+      "c1a_l64": 0.518570939078927,
+      "c2_l64": 0.34210239350795746,
+      "rowshuffle_c1a_l64": 0.97527115046978
+    },
+    {
+      "model_id": "bert_base_uncased",
+      "kind": "bidir_encoder",
+      "expected_positive": false,
+      "n_layers": 12,
+      "phi_kcomp": 0.17429701408050974,
+      "phi_platonic": 0.004035505128355386,
+      "phi_wang_unsigned": 0.10553251152569046,
+      "phi_bento_single_head": 0.5038947525990336,
+      "beta_eff": 1.9122259450866932,
+      "tau_k_max": 0.4208890319461278,
+      "c1a_l64": null,
+      "c2_l64": null,
+      "rowshuffle_c1a_l64": null
+    },
+    {
+      "model_id": "esm2_t12_35M",
+      "kind": "bidir_encoder",
+      "expected_positive": false,
+      "n_layers": 12,
+      "phi_kcomp": 0.07006400508237415,
+      "phi_platonic": 0.0013387550660705187,
+      "phi_wang_unsigned": 0.12593399378740885,
+      "phi_bento_single_head": 0.48290263189364824,
+      "beta_eff": 2.0133101801842983,
+      "tau_k_max": 0.43407633578969784,
+      "c1a_l64": null,
+      "c2_l64": null,
+      "rowshuffle_c1a_l64": null
+    }
+  ]
+}
