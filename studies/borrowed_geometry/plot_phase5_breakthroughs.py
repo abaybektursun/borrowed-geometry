@@ -5,6 +5,7 @@ Generates clean, high-DPI multi-panel figures directly from verified Phase V JSO
   - ``fig2_proteins_unlock.png``    : Finite-temperature Proteins 1000M C1a unlock, C2 duality & knockouts
   - ``fig3_gauge_showdown.png``     : Exp 17C.1 v2 Gauge Showdown + 17C.3 direct weight-space conjugation
   - ``fig4_inverted_4shell_moe.png``: Exp 17B-Pivot Inverted 4-Shell MoE Anatomy + 48-layer Logit Lens
+  - ``fig5_pentagram_and_pythia.png``: Exp 17A.5 6-Node Rigid Procrustes + 17A.4 Pythia Autopsy + 17A.3 Two-Species & Volterra Floor
 """
 from __future__ import annotations
 
@@ -668,6 +669,217 @@ def plot_fig3_gauge_showdown(
     return out_path
 
 
+def plot_fig5_pentagram_and_pythia(
+    results_root: Path,
+    out_path: Path,
+) -> Path | None:
+    p_pent_dir = results_root / "exp17a_full_p2" / "17a5_pentagram" / "items"
+    p_17a2 = results_root / "exp17a_full_p2" / "17a2_beta_unlock.json"
+    p_17a3 = results_root / "exp17a_full_p2" / "17a3_two_species.json"
+    p_17d3 = results_root / "exp17d_colab_v3" / "exp17d_v3" / "proteins_reliability_and_stitch.json"
+    p_pythia_dir = results_root / "exp17a_full_p1" / "17a4_pythia_autopsy" / "items"
+    if not (p_pent_dir.is_dir() and p_17a3.is_file() and p_pythia_dir.is_dir()):
+        return None
+
+    fig, axes = plt.subplots(2, 2, figsize=(15.0, 10.6), dpi=220)
+    fig.patch.set_facecolor(PAL["bg"])
+
+    # --- Panel A: 6-Node Zero-Ontology Rigid Procrustes Matrix (C1a L=64, n_perm=50) ---
+    ax = axes[0, 0]
+    nodes = [
+        ("feynman_v2", "Feynman v2\n(0-SGD)"),
+        ("english_1000M", "English 1B\n(88M)"),
+        ("proteins_1000M", "Proteins 1B\n(β*=8)"),
+        ("qwen3_30b", "Qwen3-30B\n(MoE)"),
+        ("pythia_410m", "Pythia-410M\n(NeoX)"),
+        ("musicgen_medium", "MusicGen\n(Audio)"),
+    ]
+    n_idx = {nid: i for i, (nid, _) in enumerate(nodes)}
+    N = len(nodes)
+    mat_mse = np.full((N, N), np.nan, dtype=float)
+    mat_pass = np.zeros((N, N), dtype=bool)
+    mat_intact = np.full(N, np.nan, dtype=float)
+
+    def _fill_pair(na: str, nb: str, st: dict[str, Any]) -> None:
+        if na not in n_idx or nb not in n_idx:
+            return
+        ia, ib = n_idx[na], n_idx[nb]
+        if np.isnan(mat_intact[ia]) or float(st["intact_a"]) < mat_intact[ia]:
+            mat_intact[ia] = float(st["intact_a"])
+        if np.isnan(mat_intact[ib]) or float(st["intact_b"]) < mat_intact[ib]:
+            mat_intact[ib] = float(st["intact_b"])
+        p_ab = st["a_to_b"]["procrustes"]
+        p_ba = st["b_to_a"]["procrustes"]
+        mat_mse[ia, ib] = float(p_ab["stitched_mse"])
+        mat_pass[ia, ib] = bool(p_ab["airtight_pass"])
+        mat_mse[ib, ia] = float(p_ba["stitched_mse"])
+        mat_pass[ib, ia] = bool(p_ba["airtight_pass"])
+
+    for p in sorted(p_pent_dir.glob("*_c1a.json")):
+        if p.name.startswith("null_"):
+            continue
+        d = json.loads(p.read_text())
+        _fill_pair(d["node_a"], d["node_b"], d)
+
+    # Override cooled Proteins edges from 17A.2 (Qwen3 <-> Proteins@beta*=8) and 17D v3 (Feynman <-> Proteins@beta*=8)
+    if p_17a2.is_file():
+        d2 = json.loads(p_17a2.read_text())
+        st_qp = d2.get("reverse_stitch", {}).get("cooled_beta_star")
+        if st_qp:
+            _fill_pair("qwen3_30b", "proteins_1000M", st_qp)
+    if p_17d3.is_file():
+        d3v = json.loads(p_17d3.read_text())
+        st_fp = d3v.get("feynman_proteins_beta8_stitch", {}).get("cooled_beta8")
+        if st_fp:
+            _fill_pair("feynman_v2", "proteins_1000M", st_fp)
+
+    for i in range(N):
+        mat_mse[i, i] = mat_intact[i]
+
+    cmap = plt.get_cmap("RdYlGn_r")
+    im = ax.imshow(np.clip(mat_mse, 0.10, 1.05), cmap=cmap, vmin=0.10, vmax=1.05, aspect="auto")
+    for i in range(N):
+        for j in range(N):
+            val = mat_mse[i, j]
+            if np.isnan(val):
+                continue
+            if i == j:
+                txt = f"Native\n{val:.2f}"
+                ax.text(j, i, txt, ha="center", va="center", fontsize=7.6, fontweight="bold", color=PAL["ink"],
+                        bbox=dict(boxstyle="round,pad=0.18", fc="white", ec=PAL["slate"], alpha=0.92))
+            else:
+                star = " ★" if mat_pass[i, j] else ""
+                txt = f"{val:.2f}{star}"
+                col = "white" if (val < 0.30 or val > 0.88) else PAL["ink"]
+                ax.text(j, i, txt, ha="center", va="center", fontsize=8.0,
+                        fontweight="bold" if mat_pass[i, j] else "normal", color=col)
+    ax.set_xticks(range(N))
+    ax.set_yticks(range(N))
+    ax.set_xticklabels([lbl for _, lbl in nodes], fontsize=7.8)
+    ax.set_yticklabels([lbl for _, lbl in nodes], fontsize=7.8)
+    ax.set_xlabel("Target Upper Half (L_cal=16 → L_test=64, ★ = Airtight O(d) PASS, p=0.0196)", fontsize=8.5, color=PAL["ink"])
+    ax.set_ylabel("Source Lower Half", fontsize=9.0, color=PAL["ink"])
+    ax.set_title("A. 6-Node Zero-Ontology Rigid Procrustes Matrix (0/6 Nulls Pass)", fontsize=10.8, fontweight="bold", color=PAL["ink"], pad=10)
+    cbar = fig.colorbar(im, ax=ax, fraction=0.042, pad=0.02)
+    cbar.set_label("C1a MSE (L=64)", fontsize=8.2)
+    cbar.ax.tick_params(labelsize=7.8)
+
+    # --- Panel B: Pythia 70M -> 12B (step143k / 300B tokens) Causal Autopsy ---
+    ax = axes[0, 1]
+    _style_ax(ax)
+    pythia_scales = ["70m", "160m", "410m", "1b", "2.8b", "6.9b", "12b"]
+    present = []
+    for sc in pythia_scales:
+        f_end = p_pythia_dir / f"{sc}_step143000_c1a.json"
+        if f_end.is_file():
+            present.append((sc.upper(), json.loads(f_end.read_text())))
+    x = np.arange(len(present))
+    w = 0.19
+    v_int = [float(r["intact_l64"]) for _, r in present]
+    v_att = [float(r["attn_only_circuit_l64"]) for _, r in present]
+    v_bet = [float(r["attn_only_beta_best_l64"]) for _, r in present]
+    v_rs = [float(r["row_shuffle_rung1_l64"]) if r.get("row_shuffle_rung1_l64") is not None else np.nan for _, r in present]
+
+    ax.bar(x - 1.5 * w, v_int, width=w, color=PAL["slate"], alpha=0.80, label="Intact (+Parallel MLPs, RMS 378–3438)")
+    ax.bar(x - 0.5 * w, v_att, width=w, color=PAL["amber"], label="0%-MLP Attn-Only (Circuit Slice, β=1)")
+    ax.bar(x + 0.5 * w, v_bet, width=w, color=PAL["crimson"], label="0%-MLP Heated β=0.25–0.5 (0 Weight Updates!)")
+    ax.bar(x + 1.5 * w, v_rs, width=w, color="#D1D5DB", edgecolor=PAL["ink"], linewidth=0.7, hatch="//", label="RowShuffle + Rung 1 Null Control")
+    for xi, vb in enumerate(v_bet):
+        ax.text(xi + 0.5 * w, vb + 0.032, f"{vb:.2f}", ha="center", va="bottom", fontsize=7.1, fontweight="bold",
+                color=PAL["crimson"], bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.88))
+    ax.axhline(1.0, color=PAL["slate"], ls=":", lw=1.0, alpha=0.6)
+    ax.set_xticks(x)
+    ax.set_xticklabels([f"Pythia-\n{lbl}" for lbl, _ in present], fontsize=8.3)
+    ax.set_ylabel("C1a Linear Regression MSE (4× OOD L=64)", fontsize=9.0, color=PAL["ink"])
+    ax.set_ylim(0.0, 1.38)
+    ax.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2])
+    ax.set_title("B. Pythia 300B Autopsy: Probed Slice + β-Heating Revives Every Scale", fontsize=10.8, fontweight="bold", color=PAL["ink"], pad=10)
+    ax.legend(fontsize=7.3, ncol=2, loc="upper center", frameon=True, facecolor="white", framealpha=0.96, edgecolor=PAL["grid"])
+
+    # --- Panel C: Two-Species Shuffled-P2 Boundary (17A.3 + 17D v3 Knockout) ---
+    ax = axes[1, 0]
+    _style_ax(ax)
+    d3 = json.loads(p_17a3.read_text())
+    rows3 = {r["model_id"]: r for r in d3["rows"]}
+    toks = [0.3, 10.0, 30.0, 100.0, 1000.0]
+    eng_s = [rows3[f"genesis_english_{m}M"]["shuffled_p2_l64"] for m in (0, 10, 30, 100, 1000)]
+    prt_s = [rows3[f"genesis_proteins_{m}M"]["shuffled_p2_l64"] for m in (0, 10, 30, 100, 1000)]
+    int_s = [rows3[f"genesis_integers_{m}M"]["shuffled_p2_l64"] for m in (0, 10, 30, 100, 1000)]
+
+    ax.plot(toks, eng_s, "-o", color=PAL["crimson"], lw=2.7, ms=6.5, label="English 88M (Species I→II snap @ 30M)")
+    ax.plot(toks, prt_s, "-s", color=PAL["cobalt"], lw=2.2, ms=6.0, label="Proteins 88M (β=1, Species I local)")
+    ax.plot(toks, int_s, "--^", color=PAL["slate"], lw=1.8, ms=5.5, label="Integers 88M (Hard Null)")
+    # Cooled Proteins point at 1000M
+    prt_cool = rows3["genesis_proteins_1000M_cooled"]["shuffled_p2_l64"]
+    ax.scatter([1000.0], [prt_cool], marker="D", s=95, color=PAL["teal"], zorder=6,
+               label=f"Proteins 1B Cooled β*=8 ({prt_cool:.2f}, +0.17 len gain)")
+    ax.annotate("", xy=(1000.0, prt_cool + 0.02), xytext=(1000.0, prt_s[-1] - 0.02),
+                arrowprops=dict(arrowstyle="->", color=PAL["teal"], lw=1.6))
+
+    # Analytical & anchor horizontal reference lines
+    ax.axhline(d3["analytical_baselines"]["Local-Frenet-Lag1-Nonlinear"]["shuffled"]["64"],
+               color=PAL["amber"], ls=":", lw=1.5, label="Local-Frenet-Nonlinear (1.01 — collapses!)")
+    ax.axhline(rows3["feynman_v2"]["shuffled_p2_l64"], color=PAL["plum"], ls="-.", lw=1.5,
+               label=f"Feynman v2 (0.22) & Qwen3-30B (0.19) ≈ RBF (0.18)")
+
+    ax.annotate("Exact 10M→30M Snap\n(0.98 → 0.20)\nKO 2 Ind heads: 5.1× (+9.5σ)\nKO 4 Ind heads: 0.18 → 1.05!",
+                xy=(30.0, 0.202), xytext=(0.38, 0.56),
+                arrowprops=dict(arrowstyle="->", color=PAL["crimson"], lw=1.3),
+                fontsize=7.6, fontweight="bold", color=PAL["crimson"],
+                bbox=dict(boxstyle="round,pad=0.28", fc="white", ec=PAL["crimson"], alpha=0.96))
+    ax.set_xscale("log")
+    ax.set_xticks(toks)
+    ax.set_xticklabels(["0M", "10M", "30M", "100M", "1B"])
+    ax.set_ylim(0.04, 1.48)
+    ax.set_yticks([0.2, 0.4, 0.6, 0.8, 1.0])
+    ax.set_xlabel("Pretraining Tokens (88M Matched Genesis Models)", fontsize=9.0, color=PAL["ink"])
+    ax.set_ylabel("Shuffled-P2 Lorenz-63 MSE (L=64)", fontsize=9.0, color=PAL["ink"])
+    ax.set_title("C. Two-Species Boundary: Shuffled-P2 Separates Global Induction vs Local", fontsize=10.8, fontweight="bold", color=PAL["ink"], pad=10)
+    ax.legend(fontsize=7.0, ncol=2, loc="upper center", frameon=True, facecolor="white", framealpha=0.96, edgecolor=PAL["grid"])
+
+    # --- Panel D: Exact Nilpotent Volterra Causal Floor vs Symmetric Gram (17A.3) ---
+    ax = axes[1, 1]
+    _style_ax(ax)
+    nf = d3["nilpotent_causal_floor"]
+    ks = [1, 2, 3, 4, 6, 8, 12, 16]
+    sym_y = [float(nf["sym_gd_curve"][str(k)]["mse"]) for k in ks]
+    cau_y = [float(nf["causal_gd_curve"][str(k)]["mse"]) for k in ks]
+    opt_y = [float(nf["opt_poly_curve"][str(k)]["mse"]) for k in ks]
+    exp_k = [1, 2, 4, 8]
+    exp_y = [float(nf["exp13a_reference_curve"][str(k)]) for k in exp_k]
+
+    ax.plot(ks, sym_y, "-o", color=PAL["cobalt"], lw=2.5, ms=6, label="Symmetric Gram GD (Prefix-LM → Bayes 0.012)")
+    ax.plot(ks, cau_y, "-s", color=PAL["crimson"], lw=2.5, ms=6, label="Causal Volterra GD (K^L=0 → Floor 0.111)")
+    ax.plot(ks, opt_y, "--^", color=PAL["teal"], lw=2.0, ms=5.5, label="Optimal Degree-K Volterra Poly (Floor 0.098)")
+    ax.plot(exp_k, exp_y, "-D", color=PAL["amber"], lw=2.4, ms=7, label="Empirical Looped Qwen3-30B (Exp 13A: 0.130)")
+    ax.axhline(float(nf["bayes_mmse"]), color=PAL["cobalt"], ls=":", lw=1.2, alpha=0.8)
+    ax.axhline(float(nf["volterra_exp_flow"]["mse"]), color=PAL["crimson"], ls=":", lw=1.2, alpha=0.8)
+    ax.annotate("Impassable Causal Floor\n(9.2× above Bayes MMSE;\nExp 13A within +0.015!)",
+                xy=(8, 0.111), xytext=(6.2, 0.175),
+                arrowprops=dict(arrowstyle="->", color=PAL["crimson"], lw=1.2),
+                fontsize=7.9, fontweight="bold", color=PAL["crimson"],
+                bbox=dict(boxstyle="round,pad=0.28", fc="white", ec=PAL["crimson"], alpha=0.96))
+    ax.annotate("Bayes MMSE = 0.0121", xy=(12, 0.0121), xytext=(8.8, 0.036),
+                arrowprops=dict(arrowstyle="->", color=PAL["cobalt"], lw=1.1),
+                fontsize=7.8, fontweight="bold", color=PAL["cobalt"])
+    ax.set_xlabel("Iteration / Looping Depth K  (d=8, L=64, σ=0.1, n=2,000 trials)", fontsize=9.0, color=PAL["ink"])
+    ax.set_ylabel("Linear Regression MSE (lower is better)", fontsize=9.0, color=PAL["ink"])
+    ax.set_xticks(ks)
+    ax.set_ylim(0.0, 0.27)
+    ax.set_title("D. Nilpotent Volterra Theorem: Causal Attention Cannot Beat 0.098", fontsize=10.8, fontweight="bold", color=PAL["ink"], pad=10)
+    ax.legend(fontsize=7.4, loc="upper right", frameon=True, facecolor="white", framealpha=0.96, edgecolor=PAL["grid"])
+
+    fig.suptitle(
+        "Complete Zero-Ontology Tetrahedron, Pythia 300B Temperature Revival, Two-Species Snap & Volterra Causal Floor",
+        fontsize=12.6, fontweight="bold", color=PAL["ink"], y=0.985,
+    )
+    fig.tight_layout(rect=[0, 0, 1, 0.96])
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=220)
+    plt.close(fig)
+    return out_path
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="Render Phase V breakthrough figures.")
     p.add_argument("--results-root", default="studies/borrowed_geometry/results")
@@ -691,7 +903,8 @@ def main() -> int:
         fdir / "fig3_gauge_showdown.png",
     )
     f4 = plot_fig4_inverted_4shell_moe(root / "exp17b_shell_pivot", fdir / "fig4_inverted_4shell_moe.png")
-    print("Generated:", f1, f2, f3, f4)
+    f5 = plot_fig5_pentagram_and_pythia(root, fdir / "fig5_pentagram_and_pythia.png")
+    print("Generated:", f1, f2, f3, f4, f5)
     return 0
 
 

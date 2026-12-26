@@ -1,0 +1,1938 @@
+{
+  "phase": "anti_confound_sym",
+  "model_id": "Qwen/Qwen3-30B-A3B-Base",
+  "dry": false,
+  "gpu_vram_gb": 44.39404296875,
+  "elapsed_sec": 1126.2616336345673,
+  "results_by_k": {
+    "0": {
+      "model_id": "Qwen/Qwen3-30B-A3B-Base",
+      "k_stripped": 0,
+      "strip_range": null,
+      "loaded_gb_bf16": 61.1,
+      "cal_state_source": "intact",
+      "eval_mode": "streamed",
+      "trivia": {
+        "zero_shot": {
+          "top1_acc": 0.7,
+          "mean_target_prob": 0.3520275754478677,
+          "mean_nll": 1.4028046853000342,
+          "blank_token_rate": 0.24,
+          "blank_count": 24,
+          "mean_blank_prob": 0.23257909470845334,
+          "mean_primary_blank_prob": 0.13112322220361194,
+          "top_wrong_pred_tokens": [
+            [
+              " __",
+              20
+            ],
+            [
+              " ____",
+              4
+            ],
+            [
+              " called",
+              2
+            ],
+            [
+              " Cairo",
+              1
+            ],
+            [
+              " Strat",
+              1
+            ],
+            [
+              " a",
+              1
+            ],
+            [
+              " largest",
+              1
+            ]
+          ],
+          "n_items": 100,
+          "samples": {
+            "correct": {
+              "prompt": "The capital of France is",
+              "target_ids": [
+                12095
+              ],
+              "target_text": " Paris",
+              "pred_ids": [
+                12095
+              ],
+              "pred_first_text": " Paris",
+              "pred_text": " Paris",
+              "target_prob": 0.48592428642146046,
+              "top1_prob": 0.48592427372932434,
+              "blank_prob": 0.08579941093921661,
+              "is_blank_pred": false
+            },
+            "wrong": {
+              "prompt": "The capital of Japan is",
+              "target_ids": [
+                26194
+              ],
+              "target_text": " Tokyo",
+              "pred_ids": [
+                1304
+              ],
+              "pred_first_text": " __",
+              "pred_text": " __",
+              "target_prob": 0.18591487194531311,
+              "top1_prob": 0.21066914498806,
+              "blank_prob": 0.3323213458061218,
+              "is_blank_pred": true
+            },
+            "blank": {
+              "prompt": "The capital of Japan is",
+              "target_ids": [
+                26194
+              ],
+              "target_text": " Tokyo",
+              "pred_ids": [
+                1304
+              ],
+              "pred_first_text": " __",
+              "pred_text": " __",
+              "target_prob": 0.18591487194531311,
+              "top1_prob": 0.21066914498806,
+              "blank_prob": 0.3323213458061218,
+              "is_blank_pred": true
+            }
+          }
+        },
+        "two_shot": {
+          "top1_acc": 0.96,
+          "mean_target_prob": 0.8225518541257085,
+          "mean_nll": 0.24016364897979656,
+          "blank_token_rate": 0.0,
+          "blank_count": 0,
+          "mean_blank_prob": 0.009418962478109165,
+          "mean_primary_blank_prob": 0.0048256230513950985,
+          "top_wrong_pred_tokens": [
+            [
+              " Y",
+              1
+            ],
+            [
+              " ",
+              1
+            ],
+            [
+              " the",
+              1
+            ],
+            [
+              " called",
+              1
+            ]
+          ],
+          "n_items": 100,
+          "samples": {
+            "correct": {
+              "prompt": "The capital of China is Beijing.\nThe capital of Russia is Moscow.\nThe capital of France is",
+              "target_ids": [
+                12095
+              ],
+              "target_text": " Paris",
+              "pred_ids": [
+                12095
+              ],
+              "pred_first_text": " Paris",
+              "pred_text": " Paris",
+              "target_prob": 0.9524571215311801,
+              "top1_prob": 0.9524571299552917,
+              "blank_prob": 0.010627763345837593,
+              "is_blank_pred": false
+            },
+            "wrong": {
+              "prompt": "The capital of China is Beijing.\nThe capital of Russia is Moscow.\nThe currency of Japan is the",
+              "target_ids": [
+                57340
+              ],
+              "target_text": " yen",
+              "pred_ids": [
+                809
+              ],
+              "pred_first_text": " Y",
+              "pred_text": " Y",
+              "target_prob": 0.4188793859512014,
+              "top1_prob": 0.4746525287628174,
+              "blank_prob": 0.001746328896842897,
+              "is_blank_pred": false
+            },
+            "blank": null
+          }
+        },
+        "two_shot_prefix": "The capital of China is Beijing.\nThe capital of Russia is Moscow.\n",
+        "two_shot_examples": [
+          [
+            "The capital of China is",
+            " Beijing"
+          ],
+          [
+            "The capital of Russia is",
+            " Moscow"
+          ]
+        ],
+        "primary_blank_token_id": 1304,
+        "blank_token_ids": [
+          1304,
+          7436,
+          30743,
+          716,
+          62,
+          563,
+          5973
+        ],
+        "delta_2shot_minus_0shot_acc": 0.26,
+        "delta_2shot_minus_0shot_blank_rate": -0.24
+      },
+      "stem": {
+        "mcq": {
+          "acc": 1.0,
+          "spaced_acc": 1.0,
+          "unspaced_acc": 1.0,
+          "n_items": 60,
+          "samples": {
+            "correct": {
+              "prompt": "Question: Which organelle is primarily responsible for ATP synthesis via oxidative phosphorylation in eukaryotes?\nA) Mitochondrion\nB) Golgi apparatus\nC) Lysosome\nD) Peroxisome\nAnswer:",
+              "target_letter": "A",
+              "pred_letter": "A",
+              "pred_top1_token": " A",
+              "letter_probs": {
+                " A": 0.9249825981770043,
+                " B": 0.000744363908533104,
+                " C": 0.00045147953250885783,
+                " D": 0.0009557821778215346,
+                "A": 8.269140026119055e-06,
+                "B": 3.597361652412248e-08,
+                "C": 1.5963195566467638e-08,
+                "D": 7.154207909790706e-08
+              }
+            },
+            "wrong": null
+          }
+        },
+        "cloze": {
+          "stem_cloze_acc": 0.9833333333333333,
+          "stem_cloze_unnorm_acc": 0.9333333333333333,
+          "mean_gold_len_norm_lp": -0.5678249922936286,
+          "mean_gold_margin": 1.9174265055138306,
+          "by_domain": {
+            "biology": {
+              "acc": 1.0,
+              "correct": 15,
+              "n_items": 15
+            },
+            "chemistry": {
+              "acc": 1.0,
+              "correct": 15,
+              "n_items": 15
+            },
+            "cs": {
+              "acc": 0.9333333333333333,
+              "correct": 14,
+              "n_items": 15
+            },
+            "physics": {
+              "acc": 1.0,
+              "correct": 15,
+              "n_items": 15
+            }
+          },
+          "n_items": 60,
+          "samples": {
+            "correct": {
+              "domain": "biology",
+              "stem_prompt": "Which organelle is primarily responsible for ATP synthesis via oxidative phosphorylation in eukaryotes? Answer:",
+              "answer_letter": "A",
+              "answer_text": "Mitochondrion",
+              "pred_letter": "A",
+              "pred_text": "Mitochondrion",
+              "option_mean_logprobs": {
+                "A": -0.5278906331950566,
+                "B": -3.027834935618254,
+                "C": -3.3851271768411,
+                "D": -3.823404637631029
+              },
+              "option_sum_logprobs": {
+                "A": -2.1115625327802263,
+                "B": -9.083504806854762,
+                "C": -10.1553815305233,
+                "D": -11.470213912893087
+              },
+              "option_token_lengths": {
+                "A": 4,
+                "B": 3,
+                "C": 3,
+                "D": 3
+              }
+            },
+            "wrong": {
+              "domain": "cs",
+              "stem_prompt": "What is the minimum number of edges in a connected undirected graph with n vertices? Answer:",
+              "answer_letter": "D",
+              "answer_text": "n - 1",
+              "pred_letter": "A",
+              "pred_text": "n",
+              "option_mean_logprobs": {
+                "A": -0.2799130380153656,
+                "B": -2.229683664627373,
+                "C": -2.006560504436493,
+                "D": -0.5139413294346014
+              },
+              "option_sum_logprobs": {
+                "A": -0.2799130380153656,
+                "B": -8.918734658509493,
+                "C": -6.019681513309479,
+                "D": -2.0557653177384054
+              },
+              "option_token_lengths": {
+                "A": 1,
+                "B": 4,
+                "C": 3,
+                "D": 4
+              }
+            }
+          }
+        },
+        "stem_mcq_acc": 1.0,
+        "stem_cloze_acc": 0.9833333333333333,
+        "delta_cloze_minus_mcq": -0.01666666666666672
+      },
+      "summary": {
+        "trivia_0shot_acc": 0.7,
+        "trivia_0shot_blank_rate": 0.24,
+        "trivia_2shot_acc": 0.96,
+        "trivia_2shot_blank_rate": 0.0,
+        "stem_mcq_acc": 1.0,
+        "stem_cloze_acc": 0.9833333333333333
+      }
+    },
+    "8": {
+      "model_id": "Qwen/Qwen3-30B-A3B-Base",
+      "k_stripped": 8,
+      "strip_range": [
+        20,
+        27
+      ],
+      "loaded_gb_bf16": 51.42,
+      "cal_state_source": "/work/out/stage0b_qwen3_cal/cal_state_K8_bias_only.pt",
+      "eval_mode": "streamed",
+      "trivia": {
+        "zero_shot": {
+          "top1_acc": 0.7,
+          "mean_target_prob": 0.3497794498508914,
+          "mean_nll": 1.420414053624263,
+          "blank_token_rate": 0.26,
+          "blank_count": 26,
+          "mean_blank_prob": 0.2262372240489276,
+          "mean_primary_blank_prob": 0.1323218290963007,
+          "top_wrong_pred_tokens": [
+            [
+              " __",
+              25
+            ],
+            [
+              " ",
+              1
+            ],
+            [
+              " ____",
+              1
+            ],
+            [
+              " largest",
+              1
+            ],
+            [
+              " the",
+              1
+            ],
+            [
+              " called",
+              1
+            ]
+          ],
+          "n_items": 100,
+          "samples": {
+            "correct": {
+              "prompt": "The capital of France is",
+              "target_ids": [
+                12095
+              ],
+              "target_text": " Paris",
+              "pred_ids": [
+                12095
+              ],
+              "pred_first_text": " Paris",
+              "pred_text": " Paris",
+              "target_prob": 0.22372259097364663,
+              "top1_prob": 0.22372259199619293,
+              "blank_prob": 0.09492537379264832,
+              "is_blank_pred": false
+            },
+            "wrong": {
+              "prompt": "The capital of Japan is",
+              "target_ids": [
+                26194
+              ],
+              "target_text": " Tokyo",
+              "pred_ids": [
+                1304
+              ],
+              "pred_first_text": " __",
+              "pred_text": " __",
+              "target_prob": 0.14743220020918477,
+              "top1_prob": 0.14743219316005707,
+              "blank_prob": 0.24685832858085632,
+              "is_blank_pred": true
+            },
+            "blank": {
+              "prompt": "The capital of Japan is",
+              "target_ids": [
+                26194
+              ],
+              "target_text": " Tokyo",
+              "pred_ids": [
+                1304
+              ],
+              "pred_first_text": " __",
+              "pred_text": " __",
+              "target_prob": 0.14743220020918477,
+              "top1_prob": 0.14743219316005707,
+              "blank_prob": 0.24685832858085632,
+              "is_blank_pred": true
+            }
+          }
+        },
+        "two_shot": {
+          "top1_acc": 0.97,
+          "mean_target_prob": 0.8454382221816057,
+          "mean_nll": 0.22435515817327542,
+          "blank_token_rate": 0.0,
+          "blank_count": 0,
+          "mean_blank_prob": 0.00278186272476205,
+          "mean_primary_blank_prob": 0.0013492305978354225,
+          "top_wrong_pred_tokens": [
+            [
+              " Strat",
+              1
+            ],
+            [
+              " the",
+              1
+            ],
+            [
+              " called",
+              1
+            ]
+          ],
+          "n_items": 100,
+          "samples": {
+            "correct": {
+              "prompt": "The capital of China is Beijing.\nThe capital of Russia is Moscow.\nThe capital of France is",
+              "target_ids": [
+                12095
+              ],
+              "target_text": " Paris",
+              "pred_ids": [
+                12095
+              ],
+              "pred_first_text": " Paris",
+              "pred_text": " Paris",
+              "target_prob": 0.9845344930012321,
+              "top1_prob": 0.984534502029419,
+              "blank_prob": 0.001099034328944981,
+              "is_blank_pred": false
+            },
+            "wrong": {
+              "prompt": "The capital of China is Beijing.\nThe capital of Russia is Moscow.\nWilliam Shakespeare was born in",
+              "target_ids": [
+                9448
+              ],
+              "target_text": " England",
+              "pred_ids": [
+                52935
+              ],
+              "pred_first_text": " Strat",
+              "pred_text": " Strat",
+              "target_prob": 0.05742565973126625,
+              "top1_prob": 0.42432138323783875,
+              "blank_prob": 0.0028806624468415976,
+              "is_blank_pred": false
+            },
+            "blank": null
+          }
+        },
+        "two_shot_prefix": "The capital of China is Beijing.\nThe capital of Russia is Moscow.\n",
+        "two_shot_examples": [
+          [
+            "The capital of China is",
+            " Beijing"
+          ],
+          [
+            "The capital of Russia is",
+            " Moscow"
+          ]
+        ],
+        "primary_blank_token_id": 1304,
+        "blank_token_ids": [
+          1304,
+          7436,
+          30743,
+          716,
+          62,
+          563,
+          5973
+        ],
+        "delta_2shot_minus_0shot_acc": 0.27,
+        "delta_2shot_minus_0shot_blank_rate": -0.26
+      },
+      "stem": {
+        "mcq": {
+          "acc": 1.0,
+          "spaced_acc": 1.0,
+          "unspaced_acc": 1.0,
+          "n_items": 60,
+          "samples": {
+            "correct": {
+              "prompt": "Question: Which organelle is primarily responsible for ATP synthesis via oxidative phosphorylation in eukaryotes?\nA) Mitochondrion\nB) Golgi apparatus\nC) Lysosome\nD) Peroxisome\nAnswer:",
+              "target_letter": "A",
+              "pred_letter": "A",
+              "pred_top1_token": " A",
+              "letter_probs": {
+                " A": 0.9782312667617177,
+                " B": 0.0014707109249102515,
+                " C": 0.0010108038508915705,
+                " D": 0.0014707109249102515,
+                "A": 7.322242028303359e-05,
+                "B": 6.334980623236047e-07,
+                "C": 2.640812817226395e-07,
+                "D": 8.134276134459434e-07
+              }
+            },
+            "wrong": null
+          }
+        },
+        "cloze": {
+          "stem_cloze_acc": 1.0,
+          "stem_cloze_unnorm_acc": 0.9333333333333333,
+          "mean_gold_len_norm_lp": -0.5989739744714796,
+          "mean_gold_margin": 1.781686079305842,
+          "by_domain": {
+            "biology": {
+              "acc": 1.0,
+              "correct": 15,
+              "n_items": 15
+            },
+            "chemistry": {
+              "acc": 1.0,
+              "correct": 15,
+              "n_items": 15
+            },
+            "cs": {
+              "acc": 1.0,
+              "correct": 15,
+              "n_items": 15
+            },
+            "physics": {
+              "acc": 1.0,
+              "correct": 15,
+              "n_items": 15
+            }
+          },
+          "n_items": 60,
+          "samples": {
+            "correct": {
+              "domain": "biology",
+              "stem_prompt": "Which organelle is primarily responsible for ATP synthesis via oxidative phosphorylation in eukaryotes? Answer:",
+              "answer_letter": "A",
+              "answer_text": "Mitochondrion",
+              "pred_letter": "A",
+              "pred_text": "Mitochondrion",
+              "option_mean_logprobs": {
+                "A": -0.617828320391709,
+                "B": -2.7607240225964538,
+                "C": -2.9921962122122445,
+                "D": -3.3985310395558677
+              },
+              "option_sum_logprobs": {
+                "A": -2.471313281566836,
+                "B": -8.28217206778936,
+                "C": -8.976588636636734,
+                "D": -10.195593118667603
+              },
+              "option_token_lengths": {
+                "A": 4,
+                "B": 3,
+                "C": 3,
+                "D": 3
+              }
+            },
+            "wrong": null
+          }
+        },
+        "stem_mcq_acc": 1.0,
+        "stem_cloze_acc": 1.0,
+        "delta_cloze_minus_mcq": 0.0
+      },
+      "summary": {
+        "trivia_0shot_acc": 0.7,
+        "trivia_0shot_blank_rate": 0.26,
+        "trivia_2shot_acc": 0.97,
+        "trivia_2shot_blank_rate": 0.0,
+        "stem_mcq_acc": 1.0,
+        "stem_cloze_acc": 1.0
+      }
+    },
+    "16": {
+      "model_id": "Qwen/Qwen3-30B-A3B-Base",
+      "k_stripped": 16,
+      "strip_range": [
+        16,
+        31
+      ],
+      "loaded_gb_bf16": 41.74,
+      "cal_state_source": "/work/out/stage0b_qwen3_cal/cal_state_K16_bias_only.pt",
+      "eval_mode": "streamed",
+      "trivia": {
+        "zero_shot": {
+          "top1_acc": 0.68,
+          "mean_target_prob": 0.34343714682892457,
+          "mean_nll": 1.4338890708863619,
+          "blank_token_rate": 0.26,
+          "blank_count": 26,
+          "mean_blank_prob": 0.25135275451715644,
+          "mean_primary_blank_prob": 0.14011164044688712,
+          "top_wrong_pred_tokens": [
+            [
+              " __",
+              22
+            ],
+            [
+              " ____",
+              4
+            ],
+            [
+              " called",
+              2
+            ],
+            [
+              " Strat",
+              1
+            ],
+            [
+              " special",
+              1
+            ],
+            [
+              " largest",
+              1
+            ],
+            [
+              " sun",
+              1
+            ]
+          ],
+          "n_items": 100,
+          "samples": {
+            "correct": {
+              "prompt": "The capital of Germany is",
+              "target_ids": [
+                19846
+              ],
+              "target_text": " Berlin",
+              "pred_ids": [
+                19846
+              ],
+              "pred_first_text": " Berlin",
+              "pred_text": " Berlin",
+              "target_prob": 0.19479621555315474,
+              "top1_prob": 0.19479621946811676,
+              "blank_prob": 0.32446086406707764,
+              "is_blank_pred": false
+            },
+            "wrong": {
+              "prompt": "The capital of France is",
+              "target_ids": [
+                12095
+              ],
+              "target_text": " Paris",
+              "pred_ids": [
+                30743
+              ],
+              "pred_first_text": " ____",
+              "pred_text": " ____",
+              "target_prob": 0.11855623792377391,
+              "top1_prob": 0.1522292196750641,
+              "blank_prob": 0.29785385727882385,
+              "is_blank_pred": true
+            },
+            "blank": {
+              "prompt": "The capital of France is",
+              "target_ids": [
+                12095
+              ],
+              "target_text": " Paris",
+              "pred_ids": [
+                30743
+              ],
+              "pred_first_text": " ____",
+              "pred_text": " ____",
+              "target_prob": 0.11855623792377391,
+              "top1_prob": 0.1522292196750641,
+              "blank_prob": 0.29785385727882385,
+              "is_blank_pred": true
+            }
+          }
+        },
+        "two_shot": {
+          "top1_acc": 0.96,
+          "mean_target_prob": 0.8300502132817962,
+          "mean_nll": 0.2428397550713271,
+          "blank_token_rate": 0.0,
+          "blank_count": 0,
+          "mean_blank_prob": 0.0032558841810441663,
+          "mean_primary_blank_prob": 0.0016694936458810617,
+          "top_wrong_pred_tokens": [
+            [
+              " Y",
+              1
+            ],
+            [
+              " Strat",
+              1
+            ],
+            [
+              " the",
+              1
+            ],
+            [
+              " called",
+              1
+            ]
+          ],
+          "n_items": 100,
+          "samples": {
+            "correct": {
+              "prompt": "The capital of China is Beijing.\nThe capital of Russia is Moscow.\nThe capital of France is",
+              "target_ids": [
+                12095
+              ],
+              "target_text": " Paris",
+              "pred_ids": [
+                12095
+              ],
+              "pred_first_text": " Paris",
+              "pred_text": " Paris",
+              "target_prob": 0.985951561503438,
+              "top1_prob": 0.9859515428543091,
+              "blank_prob": 0.000776181579567492,
+              "is_blank_pred": false
+            },
+            "wrong": {
+              "prompt": "The capital of China is Beijing.\nThe capital of Russia is Moscow.\nThe currency of Japan is the",
+              "target_ids": [
+                57340
+              ],
+              "target_text": " yen",
+              "pred_ids": [
+                809
+              ],
+              "pred_first_text": " Y",
+              "pred_text": " Y",
+              "target_prob": 0.36783971100696056,
+              "top1_prob": 0.5352035760879517,
+              "blank_prob": 0.002684583654627204,
+              "is_blank_pred": false
+            },
+            "blank": null
+          }
+        },
+        "two_shot_prefix": "The capital of China is Beijing.\nThe capital of Russia is Moscow.\n",
+        "two_shot_examples": [
+          [
+            "The capital of China is",
+            " Beijing"
+          ],
+          [
+            "The capital of Russia is",
+            " Moscow"
+          ]
+        ],
+        "primary_blank_token_id": 1304,
+        "blank_token_ids": [
+          1304,
+          7436,
+          30743,
+          716,
+          62,
+          563,
+          5973
+        ],
+        "delta_2shot_minus_0shot_acc": 0.2799999999999999,
+        "delta_2shot_minus_0shot_blank_rate": -0.26
+      },
+      "stem": {
+        "mcq": {
+          "acc": 0.9666666666666667,
+          "spaced_acc": 0.9666666666666667,
+          "unspaced_acc": 0.95,
+          "n_items": 60,
+          "samples": {
+            "correct": {
+              "prompt": "Question: Which organelle is primarily responsible for ATP synthesis via oxidative phosphorylation in eukaryotes?\nA) Mitochondrion\nB) Golgi apparatus\nC) Lysosome\nD) Peroxisome\nAnswer:",
+              "target_letter": "A",
+              "pred_letter": "A",
+              "pred_top1_token": " A",
+              "letter_probs": {
+                " A": 0.9287378215624433,
+                " B": 0.0033495514654901457,
+                " C": 0.002031605660105156,
+                " D": 0.002955968793342746,
+                "A": 4.4441193371301065e-06,
+                "B": 1.1843176878955982e-07,
+                "C": 4.356861291924873e-08,
+                "D": 1.520694012690808e-07
+              }
+            },
+            "wrong": {
+              "prompt": "Question: In Mendelian genetics, what phenotypic ratio appears in the F2 generation of a monohybrid cross between two heterozygotes with complete dominance?\nA) 1:1\nB) 2:1\nC) 1:2:1\nD) 3:1\nAnswer:",
+              "target_letter": "D",
+              "pred_letter": "C",
+              "pred_top1_token": " C",
+              "letter_probs": {
+                " A": 0.06671662279247484,
+                " B": 0.0970721133753719,
+                " C": 0.5586113768037775,
+                " D": 0.20550164113058367,
+                "A": 1.8371389043111703e-06,
+                "B": 9.329761185598002e-06,
+                "C": 2.8737687600260434e-05,
+                "D": 2.5360920294673568e-05
+              }
+            }
+          }
+        },
+        "cloze": {
+          "stem_cloze_acc": 0.9666666666666667,
+          "stem_cloze_unnorm_acc": 0.9166666666666666,
+          "mean_gold_len_norm_lp": -0.7378631301246342,
+          "mean_gold_margin": 1.5011964559821918,
+          "by_domain": {
+            "biology": {
+              "acc": 0.8666666666666667,
+              "correct": 13,
+              "n_items": 15
+            },
+            "chemistry": {
+              "acc": 1.0,
+              "correct": 15,
+              "n_items": 15
+            },
+            "cs": {
+              "acc": 1.0,
+              "correct": 15,
+              "n_items": 15
+            },
+            "physics": {
+              "acc": 1.0,
+              "correct": 15,
+              "n_items": 15
+            }
+          },
+          "n_items": 60,
+          "samples": {
+            "correct": {
+              "domain": "biology",
+              "stem_prompt": "Which organelle is primarily responsible for ATP synthesis via oxidative phosphorylation in eukaryotes? Answer:",
+              "answer_letter": "A",
+              "answer_text": "Mitochondrion",
+              "pred_letter": "A",
+              "pred_text": "Mitochondrion",
+              "option_mean_logprobs": {
+                "A": -0.41481050151924137,
+                "B": -2.876824290937899,
+                "C": -3.2032214353481927,
+                "D": -3.477936607940743
+              },
+              "option_sum_logprobs": {
+                "A": -1.6592420060769655,
+                "B": -8.630472872813698,
+                "C": -9.609664306044579,
+                "D": -10.43380982382223
+              },
+              "option_token_lengths": {
+                "A": 4,
+                "B": 3,
+                "C": 3,
+                "D": 3
+              }
+            },
+            "wrong": {
+              "domain": "biology",
+              "stem_prompt": "In eukaryotic cells, where does transcription of nuclear genes take place? Answer:",
+              "answer_letter": "C",
+              "answer_text": "Nucleus",
+              "pred_letter": "D",
+              "pred_text": "Endoplasmic reticulum",
+              "option_mean_logprobs": {
+                "A": -1.7842689405467052,
+                "B": -5.095204949378967,
+                "C": -1.6280871424824,
+                "D": -1.392336172531941
+              },
+              "option_sum_logprobs": {
+                "A": -5.352806821640115,
+                "B": -10.190409898757935,
+                "C": -4.8842614274472,
+                "D": -9.746353207723587
+              },
+              "option_token_lengths": {
+                "A": 3,
+                "B": 2,
+                "C": 3,
+                "D": 7
+              }
+            }
+          }
+        },
+        "stem_mcq_acc": 0.9666666666666667,
+        "stem_cloze_acc": 0.9666666666666667,
+        "delta_cloze_minus_mcq": 0.0
+      },
+      "summary": {
+        "trivia_0shot_acc": 0.68,
+        "trivia_0shot_blank_rate": 0.26,
+        "trivia_2shot_acc": 0.96,
+        "trivia_2shot_blank_rate": 0.0,
+        "stem_mcq_acc": 0.9666666666666667,
+        "stem_cloze_acc": 0.9666666666666667
+      }
+    },
+    "24": {
+      "model_id": "Qwen/Qwen3-30B-A3B-Base",
+      "k_stripped": 24,
+      "strip_range": [
+        12,
+        35
+      ],
+      "loaded_gb_bf16": 32.060633088,
+      "cal_state_source": "/work/out/stage0b_qwen3_cal/cal_state_K24_bias_only.pt",
+      "eval_mode": "in_memory",
+      "trivia": {
+        "zero_shot": {
+          "top1_acc": 0.73,
+          "mean_target_prob": 0.34249556842968615,
+          "mean_nll": 1.4668479213448882,
+          "blank_token_rate": 0.18,
+          "blank_count": 18,
+          "mean_blank_prob": 0.21260157862141568,
+          "mean_primary_blank_prob": 0.12291439273848426,
+          "top_wrong_pred_tokens": [
+            [
+              " __",
+              16
+            ],
+            [
+              " ____",
+              2
+            ],
+            [
+              " called",
+              2
+            ],
+            [
+              " Bras",
+              1
+            ],
+            [
+              " G",
+              1
+            ],
+            [
+              " Strat",
+              1
+            ],
+            [
+              " mitochond",
+              1
+            ],
+            [
+              " largest",
+              1
+            ],
+            [
+              " British",
+              1
+            ],
+            [
+              " named",
+              1
+            ]
+          ],
+          "n_items": 100,
+          "samples": {
+            "correct": {
+              "prompt": "The capital of France is",
+              "target_ids": [
+                12095
+              ],
+              "target_text": " Paris",
+              "pred_ids": [
+                12095
+              ],
+              "pred_first_text": " Paris",
+              "pred_text": " Paris",
+              "target_prob": 0.26713426891573766,
+              "top1_prob": 0.26713427901268005,
+              "blank_prob": 0.3304171860218048,
+              "is_blank_pred": false
+            },
+            "wrong": {
+              "prompt": "The capital of Japan is",
+              "target_ids": [
+                26194
+              ],
+              "target_text": " Tokyo",
+              "pred_ids": [
+                1304
+              ],
+              "pred_first_text": " __",
+              "pred_text": " __",
+              "target_prob": 0.18782577103168788,
+              "top1_prob": 0.21283447742462158,
+              "blank_prob": 0.34096768498420715,
+              "is_blank_pred": true
+            },
+            "blank": {
+              "prompt": "The capital of Japan is",
+              "target_ids": [
+                26194
+              ],
+              "target_text": " Tokyo",
+              "pred_ids": [
+                1304
+              ],
+              "pred_first_text": " __",
+              "pred_text": " __",
+              "target_prob": 0.18782577103168788,
+              "top1_prob": 0.21283447742462158,
+              "blank_prob": 0.34096768498420715,
+              "is_blank_pred": true
+            }
+          }
+        },
+        "two_shot": {
+          "top1_acc": 0.94,
+          "mean_target_prob": 0.8272633022426595,
+          "mean_nll": 0.26569740903749334,
+          "blank_token_rate": 0.0,
+          "blank_count": 0,
+          "mean_blank_prob": 0.0012677250613559465,
+          "mean_primary_blank_prob": 0.0006528190347286866,
+          "top_wrong_pred_tokens": [
+            [
+              " Y",
+              1
+            ],
+            [
+              " ",
+              1
+            ],
+            [
+              " country",
+              1
+            ],
+            [
+              " Pound",
+              1
+            ],
+            [
+              " the",
+              1
+            ],
+            [
+              " called",
+              1
+            ]
+          ],
+          "n_items": 100,
+          "samples": {
+            "correct": {
+              "prompt": "The capital of China is Beijing.\nThe capital of Russia is Moscow.\nThe capital of France is",
+              "target_ids": [
+                12095
+              ],
+              "target_text": " Paris",
+              "pred_ids": [
+                12095
+              ],
+              "pred_first_text": " Paris",
+              "pred_text": " Paris",
+              "target_prob": 0.990201283068982,
+              "top1_prob": 0.9902012944221497,
+              "blank_prob": 0.00015683419769629836,
+              "is_blank_pred": false
+            },
+            "wrong": {
+              "prompt": "The capital of China is Beijing.\nThe capital of Russia is Moscow.\nThe currency of Japan is the",
+              "target_ids": [
+                57340
+              ],
+              "target_text": " yen",
+              "pred_ids": [
+                809
+              ],
+              "pred_first_text": " Y",
+              "pred_text": " Y",
+              "target_prob": 0.3042620123726043,
+              "top1_prob": 0.568436324596405,
+              "blank_prob": 0.00011126733443234116,
+              "is_blank_pred": false
+            },
+            "blank": null
+          }
+        },
+        "two_shot_prefix": "The capital of China is Beijing.\nThe capital of Russia is Moscow.\n",
+        "two_shot_examples": [
+          [
+            "The capital of China is",
+            " Beijing"
+          ],
+          [
+            "The capital of Russia is",
+            " Moscow"
+          ]
+        ],
+        "primary_blank_token_id": 1304,
+        "blank_token_ids": [
+          1304,
+          7436,
+          30743,
+          716,
+          62,
+          563,
+          5973
+        ],
+        "delta_2shot_minus_0shot_acc": 0.20999999999999996,
+        "delta_2shot_minus_0shot_blank_rate": -0.18
+      },
+      "stem": {
+        "mcq": {
+          "acc": 0.8833333333333333,
+          "spaced_acc": 0.8833333333333333,
+          "unspaced_acc": 0.85,
+          "n_items": 60,
+          "samples": {
+            "correct": {
+              "prompt": "Question: Which organelle is primarily responsible for ATP synthesis via oxidative phosphorylation in eukaryotes?\nA) Mitochondrion\nB) Golgi apparatus\nC) Lysosome\nD) Peroxisome\nAnswer:",
+              "target_letter": "A",
+              "pred_letter": "A",
+              "pred_top1_token": " A",
+              "letter_probs": {
+                " A": 0.936186357131136,
+                " B": 0.006307973209651306,
+                " C": 0.0010961613798208688,
+                " D": 0.0029796755598256613,
+                "A": 3.4888413895694006e-06,
+                "B": 1.2708103832555156e-07,
+                "C": 2.074540922463579e-08,
+                "D": 1.0535388114048166e-07
+              }
+            },
+            "wrong": {
+              "prompt": "Question: In Mendelian genetics, what phenotypic ratio appears in the F2 generation of a monohybrid cross between two heterozygotes with complete dominance?\nA) 1:1\nB) 2:1\nC) 1:2:1\nD) 3:1\nAnswer:",
+              "target_letter": "D",
+              "pred_letter": "C",
+              "pred_top1_token": " C",
+              "letter_probs": {
+                " A": 0.08827113017329384,
+                " B": 0.1284337365607882,
+                " C": 0.5079652819092869,
+                " D": 0.18686998404328262,
+                "A": 3.727557659076945e-07,
+                "B": 1.474277653075954e-06,
+                "C": 3.5366082384117022e-06,
+                "D": 2.7543132654918155e-06
+              }
+            }
+          }
+        },
+        "cloze": {
+          "stem_cloze_acc": 0.8833333333333333,
+          "stem_cloze_unnorm_acc": 0.9,
+          "mean_gold_len_norm_lp": -1.0552459120729651,
+          "mean_gold_margin": 1.2538009421519296,
+          "by_domain": {
+            "biology": {
+              "acc": 0.8666666666666667,
+              "correct": 13,
+              "n_items": 15
+            },
+            "chemistry": {
+              "acc": 0.9333333333333333,
+              "correct": 14,
+              "n_items": 15
+            },
+            "cs": {
+              "acc": 0.8666666666666667,
+              "correct": 13,
+              "n_items": 15
+            },
+            "physics": {
+              "acc": 0.8666666666666667,
+              "correct": 13,
+              "n_items": 15
+            }
+          },
+          "n_items": 60,
+          "samples": {
+            "correct": {
+              "domain": "biology",
+              "stem_prompt": "Which organelle is primarily responsible for ATP synthesis via oxidative phosphorylation in eukaryotes? Answer:",
+              "answer_letter": "A",
+              "answer_text": "Mitochondrion",
+              "pred_letter": "A",
+              "pred_text": "Mitochondrion",
+              "option_mean_logprobs": {
+                "A": -0.6387393186741974,
+                "B": -3.023389336488132,
+                "C": -2.9383909602959952,
+                "D": -3.3063976440365273
+              },
+              "option_sum_logprobs": {
+                "A": -2.5549572746967897,
+                "B": -9.070168009464396,
+                "C": -8.815172880887985,
+                "D": -9.919192932109581
+              },
+              "option_token_lengths": {
+                "A": 4,
+                "B": 3,
+                "C": 3,
+                "D": 3
+              }
+            },
+            "wrong": {
+              "domain": "biology",
+              "stem_prompt": "Which nitrogenous base is found in RNA but not in DNA? Answer:",
+              "answer_letter": "D",
+              "answer_text": "Uracil",
+              "pred_letter": "C",
+              "pred_text": "Cytosine",
+              "option_mean_logprobs": {
+                "A": -1.0537467027897947,
+                "B": -1.5097346773836762,
+                "C": -0.5359523201186676,
+                "D": -0.6908404919862127
+              },
+              "option_sum_logprobs": {
+                "A": -3.161240108369384,
+                "B": -3.0194693547673523,
+                "C": -2.1438092804746702,
+                "D": -2.072521475958638
+              },
+              "option_token_lengths": {
+                "A": 3,
+                "B": 2,
+                "C": 4,
+                "D": 3
+              }
+            }
+          }
+        },
+        "stem_mcq_acc": 0.8833333333333333,
+        "stem_cloze_acc": 0.8833333333333333,
+        "delta_cloze_minus_mcq": 0.0
+      },
+      "summary": {
+        "trivia_0shot_acc": 0.73,
+        "trivia_0shot_blank_rate": 0.18,
+        "trivia_2shot_acc": 0.94,
+        "trivia_2shot_blank_rate": 0.0,
+        "stem_mcq_acc": 0.8833333333333333,
+        "stem_cloze_acc": 0.8833333333333333
+      }
+    },
+    "32": {
+      "model_id": "Qwen/Qwen3-30B-A3B-Base",
+      "k_stripped": 32,
+      "strip_range": [
+        8,
+        39
+      ],
+      "loaded_gb_bf16": 22.392762368,
+      "cal_state_source": "/work/out/stage0b_qwen3_cal/cal_state_K32_bias_only.pt",
+      "eval_mode": "in_memory",
+      "trivia": {
+        "zero_shot": {
+          "top1_acc": 0.87,
+          "mean_target_prob": 0.5265653689331987,
+          "mean_nll": 0.9544568460808659,
+          "blank_token_rate": 0.0,
+          "blank_count": 0,
+          "mean_blank_prob": 0.012010444263646036,
+          "mean_primary_blank_prob": 0.005854165205107229,
+          "top_wrong_pred_tokens": [
+            [
+              " the",
+              2
+            ],
+            [
+              " known",
+              2
+            ],
+            [
+              " called",
+              2
+            ],
+            [
+              " Bras",
+              1
+            ],
+            [
+              " Delhi",
+              1
+            ],
+            [
+              " Strat",
+              1
+            ],
+            [
+              " nucleus",
+              1
+            ],
+            [
+              " most",
+              1
+            ],
+            [
+              " Giovanni",
+              1
+            ],
+            [
+              " electron",
+              1
+            ]
+          ],
+          "n_items": 100,
+          "samples": {
+            "correct": {
+              "prompt": "The capital of France is",
+              "target_ids": [
+                12095
+              ],
+              "target_text": " Paris",
+              "pred_ids": [
+                12095
+              ],
+              "pred_first_text": " Paris",
+              "pred_text": " Paris",
+              "target_prob": 0.563520786057453,
+              "top1_prob": 0.5635207891464233,
+              "blank_prob": 0.016606109216809273,
+              "is_blank_pred": false
+            },
+            "wrong": {
+              "prompt": "The capital of Brazil is",
+              "target_ids": [
+                61124,
+                24078
+              ],
+              "target_text": " Brasilia",
+              "pred_ids": [
+                61124,
+                75372
+              ],
+              "pred_first_text": " Bras",
+              "pred_text": " Bras\u00edlia",
+              "target_prob": 0.09521487261753729,
+              "top1_prob": 0.3015331029891968,
+              "blank_prob": 0.022911328822374344,
+              "is_blank_pred": false
+            },
+            "blank": null
+          }
+        },
+        "two_shot": {
+          "top1_acc": 0.95,
+          "mean_target_prob": 0.7174441214757341,
+          "mean_nll": 0.44250978119853246,
+          "blank_token_rate": 0.0,
+          "blank_count": 0,
+          "mean_blank_prob": 0.00046370018998857175,
+          "mean_primary_blank_prob": 0.0002324361085890203,
+          "top_wrong_pred_tokens": [
+            [
+              " ",
+              1
+            ],
+            [
+              " mitochond",
+              1
+            ],
+            [
+              " Istanbul",
+              1
+            ],
+            [
+              " the",
+              1
+            ],
+            [
+              " electron",
+              1
+            ]
+          ],
+          "n_items": 100,
+          "samples": {
+            "correct": {
+              "prompt": "The capital of China is Beijing.\nThe capital of Russia is Moscow.\nThe capital of France is",
+              "target_ids": [
+                12095
+              ],
+              "target_text": " Paris",
+              "pred_ids": [
+                12095
+              ],
+              "pred_first_text": " Paris",
+              "pred_text": " Paris",
+              "target_prob": 0.9890108437202737,
+              "top1_prob": 0.9890108704566956,
+              "blank_prob": 2.2469415853265673e-05,
+              "is_blank_pred": false
+            },
+            "wrong": {
+              "prompt": "The capital of China is Beijing.\nThe capital of Russia is Moscow.\nWilliam Shakespeare was born in",
+              "target_ids": [
+                9448
+              ],
+              "target_text": " England",
+              "pred_ids": [
+                220
+              ],
+              "pred_first_text": " ",
+              "pred_text": " ",
+              "target_prob": 0.05411395544848548,
+              "top1_prob": 0.513418972492218,
+              "blank_prob": 6.655768083874136e-05,
+              "is_blank_pred": false
+            },
+            "blank": null
+          }
+        },
+        "two_shot_prefix": "The capital of China is Beijing.\nThe capital of Russia is Moscow.\n",
+        "two_shot_examples": [
+          [
+            "The capital of China is",
+            " Beijing"
+          ],
+          [
+            "The capital of Russia is",
+            " Moscow"
+          ]
+        ],
+        "primary_blank_token_id": 1304,
+        "blank_token_ids": [
+          1304,
+          7436,
+          30743,
+          716,
+          62,
+          563,
+          5973
+        ],
+        "delta_2shot_minus_0shot_acc": 0.07999999999999996,
+        "delta_2shot_minus_0shot_blank_rate": 0.0
+      },
+      "stem": {
+        "mcq": {
+          "acc": 0.23333333333333334,
+          "spaced_acc": 0.26666666666666666,
+          "unspaced_acc": 0.23333333333333334,
+          "n_items": 60,
+          "samples": {
+            "correct": {
+              "prompt": "Question: What is the primary pigment that absorbs light energy during photosynthesis in green plants?\nA) Chlorophyll\nB) Hemoglobin\nC) Melanin\nD) Rhodopsin\nAnswer:",
+              "target_letter": "A",
+              "pred_letter": "A",
+              "pred_top1_token": " Chlor",
+              "letter_probs": {
+                " A": 0.11110943778608258,
+                " B": 0.0408748778816172,
+                " C": 0.05248438210400407,
+                " D": 0.010334785138151384,
+                "A": 2.902828449770815e-05,
+                "B": 2.902828449770815e-05,
+                "C": 1.9950828716968994e-05,
+                "D": 8.316742753215679e-06
+              }
+            },
+            "wrong": {
+              "prompt": "Question: Which organelle is primarily responsible for ATP synthesis via oxidative phosphorylation in eukaryotes?\nA) Mitochondrion\nB) Golgi apparatus\nC) Lysosome\nD) Peroxisome\nAnswer:",
+              "target_letter": "A",
+              "pred_letter": "C",
+              "pred_top1_token": " False",
+              "letter_probs": {
+                " A": 0.07849948687481687,
+                " B": 0.04201774748262221,
+                " C": 0.07849948687481687,
+                " D": 0.010623747757232955,
+                "A": 8.549280511482685e-06,
+                "B": 1.0977493471136942e-05,
+                "C": 2.9839921024619358e-05,
+                "D": 5.8758288369186484e-06
+              }
+            }
+          }
+        },
+        "cloze": {
+          "stem_cloze_acc": 0.65,
+          "stem_cloze_unnorm_acc": 0.75,
+          "mean_gold_len_norm_lp": -1.8348911747345604,
+          "mean_gold_margin": 0.31818129607882517,
+          "by_domain": {
+            "biology": {
+              "acc": 0.7333333333333333,
+              "correct": 11,
+              "n_items": 15
+            },
+            "chemistry": {
+              "acc": 0.6666666666666666,
+              "correct": 10,
+              "n_items": 15
+            },
+            "cs": {
+              "acc": 0.6,
+              "correct": 9,
+              "n_items": 15
+            },
+            "physics": {
+              "acc": 0.6,
+              "correct": 9,
+              "n_items": 15
+            }
+          },
+          "n_items": 60,
+          "samples": {
+            "correct": {
+              "domain": "biology",
+              "stem_prompt": "Which organelle is primarily responsible for ATP synthesis via oxidative phosphorylation in eukaryotes? Answer:",
+              "answer_letter": "A",
+              "answer_text": "Mitochondrion",
+              "pred_letter": "A",
+              "pred_text": "Mitochondrion",
+              "option_mean_logprobs": {
+                "A": -1.374609570222674,
+                "B": -2.297829828593725,
+                "C": -2.742865930000941,
+                "D": -2.563038751560574
+              },
+              "option_sum_logprobs": {
+                "A": -5.498438280890696,
+                "B": -6.893489485781174,
+                "C": -8.228597790002823,
+                "D": -7.689116254681721
+              },
+              "option_token_lengths": {
+                "A": 4,
+                "B": 3,
+                "C": 3,
+                "D": 3
+              }
+            },
+            "wrong": {
+              "domain": "biology",
+              "stem_prompt": "In eukaryotic cells, where does transcription of nuclear genes take place? Answer:",
+              "answer_letter": "C",
+              "answer_text": "Nucleus",
+              "pred_letter": "D",
+              "pred_text": "Endoplasmic reticulum",
+              "option_mean_logprobs": {
+                "A": -2.4103412195884935,
+                "B": -4.21624755859375,
+                "C": -1.672497217853864,
+                "D": -1.4007047965611232
+              },
+              "option_sum_logprobs": {
+                "A": -7.23102365876548,
+                "B": -8.4324951171875,
+                "C": -5.017491653561592,
+                "D": -9.804933575927862
+              },
+              "option_token_lengths": {
+                "A": 3,
+                "B": 2,
+                "C": 3,
+                "D": 7
+              }
+            }
+          }
+        },
+        "stem_mcq_acc": 0.23333333333333334,
+        "stem_cloze_acc": 0.65,
+        "delta_cloze_minus_mcq": 0.4166666666666667
+      },
+      "summary": {
+        "trivia_0shot_acc": 0.87,
+        "trivia_0shot_blank_rate": 0.0,
+        "trivia_2shot_acc": 0.95,
+        "trivia_2shot_blank_rate": 0.0,
+        "stem_mcq_acc": 0.23333333333333334,
+        "stem_cloze_acc": 0.65
+      }
+    },
+    "40": {
+      "model_id": "Qwen/Qwen3-30B-A3B-Base",
+      "k_stripped": 40,
+      "strip_range": [
+        4,
+        43
+      ],
+      "loaded_gb_bf16": 12.724891648,
+      "cal_state_source": "/work/out/stage0b_qwen3_cal/cal_state_K40_bias_only.pt",
+      "eval_mode": "in_memory",
+      "trivia": {
+        "zero_shot": {
+          "top1_acc": 0.12,
+          "mean_target_prob": 0.05114597630990177,
+          "mean_nll": 5.125603619412286,
+          "blank_token_rate": 0.0,
+          "blank_count": 0,
+          "mean_blank_prob": 0.0009592285565850034,
+          "mean_primary_blank_prob": 0.0004094992477246251,
+          "top_wrong_pred_tokens": [
+            [
+              " the",
+              35
+            ],
+            [
+              " \"",
+              21
+            ],
+            [
+              " a",
+              7
+            ],
+            [
+              " one",
+              4
+            ],
+            [
+              " ",
+              3
+            ],
+            [
+              " largest",
+              3
+            ],
+            [
+              " H",
+              3
+            ],
+            [
+              " name",
+              2
+            ],
+            [
+              " G",
+              2
+            ],
+            [
+              "ure",
+              1
+            ]
+          ],
+          "n_items": 100,
+          "samples": {
+            "correct": {
+              "prompt": "The chemical symbol for iron is",
+              "target_ids": [
+                3841
+              ],
+              "target_text": " Fe",
+              "pred_ids": [
+                3841
+              ],
+              "pred_first_text": " Fe",
+              "pred_text": " Fe",
+              "target_prob": 0.15297101007908284,
+              "top1_prob": 0.15297101438045502,
+              "blank_prob": 0.005116062704473734,
+              "is_blank_pred": false
+            },
+            "wrong": {
+              "prompt": "The capital of France is",
+              "target_ids": [
+                12095
+              ],
+              "target_text": " Paris",
+              "pred_ids": [
+                279
+              ],
+              "pred_first_text": " the",
+              "pred_text": " the",
+              "target_prob": 0.0018400883637762638,
+              "top1_prob": 0.21268531680107117,
+              "blank_prob": 0.00048556114779785275,
+              "is_blank_pred": false
+            },
+            "blank": null
+          }
+        },
+        "two_shot": {
+          "top1_acc": 0.36,
+          "mean_target_prob": 0.11868725275498086,
+          "mean_nll": 3.4347940049885075,
+          "blank_token_rate": 0.0,
+          "blank_count": 0,
+          "mean_blank_prob": 0.00013352704004319094,
+          "mean_primary_blank_prob": 5.354666957096299e-05,
+          "top_wrong_pred_tokens": [
+            [
+              " the",
+              18
+            ],
+            [
+              " H",
+              6
+            ],
+            [
+              " one",
+              3
+            ],
+            [
+              " a",
+              3
+            ],
+            [
+              " Tur",
+              1
+            ],
+            [
+              " Barcelona",
+              1
+            ],
+            [
+              " Sydney",
+              1
+            ],
+            [
+              " Rio",
+              1
+            ],
+            [
+              " Alexandria",
+              1
+            ],
+            [
+              " Th",
+              1
+            ]
+          ],
+          "n_items": 100,
+          "samples": {
+            "correct": {
+              "prompt": "The capital of China is Beijing.\nThe capital of Russia is Moscow.\nThe capital of Japan is",
+              "target_ids": [
+                26194
+              ],
+              "target_text": " Tokyo",
+              "pred_ids": [
+                26194
+              ],
+              "pred_first_text": " Tokyo",
+              "pred_text": " Tokyo",
+              "target_prob": 0.3133523962668568,
+              "top1_prob": 0.31335240602493286,
+              "blank_prob": 5.760815110988915e-05,
+              "is_blank_pred": false
+            },
+            "wrong": {
+              "prompt": "The capital of China is Beijing.\nThe capital of Russia is Moscow.\nThe capital of France is",
+              "target_ids": [
+                12095
+              ],
+              "target_text": " Paris",
+              "pred_ids": [
+                279
+              ],
+              "pred_first_text": " the",
+              "pred_text": " the",
+              "target_prob": 0.050486121378653825,
+              "top1_prob": 0.25638967752456665,
+              "blank_prob": 0.00012738967780023813,
+              "is_blank_pred": false
+            },
+            "blank": null
+          }
+        },
+        "two_shot_prefix": "The capital of China is Beijing.\nThe capital of Russia is Moscow.\n",
+        "two_shot_examples": [
+          [
+            "The capital of China is",
+            " Beijing"
+          ],
+          [
+            "The capital of Russia is",
+            " Moscow"
+          ]
+        ],
+        "primary_blank_token_id": 1304,
+        "blank_token_ids": [
+          1304,
+          7436,
+          30743,
+          716,
+          62,
+          563,
+          5973
+        ],
+        "delta_2shot_minus_0shot_acc": 0.24,
+        "delta_2shot_minus_0shot_blank_rate": 0.0
+      },
+      "stem": {
+        "mcq": {
+          "acc": 0.25,
+          "spaced_acc": 0.25,
+          "unspaced_acc": 0.3333333333333333,
+          "n_items": 60,
+          "samples": {
+            "correct": {
+              "prompt": "Question: Which organelle is primarily responsible for ATP synthesis via oxidative phosphorylation in eukaryotes?\nA) Mitochondrion\nB) Golgi apparatus\nC) Lysosome\nD) Peroxisome\nAnswer:",
+              "target_letter": "A",
+              "pred_letter": "A",
+              "pred_top1_token": " The",
+              "letter_probs": {
+                " A": 0.01699083244338859,
+                " B": 0.003345693279541417,
+                " C": 0.006250577944311407,
+                " D": 0.00202926555203638,
+                "A": 1.3538192691649611e-06,
+                "B": 1.534078210586337e-06,
+                "C": 1.2717955061421574e-06,
+                "D": 2.0968363029574104e-06
+              }
+            },
+            "wrong": {
+              "prompt": "Question: During DNA replication, which enzyme synthesizes the new complementary DNA strand in the 5' to 3' direction?\nA) RNA primase\nB) DNA polymerase\nC) DNA helicase\nD) Topoisomerase\nAnswer:",
+              "target_letter": "B",
+              "pred_letter": "A",
+              "pred_top1_token": " The",
+              "letter_probs": {
+                " A": 0.02615153303523628,
+                " B": 0.007492539659842921,
+                " C": 0.004544455022807597,
+                " D": 0.002146648553210214,
+                "A": 3.2273555684448375e-06,
+                "B": 4.144006578571885e-06,
+                "C": 2.0837373670252612e-06,
+                "D": 2.513467043954698e-06
+              }
+            }
+          }
+        },
+        "cloze": {
+          "stem_cloze_acc": 0.48333333333333334,
+          "stem_cloze_unnorm_acc": 0.45,
+          "mean_gold_len_norm_lp": -4.194904295931985,
+          "mean_gold_margin": -0.018221537537435738,
+          "by_domain": {
+            "biology": {
+              "acc": 0.5333333333333333,
+              "correct": 8,
+              "n_items": 15
+            },
+            "chemistry": {
+              "acc": 0.4666666666666667,
+              "correct": 7,
+              "n_items": 15
+            },
+            "cs": {
+              "acc": 0.5333333333333333,
+              "correct": 8,
+              "n_items": 15
+            },
+            "physics": {
+              "acc": 0.4,
+              "correct": 6,
+              "n_items": 15
+            }
+          },
+          "n_items": 60,
+          "samples": {
+            "correct": {
+              "domain": "biology",
+              "stem_prompt": "Which organelle is primarily responsible for ATP synthesis via oxidative phosphorylation in eukaryotes? Answer:",
+              "answer_letter": "A",
+              "answer_text": "Mitochondrion",
+              "pred_letter": "A",
+              "pred_text": "Mitochondrion",
+              "option_mean_logprobs": {
+                "A": -3.801453661173582,
+                "B": -6.429405530293782,
+                "C": -3.8041470050811768,
+                "D": -6.76159143447876
+              },
+              "option_sum_logprobs": {
+                "A": -15.205814644694328,
+                "B": -19.288216590881348,
+                "C": -11.41244101524353,
+                "D": -20.28477430343628
+              },
+              "option_token_lengths": {
+                "A": 4,
+                "B": 3,
+                "C": 3,
+                "D": 3
+              }
+            },
+            "wrong": {
+              "domain": "biology",
+              "stem_prompt": "In eukaryotic cells, where does transcription of nuclear genes take place? Answer:",
+              "answer_letter": "C",
+              "answer_text": "Nucleus",
+              "pred_letter": "A",
+              "pred_text": "Cytoplasm",
+              "option_mean_logprobs": {
+                "A": -3.1508243481318154,
+                "B": -5.31122350692749,
+                "C": -3.2443169156710305,
+                "D": -5.0729904770851135
+              },
+              "option_sum_logprobs": {
+                "A": -9.452473044395447,
+                "B": -10.62244701385498,
+                "C": -9.732950747013092,
+                "D": -35.510933339595795
+              },
+              "option_token_lengths": {
+                "A": 3,
+                "B": 2,
+                "C": 3,
+                "D": 7
+              }
+            }
+          }
+        },
+        "stem_mcq_acc": 0.25,
+        "stem_cloze_acc": 0.48333333333333334,
+        "delta_cloze_minus_mcq": 0.23333333333333334
+      },
+      "summary": {
+        "trivia_0shot_acc": 0.12,
+        "trivia_0shot_blank_rate": 0.0,
+        "trivia_2shot_acc": 0.36,
+        "trivia_2shot_blank_rate": 0.0,
+        "stem_mcq_acc": 0.25,
+        "stem_cloze_acc": 0.48333333333333334
+      }
+    }
+  },
+  "skipped_k": {}
+}
