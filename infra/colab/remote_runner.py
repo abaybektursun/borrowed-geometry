@@ -142,7 +142,8 @@ def _upload_presigned_put(url: str, file_path: pathlib.Path) -> None:
     data = file_path.read_bytes()
     req = urllib.request.Request(url, data=data, method="PUT")
     req.add_header("Content-Length", str(len(data)))
-    with urllib.request.urlopen(req, timeout=180) as resp:
+    req.add_header("Content-Type", "application/octet-stream")
+    with urllib.request.urlopen(req, timeout=300) as resp:
         if resp.status >= 400:
             raise RuntimeError(f"Presigned PUT failed with HTTP {resp.status}")
 

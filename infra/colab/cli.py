@@ -589,8 +589,16 @@ def cmd_run(
             bridge.upload_file(code_tar, code_key)
             code_presigned_url = bridge.presign_get(code_key, expires_s=expires_s)
             secrets_to_redact.append(code_presigned_url)
+        presign_gets: list[dict[str, str]] = []
+        for spec in getattr(args, "s3_get", None) or []:
+            if "=" not in spec:
+                raise ValueError(f"--s3-get expects 's3_key=dest_path', got {spec!r}")
+            s3_key, dest_path = spec.split("=", 1)
+            get_url = bridge.presign_get(s3_key.strip().lstrip("/"), expires_s=expires_s)
+            secrets_to_redact.append(get_url)
+            presign_gets.append({"url": get_url, "dest": dest_path.strip()})
         presign_file_local = tmp_dir / f"{job_id}_presign.json"
-        presign_payload: dict = {"puts": put_urls, "gets": []}
+        presign_payload: dict = {"puts": put_urls, "gets": presign_gets}
         if code_presigned_url is not None:
             presign_payload["code_url"] = code_presigned_url
         presign_file_local.write_text(json.dumps(presign_payload), encoding="utf-8")
@@ -1108,6 +1116,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--max-cu", type=float, default=None, help="refuse launch if estimated CU exceeds this cap")
     r.add_argument("--hang-timeout-s", type=float, default=0.0, help="optional silent-hang kill seconds (0=off)")
     r.add_argument("--s3-prefix", default=None, help="custom S3 prefix under bucket (default results/colab/<id>)")
+    r.add_argument("--s3-get", action="append", default=None, help="repeatable 's3_key=remote_dest' presigned GET artifact")
     r.add_argument("--no-s3", action="store_true", help="skip S3 bridge and download outputs directly")
     r.add_argument("--shard", default=None, help="shard label k/N exposed via CB_SHARD*")
     r.add_argument("--requirements", default=None, help="requirements.txt path inside repo to install on VM")

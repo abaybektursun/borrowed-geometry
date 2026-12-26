@@ -78,7 +78,9 @@ class S3Bridge:
     @property
     def s3(self):
         if self._s3 is None:
-            self._s3 = self._session().client("s3")
+            from botocore.config import Config
+
+            self._s3 = self._session().client("s3", config=Config(signature_version="s3v4"))
         return self._s3
 
     @property

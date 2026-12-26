@@ -1,0 +1,1013 @@
+"""Phase V — Exp 17D: Colab Hard-Science Ablations (Zero Sprawl, Fortifying the 4 Core Pillars).
+
+Three high-rigor, non-blocking ablations engineered for continuous Colab Ultra execution:
+  1. ``multiseed_eval``: True n=3 multi-seed Genesis statistics (seed 42, 101, 202 across
+     English / Proteins / Integers) — Phi_Platonic, Wang unsigned, Bento single-head,
+     beta_eff, C1a, C2, and Shuffled-P2 Two-Species classification (mean +/- std).
+  2. ``mask_ablation``: Exact zero-leakage Causal vs Prefix-LM Bidirectional attention mask
+     ablation on the EXACT SAME frozen Platonic crystal (Feynman v2, English 1000M,
+     Proteins 1000M@beta*=8.0, plus RowShuffle controls). Tests:
+       - ``causal`` (Volterra nilpotent causal operator)
+       - ``full_prefix_bidir`` (context 0..2N bidirectional in all layers; y_q absent)
+       - ``upper_ind_prefix_bidir`` (lower PrevToken layers CAUSAL; upper Induction layers
+         prefix-LM bidirectional — exact Volterra -> symmetric Gram transition!)
+       - ``upper_loops in {1, 2}`` (proves whether lifting the causal mask on the upper
+         induction slice breaks the 1-step Volterra floor under looping).
+  3. ``mlm_and_duality``:
+       (a) Bidirectional MLM Trap: exact fp64 Phi_Platonic (causal & mask-agnostic K-comp),
+           Wang unsigned, Bento single-head, and beta_eff on ``facebook/esm2_t30_150M_UR50D``
+           and ``FacebookAI/roberta-base`` vs autoregressive Proteins/English 1000M.
+       (b) Proteins 1000M 2x2x4 Thermodynamic Duality Factorial:
+           task in {c1a, c2} x pre_readout_rmsnorm in {False, True} x beta in {1, 2, 4, 8}
+           on ``top8_ind_L6_8`` — cleanly disentangling temperature vs RMSNorm effects.
+"""
+from __future__ import annotations
+
+import argparse
+import gc
+import json
+import math
+import os
+import statistics
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any, Sequence
+
+_REPO_ROOT = str(Path(__file__).resolve().parents[3])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+from torch import Tensor
+
+from studies.borrowed_geometry.experiments.exp17a_physics_closure import (
+    _build_dry_tinylm,
+    _fit_and_eval_adapter,
+    _load_genesis_slice_or_lm,
+    _load_s3_compiler_lm,
+    _resolve_device,
+    _resolve_dtype,
+)
+from studies.borrowed_geometry.lib.backbones import _apply_rope, _build_rope_from_positions
+from studies.borrowed_geometry.lib.exp9_compiler import (
+    CompilerConfig,
+    FrozenCompilerSlice,
+    TinyCompilerLM,
+    _build_prefix_lm_mask,
+)
+from studies.borrowed_geometry.lib.exp15a_feynman_procrustes import (
+    FeynmanV2Operator,
+    build_feynman_v2_operator,
+    build_row_shuffle_feynman_v2,
+)
+from studies.borrowed_geometry.lib.exp16a_genesis import (
+    DEFAULT_S3_CKPT_PREFIX,
+    GENESIS_88M_CONFIG,
+    UNIVERSES,
+    ckpt_filename,
+)
+from studies.borrowed_geometry.lib.exp17_schema import SCHEMA_VERSION, atomic_write_json
+from studies.borrowed_geometry.lib.exp17a_physics import (
+    PROTEINS_TOP8_IND_HEADS,
+    BetaScalingContext,
+    CanonicalAttnWeights,
+    ShuffledHaarLorenz63Task,
+    compute_lowfreq_rope_mask,
+    compute_phi_platonic_and_beta_eff,
+    is_valid_json,
+    pull_dir_from_s3,
+    strip_non_json,
+    sync_dir_to_s3,
+)
+from studies.borrowed_geometry.lib.physics_tasks import HaarLorenz63Task
+from studies.borrowed_geometry.lib.tasks import (
+    InContextLDSTask,
+    InContextLinearRegressionTask,
+    TaskBatch,
+)
+
+
+CANONICAL_PHASES: tuple[str, ...] = (
+    "multiseed_eval",
+    "mask_ablation",
+    "mlm_and_duality",
+)
+
+
+def _cleanup_mem() -> None:
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+
+def _save_json(path: Path, payload: dict[str, Any], out_dir: Path, s3_sync_prefix: str | None) -> None:
+    atomic_write_json(path, strip_non_json(payload))
+    sync_dir_to_s3(out_dir, s3_sync_prefix)
+
+
+def _load_json(path: Path) -> dict[str, Any]:
+    with open(path, "r", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def _check_watchdog(t_start: float, max_minutes: float, label: str) -> None:
+    if max_minutes <= 0:
+        return
+    elapsed = (time.time() - t_start) / 60.0
+    if elapsed >= max_minutes:
+        raise TimeoutError(f"Watchdog {max_minutes:.1f}m hit before {label} (elapsed={elapsed:.2f}m)")
+
+
+# ---------------------------------------------------------------------------
+# Zero-Leakage Prefix-LM Linear Regression Task & Mask-Controlled Backbone
+# ---------------------------------------------------------------------------
+
+class PrefixLinearRegressionTask:
+    """Strictly zero-leakage prefix-LM in-context linear regression (T = 2*N + 2).
+
+    Layout (input_dim = d + 4, output_dim = 1):
+      t = 0          : [0_d, 0,   0, 0, 1]  (anchor/sink token, mask = 0)
+      t = 2i + 1     : [x_i, 0,   1, 0, 0]  (context input x_i, i=0..N-1, mask = 0)
+      t = 2i + 2     : [0_d, y_i, 0, 1, 0]  (context label y_i, i=0..N-1, mask = 0)
+      t = 2N + 1     : [x_q, 0,   1, 0, 0]  (query input x_q, mask = 1, target = [y_q])
+
+    CRITICAL ZERO-LEAKAGE INVARIANT:
+      ``y_q`` NEVER appears anywhere in ``inputs``. Under prefix_len = 2*N + 1,
+      context tokens ``0..2N`` attend bidirectionally to each other (never to ``2N+1``),
+      and query ``x_q`` at ``2N+1`` attends causally to ``0..2N+1``.
+    """
+
+    def __init__(self, d: int = 8, noise_std: float = 0.1):
+        self.d = int(d)
+        self.noise_std = float(noise_std)
+        self.input_dim = self.d + 4
+        self.output_dim = 1
+        self.loss_kind = "mse"
+
+    def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        if length < 1:
+            raise ValueError(f"PrefixLinearRegressionTask requires length >= 1, got {length}")
+        gen = torch.Generator().manual_seed(int(seed))
+        # Sample N context examples + 1 independent query example
+        xs_all = torch.randn(batch_size, length + 1, self.d, generator=gen)
+        w = torch.randn(batch_size, self.d, 1, generator=gen) / math.sqrt(float(self.d))
+        eps = torch.randn(batch_size, length + 1, 1, generator=gen) * self.noise_std
+        ys_all = torch.bmm(xs_all, w) + eps  # [B, N+1, 1]
+
+        T = 2 * length + 2
+        x = torch.zeros(batch_size, T, self.input_dim)
+        y = torch.zeros(batch_size, T, 1)
+        mask = torch.zeros(batch_size, T)
+
+        x[:, 0, self.d + 3] = 1.0  # anchor
+        x[:, 1 : 2 * length : 2, : self.d] = xs_all[:, :length, :]
+        x[:, 1 : 2 * length : 2, self.d + 1] = 1.0
+        x[:, 2 : 2 * length + 1 : 2, self.d : self.d + 1] = ys_all[:, :length, :]
+        x[:, 2 : 2 * length + 1 : 2, self.d + 2] = 1.0
+
+        # Query at final position T - 1 = 2*length + 1 (y_q NEVER written into x!)
+        x[:, T - 1, : self.d] = xs_all[:, length, :]
+        x[:, T - 1, self.d + 1] = 1.0
+        y[:, T - 1, :] = ys_all[:, length, :]
+        mask[:, T - 1] = 1.0
+
+        return TaskBatch(inputs=x, targets=y, mask=mask, length=length)
+
+
+class MaskControlledBackbone(nn.Module):
+    """Zero-mutation mask-mode & upper-half looping wrapper for frozen slices.
+
+    Supports both ``FrozenCompilerSlice`` (TinyCompilerLM) and ``FeynmanV2Operator``.
+    Mask modes:
+      - ``causal``: every layer uses causal lower-triangular attention.
+      - ``full_prefix_bidir``: every layer uses prefix-LM mask (prefix_len = T - 1).
+      - ``upper_ind_prefix_bidir``: lower layers ``< split_idx`` stay strictly CAUSAL
+        (preserving exact lag-1 PrevToken binding), while upper layers ``>= split_idx``
+        use prefix-LM bidirectional mask (prefix_len = T - 1, turning Volterra into Gram!).
+    """
+
+    def __init__(
+        self,
+        base_backbone: nn.Module,
+        *,
+        mask_mode: str = "causal",
+        split_idx: int = 1,
+        upper_loops: int = 1,
+    ):
+        super().__init__()
+        if mask_mode not in ("causal", "full_prefix_bidir", "upper_ind_prefix_bidir"):
+            raise ValueError(f"Unsupported mask_mode={mask_mode!r}")
+        if upper_loops < 1:
+            raise ValueError(f"upper_loops must be >= 1, got {upper_loops}")
+        self.backbone = base_backbone
+        self.layers = base_backbone.layers
+        self.hidden_size = int(getattr(base_backbone, "hidden_size", getattr(base_backbone, "hidden_dim")))
+        self.hidden_dim = self.hidden_size
+        self.n_layers = len(self.layers)
+        self.num_layers = self.n_layers
+        self.compute_dtype = getattr(base_backbone, "compute_dtype", torch.float32)
+        self.mask_mode = mask_mode
+        self.split_idx = int(max(0, min(split_idx, self.n_layers)))
+        self.upper_loops = int(upper_loops)
+        self.bidirectional = (mask_mode != "causal")
+        self.is_bidirectional = self.bidirectional
+        self._is_feynman = isinstance(base_backbone, FeynmanV2Operator)
+
+        for p in self.parameters():
+            p.requires_grad_(False)
+        super().train(False)
+
+    def train(self, mode: bool = True) -> "MaskControlledBackbone":
+        return super().train(False)
+
+    def forward(self, x: Tensor, position_ids: Tensor | None = None) -> Tensor:
+        B, T, H = x.shape
+        h = x.to(dtype=self.compute_dtype)
+        device = h.device
+        prefix_mask = (
+            _build_prefix_lm_mask(B, T, prefix_len=max(1, T - 1), device=device)
+            if self.mask_mode != "causal"
+            else None
+        )
+
+        if position_ids is None:
+            position_ids = torch.arange(T, device=device).unsqueeze(0).expand(B, -1)
+        else:
+            position_ids = position_ids.to(device=device)
+
+        rope_cache: dict[float, tuple[Tensor, Tensor]] = {}
+
+        def _get_rope(idx: int) -> tuple[Tensor, Tensor]:
+            if self._is_feynman:
+                theta = float(self.backbone.layer_rope_thetas[idx])
+                hd = int(self.backbone.head_dim)
+            else:
+                theta = float(self.backbone.rope_theta)
+                hd = int(self.backbone.head_dim)
+            if theta not in rope_cache:
+                rope_cache[theta] = _build_rope_from_positions(position_ids, hd, theta)
+            return rope_cache[theta]
+
+        def _apply_layer(idx: int, cur: Tensor) -> Tensor:
+            lyr = self.layers[idx]
+            cos, sin = _get_rope(idx)
+            if self.mask_mode == "causal":
+                am, ic = None, True
+            elif self.mask_mode == "full_prefix_bidir":
+                am, ic = prefix_mask, False
+            else:
+                # upper_ind_prefix_bidir: lower < split stays strictly causal!
+                if idx < self.split_idx:
+                    am, ic = None, True
+                else:
+                    am, ic = prefix_mask, False
+            return lyr(cur, cos, sin, attn_mask=am, is_causal=ic)
+
+        # Lower half runs once
+        for idx in range(self.split_idx):
+            h = _apply_layer(idx, h)
+
+        # Upper half runs upper_loops times (K=1 standard, K=2 looped)
+        for _ in range(self.upper_loops):
+            for idx in range(self.split_idx, self.n_layers):
+                h = _apply_layer(idx, h)
+
+        return h.float()
+
+
+# ---------------------------------------------------------------------------
+# Bidirectional Encoder (ESM-2 / RoBERTa) Canonical Extractor for Phi_Platonic
+# ---------------------------------------------------------------------------
+
+def extract_encoder_canonical_layers(
+    hf_model: nn.Module,
+    *,
+    arch_tag: str,
+    l_ref: int = 64,
+) -> list[CanonicalAttnWeights]:
+    """Extract exact fp64 ``CanonicalAttnWeights`` for ESM-2 or RoBERTa encoders."""
+    cfg = hf_model.config
+    if hasattr(hf_model, "encoder") and hasattr(hf_model.encoder, "layer"):
+        layers = hf_model.encoder.layer
+    elif hasattr(hf_model, "base_model") and hasattr(hf_model.base_model, "encoder"):
+        layers = hf_model.base_model.encoder.layer
+    else:
+        raise ValueError(f"Unsupported encoder model structure: {type(hf_model).__name__}")
+
+    d_model = int(cfg.hidden_size)
+    n_q = int(cfg.num_attention_heads)
+    head_dim = d_model // n_q
+    out: list[CanonicalAttnWeights] = []
+
+    for l_idx, layer in enumerate(layers):
+        sa = layer.attention.self
+        o_dense = layer.attention.output.dense
+        W_Q_raw = sa.query.weight.detach().cpu().to(torch.float64).view(n_q, head_dim, d_model)
+        W_K_raw = sa.key.weight.detach().cpu().to(torch.float64).view(n_q, head_dim, d_model)
+        W_V_raw = sa.value.weight.detach().cpu().to(torch.float64).view(n_q, head_dim, d_model)
+        W_O = (
+            o_dense.weight.detach()
+            .cpu()
+            .to(torch.float64)
+            .view(d_model, n_q, head_dim)
+            .permute(1, 0, 2)
+            .contiguous()
+        )
+        b_Q = sa.query.bias.detach().cpu().to(torch.float64).view(n_q, head_dim) if sa.query.bias is not None else None
+        b_K = sa.key.bias.detach().cpu().to(torch.float64).view(n_q, head_dim) if sa.key.bias is not None else None
+
+        # ESM-2 is Pre-LN (layer.attention.LayerNorm); RoBERTa is Post-LN (no pre-LN inside block)
+        pre_ln = getattr(layer.attention, "LayerNorm", None)
+        if pre_ln is not None and isinstance(pre_ln, nn.LayerNorm):
+            norm_type = "layernorm"
+            gamma = pre_ln.weight.detach().cpu().to(torch.float64).reshape(d_model)
+            if pre_ln.bias is not None:
+                beta_ln = pre_ln.bias.detach().cpu().to(torch.float64).reshape(d_model)
+                sQ = torch.einsum("hjd,d->hj", W_Q_raw, beta_ln)
+                sK = torch.einsum("hjd,d->hj", W_K_raw, beta_ln)
+                b_Q = sQ if b_Q is None else (b_Q + sQ)
+                b_K = sK if b_K is None else (b_K + sK)
+
+            def _fold(W: Tensor) -> Tensor:
+                U = W * gamma.view(1, 1, d_model)
+                return U - U.mean(dim=-1, keepdim=True)
+
+            W_Q_t, W_K_t, W_V_t = _fold(W_Q_raw), _fold(W_K_raw), _fold(W_V_raw)
+        else:
+            norm_type = "layernorm"
+            W_Q_t, W_K_t, W_V_t = W_Q_raw, W_K_raw, W_V_raw
+
+        # RoPE: ESM-2 has sa.rotary_embeddings.inv_freq; RoBERTa uses learned absolute pos emb
+        rot = getattr(sa, "rotary_embeddings", None)
+        if rot is not None and hasattr(rot, "inv_freq"):
+            inv_freq = rot.inv_freq.detach().cpu().to(torch.float64).reshape(-1)
+            omegas = torch.zeros(head_dim, dtype=torch.float64)
+            n_rot = min(inv_freq.numel() * 2, head_dim)
+            half = n_rot // 2
+            omegas[:half] = inv_freq[:half]
+            omegas[half : 2 * half] = inv_freq[:half]
+            cutoff = math.pi / (2.0 * float(l_ref))
+            lf_mask = omegas <= cutoff
+            cos_w = torch.cos(omegas * float(l_ref)).clamp_min(0.0)
+        else:
+            omegas = torch.zeros(head_dim, dtype=torch.float64)
+            lf_mask = torch.ones(head_dim, dtype=torch.bool)
+            cos_w = torch.ones(head_dim, dtype=torch.float64)
+
+        out.append(
+            CanonicalAttnWeights(
+                layer_idx=l_idx,
+                arch=arch_tag,
+                d_model=d_model,
+                n_q_heads=n_q,
+                n_kv_heads=n_q,
+                head_dim=head_dim,
+                W_Q_tilde=W_Q_t,
+                W_K_tilde=W_K_t,
+                W_V_tilde=W_V_t,
+                W_Q_hat=W_Q_t,
+                W_K_hat=W_K_t,
+                W_Q_bar=W_Q_t,
+                W_K_bar=W_K_t,
+                W_O=W_O,
+                b_Q=b_Q,
+                b_K=b_K,
+                norm_type=norm_type,
+                has_qk_norm=False,
+                qk_norm_mode="none",
+                rope_omegas=omegas,
+                lowfreq_mask=lf_mask,
+                lowfreq_cos_weights=cos_w,
+            )
+        )
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Phase 1: True n=3 Multi-Seed Genesis Statistics
+# ---------------------------------------------------------------------------
+
+def _load_local_tinylm(ckpt_path: Path, device: torch.device) -> TinyCompilerLM:
+    blob = torch.load(str(ckpt_path), map_location="cpu", weights_only=False)
+    cfg_raw = blob.get("cfg") or blob.get("config") or {}
+    if isinstance(cfg_raw, CompilerConfig):
+        cfg = cfg_raw
+    elif isinstance(cfg_raw, dict) and cfg_raw:
+        cfg = CompilerConfig(**{k: v for k, v in cfg_raw.items() if hasattr(CompilerConfig, k)})
+    else:
+        cfg = GENESIS_88M_CONFIG
+    lm = TinyCompilerLM(cfg, init_seed=42)
+    sd = blob.get("model_state_dict") or blob.get("state_dict") or blob
+    # Strip possible _orig_mod. prefix from torch.compile
+    clean_sd = {k.replace("_orig_mod.", ""): v for k, v in sd.items()}
+    lm.load_state_dict(clean_sd, strict=True)
+    return lm.to(device).eval()
+
+
+def run_phase_multiseed_eval(
+    *,
+    out_dir: Path,
+    multiseed_dir: Path | None,
+    ckpt_dir: Path,
+    s3_ckpt_prefix: str | None,
+    s3_sync_prefix: str | None,
+    device: torch.device,
+    compute_dtype: torch.dtype,
+    train_steps: int,
+    batch_size: int,
+    dry: bool,
+    resume: bool,
+    t_start: float,
+    max_minutes: float,
+) -> dict[str, Any]:
+    phase_name = "multiseed_eval"
+    phase_path = out_dir / f"{phase_name}.json"
+    if resume and is_valid_json(phase_path):
+        print(f"[Exp17D] Skipping completed {phase_name} (--resume)", flush=True)
+        return _load_json(phase_path)
+
+    items_dir = out_dir / phase_name / "items"
+    items_dir.mkdir(parents=True, exist_ok=True)
+
+    c1a_task = InContextLinearRegressionTask(d=4 if dry else 8, noise_std=0.1)
+    c2_task = InContextLDSTask(d=2 if dry else 4)
+    p2_ord = HaarLorenz63Task()
+    p2_shuf = ShuffledHaarLorenz63Task()
+
+    # Discover candidate checkpoints: local multiseed_dir (<u_s{seed}>/<u_tokM.pt>) + optional s42 from S3
+    jobs: list[dict[str, Any]] = []
+    if dry:
+        for u in ("english", "proteins", "integers"):
+            for s in (42, 101, 202):
+                jobs.append({"universe": u, "seed": s, "tokens_m": 300, "path": None})
+    else:
+        if multiseed_dir is not None and multiseed_dir.is_dir():
+            for sub in sorted(multiseed_dir.iterdir()):
+                if not sub.is_dir() or "_s" not in sub.name:
+                    continue
+                u, s_str = sub.name.rsplit("_s", 1)
+                if u not in UNIVERSES or not s_str.isdigit():
+                    continue
+                seed_i = int(s_str)
+                for pt in sorted(sub.glob(f"{u}_*M.pt")):
+                    tok_part = pt.stem.split("_")[-1].rstrip("M")
+                    if tok_part.isdigit():
+                        jobs.append({
+                            "universe": u,
+                            "seed": seed_i,
+                            "tokens_m": int(tok_part),
+                            "path": str(pt),
+                        })
+        # Also include matched seed=42 checkpoints (10M, 30M, 100M, 300M) for direct n=3 stats
+        seen_toks_by_u: dict[str, set[int]] = {}
+        for j in jobs:
+            seen_toks_by_u.setdefault(j["universe"], set()).add(j["tokens_m"])
+        for u, toks in sorted(seen_toks_by_u.items()):
+            for tm in sorted(toks):
+                jobs.append({"universe": u, "seed": 42, "tokens_m": tm, "path": None})
+
+    rows: list[dict[str, Any]] = []
+    for job in jobs:
+        u = str(job["universe"])
+        s = int(job["seed"])
+        tm = int(job["tokens_m"])
+        cid = f"{u}_s{s}_{tm}M"
+        ipath = items_dir / f"{cid}.json"
+        if resume and is_valid_json(ipath):
+            rows.append(_load_json(ipath))
+            continue
+
+        _check_watchdog(t_start, max_minutes, f"multiseed:{cid}")
+        print(f"[Exp17D multiseed] Evaluating {cid} ...", flush=True)
+        if dry:
+            lm = _build_dry_tinylm(cid, n_layers=4, d_model=32, n_heads=4).to(device).eval()
+        elif job["path"] is not None:
+            lm = _load_local_tinylm(Path(job["path"]), device=device)
+        else:
+            fn = ckpt_filename(u, tm)
+            base_s3 = (s3_ckpt_prefix or DEFAULT_S3_CKPT_PREFIX).rstrip("/")
+            lm = _load_s3_compiler_lm(
+                ckpt_dir / u,
+                [f"{base_s3}/{u}/{fn}"],
+                device=device,
+                dry=False,
+                dry_tag=cid,
+            )
+
+        phi_res = compute_phi_platonic_and_beta_eff(lm, l_ref=64)
+        sl = FrozenCompilerSlice(lm, 0, len(lm.layers), compute_dtype=compute_dtype, zero_mlp=True).to(device)
+        del lm
+        _cleanup_mem()
+
+        _, c1a_ev = _fit_and_eval_adapter(
+            sl, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
+            pre_readout_rmsnorm=True, seed=1700 + s, dry=dry,
+        )
+        _, c2_ev = _fit_and_eval_adapter(
+            sl, c2_task, device=device, train_steps=train_steps, batch_size=batch_size,
+            pre_readout_rmsnorm=True, seed=1800 + s, dry=dry,
+        )
+        _, p2_ord_ev = _fit_and_eval_adapter(
+            sl, p2_ord, device=device, train_steps=train_steps, batch_size=batch_size,
+            pre_readout_rmsnorm=True, seed=1900 + s, dry=dry,
+        )
+        _, p2_shuf_ev = _fit_and_eval_adapter(
+            sl, p2_shuf, device=device, train_steps=train_steps, batch_size=batch_size,
+            pre_readout_rmsnorm=True, seed=1950 + s, dry=dry,
+        )
+        del sl
+        _cleanup_mem()
+
+        rec = {
+            "ckpt_id": cid,
+            "universe": u,
+            "seed": s,
+            "tokens_m": tm,
+            "phi_platonic": float(phi_res["phi_platonic"]),
+            "phi_kcomp": float(phi_res["phi_kcomp"]),
+            "phi_wang_unsigned": float(phi_res["phi_wang_unsigned"]),
+            "phi_bento_single_head": float(phi_res["phi_bento_single_head"]),
+            "beta_eff": float(phi_res["beta_eff"]),
+            "c1a_l64": float(c1a_ev["eval_l64"]),
+            "c2_l64": float(c2_ev["eval_l64"]),
+            "p2_ord_l64": float(p2_ord_ev["eval_l64"]),
+            "p2_shuf_l64": float(p2_shuf_ev["eval_l64"]),
+            "species": (
+                "species2_global"
+                if (p2_shuf_ev["eval_l64"] < 0.35 and p2_shuf_ev["eval_l64"] < p2_shuf_ev["eval_l16"])
+                else ("species1_local" if p2_ord_ev["eval_l64"] < 0.35 else "null")
+            ),
+        }
+        _save_json(ipath, rec, out_dir, s3_sync_prefix)
+        rows.append(rec)
+
+    # Aggregate mean +/- std grouped by (universe, tokens_m)
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for r in rows:
+        gk = f"{r['universe']}_{r['tokens_m']}M"
+        grouped.setdefault(gk, []).append(r)
+
+    agg: dict[str, dict[str, Any]] = {}
+    metric_keys = ("phi_platonic", "phi_wang_unsigned", "phi_bento_single_head", "beta_eff", "c1a_l64", "c2_l64", "p2_ord_l64", "p2_shuf_l64")
+    for gk, grp in sorted(grouped.items()):
+        entry: dict[str, Any] = {
+            "n_seeds": len(grp),
+            "seeds": sorted(int(x["seed"]) for x in grp),
+        }
+        for mk in metric_keys:
+            vals = [float(x[mk]) for x in grp]
+            entry[f"{mk}_mean"] = float(statistics.mean(vals))
+            entry[f"{mk}_std"] = float(statistics.stdev(vals)) if len(vals) >= 2 else 0.0
+        agg[gk] = entry
+
+    payload = {
+        "schema_version": SCHEMA_VERSION,
+        "phase": phase_name,
+        "dry": bool(dry),
+        "n_evaluated": len(rows),
+        "aggregated": agg,
+        "rows": rows,
+    }
+    _save_json(phase_path, payload, out_dir, s3_sync_prefix)
+    return payload
+
+
+# ---------------------------------------------------------------------------
+# Phase 2: Exact Zero-Leakage Causal vs Prefix-LM Bidirectional Mask Ablation
+# ---------------------------------------------------------------------------
+
+def run_phase_mask_ablation(
+    *,
+    out_dir: Path,
+    ckpt_dir: Path,
+    s3_ckpt_prefix: str | None,
+    s3_sync_prefix: str | None,
+    device: torch.device,
+    compute_dtype: torch.dtype,
+    train_steps: int,
+    batch_size: int,
+    dry: bool,
+    resume: bool,
+    t_start: float,
+    max_minutes: float,
+) -> dict[str, Any]:
+    phase_name = "mask_ablation"
+    phase_path = out_dir / f"{phase_name}.json"
+    if resume and is_valid_json(phase_path):
+        print(f"[Exp17D] Skipping completed {phase_name} (--resume)", flush=True)
+        return _load_json(phase_path)
+
+    items_dir = out_dir / phase_name / "items"
+    items_dir.mkdir(parents=True, exist_ok=True)
+
+    task = PrefixLinearRegressionTask(d=4 if dry else 8, noise_std=0.1)
+
+    # Build model specs: (model_id, builder, split_idx, beta, beta_heads, pre_rms)
+    d_fv2 = 64 if dry else 512
+    h_fv2 = 8
+    hd_fv2 = d_fv2 // h_fv2
+    specs: list[dict[str, Any]] = [
+        {
+            "model_id": "feynman_v2",
+            "kind": "feynman_v2",
+            "split_idx": 1,
+            "beta": None,
+            "beta_heads": None,
+            "pre_rms": False,
+        },
+        {
+            "model_id": "rowshuffle_feynman_v2",
+            "kind": "rowshuffle_feynman_v2",
+            "split_idx": 1,
+            "beta": None,
+            "beta_heads": None,
+            "pre_rms": False,
+        },
+        {
+            "model_id": "english_1000M",
+            "kind": "genesis_english_1000M",
+            "split_idx": 2 if dry else 6,
+            "beta": None,
+            "beta_heads": None,
+            "pre_rms": True,
+        },
+        {
+            "model_id": "rowshuffle_english_1000M",
+            "kind": "rowshuffle_english_1000M",
+            "split_idx": 2 if dry else 6,
+            "beta": None,
+            "beta_heads": None,
+            "pre_rms": True,
+        },
+        {
+            "model_id": "proteins_1000M_beta8",
+            "kind": "genesis_proteins_1000M",
+            "split_idx": 2 if dry else 6,
+            "beta": 8.0,
+            "beta_heads": [(1, 0), (2, 1)] if dry else list(PROTEINS_TOP8_IND_HEADS),
+            "pre_rms": False,
+        },
+    ]
+
+    modes = ("causal", "full_prefix_bidir", "upper_ind_prefix_bidir")
+    loops = (1, 2)
+    rows: list[dict[str, Any]] = []
+
+    for sp in specs:
+        mid = str(sp["model_id"])
+        kind = str(sp["kind"])
+        if kind == "feynman_v2":
+            base = build_feynman_v2_operator(
+                d_model=d_fv2, n_heads=h_fv2, head_dim=hd_fv2, n_layers=4, compute_dtype=compute_dtype
+            ).to(device)
+        elif kind == "rowshuffle_feynman_v2":
+            op_tmp = build_feynman_v2_operator(
+                d_model=d_fv2, n_heads=h_fv2, head_dim=hd_fv2, n_layers=4, compute_dtype=compute_dtype
+            )
+            base = build_row_shuffle_feynman_v2(op_tmp, seed=43).to(device)
+            del op_tmp
+        elif kind == "genesis_english_1000M":
+            base = _load_genesis_slice_or_lm(
+                "english", 1000, ckpt_dir=ckpt_dir, s3_ckpt_prefix=s3_ckpt_prefix,
+                compute_dtype=compute_dtype, device=device, dry=dry,
+            )
+        elif kind == "rowshuffle_english_1000M":
+            base = _load_genesis_slice_or_lm(
+                "english", 1000, ckpt_dir=ckpt_dir, s3_ckpt_prefix=s3_ckpt_prefix,
+                compute_dtype=compute_dtype, device=device, dry=dry, mode="row_shuffle",
+            )
+        elif kind == "genesis_proteins_1000M":
+            base = _load_genesis_slice_or_lm(
+                "proteins", 1000, ckpt_dir=ckpt_dir, s3_ckpt_prefix=s3_ckpt_prefix,
+                compute_dtype=compute_dtype, device=device, dry=dry,
+            )
+        else:
+            raise ValueError(kind)
+
+        for mm in modes:
+            for k_loop in loops:
+                # full_prefix_bidir with k_loop=2 is redundant; test k_loop=2 on causal & upper_ind_prefix_bidir
+                if mm == "full_prefix_bidir" and k_loop > 1:
+                    continue
+                cid = f"{mid}__{mm}__K{k_loop}"
+                ipath = items_dir / f"{cid}.json"
+                if resume and is_valid_json(ipath):
+                    rows.append(_load_json(ipath))
+                    continue
+
+                _check_watchdog(t_start, max_minutes, f"mask_ablation:{cid}")
+                print(f"[Exp17D mask] Running {cid} ...", flush=True)
+                wrapped = MaskControlledBackbone(
+                    base,
+                    mask_mode=mm,
+                    split_idx=int(sp["split_idx"]),
+                    upper_loops=int(k_loop),
+                ).to(device)
+
+                _, ev = _fit_and_eval_adapter(
+                    wrapped,
+                    task,
+                    device=device,
+                    train_steps=train_steps,
+                    batch_size=batch_size,
+                    beta=sp["beta"],
+                    beta_heads=sp["beta_heads"],
+                    pre_readout_rmsnorm=bool(sp["pre_rms"]),
+                    seed=1740 + k_loop,
+                    dry=dry,
+                )
+                rec = {
+                    "cell_id": cid,
+                    "model_id": mid,
+                    "is_row_shuffle": mid.startswith("rowshuffle_"),
+                    "mask_mode": mm,
+                    "upper_loops": int(k_loop),
+                    "split_idx": int(sp["split_idx"]),
+                    "eval_l16": float(ev["eval_l16"]),
+                    "eval_l32": float(ev["eval_l32"]),
+                    "eval_l64": float(ev["eval_l64"]),
+                    "train_final_loss": float(ev["train_final_loss"]),
+                }
+                _save_json(ipath, rec, out_dir, s3_sync_prefix)
+                rows.append(rec)
+
+        del base
+        _cleanup_mem()
+
+    # Check zero-leakage sanity on row_shuffle controls
+    rs_min = min((r["eval_l64"] for r in rows if r["is_row_shuffle"]), default=1.0)
+    payload = {
+        "schema_version": SCHEMA_VERSION,
+        "phase": phase_name,
+        "dry": bool(dry),
+        "zero_leakage_rowshuffle_min_l64": float(rs_min),
+        "zero_leakage_ok": bool(dry or rs_min > 0.70),
+        "rows": rows,
+    }
+    _save_json(phase_path, payload, out_dir, s3_sync_prefix)
+    return payload
+
+
+# ---------------------------------------------------------------------------
+# Phase 3: Bidirectional MLM Trap + Proteins C1a/C2 Thermodynamic Duality 2x2x4
+# ---------------------------------------------------------------------------
+
+def run_phase_mlm_and_duality(
+    *,
+    out_dir: Path,
+    ckpt_dir: Path,
+    s3_ckpt_prefix: str | None,
+    s3_sync_prefix: str | None,
+    device: torch.device,
+    compute_dtype: torch.dtype,
+    train_steps: int,
+    batch_size: int,
+    dry: bool,
+    resume: bool,
+    t_start: float,
+    max_minutes: float,
+) -> dict[str, Any]:
+    phase_name = "mlm_and_duality"
+    phase_path = out_dir / f"{phase_name}.json"
+    if resume and is_valid_json(phase_path):
+        print(f"[Exp17D] Skipping completed {phase_name} (--resume)", flush=True)
+        return _load_json(phase_path)
+
+    items_dir = out_dir / phase_name / "items"
+    items_dir.mkdir(parents=True, exist_ok=True)
+
+    # Part A: Bidirectional MLM Trap (ESM-2 150M + RoBERTa-base)
+    mlm_rows: list[dict[str, Any]] = []
+    if dry:
+        from transformers import EsmConfig, EsmModel, RobertaConfig, RobertaModel
+        mlm_specs = [
+            ("esm2_dry", lambda: EsmModel(EsmConfig(vocab_size=33, hidden_size=32, num_hidden_layers=3, num_attention_heads=4, intermediate_size=64, position_embedding_type="rotary")).eval(), "esm2"),
+            ("roberta_dry", lambda: RobertaModel(RobertaConfig(vocab_size=64, hidden_size=32, num_hidden_layers=3, num_attention_heads=4, intermediate_size=64)).eval(), "roberta"),
+        ]
+    else:
+        from transformers import AutoModel
+        mlm_specs = [
+            ("esm2_t30_150M", lambda: AutoModel.from_pretrained("facebook/esm2_t30_150M_UR50D").eval(), "esm2"),
+            ("roberta_base", lambda: AutoModel.from_pretrained("FacebookAI/roberta-base").eval(), "roberta"),
+        ]
+
+    for mid, loader_fn, arch_tag in mlm_specs:
+        ipath = items_dir / f"mlm_{mid}.json"
+        if resume and is_valid_json(ipath):
+            mlm_rows.append(_load_json(ipath))
+            continue
+        _check_watchdog(t_start, max_minutes, f"mlm:{mid}")
+        print(f"[Exp17D mlm] Extracting Phi_Platonic for {mid} ...", flush=True)
+        mod = loader_fn()
+        c_layers = extract_encoder_canonical_layers(mod, arch_tag=arch_tag, l_ref=64)
+        del mod
+        _cleanup_mem()
+        res = compute_phi_platonic_and_beta_eff(c_layers, l_ref=64)
+        rec = {
+            "model_id": mid,
+            "arch": arch_tag,
+            "is_bidirectional_mlm": True,
+            "n_layers": len(c_layers),
+            "phi_platonic": float(res["phi_platonic"]),
+            "phi_kcomp_mask_agnostic": float(res["phi_kcomp"]),
+            "phi_raw": float(res["phi_raw"]),
+            "phi_wang_unsigned": float(res["phi_wang_unsigned"]),
+            "phi_bento_single_head": float(res["phi_bento_single_head"]),
+            "beta_eff": float(res["beta_eff"]),
+            "tau_k_max": float(res["tau_k_max"]),
+            "best_pair": res["best_pair"],
+        }
+        _save_json(ipath, rec, out_dir, s3_sync_prefix)
+        mlm_rows.append(rec)
+
+    # Part B: Proteins 1000M 2x2x4 Thermodynamic Duality Factorial (C1a vs C2 x rms0/1 x beta)
+    prot_slice = _load_genesis_slice_or_lm(
+        "proteins", 1000, ckpt_dir=ckpt_dir, s3_ckpt_prefix=s3_ckpt_prefix,
+        compute_dtype=compute_dtype, device=device, dry=dry,
+    )
+    prot_rs = _load_genesis_slice_or_lm(
+        "proteins", 1000, ckpt_dir=ckpt_dir, s3_ckpt_prefix=s3_ckpt_prefix,
+        compute_dtype=compute_dtype, device=device, dry=dry, mode="row_shuffle",
+    )
+    c1a_task = InContextLinearRegressionTask(d=4 if dry else 8, noise_std=0.1)
+    c2_task = InContextLDSTask(d=2 if dry else 4)
+    top8_heads = [(1, 0), (2, 1)] if dry else list(PROTEINS_TOP8_IND_HEADS)
+    betas = (1.0, 8.0) if dry else (1.0, 2.0, 4.0, 8.0)
+
+    duality_rows: list[dict[str, Any]] = []
+    for tname, task_obj in (("c1a", c1a_task), ("c2", c2_task)):
+        for pre_rms in (False, True):
+            for beta in betas:
+                cid = f"proteins_duality_{tname}_b{beta}_rms{int(pre_rms)}"
+                ipath = items_dir / f"{cid}.json"
+                if resume and is_valid_json(ipath):
+                    duality_rows.append(_load_json(ipath))
+                    continue
+                _check_watchdog(t_start, max_minutes, f"duality:{cid}")
+                print(f"[Exp17D duality] Running {cid} ...", flush=True)
+                _, ev = _fit_and_eval_adapter(
+                    prot_slice,
+                    task_obj,
+                    device=device,
+                    train_steps=train_steps,
+                    batch_size=batch_size,
+                    beta=beta,
+                    beta_heads=top8_heads,
+                    pre_readout_rmsnorm=pre_rms,
+                    seed=1760,
+                    dry=dry,
+                )
+                rec = {
+                    "cell_id": cid,
+                    "task": tname,
+                    "beta": float(beta),
+                    "pre_readout_rmsnorm": bool(pre_rms),
+                    "is_row_shuffle": False,
+                    "eval_l16": float(ev["eval_l16"]),
+                    "eval_l32": float(ev["eval_l32"]),
+                    "eval_l64": float(ev["eval_l64"]),
+                    "mean_logit_rms": ev["beta_stats"].get("mean_logit_rms"),
+                    "mean_attn_entropy": ev["beta_stats"].get("mean_attn_entropy"),
+                }
+                _save_json(ipath, rec, out_dir, s3_sync_prefix)
+                duality_rows.append(rec)
+
+    # RowShuffle C2 sanity at (b=1.0, rms=True) and (b=8.0, rms=False)
+    for tag, beta_val, rms_val in (("rs_c2_b1_rms1", 1.0, True), ("rs_c2_b8_rms0", 8.0, False)):
+        ipath = items_dir / f"{tag}.json"
+        if resume and is_valid_json(ipath):
+            duality_rows.append(_load_json(ipath))
+        else:
+            _, ev = _fit_and_eval_adapter(
+                prot_rs, c2_task, device=device, train_steps=train_steps, batch_size=batch_size,
+                beta=beta_val, beta_heads=top8_heads, pre_readout_rmsnorm=rms_val, seed=1761, dry=dry,
+            )
+            rec = {
+                "cell_id": tag,
+                "task": "c2",
+                "beta": float(beta_val),
+                "pre_readout_rmsnorm": bool(rms_val),
+                "is_row_shuffle": True,
+                "eval_l16": float(ev["eval_l16"]),
+                "eval_l32": float(ev["eval_l32"]),
+                "eval_l64": float(ev["eval_l64"]),
+            }
+            _save_json(ipath, rec, out_dir, s3_sync_prefix)
+            duality_rows.append(rec)
+
+    del prot_slice, prot_rs
+    _cleanup_mem()
+
+    payload = {
+        "schema_version": SCHEMA_VERSION,
+        "phase": phase_name,
+        "dry": bool(dry),
+        "mlm_trap": mlm_rows,
+        "proteins_duality_factorial": duality_rows,
+    }
+    _save_json(phase_path, payload, out_dir, s3_sync_prefix)
+    return payload
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description="Exp 17D: Colab Hard-Science Ablation Suite.")
+    p.add_argument("--out-dir", required=True)
+    p.add_argument("--phases", nargs="+", default=["all"])
+    p.add_argument("--multiseed-dir", default=None, help="Directory holding <universe>_s<seed>/<universe>_<tok>M.pt")
+    p.add_argument("--ckpt-dir", default="/tmp/exp17d_ckpts")
+    p.add_argument("--s3-ckpt-prefix", default=DEFAULT_S3_CKPT_PREFIX)
+    p.add_argument("--s3-sync-prefix", default=None)
+    p.add_argument("--device", default="auto")
+    p.add_argument("--dtype", default="auto")
+    p.add_argument("--train-steps", type=int, default=1200)
+    p.add_argument("--batch-size", type=int, default=32)
+    p.add_argument("--resume", action="store_true")
+    p.add_argument("--dry", action="store_true")
+    p.add_argument("--max-minutes", type=float, default=320.0)
+    return p
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    t_start = time.time()
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    ckpt_dir = Path(args.ckpt_dir)
+    ckpt_dir.mkdir(parents=True, exist_ok=True)
+    device = _resolve_device(args.device)
+    compute_dtype = _resolve_dtype(args.dtype, device, args.dry)
+
+    if args.resume and args.s3_sync_prefix:
+        pull_dir_from_s3(args.s3_sync_prefix, out_dir)
+
+    phases = list(CANONICAL_PHASES) if ("all" in args.phases) else list(args.phases)
+    print(f"[Exp17D] phases={phases} device={device} dtype={compute_dtype} dry={args.dry}", flush=True)
+
+    summary: dict[str, Any] = {
+        "schema_version": SCHEMA_VERSION,
+        "experiment": "exp17d_colab_hard_science",
+        "dry": bool(args.dry),
+        "phases": {},
+    }
+
+    for ph in phases:
+        if ph == "multiseed_eval":
+            summary["phases"][ph] = run_phase_multiseed_eval(
+                out_dir=out_dir,
+                multiseed_dir=Path(args.multiseed_dir) if args.multiseed_dir else None,
+                ckpt_dir=ckpt_dir,
+                s3_ckpt_prefix=args.s3_ckpt_prefix,
+                s3_sync_prefix=args.s3_sync_prefix,
+                device=device,
+                compute_dtype=compute_dtype,
+                train_steps=args.train_steps,
+                batch_size=args.batch_size,
+                dry=args.dry,
+                resume=args.resume,
+                t_start=t_start,
+                max_minutes=args.max_minutes,
+            )
+        elif ph == "mask_ablation":
+            summary["phases"][ph] = run_phase_mask_ablation(
+                out_dir=out_dir,
+                ckpt_dir=ckpt_dir,
+                s3_ckpt_prefix=args.s3_ckpt_prefix,
+                s3_sync_prefix=args.s3_sync_prefix,
+                device=device,
+                compute_dtype=compute_dtype,
+                train_steps=args.train_steps,
+                batch_size=args.batch_size,
+                dry=args.dry,
+                resume=args.resume,
+                t_start=t_start,
+                max_minutes=args.max_minutes,
+            )
+        elif ph == "mlm_and_duality":
+            summary["phases"][ph] = run_phase_mlm_and_duality(
+                out_dir=out_dir,
+                ckpt_dir=ckpt_dir,
+                s3_ckpt_prefix=args.s3_ckpt_prefix,
+                s3_sync_prefix=args.s3_sync_prefix,
+                device=device,
+                compute_dtype=compute_dtype,
+                train_steps=args.train_steps,
+                batch_size=args.batch_size,
+                dry=args.dry,
+                resume=args.resume,
+                t_start=t_start,
+                max_minutes=args.max_minutes,
+            )
+        else:
+            raise ValueError(f"Unknown phase {ph!r}")
+
+    _save_json(out_dir / "summary.json", summary, out_dir, args.s3_sync_prefix)
+    print(f"[Exp17D] DONE in {(time.time() - t_start)/60.0:.2f} min", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
