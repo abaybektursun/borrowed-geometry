@@ -194,7 +194,9 @@ def _orthonormal_basis_svd_f64(mat: Tensor, rel_tol: float = 1e-8) -> Tensor:
     _check_finite(M, "basis_matrix")
     if M.ndim != 2 or M.shape[0] < 1 or M.shape[1] < 1:
         raise ValueError(f"Expected non-empty 2D matrix, got {tuple(M.shape)}")
-    U, S, _ = torch.linalg.svd(M, full_matrices=False)
+    work_dev = torch.device("cuda") if (torch.cuda.is_available() and M.numel() >= 262_144) else torch.device("cpu")
+    U, S, _ = torch.linalg.svd(M.to(work_dev), full_matrices=False)
+    U, S = U.cpu(), S.cpu()
     if S.numel() == 0 or float(S[0].item()) <= 1e-15:
         return torch.zeros((M.shape[0], 0), dtype=torch.float64)
     thresh = float(S[0].item()) * float(rel_tol)
