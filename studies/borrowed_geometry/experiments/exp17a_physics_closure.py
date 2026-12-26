@@ -819,6 +819,11 @@ def run_phase_17a1(
                 "phi_top4": float(phi_res["phi_top4"]),
                 "phi_adjacent": float(phi_res["phi_adjacent"]),
                 "phi_cos_weighted": float(phi_res["phi_cos_weighted"]),
+                "phi_wang_unsigned": float(phi_res.get("phi_wang_unsigned", 0.0)),
+                "tau_k_max": float(phi_res.get("tau_k_max", 0.0)),
+                "phi_bento_single_head": float(phi_res.get("phi_bento_single_head", 0.0)),
+                "phi_bento_signed_max": float(phi_res.get("phi_bento_signed_max", 0.0)),
+                "max_abs_ov_id": float(phi_res.get("max_abs_ov_id", 0.0)),
                 "beta_eff": float(phi_res["beta_eff"]),
                 "beta_top1": float(phi_res["beta_top1"]),
                 "beta_comp": float(phi_res["beta_comp"]),
@@ -840,26 +845,41 @@ def run_phase_17a1(
             if evict_repo is not None:
                 evict_hf_model_cache(evict_repo)
 
-    # Aggregate statistics & verdicts
+    # Aggregate statistics & head-to-head competitor AUROC table (Wang 2608.22007, Bento 2611.12206, |OV_id|)
     by_id = {r["ckpt_id"]: r for r in rows}
-    scores_pos_neg, labels_pos_neg = [], []
-    for r in rows:
-        is_crystal = (
-            (not r["is_null"])
-            and (
-                (r.get("c1a_l64") is not None and float(r["c1a_l64"]) < 0.35)
-                or (r.get("c2_l64") is not None and float(r["c2_l64"]) < 0.35)
-                or r["ckpt_id"] in ("anchor_feynman_v2", "anchor_qwen3_30b", "anchor_qwen25_7b", "anchor_olmoe_1b_7b")
+    metric_keys = ("phi_platonic", "phi_kcomp", "phi_wang_unsigned", "tau_k_max", "phi_bento_single_head", "max_abs_ov_id")
+    auroc_baselines: dict[str, Any] = {}
+    auroc_baselines_with_integers: dict[str, Any] = {}
+    for mk in metric_keys:
+        sc_std, lb_std = [], []
+        sc_hard, lb_hard = [], []
+        for r in rows:
+            is_crystal = (
+                (not r["is_null"])
+                and (
+                    (r.get("c1a_l64") is not None and float(r["c1a_l64"]) < 0.35)
+                    or (r.get("c2_l64") is not None and float(r["c2_l64"]) < 0.35)
+                    or r["ckpt_id"] in ("anchor_feynman_v2", "anchor_qwen3_30b", "anchor_qwen25_7b", "anchor_olmoe_1b_7b")
+                )
             )
-        )
-        if is_crystal:
-            scores_pos_neg.append(float(r["phi_platonic"]))
-            labels_pos_neg.append(1)
-        elif r["is_null"]:
-            scores_pos_neg.append(float(r["phi_platonic"]))
-            labels_pos_neg.append(0)
+            val = float(r.get(mk, 0.0))
+            if is_crystal:
+                sc_std.append(val)
+                lb_std.append(1)
+                sc_hard.append(val)
+                lb_hard.append(1)
+            elif r["is_null"]:
+                sc_std.append(val)
+                lb_std.append(0)
+                sc_hard.append(val)
+                lb_hard.append(0)
+            elif r.get("universe") == "integers" and float(r.get("tokens_m", 0.0)) >= 100.0:
+                sc_hard.append(val)
+                lb_hard.append(0)
+        auroc_baselines[mk] = compute_auroc_and_mann_whitney(sc_std, lb_std)
+        auroc_baselines_with_integers[mk] = compute_auroc_and_mann_whitney(sc_hard, lb_hard)
 
-    auroc_stats = compute_auroc_and_mann_whitney(scores_pos_neg, labels_pos_neg)
+    auroc_stats = auroc_baselines["phi_platonic"]
 
     # Empirical vs weight-only beta Spearman correlation
     emp_pairs = [(r["beta_eff"], r["empirical_logit_rms"]) for r in rows if r.get("empirical_logit_rms") is not None]
@@ -889,6 +909,8 @@ def run_phase_17a1(
         "stage0": bool(stage0),
         "n_checkpoints": len(rows),
         "auroc": auroc_stats,
+        "auroc_baselines": auroc_baselines,
+        "auroc_baselines_with_integers_neg": auroc_baselines_with_integers,
         "empirical_beta_spearman_rho": spearman_rho,
         "feynman_v2_phi": fv2_phi,
         "integers_1000m_phi": int_phi,

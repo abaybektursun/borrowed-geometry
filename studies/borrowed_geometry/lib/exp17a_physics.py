@@ -1221,6 +1221,9 @@ class _LayerWilsonFactors:
     Q_low: Tensor        # [H * r_low, d] compact (fp64 or fp32)
     K_low: Tensor        # [H * r_low, d] compact (fp64 or fp32)
     cos_low_w: Tensor    # [r_low] fp64 sqrt(cos_weights[idx_low])
+    bento_rho: Tensor    # [H] fp64 Bento (2611.12206) single-head |tr(W_{QK,low})| / (||W_{QK,low}||_F * sqrt(r_low))
+    bento_signed: Tensor # [H] fp64 signed tr(W_{QK,low}) / (||W_{QK,low}||_F * sqrt(r_low))
+    abs_ov_id: Tensor    # [H] fp64 single-head |tr(W_OV)| / (||W_OV||_F * sqrt(hd))
 
 
 def _extract_layer_wilson_factors(
@@ -1262,10 +1265,30 @@ def _extract_layer_wilson_factors(
     if nz_o.any():
         O_op[nz_o] = torch.linalg.matrix_norm(lw.W_O[nz_o], ord=2, dim=(-2, -1))
 
+    # Single-head |OV_id| baseline: |tr(W_O @ W_V_tilde)| / (||W_O @ W_V_tilde||_F * sqrt(hd))
+    _, R_O = torch.linalg.qr(lw.W_O.contiguous(), mode="reduced")  # [H, k_o, hd]
+    ov_tr = (lw.W_O * V_T).sum(dim=(-2, -1))                       # [H]
+    ov_fro = torch.linalg.matrix_norm(torch.matmul(R_O, R_V.transpose(-2, -1)), ord="fro", dim=(-2, -1))
+    abs_ov_id = torch.where(
+        ov_fro > 1e-15,
+        (ov_tr.abs() / (ov_fro * math.sqrt(float(hd))).clamp_min(1e-30)).clamp(0.0, 1.0),
+        torch.zeros_like(ov_tr),
+    )
+
     if r_low > 0:
         Q_low_h = lw.W_Q_hat[:, idx_low, :].contiguous()  # [H, r_low, d]
         K_low_h = lw.W_K_hat[:, idx_low, :].contiguous()  # [H, r_low, d]
         _, R_Q = torch.linalg.qr(Q_low_h.transpose(-2, -1).contiguous(), mode="reduced")  # [H, k_q, r_low]
+        _, R_K_low = torch.linalg.qr(K_low_h.transpose(-2, -1).contiguous(), mode="reduced")
+        qk_low_tr = (Q_low_h * K_low_h).sum(dim=(-2, -1))
+        qk_low_fro = torch.linalg.matrix_norm(torch.matmul(R_Q, R_K_low.transpose(-2, -1)), ord="fro", dim=(-2, -1))
+        sqrt_r_low = math.sqrt(float(r_low))
+        bento_signed = torch.where(
+            qk_low_fro > 1e-15,
+            (qk_low_tr / (qk_low_fro * sqrt_r_low).clamp_min(1e-30)).clamp(-1.0, 1.0),
+            torch.zeros_like(qk_low_tr),
+        )
+        bento_rho = bento_signed.abs()
         RQ_fro = torch.linalg.matrix_norm(R_Q, ord="fro", dim=(-2, -1))
         K_fro = torch.linalg.matrix_norm(K_low_h, ord="fro", dim=(-2, -1))
         K_op = torch.zeros(H, dtype=torch.float64)
@@ -1277,6 +1300,8 @@ def _extract_layer_wilson_factors(
         cos_low_w = torch.sqrt(lw.lowfreq_cos_weights[idx_low].clamp_min(0.0))
     else:
         R_Q = torch.empty((H, 0, 0), dtype=torch.float64)
+        bento_signed = torch.zeros(H, dtype=torch.float64)
+        bento_rho = torch.zeros(H, dtype=torch.float64)
         RQ_fro = torch.zeros(H, dtype=torch.float64)
         K_fro = torch.zeros(H, dtype=torch.float64)
         K_op = torch.zeros(H, dtype=torch.float64)
@@ -1309,6 +1334,9 @@ def _extract_layer_wilson_factors(
         Q_low=Q_low_mat,
         K_low=K_low_mat,
         cos_low_w=cos_low_w,
+        bento_rho=bento_rho,
+        bento_signed=bento_signed,
+        abs_ov_id=abs_ov_id,
     )
 
 
@@ -1455,6 +1483,8 @@ def compute_phi_platonic_from_factors(
     best_phi_raw = -1.0
     best_phi_adjacent = -1.0
     best_phi_cos = -1.0
+    best_phi_wang_unsigned = 0.0
+    best_tau_k_max = 0.0
     best_pair: dict[str, Any] = {}
     best_by_receiver: dict[tuple[int, int], tuple[float, float, float, int, int]] = {}
 
@@ -1521,6 +1551,15 @@ def compute_phi_platonic_from_factors(
                 (c_fro_all / tau_den.clamp_min(1e-30)).clamp(0.0, 1.0),
                 torch.zeros_like(c_fro_all),
             )
+            # Wang (2608.22007) / Elhage unsigned Frobenius K-composition baseline
+            wang_den = f2.K_fro[:, None] * f1.O_fro[None, :]
+            wang_all = torch.where(
+                valid_pair & (wang_den > 1e-15),
+                (c_fro_all / wang_den.clamp_min(1e-30)).clamp(0.0, 1.0),
+                torch.zeros_like(c_fro_all),
+            )
+            best_phi_wang_unsigned = max(best_phi_wang_unsigned, float(wang_all.max().item()))
+            best_tau_k_max = max(best_tau_k_max, float(tau_k_all.max().item()))
             phi_kcomp_all = phi_raw_all * tau_k_all
             phi_plat_all = phi_kcomp_all * f1.p_prev[None, :]
 
@@ -1600,6 +1639,9 @@ def compute_phi_platonic_from_factors(
         beta_eff = beta_med
 
     p_prev_max = float(max(float(p.max().item()) for p in p_prev_list)) if p_prev_list else 0.0
+    phi_bento_single_head = float(max(float(f.bento_rho.max().item()) for f in factors)) if factors else 0.0
+    phi_bento_signed_max = float(max(float(f.bento_signed.max().item()) for f in factors)) if factors else 0.0
+    max_abs_ov_id = float(max(float(f.abs_ov_id.max().item()) for f in factors)) if factors else 0.0
 
     return {
         "phi_platonic": float(phi_platonic),
@@ -1608,6 +1650,11 @@ def compute_phi_platonic_from_factors(
         "phi_top4": float(phi_top4),
         "phi_adjacent": float(phi_adjacent),
         "phi_cos_weighted": float(phi_cos_weighted),
+        "phi_wang_unsigned": float(best_phi_wang_unsigned),
+        "tau_k_max": float(best_tau_k_max),
+        "phi_bento_single_head": float(phi_bento_single_head),
+        "phi_bento_signed_max": float(phi_bento_signed_max),
+        "max_abs_ov_id": float(max_abs_ov_id),
         "beta_eff": float(beta_eff),
         "beta_top1": float(best_pair.get("beta_qk_receiver", beta_med)),
         "beta_comp": float(best_pair.get("beta_comp", 0.0)),
