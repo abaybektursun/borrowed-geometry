@@ -1241,6 +1241,8 @@ def train_genesis_universe(
         if dev.type == "cuda" and dtype in (torch.bfloat16, torch.float16)
         else contextlib.nullcontext
     )
+    use_fp16_scaler = bool(dev.type == "cuda" and dtype == torch.float16)
+    scaler = torch.amp.GradScaler("cuda", enabled=use_fp16_scaler)
 
     t_start = time.time()
     last_train_loss: float | None = None
@@ -1293,12 +1295,22 @@ def train_genesis_universe(
             with amp_ctx_factory():
                 logits = model(x, mode="causal")
             loss = F.cross_entropy(logits.float().reshape(-1, use_cfg.vocab_size), y.reshape(-1))
-            (loss / float(grad_accum)).backward()
+            if use_fp16_scaler:
+                scaler.scale(loss / float(grad_accum)).backward()
+            else:
+                (loss / float(grad_accum)).backward()
             accum_loss += float(loss.item()) / float(grad_accum)
 
-        if grad_clip > 0.0:
-            torch.nn.utils.clip_grad_norm_(raw_model.parameters(), float(grad_clip))
-        optimizer.step()
+        if use_fp16_scaler:
+            scaler.unscale_(optimizer)
+            if grad_clip > 0.0:
+                torch.nn.utils.clip_grad_norm_(raw_model.parameters(), float(grad_clip))
+            scaler.step(optimizer)
+            scaler.update()
+        else:
+            if grad_clip > 0.0:
+                torch.nn.utils.clip_grad_norm_(raw_model.parameters(), float(grad_clip))
+            optimizer.step()
 
         tokens_seen += tokens_per_step
         last_train_loss = accum_loss

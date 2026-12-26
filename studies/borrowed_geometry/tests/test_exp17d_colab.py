@@ -72,12 +72,23 @@ def test_exp17d_dry_end_to_end(tmp_path: Path):
     out_dir = tmp_path / "exp17d_dry"
     rc = main([
         "--out-dir", str(out_dir),
-        "--phases", "mask_ablation", "mlm_and_duality",
+        "--phases", "mask_ablation", "mlm_and_duality", "proteins_reliability_and_stitch", "oos_phi_generalization",
         "--dry", "--device", "cpu", "--train-steps", "4", "--batch-size", "4",
     ])
     assert rc == 0
     summary = json.loads((out_dir / "summary.json").read_text())
-    assert set(summary["phases"].keys()) == {"mask_ablation", "mlm_and_duality"}
+    assert set(summary["phases"].keys()) == {
+        "mask_ablation",
+        "mlm_and_duality",
+        "proteins_reliability_and_stitch",
+        "oos_phi_generalization",
+    }
     assert len(summary["phases"]["mask_ablation"]["rows"]) == 25
     assert len(summary["phases"]["mlm_and_duality"]["mlm_trap"]) == 2
     assert len(summary["phases"]["mlm_and_duality"]["proteins_duality_factorial"]) == 10
+    p4 = summary["phases"]["proteins_reliability_and_stitch"]
+    assert len(p4["proteins_reliability_rows"]) == 7
+    assert "cooled_beta8" in p4["feynman_proteins_beta8_stitch"]
+    assert set(p4["shuffled_p2_knockouts"].keys()) == {"english_1000M", "feynman_v2"}
+    p5 = summary["phases"]["oos_phi_generalization"]
+    assert p5["n_models"] == 3

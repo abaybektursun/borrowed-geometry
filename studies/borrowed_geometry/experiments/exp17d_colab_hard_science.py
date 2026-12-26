@@ -52,7 +52,7 @@ from studies.borrowed_geometry.experiments.exp17a_physics_closure import (
     _resolve_device,
     _resolve_dtype,
 )
-from studies.borrowed_geometry.lib.backbones import _apply_rope, _build_rope_from_positions
+from studies.borrowed_geometry.lib.backbones import FrozenHFSlice, _apply_rope, _build_rope_from_positions
 from studies.borrowed_geometry.lib.exp9_compiler import (
     CompilerConfig,
     FrozenCompilerSlice,
@@ -78,8 +78,12 @@ from studies.borrowed_geometry.lib.exp17a_physics import (
     ShuffledHaarLorenz63Task,
     compute_lowfreq_rope_mask,
     compute_phi_platonic_and_beta_eff,
+    evaluate_airtight_stitch,
     is_valid_json,
+    probe_heads_with_entropy,
     pull_dir_from_s3,
+    run_c2_entropy_matched_knockout,
+    select_airtight_split,
     strip_non_json,
     sync_dir_to_s3,
 )
@@ -95,6 +99,8 @@ CANONICAL_PHASES: tuple[str, ...] = (
     "multiseed_eval",
     "mask_ablation",
     "mlm_and_duality",
+    "proteins_reliability_and_stitch",
+    "oos_phi_generalization",
 )
 
 
@@ -913,6 +919,464 @@ def run_phase_mlm_and_duality(
     return payload
 
 
+# ---------------------------------------------------------------------------
+# Phase 4: Proteins 1000M n=5 Seed Reliability + Feynman<->Proteins(beta*) Stitch + Shuffled-P2 Knockouts
+# ---------------------------------------------------------------------------
+
+def run_phase_proteins_reliability_and_stitch(
+    *,
+    out_dir: Path,
+    ckpt_dir: Path,
+    s3_ckpt_prefix: str | None,
+    s3_sync_prefix: str | None,
+    device: torch.device,
+    compute_dtype: torch.dtype,
+    train_steps: int,
+    batch_size: int,
+    dry: bool,
+    resume: bool,
+    t_start: float,
+    max_minutes: float,
+) -> dict[str, Any]:
+    phase_name = "proteins_reliability_and_stitch"
+    phase_path = out_dir / f"{phase_name}.json"
+    if resume and is_valid_json(phase_path):
+        print(f"[Exp17D] Skipping completed {phase_name} (--resume)", flush=True)
+        return _load_json(phase_path)
+
+    items_dir = out_dir / phase_name / "items"
+    items_dir.mkdir(parents=True, exist_ok=True)
+
+    c1a_task = InContextLinearRegressionTask(d=4 if dry else 8, noise_std=0.1)
+    shuf_p2_task = ShuffledHaarLorenz63Task()
+    top8_heads = [(1, 0), (2, 1)] if dry else list(PROTEINS_TOP8_IND_HEADS)
+
+    prot_slice = _load_genesis_slice_or_lm(
+        "proteins", 1000, ckpt_dir=ckpt_dir, s3_ckpt_prefix=s3_ckpt_prefix,
+        compute_dtype=compute_dtype, device=device, dry=dry,
+    )
+    prot_rs = _load_genesis_slice_or_lm(
+        "proteins", 1000, ckpt_dir=ckpt_dir, s3_ckpt_prefix=s3_ckpt_prefix,
+        compute_dtype=compute_dtype, device=device, dry=dry, mode="row_shuffle",
+    )
+
+    # Part A: n=5 adapter seed reliability across lr in {3e-3, 1e-2} & beta in {1, 2, 4, 8}
+    seeds = (17210, 17211) if dry else (17210, 17211, 17212, 17213, 17214)
+    grid = (
+        [(1.0, False, 1e-2), (8.0, False, 1e-2), (8.0, False, 3e-3)]
+        if dry
+        else [
+            (1.0, False, 1e-2),
+            (2.0, True, 1e-2),
+            (4.0, False, 1e-2),
+            (8.0, False, 1e-2),
+            (8.0, False, 3e-3),
+            (8.0, True, 3e-3),
+        ]
+    )
+    rel_rows: list[dict[str, Any]] = []
+    best_prot_b8_mod = None
+    best_prot_b8_mse = float("inf")
+
+    for beta_v, pre_rms, lr_v in grid:
+        for sd in seeds:
+            cid = f"prot_rel_b{beta_v}_rms{int(pre_rms)}_lr{lr_v:.0e}_s{sd}"
+            ipath = items_dir / f"{cid}.json"
+            need_best_mod = (abs(beta_v - 8.0) < 1e-6 and not pre_rms and best_prot_b8_mod is None)
+            if resume and is_valid_json(ipath) and not need_best_mod:
+                rec = _load_json(ipath)
+                rel_rows.append(rec)
+                continue
+            _check_watchdog(t_start, max_minutes, f"prot_rel:{cid}")
+            print(f"[Exp17D prot_rel] Running {cid} ...", flush=True)
+            mod, ev = _fit_and_eval_adapter(
+                prot_slice,
+                c1a_task,
+                device=device,
+                train_steps=train_steps,
+                batch_size=batch_size,
+                lr=lr_v,
+                beta=beta_v,
+                beta_heads=top8_heads,
+                pre_readout_rmsnorm=pre_rms,
+                seed=sd,
+                dry=dry,
+            )
+            rec = {
+                "cell_id": cid,
+                "is_row_shuffle": False,
+                "beta": float(beta_v),
+                "pre_readout_rmsnorm": bool(pre_rms),
+                "lr": float(lr_v),
+                "seed": int(sd),
+                "eval_l16": float(ev["eval_l16"]),
+                "eval_l32": float(ev["eval_l32"]),
+                "eval_l64": float(ev["eval_l64"]),
+                "unlocked": bool(ev["eval_l64"] < 0.50),
+            }
+            _save_json(ipath, rec, out_dir, s3_sync_prefix)
+            rel_rows.append(rec)
+            if abs(beta_v - 8.0) < 1e-6 and not pre_rms and float(ev["eval_l64"]) < best_prot_b8_mse:
+                best_prot_b8_mse = float(ev["eval_l64"])
+                best_prot_b8_mod = mod
+            else:
+                del mod
+
+    # RowShuffle(Proteins) multi-seed null at beta=8.0, rms0, lr=3e-3
+    rs_seeds = (17210,) if dry else (17210, 17211, 17212)
+    for sd in rs_seeds:
+        cid = f"prot_rs_b8.0_rms0_lr3e-03_s{sd}"
+        ipath = items_dir / f"{cid}.json"
+        if resume and is_valid_json(ipath):
+            rel_rows.append(_load_json(ipath))
+            continue
+        _, ev = _fit_and_eval_adapter(
+            prot_rs, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
+            lr=3e-3, beta=8.0, beta_heads=top8_heads, pre_readout_rmsnorm=False, seed=sd, dry=dry,
+        )
+        rec = {
+            "cell_id": cid,
+            "is_row_shuffle": True,
+            "beta": 8.0,
+            "pre_readout_rmsnorm": False,
+            "lr": 3e-3,
+            "seed": int(sd),
+            "eval_l16": float(ev["eval_l16"]),
+            "eval_l32": float(ev["eval_l32"]),
+            "eval_l64": float(ev["eval_l64"]),
+            "unlocked": bool(ev["eval_l64"] < 0.50),
+        }
+        _save_json(ipath, rec, out_dir, s3_sync_prefix)
+        rel_rows.append(rec)
+
+    del prot_rs
+    _cleanup_mem()
+
+    # Aggregate reliability table
+    rel_agg: dict[str, dict[str, Any]] = {}
+    for r in rel_rows:
+        gk = f"{'rs_' if r['is_row_shuffle'] else ''}b{r['beta']}_rms{int(r['pre_readout_rmsnorm'])}_lr{r['lr']:.0e}"
+        rel_agg.setdefault(gk, {"l64": [], "unlocked": []})
+        rel_agg[gk]["l64"].append(float(r["eval_l64"]))
+        rel_agg[gk]["unlocked"].append(bool(r["unlocked"]))
+    rel_summary: dict[str, dict[str, Any]] = {}
+    for gk, d in sorted(rel_agg.items()):
+        vals = d["l64"]
+        rel_summary[gk] = {
+            "n": len(vals),
+            "mean_l64": float(statistics.mean(vals)),
+            "std_l64": float(statistics.stdev(vals)) if len(vals) >= 2 else 0.0,
+            "median_l64": float(statistics.median(vals)),
+            "min_l64": float(min(vals)),
+            "max_l64": float(max(vals)),
+            "pass_rate_lt_0p5": float(sum(d["unlocked"]) / max(len(vals), 1)),
+        }
+
+    # Part B: Direct Feynman v2 <-> Proteins 1000M (beta*=8.0) C1a Bidirectional Stitch (n_perm=50)
+    st_path = items_dir / "feynman_vs_proteins_beta8_c1a_stitch.json"
+    if resume and is_valid_json(st_path):
+        fv2_prot_stitch = _load_json(st_path)
+    else:
+        _check_watchdog(t_start, max_minutes, "prot_rel:feynman_stitch")
+        print("[Exp17D prot_rel] Running Feynman v2 <-> Proteins(beta*=8.0) C1a airtight stitch ...", flush=True)
+        d_fv2 = 64 if dry else 512
+        fv2_op = build_feynman_v2_operator(
+            d_model=d_fv2, n_heads=8, head_dim=d_fv2 // 8, n_layers=4, compute_dtype=compute_dtype
+        ).to(device)
+        fv2_mod, _ = _fit_and_eval_adapter(
+            fv2_op, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
+            lr=1e-2, pre_readout_rmsnorm=False, seed=17291, dry=dry,
+        )
+        if best_prot_b8_mod is None:
+            best_prot_b8_mod, _ = _fit_and_eval_adapter(
+                prot_slice, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
+                lr=3e-3, beta=8.0, beta_heads=top8_heads, pre_readout_rmsnorm=False, seed=17210, dry=dry,
+            )
+        pr_uncooled, _ = _fit_and_eval_adapter(
+            prot_slice, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
+            lr=3e-3, beta=1.0, beta_heads=top8_heads, pre_readout_rmsnorm=False, seed=17292, dry=dry,
+        )
+        pr_probe = probe_heads_with_entropy(
+            prot_slice, device=device, batch_size=4 if dry else 16, repeat_len=8 if dry else 24,
+        )
+        sp_pr = int(select_airtight_split("proteins_1000M", pr_probe, prot_slice.layer_indices)["split_local"])
+        sp_fv2 = 1
+        n_perm = 10 if dry else 50
+        st_uncooled = evaluate_airtight_stitch(
+            fv2_mod, pr_uncooled, c1a_task, sp_fv2, sp_pr,
+            cal_length=8 if dry else 16, test_length=16 if dry else 64,
+            n_cal=16 if dry else 256, n_test=16 if dry else 256,
+            n_perm=n_perm, device=device, batch_size=8 if dry else batch_size,
+        )
+        with BetaScalingContext(best_prot_b8_mod, beta=8.0, target_heads=top8_heads):
+            st_cooled = evaluate_airtight_stitch(
+                fv2_mod, best_prot_b8_mod, c1a_task, sp_fv2, sp_pr,
+                cal_length=8 if dry else 16, test_length=16 if dry else 64,
+                n_cal=16 if dry else 256, n_test=16 if dry else 256,
+                n_perm=n_perm, device=device, batch_size=8 if dry else batch_size,
+            )
+        fv2_prot_stitch = {
+            "split_feynman_v2": sp_fv2,
+            "split_proteins": sp_pr,
+            "beta_star": 8.0,
+            "best_prot_b8_l64": float(best_prot_b8_mse),
+            "uncooled_beta1": st_uncooled,
+            "cooled_beta8": st_cooled,
+        }
+        _save_json(st_path, fv2_prot_stitch, out_dir, s3_sync_prefix)
+        del fv2_op, fv2_mod, pr_uncooled
+
+    del prot_slice, best_prot_b8_mod
+    _cleanup_mem()
+
+    # Part C: Causal Shuffled-P2 Top-k Induction-Head Knockout (English 1000M + Feynman v2)
+    shuf_ko: dict[str, Any] = {}
+    eng_slice = _load_genesis_slice_or_lm(
+        "english", 1000, ckpt_dir=ckpt_dir, s3_ckpt_prefix=s3_ckpt_prefix,
+        compute_dtype=compute_dtype, device=device, dry=dry,
+    )
+    d_fv2 = 64 if dry else 512
+    fv2_slice = build_feynman_v2_operator(
+        d_model=d_fv2, n_heads=8, head_dim=d_fv2 // 8, n_layers=4, compute_dtype=compute_dtype
+    ).to(device)
+    for m_name, sl_obj, pre_rms in (("english_1000M", eng_slice, True), ("feynman_v2", fv2_slice, False)):
+        kpath = items_dir / f"shuffled_p2_knockout_{m_name}.json"
+        if resume and is_valid_json(kpath):
+            shuf_ko[m_name] = _load_json(kpath)
+            continue
+        _check_watchdog(t_start, max_minutes, f"prot_rel:shuf_p2_ko:{m_name}")
+        print(f"[Exp17D prot_rel] Running Shuffled-P2 causal knockout for {m_name} ...", flush=True)
+        mod_p2, _ = _fit_and_eval_adapter(
+            sl_obj, shuf_p2_task, device=device, train_steps=train_steps, batch_size=batch_size,
+            lr=1e-2, pre_readout_rmsnorm=pre_rms, seed=17331, dry=dry,
+        )
+        hprobe = probe_heads_with_entropy(
+            sl_obj, device=device, batch_size=4 if dry else 16, repeat_len=8 if dry else 24,
+        )
+        ko_res = run_c2_entropy_matched_knockout(
+            mod_p2,
+            hprobe,
+            shuf_p2_task,
+            k_values=(1, 2) if dry else (1, 2, 4, 8),
+            n_random_draws=3 if dry else 10,
+            eval_length=16 if dry else 64,
+            eval_batches=2 if dry else 16,
+            batch_size=min(batch_size, 8) if dry else batch_size,
+            device=device,
+        )
+        _save_json(kpath, ko_res, out_dir, s3_sync_prefix)
+        shuf_ko[m_name] = ko_res
+        del mod_p2
+    del eng_slice, fv2_slice
+    _cleanup_mem()
+
+    payload = {
+        "schema_version": SCHEMA_VERSION,
+        "phase": phase_name,
+        "dry": bool(dry),
+        "proteins_reliability_summary": rel_summary,
+        "proteins_reliability_rows": rel_rows,
+        "feynman_proteins_beta8_stitch": fv2_prot_stitch,
+        "shuffled_p2_knockouts": shuf_ko,
+    }
+    _save_json(phase_path, payload, out_dir, s3_sync_prefix)
+    return payload
+
+
+# ---------------------------------------------------------------------------
+# Phase 5: Out-of-Sample Unseen Open Architecture Phi_kcomp Generalization
+# ---------------------------------------------------------------------------
+
+def run_phase_oos_phi_generalization(
+    *,
+    out_dir: Path,
+    s3_sync_prefix: str | None,
+    device: torch.device,
+    compute_dtype: torch.dtype,
+    train_steps: int,
+    batch_size: int,
+    dry: bool,
+    resume: bool,
+    t_start: float,
+    max_minutes: float,
+) -> dict[str, Any]:
+    phase_name = "oos_phi_generalization"
+    phase_path = out_dir / f"{phase_name}.json"
+    if resume and is_valid_json(phase_path):
+        print(f"[Exp17D] Skipping completed {phase_name} (--resume)", flush=True)
+        return _load_json(phase_path)
+
+    items_dir = out_dir / phase_name / "items"
+    items_dir.mkdir(parents=True, exist_ok=True)
+
+    c1a_task = InContextLinearRegressionTask(d=4 if dry else 8, noise_std=0.1)
+    c2_task = InContextLDSTask(d=2 if dry else 4)
+
+    if dry:
+        from transformers import BertConfig, BertModel, LlamaConfig, LlamaModel, Qwen2Config, Qwen2Model
+
+        specs = [
+            {
+                "model_id": "qwen25_dry",
+                "kind": "causal_decoder",
+                "expected_positive": True,
+                "loader": lambda: Qwen2Model(Qwen2Config(
+                    vocab_size=64, hidden_size=32, intermediate_size=64, num_hidden_layers=4,
+                    num_attention_heads=4, num_key_value_heads=2,
+                )).eval(),
+            },
+            {
+                "model_id": "smollm2_dry",
+                "kind": "causal_decoder",
+                "expected_positive": True,
+                "loader": lambda: LlamaModel(LlamaConfig(
+                    vocab_size=64, hidden_size=32, intermediate_size=64, num_hidden_layers=4,
+                    num_attention_heads=4, num_key_value_heads=2,
+                )).eval(),
+            },
+            {
+                "model_id": "bert_dry",
+                "kind": "bidir_encoder",
+                "arch_tag": "bert",
+                "expected_positive": False,
+                "loader": lambda: BertModel(BertConfig(
+                    vocab_size=64, hidden_size=32, num_hidden_layers=3,
+                    num_attention_heads=4, intermediate_size=64,
+                )).eval(),
+            },
+        ]
+    else:
+        from transformers import AutoModel
+
+        specs = [
+            {
+                "model_id": "qwen25_0.5b",
+                "kind": "causal_decoder",
+                "expected_positive": True,
+                "loader": lambda: AutoModel.from_pretrained("Qwen/Qwen2.5-0.5B", torch_dtype=torch.float32).eval(),
+            },
+            {
+                "model_id": "qwen25_1.5b",
+                "kind": "causal_decoder",
+                "expected_positive": True,
+                "loader": lambda: AutoModel.from_pretrained("Qwen/Qwen2.5-1.5B", torch_dtype=torch.float32).eval(),
+            },
+            {
+                "model_id": "smollm2_135m",
+                "kind": "causal_decoder",
+                "expected_positive": True,
+                "loader": lambda: AutoModel.from_pretrained("HuggingFaceTB/SmolLM2-135M", torch_dtype=torch.float32).eval(),
+            },
+            {
+                "model_id": "smollm2_360m",
+                "kind": "causal_decoder",
+                "expected_positive": True,
+                "loader": lambda: AutoModel.from_pretrained("HuggingFaceTB/SmolLM2-360M", torch_dtype=torch.float32).eval(),
+            },
+            {
+                "model_id": "bert_base_uncased",
+                "kind": "bidir_encoder",
+                "arch_tag": "bert",
+                "expected_positive": False,
+                "loader": lambda: AutoModel.from_pretrained("google-bert/bert-base-uncased").eval(),
+            },
+            {
+                "model_id": "esm2_t12_35M",
+                "kind": "bidir_encoder",
+                "arch_tag": "esm2",
+                "expected_positive": False,
+                "loader": lambda: AutoModel.from_pretrained("facebook/esm2_t12_35M_UR50D").eval(),
+            },
+        ]
+
+    rows: list[dict[str, Any]] = []
+    for sp in specs:
+        mid = str(sp["model_id"])
+        ipath = items_dir / f"oos_{mid}.json"
+        if resume and is_valid_json(ipath):
+            rows.append(_load_json(ipath))
+            continue
+        _check_watchdog(t_start, max_minutes, f"oos_phi:{mid}")
+        print(f"[Exp17D oos_phi] Evaluating unseen architecture {mid} ...", flush=True)
+        mod = sp["loader"]()
+        if sp["kind"] == "bidir_encoder":
+            c_layers = extract_encoder_canonical_layers(mod, arch_tag=str(sp["arch_tag"]), l_ref=64)
+            del mod
+            _cleanup_mem()
+            res = compute_phi_platonic_and_beta_eff(c_layers, l_ref=64)
+            rec = {
+                "model_id": mid,
+                "kind": "bidir_encoder",
+                "expected_positive": False,
+                "n_layers": len(c_layers),
+                "phi_kcomp": float(res["phi_kcomp"]),
+                "phi_platonic": float(res["phi_platonic"]),
+                "phi_wang_unsigned": float(res["phi_wang_unsigned"]),
+                "phi_bento_single_head": float(res["phi_bento_single_head"]),
+                "beta_eff": float(res["beta_eff"]),
+                "tau_k_max": float(res["tau_k_max"]),
+                "c1a_l64": None,
+                "c2_l64": None,
+                "rowshuffle_c1a_l64": None,
+            }
+        else:
+            res = compute_phi_platonic_and_beta_eff(mod, l_ref=64)
+            n_l = int(mod.config.num_hidden_layers)
+            s0 = max(1, n_l // 4)
+            s1 = max(s0 + 2, (3 * n_l) // 4)
+            sl = FrozenHFSlice.from_hf_model(
+                mod, s0, s1, compute_dtype=compute_dtype, mode="pretrained", zero_mlp=True,
+            ).to(device)
+            sl_rs = FrozenHFSlice.from_hf_model(
+                mod, s0, s1, compute_dtype=compute_dtype, mode="row_shuffle", zero_mlp=True,
+            ).to(device)
+            del mod
+            _cleanup_mem()
+
+            _, c1a_ev = _fit_and_eval_adapter(
+                sl, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
+                lr=1e-2, pre_readout_rmsnorm=True, seed=17401, dry=dry,
+            )
+            _, c2_ev = _fit_and_eval_adapter(
+                sl, c2_task, device=device, train_steps=train_steps, batch_size=batch_size,
+                lr=1e-2, pre_readout_rmsnorm=True, seed=17402, dry=dry,
+            )
+            _, rs_ev = _fit_and_eval_adapter(
+                sl_rs, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
+                lr=1e-2, pre_readout_rmsnorm=True, seed=17403, dry=dry,
+            )
+            del sl, sl_rs
+            _cleanup_mem()
+            rec = {
+                "model_id": mid,
+                "kind": "causal_decoder",
+                "expected_positive": True,
+                "n_layers": n_l,
+                "slice_bounds": [s0, s1],
+                "phi_kcomp": float(res["phi_kcomp"]),
+                "phi_platonic": float(res["phi_platonic"]),
+                "phi_wang_unsigned": float(res["phi_wang_unsigned"]),
+                "phi_bento_single_head": float(res["phi_bento_single_head"]),
+                "beta_eff": float(res["beta_eff"]),
+                "tau_k_max": float(res["tau_k_max"]),
+                "c1a_l64": float(c1a_ev["eval_l64"]),
+                "c2_l64": float(c2_ev["eval_l64"]),
+                "rowshuffle_c1a_l64": float(rs_ev["eval_l64"]),
+            }
+        _save_json(ipath, rec, out_dir, s3_sync_prefix)
+        rows.append(rec)
+
+    payload = {
+        "schema_version": SCHEMA_VERSION,
+        "phase": phase_name,
+        "dry": bool(dry),
+        "n_models": len(rows),
+        "rows": rows,
+    }
+    _save_json(phase_path, payload, out_dir, s3_sync_prefix)
+    return payload
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Exp 17D: Colab Hard-Science Ablation Suite.")
     p.add_argument("--out-dir", required=True)
@@ -991,6 +1455,34 @@ def main(argv: Sequence[str] | None = None) -> int:
                 out_dir=out_dir,
                 ckpt_dir=ckpt_dir,
                 s3_ckpt_prefix=args.s3_ckpt_prefix,
+                s3_sync_prefix=args.s3_sync_prefix,
+                device=device,
+                compute_dtype=compute_dtype,
+                train_steps=args.train_steps,
+                batch_size=args.batch_size,
+                dry=args.dry,
+                resume=args.resume,
+                t_start=t_start,
+                max_minutes=args.max_minutes,
+            )
+        elif ph == "proteins_reliability_and_stitch":
+            summary["phases"][ph] = run_phase_proteins_reliability_and_stitch(
+                out_dir=out_dir,
+                ckpt_dir=ckpt_dir,
+                s3_ckpt_prefix=args.s3_ckpt_prefix,
+                s3_sync_prefix=args.s3_sync_prefix,
+                device=device,
+                compute_dtype=compute_dtype,
+                train_steps=args.train_steps,
+                batch_size=args.batch_size,
+                dry=args.dry,
+                resume=args.resume,
+                t_start=t_start,
+                max_minutes=args.max_minutes,
+            )
+        elif ph == "oos_phi_generalization":
+            summary["phases"][ph] = run_phase_oos_phi_generalization(
+                out_dir=out_dir,
                 s3_sync_prefix=args.s3_sync_prefix,
                 device=device,
                 compute_dtype=compute_dtype,
