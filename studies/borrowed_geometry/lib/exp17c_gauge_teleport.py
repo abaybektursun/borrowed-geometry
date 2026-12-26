@@ -142,6 +142,7 @@ __all__ = [
     "evaluate_english_factual_stitch",
     "evaluate_english_factual_stitch_multi",
     "evaluate_fixed_gauge_physics_stitch",
+    "evaluate_input_locked_gauge_physics",
     "extract_midpoint_states_mode",
     "fit_exact_procrustes_gauge",
     "fit_layer_gauges_from_captured_states",
@@ -985,11 +986,13 @@ def extract_midpoint_states_mode(
                 hf_model.train()
 
     assert states_in is not None and states_mid is not None and states_out is not None
+    last_in = torch.stack([h[-1] for h in states_in], dim=0).contiguous()    # [N, H] fp32
     last_mid = torch.stack([h[-1] for h in states_mid], dim=0).contiguous()  # [N, H] fp32
     return {
         "in": states_in,
         "mid": states_mid,
         "out": states_out,
+        "last_in": last_in,
         "last_mid": last_mid,
         "token_lengths": lengths,
         "input_ids": ids_list,
@@ -1738,13 +1741,446 @@ def evaluate_fixed_gauge_physics_stitch(
             model_b.train()
 
 
+def _svd_ridge_select_and_refit_f64(
+    X_tr: Tensor,
+    Y_tr: Tensor,
+    X_val: Tensor,
+    Y_val: Tensor,
+    X_all: Tensor,
+    Y_all: Tensor,
+    alphas: Sequence[float],
+    device: torch.device,
+) -> tuple[Tensor, Tensor, float, float]:
+    """Select scale-invariant fp64 SVD Ridge ``alpha`` on validation split and refit on all cal rows.
+
+    Returns ``(W_out [d_x, d_y] fp64 cpu, b_out [d_y] fp64 cpu, best_alpha, best_val_mse)``.
+    """
+    use_cuda = (device.type == "cuda" and X_tr.numel() >= 65536)
+    svd_dev = device if use_cuda else torch.device("cpu")
+
+    Xtr = X_tr.detach().to(device=svd_dev, dtype=torch.float64)
+    Ytr = Y_tr.detach().to(device=svd_dev, dtype=torch.float64)
+    Xva = X_val.detach().to(device=svd_dev, dtype=torch.float64)
+    Yva = Y_val.detach().to(device=svd_dev, dtype=torch.float64)
+    _check_finite(Xtr, "X_tr_ridge")
+    _check_finite(Ytr, "Y_tr_ridge")
+    _check_finite(Xva, "X_val_ridge")
+    _check_finite(Yva, "Y_val_ridge")
+
+    mx_tr = Xtr.mean(dim=0)
+    my_tr = Ytr.mean(dim=0)
+    Xc_tr = Xtr - mx_tr
+    Yc_tr = Ytr - my_tr
+
+    U_tr, S_tr, Vh_tr = torch.linalg.svd(Xc_tr, full_matrices=False)
+    eig_scale_tr = float((S_tr * S_tr).mean().item())
+    if not math.isfinite(eig_scale_tr) or eig_scale_tr <= 1e-18:
+        d_x = int(Xtr.shape[1])
+        d_y = int(Ytr.shape[1])
+        val_mse_const = float(((Yva - my_tr) ** 2).mean().item())
+        W0 = torch.zeros((d_x, d_y), dtype=torch.float64)
+        b0 = Y_all.detach().to(dtype=torch.float64, device="cpu").mean(dim=0)
+        return W0, b0, float(alphas[0]), val_mse_const
+
+    UtY_tr = U_tr.T @ Yc_tr        # [r, d_y]
+    XvV_tr = (Xva - mx_tr) @ Vh_tr.T  # [M_val, r]
+    Yv_c = Yva - my_tr
+
+    best_alpha = float(alphas[0])
+    best_val_mse = float("inf")
+    for a in alphas:
+        lam = float(a) * eig_scale_tr
+        filt = S_tr / (S_tr * S_tr + lam)
+        pred_c = (XvV_tr * filt.unsqueeze(0)) @ UtY_tr
+        vmse = float(((Yv_c - pred_c) ** 2).mean().item())
+        if math.isfinite(vmse) and vmse < best_val_mse:
+            best_val_mse = vmse
+            best_alpha = float(a)
+
+    del Xtr, Ytr, Xva, Yva, Xc_tr, Yc_tr, U_tr, S_tr, Vh_tr, UtY_tr, XvV_tr, Yv_c
+
+    # Refit on all n_cal calibration rows at best_alpha
+    Xal = X_all.detach().to(device=svd_dev, dtype=torch.float64)
+    Yal = Y_all.detach().to(device=svd_dev, dtype=torch.float64)
+    mx_all = Xal.mean(dim=0)
+    my_all = Yal.mean(dim=0)
+    Xc_all = Xal - mx_all
+    Yc_all = Yal - my_all
+    U_a, S_a, Vh_a = torch.linalg.svd(Xc_all, full_matrices=False)
+    eig_scale_all = float((S_a * S_a).mean().item())
+    if not math.isfinite(eig_scale_all) or eig_scale_all <= 1e-18:
+        W_out = torch.zeros((int(Xal.shape[1]), int(Yal.shape[1])), dtype=torch.float64)
+        b_out = my_all.cpu().contiguous()
+    else:
+        lam_all = best_alpha * eig_scale_all
+        filt_all = S_a / (S_a * S_a + lam_all)
+        W_out = (Vh_a.T @ (filt_all.unsqueeze(1) * (U_a.T @ Yc_all))).cpu().contiguous()
+        b_out = (my_all - mx_all @ W_out.to(svd_dev)).cpu().contiguous()
+    del Xal, Yal, Xc_all, Yc_all, U_a, S_a, Vh_a
+    if use_cuda:
+        torch.cuda.empty_cache()
+    return W_out, b_out, float(best_alpha), float(best_val_mse)
+
+
+@torch.no_grad()
+def evaluate_input_locked_gauge_physics(
+    model_a: nn.Module,
+    backbone_b: nn.Module,
+    candidate_gauges: Mapping[str, Mapping[str, Any]],
+    task: Any,
+    *,
+    native_model_b: nn.Module | None = None,
+    cal_length: int = 16,
+    test_length: int = 64,
+    n_cal: int = 128,
+    n_test: int = 256,
+    val_frac: float = 0.25,
+    alphas: Sequence[float] = (1e-2, 1e-1, 1.0, 10.0, 100.0),
+    n_rand_draws: int = 5,
+    pre_readout_rmsnorm: bool = False,
+    device: torch.device | str = "cpu",
+    batch_size: int = 32,
+    seed: int = 17080,
+) -> dict[str, Any]:
+    """Input-Locked ``R_cand`` Physics Control eliminating ``O(r)`` ``W_in``-seed non-identifiability.
+
+    Takes Model A's trained input encoder ``(W_in^A, b_in^A)``, projects it directly into
+    Model B with ZERO SGD on ``W_in^B`` via ``W_in^B := R_cand^T @ W_in^A`` (and
+    ``b_in^B := R_cand^T @ b_in^A``) with matched entry RMS norm, runs ``n_cal`` calibration
+    trajectories (``L=cal_length``) through Model B's frozen attention slice, fits ONLY a
+    closed-form fp64 SVD Ridge readout ``W_out^B`` selecting ``alpha`` on an episode-disjoint
+    validation split, and evaluates on ``n_test`` OOD trajectories (``L=test_length``).
+
+    Evaluates every candidate gauge in ``candidate_gauges``, ``n_rand_draws`` independent
+    Mezzadri Haar random partial isometries ``R_rand`` (reporting mean/std/min and per-gauge
+    z-score), plus the ``native_W_in_B`` ceiling (same Ridge readout on ``native_model_b``).
+    """
+    if n_cal < 3 or n_test < 1 or n_rand_draws < 2:
+        raise ValueError(
+            f"Expected n_cal >= 3, n_test >= 1, n_rand_draws >= 2; got "
+            f"n_cal={n_cal}, n_test={n_test}, n_rand_draws={n_rand_draws}"
+        )
+    alpha_tuple = tuple(float(a) for a in alphas)
+    if not alpha_tuple or any(a < 0.0 or not math.isfinite(a) for a in alpha_tuple):
+        raise ValueError(f"Invalid Ridge alphas: {alphas}")
+
+    dev = torch.device(device)
+    loss_kind = str(getattr(task, "loss_kind", getattr(model_a, "loss_kind", "mse")))
+    task_id = task.name if hasattr(task, "name") else type(task).__name__
+    d_a = int(model_a.backbone.hidden_dim)
+    d_b = int(backbone_b.hidden_dim)
+
+    was_train_a = model_a.training
+    was_train_bb = backbone_b.training
+    was_train_nb = native_model_b.training if native_model_b is not None else False
+    model_a.eval()
+    backbone_b.eval()
+    if native_model_b is not None:
+        native_model_b.eval()
+
+    try:
+        # 1. Extract Model A's trained input encoder (W_in^A [d_a, d_in], b_in^A [d_a]) in fp64
+        W_in_a = model_a.input_enc.weight.detach().to(dtype=torch.float64, device="cpu")
+        b_in_a = model_a.input_enc.bias.detach().to(dtype=torch.float64, device="cpu")
+        proj_in_a = getattr(model_a, "proj_in", None)
+        if proj_in_a is not None:
+            P_in = proj_in_a.detach().to(dtype=torch.float64, device="cpu")
+            W_in_a = P_in.T @ W_in_a
+            b_in_a = P_in.T @ b_in_a
+        if int(W_in_a.shape[0]) != d_a:
+            raise ValueError(f"Model A input_enc dim {W_in_a.shape[0]} != d_a={d_a}")
+
+        stats_a = getattr(model_a, "stats_matcher", None)
+        use_per_token_rms = stats_a is not None
+        rms_eps = float(getattr(stats_a, "eps", 1e-6)) if stats_a is not None else 1e-6
+
+        # 2. Pre-sample shared episode-disjoint calibration (L=16) and OOD test (L=64) batches
+        cal_batches: list[TaskBatch] = []
+        for bi in range(max(1, math.ceil(n_cal / batch_size))):
+            cur_bs = min(batch_size, n_cal - bi * batch_size)
+            if cur_bs <= 0:
+                break
+            b_seed = derive_seed(f"exp17c_ilock::{seed}::{task_id}::cal::{cal_length}::{bi}")
+            cal_batches.append(task.sample(batch_size=cur_bs, length=cal_length, seed=b_seed))
+
+        test_batches: list[TaskBatch] = []
+        acc_zero = 0.0
+        total_test = 0
+        for bi in range(max(1, math.ceil(n_test / batch_size))):
+            cur_bs = min(batch_size, n_test - bi * batch_size)
+            if cur_bs <= 0:
+                break
+            b_seed = derive_seed(f"exp17c_ilock::{seed}::{task_id}::test::{test_length}::{bi}")
+            tb = task.sample(batch_size=cur_bs, length=test_length, seed=b_seed)
+            test_batches.append(tb)
+            acc_zero += _batch_task_error(torch.zeros_like(tb.targets), tb, loss_kind, task)[0]
+            total_test += cur_bs
+        mse_zero = max(acc_zero / float(max(total_test, 1)), 1e-9)
+
+        cal_targets_all = torch.cat([b.targets.float() for b in cal_batches], dim=0)  # [N_cal, T, d_out]
+        cal_mask_all = torch.cat([b.mask.float() for b in cal_batches], dim=0)        # [N_cal, T]
+        n_cal_actual = int(cal_targets_all.shape[0])
+        n_tr = min(n_cal_actual - 1, max(2, int(round(n_cal_actual * (1.0 - float(val_frac))))))
+        n_val = n_cal_actual - n_tr
+
+        tr_mask_bool = cal_mask_all[:n_tr] > 0
+        val_mask_bool = cal_mask_all[n_tr:] > 0
+        all_mask_bool = cal_mask_all > 0
+        Y_tr = cal_targets_all[:n_tr][tr_mask_bool]
+        Y_val = cal_targets_all[n_tr:][val_mask_bool]
+        Y_all = cal_targets_all[all_mask_bool]
+
+        # 3. Determine exact target entry RMS for Model B
+        def _encode_native_model(m: nn.Module, x: Tensor) -> Tensor:
+            h = m.input_enc(x.float()).float()
+            p_in = getattr(m, "proj_in", None)
+            if p_in is not None:
+                h = h @ p_in.float()
+            sm = getattr(m, "stats_matcher", None)
+            if sm is not None:
+                h = sm(h)
+            return h
+
+        if stats_a is not None and hasattr(stats_a, "gamma"):
+            rms_a_ent = float(stats_a.gamma.detach().item())
+        else:
+            sum_sq_a, count_a = 0.0, 0
+            for b in cal_batches:
+                ha = _encode_native_model(model_a, b.inputs.to(dev))
+                sum_sq_a += float((ha.double() ** 2).sum().item())
+                count_a += int(ha.numel())
+            rms_a_ent = math.sqrt(max(sum_sq_a / max(count_a, 1), 1e-12))
+
+        target_rms_b: float | None = None
+        if native_model_b is not None:
+            stats_b = getattr(native_model_b, "stats_matcher", None)
+            if stats_b is not None and hasattr(stats_b, "gamma"):
+                target_rms_b = float(stats_b.gamma.detach().item())
+            else:
+                sum_sq_b, count_b = 0.0, 0
+                for b in cal_batches:
+                    hb = _encode_native_model(native_model_b, b.inputs.to(dev))
+                    sum_sq_b += float((hb.double() ** 2).sum().item())
+                    count_b += int(hb.numel())
+                target_rms_b = math.sqrt(max(sum_sq_b / max(count_b, 1), 1e-12))
+
+        # Helper: given an entry-encoder callable, run frozen backbone_b, fit Ridge W_out^B, eval L=64
+        def _eval_entry_fn(
+            encode_fn: Callable[[Tensor], Tensor],
+            *,
+            use_pre_rms: bool,
+        ) -> dict[str, Any]:
+            cal_exits: list[Tensor] = []
+            for b in cal_batches:
+                h_ent = encode_fn(b.inputs.to(dev))
+                h_ex = backbone_b(h_ent).float()
+                if use_pre_rms:
+                    h_ex = _rms_norm_paramfree(h_ex, eps=rms_eps)
+                cal_exits.append(h_ex.cpu())
+            H_cal = torch.cat(cal_exits, dim=0)  # [N_cal, T_cal, d_b]
+            X_tr = H_cal[:n_tr][tr_mask_bool]
+            X_val = H_cal[n_tr:][val_mask_bool]
+            X_all = H_cal[all_mask_bool]
+
+            W_out, b_out, best_alpha, best_val_mse = _svd_ridge_select_and_refit_f64(
+                X_tr, Y_tr, X_val, Y_val, X_all, Y_all, alpha_tuple, dev
+            )
+            W_out_t = W_out.T.to(device=dev, dtype=torch.float32)
+            b_out_f = b_out.to(device=dev, dtype=torch.float32)
+
+            acc_err = 0.0
+            for tb in test_batches:
+                h_ent = encode_fn(tb.inputs.to(dev))
+                h_ex = backbone_b(h_ent).float()
+                if use_pre_rms:
+                    h_ex = _rms_norm_paramfree(h_ex, eps=rms_eps)
+                preds = F.linear(h_ex, W_out_t, b_out_f)
+                acc_err += _batch_task_error(preds, tb, loss_kind, task)[0]
+            mse_l64 = float(acc_err / float(max(total_test, 1)))
+            r2_l64 = float(1.0 - mse_l64 / mse_zero)
+            return {
+                "mse_l64": mse_l64,
+                "r2_l64": r2_l64,
+                "best_alpha": float(best_alpha),
+                "val_mse": float(best_val_mse),
+            }
+
+        def _make_projected_encode_fn(R_mat: Tensor, s_iso_hint: float | None = None) -> Callable[[Tensor], Tensor]:
+            R64 = R_mat.detach().to(dtype=torch.float64, device="cpu")
+            if R64.shape != (d_a, d_b):
+                raise ValueError(f"R_cand shape {tuple(R64.shape)} != ({d_a}, {d_b})")
+            _check_finite(R64, "R_cand")
+            W_in_b = (R64.T @ W_in_a).to(device=dev, dtype=torch.float32).contiguous()  # [d_b, d_in]
+            b_in_b = (R64.T @ b_in_a).to(device=dev, dtype=torch.float32).contiguous()  # [d_b]
+
+            if target_rms_b is not None:
+                eff_rms = float(target_rms_b)
+            else:
+                s_ab = float(s_iso_hint) if (s_iso_hint is not None and math.isfinite(s_iso_hint) and s_iso_hint > 0.0) else 1.0
+                eff_rms = float(rms_a_ent * s_ab * math.sqrt(float(d_a) / float(d_b)))
+
+            if use_per_token_rms:
+                def _enc_tok(x: Tensor) -> Tensor:
+                    zb = F.linear(x.float(), W_in_b, b_in_b)
+                    return zb * torch.rsqrt(zb.pow(2).mean(dim=-1, keepdim=True) + rms_eps) * eff_rms
+                return _enc_tok
+
+            # Global scalar RMS calibration preserving exact per-token relative norms
+            sq_z, cnt_z = 0.0, 0
+            for b in cal_batches:
+                zb = F.linear(b.inputs.to(dev).float(), W_in_b, b_in_b)
+                sq_z += float((zb.double() ** 2).sum().item())
+                cnt_z += int(zb.numel())
+            rms_zb = math.sqrt(max(sq_z / max(cnt_z, 1), 1e-12))
+            g_scale = float(eff_rms / max(rms_zb, 1e-12))
+
+            def _enc_glob(x: Tensor) -> Tensor:
+                return F.linear(x.float(), W_in_b, b_in_b) * g_scale
+            return _enc_glob
+
+        # 4. Evaluate native_W_in_B ceiling (Ridge readout + optional SGD readout diagnostic)
+        native_entry: dict[str, Any] | None = None
+        native_mse_for_skill: float | None = None
+        if native_model_b is not None:
+            nb_pre_rms = bool(getattr(native_model_b, "pre_readout_rmsnorm", pre_readout_rmsnorm))
+            native_entry = _eval_entry_fn(
+                lambda x: _encode_native_model(native_model_b, x),
+                use_pre_rms=nb_pre_rms,
+            )
+            # Also log native SGD readout MSE on the exact same test episodes for reference
+            acc_sgd = 0.0
+            for tb in test_batches:
+                h_ent = _encode_native_model(native_model_b, tb.inputs.to(dev))
+                h_ex = backbone_b(h_ent).float()
+                if nb_pre_rms:
+                    h_ex = _rms_norm_paramfree(h_ex, eps=rms_eps)
+                preds_sgd = _decode_from_backbone_exit(native_model_b, h_ex)
+                acc_sgd += _batch_task_error(preds_sgd, tb, loss_kind, task)[0]
+            native_entry["native_sgd_mse_l64"] = float(acc_sgd / float(max(total_test, 1)))
+            native_entry["skill_vs_native"] = 1.0
+            native_mse_for_skill = float(native_entry["mse_l64"])
+
+        # 5. Evaluate n_rand_draws independent Mezzadri Haar R_rand controls
+        rand_mses: list[float] = []
+        rand_r2s: list[float] = []
+        rand_alphas: list[float] = []
+        for di in range(int(n_rand_draws)):
+            Qr = _haar_partial_isometry_f64(d_a, d_b, seed=int(seed) + 1031 * (di + 1))
+            r_res = _eval_entry_fn(_make_projected_encode_fn(Qr, s_iso_hint=1.0), use_pre_rms=pre_readout_rmsnorm)
+            rand_mses.append(float(r_res["mse_l64"]))
+            rand_r2s.append(float(r_res["r2_l64"]))
+            rand_alphas.append(float(r_res["best_alpha"]))
+
+        rm_arr = np.asarray(rand_mses, dtype=np.float64)
+        rr2_arr = np.asarray(rand_r2s, dtype=np.float64)
+        rand_mse_mean = float(np.mean(rm_arr))
+        rand_mse_std = float(np.std(rm_arr, ddof=1)) if rm_arr.size > 1 else 0.0
+        rand_mse_min = float(np.min(rm_arr))
+        rand_r2_mean = float(np.mean(rr2_arr))
+        rand_r2_std = float(np.std(rr2_arr, ddof=1)) if rr2_arr.size > 1 else 0.0
+
+        def _skill_vs_nat(mse_val: float) -> float | None:
+            if native_mse_for_skill is None:
+                return None
+            denom = mse_zero - native_mse_for_skill
+            if denom < 0.05 * mse_zero:
+                return None
+            return float((mse_zero - mse_val) / denom)
+
+        def _z_vs_rand(mse_val: float) -> float | None:
+            if rand_mse_std < 1e-6:
+                return None
+            return float((rand_mse_mean - mse_val) / rand_mse_std)
+
+        rand_summary: dict[str, Any] = {
+            "n_draws": int(n_rand_draws),
+            "mse_l64": rand_mse_mean,
+            "mse_l64_mean": rand_mse_mean,
+            "mse_l64_std": rand_mse_std,
+            "mse_l64_min": rand_mse_min,
+            "mse_l64_draws": rand_mses,
+            "r2_l64": rand_r2_mean,
+            "r2_l64_mean": rand_r2_mean,
+            "r2_l64_std": rand_r2_std,
+            "r2_l64_draws": rand_r2s,
+            "best_alphas": rand_alphas,
+            "skill_vs_native": _skill_vs_nat(rand_mse_mean),
+            "z_vs_rand": 0.0,
+            "delta_vs_rand_mean": 0.0,
+            "beats_rand_all": False,
+        }
+
+        if native_entry is not None:
+            native_entry["z_vs_rand"] = _z_vs_rand(float(native_entry["mse_l64"]))
+            native_entry["delta_vs_rand_mean"] = float(rand_mse_mean - float(native_entry["mse_l64"]))
+            native_entry["beats_rand_all"] = bool(float(native_entry["mse_l64"]) < rand_mse_min)
+
+        # 6. Evaluate every candidate gauge R_cand with ZERO SGD on W_in^B!
+        by_gauge: dict[str, dict[str, Any]] = {}
+        for g_name, g_dict in candidate_gauges.items():
+            if g_name == "R_rand" or "R" not in g_dict:
+                continue
+            s_hint = g_dict.get("s_iso_ab", g_dict.get("scale_ab", None))
+            enc_fn = _make_projected_encode_fn(g_dict["R"], s_iso_hint=None if s_hint is None else float(s_hint))
+            c_res = _eval_entry_fn(enc_fn, use_pre_rms=pre_readout_rmsnorm)
+            c_mse = float(c_res["mse_l64"])
+            c_res["skill_vs_native"] = _skill_vs_nat(c_mse)
+            c_res["z_vs_rand"] = _z_vs_rand(c_mse)
+            c_res["delta_vs_rand_mean"] = float(rand_mse_mean - c_mse)
+            c_res["beats_rand_all"] = bool(c_mse < rand_mse_min)
+            by_gauge[g_name] = c_res
+
+        by_gauge["R_rand"] = rand_summary
+        if native_entry is not None:
+            by_gauge["native_W_in_B"] = native_entry
+
+        return {
+            "task": task_id,
+            "d_src": int(d_a),
+            "d_tgt": int(d_b),
+            "cal_length": int(cal_length),
+            "test_length": int(test_length),
+            "n_cal": int(n_cal_actual),
+            "n_cal_train": int(n_tr),
+            "n_cal_val": int(n_val),
+            "n_test": int(total_test),
+            "alphas": [float(a) for a in alpha_tuple],
+            "n_rand_draws": int(n_rand_draws),
+            "target_rms_b": None if target_rms_b is None else float(target_rms_b),
+            "rms_a_ent": float(rms_a_ent),
+            "use_per_token_rms": bool(use_per_token_rms),
+            "pre_readout_rmsnorm": bool(pre_readout_rmsnorm),
+            "mse_zero": float(mse_zero),
+            "native_W_in_B": native_entry,
+            "rand_null": rand_summary,
+            "by_gauge": by_gauge,
+        }
+    finally:
+        if was_train_a:
+            model_a.train()
+        if was_train_bb:
+            backbone_b.train()
+        if native_model_b is not None and was_train_nb:
+            native_model_b.train()
+
+
 def classify_showdown_outcome(
     *,
     functional_physics: Mapping[str, Any],
     functional_english: Mapping[str, Any],
     geometric_overlap: Mapping[str, Any],
-) -> tuple[bool, str]:
-    """Apply the pre-registered Phase-V 17C.1 Win-Win Interpretation Matrix."""
+    input_locked_physics: Mapping[str, Any] | None = None,
+    seed_stability: Mapping[str, Any] | None = None,
+    return_diagnostics: bool = False,
+) -> tuple[bool, str] | tuple[bool, str, dict[str, Any]]:
+    """Apply the pre-registered Phase-V 17C.1 Win-Win Interpretation Matrix AND log
+    BOTH pointwise ``rho_k`` AND ``U_seed``-invariant ``mean_cos2`` z-scores plus
+    ``input_locked_physics`` and ``seed_stability`` verdicts.
+
+    Default return type remains ``(void_check_passed, outcome)`` for 100% backwards
+    compatibility; pass ``return_diagnostics=True`` to also receive the structured
+    diagnostics dictionary stored under ``pair_result["outcome_diagnostics"]``.
+    """
     eng_pk = functional_english.get("R_platos_key_intact", {})
     eng_rand = functional_english.get("R_rand", {})
     eng_tt = functional_english.get("R_test_tone", {})
@@ -1783,7 +2219,9 @@ def classify_showdown_outcome(
 
     c1a_gauges = functional_physics.get("c1a", {}).get("by_gauge", {})
     tt_c1a = c1a_gauges.get("R_test_tone", {})
-    tt_c1a_skill = float(tt_c1a.get("skill_vs_dst") if tt_c1a.get("skill_vs_dst") is not None else tt_c1a.get("r2_task", 0.0))
+    tt_c1a_skill = float(
+        tt_c1a.get("skill_vs_dst") if tt_c1a.get("skill_vs_dst") is not None else tt_c1a.get("r2_task", 0.0)
+    )
     tt_c1a_z = float(tt_c1a.get("perm_z") or 0.0)
 
     void_passed = bool(
@@ -1792,10 +2230,8 @@ def classify_showdown_outcome(
         and tt_c1a_skill >= 0.70
         and tt_c1a_z > 5.0
     )
-    if not void_passed:
-        return False, "VOID"
 
-    # Gather Attn-Only Plato's Key physics skills
+    # Gather Plato's Key physics skills
     pk_intact_c1a = c1a_gauges.get("R_platos_key_intact", {})
     pk_slice_c1a = c1a_gauges.get("R_platos_key_attn_only_slice", {})
     pk_full_c1a = c1a_gauges.get("R_platos_key_attn_only_full", {})
@@ -1811,29 +2247,288 @@ def classify_showdown_outcome(
     best_ao_sk = max(pk_slice_sk, pk_full_sk)
     best_ao_z = max(pk_slice_z, pk_full_z)
 
-    # Check active-subspace rho_64 across BOTH attn_only_slice AND attn_only_full!
+    # Extract BOTH pointwise rho_k AND U_seed-invariant mean_cos2 across all 3 PK modes!
+    def _extract_k64_geo(ov: Mapping[str, Any]) -> dict[str, Any]:
+        by_k = ov.get("by_k", {}) if isinstance(ov, Mapping) else {}
+        if not isinstance(by_k, Mapping) or not by_k:
+            return {
+                "k_used": None,
+                "abs_rho_k": 0.0,
+                "rho_k_haar_z": 0.0,
+                "mean_cos2": 0.0,
+                "mean_cos2_haar_z": 0.0,
+                "max_mean_cos2_haar_z": 0.0,
+                "max_mean_cos2_k": None,
+            }
+        k_cands = [int(k) for k in by_k.keys() if str(k).isdigit() and int(k) <= 64]
+        k_key = "64" if "64" in by_k else (str(max(k_cands)) if k_cands else str(next(iter(by_k.keys()))))
+        row = by_k.get(k_key, {})
+        max_c2_z = float("-inf")
+        max_c2_k: int | None = None
+        for kk, kv in by_k.items():
+            if isinstance(kv, Mapping) and "mean_cos2_haar_z" in kv:
+                zv = float(kv["mean_cos2_haar_z"])
+                if zv > max_c2_z:
+                    max_c2_z = zv
+                    max_c2_k = int(kk) if str(kk).isdigit() else None
+        if max_c2_z == float("-inf"):
+            max_c2_z = 0.0
+        return {
+            "k_used": int(k_key) if str(k_key).isdigit() else None,
+            "abs_rho_k": float(row.get("abs_rho_k", abs(float(row.get("rho_k", 0.0))))),
+            "rho_k_haar_z": float(row.get("rho_k_haar_z", 0.0)),
+            "mean_cos2": float(row.get("mean_cos2", 0.0)),
+            "mean_cos2_haar_z": float(row.get("mean_cos2_haar_z", 0.0)),
+            "max_mean_cos2_haar_z": float(max_c2_z),
+            "max_mean_cos2_k": max_c2_k,
+        }
+
+    per_mode_geo: dict[str, dict[str, Any]] = {}
+    for mk in (
+        "R_platos_key_intact",
+        "R_platos_key_attn_only_slice",
+        "R_platos_key_attn_only_full",
+    ):
+        per_mode_geo[mk] = _extract_k64_geo(geometric_overlap.get(f"R_test_tone_vs_{mk}", {}))
+
+    intact_geo = per_mode_geo["R_platos_key_intact"]
     best_rho_64 = 0.0
     best_rho_64_z = 0.0
-    for ov_key in (
-        "R_test_tone_vs_R_platos_key_attn_only_slice",
-        "R_test_tone_vs_R_platos_key_attn_only_full",
-    ):
-        ov = geometric_overlap.get(ov_key, {})
-        by_k = ov.get("by_k", {})
-        k_cands = [int(k) for k in by_k.keys() if int(k) <= 64]
-        k_key = "64" if "64" in by_k else (str(max(k_cands)) if k_cands else None)
-        if k_key is not None:
-            r_val = float(by_k[k_key]["abs_rho_k"])
-            z_val = float(abs(by_k[k_key]["rho_k_haar_z"]))
-            if r_val > best_rho_64:
-                best_rho_64 = r_val
-                best_rho_64_z = z_val
+    best_ao_cos2_64 = 0.0
+    best_ao_cos2_64_z = float("-inf")
+    best_ao_cos2_max_z = float("-inf")
+    best_ao_cos2_mode = "R_platos_key_attn_only_slice"
 
-    if best_ao_sk >= 0.30 and best_ao_z > 5.0 and best_rho_64 > 0.25 and best_rho_64_z > 10.0 and tt_lifts_eng:
-        return True, "A_UNIFIED_GAUGE"
-    if pk_intact_sk < 0.15 and best_ao_sk >= 0.35:
-        return True, "C_ROM_MASKING_ASYMMETRY"
-    return True, "B_ORTHOGONAL_DUAL_MANIFOLD"
+    for mk in ("R_platos_key_attn_only_slice", "R_platos_key_attn_only_full"):
+        ginfo = per_mode_geo[mk]
+        if ginfo["abs_rho_k"] > best_rho_64:
+            best_rho_64 = float(ginfo["abs_rho_k"])
+            best_rho_64_z = float(abs(ginfo["rho_k_haar_z"]))
+        if ginfo["mean_cos2_haar_z"] > best_ao_cos2_64_z:
+            best_ao_cos2_64_z = float(ginfo["mean_cos2_haar_z"])
+            best_ao_cos2_64 = float(ginfo["mean_cos2"])
+            best_ao_cos2_mode = mk
+        if ginfo["max_mean_cos2_haar_z"] > best_ao_cos2_max_z:
+            best_ao_cos2_max_z = float(ginfo["max_mean_cos2_haar_z"])
+
+    if best_ao_cos2_64_z == float("-inf"):
+        best_ao_cos2_64_z = 0.0
+    if best_ao_cos2_max_z == float("-inf"):
+        best_ao_cos2_max_z = 0.0
+    delta_cos2_z_rom_unmask = float(best_ao_cos2_64_z - float(intact_geo["mean_cos2_haar_z"]))
+
+    # Extract Input-Locked Physics Control verdict (eliminates U_seed!)
+    il_verdict = "NOT_EVALUATED"
+    il_summary: dict[str, Any] = {}
+    il_pk_ao_unified = False
+    il_rom_unmasking = False
+    if isinstance(input_locked_physics, Mapping) and input_locked_physics:
+        best_intact_sk = float("-inf")
+        best_intact_z = float("-inf")
+        best_ao_il_sk = float("-inf")
+        best_ao_il_z = float("-inf")
+        best_ao_il_key: str | None = None
+        best_ao_il_task: str | None = None
+        best_ao_il_beats = False
+        best_ao_il_strong_margin = False
+        best_tt_il_sk = float("-inf")
+        best_tt_il_z = float("-inf")
+        per_task_il: dict[str, Any] = {}
+
+        for tk, tblock in input_locked_physics.items():
+            if not isinstance(tblock, Mapping):
+                continue
+            bg = tblock.get("by_gauge", {})
+            if not isinstance(bg, Mapping):
+                continue
+            mz = float(tblock.get("mse_zero", 1.0) or 1.0)
+            t_rec: dict[str, Any] = {
+                "mse_zero": mz,
+                "native_mse_l64": (tblock.get("native_W_in_B") or {}).get("mse_l64"),
+                "rand_mse_l64_mean": (tblock.get("rand_null") or {}).get("mse_l64_mean"),
+                "rand_mse_l64_std": (tblock.get("rand_null") or {}).get("mse_l64_std"),
+                "gauges": {},
+            }
+            for gk, gv in bg.items():
+                if not isinstance(gv, Mapping) or gk in ("R_rand", "native_W_in_B"):
+                    continue
+                sk = float(gv["skill_vs_native"]) if gv.get("skill_vs_native") is not None else float(gv.get("r2_l64", 0.0))
+                zv = float(gv["z_vs_rand"]) if gv.get("z_vs_rand") is not None else None
+                beats = bool(gv.get("beats_rand_all", False))
+                delta_r = float(gv.get("delta_vs_rand_mean", 0.0))
+                t_rec["gauges"][gk] = {
+                    "mse_l64": float(gv.get("mse_l64", mz)),
+                    "r2_l64": float(gv.get("r2_l64", 0.0)),
+                    "skill_vs_native": gv.get("skill_vs_native"),
+                    "z_vs_rand": zv,
+                    "beats_rand_all": beats,
+                }
+                z_eff = zv if zv is not None else (5.0 if (beats and delta_r >= 0.15 * mz) else 0.0)
+                if gk in ("R_platos_key_intact", "R_platos_key_intact_entry"):
+                    if sk > best_intact_sk:
+                        best_intact_sk = sk
+                    if z_eff > best_intact_z:
+                        best_intact_z = z_eff
+                elif gk.startswith("R_platos_key_attn_only"):
+                    if sk > best_ao_il_sk:
+                        best_ao_il_sk = sk
+                        best_ao_il_key = gk
+                        best_ao_il_task = str(tk)
+                    if z_eff > best_ao_il_z:
+                        best_ao_il_z = z_eff
+                    if beats:
+                        best_ao_il_beats = True
+                    if beats and delta_r >= 0.15 * mz:
+                        best_ao_il_strong_margin = True
+                elif gk in ("R_test_tone", "R_test_tone_entry"):
+                    if sk > best_tt_il_sk:
+                        best_tt_il_sk = sk
+                    if z_eff > best_tt_il_z:
+                        best_tt_il_z = z_eff
+            per_task_il[str(tk)] = t_rec
+
+        if best_intact_sk == float("-inf"):
+            best_intact_sk = 0.0
+        if best_intact_z == float("-inf"):
+            best_intact_z = 0.0
+        if best_ao_il_sk == float("-inf"):
+            best_ao_il_sk = 0.0
+        if best_ao_il_z == float("-inf"):
+            best_ao_il_z = 0.0
+        if best_tt_il_sk == float("-inf"):
+            best_tt_il_sk = 0.0
+        if best_tt_il_z == float("-inf"):
+            best_tt_il_z = 0.0
+
+        best_pk_any_sk = max(best_intact_sk, best_ao_il_sk)
+        best_pk_any_z = max(best_intact_z, best_ao_il_z)
+        il_pk_ao_unified = bool((best_ao_il_z > 3.0 or best_ao_il_strong_margin) and best_ao_il_sk >= 0.30)
+        il_rom_unmasking = bool(
+            (best_ao_il_sk - best_intact_sk) >= 0.15 and (best_ao_il_z > 3.0 or best_ao_il_strong_margin)
+        )
+        if (best_pk_any_z > 3.0 or best_ao_il_strong_margin) and best_pk_any_sk >= 0.30:
+            il_verdict = "UNIFIED_INPUT_LOCKED"
+        elif best_pk_any_z > 2.0 and best_ao_il_beats:
+            il_verdict = "PARTIAL_SUBSPACE_LIFT"
+        else:
+            il_verdict = "ORTHOGONAL_INPUT_LOCKED"
+
+        il_summary = {
+            "verdict": il_verdict,
+            "best_pk_intact_skill": float(best_intact_sk),
+            "best_pk_intact_z_vs_rand": float(best_intact_z),
+            "best_pk_attn_only_skill": float(best_ao_il_sk),
+            "best_pk_attn_only_z_vs_rand": float(best_ao_il_z),
+            "best_pk_attn_only_gauge": best_ao_il_key,
+            "best_pk_attn_only_task": best_ao_il_task,
+            "best_tt_skill": float(best_tt_il_sk),
+            "best_tt_z_vs_rand": float(best_tt_il_z),
+            "rom_unmasking": bool(il_rom_unmasking),
+            "per_task": per_task_il,
+        }
+
+    # Summarize 2-seed stability control if provided
+    ss_summary: dict[str, Any] = {}
+    if isinstance(seed_stability, Mapping) and seed_stability:
+        ss_geo = _extract_k64_geo(seed_stability.get("geometric_overlap", {}))
+        cs_phys = seed_stability.get("cross_seed_physics", {})
+        cs_skills: dict[str, Any] = {}
+        if isinstance(cs_phys, Mapping):
+            for tk, tb in cs_phys.items():
+                if not isinstance(tb, Mapping):
+                    continue
+                bg = tb.get("by_gauge", {})
+                if isinstance(bg, Mapping):
+                    cs_skills[str(tk)] = {
+                        "cross_seed_s1_on_s2_skill": (bg.get("R_test_tone_s1") or {}).get("skill_vs_dst"),
+                        "same_seed_s2_on_s2_skill": (bg.get("R_test_tone_s2") or {}).get("skill_vs_dst"),
+                        "cross_seed_s1_on_s2_mse": (bg.get("R_test_tone_s1") or {}).get("stitched_mse"),
+                        "same_seed_s2_on_s2_mse": (bg.get("R_test_tone_s2") or {}).get("stitched_mse"),
+                    }
+        ss_summary = {
+            "s1_vs_s2_abs_rho_k": ss_geo["abs_rho_k"],
+            "s1_vs_s2_rho_k_haar_z": ss_geo["rho_k_haar_z"],
+            "s1_vs_s2_mean_cos2": ss_geo["mean_cos2"],
+            "s1_vs_s2_mean_cos2_haar_z": ss_geo["mean_cos2_haar_z"],
+            "s1_vs_s2_max_mean_cos2_haar_z": ss_geo["max_mean_cos2_haar_z"],
+            "cross_seed_physics": cs_skills,
+        }
+
+    # Compute U_seed-invariant subspace verdict
+    if not void_passed:
+        outcome = "VOID"
+        subspace_verdict = "VOID"
+    else:
+        pointwise_unified = bool(
+            best_ao_sk >= 0.30
+            and best_ao_z > 5.0
+            and best_rho_64 > 0.25
+            and best_rho_64_z > 10.0
+            and tt_lifts_eng
+        )
+        subspace_unified = bool(
+            best_ao_cos2_64_z > 5.0
+            and il_verdict == "UNIFIED_INPUT_LOCKED"
+            and tt_lifts_eng
+        )
+        pointwise_rom_mask = bool(pk_intact_sk < 0.15 and best_ao_sk >= 0.35)
+        subspace_rom_mask = bool(
+            pk_intact_sk < 0.15
+            and best_ao_cos2_64_z > 5.0
+            and delta_cos2_z_rom_unmask >= 3.0
+            and (il_rom_unmasking or il_pk_ao_unified)
+        )
+
+        if pointwise_unified or subspace_unified:
+            outcome = "A_UNIFIED_GAUGE"
+        elif pointwise_rom_mask or subspace_rom_mask:
+            outcome = "C_ROM_MASKING_ASYMMETRY"
+        else:
+            outcome = "B_ORTHOGONAL_DUAL_MANIFOLD"
+
+        if best_ao_cos2_64_z > 5.0 and il_verdict == "UNIFIED_INPUT_LOCKED":
+            subspace_verdict = (
+                "ROM_MASKED_SUBSPACE_CONFIRMED"
+                if delta_cos2_z_rom_unmask >= 3.0
+                else "UNIFIED_SUBSPACE_CONFIRMED"
+            )
+        elif best_ao_cos2_64_z > 5.0 or best_ao_cos2_max_z > 5.0:
+            subspace_verdict = "GEOMETRIC_SUBSPACE_ONLY"
+        else:
+            subspace_verdict = "ORTHOGONAL_SUBSPACES"
+
+    diagnostics: dict[str, Any] = {
+        "void_check_passed": bool(void_passed),
+        "showdown_outcome": outcome,
+        "subspace_verdict": subspace_verdict,
+        "input_locked_verdict": il_verdict,
+        "pk_eng_retention": float(pk_ret),
+        "tt_eng_retention": float(tt_ret),
+        "pk_eng_z": pk_eng_z,
+        "tt_eng_z": tt_eng_z,
+        "pk_beats_rand_eng": bool(pk_beats_rand),
+        "tt_lifts_eng": bool(tt_lifts_eng),
+        "tt_c1a_skill": float(tt_c1a_skill),
+        "tt_c1a_z": float(tt_c1a_z),
+        "pk_intact_c1a_skill": float(pk_intact_sk),
+        "best_ao_c1a_skill": float(best_ao_sk),
+        "best_ao_c1a_z": float(best_ao_z),
+        "best_ao_rho_64": float(best_rho_64),
+        "best_ao_rho_64_z": float(best_rho_64_z),
+        "intact_mean_cos2_64": float(intact_geo["mean_cos2"]),
+        "intact_mean_cos2_64_z": float(intact_geo["mean_cos2_haar_z"]),
+        "best_ao_mean_cos2_64": float(best_ao_cos2_64),
+        "best_ao_mean_cos2_64_z": float(best_ao_cos2_64_z),
+        "best_ao_mean_cos2_max_z": float(best_ao_cos2_max_z),
+        "best_ao_mean_cos2_mode": best_ao_cos2_mode,
+        "delta_mean_cos2_z_rom_unmask": float(delta_cos2_z_rom_unmask),
+        "per_mode_overlap": per_mode_geo,
+        "input_locked_summary": il_summary,
+        "seed_stability_summary": ss_summary,
+    }
+    if return_diagnostics:
+        return bool(void_passed), outcome, diagnostics
+    return bool(void_passed), outcome
 
 
 # ---------------------------------------------------------------------------
@@ -1940,6 +2635,23 @@ class MultiTaskLinearTransferModel(nn.Module):
         return m
 
 
+@torch.no_grad()
+def _estimate_backbone_init_rms(backbone: nn.Module, *, device: torch.device) -> float:
+    """Zero-text probe estimating natural attention write scale of ``backbone.layers[0]``."""
+    try:
+        d = int(backbone.hidden_dim)
+        gen = torch.Generator(device="cpu").manual_seed(17007)
+        z = torch.randn((4, 8, d), generator=gen, dtype=torch.float32).to(device)
+        sub0 = _single_layer_slice(backbone, 0)
+        out0 = sub0(z).float()
+        delta_rms = float((out0 - z).pow(2).mean().sqrt().item())
+        if math.isfinite(delta_rms) and delta_rms > 1e-5:
+            return float(min(max(2.0 * delta_rms, 0.05), 2.0))
+    except Exception:
+        pass
+    return 1.0
+
+
 def train_multitask_test_tone_model(
     backbone: nn.Module,
     tasks: Mapping[str, Any],
@@ -1948,13 +2660,18 @@ def train_multitask_test_tone_model(
     batch_size: int = 32,
     length: int = 16,
     lr: float = 1e-3,
-    pre_readout_rmsnorm: bool = True,
-    init_rms: float = 1.0,
+    pre_readout_rmsnorm: bool = False,
+    init_rms: float | None = 1.0,
     device: torch.device | str = "cpu",
     seed: int = 17042,
 ) -> tuple[MultiTaskLinearTransferModel, dict[str, float]]:
     """Train a shared multi-task ``MultiTaskLinearTransferModel`` on zero-text continuous test tones."""
     dev = torch.device(device)
+    eff_init_rms = (
+        _estimate_backbone_init_rms(backbone, device=dev)
+        if init_rms is None
+        else float(init_rms)
+    )
     specs = {
         tk: (int(t.input_dim), int(t.output_dim), str(getattr(t, "loss_kind", "mse")))
         for tk, t in tasks.items()
@@ -1964,21 +2681,48 @@ def train_multitask_test_tone_model(
         task_specs=specs,
         use_rms_matcher=True,
         pre_readout_rmsnorm=pre_readout_rmsnorm,
-        init_rms=init_rms,
+        init_rms=eff_init_rms,
         init_seed=seed,
     ).to(dev)
 
+    # Separate weight, bias, and ScalarRMSMatcher log_gamma param groups (5x lr, 0 wd on log_gamma!)
+    mat_params: list[nn.Parameter] = []
+    bias_params: list[nn.Parameter] = []
+    rms_params: list[nn.Parameter] = []
+    for name, p in model.named_parameters():
+        if not p.requires_grad:
+            continue
+        if name.startswith("stats_matcher."):
+            rms_params.append(p)
+        elif p.ndim >= 2:
+            mat_params.append(p)
+        else:
+            bias_params.append(p)
+
+    param_groups: list[dict[str, Any]] = []
+    if mat_params:
+        param_groups.append({"params": mat_params, "lr": float(lr), "weight_decay": 1e-4, "_lr_mult": 1.0})
+    if bias_params:
+        param_groups.append({"params": bias_params, "lr": float(lr), "weight_decay": 0.0, "_lr_mult": 1.0})
+    if rms_params:
+        param_groups.append({"params": rms_params, "lr": float(lr) * 5.0, "weight_decay": 0.0, "_lr_mult": 5.0})
+
     trainable = [p for p in model.parameters() if p.requires_grad]
-    opt = torch.optim.AdamW(trainable, lr=float(lr), weight_decay=1e-4)
+    opt = torch.optim.AdamW(param_groups)
     task_names = list(tasks.keys())
     last_losses: dict[str, float] = {tk: float("nan") for tk in task_names}
+    total_steps = max(int(steps), 1)
+    warmup_steps = min(max(1, total_steps // 10), max(1, total_steps - 1))
 
     model.train()
-    for step in range(int(steps)):
-        progress = step / max(int(steps), 1)
-        cur_lr = float(lr) * (0.1 + 0.9 * 0.5 * (1.0 + math.cos(math.pi * progress)))
+    for step in range(total_steps):
+        if step < warmup_steps and total_steps > 1:
+            lr_scale = float(step + 1) / float(warmup_steps)
+        else:
+            progress = float(step - warmup_steps) / float(max(total_steps - warmup_steps, 1))
+            lr_scale = 0.05 + 0.95 * 0.5 * (1.0 + math.cos(math.pi * progress))
         for pg in opt.param_groups:
-            pg["lr"] = cur_lr
+            pg["lr"] = float(lr) * float(pg["_lr_mult"]) * lr_scale
 
         opt.zero_grad(set_to_none=True)
         total_loss = torch.zeros((), device=dev, dtype=torch.float32)
@@ -3494,6 +4238,64 @@ def verify_feynman_ar_weight_space_alignment(
 # Section 6: End-to-End 17C.1 Showdown Orchestrator
 # ---------------------------------------------------------------------------
 
+@torch.no_grad()
+def _fit_midpoint_and_entry_test_tone_gauges(
+    model_a: nn.Module,
+    model_b: nn.Module,
+    test_tone_tasks: Mapping[str, Any],
+    *,
+    split_a: int,
+    split_b: int,
+    n_cal: int = 64,
+    cal_length: int = 16,
+    device: torch.device | str = "cpu",
+    batch_size: int = 32,
+    scale_mode: str = "ols",
+    seed: int = 17042,
+    max_svd_vecs: int = 256,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Fit exact fp64 Procrustes gauges at BOTH midpoint ``(split_a <-> split_b)`` and
+    entry ``(0 <-> 0)`` on paired continuous test tones (safe for ``split_a != split_b``!).
+    """
+    dev = torch.device(device)
+    was_ta, was_tb = model_a.training, model_b.training
+    model_a.eval()
+    model_b.eval()
+    ent_a, ent_b, mid_a, mid_b = [], [], [], []
+    try:
+        for tk, task in test_tone_tasks.items():
+            for bi in range(max(1, math.ceil(n_cal / batch_size))):
+                cur_bs = min(batch_size, n_cal - bi * batch_size)
+                if cur_bs <= 0:
+                    break
+                b_seed = derive_seed(f"exp17c_tt_gauge::{seed}::{tk}::{cal_length}::{bi}")
+                batch = task.sample(batch_size=cur_bs, length=cal_length, seed=b_seed)
+                x_dev = batch.inputs.to(dev)
+                st_a = _capture_entry_and_layer_exits(
+                    model_a, x_dev, task_name=tk if isinstance(model_a, MultiTaskLinearTransferModel) else None
+                )
+                st_b = _capture_entry_and_layer_exits(
+                    model_b, x_dev, task_name=tk if isinstance(model_b, MultiTaskLinearTransferModel) else None
+                )
+                ent_a.append(st_a[0].reshape(-1, st_a[0].shape[-1]))
+                ent_b.append(st_b[0].reshape(-1, st_b[0].shape[-1]))
+                mid_a.append(st_a[split_a].reshape(-1, st_a[split_a].shape[-1]))
+                mid_b.append(st_b[split_b].reshape(-1, st_b[split_b].shape[-1]))
+    finally:
+        if was_ta:
+            model_a.train()
+        if was_tb:
+            model_b.train()
+
+    g_mid = fit_exact_procrustes_gauge(
+        torch.cat(mid_a, dim=0), torch.cat(mid_b, dim=0), scale_mode=scale_mode, max_svd_vecs=max_svd_vecs
+    )
+    g_entry = fit_exact_procrustes_gauge(
+        torch.cat(ent_a, dim=0), torch.cat(ent_b, dim=0), scale_mode=scale_mode, max_svd_vecs=max_svd_vecs
+    )
+    return g_mid, g_entry
+
+
 def run_gauge_showdown(
     pair_spec: Mapping[str, Any],
     *,
@@ -3511,7 +4313,7 @@ def run_gauge_showdown(
     n_phys_cal: int = 128,
     n_phys_test: int = 256,
     n_perm: int = 50,
-    train_steps: int = 800,
+    train_steps: int = 1200,
     device: torch.device | str = "cpu",
     compute_dtype: torch.dtype = torch.float32,
     dry: bool = False,
@@ -3519,12 +4321,17 @@ def run_gauge_showdown(
 ) -> GaugeShowdownPairResult:
     """Execute the full 17C.1 Gauge Showdown on a single pair ``(A, B)``.
 
-    Fits all 4 candidate gauges at midpoint (``R_test_tone``, ``R_platos_key_intact``,
+    Fits all candidate gauges at midpoint (``R_test_tone``, ``R_platos_key_intact``,
     ``R_platos_key_attn_only_slice``, ``R_platos_key_attn_only_full``) + ``R_rand``
-    (plus Repeated-WikiText-2 variants when ``wikitext_path`` is provided), computes
-    active-subspace Grassmannian geometric overlap, runs the 2x2 functional cross-eval
-    (``C1a/C2/P2`` with ``n_perm=50`` true derangements + PopQA/WikiText-2 stitching),
-    and classifies the pre-registered outcome (VOID / A / B / C).
+    (plus Repeated-WikiText-2 variants when ``wikitext_path`` is provided), runs:
+      - Active-subspace Grassmannian geometric overlap (``rho_k`` AND ``mean_cos2``),
+      - Same-pair 2-seed stability control (``seed`` vs ``seed + 7777``),
+      - 2x2 functional cross-eval (``C1a/C2/P2`` with ``n_perm=50`` true derangements
+        + PopQA/WikiText-2 stitching),
+      - Input-Locked ``R_PK`` physics control (ZERO SGD on ``W_in^B``, closed-form Ridge
+        ``W_out^B``, eliminating ``O(r)`` ``W_in``-seed non-identifiability ``U_seed``!),
+    and classifies the pre-registered outcome (VOID / A / B / C) alongside full
+    ``U_seed``-invariant subspace & input-locked diagnostics.
     """
     dev = torch.device(device)
     pair_id = str(pair_spec["pair_id"])
@@ -3534,31 +4341,59 @@ def run_gauge_showdown(
     split_b = int(pair_spec.get("split_b", (hi_b - lo_b + 1) // 2))
     mid_a = lo_a + split_a - 1
     mid_b = lo_b + split_b - 1
+    pre_rmsnorm_a = bool(pair_spec.get("pre_rmsnorm_a", False))
+    pre_rmsnorm_b = bool(pair_spec.get("pre_rmsnorm_b", False))
+    init_rms_a = pair_spec.get("init_rms_a", None)
+    init_rms_b = pair_spec.get("init_rms_b", None)
 
     # 1. Fit R_test_tone on C1a + C2 (Attn-Only, ZERO English text, ZERO P2!)
     tt_tasks = {k: physics_tasks[k] for k in ("c1a", "c2") if k in physics_tasks}
     mt_steps = 12 if dry else int(train_steps)
     mt_bs = 8 if dry else 32
+    mt_len = 8 if dry else 16
+    cal_len = 8 if dry else 16
+    test_len = 12 if dry else 64
+    eff_n_tt_cal = 16 if dry else int(n_tt_cal)
+    eff_n_phys_cal = 12 if dry else int(n_phys_cal)
+    eff_n_phys_test = 16 if dry else int(n_phys_test)
+
     mt_a, _ = train_multitask_test_tone_model(
-        slice_a_attn_only, tt_tasks, steps=mt_steps, batch_size=mt_bs, length=16,
-        pre_readout_rmsnorm=bool(pair_spec.get("pre_rmsnorm_a", True)),
+        slice_a_attn_only, tt_tasks, steps=mt_steps, batch_size=mt_bs, length=mt_len,
+        pre_readout_rmsnorm=pre_rmsnorm_a, init_rms=init_rms_a,
         device=dev, seed=derive_seed(f"17c1_mta::{pair_id}::{seed}"),
     )
     mt_b, _ = train_multitask_test_tone_model(
-        slice_b_attn_only, tt_tasks, steps=mt_steps, batch_size=mt_bs, length=16,
-        pre_readout_rmsnorm=bool(pair_spec.get("pre_rmsnorm_b", True)),
+        slice_b_attn_only, tt_tasks, steps=mt_steps, batch_size=mt_bs, length=mt_len,
+        pre_readout_rmsnorm=pre_rmsnorm_b, init_rms=init_rms_b,
         device=dev, seed=derive_seed(f"17c1_mtb::{pair_id}::{seed}"),
     )
-    tt_layer_gauges = fit_test_tone_layer_gauges(
+    g_test_tone, g_test_tone_entry = _fit_midpoint_and_entry_test_tone_gauges(
         mt_a, mt_b, tt_tasks,
-        n_cal=16 if dry else int(n_tt_cal),
-        cal_length=8 if dry else 16,
-        device=dev,
-        batch_size=mt_bs,
-        scale_mode="ols",
+        split_a=split_a, split_b=split_b,
+        n_cal=eff_n_tt_cal, cal_length=cal_len,
+        device=dev, batch_size=mt_bs, scale_mode="ols",
         seed=derive_seed(f"17c1_ttg::{pair_id}::{seed}"),
     )
-    g_test_tone = tt_layer_gauges["layers"][split_a - 1]["in_gauge"]
+
+    # 1b. Same-Pair 2-Seed Stability Control (distinct seed + 7777)
+    seed_s2 = int(seed) + 7777
+    mt_a_s2, last_losses_a_s2 = train_multitask_test_tone_model(
+        slice_a_attn_only, tt_tasks, steps=mt_steps, batch_size=mt_bs, length=mt_len,
+        pre_readout_rmsnorm=pre_rmsnorm_a, init_rms=init_rms_a,
+        device=dev, seed=derive_seed(f"17c1_mta_s2::{pair_id}::{seed_s2}"),
+    )
+    mt_b_s2, last_losses_b_s2 = train_multitask_test_tone_model(
+        slice_b_attn_only, tt_tasks, steps=mt_steps, batch_size=mt_bs, length=mt_len,
+        pre_readout_rmsnorm=pre_rmsnorm_b, init_rms=init_rms_b,
+        device=dev, seed=derive_seed(f"17c1_mtb_s2::{pair_id}::{seed_s2}"),
+    )
+    g_test_tone_s2, _ = _fit_midpoint_and_entry_test_tone_gauges(
+        mt_a_s2, mt_b_s2, tt_tasks,
+        split_a=split_a, split_b=split_b,
+        n_cal=eff_n_tt_cal, cal_length=cal_len,
+        device=dev, batch_size=mt_bs, scale_mode="ols",
+        seed=derive_seed(f"17c1_ttg_s2::{pair_id}::{seed_s2}"),
+    )
 
     # 2. Load PopQA train/eval prompts + optional Repeated WikiText-2
     pop_tr, pop_ev = load_popqa_factual_prompts(
@@ -3578,6 +4413,7 @@ def run_gauge_showdown(
 
     # 3. Fit R_platos_key across all 3 MLP modes on PopQA (+ Repeated WikiText-2 if available)
     pk_gauges: dict[str, dict[str, Any]] = {}
+    pk_entry_gauges: dict[str, dict[str, Any]] = {}
     pk_wt_gauges: dict[str, dict[str, Any]] = {}
     ext_bs = 8 if dry else 32
     pop_tr_intact_a: Tensor | None = None
@@ -3604,6 +4440,11 @@ def run_gauge_showdown(
         pk_gauges[mode_key] = fit_exact_procrustes_gauge(
             st_a["last_mid"], st_b["last_mid"], scale_mode="ols"
         )
+        # Entry-site gauge (zero extra forward passes; attn_only_slice shares intact prefix before lo)
+        if mlp_mode in ("intact", "attn_only_full") and "last_in" in st_a and "last_in" in st_b:
+            pk_entry_gauges[f"{mode_key}_entry"] = fit_exact_procrustes_gauge(
+                st_a["last_in"], st_b["last_in"], scale_mode="ols"
+            )
 
         if wt_rep is not None and getattr(tok_a, "is_fast", False) and getattr(tok_b, "is_fast", False):
             try:
@@ -3698,27 +4539,92 @@ def run_gauge_showdown(
         seed=derive_seed(f"17c1_geo_int_ao_full::{pair_id}"),
     )
 
+    # 4b. Finalize Same-Pair 2-Seed Stability Control (overlap + cross-seed stitching)
+    geo_s1_vs_s2 = compute_gauge_geometric_overlap(
+        g_test_tone["R"],
+        g_test_tone_s2["R"],
+        active_basis_a=tt_basis,
+        ks=ks_use,
+        n_haar_draws=n_haar,
+        seed=derive_seed(f"17c1_geo_s1_s2::{pair_id}::{seed_s2}"),
+    )
+    geo_s1_vs_s2_on_s2_basis = compute_gauge_geometric_overlap(
+        g_test_tone["R"],
+        g_test_tone_s2["R"],
+        active_basis_a=g_test_tone_s2["active_basis_src"],
+        ks=ks_use,
+        n_haar_draws=n_haar,
+        seed=derive_seed(f"17c1_geo_s1_s2_b2::{pair_id}::{seed_s2}"),
+    )
+    cross_seed_physics: dict[str, Any] = {}
+    cross_seed_gauges = {
+        "R_test_tone_s1": g_test_tone,
+        "R_test_tone_s2": g_test_tone_s2,
+        "R_rand": g_rand_phys,
+    }
+    for tk in ("c1a", "c2"):
+        if tk not in tt_tasks:
+            continue
+        ma_s2_tk = mt_a_s2.as_single_task_linear_model(tk).to(dev)
+        mb_s2_tk = mt_b_s2.as_single_task_linear_model(tk).to(dev)
+        cross_seed_physics[tk] = evaluate_fixed_gauge_physics_stitch(
+            ma_s2_tk, mb_s2_tk, cross_seed_gauges, tt_tasks[tk], split_a, split_b,
+            cal_length=cal_len,
+            test_length=test_len,
+            n_cal=eff_n_phys_cal,
+            n_test=eff_n_phys_test,
+            n_perm=int(n_perm),
+            device=dev,
+            batch_size=mt_bs,
+            perm_seed=derive_seed(f"17c1_xseed_perm::{pair_id}::{tk}::{seed_s2}"),
+        )
+    seed_stability: dict[str, Any] = {
+        "seed_1": int(seed),
+        "seed_2": int(seed_s2),
+        "geometric_overlap": geo_s1_vs_s2,
+        "geometric_overlap_on_s2_basis": geo_s1_vs_s2_on_s2_basis,
+        "s2_train_last_losses": {
+            "src": {k: float(v) for k, v in last_losses_a_s2.items()},
+            "dst": {k: float(v) for k, v in last_losses_b_s2.items()},
+        },
+        "cross_seed_physics": cross_seed_physics,
+    }
+
     # 5. Functional Target 1: Continuous Physics Stitching (C1a, C2, P2) with n_perm=50
     func_physics: dict[str, Any] = {}
+    eff_init_rms_a = (
+        _estimate_backbone_init_rms(slice_a_attn_only, device=dev)
+        if init_rms_a is None
+        else float(init_rms_a)
+    )
+    eff_init_rms_b = (
+        _estimate_backbone_init_rms(slice_b_attn_only, device=dev)
+        if init_rms_b is None
+        else float(init_rms_b)
+    )
+    single_task_a: dict[str, LinearTransferModel] = {}
+    single_task_b: dict[str, LinearTransferModel] = {}
     for tk, task in physics_tasks.items():
         if tk in tt_tasks:
             ma_tk = mt_a.as_single_task_linear_model(tk).to(dev)
             mb_tk = mt_b.as_single_task_linear_model(tk).to(dev)
+            single_task_a[tk] = ma_tk
+            single_task_b[tk] = mb_tk
         else:
             # Train a standalone linear transfer lens on P2 (never used in R_test_tone fit!)
             p_steps = 8 if dry else int(train_steps)
             ma_tk = LinearTransferModel(
                 slice_a_attn_only, task.input_dim, task.output_dim,
-                stats_matcher=ScalarRMSMatcher(1.0),
+                stats_matcher=ScalarRMSMatcher(eff_init_rms_a),
                 loss_kind=str(getattr(task, "loss_kind", "mse")),
-                pre_readout_rmsnorm=bool(pair_spec.get("pre_rmsnorm_a", True)),
+                pre_readout_rmsnorm=pre_rmsnorm_a,
                 init_seed=derive_seed(f"17c1_p2a::{pair_id}::{tk}"),
             ).to(dev)
             mb_tk = LinearTransferModel(
                 slice_b_attn_only, task.input_dim, task.output_dim,
-                stats_matcher=ScalarRMSMatcher(1.0),
+                stats_matcher=ScalarRMSMatcher(eff_init_rms_b),
                 loss_kind=str(getattr(task, "loss_kind", "mse")),
-                pre_readout_rmsnorm=bool(pair_spec.get("pre_rmsnorm_b", True)),
+                pre_readout_rmsnorm=pre_rmsnorm_b,
                 init_seed=derive_seed(f"17c1_p2b::{pair_id}::{tk}"),
             ).to(dev)
             cfg_tr = TrainConfig(
@@ -3727,9 +4633,9 @@ def run_gauge_showdown(
                 batch_size=mt_bs,
                 lr=1e-3,
                 warmup_steps=max(1, p_steps // 10),
-                train_min_len=8 if dry else 16,
-                train_max_len=8 if dry else 16,
-                eval_lengths=(8,) if dry else (16, 64),
+                train_min_len=cal_len,
+                train_max_len=cal_len,
+                eval_lengths=(cal_len,) if dry else (16, 64),
                 eval_every=max(p_steps, 1),
                 eval_samples_per_length=16 if dry else 128,
                 eval_batch_size=mt_bs,
@@ -3740,14 +4646,45 @@ def run_gauge_showdown(
 
         func_physics[tk] = evaluate_fixed_gauge_physics_stitch(
             ma_tk, mb_tk, all_gauges_phys, task, split_a, split_b,
-            cal_length=8 if dry else 16,
-            test_length=12 if dry else 64,
-            n_cal=12 if dry else int(n_phys_cal),
-            n_test=16 if dry else int(n_phys_test),
+            cal_length=cal_len,
+            test_length=test_len,
+            n_cal=eff_n_phys_cal,
+            n_test=eff_n_phys_test,
             n_perm=int(n_perm),
             device=dev,
             batch_size=mt_bs,
             perm_seed=derive_seed(f"17c1_perm::{pair_id}::{tk}::{seed}"),
+        )
+
+    # 5b. Input-Locked R_PK Physics Control (ZERO SGD on W_in^B -> eliminates U_seed completely!)
+    il_candidate_gauges: dict[str, dict[str, Any]] = {
+        "R_test_tone": g_test_tone,
+        **pk_gauges,
+        **pk_wt_gauges,
+        "R_test_tone_entry": g_test_tone_entry,
+        **pk_entry_gauges,
+    }
+    input_locked_physics: dict[str, Any] = {}
+    for tk in ("c1a", "c2"):
+        if tk not in single_task_a:
+            continue
+        input_locked_physics[tk] = evaluate_input_locked_gauge_physics(
+            single_task_a[tk],
+            slice_b_attn_only,
+            il_candidate_gauges,
+            tt_tasks[tk],
+            native_model_b=single_task_b[tk],
+            cal_length=cal_len,
+            test_length=test_len,
+            n_cal=eff_n_phys_cal,
+            n_test=eff_n_phys_test,
+            val_frac=0.25,
+            alphas=(1e-2, 1e-1, 1.0, 10.0, 100.0),
+            n_rand_draws=5,
+            pre_readout_rmsnorm=pre_rmsnorm_b,
+            device=dev,
+            batch_size=mt_bs,
+            seed=derive_seed(f"17c1_ilock::{pair_id}::{tk}::{seed}"),
         )
 
     # 6. Functional Target 2: English Factual Stitching (PopQA + WikiText-2)
@@ -3802,13 +4739,25 @@ def run_gauge_showdown(
         seed=derive_seed(f"17c1_eng_null::{pair_id}::{seed}"),
     )
 
-    void_ok, outcome = classify_showdown_outcome(
+    void_ok, outcome, outcome_diag = classify_showdown_outcome(
         functional_physics=func_physics,
         functional_english=func_english,
         geometric_overlap=geo_overlap,
+        input_locked_physics=input_locked_physics,
+        seed_stability=seed_stability,
+        return_diagnostics=True,
+    )
+    print(
+        f"[Exp17C.1 Showdown:{pair_id}] outcome={outcome} (void_ok={void_ok}) | "
+        f"rho64={outcome_diag['best_ao_rho_64']:.3f}(z={outcome_diag['best_ao_rho_64_z']:.1f}) | "
+        f"cos2_64_z={outcome_diag['best_ao_mean_cos2_64_z']:.1f} "
+        f"(intact_z={outcome_diag['intact_mean_cos2_64_z']:.1f}) | "
+        f"input_locked={outcome_diag['input_locked_verdict']} | "
+        f"subspace={outcome_diag['subspace_verdict']}",
+        flush=True,
     )
 
-    return GaugeShowdownPairResult(
+    pair_result: GaugeShowdownPairResult = GaugeShowdownPairResult(
         pair_id=pair_id,
         src_model=str(pair_spec["src_model"]),
         tgt_model=str(pair_spec["tgt_model"]),
@@ -3820,3 +4769,7 @@ def run_gauge_showdown(
         void_check_passed=bool(void_ok),
         outcome=outcome,  # type: ignore[typeddict-item]
     )
+    pair_result["seed_stability"] = seed_stability          # type: ignore[typeddict-unknown-key]
+    pair_result["input_locked_physics"] = input_locked_physics  # type: ignore[typeddict-unknown-key]
+    pair_result["outcome_diagnostics"] = outcome_diag       # type: ignore[typeddict-unknown-key]
+    return pair_result

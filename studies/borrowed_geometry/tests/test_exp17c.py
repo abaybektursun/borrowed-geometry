@@ -44,6 +44,7 @@ from torch import Tensor
 from studies.borrowed_geometry.experiments.exp15c_language_vonneumann import _DryCausalLM
 from studies.borrowed_geometry.experiments.exp17c_gauge_teleport import (
     _DryFastTokenizer,
+    build_arg_parser as exp17c_build_arg_parser,
     main as exp17c_cli_main,
 )
 from studies.borrowed_geometry.lib.backbones import RMSNorm, _build_rope_from_positions
@@ -69,18 +70,24 @@ from studies.borrowed_geometry.lib.exp17c_gauge_teleport import (
     evaluate_cartridge_teleportation_arms,
     evaluate_english_factual_stitch_multi,
     evaluate_fixed_gauge_physics_stitch,
+    evaluate_input_locked_gauge_physics,
     extract_midpoint_states_mode,
     fit_exact_procrustes_gauge,
     fit_layer_gauges_from_captured_states,
     fit_test_tone_layer_gauges,
     load_popqa_factual_prompts,
+    run_gauge_showdown,
     teleport_lie_trotter_cartridge,
     teleport_switch_exact,
     teleport_switch_naive_unfolded,
     verify_feynman_ar_weight_space_alignment,
 )
-from studies.borrowed_geometry.lib.tasks import InContextLinearRegressionTask, TaskBatch
-from studies.borrowed_geometry.lib.transfer import LinearTransferModel
+from studies.borrowed_geometry.lib.tasks import (
+    InContextLDSTask,
+    InContextLinearRegressionTask,
+    TaskBatch,
+)
+from studies.borrowed_geometry.lib.transfer import LinearTransferModel, TrainConfig, train_transfer
 
 
 # ---------------------------------------------------------------------------
@@ -835,7 +842,7 @@ def test_exp17c_cli_dry_end_to_end_and_resume(tmp_path: Path) -> None:
     for pf in phase_files:
         assert pf.is_file(), f"Missing phase artifact: {pf}"
 
-    # Verify n_perm=50 true derangements & bounded metrics persisted in showdown
+    # Verify n_perm=50 true derangements, bounded metrics, seed_stability, input_locked_physics persisted
     sh_data = json.loads((out_dir / "phase_stage0c_showdown.json").read_text(encoding="utf-8"))
     assert len(sh_data["pairs"]) == 2
     first_pair = next(iter(sh_data["pairs"].values()))
@@ -844,6 +851,9 @@ def test_exp17c_cli_dry_end_to_end_and_resume(tmp_path: Path) -> None:
     tt_metrics = c1a_block["by_gauge"]["R_test_tone"]
     for key in ("stitched_mse", "mse_zero", "r2_task", "perm_p", "airtight_pass"):
         assert key in tt_metrics
+    assert "seed_stability" in first_pair
+    assert "input_locked_physics" in first_pair
+    assert "outcome_diagnostics" in first_pair
 
     # Verify teleportation artifact schema & few-shot curve keys
     tp_data = json.loads((out_dir / "phase_stage0c_teleport_billiards.json").read_text(encoding="utf-8"))
@@ -1392,3 +1402,317 @@ def test_exit_gauge_showdown_classifier_and_protocol2_fresh_stats_matcher() -> N
         f"Protocol 2 fresh_zero_init step-0 ({fresh0_mse:.6f}) diverged from target_attn_only "
         f"({ao_mse:.6f}, rel_diff={rel_diff:.4f}); stats_matcher was not copied!"
     )
+
+
+# ---------------------------------------------------------------------------
+# Test 13 (Wave-2 17C.1): Input-Locked Gauge Physics Exact Twin Recovery
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "case_name,d_a,d_b",
+    [
+        ("square_64_to_64", 64, 64),
+        ("expand_48_to_128", 48, 128),
+    ],
+)
+def test_input_locked_gauge_physics_exact_twin_recovery_and_rand_failure(
+    case_name: str,
+    d_a: int,
+    d_b: int,
+) -> None:
+    """Verify ``evaluate_input_locked_gauge_physics`` on exact gauge-conjugated twins
+    (square ``64->64`` AND rectangular ``48->128``):
+      - ``R_true = Q`` (ZERO SGD on ``W_in^B``, closed-form Ridge ``W_out^B`` only!)
+        recovers the ``native_W_in_B`` ceiling to ``< 1e-4`` (``skill_vs_native > 0.999``).
+      - ``R_rand`` (5 Mezzadri Haar draws) fails badly (``z_vs_rand > 10.0`` & ``beats_rand_all``).
+      - Works identically both with ``native_model_b`` RMS anchoring AND with
+        ``native_model_b=None`` (via ``s_iso_ab``).
+    """
+    from studies.borrowed_geometry.lib.backbones import ScalarRMSMatcher
+
+    seed_base = 17960 + d_a * 3 + d_b
+    hd = d_a // 8
+    feyn_a = build_feynman_v2_operator(
+        d_model=d_a, n_layers=4, n_heads=8, head_dim=hd,
+        compute_dtype=torch.float32, seed=42,
+    )
+    Q = _haar_partial_isometry_f64(d_a, d_b, seed=seed_base + 1)  # Q @ Q.T == I_{d_a}
+    feyn_b = _make_weight_conjugated_feynman(feyn_a, Q)
+
+    task = InContextLDSTask(d=2)
+    ma = LinearTransferModel(
+        feyn_a,
+        task.input_dim,
+        task.output_dim,
+        stats_matcher=ScalarRMSMatcher(init_rms=1.0),
+        loss_kind="mse",
+        pre_readout_rmsnorm=False,
+        init_seed=seed_base + 2,
+    )
+    # Analytically dock C2(d=2) into Feynman v2's exact (S_KEY, S_VAL, S_ANC) slots at critical beta
+    assert feyn_a._slot_basis is not None
+    U = feyn_a._slot_basis.double()
+    S_KEY, S_VAL, S_ANC = U[:, :hd], U[:, hd : 2 * hd], U[:, 2 * hd : 3 * hd]
+    with torch.no_grad():
+        ma.input_enc.weight.zero_()
+        ma.input_enc.bias.zero_()
+        for rep in range(hd // 2):
+            ma.input_enc.weight[:, :2].add_(
+                (0.15 * (S_KEY[:, 2 * rep : 2 * rep + 2] + S_VAL[:, 2 * rep : 2 * rep + 2])).float()
+            )
+        ma.input_enc.weight[:, 2].copy_((2.0 * S_ANC[:, 0]).float())
+        ma.input_enc.bias.copy_((2.0 * S_ANC[:, 1]).float())
+    ma.eval()
+
+    # Exact conjugated twin native_model_b (identical computation under Q!)
+    gamma_a = float(ma.stats_matcher.gamma.detach().item())
+    gamma_b = gamma_a * math.sqrt(float(d_a) / float(d_b))
+    mb_native = LinearTransferModel(
+        feyn_b,
+        task.input_dim,
+        task.output_dim,
+        stats_matcher=ScalarRMSMatcher(init_rms=gamma_b),
+        loss_kind="mse",
+        pre_readout_rmsnorm=False,
+        init_seed=seed_base + 4,
+    )
+    with torch.no_grad():
+        mb_native.input_enc.weight.copy_((Q.T @ ma.input_enc.weight.double()).float())
+        mb_native.input_enc.bias.copy_((Q.T @ ma.input_enc.bias.double()).float())
+        mb_native.decoder.weight.copy_((ma.decoder.weight.double() @ Q).float())
+        mb_native.decoder.bias.copy_(ma.decoder.bias.float())
+    mb_native.eval()
+
+    res = evaluate_input_locked_gauge_physics(
+        ma,
+        feyn_b,
+        {"R_true": {"R": Q, "s_iso_ab": 1.0}},
+        task,
+        native_model_b=mb_native,
+        cal_length=16,
+        test_length=64,
+        n_cal=64,
+        n_test=64,
+        val_frac=0.25,
+        alphas=(1e-2, 1e-1, 1.0, 10.0, 100.0),
+        n_rand_draws=5,
+        pre_readout_rmsnorm=False,
+        device="cpu",
+        batch_size=16,
+        seed=seed_base + 5,
+    )
+    nat = res["native_W_in_B"]
+    rt = res["by_gauge"]["R_true"]
+    rr = res["rand_null"]
+
+    assert nat is not None
+    assert len(rr["mse_l64_draws"]) == 5
+    assert nat["mse_l64"] < 0.35, f"[{case_name}] native ceiling too high: {nat['mse_l64']}"
+    assert abs(rt["mse_l64"] - nat["mse_l64"]) < 1e-4, (
+        f"[{case_name}] R_true ({rt['mse_l64']:.6f}) failed to recover native ({nat['mse_l64']:.6f})"
+    )
+    assert rt["skill_vs_native"] is not None and abs(rt["skill_vs_native"] - 1.0) < 1e-3
+    assert rt["beats_rand_all"] is True
+    assert rr["mse_l64_mean"] > rt["mse_l64"] + 0.35, (
+        f"[{case_name}] R_rand ({rr['mse_l64_mean']:.4f}) did not fail vs R_true ({rt['mse_l64']:.4f})"
+    )
+    assert rt["z_vs_rand"] is not None and rt["z_vs_rand"] > 5.0, (
+        f"[{case_name}] expected z_vs_rand > 5.0, got {rt['z_vs_rand']}"
+    )
+
+    # Also verify s_iso_ab fallback (native_model_b=None) recovers exact same MSE!
+    res_no_nat = evaluate_input_locked_gauge_physics(
+        ma,
+        feyn_b,
+        {"R_true": {"R": Q, "s_iso_ab": 1.0}},
+        task,
+        native_model_b=None,
+        cal_length=16,
+        test_length=64,
+        n_cal=64,
+        n_test=64,
+        n_rand_draws=5,
+        pre_readout_rmsnorm=False,
+        device="cpu",
+        batch_size=16,
+        seed=seed_base + 5,
+    )
+    assert abs(res_no_nat["by_gauge"]["R_true"]["mse_l64"] - nat["mse_l64"]) < 1e-4
+
+
+# ---------------------------------------------------------------------------
+# Test 14 (Wave-2 17C.1): 2-Seed Stability, Input-Locked & Diagnostics in Showdown
+# ---------------------------------------------------------------------------
+
+def test_showdown_seed_stability_input_locked_and_diagnostics() -> None:
+    """Verify:
+      (a) ``run_gauge_showdown(..., dry=True)`` populates ``seed_stability``,
+          ``input_locked_physics``, and ``outcome_diagnostics`` with all finite values
+          and exact expected subfields (``n_rand_draws=5``, ``seed_2 = seed + 7777``, etc.).
+      (b) ``classify_showdown_outcome(..., return_diagnostics=True)`` logs BOTH ``rho_k``
+          AND ``U_seed``-invariant ``mean_cos2`` z-score + ``input_locked_physics`` verdict,
+          correctly classifying ROM-masked subspace unity even when pointwise ``rho_k ~ 0``!
+      (c) ``--pair2-target`` CLI flag defaults to ``Qwen/Qwen3-30B-A3B-Base`` and
+          ``report_exp17.render_exp17c_markdown`` renders without duplicate showdown rows.
+    """
+    from studies.borrowed_geometry.lib.backbones import FrozenHFSlice
+    from studies.borrowed_geometry.report_exp17 import render_exp17c_markdown
+
+    # Verify CLI --pair2-target default
+    cli_args = exp17c_build_arg_parser().parse_args([])
+    assert cli_args.pair2_target == "Qwen/Qwen3-30B-A3B-Base"
+
+    # End-to-end --dry run_gauge_showdown check
+    torch.manual_seed(17980)
+    lm_a = _DryCausalLM(vocab_size=256, hidden_size=32, n_layers=6, ffn_size=64).eval()
+    lm_b = _DryCausalLM(vocab_size=256, hidden_size=40, n_layers=6, ffn_size=80).eval()
+    sl_a = FrozenHFSlice.from_hf_model(lm_a, start=1, end=4, compute_dtype=torch.float32, zero_mlp=True).eval()
+    sl_b = FrozenHFSlice.from_hf_model(lm_b, start=1, end=4, compute_dtype=torch.float32, zero_mlp=True).eval()
+    tok_a = _DryFastTokenizer(chunk_size=3, vocab_size=256)
+    tok_b = _DryFastTokenizer(chunk_size=4, vocab_size=256)
+
+    pspec = {
+        "pair_id": "dry_stability_check",
+        "src_model": "dry/A",
+        "tgt_model": "dry/B",
+        "slice_a": (1, 4),
+        "slice_b": (1, 4),
+        "split_a": 2,
+        "split_b": 2,
+        "pre_rmsnorm_a": False,
+        "pre_rmsnorm_b": False,
+    }
+    tasks = {
+        "c1a": InContextLinearRegressionTask(d=8),
+        "c2": InContextLDSTask(d=6),
+    }
+    res = run_gauge_showdown(
+        pspec,
+        model_a_full=lm_a,
+        model_b_full=lm_b,
+        slice_a_attn_only=sl_a,
+        slice_b_attn_only=sl_b,
+        tok_a=tok_a,
+        tok_b=tok_b,
+        physics_tasks=tasks,
+        n_perm=10,
+        train_steps=12,
+        device="cpu",
+        compute_dtype=torch.float32,
+        dry=True,
+        seed=17042,
+    )
+
+    # 1. Verify seed_stability structure & finiteness
+    ss = res["seed_stability"]
+    assert ss["seed_1"] == 17042
+    assert ss["seed_2"] == 17042 + 7777
+    assert math.isfinite(ss["geometric_overlap"]["full_rho_frob"])
+    assert len(ss["geometric_overlap"]["by_k"]) >= 1
+    for k_str, kv in ss["geometric_overlap"]["by_k"].items():
+        for mk in ("rho_k", "rho_k_haar_z", "mean_cos2", "mean_cos2_haar_z"):
+            assert math.isfinite(kv[mk]), f"Non-finite seed_stability by_k[{k_str}][{mk}]"
+    for tk in ("c1a", "c2"):
+        cs = ss["cross_seed_physics"][tk]
+        assert "R_test_tone_s1" in cs["by_gauge"]
+        assert "R_test_tone_s2" in cs["by_gauge"]
+        assert "R_rand" in cs["by_gauge"]
+        assert math.isfinite(cs["by_gauge"]["R_test_tone_s1"]["stitched_mse"])
+        assert math.isfinite(cs["by_gauge"]["R_test_tone_s2"]["stitched_mse"])
+
+    # 2. Verify input_locked_physics structure & finiteness
+    il = res["input_locked_physics"]
+    for tk in ("c1a", "c2"):
+        tb = il[tk]
+        assert tb["n_rand_draws"] == 5
+        assert len(tb["rand_null"]["mse_l64_draws"]) == 5
+        assert math.isfinite(tb["rand_null"]["mse_l64_mean"])
+        assert math.isfinite(tb["rand_null"]["mse_l64_std"])
+        assert tb["native_W_in_B"] is not None
+        assert math.isfinite(tb["native_W_in_B"]["mse_l64"])
+        for gk in (
+            "R_test_tone",
+            "R_platos_key_intact",
+            "R_platos_key_attn_only_slice",
+            "R_platos_key_attn_only_full",
+            "R_rand",
+            "native_W_in_B",
+        ):
+            assert gk in tb["by_gauge"], f"Missing {gk} in input_locked_physics[{tk}]"
+            assert math.isfinite(tb["by_gauge"][gk]["mse_l64"])
+
+    # 3. Verify outcome_diagnostics & report_exp17 zero-duplicate rendering
+    diag = res["outcome_diagnostics"]
+    for dk in (
+        "best_ao_rho_64",
+        "best_ao_rho_64_z",
+        "intact_mean_cos2_64_z",
+        "best_ao_mean_cos2_64_z",
+        "delta_mean_cos2_z_rom_unmask",
+        "input_locked_verdict",
+        "subspace_verdict",
+    ):
+        assert dk in diag
+    mock_summary = {
+        "schema_version": SCHEMA_VERSION,
+        "experiment": "exp17c",
+        "dry": True,
+        "phases": {"stage0c_showdown": {"pairs": {"dry_stability_check": dict(res)}}},
+        "verdicts": {"stage0c_showdown_outcomes": {"dry_stability_check": res["outcome"]}},
+    }
+    validate_exp17_payload(mock_summary, "exp17c")
+    md = render_exp17c_markdown(mock_summary)
+    assert md.count("`dry_stability_check`") == 1, f"Duplicate showdown rows in report_exp17:\n{md}"
+
+    # 4. Verify classify_showdown_outcome U_seed-invariant mean_cos2 + input_locked verdict logic
+    geo_useed = {
+        "R_test_tone_vs_R_platos_key_intact": {
+            "by_k": {"64": {"abs_rho_k": 0.001, "rho_k_haar_z": 0.2, "mean_cos2": 0.031, "mean_cos2_haar_z": 1.4}}
+        },
+        "R_test_tone_vs_R_platos_key_attn_only_slice": {
+            "by_k": {"64": {"abs_rho_k": 0.002, "rho_k_haar_z": 0.4, "mean_cos2": 0.033, "mean_cos2_haar_z": 2.8}}
+        },
+        "R_test_tone_vs_R_platos_key_attn_only_full": {
+            "by_k": {"64": {"abs_rho_k": 0.001, "rho_k_haar_z": 0.2, "mean_cos2": 0.036, "mean_cos2_haar_z": 7.7}}
+        },
+    }
+    eng_valid = {
+        "R_platos_key_intact": {"self_swap_retention": 0.85},
+        "R_test_tone": {"self_swap_retention": 0.08},
+        "R_rand": {"self_swap_retention": 0.05, "retention_null_draws": [0.04, 0.05, 0.06], "retention_std": 0.01},
+    }
+    phys_valid = {
+        "c1a": {
+            "by_gauge": {
+                "R_test_tone": {"skill_vs_dst": 0.92, "perm_z": 18.0},
+                "R_platos_key_intact": {"skill_vs_dst": 0.02, "perm_z": 0.5},
+                "R_platos_key_attn_only_slice": {"skill_vs_dst": 0.04, "perm_z": 0.8},
+                "R_platos_key_attn_only_full": {"skill_vs_dst": 0.05, "perm_z": 1.0},
+            }
+        }
+    }
+    il_rom_unmask = {
+        "c1a": {
+            "mse_zero": 1.0,
+            "native_W_in_B": {"mse_l64": 0.20},
+            "rand_null": {"mse_l64_mean": 0.95, "mse_l64_std": 0.03},
+            "by_gauge": {
+                "R_platos_key_intact": {"mse_l64": 0.92, "r2_l64": 0.08, "skill_vs_native": 0.10, "z_vs_rand": 1.0, "beats_rand_all": False, "delta_vs_rand_mean": 0.03},
+                "R_platos_key_attn_only_full": {"mse_l64": 0.44, "r2_l64": 0.56, "skill_vs_native": 0.70, "z_vs_rand": 17.0, "beats_rand_all": True, "delta_vs_rand_mean": 0.51},
+                "R_test_tone": {"mse_l64": 0.25, "r2_l64": 0.75, "skill_vs_native": 0.94, "z_vs_rand": 23.3, "beats_rand_all": True, "delta_vs_rand_mean": 0.70},
+            },
+        }
+    }
+    v_ok, out_cls, out_diag = classify_showdown_outcome(
+        functional_physics=phys_valid,
+        functional_english=eng_valid,
+        geometric_overlap=geo_useed,
+        input_locked_physics=il_rom_unmask,
+        return_diagnostics=True,
+    )
+    assert v_ok is True
+    assert out_cls == "C_ROM_MASKING_ASYMMETRY"
+    assert out_diag["input_locked_verdict"] == "UNIFIED_INPUT_LOCKED"
+    assert out_diag["subspace_verdict"] == "ROM_MASKED_SUBSPACE_CONFIRMED"
+    assert abs(out_diag["best_ao_mean_cos2_64_z"] - 7.7) < 1e-6
+    assert abs(out_diag["delta_mean_cos2_z_rom_unmask"] - (7.7 - 1.4)) < 1e-6

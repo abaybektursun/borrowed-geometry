@@ -7,9 +7,10 @@ and immediate optional S3 sync (`--s3-sync-prefix`):
 
   1. ``stage0c_showdown``:
      17C.1 Gauge Showdown (``R_test_tone`` vs. ``R_platos_key_{intact,attn_only_slice,
-     attn_only_full}``) across Pair 1 (``Qwen2.5-7B L10..17 <-> Llama-3.1-8B L12..19``)
-     and Pair 2 (``Qwen2.5-7B L10..17 <-> Qwen3-30B-A3B L16..23``) with active-subspace
-     Grassmannian overlap and 2x2 functional cross-eval (``n_perm=50`` true derangements).
+     attn_only_full}``) across Pair 1 (``Qwen2.5-7B L10..17 <-> Llama-3.1-8B L11..18``)
+     and Pair 2 (``Qwen2.5-7B L10..17 <-> Qwen3-30B-A3B-Base L16..23``) with active-subspace
+     Grassmannian overlap, 2-seed stability, Input-Locked ``R_PK`` physics control, and
+     2x2 functional cross-eval (``n_perm=50`` true derangements).
   2. ``stage0c_teleport_billiards``:
      17C.2 Bidirectional ``t1_billiards`` (``3584 <-> 2048``) zero-shot cartridge
      teleportation (Protocol 1 full-package task-blind via ``C1a + C2 + C_iso(d=16)``
@@ -539,6 +540,7 @@ def run_phase_stage0c_showdown(
     *,
     out_dir: Path,
     pair1_target: str,
+    pair2_target: str = "Qwen/Qwen3-30B-A3B-Base",
     device: torch.device,
     compute_dtype: torch.dtype,
     dry: bool,
@@ -555,30 +557,38 @@ def run_phase_stage0c_showdown(
         print(f"[Exp17C] Resuming: skipping completed phase stage0c_showdown ({phase_path})", flush=True)
         return _load_json(phase_path)
 
+    # Verified topological PrevToken|Induction windows per RESULTS.md (Exp 2, 6, 10A):
+    # - Qwen2.5-7B: L10..13 (L13H13 PrevToken) | L14..17 (L14H6, L14H0 Induction), pre_rmsnorm=False
+    # - Meta-Llama-3.1-8B: L11..14 (L14H26 PrevToken) | L15..18 (L15H30, L16H20 Induction), pre_rmsnorm=False
+    # - Qwen3-30B-A3B-Base: L16..19 | L20..23 (verified Exp 10A/11A/15A Attn-Only physics slice), pre_rmsnorm=False
     pair_specs = [
         {
             "pair_id": "qwen25_7b_vs_pair1_tgt",
             "src_model": "Qwen/Qwen2.5-7B",
             "tgt_model": str(pair1_target),
             "slice_a": (1, 4) if dry else (10, 17),
-            "slice_b": (1, 4) if dry else (12, 19),
+            "slice_b": (1, 4) if dry else (11, 18),
             "split_a": 2 if dry else 4,
             "split_b": 2 if dry else 4,
             "pre_rmsnorm_a": False,
-            "pre_rmsnorm_b": True,
+            "pre_rmsnorm_b": False,
+            "init_rms_a": 1.0,
+            "init_rms_b": None,
             "dry_d_a": 48,
             "dry_d_b": 64,
         },
         {
             "pair_id": "qwen25_7b_vs_qwen3_30b",
             "src_model": "Qwen/Qwen2.5-7B",
-            "tgt_model": "Qwen/Qwen3-30B-A3B",
+            "tgt_model": str(pair2_target),
             "slice_a": (1, 4) if dry else (10, 17),
             "slice_b": (1, 4) if dry else (16, 23),
             "split_a": 2 if dry else 4,
             "split_b": 2 if dry else 4,
             "pre_rmsnorm_a": False,
-            "pre_rmsnorm_b": True,
+            "pre_rmsnorm_b": False,
+            "init_rms_a": 1.0,
+            "init_rms_b": None,
             "dry_d_a": 48,
             "dry_d_b": 32,
         },
@@ -645,7 +655,7 @@ def run_phase_stage0c_showdown(
             n_phys_cal=128,
             n_phys_test=256,
             n_perm=int(n_perm),
-            train_steps=800,
+            train_steps=1200,
             device=device,
             compute_dtype=compute_dtype,
             dry=dry,
@@ -668,6 +678,7 @@ def run_phase_stage0c_showdown(
         "pairs": pair_results,
         "any_pair_valid": bool(any_valid),
         "outcomes": {pid: r.get("outcome", "VOID") for pid, r in pair_results.items()},
+        "outcome_diagnostics": {pid: r.get("outcome_diagnostics", {}) for pid, r in pair_results.items()},
     }
     _save_and_sync_json(phase_path, phase_payload, out_dir, s3_sync_prefix)
     return phase_payload
@@ -1301,6 +1312,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default="meta-llama/Llama-3.1-8B",
         help="Explicit Pair 1 target repo (e.g. mistralai/Mistral-7B-v0.1 if gated token absent; NEVER silent)",
     )
+    p.add_argument(
+        "--pair2-target",
+        type=str,
+        default="Qwen/Qwen3-30B-A3B-Base",
+        help="Explicit Pair 2 target repo (default: Qwen/Qwen3-30B-A3B-Base, matched Base-vs-Base with Qwen2.5-7B & Llama-3.1-8B)",
+    )
     p.add_argument("--ar-assoc-ckpt", type=str, default=None, help="Optional pretrained ar_assoc_d512 checkpoint")
     p.add_argument("--force-full", action="store_true", help="Run full17c_contact_robotics even if Stage-0C did not pass")
     return p
@@ -1348,6 +1365,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             phases_out["stage0c_showdown"] = run_phase_stage0c_showdown(
                 out_dir=out_dir,
                 pair1_target=str(args.pair1_target),
+                pair2_target=str(args.pair2_target),
                 device=device,
                 compute_dtype=compute_dtype,
                 dry=bool(args.dry),
