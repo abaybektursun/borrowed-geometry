@@ -1208,10 +1208,29 @@ def run_phase_17a2(
             prot_slice, c1a_task, device=device, train_steps=eff_steps, batch_size=batch_size, lr=1e-2,
             pre_readout_rmsnorm=pre_rms_star, seed=17232, dry=dry,
         )
-        pr_cooled, _ = _fit_and_eval_adapter(
-            prot_slice, c1a_task, device=device, train_steps=eff_steps, batch_size=batch_size, lr=1e-2,
-            pre_readout_rmsnorm=pre_rms_star, beta=beta_star, beta_heads=heads_star, seed=17233, dry=dry,
-        )
+        if best_prot_model is not None:
+            pr_cooled = best_prot_model
+        elif best_adapter_path.is_file():
+            ckpt_blob = torch.load(str(best_adapter_path), map_location=device, weights_only=False)
+            stats_m = ScalarRMSMatcher(1.0) if ckpt_blob.get("stats_matcher") is not None else None
+            pr_cooled = LinearTransferModel(
+                backbone=prot_slice,
+                input_dim=int(c1a_task.input_dim),
+                output_dim=int(c1a_task.output_dim),
+                loss_kind=str(getattr(c1a_task, "loss_kind", "mse")),
+                stats_matcher=stats_m,
+                pre_readout_rmsnorm=pre_rms_star,
+            ).to(device)
+            pr_cooled.input_enc.load_state_dict(ckpt_blob["input_enc"])
+            pr_cooled.decoder.load_state_dict(ckpt_blob["decoder"])
+            if stats_m is not None and ckpt_blob.get("stats_matcher") is not None:
+                stats_m.load_state_dict(ckpt_blob["stats_matcher"])
+            pr_cooled.eval()
+        else:
+            pr_cooled, _ = _fit_and_eval_adapter(
+                prot_slice, c1a_task, device=device, train_steps=eff_steps, batch_size=batch_size, lr=1e-2,
+                pre_readout_rmsnorm=pre_rms_star, beta=beta_star, beta_heads=heads_star, seed=17233, dry=dry,
+            )
 
         st_uncooled = evaluate_airtight_stitch(
             q3_mod, pr_uncooled, c1a_task, sp_q3, sp_pr,
