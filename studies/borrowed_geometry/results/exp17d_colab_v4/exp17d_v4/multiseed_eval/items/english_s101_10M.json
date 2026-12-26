@@ -1,0 +1,16 @@
+{
+  "ckpt_id": "english_s101_10M",
+  "universe": "english",
+  "seed": 101,
+  "tokens_m": 10,
+  "phi_platonic": 0.0001180404835861463,
+  "phi_kcomp": 0.0053250111961512135,
+  "phi_wang_unsigned": 0.05278736355622163,
+  "phi_bento_single_head": 0.11589421444813933,
+  "beta_eff": 0.3331114800884373,
+  "c1a_l64": 1.0276821292936802,
+  "c2_l64": 0.933341309428215,
+  "p2_ord_l64": 0.15725727565586567,
+  "p2_shuf_l64": 1.3027256205677986,
+  "species": "species1_local"
+}

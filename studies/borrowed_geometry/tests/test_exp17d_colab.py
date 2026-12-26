@@ -72,7 +72,7 @@ def test_exp17d_dry_end_to_end(tmp_path: Path):
     out_dir = tmp_path / "exp17d_dry"
     rc = main([
         "--out-dir", str(out_dir),
-        "--phases", "mask_ablation", "mlm_and_duality", "proteins_reliability_and_stitch", "oos_phi_generalization",
+        "--phases", "mask_ablation", "mlm_and_duality", "proteins_reliability_and_stitch", "oos_phi_generalization", "smollm2_beta_prediction",
         "--dry", "--device", "cpu", "--train-steps", "4", "--batch-size", "4",
     ])
     assert rc == 0
@@ -82,6 +82,7 @@ def test_exp17d_dry_end_to_end(tmp_path: Path):
         "mlm_and_duality",
         "proteins_reliability_and_stitch",
         "oos_phi_generalization",
+        "smollm2_beta_prediction",
     }
     assert len(summary["phases"]["mask_ablation"]["rows"]) == 25
     assert len(summary["phases"]["mlm_and_duality"]["mlm_trap"]) == 2
@@ -92,3 +93,5 @@ def test_exp17d_dry_end_to_end(tmp_path: Path):
     assert set(p4["shuffled_p2_knockouts"].keys()) == {"english_1000M", "feynman_v2"}
     p5 = summary["phases"]["oos_phi_generalization"]
     assert p5["n_models"] == 3
+    p6 = summary["phases"]["smollm2_beta_prediction"]
+    assert p6["n_cells"] == 7

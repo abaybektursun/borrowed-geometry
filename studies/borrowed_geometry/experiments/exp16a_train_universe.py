@@ -54,6 +54,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--s3-ckpt-prefix", default=None, help="Optional S3 prefix for immediate archival ckpt sync")
     p.add_argument("--resume", action="store_true")
     p.add_argument("--max-minutes", type=float, default=360.0)
+    p.add_argument("--target-train-tokens", type=int, default=None, help="Optional cap on packed memmap train tokens")
     p.add_argument("--dry", action="store_true", help="Fast tiny-model smoke run")
     return p
 
@@ -114,6 +115,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         dry=bool(args.dry),
         resume=bool(args.resume),
         max_minutes=float(args.max_minutes),
+        target_train_tokens=args.target_train_tokens,
         verbose=True,
     )
     return 0

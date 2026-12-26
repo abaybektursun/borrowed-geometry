@@ -1071,6 +1071,7 @@ def train_genesis_universe(
     resume: bool = True,
     max_minutes: float = 360.0,
     verbose: bool = True,
+    target_train_tokens: int | None = None,
 ) -> dict[str, Any]:
     """Train one Genesis universe (``integers``, ``proteins``, or ``english``) from 0 to 1B tokens."""
     if universe not in UNIVERSES:
@@ -1097,8 +1098,13 @@ def train_genesis_universe(
 
     if universe in ("proteins", "english"):
         d_dir = Path(data_dir) if data_dir is not None else (out_path / "data" / universe)
-        target_train = max(tokens_per_step * (total_steps + 4), 20_000) if dry else 1_050_000_000
-        target_val = max(use_cfg.max_seq_len * 32, 8_192) if dry else 10_000_000
+        if dry:
+            target_train = max(tokens_per_step * (total_steps + 4), 20_000)
+        elif target_train_tokens is not None:
+            target_train = int(target_train_tokens)
+        else:
+            target_train = 1_050_000_000
+        target_val = max(use_cfg.max_seq_len * 32, 8_192) if dry else (2_000_000 if target_train_tokens is not None else 10_000_000)
         if universe == "proteins":
             data_meta = prepare_proteins_memmap(
                 d_dir,
@@ -1595,6 +1601,7 @@ def evaluate_genesis_suite(
     resume: bool = True,
     max_minutes: float = 360.0,
     verbose: bool = True,
+    target_train_tokens: int | None = None,
 ) -> dict[str, Any]:
     """Run all 4 Genesis Evaluation Suite phases (``transfer``, ``order_params``,
     ``procrustes_traj``, ``pentagram``) on 100% MLP-stripped (``zero_mlp=True``) slices.

@@ -101,6 +101,7 @@ CANONICAL_PHASES: tuple[str, ...] = (
     "mlm_and_duality",
     "proteins_reliability_and_stitch",
     "oos_phi_generalization",
+    "smollm2_beta_prediction",
 )
 
 
@@ -425,6 +426,7 @@ def run_phase_multiseed_eval(
     compute_dtype: torch.dtype,
     train_steps: int,
     batch_size: int,
+    p2_train_steps: int = 300,
     dry: bool,
     resume: bool,
     t_start: float,
@@ -517,12 +519,13 @@ def run_phase_multiseed_eval(
             sl, c2_task, device=device, train_steps=train_steps, batch_size=batch_size,
             pre_readout_rmsnorm=True, seed=1800 + s, dry=dry,
         )
+        p2_steps = min(int(train_steps), int(p2_train_steps))
         _, p2_ord_ev = _fit_and_eval_adapter(
-            sl, p2_ord, device=device, train_steps=train_steps, batch_size=batch_size,
+            sl, p2_ord, device=device, train_steps=p2_steps, batch_size=batch_size,
             pre_readout_rmsnorm=True, seed=1900 + s, dry=dry,
         )
         _, p2_shuf_ev = _fit_and_eval_adapter(
-            sl, p2_shuf, device=device, train_steps=train_steps, batch_size=batch_size,
+            sl, p2_shuf, device=device, train_steps=p2_steps, batch_size=batch_size,
             pre_readout_rmsnorm=True, seed=1950 + s, dry=dry,
         )
         del sl
@@ -596,6 +599,7 @@ def run_phase_mask_ablation(
     compute_dtype: torch.dtype,
     train_steps: int,
     batch_size: int,
+    p2_train_steps: int = 300,
     dry: bool,
     resume: bool,
     t_start: float,
@@ -772,6 +776,7 @@ def run_phase_mlm_and_duality(
     compute_dtype: torch.dtype,
     train_steps: int,
     batch_size: int,
+    p2_train_steps: int = 300,
     dry: bool,
     resume: bool,
     t_start: float,
@@ -933,6 +938,7 @@ def run_phase_proteins_reliability_and_stitch(
     compute_dtype: torch.dtype,
     train_steps: int,
     batch_size: int,
+    p2_train_steps: int = 300,
     dry: bool,
     resume: bool,
     t_start: float,
@@ -1195,6 +1201,7 @@ def run_phase_oos_phi_generalization(
     compute_dtype: torch.dtype,
     train_steps: int,
     batch_size: int,
+    p2_train_steps: int = 300,
     dry: bool,
     resume: bool,
     t_start: float,
@@ -1377,6 +1384,143 @@ def run_phase_oos_phi_generalization(
     return payload
 
 
+# ---------------------------------------------------------------------------
+# Phase 6: Zero-Shot Finite-Temperature Prediction on Unseen SmolLM2 Family
+# ---------------------------------------------------------------------------
+
+def run_phase_smollm2_beta_prediction(
+    *,
+    out_dir: Path,
+    s3_sync_prefix: str | None,
+    device: torch.device,
+    compute_dtype: torch.dtype,
+    train_steps: int,
+    batch_size: int,
+    dry: bool,
+    resume: bool,
+    t_start: float,
+    max_minutes: float,
+) -> dict[str, Any]:
+    """Test zero-shot finite-temperature unlock prediction on unseen SmolLM2-135M & 360M."""
+    phase_name = "smollm2_beta_prediction"
+    phase_path = out_dir / f"{phase_name}.json"
+    if resume and is_valid_json(phase_path):
+        print(f"[Exp17D] Skipping completed {phase_name} (--resume)", flush=True)
+        return _load_json(phase_path)
+
+    items_dir = out_dir / phase_name / "items"
+    items_dir.mkdir(parents=True, exist_ok=True)
+    c1a_task = InContextLinearRegressionTask(d=4 if dry else 8, noise_std=0.1)
+
+    if dry:
+        from transformers import LlamaConfig, LlamaModel
+        specs = [
+            (
+                "smollm2_135m_dry",
+                lambda: LlamaModel(LlamaConfig(
+                    vocab_size=64, hidden_size=32, intermediate_size=64, num_hidden_layers=4,
+                    num_attention_heads=4, num_key_value_heads=2,
+                )).eval(),
+            ),
+        ]
+        betas = (0.5, 1.0, 4.0)
+    else:
+        from transformers import AutoModel
+        specs = [
+            ("smollm2_135m", lambda: AutoModel.from_pretrained("HuggingFaceTB/SmolLM2-135M", torch_dtype=torch.float32).eval()),
+            ("smollm2_360m", lambda: AutoModel.from_pretrained("HuggingFaceTB/SmolLM2-360M", torch_dtype=torch.float32).eval()),
+        ]
+        betas = (0.25, 0.5, 1.0, 2.0, 4.0, 8.0)
+
+    rows: list[dict[str, Any]] = []
+    for mid, loader in specs:
+        mod = loader()
+        n_l = int(mod.config.num_hidden_layers)
+        slices_to_test = (
+            [("early_half", 0, max(2, n_l // 2)), ("mid50", max(1, n_l // 4), max(3, (3 * n_l) // 4))]
+            if not dry
+            else [("mid50", 1, 3)]
+        )
+        for stag, s0, s1 in slices_to_test:
+            sl = FrozenHFSlice.from_hf_model(
+                mod, s0, s1, compute_dtype=compute_dtype, mode="pretrained", zero_mlp=True,
+            ).to(device)
+            sl_rs = FrozenHFSlice.from_hf_model(
+                mod, s0, s1, compute_dtype=compute_dtype, mode="row_shuffle", zero_mlp=True,
+            ).to(device)
+            for pre_rms in (False, True):
+                for beta in betas:
+                    cid = f"{mid}__{stag}__b{beta}__rms{int(pre_rms)}"
+                    ipath = items_dir / f"{cid}.json"
+                    if resume and is_valid_json(ipath):
+                        rows.append(_load_json(ipath))
+                        continue
+                    _check_watchdog(t_start, max_minutes, f"smollm2_beta:{cid}")
+                    print(f"[Exp17D smollm2_beta] Running {cid} ...", flush=True)
+                    _, ev = _fit_and_eval_adapter(
+                        sl, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
+                        lr=3e-3, beta=beta, beta_heads=None, pre_readout_rmsnorm=pre_rms, seed=17610, dry=dry,
+                    )
+                    rec = {
+                        "cell_id": cid,
+                        "model_id": mid,
+                        "slice_tag": stag,
+                        "slice_bounds": [s0, s1],
+                        "beta": float(beta),
+                        "pre_readout_rmsnorm": bool(pre_rms),
+                        "is_row_shuffle": False,
+                        "eval_l16": float(ev["eval_l16"]),
+                        "eval_l32": float(ev["eval_l32"]),
+                        "eval_l64": float(ev["eval_l64"]),
+                        "mean_logit_rms": ev["beta_stats"].get("mean_logit_rms"),
+                        "mean_attn_entropy": ev["beta_stats"].get("mean_attn_entropy"),
+                    }
+                    _save_json(ipath, rec, out_dir, s3_sync_prefix)
+                    rows.append(rec)
+
+            sub_rows = [r for r in rows if r["model_id"] == mid and r["slice_tag"] == stag and not r["is_row_shuffle"]]
+            best_r = min(sub_rows, key=lambda r: r["eval_l64"])
+            rs_cid = f"rs_{mid}__{stag}__b{best_r['beta']}__rms{int(best_r['pre_readout_rmsnorm'])}"
+            rs_path = items_dir / f"{rs_cid}.json"
+            if resume and is_valid_json(rs_path):
+                rows.append(_load_json(rs_path))
+            else:
+                _, ev_rs = _fit_and_eval_adapter(
+                    sl_rs, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
+                    lr=3e-3, beta=float(best_r["beta"]), beta_heads=None,
+                    pre_readout_rmsnorm=bool(best_r["pre_readout_rmsnorm"]), seed=17611, dry=dry,
+                )
+                rs_rec = {
+                    "cell_id": rs_cid,
+                    "model_id": mid,
+                    "slice_tag": stag,
+                    "slice_bounds": [s0, s1],
+                    "beta": float(best_r["beta"]),
+                    "pre_readout_rmsnorm": bool(best_r["pre_readout_rmsnorm"]),
+                    "is_row_shuffle": True,
+                    "eval_l16": float(ev_rs["eval_l16"]),
+                    "eval_l32": float(ev_rs["eval_l32"]),
+                    "eval_l64": float(ev_rs["eval_l64"]),
+                    "mean_logit_rms": ev_rs["beta_stats"].get("mean_logit_rms"),
+                }
+                _save_json(rs_path, rs_rec, out_dir, s3_sync_prefix)
+                rows.append(rs_rec)
+            del sl, sl_rs
+            _cleanup_mem()
+        del mod
+        _cleanup_mem()
+
+    payload = {
+        "schema_version": SCHEMA_VERSION,
+        "phase": phase_name,
+        "dry": bool(dry),
+        "n_cells": len(rows),
+        "rows": rows,
+    }
+    _save_json(phase_path, payload, out_dir, s3_sync_prefix)
+    return payload
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Exp 17D: Colab Hard-Science Ablation Suite.")
     p.add_argument("--out-dir", required=True)
@@ -1388,6 +1532,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--device", default="auto")
     p.add_argument("--dtype", default="auto")
     p.add_argument("--train-steps", type=int, default=1200)
+    p.add_argument("--p2-train-steps", type=int, default=300, help="RK4 P2 adapter steps in multiseed_eval (keeps 2-vCPU Colab fast)")
     p.add_argument("--batch-size", type=int, default=32)
     p.add_argument("--resume", action="store_true")
     p.add_argument("--dry", action="store_true")
@@ -1430,6 +1575,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 compute_dtype=compute_dtype,
                 train_steps=args.train_steps,
                 batch_size=args.batch_size,
+                p2_train_steps=args.p2_train_steps,
                 dry=args.dry,
                 resume=args.resume,
                 t_start=t_start,
@@ -1482,6 +1628,19 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         elif ph == "oos_phi_generalization":
             summary["phases"][ph] = run_phase_oos_phi_generalization(
+                out_dir=out_dir,
+                s3_sync_prefix=args.s3_sync_prefix,
+                device=device,
+                compute_dtype=compute_dtype,
+                train_steps=args.train_steps,
+                batch_size=args.batch_size,
+                dry=args.dry,
+                resume=args.resume,
+                t_start=t_start,
+                max_minutes=args.max_minutes,
+            )
+        elif ph == "smollm2_beta_prediction":
+            summary["phases"][ph] = run_phase_smollm2_beta_prediction(
                 out_dir=out_dir,
                 s3_sync_prefix=args.s3_sync_prefix,
                 device=device,
