@@ -507,6 +507,167 @@ def plot_fig1_phi_phase_diagram(p17a1: Path, out_path: Path) -> Path | None:
     return out_path
 
 
+def plot_fig3_gauge_showdown(
+    p_pair1: Path,
+    p_pair2: Path,
+    p_kv: Path,
+    out_path: Path,
+) -> Path | None:
+    if not (p_pair1.is_file() and p_pair2.is_file() and p_kv.is_file()):
+        return None
+    d1 = json.loads(p_pair1.read_text())["outcome_diagnostics"]
+    d2 = json.loads(p_pair2.read_text())["outcome_diagnostics"]
+    dkv = json.loads(p_kv.read_text())["alignment"]
+
+    fig, axes = plt.subplots(2, 2, figsize=(14.5, 10.2), dpi=220)
+    fig.patch.set_facecolor(PAL["bg"])
+
+    # --- Panel A: MLP ROM Unmasking (Grassmannian mean_cos2 Haar z-score) ---
+    ax = axes[0, 0]
+    _style_ax(ax)
+    modes = [
+        ("R_platos_key_intact", "Intact\n(+ MLPs)"),
+        ("R_platos_key_attn_only_slice", "Attn-Only\n(Slice)"),
+        ("R_platos_key_attn_only_full", "Attn-Only\n(Full)"),
+    ]
+    x = np.arange(len(modes))
+    w = 0.34
+    z1_64 = [float(d1["per_mode_overlap"][m]["mean_cos2_haar_z"]) for m, _ in modes]
+    z2_64 = [float(d2["per_mode_overlap"][m]["mean_cos2_haar_z"]) for m, _ in modes]
+    ax.bar(x - w / 2, z1_64, width=w, color=PAL["crimson"], label="Pair 1: Qwen2.5-7B ↔ Llama-3.1-8B (k=64)")
+    ax.bar(x + w / 2, z2_64, width=w, color=PAL["cobalt"], label="Pair 2: Qwen2.5-7B ↔ Qwen3-30B-Base (k=64)")
+    ax.axhline(2.0, color=PAL["slate"], ls="--", lw=1.0, alpha=0.7, label="2σ significance threshold")
+    ax.axhline(0.0, color=PAL["ink"], lw=0.7)
+    for xi, (v1, v2) in enumerate(zip(z1_64, z2_64)):
+        ax.text(xi - w / 2, v1 + (0.35 if v1 >= 0 else -0.8), f"{v1:+.1f}σ", ha="center", va="bottom" if v1 >= 0 else "top", fontsize=8.3, fontweight="bold", color=PAL["crimson"])
+        ax.text(xi + w / 2, v2 + (0.35 if v2 >= 0 else -0.8), f"{v2:+.1f}σ", ha="center", va="bottom" if v2 >= 0 else "top", fontsize=8.3, fontweight="bold", color=PAL["cobalt"])
+    ax.annotate("At k=256 (Llama): +34.0σ!\nAt k=128 (Qwen3): +10.3σ!",
+                xy=(0.83, 8.1), xytext=(-0.36, 5.4),
+                arrowprops=dict(arrowstyle="->", color=PAL["crimson"], lw=1.1),
+                fontsize=7.7, fontweight="bold", color=PAL["ink"],
+                bbox=dict(boxstyle="round,pad=0.28", fc="#FEF2F2", ec=PAL["crimson"], alpha=0.96))
+    ax.set_title("A. MLP ROM Unmasking: Stripping MLPs Reveals Shared Attention Subspace", fontsize=10.8, fontweight="bold", color=PAL["ink"], pad=10)
+    ax.set_xticks(x)
+    ax.set_xticklabels([lbl for _, lbl in modes], fontsize=8.8)
+    ax.set_ylabel("Grassmannian Subspace Overlap z-score vs Haar", fontsize=9.2, color=PAL["ink"])
+    ax.set_ylim(-3.2, 13.6)
+    ax.set_yticks([-2, 0, 2, 4, 6, 8, 10])
+    ax.legend(fontsize=7.6, loc="upper center", ncol=1, frameon=True, facecolor="white", framealpha=0.96, edgecolor=PAL["grid"])
+
+    # --- Panel B: 2-Seed O(r) Symmetry Proof (Pointwise rho_k vs Grassmannian cos2) ---
+    ax = axes[0, 1]
+    _style_ax(ax)
+    s1 = d1["seed_stability_summary"]
+    s2 = d2["seed_stability_summary"]
+    cats = ["Pointwise ρ_64\n(Seed 1 vs Seed 2)", "Grassmannian cos²_64\n(U_seed-Invariant)", "Grassmannian max_k\n(Full Active Subspace)"]
+    y1 = [float(s1["s1_vs_s2_rho_k_haar_z"]), float(s1["s1_vs_s2_mean_cos2_haar_z"]), float(s1["s1_vs_s2_max_mean_cos2_haar_z"])]
+    y2 = [float(s2["s1_vs_s2_rho_k_haar_z"]), float(s2["s1_vs_s2_mean_cos2_haar_z"]), float(s2["s1_vs_s2_max_mean_cos2_haar_z"])]
+    x = np.arange(len(cats))
+    ax.bar(x - w / 2, y1, width=w, color=PAL["crimson"], label="Pair 1: Qwen2.5-7B ↔ Llama-3.1-8B")
+    ax.bar(x + w / 2, y2, width=w, color=PAL["cobalt"], label="Pair 2: Qwen2.5-7B ↔ Qwen3-30B-Base")
+    ax.axhline(2.0, color=PAL["slate"], ls="--", lw=1.0, alpha=0.7)
+    for xi, (v1, v2) in enumerate(zip(y1, y2)):
+        ax.text(xi - w / 2, max(v1, 0) + 1.8, f"{v1:+.1f}σ", ha="center", va="bottom", fontsize=8.3, fontweight="bold", color=PAL["crimson"])
+        ax.text(xi + w / 2, max(v2, 0) + 1.8, f"{v2:+.1f}σ", ha="center", va="bottom", fontsize=8.3, fontweight="bold", color=PAL["cobalt"])
+    ax.set_title("B. Exact O(r) Symmetry: Same Subspace (+89σ), Arbitrary Internal Basis", fontsize=10.8, fontweight="bold", color=PAL["ink"], pad=10)
+    ax.set_xticks(x)
+    ax.set_xticklabels(cats, fontsize=8.3)
+    ax.set_ylabel("Alignment z-score vs Haar Null", fontsize=9.2, color=PAL["ink"])
+    ax.set_ylim(-6, 102)
+    ax.legend(fontsize=8.0, loc="upper left", frameon=True, facecolor="white", framealpha=0.96, edgecolor=PAL["grid"])
+
+    # --- Panel C: Zero-SGD Input-Locked Functional Orthogonality (Both Pairs!) ---
+    ax = axes[1, 0]
+    _style_ax(ax)
+    g1_c1a = d1["input_locked_summary"]["per_task"]["c1a"]["gauges"]
+    g1_c2 = d1["input_locked_summary"]["per_task"]["c2"]["gauges"]
+    g2_c1a = d2["input_locked_summary"]["per_task"]["c1a"]["gauges"]
+    g2_c2 = d2["input_locked_summary"]["per_task"]["c2"]["gauges"]
+
+    groups = [
+        "Llama C1a\n(Zero-SGD W_in)",
+        "Llama C2\n(Zero-SGD W_in)",
+        "Qwen3 C1a\n(Zero-SGD W_in)",
+        "Qwen3 C2\n(Zero-SGD W_in)",
+    ]
+    tt_skill = [
+        g1_c1a["R_test_tone_entry"]["skill_vs_native"] * 100,
+        g1_c2["R_test_tone_entry"]["skill_vs_native"] * 100,
+        g2_c1a["R_test_tone_entry"]["skill_vs_native"] * 100,
+        g2_c2["R_test_tone_entry"]["skill_vs_native"] * 100,
+    ]
+    pk_int = [
+        max(0.0, g1_c1a["R_platos_key_intact"]["skill_vs_native"] * 100),
+        max(0.0, g1_c2["R_platos_key_intact"]["skill_vs_native"] * 100),
+        max(0.0, g2_c1a["R_platos_key_intact"]["skill_vs_native"] * 100),
+        max(0.0, g2_c2["R_platos_key_intact"]["skill_vs_native"] * 100),
+    ]
+    pk_ao = [
+        max(0.0, g1_c1a["R_platos_key_attn_only_full"]["skill_vs_native"] * 100),
+        max(0.0, g1_c2["R_platos_key_attn_only_full"]["skill_vs_native"] * 100),
+        max(0.0, g2_c1a["R_platos_key_attn_only_full"]["skill_vs_native"] * 100),
+        max(0.0, g2_c2["R_platos_key_attn_only_full"]["skill_vs_native"] * 100),
+    ]
+    x = np.arange(len(groups))
+    bw = 0.26
+    ax.bar(x - bw, tt_skill, width=bw, color=PAL["crimson"], label="R_test_tone (Zero-Text Physics Gauge)")
+    ax.bar(x, pk_int, width=bw, color=PAL["amber"], label="R_platos_key (Intact English Gauge)")
+    ax.bar(x + bw, pk_ao, width=bw, color=PAL["teal"], label="R_platos_key (MLP-Free English Gauge)")
+    z_labels = ["+1561σ", "+51σ", "+1435σ", "+125σ"]
+    for xi, (v, zl) in enumerate(zip(tt_skill, z_labels)):
+        ax.text(xi - bw, v + 2.0, f"{v:.0f}%\n({zl})", ha="center", va="bottom", fontsize=7.6, fontweight="bold", color=PAL["crimson"])
+    ax.annotate("ALL Plato's Key gauges:\n≤ 3.7% skill (indistinguishable\nfrom random orthogonal!)\nReverse PopQA: R_PK 94–100%, R_TT 0σ",
+                xy=(1.5, 4.5), xytext=(1.75, 42),
+                arrowprops=dict(arrowstyle="->", color=PAL["slate"], lw=1.1),
+                fontsize=7.7, fontweight="bold", color=PAL["ink"], ha="center",
+                bbox=dict(boxstyle="round,pad=0.3", fc="white", ec=PAL["slate"], alpha=0.95))
+    ax.set_title("C. Zero-SGD Input-Locked Transfer: 96–100% vs ≤3.7% Orthogonal Split", fontsize=10.8, fontweight="bold", color=PAL["ink"], pad=10)
+    ax.set_xticks(x)
+    ax.set_xticklabels(groups, fontsize=8.3)
+    ax.set_ylabel("Transferred Physics Skill (% of Native Ceiling)", fontsize=9.2, color=PAL["ink"])
+    ax.set_ylim(0, 142)
+    ax.set_yticks([0, 20, 40, 60, 80, 100])
+    ax.legend(fontsize=7.2, loc="upper center", ncol=2, frameon=True, facecolor="white", framealpha=0.96, edgecolor=PAL["grid"])
+
+    # --- Panel D: 17C.3 Direct Weight-Space Operator Conjugation (Feynman v2 <-> ar_assoc) ---
+    ax = axes[1, 1]
+    _style_ax(ax)
+    w_names = [
+        "W_V Subspace\n(Value Write)",
+        "Rᵀ W_OV R\n(Full OV Circuit)",
+        "W_K Subspace\n(Key Match)",
+        "Rᵀ W_QK R\n(Full QK Circuit)",
+    ]
+    w_zs = [
+        float(dkv["V_z_score"]),
+        float(dkv["ov_op_z_score"]),
+        float(dkv["K_z_score"]),
+        float(dkv["qk_op_z_score"]),
+    ]
+    w_cols = [PAL["crimson"], PAL["cobalt"], PAL["teal"], PAL["plum"]]
+    y_pos = np.arange(len(w_names))[::-1]
+    ax.barh(y_pos, w_zs, height=0.58, color=w_cols)
+    for yp, zv in zip(y_pos, w_zs):
+        ax.text(zv + 0.8, yp, f"+{zv:.2f}σ", va="center", ha="left", fontsize=9.2, fontweight="bold", color=PAL["ink"])
+    ax.axvline(3.0, color=PAL["slate"], ls="--", lw=1.0, alpha=0.7)
+    ax.text(3.6, 0.08, "3σ", fontsize=8.0, color=PAL["slate"])
+    ax.set_yticks(y_pos)
+    ax.set_yticklabels(w_names, fontsize=8.6)
+    ax.set_xlim(0, 49.5)
+    ax.set_title("D. 17C.3 Direct Weight-Space Conjugation (0-SGD Feynman ↔ Integers)", fontsize=10.8, fontweight="bold", color=PAL["ink"], pad=10)
+    ax.set_xlabel("Direct Parameter-Space Alignment z-score vs 50 Haar Draws (Mid-Gauge R²=0.809)", fontsize=8.8, color=PAL["ink"])
+
+    fig.suptitle(
+        "The Dual-Gauge Geometry of LLMs: MLP-Masked Shared Attention Spine (+34σ), Functional Orthogonality & Weight Conjugation",
+        fontsize=12.6, fontweight="bold", color=PAL["ink"], y=0.985,
+    )
+    fig.tight_layout(rect=[0, 0, 1, 0.96])
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=220)
+    plt.close(fig)
+    return out_path
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="Render Phase V breakthrough figures.")
     p.add_argument("--results-root", default="studies/borrowed_geometry/results")
@@ -518,13 +679,19 @@ def main() -> int:
         root / "exp17a_full_p1" / "17a1_phase_diagram.json",
         fdir / "fig1_phi_phase_diagram.png",
     )
-    f4 = plot_fig4_inverted_4shell_moe(root / "exp17b_shell_pivot", fdir / "fig4_inverted_4shell_moe.png")
     f2 = plot_fig2_proteins_unlock(
         root / "exp17a_full_p2" / "17a2_beta_unlock.json",
         root / "exp17d_colab" / "exp17d" / "mlm_and_duality.json",
         fdir / "fig2_proteins_unlock.png",
     )
-    print("Generated:", f1, f2, f4)
+    f3 = plot_fig3_gauge_showdown(
+        root / "exp17c_showdown_v2" / "showdown" / "qwen25_7b_vs_pair1_tgt.json",
+        root / "exp17c_showdown_v2" / "showdown" / "qwen25_7b_vs_qwen3_30b.json",
+        root / "exp17c_stage0" / "phase_stage0c_feynman_kv.json",
+        fdir / "fig3_gauge_showdown.png",
+    )
+    f4 = plot_fig4_inverted_4shell_moe(root / "exp17b_shell_pivot", fdir / "fig4_inverted_4shell_moe.png")
+    print("Generated:", f1, f2, f3, f4)
     return 0
 
 
