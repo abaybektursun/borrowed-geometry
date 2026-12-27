@@ -994,6 +994,22 @@ for pair, label, tk in [
 RB11A_BASE = load(E11A / "robotics" / "arm2link_baselines.json")
 RB11A_Q3_RS = load(E11A / "robotics" / "arm2link_qwen3_30b_row_shuffle_attn_only.json")
 RB11A_Q7 = load(E11A / "robotics" / "arm2link_qwen25_7b_attn_only.json")
+RB11A_TRAJ = load(E11A / "robotics" / "arm2link_attn_crystal_trajectories.json")
+DRAWN14 = ["NominalPD", "FF_RLS_0.92", "qwen3_30b_attn_only", "qwen3_30b_row_shuffle_attn_only"]
+robo14_eps = []
+for ep in RB11A_TRAJ["episodes"]:
+    ref, ts, p = ep["target"]["q_des"], ep["t_shock"], ep["params_post"]
+    for c in DRAWN14:
+        q = ep["controllers"][c]
+        assert len(q["states"]) == len(q["err"]) == len(ref) == RB11A_TRAJ["T"] == 160 and not q["crashed"], ("14", ep["ep_idx"], c)
+        assert max(abs(math.dist(pos9("arm2link", p, a), pos9("arm2link", p, b)) - v) for a, b, v in zip(q["states"], ref, q["err"])) < 0.025, ("14", ep["ep_idx"], c)
+        assert abs(math.sqrt(sum(v * v for v in q["err"][ts:]) / (RB11A_TRAJ["T"] - ts)) - q["metrics"]["post_shock_rmse"]) < 1e-3, ("14", ep["ep_idx"], c)
+    robo14_eps.append(dict(
+        ep_idx=ep["ep_idx"], label=f"Ep {ep['ep_idx']} · +{p['m_p']:.1f} kg",
+        shock=ts, pre=ep["params_pre"], post=p, ref=flat(ref),
+        ctl=[dict(s=flat(ep["controllers"][c]["states"]), e=ep["controllers"][c]["err"]) for c in DRAWN14],
+    ))
+robo14_runs = dict(T=RB11A_TRAJ["T"], dt=RB11A_TRAJ["dt_ctrl"], settle=SETTLE, eps=robo14_eps)
 robo14 = [
     dict(key="qwen3_attn", label="Qwen3-30B-A3B Attn-Only", kind="attn", mb=R11_Q3["state_dict_mb"], hz=R11_Q3["throughput_hz"],
          rmse=R11_Q3["closed_loop_metrics"]["post_shock_rmse"], peak=R11_Q3["closed_loop_metrics"]["peak_overshoot"],
@@ -1025,7 +1041,7 @@ ko14 = dict(
         for k, v in sorted(AB11B["results_by_k"].items(), key=lambda kv: int(kv[0]))
     ],
 )
-pure14 = dict(ppl=ppl14, transfer=transfer14, stitch=stitch14, robo=robo14, ko=ko14)
+pure14 = dict(ppl=ppl14, transfer=transfer14, stitch=stitch14, robo=robo14, robo_runs=robo14_runs, ko=ko14)
 
 MODELS = {m: (lambda n: n[0].upper() + n[1:])(FAM[m]["model_id"].split("/")[1]) for m in knock}
 for m in ["mistral", "mistral_shift"]:
@@ -1435,7 +1451,7 @@ svg .k{fill:var(--ink)}
 .read{font:12px var(--mono);font-variant-numeric:tabular-nums;color:var(--gr);min-height:18px;margin-top:14px;white-space:pre-wrap}
 .big{font:400 40px var(--mono);font-variant-numeric:tabular-nums;color:var(--ink);letter-spacing:-.02em}
 .cell{cursor:crosshair}
-#play10,#play12{margin-left:auto}
+#play10,#play12,#play14{margin-left:auto}
 canvas{display:block;width:100%}
 .scrub{cursor:ew-resize;touch-action:none}
 #c2 span:first-child{width:100%}
@@ -2159,6 +2175,55 @@ function plate14b(){
   if(i===3)E('line',{x1:0,x2:W,y1:y-14,y2:y-14,stroke:C.rule,'stroke-width':.5},s);
  });
 }
+const DRAWN14=[['NominalPD','fixed PD',C.ctrl],['FF_RLS_0.92','adaptive RLS',C.ink],['Qwen3-30B 0% MLP','288 MB · 129.5 Hz',C.blue],['RowShuffle 0% MLP','288 MB · shuffled',C.red]];
+const P14={ep:0,t:0,raf:0};
+let draw14=()=>{};
+function plate14r(){
+ const F=D.pure14.robo_runs,ep=F.eps[P14.ep],p=ep.post,last=F.T-1;
+ const at=(a,m,t)=>{const i=Math.min(Math.floor(t),last-1),u=t-i;return Array.from({length:m},(_,k)=>a[m*i+k]*(1-u)+a[m*(i+1)+k]*u)};
+ const joints=q=>{const e=[p.l1*Math.cos(q[0]),p.l1*Math.sin(q[0])];return [[0,0],e,[e[0]+p.l2*Math.cos(q[0]+q[1]),e[1]+p.l2*Math.sin(q[0]+q[1])]]};
+ const pos=q=>joints(q)[2],path=a=>Array.from({length:F.T},(_,i)=>pos(a.slice(2*i,2*i+2)));
+ const ref=path(ep.ref),trails=ep.ctl.map(c=>path(c.s)),pad=.15;
+ const pts=[ref,...trails,[[0,0]],...ep.ctl.map(c=>Array.from({length:F.T},(_,i)=>joints(c.s.slice(2*i,2*i+2))[1]))].flat();
+ const lim=k=>[Math.min(...pts.map(q=>q[k]))-pad,Math.max(...pts.map(q=>q[k]))+pad],[xa,xb]=lim(0),[ya,yb]=lim(1),z=PW/Math.max(xb-xa,yb-ya);
+ const X=v=>PW/2+(v-(xa+xb)/2)*z,Y=v=>PW/2-(v-(ya+yb)/2)*z;
+ const h=svg($('#p14h'),900,46),errs=DRAWN14.map(([name,sub,c],i)=>{const x=i*(PW+PG);
+  E('circle',{cx:x+4,cy:8,r:4,fill:c},h);E('text',{x:x+15,y:12,class:'k',style:i===2?'fill:'+C.blue+';font-weight:600':i===3?'fill:'+C.red:'',text:name},h);
+  E('text',{x:x+15,y:26,class:'m',style:'fill:'+(i===2?C.blue:i===3?C.red:C.gr),text:sub},h);
+  return E('text',{x:x+15,y:41,class:'m'},h)});
+ const cv=$('#p14rv'),g=cv.getContext('2d'),k=cv.clientWidth/900*devicePixelRatio;cv.width=Math.round(900*k);cv.height=Math.round(PW*k);
+ const line=(a,col,w,dash=[])=>{g.beginPath();a.forEach((q,i)=>g[i?'lineTo':'moveTo'](X(q[0]),Y(q[1])));g.strokeStyle=col;g.lineWidth=w;g.setLineDash(dash);g.stroke();g.setLineDash([])};
+ const disc=(x,y,r,fill,stroke)=>{g.beginPath();g.arc(x,y,r,0,7);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=1.25;g.stroke()}};
+ const e0=26,e1=116,T=t=>EW*t/last,R=v=>e1-(e1-e0)*Math.min(v,ECAP)/ECAP,s=svg($('#p14e'),900,140);
+ [0,F.settle,ECAP].forEach((v,i)=>{E('line',{x1:0,x2:EW,y1:R(v),y2:R(v),stroke:i===1?C.forest:C.rule,'stroke-width':i?.75:1,'stroke-dasharray':i===1?'1 3':''},s);E('text',{x:EW+8,y:R(v)+4,class:'m',text:v},s)});
+ E('text',{x:0,y:12,text:'tracking error, m'},s);E('text',{x:112,y:12,style:'fill:'+C.forest,text:'dotted: settle threshold'},s);
+ E('rect',{y:e0,width:EW,height:e1-e0},E('clipPath',{id:'clip14'},s));const ge=E('g',{'clip-path':'url(#clip14)'},s),px=(e1-e0)/ECAP;
+ ep.ctl.forEach((c,i)=>E('path',{d:c.e.map((v,j)=>(j?'L':'M')+T(j).toFixed(1)+' '+(e1-px*v).toFixed(1)).join(''),fill:'none',stroke:DRAWN14[i][2],'stroke-width':i===2?2:1.5},ge));
+ E('line',{x1:T(ep.shock),x2:T(ep.shock),y1:4,y2:e1,stroke:C.red},s);
+ E('text',{x:T(ep.shock)+7,y:12,class:'m',style:'fill:'+C.red,text:`shock ${f(ep.shock*F.dt,2)} s  ·  payload +${f(p.m_p,2)} kg  ·  friction ×${f(p.b1/ep.pre.b1,1)}, ×${f(p.b2/ep.pre.b2,1)}`},s);
+ for(let v=0;v<=last*F.dt;v++)E('text',{x:T(v/F.dt),y:e1+18,'text-anchor':v?'middle':'start',class:'m',text:v},s);E('text',{x:EW,y:e1+18,'text-anchor':'end',text:'s'},s);
+ const cur=E('line',{y1:e0,y2:e1,stroke:C.ink,'stroke-width':.75},s),kn=E('circle',{cy:e1,r:4.5,fill:C.ink},s);
+ draw14=()=>{const t=P14.t,hit=t>=ep.shock,flash=hit&&t<ep.shock+8;g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,900,PW);g.lineJoin='round';g.lineCap='butt';
+  ep.ctl.forEach((c,i)=>{const col=DRAWN14[i][2],q=at(c.s,2,t),a=pos(q),b=pos(at(ep.ref,2,t));
+   g.save();g.translate(i*(PW+PG),0);g.beginPath();g.rect(0,0,PW,PW);g.fillStyle='#FCFBF8';g.fill();g.clip();
+   line(ref,C.ink,.75,[3,3]);line([...trails[i].slice(0,Math.floor(t)+1),a],col,1.75);
+   if(hit){const o=trails[i][ep.shock];disc(X(o[0]),Y(o[1]),3.5,'#FCFBF8',C.red)}
+   const J=joints(q);line(J,C.ink,2.5);g.fillStyle=C.ink;g.fillRect(X(0)-4,Y(0)-4,8,8);disc(X(J[1][0]),Y(J[1][1]),3,'#FCFBF8',C.ink);disc(X(a[0]),Y(a[1]),hit?6:3.5,hit?C.red:col);
+   disc(X(b[0]),Y(b[1]),4.5,null,C.ink);
+   g.restore();g.strokeStyle=flash?C.red:C.rule;g.lineWidth=flash?1.5:1;g.strokeRect(i*(PW+PG)+.5,.5,PW-1,PW-1);
+   const j=Math.min(Math.floor(t),last-1);errs[i].textContent=`error ${f(c.e[j]*(1-t+j)+c.e[j+1]*(t-j))} m`});
+  cur.setAttribute('x1',T(t));cur.setAttribute('x2',T(t));kn.setAttribute('cx',T(t))};
+ const ov=E('rect',{x:0,y:e0-8,width:EW,height:e1-e0+20,fill:'transparent',class:'scrub'},s);
+ const seek=ev=>{const q=s.createSVGPoint();q.x=ev.clientX;q.y=ev.clientY;P14.t=Math.max(0,Math.min(last,q.matrixTransform(s.getScreenCTM().inverse()).x/EW*last));draw14()};
+ ov.onpointerdown=ev=>{stop14();ov.setPointerCapture(ev.pointerId);seek(ev)};ov.onpointermove=ev=>{if(ov.hasPointerCapture(ev.pointerId))seek(ev)};
+ draw14();
+}
+function stop14(){cancelAnimationFrame(P14.raf);P14.raf=0;$('#play14').textContent='Play'}
+function play14(){if(P14.raf){stop14();return}
+ $('#play14').textContent='Pause';const F=D.pure14.robo_runs,n=F.T-1;if(P14.t>=n)P14.t=0;let last=null;
+ const step=now=>{if(last!==null)P14.t=Math.min(n,P14.t+(now-last)/1000/F.dt);last=now;draw14();if(P14.t>=n)stop14();else P14.raf=requestAnimationFrame(step)};
+ P14.raf=requestAnimationFrame(step)}
+function pick14(ep){stop14();Object.assign(P14,{ep,t:D.pure14.robo_runs.eps[ep].shock+16});plate14r()}
 function plate14c(){
  const K=D.pure14.ko,W=900,H=232,s=svg($('#p14c'),W,H);
  // Left: 8x8 induction head heatmap for ar_assoc_d512
@@ -2194,7 +2259,9 @@ function plate14c(){
    `k=${q.k}   ablated MSE ${f(q.mse,4)}   random ${f(q.rand_mean,4)} ± ${f(q.rand_std,4)}`+(q.z?`   z = +${q.z.toFixed(1)}σ`:'')+(q.heads.length?`   heads ${q.heads.map(([l,h])=>`L${l}H${h}`).join(', ')}`:'')}});
  s.onmouseleave=()=>{$('#r14c').textContent=''};
 }
-plate13a();plate13b();plate14a();plate14b();plate14c();
+{const h=$('#c14r');tabs(h,'episode',D.pure14.robo_runs.eps.map((e,i)=>[i,e.label]),()=>P14.ep,v=>pick14(v));
+ const b=document.createElement('button');b.id='play14';b.className='on';b.textContent='Play';b.onclick=play14;h.appendChild(b)}
+plate13a();plate13b();plate14a();plate14b();pick14(0);plate14c();addEventListener('resize',plate14r);
 plate1();plate2();plate3();plate4();plate5();plate6();plate7();plate8();plate9();plate10();
 
 /* Layout self-check: open with #check. Renders every state, reports text overlap and clipping in body[data-check]. */
@@ -2225,7 +2292,11 @@ if(location.hash==='#check'){const bad=[];
  Object.assign(P13,{tk:'c1a',dir:'moe_to_qwen7b'});plate13a();
  for(const cm of ['ar_uniform_span_copy','ar_assoc_recall'])for(const stk of ['c2','c1a']){Object.assign(P13,{cm,stk});plate13b();scan(`XIII-b:${cm}/${stk}`)}
  Object.assign(P13,{cm:'ar_uniform_span_copy',stk:'c2'});plate13b();
- plate14a();plate14b();plate14c();scan('XIV');
+ plate14a();plate14b();plate14c();
+ for(let i=0;i<D.pure14.robo_runs.eps.length;i++)for(const t of [0,D.pure14.robo_runs.eps[i].shock,D.pure14.robo_runs.T-1]){pick14(i);P14.t=t;draw14();scan(`XIV-r:${i}/${t}`);
+  const cv=$('#p14rv'),w=cv.width/900;DRAWN14.forEach(([name],j)=>{const d=cv.getContext('2d').getImageData(Math.round(j*(PW+PG)*w),0,Math.round(PW*w),cv.height).data;
+   let ink=0;for(let q=0;q<d.length;q+=4)ink+=d[q]<80&&d[q+3]===255;if(ink<40)bad.push(`XIV-r:${i}/${t} canvas ${name} blank`)})}
+ pick14(0);scan('XIV');
  document.body.dataset.check=bad.length?bad.join(' | '):'OK'}
 """
 
@@ -2286,6 +2357,9 @@ HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 {plate("XIV", "The Pure-Attention Crystal &amp; Causal Closure", PURE_LINE,
        '<div id="p14a"></div><div class="read" id="r14a"></div>'
        '<div id="p14b" style="margin-top:32px"></div>'
+       '<div class="ctl" style="margin:24px 0 10px"><span><i>Live Closed-Loop Replay (0% MLP Skeleton · Real Unseen Episodes)</i></span></div>'
+       '<div class="ctl" id="c14r"></div>'
+       '<div id="p14h"></div><canvas id="p14rv"></canvas><div id="p14e" style="margin-top:18px"></div>'
        '<div id="p14c" style="margin-top:32px"></div><div class="read" id="r14c"></div>')}
 </main><script type="application/json" id="data">{json.dumps(DATA, separators=(",", ":"))}</script>
 <script>{JS}</script></body></html>
