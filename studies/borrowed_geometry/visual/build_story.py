@@ -2311,25 +2311,23 @@ function renderRegression(host,sub,spec,ep){
   E('line',{x1:SX(t),x2:SX(t),y1:y0px,y2:SY(v),stroke:C.rule,'stroke-width':1.1},s);
   E('circle',{cx:SX(t),cy:SY(v),r:spec.id==='t3_tropical'&&ep.kink[t]?3.6:2.6,fill:col,stroke:spec.id==='t3_tropical'&&ep.kink[t]?C.red:'none','stroke-width':1.2},s)});
  E('text',{x:sx0,y:147,class:'m',text:`i.i.d. [${f(Math.min(...y),1)},${f(Math.max(...y),1)}]`},s);
- // Right: scatter (vertical axis = GT y_t)
- const rx0=314,rx1=412,ry0=22,ry1=134;
- const xvals=spec.id==='c1a'?ep.y_clean:spec.id==='c1b'?ep.pc1:spec.id==='c2'?ep.y_quad:ep.y_clean;
- const [rlo,rhi]=spExtent(spec.id==='c2'?[...xvals,...ep.y_lin]:xvals,.14);
- const RX=v=>rx0+(rx1-rx0)*(v-rlo)/(rhi-rlo),RY=v=>ry1-(ry1-ry0)*(v-ylo)/(yhi-ylo);
+ // Right: real 3D isometric surface slice of exact GT teacher f(s1*e1 + s2*e2)
+ const rx0=304,rx1=416,ry0=18,ry1=136;
  E('rect',{x:rx0,y:ry0,width:rx1-rx0,height:ry1-ry0,fill:C.paper,stroke:C.rule,'stroke-width':.75},s);
- const rlbl=spec.id==='c1a'?'x:wᵀx · y:GT':spec.id==='c1b'?'x:PC1 · y:GT':spec.id==='c2'?'x:pred · y:GT':'x:f(x) · y:GT';
- E('text',{x:rx0,y:13,class:'k',text:rlbl},s);
- if(spec.id!=='c1b'){const a=Math.max(rlo,ylo),b=Math.min(rhi,yhi);
-  if(b>a)E('line',{x1:RX(a),y1:RY(a),x2:RX(b),y2:RY(b),stroke:C.rule,'stroke-dasharray':'2 2'},s)}
- else{const mx=xvals.reduce((a,b)=>a+b,0)/L,my=y.reduce((a,b)=>a+b,0)/L;
-  let num=0,den=0;for(let i=0;i<L;i++){num+=(xvals[i]-mx)*(y[i]-my);den+=(xvals[i]-mx)**2}
-  const sl=den>1e-6?num/den:0,ic=my-sl*mx;
-  const yA=Math.max(ylo,Math.min(yhi,sl*rlo+ic)),yB=Math.max(ylo,Math.min(yhi,sl*rhi+ic));
-  E('line',{x1:RX(rlo),y1:RY(yA),x2:RX(rhi),y2:RY(yB),stroke:C.rule,'stroke-dasharray':'2 2'},s)}
- if(spec.id==='c2'){ep.y_lin.forEach((v,t)=>E('circle',{cx:RX(v),cy:RY(y[t]),r:2.4,fill:'none',stroke:C.ctrl,'stroke-width':1},s))}
- xvals.forEach((v,t)=>{const isK=spec.id==='t3_tropical'&&ep.kink[t];
-  E('circle',{cx:RX(v),cy:RY(y[t]),r:isK?3.4:2.5,fill:isK?C.red:C.blue,opacity:.88},s)});
- E('text',{x:rx1,y:147,'text-anchor':'end',class:'m',text:spec.id==='c2'?'●true  ○linOLS':spec.id==='t3_tropical'?'red: kink':spec.id==='c1b'?'dash: lin fit':`n=${L}`},s);
+ const rlbl=spec.id==='c1a'?'GT 3D plane':spec.id==='c1b'?'GT 3D ReLU surface':spec.id==='c2'?'GT 3D saddle':'GT 3D ridge tent';
+ E('text',{x:rx0,y:13,class:'k',style:'fill:'+C.red,text:rlbl},s);
+ const Z=ep.surf,N=Z.length,[zlo,zhi]=spExtent(Z.flat(),.04),zlim=Math.max(1e-4,Math.max(Math.abs(zlo),Math.abs(zhi)));
+ const cx=(rx0+rx1)/2,cy=(ry0+ry1)/2+8,sx=(rx1-rx0)*.42,sy=(ry1-ry0)*.18,sz=(ry1-ry0)*.30;
+ const P=(i,j)=>{const u=i/(N-1)-.5,v=j/(N-1)-.5,zn=(Z[i][j]-(zlo+zhi)/2)/Math.max(1e-4,(zhi-zlo)/2);
+  return [cx+(u-v)*sx,cy+(u+v)*sy-zn*sz]};
+ // Painter's order back-to-front (increasing i+j)
+ for(let dsum=0;dsum<=2*(N-2);dsum++){
+  for(let i=0;i<N-1;i++){const j=dsum-i;if(j<0||j>=N-1)continue;
+   const p00=P(i,j),p10=P(i+1,j),p11=P(i+1,j+1),p01=P(i,j+1);
+   const zm=(Z[i][j]+Z[i+1][j]+Z[i+1][j+1]+Z[i][j+1])/4;
+   const pts=`${p00[0].toFixed(1)},${p00[1].toFixed(1)} ${p10[0].toFixed(1)},${p10[1].toFixed(1)} ${p11[0].toFixed(1)},${p11[1].toFixed(1)} ${p01[0].toFixed(1)},${p01[1].toFixed(1)}`;
+   E('polygon',{points:pts,fill:divCol(zm,zlim),stroke:C.ink,'stroke-opacity':.28,'stroke-width':.45},s)}}
+ E('text',{x:rx1,y:147,'text-anchor':'end',class:'m',text:spec.id==='c1a'?'flat (w,e₂)':spec.id==='c1b'?'2D ReLU slice':spec.id==='c2'?'(u,v) saddle':'top-2 W slice'},s);
  s.onmouseleave=()=>{sub.textContent=spec.id==='t3_tropical'?`dot color = active ridge (1..4) · red ring = kink (${ep.kink.filter(Boolean).length})`:`hover INPUT heatmap for (t, x_t, GT y_t)`};
  s.onmouseleave();
 }

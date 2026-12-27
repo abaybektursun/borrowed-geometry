@@ -51,6 +51,29 @@ def r(val: Any, nd: int = 3) -> Any:
     return float(val)
 
 
+def _eval_surface_2d(e1: torch.Tensor, e2: torch.Tensor, fn, n: int = 13, span: float = 2.0) -> list[list[float]]:
+    """Evaluate exact ground-truth teacher f(s1*e1 + s2*e2) on an n x n grid in [-span, span]^2."""
+    grid = torch.linspace(-span, span, n, dtype=e1.dtype)
+    s1, s2 = torch.meshgrid(grid, grid, indexing="ij")
+    pts = s1.reshape(-1, 1) * e1.unsqueeze(0) + s2.reshape(-1, 1) * e2.unsqueeze(0)
+    z = fn(pts).reshape(n, n)
+    return r(z, 3)
+
+
+def _ortho_basis_2d(v1: torch.Tensor, v2: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor]:
+    e1 = v1 / v1.norm().clamp_min(1e-8)
+    if v2 is None:
+        v2 = torch.zeros_like(e1)
+        v2[1 if abs(float(e1[0])) > 0.5 else 0] = 1.0
+    e2 = v2 - (v2 @ e1) * e1
+    if e2.norm() < 1e-6:
+        e2 = torch.zeros_like(e1)
+        e2[int(torch.argmin(e1.abs()))] = 1.0
+        e2 = e2 - (e2 @ e1) * e1
+    e2 = e2 / e2.norm().clamp_min(1e-8)
+    return e1, e2
+
+
 # ---------- 1. Regression ----------
 
 def sample_c1a(seed: int) -> dict[str, Any]:
@@ -66,11 +89,15 @@ def sample_c1a(seed: int) -> dict[str, Any]:
     ys = y_clean + eps
     assert torch.allclose(batch.inputs[0, 1 : 2 * L + 1 : 2, :8], xs[0], atol=1e-6)
     assert torch.allclose(batch.targets[0, 1 : 2 * L + 1 : 2, 0], ys[0, :, 0], atol=1e-6)
+    w_vec = w[0, :, 0]
+    e1, e2 = _ortho_basis_2d(w_vec)
+    surf = _eval_surface_2d(e1, e2, lambda pts: pts @ w_vec)
     return dict(
         X=r(xs[0], 3),           # 16 x 8
         y=r(ys[0, :, 0], 3),     # 16
         y_clean=r(y_clean[0, :, 0], 3),
-        w=r(w[0, :, 0], 3),      # 8
+        w=r(w_vec, 3),           # 8
+        surf=surf,               # 13 x 13 exact 2D slice of f(x)
     )
 
 
@@ -78,15 +105,35 @@ def sample_c1b(seed: int) -> dict[str, Any]:
     task = tasks.InContextNonlinearRegressionTask(d=4, hidden=16, noise_std=0.1)
     L = 16
     batch = task.sample(1, L, seed=seed)
-    xs = batch.inputs[0, 1 : 2 * L + 1 : 2, :4]  # 16 x 4
-    ys = batch.targets[0, 1 : 2 * L + 1 : 2, 0]  # 16
-    xc = xs - xs.mean(dim=0, keepdim=True)
-    _, _, vh = torch.linalg.svd(xc, full_matrices=False)
-    pc1 = xc @ vh[0]
+    gen = torch.Generator().manual_seed(seed)
+    w1 = torch.randn(1, 4, 16, generator=gen) / math.sqrt(4)
+    b1 = torch.randn(1, 1, 16, generator=gen) * 0.5
+    w2 = torch.randn(1, 16, 1, generator=gen) / math.sqrt(16)
+    x_ref = torch.randn(1, 256, 4, generator=gen)
+    f_ref = torch.bmm(F.relu(torch.bmm(x_ref, w1) + b1), w2)
+    mu_ref = f_ref.mean(dim=1, keepdim=True)
+    std_ref = f_ref.std(dim=1, keepdim=True, correction=0).clamp_min(1e-4)
+    xs = torch.randn(1, L, 4, generator=gen)
+    f_x = torch.bmm(F.relu(torch.bmm(xs, w1) + b1), w2)
+    eps = torch.randn(1, L, 1, generator=gen) * 0.1
+    ys = (f_x - mu_ref) / std_ref + eps
+    assert torch.allclose(batch.inputs[0, 1 : 2 * L + 1 : 2, :4], xs[0], atol=1e-6)
+    assert torch.allclose(batch.targets[0, 1 : 2 * L + 1 : 2, 0], ys[0, :, 0], atol=1e-6)
+    # Top-2 singular directions of W1^T capture the strongest ReLU folds
+    _, _, vh = torch.linalg.svd(w1[0].T, full_matrices=False)
+    e1, e2 = _ortho_basis_2d(vh[0], vh[1])
+    mu0, std0 = float(mu_ref.item()), float(std_ref.item())
+    surf = _eval_surface_2d(
+        e1, e2, lambda pts: ((F.relu(pts @ w1[0] + b1[0]) @ w2[0]).squeeze(-1) - mu0) / std0
+    )
+    xc = xs[0] - xs[0].mean(dim=0, keepdim=True)
+    _, _, vh_x = torch.linalg.svd(xc, full_matrices=False)
+    pc1 = xc @ vh_x[0]
     return dict(
-        X=r(xs, 3),
-        y=r(ys, 3),
+        X=r(xs[0], 3),
+        y=r(ys[0, :, 0], 3),
         pc1=r(pc1, 3),
+        surf=surf,
     )
 
 
@@ -107,11 +154,14 @@ def sample_c2(seed: int) -> dict[str, Any]:
     X_aug = torch.cat([xs[0], torch.ones(L, 1)], dim=1)
     beta = torch.linalg.lstsq(X_aug, ys.unsqueeze(1)).solution
     y_lin = (X_aug @ beta).squeeze(1)
+    u0, v0 = u[0], v[0]
+    surf = _eval_surface_2d(u0, v0, lambda pts: (pts @ u0) * (pts @ v0))
     return dict(
         X=r(xs[0], 3),
         y=r(ys, 3),
         y_quad=r(y_quad, 3),
         y_lin=r(y_lin, 3),
+        surf=surf,
     )
 
 
@@ -121,18 +171,38 @@ def sample_t3_tropical(seed: int) -> dict[str, Any]:
     batch, lat = task.sample_with_latents(1, L, seed=seed)
     xs = batch.inputs[0, 1 : 2 * L + 1 : 2, :8]     # 16 x 8
     ys = batch.targets[0, 1 : 2 * L + 1 : 2, 0]     # 16
-    # Pre-activations z_r = x @ W_r + b_r -> active ridge = argmax_r(z_r)
     W = lat["W"][0].float()   # 4 x 8
     b = lat["b"][0].float()   # 4
+    a = lat["a"][0].float()   # 4
     pre = xs.float() @ W.T + b.unsqueeze(0)  # 16 x 4
     active_ridge = pre.argmax(dim=-1).tolist()
     kink = lat["near_kink"][0].bool().tolist()
+    # Evaluate exact 2D tropical ridge surface along top-2 singular directions of W
+    _, _, vh = torch.linalg.svd(W, full_matrices=False)
+    e1, e2 = _ortho_basis_2d(vh[0], vh[1])
+    def _eval_t3(pts: torch.Tensor) -> torch.Tensor:
+        y_raw, _ = task._eval_ridge(
+            pts.unsqueeze(0).double(),
+            lat["W"],
+            lat["b"].unsqueeze(1),
+            lat["a"].unsqueeze(-1),
+        )
+        return y_raw[0, :, 0].float()
+    z_raw = _eval_t3(
+        torch.stack([
+            s1 * e1 + s2 * e2
+            for s1 in torch.linspace(-2.0, 2.0, 13)
+            for s2 in torch.linspace(-2.0, 2.0, 13)
+        ])
+    )
+    z_std = ((z_raw - z_raw.mean()) / z_raw.std().clamp_min(1e-4)).reshape(13, 13)
     return dict(
         X=r(xs, 3),
         y=r(ys, 3),
         y_clean=r(lat["y_clean"][0, :, 0], 3),
         kink=kink,
         ridge=active_ridge,
+        surf=r(z_std, 3),
     )
 
 
