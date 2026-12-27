@@ -1,6 +1,6 @@
 # Field & Frontier Radar — *Platonic Operators* Connection Map (Dec 2026)
 
-Live map connecting our **Platonic Operators** program (Exps 1–14) to the latest 2025–2026 papers, preprints, and open-source projects across 5 adjacent research fronts.
+Live map connecting our **Platonic Operators** program (Exps 1–16) to the latest 2024–2026 papers, preprints, and open-source projects across 6 adjacent research fronts.
 
 ---
 
@@ -49,3 +49,23 @@ Live map connecting our **Platonic Operators** program (Exps 1–14) to the late
 - ***Next-token pretraining implies ICL*** — Riechers et al. (`arXiv:2505.18373`) & ***Predicting the Emergence of Induction Heads*** — Aoyama et al. (`arXiv:2511.16893`).
 
 **Connection to *Platonic Operators*:** Independently validates zero-language induction compilation. *Platonic Operators* goes further via $S_V \to O(d)$ accidental symmetry enhancement (Exp 12A), `z = +30.13σ` causal head knockout on continuous physics (Exp 11B), zero-SGD analytical compilation (Exp 12C), and surgical 2-head Seeded Epitaxy into a supercooled glass (Exp 14A).
+
+---
+
+## 6. Reasoning Core vs. Semantic Encyclopedia (Memory–Compute Separation, 2024–2026)
+- ***Procedural Knowledge in Pretraining Drives Reasoning in Large Language Models*** — Ruis, Mozes, Bae et al. (UCL & Cohere, ICLR 2025, `arXiv:2411.12580`): EK-FAC data attribution on Command R 7B/35B shows factual QA relies on query-specific answer documents, whereas simple math reuses shared procedural "how-to" documents across distinct questions.
+- ***Mixture of Parrots: Experts Improve Memorization More Than Reasoning*** — Jelassi, Mohri, Brandfonbrener, Malach et al. (Harvard/MIT/MSR, ICLR 2025, `arXiv:2410.19034`): Scaling MoE expert count $E$ monotonically improves factual memorization while graph/math reasoning plateaus under a width bottleneck.
+- ***From Memorization to Reasoning in the Spectrum of Loss Curvature*** — Merullo, Vatsavaya, Bushnaq, Lewis (Goodfire, Oct 2025, `arXiv:2510.24256`): K-FAC weight editing on MLPs suppresses low-curvature memorization (`3–16%` verbatim retention) while preserving **logical reasoning (`95–106%`)** and open-book QA (`93–99%`), dropping closed-book QA (`74–86%`) and **math (`66–74%`)**.
+- ***Pretraining with Hierarchical Memories: Separating Long-Tail and Common Knowledge*** — Pouransari, Grangier, Thomas, Kirchhof, Tuzel (Apple, ICLR 2026, `arXiv:2510.02375`): 160M Anchor SLM + 18M dynamically fetched **FFN-Memory block** (from a 4.6B–21B bank) matches a `>2×` dense model; explicitly proves **FFN blocks outperform LoRA and KV-memory** as the ROM primitive.
+- ***Conditional Memory via Scalable Lookup (Engram)*** — Cheng, Tian, Zeng, Dai et al. (DeepSeek-AI & PKU, Jan 2026, `arXiv:2601.07372`): Adding an $O(1)$ hashed $N$-gram lookup table at **Layer 2** alongside MoE (iso-params/FLOPs) boosts knowledge (`MMLU +3.4`) **and general reasoning (`BBH +5.0`, `MQ-NIAH +12.8`)**, giving ~7 layers of free effective depth (`Engram-27B L5 ≈ MoE-27B L12` by CKA) by offloading static BPE/$N$-gram reconstruction out of early layers.
+- ***On Memorization of Large Language Models in Logical Reasoning*** — Xie, Huang, Zhang, Li, Kumar et al. (UIUC/Google/Princeton, IJCNLP-AACL 2025, `arXiv:2410.23123`): Fine-tuning on Knights & Knaves logic puzzles increases rote template memorization ($\mathsf{LiMem}$) while simultaneously improving OOD logical reasoning — both coexist and dynamically switch.
+
+**Connection to *Platonic Operators*:**
+- **Engram (`2601.07372`)** mechanistically explains our **Exp 15C Outer BPE Shell**: early layers (`L0..L6`) burn MLPs + Attention decoding static BPE $N$-grams, which is why full-depth `0%`-MLP (`OLMoE L0..15`) collapses to `0%` on discrete text while middle-layer `0%`-MLP (`Qwen2.5-7B L10..17`) recovers `100.0% / 98.4%`.
+- **Apple (`2510.02375`)** independently validates our **Exp 15B/15C Split-Brain SwiGLU ROM cartridge** primitive; **Mixture of Parrots (`2410.19034`)** mirrors our **~97% MoE Semantic ROM** (`Exp 10A/11A`, `SCALEREGIME`), while our **Exp 14A/16B** adds the positive flip side (**MoE Purification / Quarantine** vs. Pythia dense parallel-residual entanglement).
+- **Goodfire (`2510.24256`)**'s `66–74%` math drop warns that symbolic arithmetic relies more heavily on MLP lookup + piecewise-linear carry kinks (`Exp 13B`) than pure logic/induction or smooth physics.
+- **Unique novelty of *Platonic Operators*:** None of these 6 papers delete **100% of MLPs** (`3,545×` PPL blowup with `129.5 Hz` closed-loop robotics & continuous physics intact), prove **zero-shared-ontology rigid $O(d)\times\mathbb{R}_+$ Procrustes isometry** (`UniRef50 Proteins ↔ English ↔ 0-SGD Feynman v2 ↔ Qwen3`), or characterize the **$C^\omega$ vs. tropical polytope Lie–Trotter boundary** (`Exp 13B/15A`).
+
+**Actions Unlocked:**
+1. **Engram Attention Purification (`Exp 14A/16B` extension):** Test whether adding a Layer-2 hashed $N$-gram Engram table during pretraining purifies the stripped `0%`-MLP Platonic Operator even further than MoE and suppresses `Exp 16B` dense late-training entanglement (plus bypasses the `Exp 15C` Outer BPE Shell).
+2. **Goodfire Math vs. Logic `0%`-MLP Dissociation (`Exp 15C` extension):** Evaluate middle-layer `0%`-MLP `Qwen2.5-7B` (`Rung 1` RMSNorm) across Pure Logic vs. Multi-Digit Arithmetic vs. Closed-Book Trivia + plug-in SwiGLU arithmetic cartridge.
