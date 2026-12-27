@@ -1,0 +1,16 @@
+{
+  "ckpt_id": "proteins_s42_30M",
+  "universe": "proteins",
+  "seed": 42,
+  "tokens_m": 30,
+  "phi_platonic": 0.0011754300077315935,
+  "phi_kcomp": 0.03611136968937753,
+  "phi_wang_unsigned": 0.09303222346517026,
+  "phi_bento_single_head": 0.16711553604247356,
+  "beta_eff": 0.397468060356355,
+  "c1a_l64": 1.0224494598805904,
+  "c2_l64": 0.8413183577358723,
+  "p2_ord_l64": 0.4299286548048258,
+  "p2_shuf_l64": 1.0047697387635708,
+  "species": "null"
+}

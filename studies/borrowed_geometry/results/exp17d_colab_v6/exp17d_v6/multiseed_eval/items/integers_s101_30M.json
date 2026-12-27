@@ -1,0 +1,16 @@
+{
+  "ckpt_id": "integers_s101_30M",
+  "universe": "integers",
+  "seed": 101,
+  "tokens_m": 30,
+  "phi_platonic": 0.002156540197473986,
+  "phi_kcomp": 0.030815009145108298,
+  "phi_wang_unsigned": 0.1976832031330011,
+  "phi_bento_single_head": 0.3731598247024224,
+  "beta_eff": 0.8115789331633064,
+  "c1a_l64": 1.0258137062191963,
+  "c2_l64": 0.7960377521812916,
+  "p2_ord_l64": 0.35385559871792793,
+  "p2_shuf_l64": 0.9852000512182713,
+  "species": "null"
+}
