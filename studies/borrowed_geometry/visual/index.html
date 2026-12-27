@@ -883,18 +883,18 @@ function spExtent(arr,pad=.08){let lo=Infinity,hi=-Infinity;for(const v of arr){
 function renderRegression(host,sub,spec,ep){
  const W=420,H=152,s=svg(host,W,H),X=ep.X,L=X.length,d=X[0].length,y=ep.y;
  const hx0=8,hx1=162,hy0=22,hy1=134,cw=(hx1-hx0)/L,ch=(hy1-hy0)/d;
- E('text',{x:hx0,y:13,class:'k',text:`X (${d}×${L})`},s);
+ E('text',{x:hx0,y:13,class:'k',text:`INPUT X (${d}×${L})`},s);
  E('text',{x:hx0,y:147,class:'m',text:'t=0'},s);E('text',{x:hx1,y:147,'text-anchor':'end',class:'m',text:String(L-1)},s);
  const xlim=Math.max(1.5,...X.flat().map(Math.abs));
  for(let t=0;t<L;t++){for(let j=0;j<d;j++){
    E('rect',{x:(hx0+t*cw).toFixed(1),y:(hy0+j*ch).toFixed(1),width:Math.max(1,cw-.6).toFixed(1),height:Math.max(1,ch-.6).toFixed(1),fill:divCol(X[t][j],xlim)},s)}
   const hit=E('rect',{x:hx0+t*cw,y:hy0,width:cw,height:hy1-hy0,fill:'transparent',class:'cell'},s);
-  hit.onmouseenter=()=>{sub.textContent=`t=${t}  y=${f(y[t],2)}  x=[${X[t].slice(0,4).map(v=>f(v,1)).join(', ')}${d>4?', …':''}]`}}
+  hit.onmouseenter=()=>{sub.textContent=`t=${t}  GT y=${f(y[t],2)}  INPUT x=[${X[t].slice(0,4).map(v=>f(v,1)).join(', ')}${d>4?', …':''}]`}}
  E('rect',{x:hx0,y:hy0,width:hx1-hx0,height:hy1-hy0,fill:'none',stroke:C.rule,'stroke-width':.75},s);
- // Middle: y_t sequence
+ // Middle: y_t sequence (Ground Truth target)
  const sx0=176,sx1=298,sy0=22,sy1=134,[ylo,yhi]=spExtent(y,.14);
  const SX=t=>sx0+(sx1-sx0)*t/(L-1),SY=v=>sy1-(sy1-sy0)*(v-ylo)/(yhi-ylo);
- E('text',{x:sx0,y:13,class:'k',text:'y_t'},s);
+ E('text',{x:sx0,y:13,class:'k',style:'fill:'+C.red,text:'GROUND TRUTH y_t'},s);
  if(ylo<0&&yhi>0)E('line',{x1:sx0,x2:sx1,y1:SY(0),y2:SY(0),stroke:C.rule,'stroke-dasharray':'2 2'},s);
  E('path',{d:spPath(y.map((v,t)=>[SX(t),SY(v)])),fill:'none',stroke:C.ink,'stroke-width':1.35},s);
  y.forEach((v,t)=>{const col=spec.id==='t3_tropical'?PAL15[ep.ridge[t]%4]:C.blue;
@@ -906,15 +906,15 @@ function renderRegression(host,sub,spec,ep){
  const [rlo,rhi]=spExtent(spec.id==='c2'?[...xvals,...ep.y_lin]:xvals,.14);
  const RX=v=>rx0+(rx1-rx0)*(v-rlo)/(rhi-rlo),RY=v=>ry1-(ry1-ry0)*(v-ylo)/(yhi-ylo);
  E('rect',{x:rx0,y:ry0,width:rx1-rx0,height:ry1-ry0,fill:C.paper,stroke:C.rule,'stroke-width':.75},s);
- const rlbl=spec.id==='c1a'?'wᵀx vs y':spec.id==='c1b'?'PC1 vs y':spec.id==='c2'?'quad vs lin':'clean vs y';
+ const rlbl=spec.id==='c1a'?'wᵀx vs GT y':spec.id==='c1b'?'PC1 vs GT y':spec.id==='c2'?'GT quad vs lin':'clean vs GT y';
  E('text',{x:rx0,y:13,class:'k',text:rlbl},s);
  if(spec.id!=='c1b'){const a=Math.max(rlo,ylo),b=Math.min(rhi,yhi);
   if(b>a)E('line',{x1:RX(a),y1:RY(a),x2:RX(b),y2:RY(b),stroke:C.rule,'stroke-dasharray':'2 2'},s)}
  if(spec.id==='c2'){ep.y_lin.forEach((v,t)=>E('circle',{cx:RX(v),cy:RY(y[t]),r:2.4,fill:'none',stroke:C.ctrl,'stroke-width':1},s))}
  xvals.forEach((v,t)=>{const isK=spec.id==='t3_tropical'&&ep.kink[t];
   E('circle',{cx:RX(v),cy:RY(y[t]),r:isK?3.4:2.5,fill:isK?C.red:C.blue,opacity:.88},s)});
- E('text',{x:rx1,y:147,'text-anchor':'end',class:'m',text:spec.id==='c2'?'blue:quad · o:lin':spec.id==='t3_tropical'?'red: kink':`n=${L}`},s);
- s.onmouseleave=()=>{sub.textContent=spec.id==='t3_tropical'?`active ridges: ${new Set(ep.ridge).size}/4 · kinks: ${ep.kink.filter(Boolean).length}`:`hover heatmap column for (t, x_t, y_t)`};
+ E('text',{x:rx1,y:147,'text-anchor':'end',class:'m',text:spec.id==='c2'?'blue:GT quad · o:lin':spec.id==='t3_tropical'?'red: kink':`n=${L}`},s);
+ s.onmouseleave=()=>{sub.textContent=spec.id==='t3_tropical'?`active ridges: ${new Set(ep.ridge).size}/4 · kinks: ${ep.kink.filter(Boolean).length}`:`hover INPUT heatmap for (t, x_t, GT y_t)`};
  s.onmouseleave();
 }
 function renderDynamics(host,sub,spec,ep){
@@ -926,27 +926,27 @@ function renderDynamics(host,sub,spec,ep){
  E('line',{x1:x0,x2:x1,y1:Y(0),y2:Y(0),stroke:C.rule,'stroke-dasharray':'2 2'},s);
  E('rect',{x:x0,y:y0,width:x1-x0,height:y1-y0,fill:'none',stroke:C.rule,'stroke-width':.75},s);
  for(let c=0;c<d;c++)E('path',{d:spPath(S.map((r,t)=>[X(t),Y(r[c])])),fill:'none',stroke:PAL15[c%PAL15.length],'stroke-width':1.35,opacity:.9},s);
- E('text',{x:x0,y:13,class:'k',text:ep.z?`${d} channels · shaded: z=1`:`${d} state channels`},s);
+ E('text',{x:x0,y:13,class:'k',style:'fill:'+C.red,text:ep.z?`GROUND TRUTH s_t (${d} ch · shaded: z=1)`:`GROUND TRUTH s_t (${d} ch · next-step target)`},s);
  E('text',{x:x0-5,y:y0+6,'text-anchor':'end',class:'m',text:f(hi,1)},s);
  E('text',{x:x0-5,y:y1,'text-anchor':'end',class:'m',text:f(lo,1)},s);
  E('text',{x:x0,y:145,class:'m',text:'t=0'},s);E('text',{x:x1,y:145,'text-anchor':'end',class:'m',text:`t=${L-1}`},s);
  for(let t=0;t<L;t++){const hit=E('rect',{x:x0+(x1-x0)*t/L,y:y0,width:(x1-x0)/L,height:y1-y0,fill:'transparent',class:'cell'},s);
-  hit.onmouseenter=()=>{sub.textContent=`t=${t}${ep.z?'  z='+ep.z[t]:''}  s=[${S[t].slice(0,4).map(v=>f(v,2)).join(', ')}${d>4?', …':''}]`}}
- const def=ep.z?`regime switches: ${ep.z.slice(1).filter((v,i)=>v!==ep.z[i]).length}`:`${d}D linear state trajectory · hover for s_t`;
+  hit.onmouseenter=()=>{sub.textContent=`t=${t}${ep.z?'  z='+ep.z[t]:''}  GT s_t=[${S[t].slice(0,4).map(v=>f(v,2)).join(', ')}${d>4?', …':''}]`}}
+ const def=ep.z?`regime switches: ${ep.z.slice(1).filter((v,i)=>v!==ep.z[i]).length} · target: GT s_{t+1}`:`${d}D linear state trajectory · target: GT s_{t+1}`;
  s.onmouseleave=()=>{sub.textContent=def};sub.textContent=def;
 }
 function renderP1(host,sub,ep){
  const W=420,H=152,s=svg(host,W,H),L=ep.th1.length,x0=34,x1=408;
  const X=t=>x0+(x1-x0)*t/(L-1);
- const drawBand=(ya,yb,a,b,lbl)=>{const [lo,hi]=spExtent([...a,...b],.12),Y=v=>yb-(yb-ya)*(v-lo)/(hi-lo);
+ const drawBand=(ya,yb,a,b,lbl,isGt)=>{const [lo,hi]=spExtent([...a,...b],.12),Y=v=>yb-(yb-ya)*(v-lo)/(hi-lo);
   E('rect',{x:x0,y:ya,width:x1-x0,height:yb-ya,fill:'none',stroke:C.rule,'stroke-width':.65},s);
   E('path',{d:spPath(a.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.blue,'stroke-width':1.4},s);
   E('path',{d:spPath(b.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.red,'stroke-width':1.4},s);
   E('text',{x:x0-5,y:ya+7,'text-anchor':'end',class:'m',text:f(hi,1)},s);
   E('text',{x:x0-5,y:yb,'text-anchor':'end',class:'m',text:f(lo,1)},s);
-  E('text',{x:x0,y:ya-4,class:'k',text:lbl},s)};
- drawBand(18,68,ep.th1,ep.th2,'angles θ₁ (blue), θ₂ (red)');
- drawBand(90,140,ep.tau1,ep.tau2,'torques τ₁, τ₂');
+  E('text',{x:x0,y:ya-4,class:'k',style:isGt?'fill:'+C.red:'',text:lbl},s)};
+ drawBand(18,68,ep.th1,ep.th2,'INPUT angles θ₁ (blue), θ₂ (red)',false);
+ drawBand(90,140,ep.tau1,ep.tau2,'GROUND TRUTH torques τ₁, τ₂',true);
  const sx=X(ep.s_pick);
  E('line',{x1:sx,x2:sx,y1:18,y2:140,stroke:C.red,'stroke-dasharray':'3 2','stroke-width':1.1},s);
  E('text',{x:x1,y:14,'text-anchor':'end',class:'m',style:'fill:'+C.red,text:`pickup t=${ep.s_pick} (+${ep.m_p} kg)`},s);
@@ -962,8 +962,8 @@ function renderP2(host,sub,ep){
   E('circle',{cx:X(pts[0][0]),cy:Y(pts[0][1]),r:3,fill:C.forest},s);
   E('circle',{cx:X(pts[pts.length-1][0]),cy:Y(pts[pts.length-1][1]),r:3,fill:C.red},s);
   E('text',{x:xa,y:ya-6,class:'k',text:lbl},s)};
- plot2D(ep.xz,10,206,20,142,'Lorenz (x, z) attractor',C.blue);
- plot2D(ep.rot,226,410,20,142,'Haar-rotated (u₁, u₂)',C.ink);
+ plot2D(ep.xz,10,206,20,142,'GT Lorenz (x, z) attractor',C.blue);
+ plot2D(ep.rot,226,410,20,142,'INPUT/GT Haar (u₁, u₂)',C.ink);
  sub.textContent=`ρ=${ep.rho} · L=64 · green start → red end`;
 }
 function renderP3(host,sub,ep){
@@ -975,7 +975,7 @@ function renderP3(host,sub,ep){
  E('path',{d:spPath(ep.bob.map(p=>[cx+p[0]*sc,cy-p[1]*sc])),fill:'none',stroke:C.blue,'stroke-width':1.35},s);
  E('circle',{cx:cx+ep.bob[0][0]*sc,cy:cy-ep.bob[0][1]*sc,r:2.8,fill:C.forest},s);
  E('circle',{cx:cx+ep.bob[ep.bob.length-1][0]*sc,cy:cy-ep.bob[ep.bob.length-1][1]*sc,r:3,fill:C.red},s);
- E('text',{x:xa,y:14,class:'k',text:'bob trail (x₂, y₂)'},s);
+ E('text',{x:xa,y:14,class:'k',text:'GT bob trail (x₂, y₂)'},s);
  // Right: wrapped angles sin(th1), sin(th2) for clean bounded display
  const rx0=186,rx1=410,ry0=20,ry1=136,L=ep.th1.length;
  const RX=t=>rx0+(rx1-rx0)*t/(L-1),RY=v=>ry1-(ry1-ry0)*(v+1.1)/2.2;
@@ -983,7 +983,7 @@ function renderP3(host,sub,ep){
  E('line',{x1:rx0,x2:rx1,y1:RY(0),y2:RY(0),stroke:C.rule,'stroke-dasharray':'2 2'},s);
  E('path',{d:spPath(ep.th1.map((v,t)=>[RX(t),RY(Math.sin(v))])),fill:'none',stroke:C.blue,'stroke-width':1.35},s);
  E('path',{d:spPath(ep.th2.map((v,t)=>[RX(t),RY(Math.sin(v))])),fill:'none',stroke:C.red,'stroke-width':1.25},s);
- E('text',{x:rx0,y:14,class:'k',text:'sin θ₁ (blue), sin θ₂ (red)'},s);
+ E('text',{x:rx0,y:14,class:'k',style:'fill:'+C.red,text:'GT sin θ₁ (blue), sin θ₂ (red)'},s);
  sub.textContent=`reach=${ep.reach} m · L=${L} · Euler-Lagrange chaotic swing`;
 }
 function renderKS(host,sub,ep){
@@ -998,7 +998,7 @@ function renderKS(host,sub,ep){
  const sx=x0+ep.t_shock*cw;
  g.strokeStyle=C.red;g.lineWidth=1.2;g.setLineDash([3,2]);g.beginPath();g.moveTo(sx,y0);g.lineTo(sx,y0+ph);g.stroke();g.setLineDash([]);
  g.strokeStyle=C.rule;g.lineWidth=1;g.strokeRect(x0+.5,y0+.5,pw-1,ph-1);
- g.fillStyle=C.ink;g.font='11px -apple-system,Helvetica,sans-serif';g.fillText('u(x, t) via irfft(8 modes)',x0,12);
+ g.fillStyle=C.red;g.font='11px -apple-system,Helvetica,sans-serif';g.fillText('GROUND TRUTH u(x, t) · irfft(8)',x0,12);
  g.fillStyle=C.red;g.textAlign='right';g.fillText(`ν shock t=${ep.t_shock}`,x0+pw,12);
  g.fillStyle=C.gr;g.font='10px ui-monospace,monospace';g.textAlign='left';g.fillText('t=0',x0,H-4);
  g.textAlign='right';g.fillText(`t=${T-1}`,x0+pw,H-4);g.fillText('x=0',x0-4,y0+8);g.fillText('63',x0-4,y0+ph);
@@ -1017,7 +1017,7 @@ function renderECG(host,sub,ep){
   E('text',{x:x0-5,y:(ya+yb)/2+4,'text-anchor':'end',class:'m',text:col===C.blue?'I':'II'},s)};
  draw(20,74,ep.lead1,C.blue);draw(80,134,ep.lead2,C.red);
  E('rect',{x:x0,y:20,width:x1-x0,height:114,fill:'none',stroke:C.rule,'stroke-width':.75},s);
- E('text',{x:x0,y:13,class:'k',text:'Lead I (blue) · Lead II (red), mV'},s);
+ E('text',{x:x0,y:13,class:'k',style:'fill:'+C.red,text:'GROUND TRUTH Lead I (blue) · II (red)'},s);
  E('text',{x:x1,y:13,'text-anchor':'end',class:'m',text:`rec ${ep.rec} · 90 Hz`},s);
  E('text',{x:x0,y:147,class:'m',text:'0.0 s'},s);E('text',{x:x1,y:147,'text-anchor':'end',class:'m',text:'2.0 s'},s);
  sub.textContent=`synthetic MIT-BIH-style 2-lead ECG (rec ${ep.rec}, 90 Hz, 180 samples)`;
@@ -1032,7 +1032,7 @@ function renderBilliards(host,sub,ep){
  if(vlo<0&&vhi>0)E('line',{x1:x0,x2:x1,y1:Y(0),y2:Y(0),stroke:C.rule,'stroke-dasharray':'2 2'},s);
  E('path',{d:spPath(pts.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:C.blue,'stroke-width':1.35},s);
  pts.forEach((p,t)=>E('circle',{cx:X(p[0]),cy:Y(p[1]),r:ep.contact[t]?4.2:2.2,fill:ep.contact[t]?C.red:C.blue,stroke:ep.contact[t]?C.ink:'none','stroke-width':.8},s));
- E('text',{x:x0,y:13,class:'k',text:'phase space (x, v) · walls x=0, W'},s);
+ E('text',{x:x0,y:13,class:'k',style:'fill:'+C.red,text:'GROUND TRUTH (x, v) · walls x=0, W'},s);
  E('text',{x:x1,y:13,'text-anchor':'end',class:'m',text:`W=${ep.W} · e=${ep.e}`},s);
  E('text',{x:x0-5,y:y0+7,'text-anchor':'end',class:'m',text:f(vhi,1)},s);
  E('text',{x:x0-5,y:y1,'text-anchor':'end',class:'m',text:f(vlo,1)},s);
@@ -1050,7 +1050,7 @@ function renderStickSlip(host,sub,ep){
  E('path',{d:spPath(ep.pos.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.blue,'stroke-width':1.5},s);
  E('path',{d:spPath(ep.vel.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.ink,'stroke-width':1.35},s);
  ep.flip.forEach((fl,t)=>{if(fl)E('circle',{cx:X(t),cy:Y(ep.vel[t]),r:3.6,fill:C.red},s)});
- E('text',{x:x0,y:13,class:'k',text:'pos (blue) · vel (ink) · red: sign flip'},s);
+ E('text',{x:x0,y:13,class:'k',style:'fill:'+C.red,text:'GROUND TRUTH pos (blue) · vel (ink)'},s);
  E('text',{x:x1,y:13,'text-anchor':'end',class:'m',text:`μ=${ep.mu}`},s);
  E('text',{x:x0-5,y:y0+7,'text-anchor':'end',class:'m',text:f(hi,1)},s);
  E('text',{x:x0-5,y:y1,'text-anchor':'end',class:'m',text:f(lo,1)},s);
@@ -1066,7 +1066,7 @@ function renderRobotics(host,sub,spec,ep){
   E('line',{x1:X(ep.t_shock),x2:X(ep.t_shock),y1:y0,y2:y1,stroke:C.red,'stroke-dasharray':'3 2'},s);
   E('path',{d:spPath(ep.nom_err.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.red,'stroke-width':1.35,'stroke-dasharray':'3 2'},s);
   E('path',{d:spPath(ep.attn_err.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.blue,'stroke-width':1.75},s);
-  E('text',{x:x0,y:13,class:'k',text:'err (m): NominalPD (red) vs Attn-Only (blue)'},s);
+  E('text',{x:x0,y:13,class:'k',text:'err (m): Nominal (red) · Attn (blue) · GT ref=0'},s);
   E('text',{x:x0-5,y:y0+7,'text-anchor':'end',class:'m',text:f(hi,1)},s);
   E('text',{x:x0-5,y:y1,'text-anchor':'end',class:'m',text:'0'},s);
   E('text',{x:x0,y:145,class:'m',text:'0 s'},s);E('text',{x:x1,y:145,'text-anchor':'end',class:'m',text:`${f((L-1)*ep.dt,1)} s`},s);
@@ -1080,7 +1080,7 @@ function renderRobotics(host,sub,spec,ep){
   E('path',{d:spPath(ep.nom.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:C.red,'stroke-width':1.35},s);
   E('path',{d:spPath(ep.ora.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:C.blue,'stroke-width':1.6},s);
   const sh=ep.ora[ep.t_shock];E('circle',{cx:X(sh[0]),cy:Y(sh[1]),r:3.8,fill:C.red,stroke:'#FCFBF8','stroke-width':1},s);
-  E('text',{x:x0,y:13,class:'k',text:'(x, z): ref (dot) · Nominal (red) · Oracle (blue)'},s);
+  E('text',{x:x0,y:13,class:'k',text:'(x, z): GT ref (dot) · GT Oracle (blue) · Nom (red)'},s);
   E('text',{x:x0-5,y:y0+7,'text-anchor':'end',class:'m',text:f(zhi,1)},s);
   E('text',{x:x0-5,y:y1,'text-anchor':'end',class:'m',text:f(zlo,1)},s);
   E('text',{x:x0,y:145,class:'m',text:`x=${f(xlo,1)}`},s);E('text',{x:x1,y:145,'text-anchor':'end',class:'m',text:`${f(xhi,1)} m`},s);
@@ -1094,7 +1094,7 @@ function renderRobotics(host,sub,spec,ep){
   E('path',{d:spPath(ep.ref.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.ctrl,'stroke-width':1.1,'stroke-dasharray':'2 2'},s);
   E('path',{d:spPath(ep.nom.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.red,'stroke-width':1.35},s);
   E('path',{d:spPath(ep.ora.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.blue,'stroke-width':1.6},s);
-  E('text',{x:x0,y:13,class:'k',text:'height z(t) on z=0: Nominal (red) vs Oracle (blue)'},s);
+  E('text',{x:x0,y:13,class:'k',text:'z(t): GT ref (dot) · GT Oracle (blue) · Nom (red)'},s);
   E('text',{x:x0-5,y:y0+7,'text-anchor':'end',class:'m',text:f(hi,1)},s);
   E('text',{x:x0-5,y:y1,'text-anchor':'end',class:'m',text:'0'},s);
   E('text',{x:x0,y:145,class:'m',text:'t=0'},s);E('text',{x:x1,y:145,'text-anchor':'end',class:'m',text:`t=${L-1}`},s);
@@ -1106,22 +1106,22 @@ function bitStrip(s,x,y,bits,cw,ch,col){
 }
 function renderAR(host,sub,ep){
  const W=420,H=152,s=svg(host,W,H),cw=14,ch=11,rh=16;
- E('text',{x:16,y:13,class:'k',text:'key (8-bit)'},s);E('text',{x:162,y:13,class:'k',text:'value (8-bit)'},s);
- E('text',{x:304,y:13,class:'k',text:'query → target'},s);
+ E('text',{x:16,y:13,class:'k',text:'INPUT key (8-bit)'},s);E('text',{x:162,y:13,class:'k',text:'value (8-bit)'},s);
+ E('text',{x:304,y:13,class:'k',style:'fill:'+C.red,text:'query → GT'},s);
  ep.keys.forEach((k,i)=>{const y=22+i*rh,hi=i===ep.q_idx;
   if(hi)E('rect',{x:12,y:y-2,width:266,height:ch+4,fill:C.tint,stroke:C.blue,'stroke-width':.9},s);
   bitStrip(s,16,y,k,cw,ch,hi?C.blue:C.ink);
   E('text',{x:144,y:y+9,'text-anchor':'middle',class:'m',text:'→'},s);
   bitStrip(s,162,y,ep.vals[i],cw,ch,hi?C.red:C.gr)});
  // Query box on right
- E('text',{x:304,y:40,class:'m',text:'q_key'},s);bitStrip(s,304,46,ep.q_key,12,12,C.blue);
- E('text',{x:304,y:82,class:'m',text:'target'},s);bitStrip(s,304,88,ep.target,12,12,C.red);
+ E('text',{x:304,y:40,class:'m',text:'INPUT query'},s);bitStrip(s,304,46,ep.q_key,12,12,C.blue);
+ E('text',{x:304,y:82,class:'m',style:'fill:'+C.red,text:'GROUND TRUTH'},s);bitStrip(s,304,88,ep.target,12,12,C.red);
  E('text',{x:304,y:122,class:'m',style:'fill:'+C.blue,text:`match: pair #${ep.q_idx+1}`},s);
- sub.textContent=`6 key-value pairs · query matches pair #${ep.q_idx+1} (${ep.q_key.join('')} → ${ep.target.join('')})`;
+ sub.textContent=`6 key-value pairs · query #${ep.q_idx+1} → GT (${ep.target.join('')})`;
 }
 function renderMultiHop(host,sub,ep){
  const W=420,H=152,s=svg(host,W,H),cw=9.5,ch=11,rh=18;
- E('text',{x:10,y:13,class:'k',text:'Hop 1: k₁ → k₂'},s);E('text',{x:226,y:13,class:'k',text:'Hop 2: k₂ → v (shuffled)'},s);
+ E('text',{x:10,y:13,class:'k',text:'Hop 1: INPUT k₁ → k₂'},s);E('text',{x:226,y:13,class:'k',style:'fill:'+C.red,text:'Hop 2: k₂ → GT v (red)'},s);
  ep.k1.forEach((k,i)=>{const y=22+i*rh,hi=i===ep.idx1;
   if(hi)E('rect',{x:7,y:y-2,width:176,height:ch+4,fill:C.tint,stroke:C.blue,'stroke-width':.9},s);
   bitStrip(s,10,y,k,cw,ch,hi?C.blue:C.ink);
@@ -1135,13 +1135,13 @@ function renderMultiHop(host,sub,ep){
  const y1=22+ep.idx1*rh+ch/2,y2=22+ep.idx2*rh+ch/2;
  E('path',{d:`M184 ${y1} C204 ${y1},204 ${y2},222 ${y2}`,fill:'none',stroke:C.blue,'stroke-width':1.8},s);
  E('circle',{cx:222,cy:y2,r:2.8,fill:C.blue},s);
- E('text',{x:10,y:146,class:'m',style:'fill:'+C.blue,text:`chain: row ${ep.idx1+1} → row ${ep.idx2+1}`},s);
- sub.textContent=`2-hop chain: k1[${ep.idx1}] → k2 → v[${ep.idx2}] = ${ep.target.join('')}`;
+ E('text',{x:10,y:146,class:'m',style:'fill:'+C.red,text:`chain: row ${ep.idx1+1} → GT row ${ep.idx2+1}`},s);
+ sub.textContent=`2-hop chain: k1[${ep.idx1}] → k2 → GT v[${ep.idx2}] = ${ep.target.join('')}`;
 }
 function renderS5(host,sub,ep){
  const W=420,H=152,s=svg(host,W,H),seq=[ep.h0,...ep.states],T=seq.length-1;
  const x0=34,x1=392,y0=26,y1=126,X=t=>x0+(x1-x0)*t/T,Y=slot=>y0+(y1-y0)*slot/4;
- E('text',{x:x0,y:13,class:'k',text:'5-strand S5 permutation braid (L=8)'},s);
+ E('text',{x:x0,y:13,class:'k',style:'fill:'+C.red,text:'GROUND TRUTH 5-strand S5 braid (h₀ → GT h₈)'},s);
  for(let t=0;t<=T;t++){E('line',{x1:X(t),x2:X(t),y1:y0-4,y2:y1+4,stroke:C.rule,'stroke-width':.6},s);
   E('text',{x:X(t),y:147,'text-anchor':'middle',class:'m',text:t===0?'h₀':'t'+t},s)}
  // Trace each item 0..4 across steps
@@ -1155,7 +1155,7 @@ function renderS5(host,sub,ep){
   E('circle',{cx:X(T),cy:Y(slots[T]),r:3.2,fill:col},s);
   E('text',{x:x0-10,y:Y(slots[0])+4,'text-anchor':'end',class:'m',style:'fill:'+col,text:String(item)},s);
   E('text',{x:x1+10,y:Y(slots[T])+4,class:'m',style:'fill:'+col,text:String(item)},s)}
- sub.textContent=`h₀=[${ep.h0.join(',')}] → h₈=[${ep.states[T-1].join(',')}]`;
+ sub.textContent=`INPUT h₀=[${ep.h0.join(',')}] → GT h₈=[${ep.states[T-1].join(',')}]`;
 }
 function renderExp15C(host,sub,ep){
  const NAMES=[['assoc_copy','Assoc Copy'],['sub_cipher','Sub Cipher'],['two_hop_syllogism','2-Hop Syllogism'],
@@ -1163,7 +1163,7 @@ function renderExp15C(host,sub,ep){
  const g=document.createElement('div');g.className='prompt-grid';
  NAMES.forEach(([k,lbl])=>{const it=ep[k],box=document.createElement('div');box.className='prompt-box';
   const hd=document.createElement('div');hd.className='prompt-lbl';
-  hd.innerHTML=`<span>${lbl}</span><span class="prompt-tgt">→ ${it.target}</span>`;
+  hd.innerHTML=`<span>${lbl}</span><span class="prompt-tgt">GT → ${it.target}</span>`;
   const bd=document.createElement('div');bd.textContent=it.prompt;
   box.appendChild(hd);box.appendChild(bd);g.appendChild(box)});
  host.innerHTML='';host.appendChild(g);
@@ -1192,7 +1192,7 @@ function plate15(){
   else if(spec.id==='s5')renderS5(viz,sub,ep);
   else if(spec.id==='exp15c')renderExp15C(viz,sub,ep);
  });
- $('#r15').textContent=`Showing ${list.length} of ${D.specimens.specimens.length} tasks  ·  Episode ${P15.ep+1} (seed ${D.specimens.seeds[P15.ep]})`;
+ $('#r15').textContent=`Showing ${list.length} of ${D.specimens.specimens.length} tasks  ·  Episode ${P15.ep+1} (seed ${D.specimens.seeds[P15.ep]})  ·  GT = Ground Truth (target / oracle)`;
 }
 {const h=$('#c15');
  tabs(h,'group',D.specimens.groups,()=>P15.g,v=>{P15.g=v;plate15()});
