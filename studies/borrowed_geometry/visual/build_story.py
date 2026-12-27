@@ -206,7 +206,7 @@ for model, tasks in KNOCK.items():
                     rand=[r["mean"][str(L)], r["std"][str(L)], [d[str(L)] for d in r["draws"]]])
         knock[model][t] = dict(backbone=Path(m["ckpt"]).stem if "ckpt" in m else m["winner_arm"], L=L, base=b,
                                chance=0.5 if base is None else zero_mse(base, L),
-                               chance_name="chance" if base is None else "zero predictor", modes=rows)
+                               chance_name="guess zero", modes=rows)
 
 
 def slice_layers(m):
@@ -252,7 +252,7 @@ for m, (fam, label) in SUFF_MODELS.items():
         L = max(s["lengths"])
         tasks[t] = dict(L=L, base=s["intact"][str(L)], all=s["ablate_all"][str(L)], n=s["n_heads_total"],
                         metric="bit error" if s["metric"] == "bit_err" else "MSE, second half",
-                        chance=0.5 if base is None else zero_mse(base, L), chance_name="chance" if base is None else "zero predictor",
+                        chance=0.5 if base is None else zero_mse(base, L), chance_name="guess zero",
                         ks={k: dict(eng=b["keep_english_metric"][str(L)], heads=b["keep_english_heads"],
                                     rand=[b["keep_random_mean"][str(L)], b["keep_random_std"][str(L)], [d[str(L)] for d in b["keep_random_draws"]]],
                                     frac=b["kept_frac"], suff=b["sufficiency_fraction"][str(L)], rsuff=b["random_sufficiency_fraction"][str(L)])
@@ -322,7 +322,7 @@ curves = [
     dict(key="recall", title="1-Hop Recall", metric="bit error", train_max=config("llama_1a_mid_stats_s42")["train_max_len"],
          series=[series("Frozen", "f1", A2["llama_1a_mid_stats_s42"]["final_eval"]),
                  series(scratch("mt_sweep_winner_base1M_randpos"), "scratch", A2["mt_sweep_winner_base1M_randpos"]["final_eval"]),
-                 series("Row-shuffled", "control", A1["1a_row_shuffle"]["final_eval"]),
+                 series("Shuffled weights", "control", A1["1a_row_shuffle"]["final_eval"]),
                  series("Random init", "control", A1["1a_frt_rope"]["final_eval"]),
                  series("Bayes", "bayes", load(E2 / "arms" / "llama_1a_mid_stats_s42.json")["bayes_bit_error_floor"])]),
     dict(key="hop2", title="2-Hop Chasing", metric="bit error", train_max=config("llama_2hop_joint_mid_stats")["train_max_len"],
@@ -334,14 +334,14 @@ curves = [
                  series("Qwen " + kparams("c1a_qwen_mid", A3), "f2", A3["c1a_qwen_mid"]["final_eval"]),
                  series("Mistral " + kparams("c1a_mistral_mid", A3), "f3", A3["c1a_mistral_mid"]["final_eval"]),
                  series(scratch("c1a_mt_rope_randpos"), "scratch", A2["c1a_mt_rope_randpos"]["final_eval"]),
-                 series("Row-shuffled", "control", A2["c1a_llama_row_shuffle"]["final_eval"]),
+                 series("Shuffled weights", "control", A2["c1a_llama_row_shuffle"]["final_eval"]),
                  series("Random init", "control", A2["c1a_llama_frt_rope"]["final_eval"]),
                  base_series("c1a_linear", "nadaraya_watson_mse", "Nadaraya-Watson", "control"),
                  base_series("c1a_linear", "bayes_ridge_mse", "Bayes ridge", "bayes")]),
     dict(key="c1c", title="Nonlinear MLP", metric="MSE, second half", train_max=config("c1c_llama_mid_stats")["train_max_len"],
          series=[series("Frozen", "f1", A2["c1c_llama_mid_stats"]["final_eval"]),
                  series(scratch("c1c_mt_rope_randpos"), "scratch", A2["c1c_mt_rope_randpos"]["final_eval"]),
-                 series("Row-shuffled", "control", A2["c1c_llama_row_shuffle"]["final_eval"]),
+                 series("Shuffled weights", "control", A2["c1c_llama_row_shuffle"]["final_eval"]),
                  base_series("c1c_nonlinear", "nadaraya_watson_mse", "Nadaraya-Watson", "control"),
                  base_series("c1c_nonlinear", "bayes_ridge_mse", "Linear ridge", "control")]),
     dict(key="c2", title="Orthogonal Dynamics", metric="MSE, second half", train_max=config("c2_llama_mid_stats")["train_max_len"],
@@ -349,7 +349,7 @@ curves = [
                  series("Qwen " + kparams("c2_qwen_mid", A3), "f2", A3["c2_qwen_mid"]["final_eval"]),
                  series("Mistral " + kparams("c2_mistral_mid", A3), "f3", A3["c2_mistral_mid"]["final_eval"]),
                  series(scratch("c2_mt_rope_randpos"), "scratch", A2["c2_mt_rope_randpos"]["final_eval"]),
-                 series("Row-shuffled", "control", A2["c2_llama_row_shuffle"]["final_eval"]),
+                 series("Shuffled weights", "control", A2["c2_llama_row_shuffle"]["final_eval"]),
                  series("Random init", "control", A2["c2_llama_frt_rope"]["final_eval"]),
                  base_series("c2_lds", "nadaraya_watson_mse", "Nadaraya-Watson", "control"),
                  base_series("c2_lds", "online_rls_mse", "Online RLS", "bayes")]),
@@ -358,7 +358,7 @@ curves = [
                  series("Zero-shot Mistral " + kparams("c1a_mistral_mid", A3), "f3", ZS_MISTRAL["per_length_mse_second_half"]),
                  series(scratch("real_cal_mt_rope", A3), "scratch", A3["real_cal_mt_rope"]["final_eval"]),
                  series(scratch("real_cal_mt_rope_randpos", A3) + " + RandPos", "scratch2", A3["real_cal_mt_rope_randpos"]["final_eval"]),
-                 series("Row-shuffled", "control", A3["real_cal_llama_row_shuffle"]["final_eval"]),
+                 series("Shuffled weights", "control", A3["real_cal_llama_row_shuffle"]["final_eval"]),
                  series("Random init", "control", A3["real_cal_llama_frt_rope"]["final_eval"]),
                  base_series("cal_housing", "bayes_ridge_mse", "Bayes ridge", "bayes")]),
     dict(key="l4b", title="Bilinear", metric="MSE, second half", train_max=A4["qwen_32b_l4b_bilinear"]["config"]["train_max_len"],
@@ -367,7 +367,7 @@ curves = [
                      ("qwen_32b_l4b_bilinear", "f4"), ("gemma4_31b_l4b_bilinear", "f5")]],
                  series(scratch_steps("l4b_mt_rope_randpos", A4), "scratch", A4["l4b_mt_rope_randpos"]["final_eval"]),
                  series(scratch_steps("l4b_mt_rope_lr3e4_20k", A6), "scratch2", A6["l4b_mt_rope_lr3e4_20k"]["final_eval"]),
-                 series("Row-shuffled Qwen-32B", "control", A4["qwen_32b_l4b_row_shuffle"]["final_eval"]),
+                 series("Shuffled weights Qwen-32B", "control", A4["qwen_32b_l4b_row_shuffle"]["final_eval"]),
                  base_series("l4_bilinear", "nadaraya_watson_mse", "Nadaraya-Watson", "control"),
                  base_series("l4_bilinear", "linear_bayes_ridge_mse", "Linear Bayes ridge", "control"),
                  base_series("l4_bilinear", "quadratic_ridge_oracle_mse", "Quadratic oracle", "bayes")]),
@@ -376,7 +376,7 @@ curves = [
                      ("gemma4_12b_l4a_slds", "f1"), ("qwen_7b_l4a_slds", "f2"), ("qwen_0p5b_l4a_slds", "f3"),
                      ("qwen_32b_l4a_slds", "f4"), ("gemma4_31b_l4a_slds", "f5")]],
                  series(scratch("l4a_mt_rope_randpos", A4), "scratch", A4["l4a_mt_rope_randpos"]["final_eval"]),
-                 series("Row-shuffled Qwen-32B", "control", A4["qwen_32b_l4a_row_shuffle"]["final_eval"]),
+                 series("Shuffled weights Qwen-32B", "control", A4["qwen_32b_l4a_row_shuffle"]["final_eval"]),
                  base_series("l4_slds", "global_rls_mse", "Global RLS", "control"),
                  base_series("l4_slds", "forgetting_rls_mse", "Forgetting RLS", "control"),
                  base_series("l4_slds", "causal_dual_rls_oracle_mse", "Dual-RLS oracle", "bayes")]),
@@ -385,7 +385,7 @@ curves = [
                  base_series("l5_s5", "bounded_8_hop", "8-hop bound", "bayes", "slot_err_second_half"),
                  base_series("l5_s5", "bounded_4_hop", "4-hop bound", "control", "slot_err_second_half"),
                  base_series("l5_s5", "abelian_mod2", "Abelian mod 2", "control", "slot_err_second_half"),
-                 base_series("l5_s5", "uniform_chance", "Chance", "control", "slot_err_second_half")]),
+                 base_series("l5_s5", "uniform_chance", "Guess zero", "control", "slot_err_second_half")]),
 ]
 
 
@@ -422,11 +422,11 @@ def dock(label, model, corr, ab=None, intact=None):
 
 
 MM = MECH["mistral_1a_mech"]
-docking = [dock("Mistral + stats", "mistral", MM["task_alignment_mid_stats"]["correlations"], MM["ablation"]),
-           dock("Mistral raw", "mistral", MM["task_alignment_mid"]["correlations"], intact=last(A3["mistral_1a_mid"]["final_eval"])),
+docking = [dock("Mistral raw", "mistral", MM["task_alignment_mid"]["correlations"], intact=last(A3["mistral_1a_mid"]["final_eval"])),
+           dock("Mistral rescaled", "mistral", MM["task_alignment_mid_stats"]["correlations"], MM["ablation"]),
            *[dock(lab, mod, MECH[n]["task_alignment"]["correlations"], MECH[n]["ablation"]) for lab, mod, n in [
-               ("Llama + stats", "llama", "llama_1a_mid_stats"), ("Llama raw", "llama", "llama_1a_mid"),
-               ("Qwen raw", "qwen", "qwen_1a_mid"), ("Qwen + stats", "qwen", "qwen_1a_mid_stats")]]]
+               ("Llama raw", "llama", "llama_1a_mid"), ("Llama rescaled", "llama", "llama_1a_mid_stats"),
+               ("Qwen raw", "qwen", "qwen_1a_mid"), ("Qwen rescaled", "qwen", "qwen_1a_mid_stats")]]]
 
 
 # ---------- Plate VI: scale (frozen mid slice of 6 layers, longest eval length) ----------
@@ -479,7 +479,7 @@ scale = {}
 for t, (title, arms, rs, refs) in SCALE_SPEC.items():
     pts, rsp = [scale_pt(arms[m]) for m in QWEN + GEMMA], [scale_pt(a) for a in rs]
     assert len({p["L"] for p in pts + rsp} | {L for _, _, (L, _) in refs}) == 1, t
-    scale[t] = dict(title=title, ylab=f"MSE, second half, L={pts[0]['L']}", fmt="f", lines=LINES2, rsname="RowShuffle",
+    scale[t] = dict(title=title, ylab=f"MSE, second half, L={pts[0]['L']}", fmt="f", lines=LINES2, rsname="Shuffled weights",
                     pts=pts, rs=rsp, refs=[dict(name=n, kind=k, v=v) for n, k, (_, v) in refs])
 
 # Exp 5 scale tabs: Qwen2.5 0.5B-72B and Gemma 4 12B/31B, one arm per (model, interface).
@@ -507,7 +507,7 @@ def lines4(a, b):
 
 H2 = lambda arm: A5[arm]["final_eval"]["2hop_L30"]
 scale["hop2"] = dict(
-    title="2-Hop OOD (L30)", ylab="bit error, 2-hop, L=30", fmt="f", lines=lines4("deep", "looped"), rsname="RowShuffle",
+    title="2-Hop OOD (L30)", ylab="bit error, 2-hop, L=30", fmt="f", lines=lines4("deep", "looped"), rsname="Shuffled weights",
     pts=[pt5(m, H2(f"{m}_2hop_{i}"), n, f"bit error {H2(f'{m}_2hop_{i}'):.3f} at L=30", f"{m}_2hop_{i}")
          for i, n in [("deep_softreg", "deep"), ("looped_ntm", "looped")] for m in Q5 + G5],
     rs=[pt5(m, H2(f"{m}_2hop_looped_ntm_row_shuffle"), None, f"bit error {H2(f'{m}_2hop_looped_ntm_row_shuffle'):.3f} at L=30",
@@ -531,7 +531,7 @@ S5_SEEDS = {a: s5_seed(a) for a in sorted(A6) if "_l5_s5_centered6_s4" in a}
 
 scale["s5"] = dict(
     title="S5 Horizon (t50)", ylab="S5 horizon t50 (steps under 50% slot error), L=64", fmt="i", lines=lines4("6L", "looped"),
-    rsname="RowShuffle",
+    rsname="Shuffled weights",
     pts=[pt5(m, t50(f"{m}_l5_s5_{i}"), n, f"t50 {t50(f'{m}_l5_s5_{i}')} at L=64", f"{m}_l5_s5_{i}")
          for i, n in [("centered6", "6L"), ("looped_ntm", "looped")] for m in Q5 + G5],
     rs=[pt5(A5[a]["model_tag"], t50(a), None, f"t50 {t50(a)} at L=64", a) for a in sorted(S5RS)],
@@ -581,12 +581,12 @@ for label, fn, task, dirs in STITCH_TABS:
                   dict(name=f"Intact {dst[1]}", v=intact[dst[1]], kind="intact", desc=f"{dst[1]} alone, own trained interface"),
                   dict(name="Stitched (zero-shot)", v=x["stitched_metric"], kind="stitch",
                        desc=f"{src[1]} L{front[0]}–{front[-1]} → S → {dst[1]} L{back[0]}–{back[-1]}"),
-                  dict(name="Bypass 2nd half", v=ctl["bypass_second_half"]["metric"], kind="bypass2",
+                  dict(name="Skip second model", v=ctl["bypass_second_half"]["metric"], kind="bypass",
                        desc=f"{src[1]} L{front[0]}–{front[-1]} → linear map straight to {dst[1]} readout"),
-                  dict(name="Row-shuffled stitch", v=rx["stitched_metric"], kind="control",
-                       desc=f"same stitch between row-shuffled backbones (intact {rs['intact_a']:.3f} / {rs['intact_b']:.3f})"),
-                  dict(name="Episode-shuffled", v=ctl["episode_shuffled"]["metric"], kind="control", desc="ridge S fit on episode-shuffled pairs"),
-                  dict(name="Bypass 1st half", v=ctl["bypass_first_half"]["metric"], kind="control",
+                  dict(name="Shuffled weights stitch", v=rx["stitched_metric"], kind="control",
+                       desc=f"same stitch between shuffled-weight backbones (intact {rs['intact_a']:.3f} / {rs['intact_b']:.3f})"),
+                  dict(name="Map fitted on mismatched pairs", v=ctl["episode_shuffled"]["metric"], kind="control", desc="linear map S fit on mismatched episode pairs"),
+                  dict(name="Skip first model", v=ctl["bypass_first_half"]["metric"], kind="bypass",
                        desc=f"{src[1]} entry (no frozen layers) → S → {dst[1]} L{back[0]}–{back[-1]}")]))
     stitch.append(dict(label=label, dirs=out))
 
@@ -643,11 +643,11 @@ emergence = dict(zero=dict(c1a=zero_mse("c1a_linear", 64), l4b=zero_mse("l4_bili
 
 # ---------- Plate IX: universality (one frozen 6-layer slice per model, longest eval length; RS = row-shuffled weights) ----------
 UNIV_ROWS = [  # tag, label, kind, causal-AR
-    ("qwen_text_7b", "Qwen2.5-7B", "text · AR · attention"), ("qwen_coder_7b", "Qwen2.5-Coder-7B", "code · AR · attention"),
-    ("falcon_mamba_7b", "Falcon-Mamba-7B", "text · AR · pure SSM"), ("protgpt2", "ProtGPT2", "protein · AR · no RoPE"),
-    ("gpt2_large", "GPT-2-large", "text · AR · no RoPE"),
-    ("esm2_3b", "ESM-2-3B", "protein · MLM · attention"), ("modernbert", "ModernBERT-large", "text · MLM · attention"),
-    ("dinov2_giant", "DINOv2-giant", "vision · SSL · ViT")]
+    ("qwen_text_7b", "Qwen2.5-7B", "text · next-token · attention"), ("qwen_coder_7b", "Qwen2.5-Coder-7B", "code · next-token · attention"),
+    ("falcon_mamba_7b", "Falcon-Mamba-7B", "text · next-token · pure SSM"), ("protgpt2", "ProtGPT2", "protein · next-token · no RoPE"),
+    ("gpt2_large", "GPT-2-large", "text · next-token · no RoPE"),
+    ("esm2_3b", "ESM-2-3B", "protein · masked-token · attention"), ("modernbert", "ModernBERT-large", "text · masked-token · attention"),
+    ("dinov2_giant", "DINOv2-giant", "vision · self-supervised · ViT")]
 UNIV_REPO = {"qwen_text_7b": "Qwen/Qwen2.5-7B", "qwen_coder_7b": "Qwen/Qwen2.5-Coder-7B", "falcon_mamba_7b": "tiiuae/falcon-mamba-7b",
              "protgpt2": "nferruz/ProtGPT2", "esm2_3b": "facebook/esm2_t36_3B_UR50D", "modernbert": "answerdotai/ModernBERT-large",
              "dinov2_giant": "facebook/dinov2-giant"}
@@ -686,9 +686,9 @@ N_KO, N_KEEP = PAUT["fraction_to_k"]["0.02"], PAUT["fraction_to_k"]["0.10"]
 assert PAUT["tag"] == PSTITCH["model_b"]["tag"] == "qwen_72b" and PSTITCH["model_a"]["tag"] == "llama_70b"
 assert PAUT["n_heads_total"] == 384 and LORENZ["schema_version"] == "exp7_demo_v1"
 LYAP, VPT_ERR = 0.9056, 0.4  # lib/physics_tasks.py run_lorenz_closed_loop_rollout: Lyapunov exponent, error threshold
-CIRCUITS = [("intact", "Intact (72B)", "frozen"), ("stitch", "Llama-70B → Qwen-72B Stitch", "frozen"), ("zero_bp", "Zero-Backprop Bus", "frozen"),
+CIRCUITS = [("intact", "Intact (72B)", "frozen"), ("stitch", "Llama-70B → Qwen-72B Stitch", "frozen"), ("zero_bp", "Shared input map, no physics training", "frozen"),
             ("ko_2", f"Knock Out {N_KO} Heads", "cut"), ("keep_eng", f"Keep {N_KEEP} English Heads", "cut"),
-            ("row_shuffle", "RowShuffle", "control"), ("online_rls", "Online RLS", "control")]
+            ("row_shuffle", "Shuffled weights", "control"), ("online_rls", "Online RLS", "control")]
 assert {k for k, _, _ in CIRCUITS} == set(LORENZ["circuits"])
 
 
@@ -858,9 +858,14 @@ for e in ENVS9:
                         ctl=[dict(s=flat(ep["controllers"][c]["states"]), e=ep["controllers"][c]["err"]) for c in DRAWN]))
     flight[e] = dict(T=d["T"], dt=d["dt_ctrl"], eps=eps)
 assert all((x["n_episodes"], x["eval_seed"]) == (64, 9901) for x in [*BASE9.values(), *EVAL9.values()])
-RROWS = [(k, k, "base") for k in ["NominalPD", "OnlineRLS", "FF_RLS_0.85", "FF_RLS_0.92", "FF_RLS_0.97"]] + [
-    ("qwen_7b_pretrained", "Frozen Qwen2.5-7B", "qwen"), ("qwen_7b_row_shuffle", "RowShuffle", "ctl"), ("qwen_7b_random_init", "RandomInit", "ctl"),
-    ("protgpt2_pretrained", "Frozen ProtGPT2", "prot"), ("protgpt2_row_shuffle", "RowShuffle", "ctl"), ("Oracle", "Oracle", "oracle")]
+RROWS = [
+    ("NominalPD", "Fixed controller (PD)", "base"),
+    ("OnlineRLS", "Online least squares", "base"),
+    ("FF_RLS_0.85", "Adaptive least squares (0.85)", "base"),
+    ("FF_RLS_0.92", "Adaptive least squares (0.92)", "base"),
+    ("FF_RLS_0.97", "Adaptive least squares (0.97)", "base"),
+    ("qwen_7b_pretrained", "Frozen Qwen2.5-7B", "qwen"), ("qwen_7b_row_shuffle", "Shuffled weights", "ctl"), ("qwen_7b_random_init", "Random init", "ctl"),
+    ("protgpt2_pretrained", "Frozen ProtGPT2", "prot"), ("protgpt2_row_shuffle", "Shuffled weights", "ctl"), ("Oracle", "Oracle (knows true physics)", "oracle")]
 robo = {k: {e: [(BASE9[e]["controllers"][k] if k in BASE9[e]["controllers"] else EVAL9[(e, k)]["metrics"])[m] for m in METRICS9] for e in ENVS9} for k, _, _ in RROWS}
 assert not list((E9 / "robotics").glob("*mamba*")), "Mamba is no longer omitted"
 closed = dict(settle=SETTLE, envs=flight, table=[dict(name=n, kind=kd, v=robo[k]) for k, n, kd in RROWS])
@@ -877,7 +882,7 @@ CARVE_COND = [
     ("attn_only", "Attn-Only (0% MoE)", "attn"),
     ("random_raw", "Random-Raw (3% MoE)", "ctl"),
     ("random_chol", "Random-Chol (3% MoE)", "ctl"),
-    ("row_shuffle", "RowShuffle", "rs"),
+    ("row_shuffle", "Shuffled weights", "rs"),
 ]
 T10A = {(c, tk): load(E10A / "transfer" / f"transfer_{c}_{tk}.json") for c, _, _ in CARVE_COND for tk in ["c1a", "p2"]}
 FROZEN_10A_TOTAL = T10A[("intact", "c1a")]["frozen_params"]
@@ -1014,16 +1019,16 @@ robo14 = [
     dict(key="qwen3_attn", label="Qwen3-30B-A3B Attn-Only", kind="attn", mb=R11_Q3["state_dict_mb"], hz=R11_Q3["throughput_hz"],
          rmse=R11_Q3["closed_loop_metrics"]["post_shock_rmse"], peak=R11_Q3["closed_loop_metrics"]["peak_overshoot"],
          settle=R11_Q3["closed_loop_metrics"]["settling_steps"], crash=R11_Q3["closed_loop_metrics"]["crash_rate"]),
-    dict(key="qwen3_rs", label="RowShuffle Attn-Only", kind="ctl", mb=RB11A_Q3_RS["state_dict_mb"], hz=RB11A_Q3_RS["throughput_hz"],
+    dict(key="qwen3_rs", label="Shuffled weights (0% MLP)", kind="ctl", mb=RB11A_Q3_RS["state_dict_mb"], hz=RB11A_Q3_RS["throughput_hz"],
          rmse=RB11A_Q3_RS["closed_loop_metrics"]["post_shock_rmse"], peak=RB11A_Q3_RS["closed_loop_metrics"]["peak_overshoot"],
          settle=RB11A_Q3_RS["closed_loop_metrics"]["settling_steps"], crash=RB11A_Q3_RS["closed_loop_metrics"]["crash_rate"]),
     dict(key="qwen7_attn", label="Qwen2.5-7B Attn-Only", kind="base", mb=RB11A_Q7["state_dict_mb"], hz=RB11A_Q7["throughput_hz"],
          rmse=RB11A_Q7["closed_loop_metrics"]["post_shock_rmse"], peak=RB11A_Q7["closed_loop_metrics"]["peak_overshoot"],
          settle=RB11A_Q7["closed_loop_metrics"]["settling_steps"], crash=RB11A_Q7["closed_loop_metrics"]["crash_rate"]),
-    dict(key="nominal_pd", label="Nominal PD", kind="rs", mb=None, hz=None,
+    dict(key="nominal_pd", label="Fixed controller (PD)", kind="ctl", mb=None, hz=None,
          rmse=RB11A_BASE["nominal_pd"]["post_shock_rmse"], peak=RB11A_BASE["nominal_pd"]["peak_overshoot"],
          settle=RB11A_BASE["nominal_pd"]["settling_steps"], crash=RB11A_BASE["nominal_pd"]["crash_rate"]),
-    dict(key="oracle", label="Oracle", kind="oracle", mb=None, hz=None,
+    dict(key="oracle", label="Oracle (knows true physics)", kind="oracle", mb=None, hz=None,
          rmse=RB11A_BASE["oracle"]["post_shock_rmse"], peak=RB11A_BASE["oracle"]["peak_overshoot"],
          settle=RB11A_BASE["oracle"]["settling_steps"], crash=RB11A_BASE["oracle"]["crash_rate"]),
 ]
@@ -1055,7 +1060,7 @@ DATA = dict(models=MODELS, operator=operator, knock=knock, probes=probes, notes=
 fmt_b = lambda x: f"{x:g}B"
 QS = [size_b(META4[m]["model_id"]) for m in QWEN] + [size_b(META5[m]["model_id"]) for m in Q5]
 GS = [size_b(META4[m]["model_id"]) for m in GEMMA] + [size_b(META5[m]["model_id"]) for m in G5]
-facts = f"Llama-3.1 · Mistral · Gemma 4 · Qwen2.5 ({fmt_b(min(QS))}–{fmt_b(max(QS))}) · Qwen3-30B-A3B · OLMoE · OLMo-2 · Pythia · Mamba · 0 frozen grad · 15 plates"
+facts = "Language, code, protein and vision models, 0.4B–72B parameters · 15 plates"
 
 # ---------- Parity: headline numbers (3 decimals) against the values read above ----------
 r3 = lambda x: [r3(y) for y in x] if isinstance(x, list) else round(x, 3) if isinstance(x, float) else x
@@ -1086,18 +1091,18 @@ EXPECT = [
     ("II mistral recall", [knock["mistral"]["recall"]["base"], K("mistral", "recall", "16", "ind")], [0.070, 0.142]),
     ("II mistral regression/dynamics/housing", [knock["mistral"][t]["base"] for t in ["regression", "dynamics", "housing"]], [0.141, 0.301, 0.553]),
     ("III housing", [END[("housing", n)] for n in ["Frozen Llama 65k", "Zero-shot Mistral 57k", "Scratch 4.2M", "Scratch 4.2M + RandPos",
-                                                    "Bayes ridge", "Row-shuffled", "Random init"]],
+                                                    "Bayes ridge", "Shuffled weights", "Random init"]],
      [0.505, 0.543, 0.551, 0.421, 0.414, 1.028, 1.034]),
     ("III c1a/c2 Qwen, Mistral", [END[("c1a", "Qwen 50k")], END[("c2", "Qwen 50k")], END[("c1a", "Mistral 57k")], END[("c2", "Mistral 57k")]],
      [0.150, 0.142, 0.147, 0.311]),
     ("V std", [STD[m] for m in ["mistral", "llama", "qwen"]], [0.048, 0.102, 2.311]),
     ("V mistral raw", [DK["Mistral raw"][k] for k in ["base"]] + [DK["Mistral raw"]["ind"][0], DK["Mistral raw"]["prev"][0]], [0.411, 0.123, -0.162]),
-    ("V mistral + stats", [DK["Mistral + stats"]["base"], DK["Mistral + stats"]["ind"][0], DK["Mistral + stats"]["prev"][0]], [0.070, 0.637, 0.606]),
+    ("V mistral rescaled", [DK["Mistral rescaled"]["base"], DK["Mistral rescaled"]["ind"][0], DK["Mistral rescaled"]["prev"][0]], [0.070, 0.637, 0.606]),
     ("V llama raw", [DK["Llama raw"]["base"], DK["Llama raw"]["ind"][0]], [0.094, 0.109]),
-    ("V llama + stats", [DK["Llama + stats"]["base"], DK["Llama + stats"]["ind"][0], DK["Llama + stats"]["ko"]], [0.059, 0.554, 0.421]),
+    ("V llama rescaled", [DK["Llama rescaled"]["base"], DK["Llama rescaled"]["ind"][0], DK["Llama rescaled"]["ko"]], [0.059, 0.554, 0.421]),
     ("V qwen raw", [DK["Qwen raw"]["base"], DK["Qwen raw"]["ko"]], [0.052, 0.392]),
-    ("V qwen + stats", DK["Qwen + stats"]["base"], 0.267),
-    ("masthead facts", facts, "Llama-3.1 · Mistral · Gemma 4 · Qwen2.5 (0.5B–72B) · Qwen3-30B-A3B · OLMoE · OLMo-2 · Pythia · Mamba · 0 frozen grad · 15 plates"),
+    ("V qwen rescaled", DK["Qwen rescaled"]["base"], 0.267),
+    ("masthead facts", facts, "Language, code, protein and vision models, 0.4B–72B parameters · 15 plates"),
     ("II mistral L15-20 slice/heads", [slice_layers("mistral_shift"), probes["mistral_shift"]["n"]], [[15, 16, 17, 18, 19, 20], 32]),
     ("II mistral L15-20 recall", [knock["mistral_shift"]["recall"]["base"], K("mistral_shift", "recall"), K("mistral_shift", "recall", "8", "ind")], [0.063, 0.330, 0.498]),
     ("II mistral L15-20 k=1 head", knock["mistral_shift"]["recall"]["modes"]["mean"]["1"]["prev"][1], [[17, 22]]),
@@ -1115,11 +1120,11 @@ EXPECT = [
     ("II qwen32b bilinear", [knock["qwen_32b"]["bilinear"]["base"], K("qwen_32b", "bilinear", "2", "ind")], [0.341, 0.862]),
     ("II qwen32b bilinear heads", knock["qwen_32b"]["bilinear"]["modes"]["mean"]["2"]["ind"][1], [[35, 24], [35, 23]]),
     ("II qwen32b bilinear rand k=2", RND("qwen_32b", "bilinear", "2"), [0.374, 0.027]),
-    ("III l4b", [END[("l4b", n)] for n in ["Scratch 4.2M 4.5k", "Linear Bayes ridge", "Nadaraya-Watson", "Row-shuffled Qwen-32B",
+    ("III l4b", [END[("l4b", n)] for n in ["Scratch 4.2M 4.5k", "Linear Bayes ridge", "Nadaraya-Watson", "Shuffled weights Qwen-32B",
                                            "Gemma-4-12B 46k", "Qwen-7B 35k", "Qwen-0.5B 8k", "Qwen-32B 51k", "Gemma-4-31B 53k", "Quadratic oracle"]],
      [1.019, 1.186, 0.962, 1.031, 0.200, 0.202, 0.324, 0.353, 0.994, 0.015]),
     ("III l4a", [END[("l4a", n)] for n in ["Gemma-4-12B 46k", "Forgetting RLS", "Global RLS", "Scratch 4.2M", "Dual-RLS oracle",
-                                           "Qwen-7B 35k", "Qwen-0.5B 8k", "Qwen-32B 51k", "Gemma-4-31B 53k", "Row-shuffled Qwen-32B"]],
+                                           "Qwen-7B 35k", "Qwen-0.5B 8k", "Qwen-32B 51k", "Gemma-4-31B 53k", "Shuffled weights Qwen-32B"]],
      [0.405, 0.464, 0.529, 0.289, 0.221, 0.447, 0.452, 0.495, 0.495, 0.981]),
     ("VI c1a", [SC["c1a"][m] for m in QWEN + GEMMA], [0.196, 0.194, 0.150, 0.257, 0.182, 0.156, 0.246]),
     ("VI l4b", [SC["l4b"][m] for m in QWEN + GEMMA], [0.324, 0.326, 0.202, 0.445, 0.353, 0.200, 0.994]),
@@ -1150,7 +1155,7 @@ EXPECT += [
     ("III s5 Qwen-32B 6L L4/L8/L12", [dict(C3["s5"]["series"][0]["pts"])[L] for L in [4, 8, 12]], [0.009, 0.179, 0.492]),
     ("III s5 names (t50 at L=64)", [q["name"] for q in C3["s5"]["series"][:5]],
      ["Qwen-32B 6L t50=9", "Qwen-7B looped t50=7", "Gemma-31B 6L t50=6", "Qwen-0.5B 6L t50=3", "Scratch 4.2M t50=11"]),
-    ("III s5 L64 ends", [END[("s5", n)] for n in ["Qwen-32B 6L t50=9", "Scratch 4.2M t50=11", "Chance", "8-hop bound", "4-hop bound", "Abelian mod 2"]],
+    ("III s5 L64 ends", [END[("s5", n)] for n in ["Qwen-32B 6L t50=9", "Scratch 4.2M t50=11", "Guess zero", "8-hop bound", "4-hop bound", "Abelian mod 2"]],
      [0.802, 0.800, 0.800, 0.803, 0.804, 0.801]),
     ("III s5 L8 baselines", [dict(q["pts"])[8] for q in C3["s5"]["series"][5:]], [0.0, 0.620, 0.677, 0.800]),
     ("III 2-hop L30", [END[("hop2", n)] for n in ["Llama-8B 6L", "Qwen-72B looped", "Qwen-72B deep 20L", "Scratch 4.2M"]], [0.317, 0.167, 0.208, 0.086]),
@@ -1434,8 +1439,9 @@ body{background:var(--paper);color:var(--ink);font:14px/1.4 var(--sans);-webkit-
 main{max-width:1280px;margin:0 auto;padding:88px 72px 120px}
 header{display:grid;grid-template-columns:240px 1fr;gap:56px;padding-bottom:56px}
 h1{font:400 64px/1 var(--serif);letter-spacing:-.01em;grid-column:2}
-.sub{grid-column:2;font:italic 22px/1.3 var(--serif);color:var(--gr);margin-top:18px}
-.facts{grid-column:2;font:12px var(--mono);color:var(--gr);margin-top:22px;letter-spacing:.02em}
+.sub{grid-column:2;font:italic 19px/1.4 var(--serif);color:var(--gr);margin-top:18px;max-width:780px}
+.facts{grid-column:2;font:12px var(--mono);color:var(--gr);margin-top:18px;letter-spacing:.02em}
+.key{grid-column:2;font:11.5px/1.5 var(--sans);color:var(--gr);margin-top:14px;padding-top:12px;border-top:1px solid var(--rule)}
 section{display:grid;grid-template-columns:240px minmax(0,1fr);gap:56px;border-top:1px solid var(--rule);padding:48px 0 56px}
 .num{font:400 15px var(--serif);color:var(--gr);letter-spacing:.12em}
 h2{font:400 28px/1.15 var(--serif);margin-top:10px}
@@ -1492,47 +1498,48 @@ const OP=['recall','regression','dynamics','housing'];
 /* ---------- I ---------- */
 const P1={t:'recall'};
 function plate1(){
- const o=D.operator[P1.t],W=900,H=285,s=svg($('#p1'),W,H),y0=118,bx=300,bw=420,col=bw/6;
+ const o=D.operator[P1.t],W=900,H=295,s=svg($('#p1'),W,H),y0=124,bx=300,bw=420,col=bw/6;
  const path=`M20 ${y0} H880`;E('path',{d:path,stroke:C.rule,fill:'none'},s);
  [[20,'input'],[880,'output']].forEach(([x,t],i)=>{E('circle',{cx:x,cy:y0,r:3,fill:C.ink},s);E('text',{x,y:y0+24,'text-anchor':i?'end':'start',text:t},s)});
  [[160,'Linear'],[800,'Linear']].forEach(([x,t])=>{E('rect',{x:x-26,y:y0-34,width:52,height:68,fill:'#FCFBF8',stroke:C.blue},s);E('text',{x,y:y0+4,'text-anchor':'middle',class:'k',text:t},s)});
- E('text',{x:480,y:y0+156,'text-anchor':'middle',class:'m',text:`${int(o.trainable)} trained  ·  ${int(o.frozen)} frozen`},s);
+ E('text',{x:480,y:y0+162,'text-anchor':'middle',class:'m',text:`${int(o.trainable)} trained  ·  ${int(o.frozen)} frozen`},s);
  E('path',{d:`M134 ${y0+44} v6 H826 v-6`,fill:'none',stroke:C.ctrl},s);
  E('rect',{x:bx,y:y0-92,width:bw,height:184,fill:'#FCFBF8',stroke:C.ink},s);
  const crit=new Map(o.critical.map(([l,h,v])=>[l+'_'+h,v])),al=new Set(o.align.map(([l,h])=>l+'_'+h));
- const layers=D.slices.llama.mid,nl=layers[1]-layers[0]+1,pos={};
+ const layers=D.slices.llama.mid,nl=layers[1]-layers[0]+1;
+ E('text',{x:bx,y:12,style:'fill:'+C.gr,text:'red: removing this head alone raises error  ·  blue: attends to answer'},s);
  for(let i=0;i<nl;i++){const L=layers[0]+i,cx=bx+col*i+col/2;
-  E('text',{x:cx,y:y0-100,'text-anchor':'middle',class:'m',text:'L'+L},s);
-  for(let h=0;h<32;h++){const y=y0-84+h*5.25,key=L+'_'+h;pos[key]=[cx,y+1.5];
+  E('text',{x:cx,y:y0-98,'text-anchor':'middle',class:'m',text:'L'+L},s);
+  for(let h=0;h<32;h++){const y=y0-84+h*5.25,key=L+'_'+h;
    E('rect',{x:cx-18,y,width:36,height:3,fill:crit.has(key)?C.red:al.has(key)?C.blue:C.rule},s);
   }}
  o.critical.forEach(([l,h],i)=>E('text',{x:bx+col*(l-layers[0])+col/2,y:y0+108+i*15,'text-anchor':'middle',class:'m',style:'fill:'+C.red,text:`L${l}H${h}`},s));
- o.critical.forEach(([l,h])=>o.align.forEach(([l2,h2])=>{const a=pos[l+'_'+h],b=pos[l2+'_'+h2];
-   E('path',{d:`M${a[0]+18} ${a[1]} C${(a[0]+b[0])/2} ${a[1]},${(a[0]+b[0])/2} ${b[1]},${b[0]-18} ${b[1]}`,fill:'none',stroke:C.red,'stroke-width':.75,opacity:.6},s)}));
  const p=E('circle',{r:2.5,fill:C.blue},s);E('animateMotion',{dur:'3.2s',repeatCount:'indefinite',path},p);
- $('#p1m').innerHTML=`<span class="big">${o.metric==='bit error'?pct(o.value):f(o.value)}</span>`+
-  `<div class="read">${o.metric}  ·  L=${o.L}  ·  trained L≤${o.train_max}${o.seeds.length?'  ·  seeds '+o.seeds.map(x=>f(x)).join(' '):''}</div>`;
+ $('#p1m').innerHTML=o.metric==='bit error'
+  ?`<span class="big">${pct(o.value)}</span><div class="read">${pct(o.value)} of bits wrong (guessing: 50%)  ·  ${o.L} pairs, trained on ≤${o.train_max}${o.seeds.length?'  ·  seeds '+o.seeds.map(x=>f(x)).join(' '):''}</div>`
+  :`<span class="big">${f(o.value)}</span><div class="read">${o.metric}  ·  L=${o.L}, trained on L≤${o.train_max}</div>`;
 }
 tabs($('#c1'),'',OP.map(t=>[t,TN[t]]),()=>P1.t,v=>{P1.t=v;plate1()});
 
 /* ---------- II ---------- */
 const P2={view:'ko',m:'llama',t:'recall',mode:'mean',g:'prev',k:'1',sm:'llama_8b',st:'housing',sk:'4'};
-function heads2(pr,hit,val){
- const W=900,nh=pr.n,cw=(W-60)/nh,ch=Math.min(22,cw),s=svg($('#p2'),W,6*ch+34),mx=Math.max(...pr.heads.map(val));
- pr.heads.forEach(hd=>{const [L,H]=hd,r=L-pr.layers[0],x=60+H*cw,y=r*ch,on=hit.has(L+'_'+H);
-  const c=E('rect',{x:x+1,y:y+1,width:cw-2,height:ch-2,fill:on?C.red:C.ink,'fill-opacity':on?1:.04+.9*val(hd)/mx,class:'cell'},s);
+function heads2(pr,hit,val,title){
+ const W=900,nh=pr.n,cw=(W-60)/nh,ch=Math.min(22,cw),ty=20,s=svg($('#p2'),W,ty+6*ch+30),mx=Math.max(...pr.heads.map(val));
+ E('text',{x:60,y:12,class:'k',text:title},s);
+ pr.heads.forEach(hd=>{const [L,H]=hd,r=L-pr.layers[0],x=60+H*cw,y=ty+r*ch,on=hit.has(L+'_'+H);
+  const c=E('rect',{x:x+(on?1.5:1),y:y+(on?1.5:1),width:cw-(on?3:2),height:ch-(on?3:2),fill:C.ink,'fill-opacity':.04+.9*val(hd)/mx,stroke:on?C.red:'none','stroke-width':on?2:0,class:'cell'},s);
   c.onmouseenter=()=>{$('#r2').textContent=`L${L}H${H}   induction ${f(hd[2])}   prev-token ${f(hd[3])}   dup-token ${f(hd[4])}   entropy ${f(hd[5],2)}`+(pr.dims?`   head dim ${pr.dims[r]}`:'')}});
- pr.layers.forEach((L,r)=>E('text',{x:50,y:r*ch+ch/2+4,'text-anchor':'end',class:'m',text:'L'+L},s));
- for(let H=0;H<nh;H+=nh>40?8:4)E('text',{x:60+H*cw+cw/2,y:6*ch+16,'text-anchor':'middle',class:'m',text:'H'+H},s);
+ pr.layers.forEach((L,r)=>E('text',{x:50,y:ty+r*ch+ch/2+4,'text-anchor':'end',class:'m',text:'L'+L},s));
+ for(let H=0;H<nh;H+=nh>40?8:4)E('text',{x:60+H*cw+cw/2,y:ty+6*ch+16,'text-anchor':'middle',class:'m',text:'H'+H},s);
  s.onmouseleave=()=>{$('#r2').textContent=''}}
 function plate2s(){
  const M=D.suff[P2.sm],T=M.tasks[P2.st],q=T.ks[P2.sk],W=900;
- heads2(M.probe,new Set(q.heads.map(([l,h])=>l+'_'+h)),h=>Math.max(h[2],h[3]));
+ heads2(M.probe,new Set(q.heads.map(([l,h])=>l+'_'+h)),h=>Math.max(h[2],h[3]),'Each cell is one attention head; darker = stronger English head (red outline = kept)');
  const b=svg($('#p2b'),W,184),x0=170,x1=W-230,yb=162,top=Math.max(T.chance,T.all,T.base,q.eng,...q.rand[2])*1.05,X=v=>x0+(x1-x0)*v/top;
  E('line',{x1:x0,x2:x1,y1:yb,y2:yb,stroke:C.rule},b);
  for(const t of [0,top/2,top].map(v=>+v.toFixed(2)))E('text',{x:X(t),y:yb+16,'text-anchor':'middle',class:'m',text:t},b);
- E('line',{x1:X(T.chance),x2:X(T.chance),y1:8,y2:yb,stroke:C.forest,'stroke-dasharray':'1 3'},b);
- E('text',{x:X(T.chance),y:4,'text-anchor':'middle',style:'fill:'+C.forest,text:T.chance_name},b);
+ E('line',{x1:X(T.chance),x2:X(T.chance),y1:12,y2:yb,stroke:C.ink,'stroke-width':.75,'stroke-dasharray':'4 3'},b);
+ E('text',{x:X(T.chance),y:8,'text-anchor':'middle',class:'k',text:T.chance_name},b);
  const R=(y,lab,v,col,txt)=>{E('text',{x:x0-14,y:y+4,'text-anchor':'end',class:'k',text:lab},b);
   E('line',{x1:X(0),x2:X(v),y1:y,y2:y,stroke:col,'stroke-width':1},b);E('circle',{cx:X(v),cy:y,r:4,fill:col},b);
   E('text',{x:X(v)+10,y:y+4,class:'m k',text:txt||f(v)},b)};
@@ -1549,20 +1556,14 @@ function plate2s(){
 function plate2(){
  if(P2.view==='suff')return plate2s();
  const pr=D.probes[P2.m],K=D.knock[P2.m][P2.t],row=P2.k==='0'?null:K.modes[P2.mode][P2.k]||null;
- const W=900,nh=pr.n,cw=(W-60)/nh,ch=Math.min(22,cw),s=svg($('#p2'),W,6*ch+34),gi=P2.g==='prev'?3:2;
- const mx=Math.max(...pr.heads.map(h=>h[gi])),hit=new Set(row?row[P2.g][1].map(([l,h])=>l+'_'+h):[]);
- pr.heads.forEach(hd=>{const [L,H]=hd,r=L-pr.layers[0],x=60+H*cw,y=r*ch,key=L+'_'+H,on=hit.has(key);
-  const c=E('rect',{x:x+1,y:y+1,width:cw-2,height:ch-2,fill:on?C.red:C.ink,'fill-opacity':on?1:.04+.9*hd[gi]/mx,class:'cell'},s);
-  c.onmouseenter=()=>{$('#r2').textContent=`L${L}H${H}   induction ${f(hd[2])}   prev-token ${f(hd[3])}   dup-token ${f(hd[4])}   entropy ${f(hd[5],2)}`+(pr.dims?`   head dim ${pr.dims[r]}`:'')}});
- pr.layers.forEach((L,r)=>E('text',{x:50,y:r*ch+ch/2+4,'text-anchor':'end',class:'m',text:'L'+L},s));
- for(let H=0;H<nh;H+=nh>40?8:4)E('text',{x:60+H*cw+cw/2,y:6*ch+16,'text-anchor':'middle',class:'m',text:'H'+H},s);
- s.onmouseleave=()=>{$('#r2').textContent=''};
+ const W=900,gi=P2.g==='prev'?3:2,hit=new Set(row?row[P2.g][1].map(([l,h])=>l+'_'+h):[]);
+ heads2(pr,hit,hd=>hd[gi],P2.g==='prev'?'Each cell is one attention head; darker = attends more to previous token':'Each cell is one attention head; darker = stronger induction score');
  // comparison
  const b=svg($('#p2b'),W,150),x0=170,x1=W-90,top=Math.max(K.chance,K.base,row?row[P2.g][0]:0,row?row.rand[0]+row.rand[1]:0)*1.05,X=v=>x0+(x1-x0)*v/top;
  E('line',{x1:x0,x2:x1,y1:128,y2:128,stroke:C.rule},b);
  for(const t of [0,top/2,top].map(v=>+v.toFixed(2)))E('text',{x:X(t),y:144,'text-anchor':'middle',class:'m',text:t},b);
- E('line',{x1:X(K.chance),x2:X(K.chance),y1:8,y2:128,stroke:C.forest,'stroke-dasharray':'1 3'},b);
- E('text',{x:X(K.chance),y:4,'text-anchor':'middle',fill:C.forest,style:'fill:'+C.forest,text:K.chance_name},b);
+ E('line',{x1:X(K.chance),x2:X(K.chance),y1:12,y2:128,stroke:C.ink,'stroke-width':.75,'stroke-dasharray':'4 3'},b);
+ E('text',{x:X(K.chance),y:8,'text-anchor':'middle',class:'k',text:K.chance_name},b);
  const R=(y,lab,v,col)=>{E('text',{x:x0-14,y:y+4,'text-anchor':'end',class:'k',text:lab},b);
   E('line',{x1:X(0),x2:X(v),y1:y,y2:y,stroke:col,'stroke-width':1},b);E('circle',{cx:X(v),cy:y,r:4,fill:col},b);
   E('text',{x:X(v)+10,y:y+4,class:'m k',text:f(v)},b)};
@@ -1594,7 +1595,7 @@ ctl2();
 const P3={i:0};
 const STY={f1:[C.blue,2,''],f2:[C.blue,1,'6 3'],f3:[C.blue,1,'1.5 2.5'],f4:[C.blue,1,''],f5:[C.blue,1,'8 2 1.5 2'],scratch:[C.ink,1,''],scratch2:[C.ink,1,'6 3'],control:[C.ctrl,1,'4 3'],bayes:[C.forest,1.25,'1 3']};
 function plate3(){
- const c=D.curves[P3.i],W=900,H=380,l=56,r=170,t=16,bt=44,s=svg($('#p3'),W,H);
+ const c=D.curves[P3.i],W=900,H=380,l=56,r=195,t=16,bt=44,s=svg($('#p3'),W,H);
  const xs=[...new Set(c.series.flatMap(q=>q.pts.map(p=>p[0])))].sort((a,b)=>a-b);
  const lx=Math.log(xs[0]),hx=Math.log(xs[xs.length-1]),X=v=>l+(W-l-r)*(Math.log(v)-lx)/(hx-lx);
  const top=Math.max(...c.series.flatMap(q=>q.pts.map(p=>p[1])))*1.08,Y=v=>H-bt-(H-bt-t)*v/top;
@@ -1626,30 +1627,32 @@ tabs($('#c3'),'',D.curves.map((c,i)=>[i,`${c.title} (L${c.train_max}→${Math.ma
 
 /* ---------- IV ---------- */
 function plate4(){
- const W=900,ms=Object.keys(D.depth),pw=(W-110)/ms.length,names=['Early','Mid','Late','Reversed','RowShuffle'],rh=42,H=names.length*rh+56,s=svg($('#p4'),W,H);
- names.forEach((n,i)=>E('text',{x:0,y:30+i*rh+4,class:'k',text:n},s));
- ms.forEach((m,j)=>{const x0=110+j*pw+10,x1=x0+pw-60,X=v=>x0+(x1-x0)*v/.5;
+ const W=900,ms=Object.keys(D.depth),pw=(W-120)/ms.length,names=['Early','Mid','Late','Reversed','RowShuffle'],rh=42,H=names.length*rh+56,s=svg($('#p4'),W,H);
+ names.forEach((n,i)=>E('text',{x:0,y:30+i*rh+4,class:'k',text:n==='RowShuffle'?'Shuffled weights':n},s));
+ ms.forEach((m,j)=>{const x0=120+j*pw+10,x1=x0+pw-60,X=v=>x0+(x1-x0)*v/.5;
   E('text',{x:x0,y:8,class:'k',text:m},s);
-  E('line',{x1:X(.5),x2:X(.5),y1:16,y2:H-36,stroke:C.ctrl,'stroke-dasharray':'4 3'},s);
+  E('line',{x1:X(.5),x2:X(.5),y1:16,y2:H-36,stroke:C.ink,'stroke-width':.75,'stroke-dasharray':'4 3'},s);
   E('line',{x1:X(0),x2:X(0),y1:16,y2:H-36,stroke:C.forest,'stroke-dasharray':'1 3'},s);
   [0,.25,.5].forEach(v=>E('text',{x:X(v),y:H-20,'text-anchor':'middle',class:'m',text:v},s));
-  E('text',{x:X(.5),y:H-4,'text-anchor':'middle',text:'chance'},s);E('text',{x:X(0),y:H-4,'text-anchor':'middle',fill:C.forest,style:'fill:'+C.forest,text:'Bayes'},s);
+  E('text',{x:X(.5),y:H-4,'text-anchor':'middle',class:'k',text:'guess zero'},s);E('text',{x:X(0),y:H-4,'text-anchor':'middle',fill:C.forest,style:'fill:'+C.forest,text:'Bayes'},s);
   const seen={};D.depth[m].forEach(d=>{const i=names.indexOf(d.name),o=seen[d.name]=(seen[d.name]||0)+1,y=30+i*rh+(o-1)*16,ex=d.src.startsWith('exp1');
    const col=d.name==='RowShuffle'?C.ctrl:C.blue;
    E('line',{x1:X(.5),x2:X(d.v),y1:y,y2:y,stroke:col},s);
    const c=E('circle',{cx:X(d.v),cy:y,r:4,fill:ex?'#F7F5F0':col,stroke:col,'stroke-width':1.25},s);
    E('text',{x:X(d.v)-8,y:y+4,'text-anchor':'end',class:'m',text:f(d.v)},s);
-   c.onmouseenter=()=>{$('#r4').textContent=`${m}  ${d.name}  bit error ${f(d.v,4)} at L=${d.L}   ${d.src}`}})});
+   c.onmouseenter=()=>{$('#r4').textContent=`${m}  ${d.name==='RowShuffle'?'Shuffled weights':d.name}  bit error ${f(d.v,4)} at L=${d.L}   ${d.src}`}})});
  s.onmouseleave=()=>{$('#r4').textContent=''};
 }
 
 /* ---------- V ---------- */
 function plate5(){
- const W=900,R=D.docking,rh=44,H=R.length*rh+60,s=svg($('#p5'),W,H),cols=[[170,380,'ρ  prev-token · key-bind',d=>d.prev,1],[420,630,'ρ  induction · value-retrieval',d=>d.ind,1],[670,840,'bit error  intact → knockout',null,.5]];
- cols.forEach(([a,b,t,g,mx])=>{const X=v=>a+(b-a)*v/mx;E('text',{x:a,y:10,class:'k',text:t},s);
-  E('line',{x1:a,x2:b,y1:H-40,y2:H-40,stroke:C.rule},s);[0,mx/2,mx].forEach(v=>E('text',{x:X(v),y:H-24,'text-anchor':'middle',class:'m',text:v},s));
+ const W=900,R=D.docking,rh=44,H=R.length*rh+60,s=svg($('#p5'),W,H),cols=[[170,380,'ρ  prev-token · key-bind',d=>d.prev,-0.25,1],[420,630,'ρ  induction · value-retrieval',d=>d.ind,-0.25,1],[670,840,'bit error  intact → knockout',null,0,.5]];
+ cols.forEach(([a,b,t,g,mn,mx])=>{const X=v=>a+(b-a)*(v-mn)/(mx-mn);E('text',{x:a,y:10,class:'k',text:t},s);
+  E('line',{x1:a,x2:b,y1:H-40,y2:H-40,stroke:C.rule},s);
+  if(mn<0)E('line',{x1:X(0),x2:X(0),y1:20,y2:H-40,stroke:C.rule,'stroke-dasharray':'2 2'},s);
+  (mn<0?[-0.25,0,0.5,1]:[0,0.25,0.5]).forEach(v=>E('text',{x:X(v),y:H-24,'text-anchor':'middle',class:'m',text:v},s));
   R.forEach((d,i)=>{const y=40+i*rh;E('line',{x1:a,x2:b,y1:y,y2:y,stroke:C.rule,'stroke-width':.5},s);
-   if(g){const [rho,p]=g(d);E('circle',{cx:X(rho),cy:y,r:4.5,fill:C.blue},s);E('text',{x:X(rho)+(rho>.8*mx?-10:10),y:y-8,'text-anchor':rho>.8*mx?'end':'start',class:'m k',text:f(rho)},s);
+   if(g){const [rho,p]=g(d);E('circle',{cx:X(rho),cy:y,r:4.5,fill:C.blue},s);E('text',{x:X(rho)+(rho>.75*mx?-10:10),y:y-8,'text-anchor':rho>.75*mx?'end':'start',class:'m k',text:f(rho)},s);
     E('rect',{x:X(rho)-8,y:y-8,width:16,height:16,fill:'transparent'},s).onmouseenter=()=>{$('#r5').textContent=`${d.label}   ρ ${f(rho)}   permutation p ${f(p,4)}`}}
    else{const ko=d.ko===null?d.base:d.ko;E('line',{x1:X(d.base),x2:X(ko),y1:y,y2:y,stroke:C.red,'stroke-width':1},s);E('circle',{cx:X(d.base),cy:y,r:4,fill:'#F7F5F0',stroke:C.ink},s);
     if(d.ko!==null){E('circle',{cx:X(ko),cy:y,r:4.5,fill:C.red},s);E('text',{x:X(ko)+8,y:y+4,class:'m k',text:f(ko)},s);
@@ -1683,9 +1686,10 @@ function plate6(){
   q.forEach(p=>E('circle',{cx:X(p.size),cy:Y(p.v),r:3.5,fill:hollow?'#F7F5F0':C.blue,stroke:C.blue,'stroke-width':1.5},s));
   const e=q[q.length-1];ends.push({y:Y(e.v),t:ln.name,col:C.blue})});
  c.rs.forEach(p=>E('rect',{x:X(p.size)-3,y:Y(p.v)-3,width:6,height:6,fill:C.ctrl},s));
+ (c.seeds||[]).forEach(p=>{E('circle',{cx:X(p.size),cy:Y(p.v),r:3.5,fill:'#F7F5F0',stroke:C.blue,'stroke-width':1.25},s);hov(p,X(p.size),Y(p.v),'extra seed')});
  if(c.rs.length){const e=c.rs.reduce((a,b)=>a.size>b.size||(a.size===b.size&&a.v>b.v)?a:b);ends.push({y:Y(e.v),t:c.rsname,col:C.ctrl})}
  c.pts.forEach(p=>{lab(X(p.size),Y(p.v),F(p.v),C.ink,p.fam==='Qwen2.5'?['u','r','d','l']:['d','l','u','r']);hov(p,X(p.size),Y(p.v),'frozen')});
- if(c.fmt!=='x')c.rs.forEach(p=>{lab(X(p.size),Y(p.v),F(p.v),C.gr,['r','l','u','d'],true);hov(p,X(p.size),Y(p.v),'row-shuffled')});
+ if(c.fmt!=='x')c.rs.forEach(p=>{lab(X(p.size),Y(p.v),F(p.v),C.gr,['r','l','u','d'],true);hov(p,X(p.size),Y(p.v),'shuffled weights')});
  else c.rs.forEach(p=>hov(p,X(p.size),Y(p.v),'null'));
  ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)ends[i].y=Math.max(ends[i].y,ends[i-1].y+14);
  const over=ends[ends.length-1].y-(H-bt);if(over>0)ends.forEach(e=>e.y-=over);
@@ -1703,25 +1707,26 @@ function plate7(){
   E('text',{x:x+w/2,y:y-4,'text-anchor':'middle',class:'k',text:t1},a);E('text',{x:x+w/2,y:y+14,'text-anchor':'middle',class:'m',text:t2},a)};
  box(0,250,c.src,`L${c.front[0]}–${c.front[1]} frozen · prev-token L${c.prev[0]}H${c.prev[1]}`,C.blue);
  box(W-250,250,c.dst,`L${c.back[0]}–${c.back[1]} frozen · induction L${c.ind[0]}H${c.ind[1]}`,C.blue);
- box(355,190,'Ridge S',`val R² ${f(c.r2)}  ·  0 task grad`,C.ink);
- [[250,355],[545,W-250]].forEach(([p,q])=>{E('line',{x1:p,x2:q-6,y1:y,y2:y,stroke:C.ink},a);E('path',{d:`M${q-6} ${y-4} L${q} ${y} L${q-6} ${y+4}Z`,fill:C.ink},a)});
+ box(325,250,'Linear map, fitted on activations only',`val R² ${f(c.r2)}  ·  no task training`,C.ink);
+ [[250,325],[575,W-250]].forEach(([p,q])=>{E('line',{x1:p,x2:q-6,y1:y,y2:y,stroke:C.ink},a);E('path',{d:`M${q-6} ${y-4} L${q} ${y} L${q-6} ${y+4}Z`,fill:C.ink},a)});
  E('text',{x:W/2,y:92,'text-anchor':'middle',class:'m',text:`fit at L=${c.cal}  ·  tested at L=${c.test} (${c.test/c.cal}× OOD)`},a);
- const rh=26,H=c.rows.length*rh+36,b=E('svg',{viewBox:`0 0 ${W} ${H}`,style:'margin-top:24px'},$('#p7')),x0=190,x1=W-150;
+ const rh=26,H=c.rows.length*rh+36,b=E('svg',{viewBox:`0 0 ${W} ${H}`,style:'margin-top:24px'},$('#p7')),x0=215,x1=W-180;
  const top=Math.max(c.trivial,...c.rows.map(q=>q.v||0))*1.05,X=v=>x0+(x1-x0)*v/top,yb=H-28;
  E('line',{x1:x0,x2:x1,y1:yb,y2:yb,stroke:C.rule},b);
  [0,.5,1].filter(v=>v<=top).forEach(v=>E('text',{x:X(v),y:yb+16,'text-anchor':'middle',class:'m',text:v},b));
  E('text',{x:x0,y:8,text:c.task+`, L=${c.test}`},b);
- E('line',{x1:X(c.trivial),x2:X(c.trivial),y1:12,y2:yb,stroke:C.forest,'stroke-dasharray':'1 3'},b);
- E('text',{x:X(c.trivial),y:8,'text-anchor':'middle',style:'fill:'+C.forest,text:'zero predictor'},b);
- const COL={intact:C.blue,stitch:C.blue,bypass2:C.red,control:C.ctrl};
+ E('line',{x1:X(c.trivial),x2:X(c.trivial),y1:12,y2:yb,stroke:C.ink,'stroke-width':.75,'stroke-dasharray':'4 3'},b);
+ E('text',{x:X(c.trivial),y:8,'text-anchor':'middle',class:'k',text:'guess zero'},b);
+ const COL={intact:C.blue,stitch:C.blue,bypass:C.red,control:C.ctrl};
  c.rows.forEach((q,i)=>{const yy=24+i*rh,col=COL[q.kind],bold=q.kind==='stitch';
   E('text',{x:x0-14,y:yy+4,'text-anchor':'end',class:'k',style:bold?'font-weight:600':'',text:q.name},b);
   if(q.v===null){E('text',{x:X(0),y:yy+4,class:'m',text:'not run'},b)}
   else{E('line',{x1:X(0),x2:X(q.v),y1:yy,y2:yy,stroke:col,'stroke-width':bold?2.5:1},b);E('circle',{cx:X(q.v),cy:yy,r:bold?5:4,fill:col},b);
-   E('text',{x:X(q.v)+10,y:yy+4,class:'m k',style:bold?'font-weight:600':'',text:f(q.v)+(bold?`   ${Math.round(100*c.skill)}% skill`:'')},b)}
+   const skTxt=Math.round(100*c.skill)>=99?'  matches weaker model':`  ${Math.round(100*c.skill)}% of weaker model`;
+   E('text',{x:X(q.v)+10,y:yy+4,class:'m k',style:bold?'font-weight:600':'',text:f(q.v)+(bold?skTxt:'')},b)}
   E('rect',{x:0,y:yy-rh/2,width:W,height:rh,fill:'transparent'},b).onmouseenter=()=>{$('#r7').textContent=`${q.name}   ${q.v===null?'':f(q.v)+'   '}${q.desc}`}});
  b.onmouseleave=()=>{$('#r7').textContent=''};
- $('#r7b').textContent=`ridge α ${c.alpha}  ·  ${c.n_test} test episodes  ·  skill = (1 − stitched) / (1 − worse intact)`;
+ $('#r7b').textContent=`ridge α ${c.alpha}  ·  ${c.n_test} test episodes  ·  100% = matches weaker model`;
 }
 function ctl7(){const h=$('#c7');h.innerHTML='';
  tabs(h,'',D.stitch.map((c,i)=>[i,c.label]),()=>P7.i,v=>{P7.i=v;P7.d=0;ctl7();plate7()});
@@ -1729,7 +1734,7 @@ function ctl7(){const h=$('#c7');h.innerHTML='';
 ctl7();
 /* ---------- VIII ---------- */
 const P8={t:'olmo'};
-const ESTY={t1a:[C.blue,1,'1.5 2.5'],tc1a:[C.blue,2,''],tl4b:[C.blue,1,'6 3'],s1:[C.red,1.5,''],s2:[C.red,1,'6 3']};
+const ESTY={t1a:[C.blue,1,'1.5 2.5'],tc1a:[C.blue,2,''],tl4b:[C.blue,1,'6 3'],s1:[C.ink,1.5,''],s2:[C.ink,1,'6 3']};
 function logx(xs,a,b){const pos=xs.filter(v=>v>0),lo=Math.log(Math.min(...pos)),hi=Math.log(Math.max(...pos)),g=xs.includes(0)?30:0;
  return v=>v===0?a:a+g+(b-a-g)*(Math.log(v)-lo)/(hi-lo)}
 const tok=v=>v===0?'0':v>=1000?(v/1000).toPrecision(3).replace(/\.?0+$/,'')+'T':v+'B',stp=v=>v>=1000?v/1000+'k':String(v);
@@ -1745,32 +1750,35 @@ function elabels(s,ends,x,ymax){ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.len
  ends.forEach(e=>E('text',{x,y:e.y+4,style:`fill:${e.col}`,text:e.t},s))}
 function plate8(){
  const W=900,host=$('#p8');
- if(P8.t==='olmo'){const O=D.emergence.olmo,l=56,r=W-170,H=420,s=svg(host,W,H),xs=O.pts.map(p=>p.x),X=logx(xs,l,r);
+ const norm8=(k,v)=>k==='1a'&&v!==null?v/0.5:v;
+ if(P8.t==='olmo'){const O=D.emergence.olmo,l=56,r=W-180,H=420,s=svg(host,W,H),xs=O.pts.map(p=>p.x),X=logx(xs,l,r);
   const band=E('rect',{x:X(5),y:24,width:X(21)-X(5),height:350,fill:C.tint},s);
-  E('text',{x:(X(5)+X(21))/2,y:16,'text-anchor':'middle',class:'m',text:'5B–21B'},s);
+  E('text',{x:(X(5)+X(21))/2,y:46,'text-anchor':'middle',class:'m',text:'5B–21B'},s);
   const Yi=epanel(s,X,l,r,34,104,1,[0,.5,1]),Y=epanel(s,X,l,r,134,374,1.15,[0,.5,1]);
-  E('text',{x:l,y:16,text:`English induction, max over L${O.slice[0]}–${O.slice[1]}`},s);
-  E('text',{x:l,y:128,text:'task error at the longest length (lower is better)'},s);
+  E('text',{x:l,y:16,text:`Copying heads appear (score on English text, L${O.slice[0]}–${O.slice[1]})`},s);
+  E('text',{x:l,y:128,text:'normalized error (1.0 = guess zero for all tasks; lower is better)'},s);
+  E('line',{x1:l,x2:r,y1:Y(1),y2:Y(1),stroke:C.ink,'stroke-width':.75,'stroke-dasharray':'4 3'},s);
   eline(s,X,Yi,O.pts.map(p=>[p.x,p.ind]),C.ink,1.5,'',true);
   const ends=[],ie=O.pts[O.pts.length-1];E('text',{x:r+12,y:Yi(ie.ind)+4,class:'k',text:`induction  ${f(ie.ind)}`},s);
-  O.series.forEach(([k,name,sty])=>{const [col,w,da]=ESTY[sty];eline(s,X,Y,O.pts.map(p=>[p.x,p.v[k]]),col,w,da,k==='c1a'||k==='o2q');
-   ends.push({y:Y(ie.v[k]),t:`${name}  ${f(ie.v[k])}`,col})});
+  O.series.forEach(([k,name,sty])=>{const [col,w,da]=ESTY[sty];eline(s,X,Y,O.pts.map(p=>[p.x,norm8(k,p.v[k])]),col,w,da,k==='c1a'||k==='o2q');
+   ends.push({y:Y(norm8(k,ie.v[k])),t:`${name}  ${f(ie.v[k])}`,col})});
   elabels(s,ends,r+12,374);
   xs.forEach(v=>E('text',{x:X(v),y:392,'text-anchor':'middle',class:'m',text:tok(v)},s));
   E('text',{x:r,y:414,'text-anchor':'end',text:'OLMo-2-7B pretraining tokens (log; 0 = random init)'},s);
   O.pts.forEach((p,i)=>{const a=i?(X(xs[i-1])+X(p.x))/2:l-10,b=i<xs.length-1?(X(p.x)+X(xs[i+1]))/2:r+4;
    E('rect',{x:a,y:24,width:b-a,height:350,fill:'transparent'},s).onmouseenter=()=>{$('#r8').textContent=`${tok(p.x)} tokens (${p.rev})   induction ${p.ind===null?'not probed':f(p.ind)}   `+O.series.map(([k,n])=>`${n} ${f(p.v[k])}`).join('   ')}});
   s.onmouseleave=()=>{$('#r8').textContent=''};
-  $('#r8b').textContent=`MSE, second half, L=64 (zero predictor: C1a ${f(D.emergence.zero.c1a)}, L4-B ${f(D.emergence.zero.l4b)})  ·  1A: bit error, L=60, chance 0.5`;
+  $('#r8b').textContent=`MSE, second half, L=64 (guess zero: C1a ${f(D.emergence.zero.c1a)}, L4-B ${f(D.emergence.zero.l4b)})  ·  1A bit error (L=60) plotted ÷0.5 so guess zero = 1.0`;
  }else{const P=D.emergence.pythia,l=56,gw=(W-170-l)/3,H=380,s=svg(host,W,H);let ends=[];
   P.models.forEach((m,j)=>{const a=l+j*gw+(j?24:0),b=l+(j+1)*gw-12,xs=m.pts.map(p=>p.x),X=logx(xs,a,b);
    E('text',{x:a,y:12,class:'k',text:`${m.name}  L${m.lay[0]}–${m.lay[m.lay.length-1]}`},s);
-   const Yi=epanel(s,X,a,b,40,96,1,j?[]:[0,1],'induction'),Y=epanel(s,X,a,b,126,326,1.15,j?[]:[0,.5,1],'task error');
+   const Yi=epanel(s,X,a,b,40,96,1,j?[]:[0,1],'copying heads (English)'),Y=epanel(s,X,a,b,126,326,1.15,j?[]:[0,.5,1],'error (1.0 = guess zero)');
    if(j){[0,1].forEach(v=>E('line',{x1:a,x2:b,y1:Yi(v),y2:Yi(v),stroke:C.rule,'stroke-width':.5},s));[0,.5,1].forEach(v=>E('line',{x1:a,x2:b,y1:Y(v),y2:Y(v),stroke:C.rule,'stroke-width':.5},s))}
+   E('line',{x1:a,x2:b,y1:Y(1),y2:Y(1),stroke:C.ink,'stroke-width':.75,'stroke-dasharray':'4 3'},s);
    eline(s,X,Yi,m.pts.map(p=>[p.x,p.ind]),C.ink,1.5,'',true);
-   P.series.forEach(([k,name,sty])=>{const [col,w,da]=ESTY[sty];eline(s,X,Y,m.pts.map(p=>[p.x,p.v[k]]),col,w,da,k==='c1a');
-    m.pts.forEach(p=>{if(p.s43[k]!==undefined)E('circle',{cx:X(p.x),cy:Y(p.s43[k]),r:3,fill:'#F7F5F0',stroke:col,'stroke-width':1},s)});
-    if(j===P.models.length-1)ends.push({y:Y(m.pts[m.pts.length-1].v[k]),t:name,col})});
+   P.series.forEach(([k,name,sty])=>{const [col,w,da]=ESTY[sty];eline(s,X,Y,m.pts.map(p=>[p.x,norm8(k,p.v[k])]),col,w,da,k==='c1a');
+    m.pts.forEach(p=>{if(p.s43[k]!==undefined)E('circle',{cx:X(p.x),cy:Y(norm8(k,p.s43[k])),r:3,fill:'#F7F5F0',stroke:col,'stroke-width':1},s)});
+    if(j===P.models.length-1)ends.push({y:Y(norm8(k,m.pts[m.pts.length-1].v[k])),t:name,col})});
    if(j===P.models.length-1)ends.push({y:Yi(m.pts[m.pts.length-1].ind),t:'induction',col:C.ink});
    xs.forEach(v=>{E('line',{x1:X(v),x2:X(v),y1:326,y2:331,stroke:C.ctrl},s);if([0,256,1000,8000,143000].includes(v))E('text',{x:X(v),y:345,'text-anchor':'middle',class:'m',text:stp(v)},s)});
    m.pts.forEach((p,i)=>{const lo=i?(X(xs[i-1])+X(p.x))/2:a-6,hi=i<xs.length-1?(X(p.x)+X(xs[i+1]))/2:b+6;
@@ -1779,29 +1787,29 @@ function plate8(){
   elabels(s,ends,W-170+12,326);
   E('text',{x:W-170,y:372,'text-anchor':'end',text:'training step (log; 0 = random init)'},s);
   s.onmouseleave=()=>{$('#r8').textContent=''};
-  $('#r8b').textContent='filled: seed 42  ·  hollow: seed 43  ·  C1a, L4-B: MSE, second half, L=64  ·  1A: bit error, L=60';
+  $('#r8b').textContent='filled: seed 42  ·  hollow: seed 43  ·  C1a, L4-B: MSE, second half, L=64  ·  1A bit error (L=60) plotted ÷0.5 so guess zero = 1.0';
  }}
 tabs($('#c8'),'',[['olmo','OLMo-2-7B (0B → 3.9T tokens)'],['pythia','Pythia (410M / 1.4B / 6.9B)']],()=>P8.t,v=>{P8.t=v;plate8()});
 
 /* ---------- IX ---------- */
 function plate9(){
- const U=D.univ,W=900,l=214,cw=(W-l)/U.cols.length,rh=42,t=40,H=t+U.rows.length*rh+30,s=svg($('#p9'),W,H),mx=1.3;
- U.cols.forEach((c,j)=>{const a=l+j*cw+10,b=a+cw-34,X=v=>a+(b-a)*Math.min(v,mx)/mx;
+ const U=D.univ,W=900,l=232,cw=(W-l)/U.cols.length,rh=42,t=40,H=t+U.rows.length*rh+30,s=svg($('#p9'),W,H),mx=1.3;
+ U.cols.forEach((c,j)=>{const a=l+j*cw+10,b=a+cw-30,X=v=>a+(b-a)*Math.min(v,mx)/mx;
   E('text',{x:a,y:12,class:'k',text:c.title},s);
-  E('line',{x1:X(c.zero),x2:X(c.zero),y1:t-14,y2:H-30,stroke:C.forest,'stroke-dasharray':'1 3'},s);
-  E('text',{x:a,y:H-12,class:'m',text:'0'},s);E('text',{x:X(c.zero),y:H-12,'text-anchor':'middle',class:'m',style:'fill:'+C.forest,text:'zero '+f(c.zero,2)},s);
+  E('line',{x1:X(c.zero),x2:X(c.zero),y1:t-14,y2:H-30,stroke:C.ink,'stroke-width':.75,'stroke-dasharray':'4 3'},s);
+  E('text',{x:a,y:H-12,class:'m',text:'0'},s);E('text',{x:X(c.zero),y:H-12,'text-anchor':'middle',class:'m k',text:'guess 0'},s);
   U.rows.forEach((r,i)=>{const y=t+i*rh+8,q=r.cells[c.key];E('line',{x1:a,x2:b,y1:y,y2:y,stroke:C.rule,'stroke-width':.5},s);
    if(!q){E('text',{x:a,y:y-8,class:'m',style:'fill:'+C.ctrl,text:'not run'},s);return}
    const lab=E('text',{x:a,y:y-8,class:'m k',text:f(q.v)},s);
-   if(q.rs!==null){E('tspan',{style:'fill:'+C.gr,text:'  RS '+f(q.rs)},lab);
+   if(q.rs!==null){E('tspan',{style:'fill:'+C.gr,text:'  shuf '+f(q.rs)},lab);
     E('line',{x1:X(q.v),x2:X(q.rs),y1:y,y2:y,stroke:C.ctrl},s);E('circle',{cx:X(q.rs),cy:y,r:3.5,fill:'#F7F5F0',stroke:C.ctrl,'stroke-width':1.25},s)}
    E('circle',{cx:X(q.v),cy:y,r:4,fill:C.blue},s);
    if(q.v>mx||(q.rs||0)>mx)E('path',{d:`M${b+3} ${y-4} L${b+8} ${y} L${b+3} ${y+4}Z`,fill:C.ctrl},s);
    E('rect',{x:a-6,y:y-rh/2,width:cw-8,height:rh,fill:'transparent'},s).onmouseenter=()=>{$('#r9').textContent=
-    `${r.name}  ${c.title}   frozen ${f(q.v)}   row-shuffled ${q.rs===null?'not run':f(q.rs)}   zero predictor ${f(c.zero)}   L${r.slice[0]}–${r.slice[1]}   ${q.arm}`}})});
+    `${r.name}  ${c.title}   frozen ${f(q.v)}   shuffled weights ${q.rs===null?'not run':f(q.rs)}   guess zero ${f(c.zero)}   L${r.slice[0]}–${r.slice[1]}   ${q.arm}`}})});
  U.rows.forEach((r,i)=>{const y=t+i*rh+8;E('text',{x:0,y:y-2,class:'k',text:r.name},s);E('text',{x:0,y:y+12,class:'m',text:r.kind},s)});
  s.onmouseleave=()=>{$('#r9').textContent=''};
- $('#r9b').textContent='MSE, second half, L=64  ·  filled: frozen  ·  hollow: row-shuffled  ·  ▸ past 1.3  ·  ESM-2 C1a/L4-B: causal mask  ·  ProtGPT2, GPT-2-large: RMSNorm before readout';
+ $('#r9b').textContent='MSE, second half, L=64  ·  filled: frozen  ·  hollow: shuffled weights  ·  ▸ past 1.3\nNote: ProtGPT2 & GPT-2-large fail on L4-B (1.017); Falcon-Mamba L4-B (0.300) is close to shuffled weights (0.320).';
 }
 /* ---------- X ---------- */
 const P10={v:'lorenz',c:'intact',t:72,raf:0};
@@ -1820,10 +1828,11 @@ function plate10(){
  const path=E('path',{fill:'none',stroke:col,'stroke-width':2,'stroke-linejoin':'round'},g);
  const dt=E('circle',{...dot,fill:'#FCFBF8',stroke:C.ink},g),dp=E('circle',{...dot,fill:col,stroke:col},g);
  E('text',{x:fw-12,y:fh-12,'text-anchor':'end',class:'m',text:'x–z plane'},s);
- const tx=fw+36;E('text',{x:tx,y:42,style:'font:400 40px var(--mono);letter-spacing:-.02em;fill:'+col,text:f(q.mean)},s);
- [['mean error over rollout',64],[q.status,98,1],[`VPT ${f(q.vpt)} Lyapunov times`,118],[`wing changes ${q.wings}, true ${Z.wings}`,138]].forEach(([t,y,k])=>E('text',{x:tx,y,class:k?'k':'',text:t},s));
+ const tx=fw+36,vptFrames=Math.round(q.vpt/(Z.dt*0.9056));
+ E('text',{x:tx,y:42,style:'font:400 40px var(--mono);letter-spacing:-.02em;fill:'+col,text:f(q.mean)},s);
+ [['mean error over rollout',64],[q.status,98,1],[`tracks truth for ${vptFrames} of ${Z.T} frames`,118],[`wing changes ${q.wings}, true ${Z.wings}`,138]].forEach(([t,y,k])=>E('text',{x:tx,y,class:k?'k':'',text:t},s));
  E('line',{x1:tx,x2:tx+26,y1:178,y2:178,stroke:C.ink,'stroke-width':.75,'stroke-dasharray':'3 3'},s);E('text',{x:tx+36,y:182,text:'true Lorenz-63'},s);
- E('line',{x1:tx,x2:tx+26,y1:200,y2:200,stroke:col,'stroke-width':2},s);E('text',{x:tx+36,y:204,text:'free-running RK4'},s);
+ E('line',{x1:tx,x2:tx+26,y1:200,y2:200,stroke:col,'stroke-width':2},s);E('text',{x:tx+36,y:204,text:'model, fed its own output'},s);
  [0,1,3].forEach(v=>{E('line',{x1:0,x2:fw,y1:R(v),y2:R(v),stroke:C.rule,'stroke-width':v?.5:1},s);if(v)E('text',{x:fw+8,y:R(v)+4,class:'m',text:v},s)});
  E('text',{x:tx,y:y1+4,text:'error (1 = attractor spread)'},s);
  const ge=E('g',{'clip-path':'url(#clip10e)'},s),ep=e=>e.map((v,i)=>(i?'L':'M')+T(i).toFixed(1)+' '+(y1-(y1-y0)*Math.min(v,3.2)/3).toFixed(1)).join('');
@@ -1839,7 +1848,7 @@ function plate10(){
  const seek=ev=>{const p=s.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;P10.t=Math.max(0,Math.min(Z.T-1,p.matrixTransform(s.getScreenCTM().inverse()).x/fw*(Z.T-1)));draw10()};
  ov.onpointerdown=ev=>{stop10();ov.setPointerCapture(ev.pointerId);seek(ev)};ov.onpointermove=ev=>{if(ov.hasPointerCapture(ev.pointerId))seek(ev)};
  draw10();
- $('#r10b').textContent=`one seed  ·  32 noisy context pairs, then no further observations  ·  VPT: first error above ${Z.vptErr}`;
+ $('#r10b').textContent=`one seed  ·  32 noisy context pairs, then fed its own output  ·  tracks truth while error < ${Z.vptErr}`;
 }
 function plate10s(){
  const F=D.physics,W=900,l=112,cw=(W-l)/3,rh=42,t=44,nr=F.models.length,ry=t+nr*rh+14,H=ry+4*20+34,s=svg($('#p10'),W,H),lo=Math.log(.004),hi=Math.log(5);
@@ -1847,19 +1856,19 @@ function plate10s(){
  F.tasks[0].refs.forEach((q,i)=>E('text',{x:0,y:ry+i*20+4,text:q.name},s));
  F.tasks.forEach((k,j)=>{const a=l+j*cw+10,b=a+cw-30,X=v=>a+(b-a)*(Math.log(v)-lo)/(hi-lo),yb=H-28;
   E('text',{x:a,y:12,class:'k',text:k.title},s);
-  E('line',{x1:X(k.zero),x2:X(k.zero),y1:22,y2:yb,stroke:C.forest,'stroke-dasharray':'1 3'},s);
-  E('text',{x:X(k.zero),y:12,'text-anchor':'middle',style:'fill:'+C.forest,text:'zero'},s);
+  E('line',{x1:X(k.zero),x2:X(k.zero),y1:22,y2:yb,stroke:C.ink,'stroke-width':.75,'stroke-dasharray':'4 3'},s);
+  E('text',{x:X(k.zero),y:12,'text-anchor':'middle',class:'k',text:'guess zero'},s);
   E('line',{x1:a,x2:b,y1:yb,y2:yb,stroke:C.rule},s);[.01,.1,1].forEach(v=>E('text',{x:X(v),y:yb+16,'text-anchor':'middle',class:'m',text:v},s));
   k.refs.forEach((q,i)=>{const y=ry+i*20,col=STY[q.kind][0];E('line',{x1:X(q.v),x2:X(q.v),y1:22,y2:y,stroke:col,'stroke-width':.5,'stroke-dasharray':STY[q.kind][2]},s);
    E('circle',{cx:X(q.v),cy:y,r:3,fill:col},s);const right=X(q.v)<b-50;E('text',{x:X(q.v)+(right?8:-8),y:y+4,'text-anchor':right?'start':'end',class:'m',style:HALO,text:f(q.v)},s)});
   k.rows.forEach((q,i)=>{const y=t+i*rh+8,hol=(v,c)=>E('circle',{cx:X(v),cy:y,r:3.75,fill:'#F7F5F0',stroke:c,'stroke-width':1.25},s);
    E('line',{x1:a,x2:b,y1:y,y2:y,stroke:C.rule,'stroke-width':.5},s);E('line',{x1:X(q.v),x2:X(q.bus),y1:y,y2:y,stroke:C.blue},s);
    if(q.rs!==null)E('circle',{cx:X(q.rs),cy:y,r:3,fill:C.ctrl},s);hol(q.busrs,C.ctrl);hol(q.bus,C.blue);E('circle',{cx:X(q.v),cy:y,r:4,fill:C.blue},s);
-   const n=E('text',{x:a,y:y-9,class:'m k',style:HALO,text:f(q.v)},s);E('tspan',{style:'fill:'+C.blue,text:'  bus '+f(q.bus)},n);E('tspan',{style:'fill:'+C.gr,text:'  RS '+f(q.busrs)},n);
+   const n=E('text',{x:a,y:y-9,class:'m k',style:HALO,text:f(q.v)},s);E('tspan',{style:'fill:'+C.blue,text:'  shared '+f(q.bus)},n);E('tspan',{style:'fill:'+C.gr,text:'  shuf '+f(q.busrs)},n);
    E('rect',{x:a-6,y:y-rh/2,width:cw-8,height:rh,fill:'transparent'},s).onmouseenter=()=>{$('#r10').textContent=
-    `${F.models[i].name}  ${k.title}   slice ${f(q.v)}, row-shuffled ${q.rs===null?'not run':f(q.rs)}   bus ${f(q.bus)}, row-shuffled ${f(q.busrs)}`}})});
+    `${F.models[i].name}  ${k.title}   slice ${f(q.v)}, shuffled weights ${q.rs===null?'not run':f(q.rs)}   shared map ${f(q.bus)}, shuffled ${f(q.busrs)}`}})});
  s.onmouseleave=()=>{$('#r10').textContent=''};$('#r10').textContent='';
- $('#r10b').textContent='MSE, second half, L=64 (4× OOD), log scale  ·  filled: task-specific interface  ·  hollow: bus\ngrey: row-shuffled (RS: bus)  ·  bus: interface trained on recall, C1a and L4-B, then fixed; physics fits only a ridge readout';
+ $('#r10b').textContent='MSE, second half, L=64 (4× OOD), log scale  ·  filled: task-specific map  ·  hollow: shared input map\ngrey: shuffled weights  ·  shared map: trained on recall, C1a and L4-B, then fixed; physics fits only a linear readout';
 }
 const HALO='stroke:#F7F5F0;stroke-width:3px;paint-order:stroke';
 function stop10(){cancelAnimationFrame(P10.raf);P10.raf=0;const b=$('#play10');if(b)b.textContent='Play'}
@@ -1868,7 +1877,7 @@ function play10(){if(P10.raf){stop10();return}
  const step=now=>{if(last!==null)P10.t=Math.min(n,P10.t+(now-last)*.012);last=now;draw10();if(P10.t>=n)stop10();else P10.raf=requestAnimationFrame(step)};
  P10.raf=requestAnimationFrame(step)}
 function ctl10(){const h=$('#c10');h.innerHTML='';
- tabs(h,'',[['lorenz','Chaotic Lorenz-63 (Live Rollout)'],['scale','Zero-Backprop Bus & Physics Scale (0.5B → 72B)']],()=>P10.v,v=>{P10.v=v;stop10();ctl10();plate10()});
+ tabs(h,'',[['lorenz','Chaotic Lorenz-63 (Live Rollout)'],['scale','Shared Input Map & Physics Scale (0.5B → 72B)']],()=>P10.v,v=>{P10.v=v;stop10();ctl10();plate10()});
  if(P10.v!=='lorenz')return;
  tabs(h,'',D.physics.lorenz.circuits.map(c=>[c.key,c.label]),()=>P10.c,v=>{P10.c=v;plate10()});
  const b=document.createElement('button');b.id='play10';b.className='on';b.textContent=P10.raf?'Pause':'Play';b.onclick=play10;h.insertBefore(b,h.lastChild)}
@@ -1876,6 +1885,9 @@ ctl10();
 /* ---------- XI ---------- */
 const P11={t:'c1a',e:0};
 const MARK={'bypass 1st half':['o',C.red],'bypass 2nd half':['f',C.red],'episode-shuffled':['f',C.ctrl],'row-shuffled':['o',C.ctrl],'random-init Mamba':['d',C.ink]};
+const CTL_LBL={'bypass 1st half':'skip 1st','bypass 2nd half':'skip 2nd','episode-shuffled':'mismatched pairs','row-shuffled':'shuffled weights','random-init Mamba':'random Mamba'};
+const PROBE_LBL={query_x:'current input',hebbian:'sum of x·y',gram_vech:'input covariance',bayes_w:'ideal weights',lag1_pair:'prev (x,y)',lag1_x:'prev state',bayes_pred:'ideal pred',query_quad:'quadratic terms'};
+const plbl=k=>PROBE_LBL[k]||k;
 function mark(s,x,y,[k,col]){k==='d'?E('path',{d:`M${x} ${y-5} L${x+5} ${y} L${x} ${y+5} L${x-5} ${y}Z`,fill:'none',stroke:col,'stroke-width':1.25},s):
  E('circle',{cx:x,cy:y,r:3.25,fill:k==='o'?'#F7F5F0':col,stroke:col,'stroke-width':1.25},s)}
 const sgn=v=>(v<0?'−':'+')+f(Math.abs(v));
@@ -1889,10 +1901,10 @@ function plate11(){
   [[m,-3],[n,11]].forEach(([r,dy])=>E('text',{x,y:y+dy,'text-anchor':'middle',class:'m k',style:HALO,text:(N[r.dst][0]>N[r.src][0]?'→ ':'← ')+f(r.v)},s))});
  for(const k in N){const [x,y,tx,ty,an,w]=N[k];E('rect',{x:x-4.5,y:y-4.5,width:9,height:9,fill:C.ink},s);
   E('text',{x:tx,y:k==='mamba'?ty-14:ty,'text-anchor':an,class:'k',text:Q.world[k]},s);E('text',{x:tx,y:k==='mamba'?ty:ty+14,'text-anchor':an,text:w},s)}
- let lx=390;[['stitched',['f',C.blue]],...Object.entries(MARK)].forEach(([k,m])=>{mark(s,lx+4,8,m);const e=E('text',{x:lx+13,y:12,text:k.replace(' half','').replace('episode-','')},s);lx+=e.getBBox().width+24});
+ let lx=368;[['stitched',['f',C.blue]],...Object.entries(MARK)].forEach(([k,m])=>{mark(s,lx+4,8,m);const e=E('text',{x:lx+12,y:12,text:CTL_LBL[k]||k},s);lx+=e.getBBox().width+18});
  E('text',{x:390,y:36,text:'cut'},s);E('text',{x:x0,y:36,text:'MSE, L=64'},s);
  [[786,'stitched'],[832,'skill'],[900,'vs best ctrl']].forEach(([x,k])=>E('text',{x,y:36,'text-anchor':'end',text:k},s));
- E('line',{x1:X(1),x2:X(1),y1:42,y2:yb,stroke:C.forest,'stroke-dasharray':'1 3'},s);E('text',{x:X(1),y:36,'text-anchor':'middle',style:'fill:'+C.forest,text:'chance'},s);
+ E('line',{x1:X(1),x2:X(1),y1:42,y2:yb,stroke:C.ink,'stroke-width':.75,'stroke-dasharray':'4 3'},s);E('text',{x:X(1),y:36,'text-anchor':'middle',class:'k',text:'guess zero'},s);
  [0,.5,1].forEach(v=>E('text',{x:X(v),y:yb+16,'text-anchor':'middle',class:'m',text:v},s));
  const SH={prot:'ProtGPT2',gpt2:'GPT-2-L',qwen:'Qwen',mamba:'Mamba'};
  rows.forEach((r,i)=>{const y=t+i*rh+6;
@@ -1902,13 +1914,13 @@ function plate11(){
   E('circle',{cx:X(r.v),cy:y,r:4,fill:C.blue},s);
   [[786,f(r.v),C.ink],[832,Math.round(100*r.skill)+'%',C.gr],[900,sgn(r.margin),r.margin>0?C.ink:C.red]].forEach(([x,k,c])=>E('text',{x,y:y+4,'text-anchor':'end',class:'m',style:'fill:'+c,text:k},s));
   E('rect',{x:386,y:y-rh/2,width:W-386,height:rh,fill:'transparent'},s).onmouseenter=()=>{$('#r11').textContent=
-   `${Q.world[r.src]} → ${Q.world[r.dst]}   stitched ${f(r.v)}   intact ${r.intact.map(v=>f(v)).join(' / ')}${r.mid===null?'':`   at cut 4|4 ${f(r.mid)}`}\n`+Object.entries(r.ctl).map(([k,v])=>`${k.replace(' half','')} ${f(v)}`).join('   ')}});
+   `${Q.world[r.src]} → ${Q.world[r.dst]}   stitched ${f(r.v)}   intact ${r.intact.map(v=>f(v)).join(' / ')}${r.mid===null?'':`   at cut 4|4 ${f(r.mid)}`}\n`+Object.entries(r.ctl).map(([k,v])=>`${CTL_LBL[k]||k} ${f(v)}`).join('   ')}});
  s.onmouseleave=()=>{$('#r11').textContent=''};
 }
 const SUB=[['stitch',C.blue],['PCA',C.ctrl],['Haar',C.red],['other dims',C.ink]];
 function plate11t(){
  const T=D.cross.tomo,q=T[P11.e],W=900,H=282,s=svg($('#p11t'),W,H),l=34,r=330,xf=378,y0=34,y1=236,X=i=>l+12+(r-l-12)*i/6,Y=v=>y1-(y1-y0)*v/1.6;
- [0,.5,1,1.5].forEach(v=>{E('line',{x1:l,x2:xf+8,y1:Y(v),y2:Y(v),stroke:v===1?C.forest:C.rule,'stroke-width':v===1?1:.5,'stroke-dasharray':v===1?'1 3':''},s);E('text',{x:l-8,y:Y(v)+4,'text-anchor':'end',class:'m',text:v},s)});
+ [0,.5,1,1.5].forEach(v=>{E('line',{x1:l,x2:xf+8,y1:Y(v),y2:Y(v),stroke:v===1?C.ink:C.rule,'stroke-width':v===1?.75:.5,'stroke-dasharray':v===1?'4 3':''},s);E('text',{x:l-8,y:Y(v)+4,'text-anchor':'end',class:'m',text:v},s)});
  E('text',{x:l,y:12,text:'MSE, stitch map cut to its top ranks'},s);
  const draw=(o,col,w)=>{E('path',{d:o.mse.map((v,i)=>(i?'L':'M')+X(i)+' '+Y(v)).join(''),fill:'none',stroke:col,'stroke-width':w},s);E('line',{x1:X(6),y1:Y(o.mse[6]),x2:xf,y2:Y(o.full),stroke:col,'stroke-width':w,'stroke-dasharray':'2 3'},s)};
  T.filter(o=>o!==q).forEach(o=>draw(o,C.rule,1));draw(q,C.blue,2);
@@ -1916,14 +1928,14 @@ function plate11t(){
  E('text',{x:xf+10,y:Y(q.full)+4,class:'m k',text:f(q.full)},s);
  q.ranks.forEach((v,i)=>E('text',{x:X(i),y:y1+18,'text-anchor':'middle',class:'m',text:v},s));E('text',{x:xf,y:y1+18,'text-anchor':'middle',class:'m',text:'full'},s);
  E('text',{x:l,y:y1+42,class:'m',text:`effective rank ${int(Math.round(q.erank))} of ${int(q.maxrank)}  ·  full-map skill ${Math.round(100*q.skill)}%`},s);
- const a=548,b=680,cx=[728,776,824,900],R=v=>a+(b-a)*Math.max(0,v);
- E('text',{x:470,y:12,text:'R², 32 dims'},s);SUB.forEach(([k,c],j)=>E('text',{x:cx[j],y:12,'text-anchor':'end',style:'fill:'+c,text:k},s));
+ const a=562,b=684,cx=[730,778,826,900],R=v=>a+(b-a)*Math.max(0,v);
+ E('text',{x:450,y:12,text:'R², 32 dims'},s);SUB.forEach(([k,c],j)=>E('text',{x:cx[j],y:12,'text-anchor':'end',style:'fill:'+c,text:k},s));
  q.stats.forEach((k,i)=>{const y=y0+i*38,top=k.v[0]>Math.max(k.v[1],k.v[2])+.05;
-  E('text',{x:470,y:y+14,class:'m k',style:top?'font-weight:600':'',text:k.name},s);E('line',{x1:a,x2:a,y1:y-4,y2:y+26,stroke:C.ctrl,'stroke-width':.5},s);
+  E('text',{x:450,y:y+14,class:'k',style:top?'font-weight:600':'',text:plbl(k.name)},s);E('line',{x1:a,x2:a,y1:y-4,y2:y+26,stroke:C.ctrl,'stroke-width':.5},s);
   k.v.forEach((v,j)=>{E('rect',{x:a,y:y-2+j*7,width:R(v)-a,height:4,fill:SUB[j][1]},s);
    E('text',{x:cx[j],y:y+14,'text-anchor':'end',class:'m',style:`fill:${SUB[j][1]}${top&&!j?';font-weight:600':''}`,text:f(v).replace('-','−').replace('−0.000','0.000')},s)});
-  E('rect',{x:466,y:y-6,width:W-466,height:36,fill:'transparent'},s).onmouseenter=()=>{$('#r11t').textContent=
-   `${q.label}   ${k.name}   stitch ${f(k.v[0])}   PCA ${f(k.v[1])}   Haar ${f(k.v[2])} ± ${f(k.sd)}   other ${int(q.dim-32)} dims ${f(k.v[3])}`}});
+  E('rect',{x:446,y:y-6,width:W-446,height:36,fill:'transparent'},s).onmouseenter=()=>{$('#r11t').textContent=
+   `${q.label}   ${plbl(k.name)}   stitch ${f(k.v[0])}   PCA ${f(k.v[1])}   Haar ${f(k.v[2])} ± ${f(k.sd)}   other ${int(q.dim-32)} dims ${f(k.v[3])}`}});
  E('rect',{x:0,y:y0,width:440,height:y1-y0,fill:'transparent'},s).onmouseenter=()=>{$('#r11t').textContent=q.ranks.map((v,i)=>`${v}: ${f(q.mse[i])}`).join('   ')+`   full: ${f(q.full)}`};
  s.onmouseleave=()=>{$('#r11t').textContent=''};
 }
@@ -1931,7 +1943,7 @@ function plate11r(){
  const Q=D.cross,W=900,x0=190,x1=790,rh=34,t=40,H=t+5*rh+22,s=svg($('#p11r'),W,H),X=v=>x0+(x1-x0)*v/2.5,yb=t+5*rh-8;
  let lx=x0;[['intact source',C.blue,1],['English-fitted map',C.red,1],['random map',C.ctrl,0],['task-fitted stitch',C.ink,1]].forEach(([k,c,fl])=>{
   E('circle',{cx:lx+4,cy:8,r:3,fill:fl?c:'#F7F5F0',stroke:c},s);const e=E('text',{x:lx+13,y:12,text:k},s);lx+=e.getBBox().width+28});
- E('line',{x1:X(1),x2:X(1),y1:32,y2:yb,stroke:C.forest,'stroke-dasharray':'1 3'},s);E('text',{x:X(1),y:27,'text-anchor':'middle',style:'fill:'+C.forest,text:'chance'},s);E('line',{x1:x0,x2:x1,y1:yb,y2:yb,stroke:C.rule},s);
+ E('line',{x1:X(1),x2:X(1),y1:32,y2:yb,stroke:C.ink,'stroke-width':.75,'stroke-dasharray':'4 3'},s);E('text',{x:X(1),y:27,'text-anchor':'middle',class:'k',text:'guess zero'},s);E('line',{x1:x0,x2:x1,y1:yb,y2:yb,stroke:C.rule},s);
  [0,.5,1,1.5,2,2.5].forEach(v=>E('text',{x:X(v),y:yb+16,'text-anchor':'middle',class:'m',text:v},s));E('text',{x:W,y:yb+16,'text-anchor':'end',text:'MSE, L=64'},s);
  const dot=(v,y,c,fl,txt)=>{E('circle',{cx:X(v),cy:y,r:3,fill:fl?c:'#F7F5F0',stroke:c,'stroke-width':1,'fill-opacity':fl?.55:1},s).onmouseenter=()=>{$('#r11r').textContent=txt}};
  const rng=(a,y,c)=>E('text',{x:W,y:y+4,'text-anchor':'end',class:'m',style:'fill:'+c,text:`${f(Math.min(...a))}–${f(Math.max(...a))}`},s);
@@ -1948,30 +1960,31 @@ plate11();plate11t();plate11r();
 /* ---------- XII ---------- */
 const P12={k:'c1a',env:'quad2d',ep:0,t:0,raf:0};
 const MARK12={'bypass 1st half':MARK['bypass 1st half'],'bypass 2nd half':MARK['bypass 2nd half'],'episode-shuffled':MARK['episode-shuffled'],'row-shuffled':MARK['row-shuffled']},REV=['d',C.ink];
+const SYNTH_LBL={ar_bursty:'next-token, bursty repeats',mlm_bursty:'masked, bursty repeats',ar_hmm:'next-token, HMM',ar_markov1:'next-token, Markov-1',ar_iid:'next-token, i.i.d.',rand_init:'random init'};
 function plate12(){
- const Q=D.compiler,W=900,t=78,rh=36,yb=t+Q.rows.length*rh-10,s=svg($('#p12'),W,yb+20),pw=300,X=(j,v)=>[244,600][j]+pw*v/1.05;
+ const Q=D.compiler,W=900,t=78,rh=36,yb=t+Q.rows.length*rh-10,s=svg($('#p12'),W,yb+20),pw=274,X=(j,v)=>[284,616][j]+pw*v/1.05;
  let lx=0;[['synthetic → target',['f',C.blue]],...Object.entries(MARK12),['target → synthetic',REV]].forEach(([k,m])=>{mark(s,lx+4,8,m);
-  const e=E('text',{x:lx+13,y:12,text:k.replace(' half','').replace('episode-','')},s);lx+=e.getBBox().width+28});
- [[146,'Stage 1','prev-token'],[206,'Stage 2','induction']].forEach(([x,a,b])=>{E('text',{x,y:40,'text-anchor':'end',text:a},s);E('text',{x,y:54,'text-anchor':'end',text:b},s)});
+  const e=E('text',{x:lx+13,y:12,text:CTL_LBL[k]||k},s);lx+=e.getBBox().width+24});
+ [[198,'Stage 1','prev-token'],[254,'Stage 2','induction']].forEach(([x,a,b])=>{E('text',{x,y:40,'text-anchor':'end',text:a},s);E('text',{x,y:54,'text-anchor':'end',text:b},s)});
  Q.targets.forEach(([tg,name],j)=>{const [syn,tar]=Q.rows[0].cells[P12.k][tg].intact;
-  [[tar,40,C.blue,'intact '+name],[syn,54,C.ink,'intact ar_bursty']].forEach(([v,y,c,l])=>{E('line',{x1:X(j,v),x2:X(j,v),y1:y+4,y2:yb,stroke:c,'stroke-width':.75,'stroke-dasharray':'3 3'},s);
+  [[tar,40,C.blue,'intact '+name],[syn,54,C.ink,'synthetic alone']].forEach(([v,y,c,l])=>{E('line',{x1:X(j,v),x2:X(j,v),y1:y+4,y2:yb,stroke:c,'stroke-width':.75,'stroke-dasharray':'3 3'},s);
    E('text',{x:v>.8?X(j,1.05):Math.max(X(j,v),X(j,0)+58),y,'text-anchor':v>.8?'end':'middle',class:'m',style:HALO+';fill:'+c,text:l+' '+f(v)},s)});
   [0,.5,1].forEach(v=>E('text',{x:X(j,v),y:yb+16,'text-anchor':'middle',class:'m',text:v},s))});
  E('text',{x:0,y:yb+16,text:'MSE, L=64'},s);
- Q.rows.forEach((r,i)=>{const y=t+i*rh+6,b=i?'':'font-weight:600;';
-  E('text',{x:0,y:y+4,class:'m k',style:b,text:r.name},s);
-  [[146,r.prev],[206,r.ind]].forEach(([x,h])=>E('text',{x,y:y+4,'text-anchor':'end',class:'m'+(i?'':' k'),style:b,text:h?f(h[0]):'–'},s));
+ Q.rows.forEach((r,i)=>{const y=t+i*rh+6,b=i?'':'font-weight:600;',rn=SYNTH_LBL[r.name]||r.name;
+  E('text',{x:0,y:y+4,class:'k',style:b,text:rn},s);
+  [[198,r.prev],[254,r.ind]].forEach(([x,h])=>E('text',{x,y:y+4,'text-anchor':'end',class:'m'+(i?'':' k'),style:b,text:h?f(h[0]):'–'},s));
   Q.targets.forEach(([tg,name],j)=>{const q=r.cells[P12.k][tg];
    E('line',{x1:X(j,0),x2:X(j,1.05),y1:y,y2:y,stroke:C.rule,'stroke-width':.5},s);
    for(const k in MARK12)if(q.ctl[k]!==undefined)mark(s,X(j,q.ctl[k]),k.startsWith('bypass')?y-8:y,MARK12[k]);
    mark(s,X(j,q.rev),y+9,REV);E('circle',{cx:X(j,q.v),cy:y,r:4,fill:C.blue},s);
    E('text',{x:X(j,q.v)-9,y:y+4,'text-anchor':'end',class:'m k',style:HALO+';'+b,text:f(q.v)},s);
    E('rect',{x:X(j,0)-4,y:y-rh/2,width:pw+8,height:rh,fill:'transparent'},s).onmouseenter=()=>{$('#r12').textContent=
-    `${r.name} → ${name}   cut ${q.cut.join('|')}   stitched ${f(q.v)}   reverse ${f(q.rev)}   intact ${q.intact.map(v=>f(v)).join(' / ')}\n`+
-    Object.entries(q.ctl).map(([k,v])=>`${k.replace(' half','')} ${f(v)}`).join('   ')+`   ${r.name} L1–6 alone ${f(r.alone[P12.k])}`}})});
+    `${rn} → ${name}   cut ${q.cut.join('|')}   stitched ${f(q.v)}   reverse ${f(q.rev)}   intact ${q.intact.map(v=>f(v)).join(' / ')}\n`+
+    Object.entries(q.ctl).map(([k,v])=>`${CTL_LBL[k]||k} ${f(v)}`).join('   ')+`   alone ${f(r.alone[P12.k])}`}})});
  s.onmouseleave=()=>{$('#r12').textContent=''};
 }
-const DRAWN=[['NominalPD',C.ctrl],['FF_RLS_0.85',C.ink],['Frozen Qwen2.5-7B',C.blue],['Frozen ProtGPT2',C.forest]];
+const DRAWN=[['Fixed controller',C.ctrl],['Adaptive LS 0.85',C.ink],['Frozen Qwen2.5-7B',C.blue],['Frozen ProtGPT2',C.forest]];
 const PW=213,PG=16,EW=860,ECAP=.5,ENV={quad2d:['Quadrotor (CL-Quad2D)',3],arm2link:['2-Link Arm (CL-Arm2Link)',2]};
 let draw12=()=>{};
 const sg2=v=>(v<0?'−':'+')+f(Math.abs(v),2);
@@ -2042,7 +2055,7 @@ tabs($('#c12'),'',Object.entries(D.compiler.tasks),()=>P12.k,v=>{P12.k=v;plate12
  const b=document.createElement('button');b.id='play12';b.className='on';b.textContent='Play';b.onclick=play12;h.appendChild(b)}
 plate12();pick12('quad2d',0);addEventListener('resize',plate12f);
 /* ---------- XIII ---------- */
-const P13={tk:'c1a',dir:'moe_to_qwen7b',cm:'ar_uniform_span_copy',stk:'c2'};
+const P13={tk:'p2',dir:'qwen7b_to_moe',cm:'ar_uniform_span_copy',stk:'c2'};
 function plate13a(){
  const Q=D.crystal13,rows=Q.carve[P13.tk],T=Q.tomo[P13.tk][P13.dir],W=900,H=306,s=svg($('#p13a'),W,H);
  const mx=P13.tk==='c1a'?1.0:0.45,x0=152,x1=404,X=v=>x0+(x1-x0)*Math.min(v,mx)/mx,t0=40,rh=26;
@@ -2051,8 +2064,8 @@ function plate13a(){
  const intactV=rows[0].v;
  E('line',{x1:X(intactV),x2:X(intactV),y1:t0-6,y2:t0+rows.length*rh-8,stroke:C.ink,'stroke-width':.75,'stroke-dasharray':'2 3'},s);
  [0,mx/2,mx].forEach(v=>E('text',{x:X(v),y:t0+rows.length*rh+10,'text-anchor':'middle',class:'m',text:f(v,2)},s));
- rows.forEach((r,i)=>{const y=t0+i*rh+6,isA=r.kind==='attn',isR=r.kind==='rs',col=isA?C.blue:isR?C.red:r.kind==='core'?C.forest:r.kind==='intact'?C.ink:C.ctrl;
-  E('text',{x:0,y:y+4,class:isA||r.kind==='intact'?'k':'',style:isA?'fill:'+C.blue+';font-weight:600':isR?'fill:'+C.red:'',text:r.label},s);
+ rows.forEach((r,i)=>{const y=t0+i*rh+6,isA=r.kind==='attn',isR=r.kind==='rs',col=isA?C.blue:isR?C.ctrl:r.kind==='core'?C.forest:r.kind==='intact'?C.ink:C.ctrl;
+  E('text',{x:0,y:y+4,class:isA||r.kind==='intact'?'k':'',style:isA?'fill:'+C.blue+';font-weight:600':'',text:r.label},s);
   E('line',{x1:x0,x2:x1,y1:y,y2:y,stroke:C.rule,'stroke-width':.5},s);
   E('line',{x1:x0,x2:X(r.v),y1:y,y2:y,stroke:col,'stroke-width':isA?3:1.5},s);
   E('circle',{cx:X(r.v),cy:y,r:isA?4.5:3.25,fill:col},s);
@@ -2060,42 +2073,42 @@ function plate13a(){
   E('rect',{x:0,y:y-rh/2,width:430,height:rh,fill:'transparent'},s).onmouseenter=()=>{$('#r13a').textContent=
    `${r.label}  ${P13.tk.toUpperCase()}   L16 ${f(r.l16,4)}   L32 ${f(r.l32,4)}   L64 ${f(r.v,4)}   vs intact ${(r.v-intactV>=0?'+':'−')+f(Math.abs(r.v-intactV),4)}`}});
  // Right: SVD erank compression + Sufficient-Statistic Unmasking
- const rx0=472,rx1=836,eMax=T.conds.intact.full_rank,EX=v=>rx0+82+(rx1-rx0-82)*v/eMax;
+ const rx0=460,rx1=836,eMax=T.conds.intact.full_rank,EX=v=>rx0+104+(rx1-rx0-104)*v/eMax;
  E('text',{x:rx0,y:14,class:'k',text:`SVD erank compression (${(100*T.erank_delta).toFixed(1)}%)`},s);
  [['intact','Intact',C.ink],['core_chol','Core-Chol 3%',C.forest],['attn_only','Attn-Only 0%',C.blue]].forEach(([k,lab,col],i)=>{
   const y=36+i*20,er=T.conds[k].erank;
   E('text',{x:rx0,y:y+4,class:k==='attn_only'?'k':'',style:k==='attn_only'?'fill:'+C.blue:'',text:lab},s);
-  E('rect',{x:rx0+82,y:y-4,width:EX(er)-(rx0+82),height:8,fill:col,opacity:k==='intact'?.45:1},s);
+  E('rect',{x:rx0+104,y:y-4,width:EX(er)-(rx0+104),height:8,fill:col,opacity:k==='intact'?.45:1},s);
   E('text',{x:EX(er)+7,y:y+4,class:'m',style:'fill:'+col,text:`${er.toFixed(0)}`},s);
  });
- const sy0=118,sr=28,sx0=rx0+82,sx1=816,SX=v=>sx0+(sx1-sx0)*Math.max(0,Math.min(1,v));
+ const sy0=118,sr=28,sx0=rx0+104,sx1=816,SX=v=>sx0+(sx1-sx0)*Math.max(0,Math.min(1,v));
  E('text',{x:rx0,y:sy0-8,class:'k',text:'Sufficient-statistic unmasking (top-32 R²)'},s);
  E('text',{x:852,y:sy0-8,'text-anchor':'end',style:'fill:'+C.ctrl,text:'Intact'},s);
  E('text',{x:900,y:sy0-8,'text-anchor':'end',style:'fill:'+C.blue,text:'Attn'},s);
  T.stat_keys.forEach((sk,i)=>{const y=sy0+14+i*sr,v0=T.conds.intact.stats[sk],v1=T.conds.attn_only.stats[sk],jump=v1-v0>.15;
-  E('text',{x:rx0,y:y+4,class:'m'+(jump?' k':''),style:jump?'font-weight:600':'',text:sk},s);
+  E('text',{x:rx0,y:y+4,class:jump?'k':'',style:jump?'font-weight:600':'',text:plbl(sk)},s);
   E('line',{x1:sx0,x2:sx1,y1:y,y2:y,stroke:C.rule,'stroke-width':.5},s);
   E('rect',{x:sx0,y:y-5,width:Math.max(0,SX(v0)-sx0),height:4,fill:C.ctrl},s);
   E('rect',{x:sx0,y:y+1,width:Math.max(0,SX(v1)-sx0),height:4,fill:jump?C.blue:C.ink},s);
   E('text',{x:852,y:y+4,'text-anchor':'end',class:'m',style:'fill:'+C.gr,text:f(v0,3).replace('-','−')},s);
   E('text',{x:900,y:y+4,'text-anchor':'end',class:'m',style:'fill:'+(jump?C.blue:C.ink)+(jump?';font-weight:600':''),text:f(v1,3).replace('-','−')},s);
   E('rect',{x:rx0,y:y-12,width:W-rx0,height:sr,fill:'transparent'},s).onmouseenter=()=>{$('#r13a').textContent=
-   `${P13.dir.replace('_to_',' → ')}  ${sk}   Intact ${f(v0,3)}   Core-Chol ${f(T.conds.core_chol.stats[sk],3)}   Attn-Only ${f(v1,3)}`}});
+   `${P13.dir.replace('_to_',' → ')}  ${plbl(sk)}   Intact ${f(v0,3)}   Core-Chol ${f(T.conds.core_chol.stats[sk],3)}   Attn-Only ${f(v1,3)}`}});
  s.onmouseleave=()=>{$('#r13a').textContent=''};
 }
 function plate13b(){
  const Q=D.crystal13,pts=Q.curves[P13.cm],W=900,H=276,s=svg($('#p13b'),W,H);
  // Left: Olsson phase snap curve
- const lx0=38,lx1=320,ly0=36,ly1=224,sMin=pts[0].step,sMax=pts[pts.length-1].step;
+ const lx0=38,lx1=320,ly0=42,ly1=224,sMin=pts[0].step,sMax=pts[pts.length-1].step;
  const LX=st=>lx0+(lx1-lx0)*(st-sMin)/(sMax-sMin),LY=v=>ly1-(ly1-ly0)*v;
  E('text',{x:0,y:14,class:'k',text:`25.3M Pure-Integer Compiler · ${P13.cm}`},s);
+ E('text',{x:lx0,y:30,style:'fill:'+C.gr,text:'dashed: prev-token  ·  solid: induction'},s);
  [0,.5,1].forEach(v=>{E('line',{x1:lx0,x2:lx1,y1:LY(v),y2:LY(v),stroke:C.rule,'stroke-width':.5},s);E('text',{x:lx0-6,y:LY(v)+4,'text-anchor':'end',class:'m',text:v},s)});
  const lp=(k,col,w,da)=>{E('path',{d:pts.map((p,i)=>(i?'L':'M')+LX(p.step).toFixed(1)+' '+LY(p[k]).toFixed(1)).join(''),fill:'none',stroke:col,'stroke-width':w,'stroke-dasharray':da},s);
   pts.forEach(p=>E('circle',{cx:LX(p.step),cy:LY(p[k]),r:k==='ind'?3.5:2.5,fill:col},s))};
  lp('prev',C.ink,1.25,'3 3');lp('ind',C.blue,2,'');
  const lastP=pts[pts.length-1];
  E('text',{x:LX(lastP.step),y:LY(lastP.ind)-9,'text-anchor':'end',class:'m',style:HALO+';fill:'+C.blue+';font-weight:600',text:`ind ${f(lastP.ind,3)}`},s);
- E('text',{x:lx0+4,y:ly0+10,style:'fill:'+C.ink,text:'dashed: prev-token · solid: induction'},s);
  [300,900,1200,1832].forEach((st,i)=>E('text',{x:LX(st),y:ly1+20,'text-anchor':i?'middle':'start',class:'m',text:st},s));
  E('text',{x:lx1,y:ly1+36,'text-anchor':'end',text:'pretraining step (60M tokens)'},s);
  pts.forEach((p,i)=>{const a=i?(LX(pts[i-1].step)+LX(p.step))/2:lx0-8,b=i<pts.length-1?(LX(p.step)+LX(pts[i+1].step))/2:lx1+8;
@@ -2110,7 +2123,7 @@ function plate13b(){
   E('line',{x1:SX(j,tar),x2:SX(j,tar),y1:t0-6,y2:t0+Q.stitch.length*rh-8,stroke:C.blue,'stroke-width':.75,'stroke-dasharray':'2 3'},s);
   [0,.5,1].forEach(v=>E('text',{x:SX(j,v),y:t0+Q.stitch.length*rh+10,'text-anchor':'middle',class:'m',text:v},s))});
  Q.stitch.forEach((r,i)=>{const y=t0+i*rh+8,hi=r.name==='ar_assoc_recall';
-  E('text',{x:rx0,y:y+4,class:'m'+(hi?' k':''),style:hi?'font-weight:600':'',text:r.name.replace('ar_uniform_span_copy','ar_span_copy').replace('_compiler','').replace('ar_hybrid_row_shuffle','row_shuffle')},s);
+  E('text',{x:rx0,y:y+4,class:'m'+(hi?' k':''),style:hi?'font-weight:600':'',text:r.name.replace('ar_uniform_span_copy','ar_span_copy').replace('_compiler','').replace('ar_hybrid_row_shuffle','shuffled_wts')},s);
   Q.targets.forEach(([tg,name],j)=>{const q=r.cells[P13.stk][tg];
    E('line',{x1:SX(j,0),x2:SX(j,1.15),y1:y,y2:y,stroke:C.rule,'stroke-width':.5},s);
    E('line',{x1:SX(j,q.ab),x2:SX(j,q.ba),y1:y,y2:y,stroke:hi?C.blue:C.ctrl,'stroke-width':hi?1.5:.75},s);
@@ -2131,39 +2144,42 @@ function plate13b(){
 function plate14a(){
  const Q=D.pure14,W=900,H=258,s=svg($('#p14a'),W,H);
  // Left: Symmetric WikiText-2 PPL explosion (log scale)
- const px0=0,px1=230,pTop=44,pRh=58,LP=v=>px0+(px1-px0)*Math.log10(Math.max(1,v))/4;
+ const px0=0,px1=200,pTop=44,pRh=58,LP=v=>px0+(px1-px0)*Math.log10(Math.max(1,v))/4;
  E('text',{x:0,y:14,class:'k',text:'WikiText-2 PPL Explosion (0% MLP)'},s);
  [1,10,100,1000,10000].forEach((v,i)=>{E('line',{x1:LP(v),x2:LP(v),y1:pTop-8,y2:pTop+3*pRh-16,stroke:C.rule,'stroke-width':.5},s);
   E('text',{x:LP(v),y:pTop+3*pRh-2,'text-anchor':i===0?'start':i===4?'end':'middle',class:'m',text:v===1?'1×':v===1000?'1k×':v===10000?'10k×':v+'×'},s)});
  Q.ppl.forEach((p,i)=>{const y=pTop+i*pRh+10;
   E('text',{x:0,y:y-6,class:'k',text:`${p.label}  (−${p.removed_b.toFixed(2)}B MLP)`},s);
   E('rect',{x:px0,y:y+2,width:LP(p.ratio)-px0,height:10,fill:C.red},s);
-  E('text',{x:Math.min(LP(p.ratio)+6,px1),y:y+11,'text-anchor':LP(p.ratio)>px1-50?'end':'start',class:'m',
-   style:HALO+';fill:'+(LP(p.ratio)>px1-50?'#FCFBF8':C.red)+';font-weight:600',text:p.ratio>100?`${int(Math.round(p.ratio))}×`:`${p.ratio.toFixed(p.ratio>10?1:2)}×`},s);
+  E('text',{x:LP(p.ratio)+6,y:y+11,'text-anchor':'start',class:'m',
+   style:HALO+';fill:'+C.red+';font-weight:600',text:p.ratio>100?`${int(Math.round(p.ratio))}×`:`${p.ratio.toFixed(p.ratio>10?1:2)}×`},s);
   E('text',{x:0,y:y+26,class:'m',text:`PPL ${p.intact.toFixed(1)} → ${p.ablated>1000?int(Math.round(p.ablated)):p.ablated.toFixed(1)}`},s);
   E('rect',{x:0,y:y-18,width:240,height:pRh,fill:'transparent'},s).onmouseenter=()=>{$('#r14a').textContent=
    `${p.label}   intact PPL ${p.intact.toFixed(2)}   0% MLP PPL ${p.ablated.toFixed(1)}   explosion ${p.ratio.toFixed(1)}×   removed ${p.removed_b.toFixed(2)}B MLP params`}});
  // Middle: Preserved continuous transfer
  const tx0=364,tx1=566,tTop=44,tRh=31,TX=v=>tx0+(tx1-tx0)*Math.min(v,1.25)/1.25;
  E('text',{x:274,y:14,class:'k',text:'Continuous Transfer (L=64)'},s);
- E('text',{x:274,y:28,text:'○ Intact · ● Attn-Only · ◇ RS Attn'},s);
- [0,.5,1].forEach(v=>{E('line',{x1:TX(v),x2:TX(v),y1:tTop-6,y2:tTop+Q.transfer.length*tRh-8,stroke:v===1?C.forest:C.rule,'stroke-width':.5,'stroke-dasharray':v===1?'1 3':''},s);
+ E('text',{x:274,y:28,text:'○ Intact · ● Attn · ◇ Shuf · '},s);
+ const lg=E('text',{x:428,y:28,style:'fill:'+C.red,text:'● No refit'},s);
+ [0,.5,1].forEach(v=>{E('line',{x1:TX(v),x2:TX(v),y1:tTop-6,y2:tTop+Q.transfer.length*tRh-8,stroke:v===1?C.ink:C.rule,'stroke-width':v===1?.75:.5,'stroke-dasharray':v===1?'4 3':''},s);
   E('text',{x:TX(v),y:tTop+Q.transfer.length*tRh+8,'text-anchor':'middle',class:'m',text:v},s)});
  Q.transfer.forEach((r,i)=>{const y=tTop+i*tRh+8;
   E('text',{x:274,y:y+4,class:'k',text:r.label},s);
   E('line',{x1:tx0,x2:tx1,y1:y,y2:y,stroke:C.rule,'stroke-width':.5},s);
   E('line',{x1:TX(r.intact),x2:TX(r.attn),y1:y,y2:y,stroke:C.blue,'stroke-width':1.5},s);
   mark(s,TX(r.rs),y,['d',C.ctrl]);
+  if(r.zs!==null){E('circle',{cx:TX(r.zs),cy:y,r:3.5,fill:C.red},s);
+   if(r.zs>1.25)E('path',{d:`M${tx1+3} ${y-3} L${tx1+8} ${y} L${tx1+3} ${y+3}Z`,fill:C.red},s)}
   E('circle',{cx:TX(r.intact),cy:y,r:3.25,fill:'#F7F5F0',stroke:C.ink,'stroke-width':1.25},s);
   E('circle',{cx:TX(r.attn),cy:y,r:4,fill:C.blue},s);
-  if(r.rs>1.25)E('path',{d:`M${tx1+3} ${y-3} L${tx1+8} ${y} L${tx1+3} ${y+3}Z`,fill:C.ctrl},s);
+  if(r.rs>1.25&&!(r.zs!==null&&r.zs>1.25))E('path',{d:`M${tx1+3} ${y-3} L${tx1+8} ${y} L${tx1+3} ${y+3}Z`,fill:C.ctrl},s);
   E('rect',{x:274,y:y-tRh/2,width:305,height:tRh,fill:'transparent'},s).onmouseenter=()=>{$('#r14a').textContent=
-   `${r.label}   Intact ${f(r.intact,3)}   Attn-Only ${f(r.attn,3)}   RowShuffle Attn ${f(r.rs,3)}`+(r.zs!==null?`   Zero-shot MLP-abl ${f(r.zs,3)}`:'')}});
+   `${r.label}   Intact ${f(r.intact,3)}   Attn-Only ${f(r.attn,3)}   Shuffled weights ${f(r.rs,3)}`+(r.zs!==null?`   No refit (zero-shot) ${f(r.zs,3)}`:'')}});
  // Right: Zero-MLP <-> Zero-MLP Stitch
  const sx0=610,sx1=890,sTop=48,sRh=46,SX=v=>sx0+(sx1-sx0)*Math.min(v,1.2)/1.2;
  E('text',{x:sx0,y:14,class:'k',text:'Zero-MLP ↔ Zero-MLP Stitch (L=64)'},s);
- E('text',{x:sx0,y:28,text:'● a→b · ◇ b→a · red: bypass · grey: ep-shuf'},s);
- [0,.5,1].forEach(v=>{E('line',{x1:SX(v),x2:SX(v),y1:sTop-6,y2:sTop+Q.stitch.length*sRh-10,stroke:v===1?C.forest:C.rule,'stroke-width':.5,'stroke-dasharray':v===1?'1 3':''},s);
+ E('text',{x:sx0,y:28,text:'● a→b · ◇ b→a · red: skip · grey: mismatched'},s);
+ [0,.5,1].forEach(v=>{E('line',{x1:SX(v),x2:SX(v),y1:sTop-6,y2:sTop+Q.stitch.length*sRh-10,stroke:v===1?C.ink:C.rule,'stroke-width':v===1?.75:.5,'stroke-dasharray':v===1?'4 3':''},s);
   E('text',{x:SX(v),y:sTop+Q.stitch.length*sRh+6,'text-anchor':'middle',class:'m',text:v},s)});
  Q.stitch.forEach((r,i)=>{const y=sTop+i*sRh+14,hi=i===0;
   E('text',{x:sx0,y:y-10,class:hi?'k':'',style:hi?'font-weight:600;fill:'+C.blue:'',text:r.label},s);
@@ -2173,7 +2189,7 @@ function plate14a(){
   mark(s,SX(r.ba),y,['d',C.ink]);E('circle',{cx:SX(r.ab),cy:y,r:hi?4.5:3.5,fill:C.blue},s);
   E('text',{x:sx1,y:y-10,'text-anchor':'end',class:'m'+(hi?' k':''),text:`${f(r.ab,3)} / ${f(r.ba,3)}`},s);
   E('rect',{x:sx0,y:y-22,width:sx1-sx0,height:sRh,fill:'transparent'},s).onmouseenter=()=>{$('#r14a').textContent=
-   `${r.label}   a→b ${f(r.ab,3)}   b→a ${f(r.ba,3)}   intact ${r.intact.map(v=>f(v,3)).join(' / ')}   bypass1 ${f(r.ctl_ab['bypass 1st half'],3)}   bypass2 ${f(r.ctl_ab['bypass 2nd half'],3)}`}});
+   `${r.label}   a→b ${f(r.ab,3)}   b→a ${f(r.ba,3)}   intact ${r.intact.map(v=>f(v,3)).join(' / ')}   skip 1st ${f(r.ctl_ab['bypass 1st half'],3)}   skip 2nd ${f(r.ctl_ab['bypass 2nd half'],3)}`}});
  s.onmouseleave=()=>{$('#r14a').textContent=''};
 }
 function plate14b(){
@@ -2183,17 +2199,17 @@ function plate14b(){
  E('text',{x:0,y:14,class:'k',text:'CL-Arm2Link Closed-Loop Robotics (64 episodes · 0% MLP Skeleton)'},s);
  [['post-shock RMSE',bx0,'start'],['Size',cols[0],'end'],['Speed',cols[1],'end'],['RMSE, m',cols[2],'end'],['Peak, m',cols[3],'end'],['Settle',cols[4],'end'],['Crash',cols[5],'end']].forEach(([h,x,an])=>E('text',{x,y:28,'text-anchor':an,text:h},s));
  E('line',{x1:0,x2:W,y1:34,y2:34,stroke:C.rule},s);
- R.forEach((r,i)=>{const y=t0+i*rh+10,hi=r.kind==='attn',col=hi?C.blue:r.kind==='rs'?C.red:r.kind==='oracle'?C.forest:C.ctrl;
-  E('text',{x:0,y:y+4,class:hi||r.kind==='oracle'?'k':'',style:hi?'fill:'+C.blue+';font-weight:600':r.kind==='rs'?'fill:'+C.red:'',text:r.label},s);
+ R.forEach((r,i)=>{const y=t0+i*rh+10,hi=r.kind==='attn',col=hi?C.blue:r.kind==='oracle'?C.forest:C.ctrl;
+  E('text',{x:0,y:y+4,class:hi||r.kind==='oracle'?'k':'',style:hi?'fill:'+C.blue+';font-weight:600':'',text:r.label},s);
   E('line',{x1:bx0,x2:bx1,y1:y,y2:y,stroke:C.rule,'stroke-width':.5},s);
   E('line',{x1:bx0,x2:BX(r.rmse),y1:y,y2:y,stroke:col,'stroke-width':hi?3:1.5},s);
   E('circle',{cx:BX(r.rmse),cy:y,r:hi?4.5:3.25,fill:col},s);
   const vals=[r.mb===null?'—':`${r.mb.toFixed(1)} MB`,r.hz===null?'—':`${r.hz.toFixed(1)} Hz`,f(r.rmse,4),f(r.peak,3),f(r.settle,1),pct(r.crash)];
-  vals.forEach((v,j)=>E('text',{x:cols[j],y:y+4,'text-anchor':'end',class:'m',style:(hi?'fill:'+C.blue+';font-weight:600':r.kind==='rs'&&j===2?'fill:'+C.red:'fill:'+C.ink),text:v},s));
+  vals.forEach((v,j)=>E('text',{x:cols[j],y:y+4,'text-anchor':'end',class:'m',style:(hi?'fill:'+C.blue+';font-weight:600':'fill:'+C.ink),text:v},s));
   if(i===3)E('line',{x1:0,x2:W,y1:y-14,y2:y-14,stroke:C.rule,'stroke-width':.5},s);
  });
 }
-const DRAWN14=[['NominalPD','fixed PD',C.ctrl],['FF_RLS_0.92','adaptive RLS',C.ink],['Qwen3-30B 0% MLP','288 MB · 129.5 Hz',C.blue],['RowShuffle 0% MLP','288 MB · shuffled',C.red]];
+const DRAWN14=[['Fixed controller (PD)','fixed PD',C.ctrl],['Adaptive LS 0.92','adaptive RLS',C.ink],['Qwen3-30B 0% MLP','288 MB · 129.5 Hz',C.blue],['Shuffled weights 0% MLP','288 MB · shuffled','#7A766E']];
 const P14={ep:0,t:0,raf:0};
 let draw14=()=>{};
 function plate14r(){
@@ -2206,8 +2222,8 @@ function plate14r(){
  const lim=k=>[Math.min(...pts.map(q=>q[k]))-pad,Math.max(...pts.map(q=>q[k]))+pad],[xa,xb]=lim(0),[ya,yb]=lim(1),z=PW/Math.max(xb-xa,yb-ya);
  const X=v=>PW/2+(v-(xa+xb)/2)*z,Y=v=>PW/2-(v-(ya+yb)/2)*z;
  const h=svg($('#p14h'),900,46),errs=DRAWN14.map(([name,sub,c],i)=>{const x=i*(PW+PG);
-  E('circle',{cx:x+4,cy:8,r:4,fill:c},h);E('text',{x:x+15,y:12,class:'k',style:i===2?'fill:'+C.blue+';font-weight:600':i===3?'fill:'+C.red:'',text:name},h);
-  E('text',{x:x+15,y:26,class:'m',style:'fill:'+(i===2?C.blue:i===3?C.red:C.gr),text:sub},h);
+  E('circle',{cx:x+4,cy:8,r:4,fill:c},h);E('text',{x:x+15,y:12,class:'k',style:i===2?'fill:'+C.blue+';font-weight:600':'',text:name},h);
+  E('text',{x:x+15,y:26,class:'m',style:'fill:'+(i===2?C.blue:C.gr),text:sub},h);
   return E('text',{x:x+15,y:41,class:'m'},h)});
  const cv=$('#p14rv'),g=cv.getContext('2d'),k=cv.clientWidth/900*devicePixelRatio;cv.width=Math.round(900*k);cv.height=Math.round(PW*k);
  const line=(a,col,w,dash=[])=>{g.beginPath();a.forEach((q,i)=>g[i?'lineTo':'moveTo'](X(q[0]),Y(q[1])));g.strokeStyle=col;g.lineWidth=w;g.setLineDash(dash);g.stroke();g.setLineDash([])};
@@ -2216,7 +2232,7 @@ function plate14r(){
  [0,F.settle,ECAP].forEach((v,i)=>{E('line',{x1:0,x2:EW,y1:R(v),y2:R(v),stroke:i===1?C.forest:C.rule,'stroke-width':i?.75:1,'stroke-dasharray':i===1?'1 3':''},s);E('text',{x:EW+8,y:R(v)+4,class:'m',text:v},s)});
  E('text',{x:0,y:12,text:'tracking error, m'},s);E('text',{x:112,y:12,style:'fill:'+C.forest,text:'dotted: settle threshold'},s);
  E('rect',{y:e0,width:EW,height:e1-e0},E('clipPath',{id:'clip14'},s));const ge=E('g',{'clip-path':'url(#clip14)'},s),px=(e1-e0)/ECAP;
- ep.ctl.forEach((c,i)=>E('path',{d:c.e.map((v,j)=>(j?'L':'M')+T(j).toFixed(1)+' '+(e1-px*v).toFixed(1)).join(''),fill:'none',stroke:DRAWN14[i][2],'stroke-width':i===2?2:1.5},ge));
+ ep.ctl.forEach((c,i)=>E('path',{d:c.e.map((v,j)=>(j?'L':'M')+T(j).toFixed(1)+' '+(e1-px*v).toFixed(1)).join(''),fill:'none',stroke:DRAWN14[i][2],'stroke-width':i===2?2:1.5,'stroke-dasharray':i===0?'4 2.5':''},ge));
  E('line',{x1:T(ep.shock),x2:T(ep.shock),y1:4,y2:e1,stroke:C.red},s);
  E('text',{x:T(ep.shock)+7,y:12,class:'m',style:'fill:'+C.red,text:`shock ${f(ep.shock*F.dt,2)} s  ·  payload +${f(p.m_p,2)} kg  ·  friction ×${f(p.b1/ep.pre.b1,1)}, ×${f(p.b2/ep.pre.b2,1)}`},s);
  for(let v=0;v<=last*F.dt;v++)E('text',{x:T(v/F.dt),y:e1+18,'text-anchor':v?'middle':'start',class:'m',text:v},s);E('text',{x:EW,y:e1+18,'text-anchor':'end',text:'s'},s);
@@ -2257,10 +2273,10 @@ function plate14c(){
  E('text',{x:gx0,y:gy0+8*ch+16,class:'m',style:'fill:'+C.red,text:'L2.H1 0.969 · L2.H0 0.967'},s);
  // Right: Zero-shot causal head knockout curve on C2
  const rx0=340,rx1=856,ry0=38,ry1=196,ks=[0,1,2,4],RX=i=>rx0+26+(rx1-rx0-52)*i/3,RY=v=>ry1-(ry1-ry0)*Math.min(v,1.4)/1.4;
- E('text',{x:rx0,y:14,class:'k',text:'Zero-Shot C2 Causal Head Knockout (z = +30.1σ at k=2)'},s);
- [0,.5,1,1.4].forEach(v=>{E('line',{x1:rx0,x2:rx1,y1:RY(v),y2:RY(v),stroke:v===1?C.forest:C.rule,'stroke-width':v===1?1:.5,'stroke-dasharray':v===1?'1 3':''},s);
+ E('text',{x:rx0,y:14,class:'k',text:'Removing 2 heads: 0.35 → 1.18; removing 2 random heads: 0.39'},s);
+ [0,.5,1,1.4].forEach(v=>{E('line',{x1:rx0,x2:rx1,y1:RY(v),y2:RY(v),stroke:v===1?C.ink:C.rule,'stroke-width':v===1?.75:.5,'stroke-dasharray':v===1?'4 3':''},s);
   E('text',{x:rx0-8,y:RY(v)+4,'text-anchor':'end',class:'m',text:v===1.4?'1.4':v},s)});
- E('text',{x:rx1,y:RY(1)-5,'text-anchor':'end',style:'fill:'+C.forest,text:'chance 1.0'},s);
+ E('text',{x:rx1,y:RY(1)-5,'text-anchor':'end',class:'k',text:'guess zero (1.0)'},s);
  // Random baseline band + line
  E('path',{d:K.ks.map((q,i)=>(i?'L':'M')+RX(i)+' '+RY(q.rand_mean)).join(''),fill:'none',stroke:C.ctrl,'stroke-width':1.5,'stroke-dasharray':'3 3'},s);
  K.ks.forEach((q,i)=>{q.rand_draws.forEach(d=>E('circle',{cx:RX(i),cy:RY(d),r:2.25,fill:'none',stroke:C.ctrl,'stroke-width':1},s));
@@ -2284,11 +2300,12 @@ plate1();plate2();plate3();plate4();plate5();plate6();plate7();plate8();plate9()
 
 /* ---------- XV: Task Specimens ---------- */
 const P15={g:'all',ep:0};
-// Strict color grammar: CH15 = non-red data channels; C.red = shocks/impacts/kinks ONLY; C.blue = learned model / primary dots
+// Strict color grammar: CH15 = non-red data channels; C.red = shocks/impacts/corners ONLY; C.blue = learned model
 const CH15=[C.ink,'#5B6B7C','#2B6E6E','#9A6B26',C.forest,'#6E5B7B'];
+// Slate (#3D5A73) <-> Paper (#FCFBF8) <-> Ochre (#B5762A) so blue/red keep strict semantic meaning
 function divCol(v,lim){const t=Math.max(-1,Math.min(1,v/lim));
- if(t>=0){const r=Math.round(252-t*52),g=Math.round(251-t*189),b=Math.round(248-t*205);return `rgb(${r},${g},${b})`}
- const a=-t,r=Math.round(252-a*225),g=Math.round(251-a*192),b=Math.round(248-a*137);return `rgb(${r},${g},${b})`}
+ if(t>=0){const r=Math.round(252-t*71),g=Math.round(251-t*133),b=Math.round(248-t*206);return `rgb(${r},${g},${b})`}
+ const a=-t,r=Math.round(252-a*191),g=Math.round(251-a*161),b=Math.round(248-a*133);return `rgb(${r},${g},${b})`}
 function spPath(pts){return pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('')}
 function spPathBreak(xs,ys,jump){let d='',brk=true;for(let i=0;i<xs.length;i++){if(i>0&&Math.abs(ys[i]-ys[i-1])>jump)brk=true;
  d+=(brk?'M':'L')+xs[i].toFixed(1)+' '+ys[i].toFixed(1);brk=false}return d}
@@ -2314,51 +2331,73 @@ function drawContours2D(s,Z,rx0,ry0,pw,ph,levels){
  });
 }
 function renderRegression(host,sub,spec,ep){
- const W=420,H=158,s=svg(host,W,H),X=ep.X,L=X.length,d=X[0].length,y=ep.y;
- // Left: INPUT X (d x 16)
- const hx0=8,hx1=148,hy0=24,hy1=136,cw=(hx1-hx0)/L,ch=(hy1-hy0)/d;
- E('text',{x:hx0,y:13,class:'k',text:`INPUT X (${d}×${L})`},s);
- const xlim=Math.max(1.5,...X.flat().map(Math.abs));
- for(let t=0;t<L;t++){for(let j=0;j<d;j++){
-   E('rect',{x:(hx0+t*cw).toFixed(1),y:(hy0+j*ch).toFixed(1),width:Math.max(1,cw-.5).toFixed(1),height:Math.max(1,ch-.5).toFixed(1),fill:divCol(X[t][j],xlim)},s)}
-  const hit=E('rect',{x:hx0+t*cw,y:hy0,width:cw,height:hy1-hy0,fill:'transparent',class:'cell'},s);
-  hit.onmouseenter=()=>{sub.textContent=`shot #${t}  TARGET y=${f(y[t],2)}  INPUT x=[${X[t].slice(0,4).map(v=>f(v,1)).join(', ')}${d>4?', …':''}]`}}
- E('rect',{x:hx0,y:hy0,width:hx1-hx0,height:hy1-hy0,fill:'none',stroke:C.rule,'stroke-width':.75},s);
- E('text',{x:hx0,y:151,class:'m',style:'font-size:9px',text:`blue −${f(xlim,1)} · 0 · red +${f(xlim,1)}`},s);
- // Middle: TARGET y (noisy) · 16 i.i.d. shots
- const sx0=180,sx1=284,sy0=24,sy1=136,[ylo,yhi]=spExtent(y,.14);
- const SX=t=>sx0+(sx1-sx0)*t/(L-1),SY=v=>sy1-(sy1-sy0)*(v-ylo)/(yhi-ylo);
- const y0px=SY(Math.max(ylo,Math.min(yhi,0)));
- E('text',{x:sx0,y:13,class:'k',text:'TARGET y (noisy)'},s);
- E('line',{x1:sx0,x2:sx1,y1:y0px,y2:y0px,stroke:C.rule,'stroke-dasharray':'2 2'},s);
- E('rect',{x:sx0,y:sy0,width:sx1-sx0,height:sy1-sy0,fill:'none',stroke:C.rule,'stroke-width':.65},s);
- y.forEach((v,t)=>{const isKink=spec.id==='t3_tropical'&&ep.kink[t];
-  const col=spec.id==='t3_tropical'?C.ink:C.blue;
-  E('line',{x1:SX(t),x2:SX(t),y1:y0px,y2:SY(v),stroke:C.rule,'stroke-width':1},s);
-  E('circle',{cx:SX(t),cy:SY(v),r:isKink?3.6:2.4,fill:col,stroke:isKink?C.red:'none','stroke-width':1.35},s)});
- E('text',{x:sx0-4,y:sy0+8,'text-anchor':'end',class:'m',style:'font-size:9.5px',text:f(yhi,1)},s);
- E('text',{x:sx0-4,y:sy1,'text-anchor':'end',class:'m',style:'font-size:9.5px',text:f(ylo,1)},s);
- E('text',{x:sx0,y:151,class:'m',style:'font-size:9.5px',text:'shot #0'},s);
- E('text',{x:sx1,y:151,'text-anchor':'end',class:'m',style:'font-size:9.5px',text:'#15'},s);
- // Right: Clean 2D projection heatmap of true f(x) on (e1, e2) with iso-level contours
- const rx0=308,rx1=412,ry0=24,ry1=128,rw=rx1-rx0,rh=ry1-ry0;
- E('text',{x:rx0,y:13,class:'k',text:'True f(x), 2D slice'},s);
- const Z=ep.surf,N=Z.length,[zlo,zhi]=spExtent(Z.flat(),.02),zlim=Math.max(1e-4,Math.max(Math.abs(zlo),Math.abs(zhi)));
- const pcw=rw/N,pch=rh/N;
- for(let i=0;i<N;i++)for(let j=0;j<N;j++){
-  E('rect',{x:(rx0+i*pcw).toFixed(1),y:(ry1-(j+1)*pch).toFixed(1),width:(pcw+.35).toFixed(1),height:(pch+.35).toFixed(1),fill:divCol(Z[i][j],zlim)},s)}
- drawContours2D(s,Z,rx0,ry0,rw,rh,[[-0.5*zlim,'2 2'],[0,''],[0.5*zlim,'2 2']]);
- E('rect',{x:rx0,y:ry0,width:rw,height:rh,fill:'none',stroke:C.rule,'stroke-width':.75},s);
- E('text',{x:rx0-4,y:ry0+9,'text-anchor':'end',class:'m',style:'font-size:9.5px',text:'e₂'},s);
- E('text',{x:rx0,y:140,class:'m',style:'font-size:9px',text:'−2'},s);
- E('text',{x:(rx0+rx1)/2,y:140,'text-anchor':'middle',class:'m',style:'font-size:9.5px',text:'e₁'},s);
- E('text',{x:rx1,y:140,'text-anchor':'end',class:'m',style:'font-size:9px',text:'+2'},s);
- const sliceDesc=spec.id==='c1a'?'flat plane':spec.id==='c1b'?'folded ReLU':spec.id==='c2'?'hyperbolic saddle':'tropical ridge tent';
- const defSub=spec.id==='t3_tropical'
-  ?`16 i.i.d. shots · red ring = within 0.25 of kink (${ep.kink.filter(Boolean).length}) · 2D slice: ${sliceDesc} (noise-free)`
-  :`16 i.i.d. shots · 2D slice: ${sliceDesc} (noise-free) · hover X for shot values`;
- s.onmouseleave=()=>{sub.textContent=defSub};
- s.onmouseleave();
+ const W=420,H=164,s=svg(host,W,H);
+ // Left panel: THE HIDDEN RULE
+ const lx0=30,lx1=196,ly0=24,ly1=136,lw=lx1-lx0,lh=ly1-ly0;
+ E('text',{x:lx0,y:13,class:'k',text:'THE HIDDEN RULE'},s);
+ if(spec.id==='c1a'){
+  const xs=[ep.line[0][0],ep.line[1][0],...ep.proj],ys=[ep.line[0][1],ep.line[1][1],...ep.y];
+  const [xlo,xhi]=spExtent(xs,.08),[ylo,yhi]=spExtent(ys,.1);
+  const X=v=>lx0+lw*(v-xlo)/(xhi-xlo),Y=v=>ly1-lh*(v-ylo)/(yhi-ylo);
+  E('rect',{x:lx0,y:ly0,width:lw,height:lh,fill:C.paper,stroke:C.rule,'stroke-width':.75},s);
+  if(ylo<0&&yhi>0)E('line',{x1:lx0,x2:lx1,y1:Y(0),y2:Y(0),stroke:C.rule,'stroke-dasharray':'2 2'},s);
+  E('line',{x1:X(ep.line[0][0]),y1:Y(ep.line[0][1]),x2:X(ep.line[1][0]),y2:Y(ep.line[1][1]),stroke:C.ink,'stroke-width':1.5},s);
+  ep.proj.forEach((p,t)=>E('circle',{cx:X(p),cy:Y(ep.y[t]),r:2.3,fill:'#FCFBF8',stroke:C.ink,'stroke-width':1.15},s));
+  E('text',{x:lx0-4,y:ly0+7,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(yhi,1)},s);
+  E('text',{x:lx0-4,y:ly1,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(ylo,1)},s);
+  E('text',{x:(lx0+lx1)/2,y:152,'text-anchor':'middle',class:'m',style:'font-size:9px',text:'projection w·x'},s);
+ } else if(spec.id==='l4b'){
+  const sq=Math.min(lw,lh),sx0=lx0+Math.round((lw-sq)/2),sy0=ly0,span=ep.surf_span||2.5;
+  const Z=ep.surf,N=Z.length,zlim=Math.max(1e-4,...Z.flat().map(Math.abs)),pcw=sq/N,pch=sq/N;
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++)
+   E('rect',{x:(sx0+i*pcw).toFixed(1),y:(sy0+sq-(j+1)*pch).toFixed(1),width:(pcw+.35).toFixed(1),height:(pch+.35).toFixed(1),fill:divCol(Z[i][j],zlim)},s);
+  E('line',{x1:sx0,x2:sx0+sq,y1:sy0+sq/2,y2:sy0+sq/2,stroke:C.ink,'stroke-width':.75,'stroke-dasharray':'2 2',opacity:.6},s);
+  E('line',{x1:sx0+sq/2,x2:sx0+sq/2,y1:sy0,y2:sy0+sq,stroke:C.ink,'stroke-width':.75,'stroke-dasharray':'2 2',opacity:.6},s);
+  [[sx0+sq-11,sy0+13,'+'],[sx0+11,sy0+sq-6,'+'],[sx0+11,sy0+13,'−'],[sx0+sq-11,sy0+sq-6,'−']].forEach(([x,y,t])=>
+   E('text',{x,y,'text-anchor':'middle',class:'m k',style:'font-size:11px;font-weight:700',text:t},s));
+  const X=v=>sx0+sq*(Math.max(-span,Math.min(span,v))+span)/(2*span);
+  const Y=v=>sy0+sq-sq*(Math.max(-span,Math.min(span,v))+span)/(2*span);
+  ep.u_proj.forEach((u,t)=>E('circle',{cx:X(u),cy:Y(ep.v_proj[t]),r:2.3,fill:'#FCFBF8',stroke:C.ink,'stroke-width':1.15},s));
+  E('rect',{x:sx0,y:sy0,width:sq,height:sq,fill:'none',stroke:C.rule,'stroke-width':.75},s);
+  E('text',{x:sx0-4,y:sy0+sq/2+3,'text-anchor':'end',class:'m',style:'font-size:9px',text:'v·x'},s);
+  E('text',{x:sx0+sq/2,y:152,'text-anchor':'middle',class:'m',style:'font-size:9px',text:'u·x'},s);
+ } else {
+  const [ylo,yhi]=spExtent(ep.cut_y,.14);
+  const X=v=>lx0+lw*(v+2.5)/5,Y=v=>ly1-lh*(v-ylo)/(yhi-ylo);
+  E('rect',{x:lx0,y:ly0,width:lw,height:lh,fill:C.paper,stroke:C.rule,'stroke-width':.75},s);
+  if(ylo<0&&yhi>0)E('line',{x1:lx0,x2:lx1,y1:Y(0),y2:Y(0),stroke:C.rule,'stroke-dasharray':'2 2'},s);
+  E('path',{d:spPath(ep.cut_s.map((sv,i)=>[X(sv),Y(ep.cut_y[i])])),fill:'none',stroke:C.ink,'stroke-width':1.6},s);
+  if(spec.id==='t3_tropical'&&ep.cut_kinks){
+   ep.cut_kinks.forEach(([sk,yk])=>{const kx=X(sk),ky=Y(yk);
+    E('line',{x1:kx,x2:kx,y1:Math.max(ly0+2,ky-7),y2:Math.min(ly1-2,ky+7),stroke:C.red,'stroke-width':1.25},s);
+    E('circle',{cx:kx,cy:ky,r:2.4,fill:C.red},s)});
+  }
+  E('text',{x:lx0-4,y:ly0+7,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(yhi,1)},s);
+  E('text',{x:lx0-4,y:ly1,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(ylo,1)},s);
+  E('text',{x:lx0,y:152,class:'m',style:'font-size:9px',text:spec.id==='t3_tropical'?'1D cut; red ticks = corners':'1D cut; examples lie off-cut'},s);
+ }
+ // Right panel: PREDICTION vs TRUTH (causal online ridge vs noise-free truth)
+ const rx0=244,rx1=408,ry0=24,ry1=136,rw=rx1-rx0,rh=ry1-ry0;
+ E('text',{x:rx0,y:13,class:'k',text:'PREDICTION vs TRUTH'},s);
+ const vals=[...ep.y_clean,...ep.y_ridge];
+ const [lo,hi]=spExtent(vals,.14);
+ const RX=v=>rx0+rw*(v-lo)/(hi-lo),RY=v=>ry1-rh*(v-lo)/(hi-lo);
+ E('rect',{x:rx0,y:ry0,width:rw,height:rh,fill:C.paper,stroke:C.rule,'stroke-width':.75},s);
+ E('line',{x1:RX(lo),y1:RY(lo),x2:RX(hi),y2:RY(hi),stroke:C.ink,'stroke-width':.85,'stroke-dasharray':'3 2'},s);
+ E('text',{x:rx1-4,y:ry0+10,'text-anchor':'end',class:'m k',style:'font-size:8.5px',text:'perfect'},s);
+ ep.y_clean.forEach((yc,t)=>{const yr=ep.y_ridge[t];
+  E('circle',{cx:RX(yc),cy:RY(yr),r:t>=8?2.6:1.9,fill:'#FCFBF8',stroke:t>=8?C.gr:C.ctrl,'stroke-width':t>=8?1.25:.9},s)});
+ E('text',{x:rx0+4,y:ry0+10,class:'m',style:'font-size:9px;fill:'+C.gr,text:`MSE ${f(ep.ridge_mse,2)}`},s);
+ E('text',{x:rx0-4,y:ry0+7,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(hi,1)},s);
+ E('text',{x:rx0-4,y:ry1,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(lo,1)},s);
+ E('text',{x:rx1,y:152,'text-anchor':'end',class:'m',style:'font-size:8.5px;fill:'+C.gr,text:'causal ridge (no frozen model)'},s);
+ const TAKE={
+  c1a:'One direction matters; output rises steadily along it.',
+  c1c:'A smooth-looking bend built from 16 hinges.',
+  l4b:'Sign flips by quadrant; no straight line can fit it.',
+  t3_tropical:'Straight segments with sharp corners; red ticks mark corners.',
+ };
+ sub.textContent=TAKE[spec.id]||'';
 }
 function renderDynamics(host,sub,spec,ep){
  const W=420,H=156,s=svg(host,W,H),S=ep.S,L=S.length,d=S[0].length;
@@ -2377,16 +2416,22 @@ function renderDynamics(host,sub,spec,ep){
  }
  E('line',{x1:x0,x2:x1,y1:Y(0),y2:Y(0),stroke:C.rule,'stroke-dasharray':'2 2'},s);
  E('rect',{x:x0,y:y0,width:x1-x0,height:y1-y0,fill:'none',stroke:C.rule,'stroke-width':.75},s);
- for(let c=0;c<d;c++)E('path',{d:spPath(S.map((r,t)=>[X(t),Y(r[c])])),fill:'none',stroke:CH15[c%CH15.length],'stroke-width':1.35,opacity:.92},s);
+ if(spec.id==='c2'){
+  for(let c=1;c<d;c++)E('path',{d:spPath(S.map((r,t)=>[X(t),Y(r[c])])),fill:'none',stroke:C.ctrl,'stroke-width':.9,opacity:.65},s);
+  E('path',{d:spPath(S.map((r,t)=>[X(t),Y(r[0])])),fill:'none',stroke:C.ink,'stroke-width':1.65},s);
+ } else {
+  for(let c=0;c<d;c++)E('path',{d:spPath(S.map((r,t)=>[X(t),Y(r[c])])),fill:'none',stroke:CH15[c%CH15.length],'stroke-width':1.35,opacity:.92},s);
+ }
  E('text',{x:x0,y:13,class:'k',text:`INPUT s_t → TARGET s_{t+1} (${d} ch)`},s);
  if(ep.z)E('text',{x:x1,y:13,'text-anchor':'end',class:'m',style:'font-size:9.5px',text:'white A₀ · shaded A₁'},s);
+ else E('text',{x:x1,y:13,'text-anchor':'end',class:'m',style:'font-size:9.5px',text:'ch 1 black · ch 2–6 grey'},s);
  E('text',{x:x0-5,y:y0+7,'text-anchor':'end',class:'m',text:f(hi,1)},s);
  E('text',{x:x0-5,y:y1,'text-anchor':'end',class:'m',text:f(lo,1)},s);
  E('text',{x:x0,y:149,class:'m',text:'t=0'},s);E('text',{x:x1,y:149,'text-anchor':'end',class:'m',text:`t=${L-1}`},s);
  for(let t=0;t<L;t++){const hit=E('rect',{x:x0+(x1-x0)*t/L,y:y0,width:(x1-x0)/L,height:y1-y0,fill:'transparent',class:'cell'},s);
   hit.onmouseenter=()=>{sub.textContent=`t=${t}${ep.z?'  regime A'+(ep.z[t]):''}  s_t=[${S[t].slice(0,4).map(v=>f(v,2)).join(', ')}${d>4?', …':''}]`}}
  const nSw=ep.z?ep.z.slice(1).filter((v,i)=>v!==ep.z[i]).length:0;
- const def=ep.z?`rotation + noise oscillates by design · ${nSw} regime ${nSw===1?'switch':'switches'} (A₀/A₁)`:`rotation + noise oscillates by design · ${d}D state · hover for s_t`;
+ const def=ep.z?`2 hidden linear rules · ${nSw} regime ${nSw===1?'switch':'switches'} (A₀/A₁) · hover for s_t`:`6D linear rotation + noise · channel 1 highlighted in black · hover for s_t`;
  s.onmouseleave=()=>{sub.textContent=def};sub.textContent=def;
 }
 function renderP1(host,sub,ep){
@@ -2507,9 +2552,9 @@ function renderECG(host,sub,ep){
  E('line',{x1:bx-2.5,x2:bx+2.5,y1:by0,y2:by0,stroke:C.ink,'stroke-width':1.2},s);
  E('line',{x1:bx-2.5,x2:bx+2.5,y1:by1,y2:by1,stroke:C.ink,'stroke-width':1.2},s);
  E('text',{x:bx+4,y:(by0+by1)/2+3,class:'m',style:'font-size:9px;fill:'+C.ink,text:'1mV'},s);
- E('text',{x:x0,y:13,class:'k',text:'SYNTHETIC 2-Lead ECG (offline dry-test)'},s);
+ E('text',{x:x0,y:13,class:'k',text:'Synthetic heartbeat (not real patient data)'},s);
  E('text',{x:x0,y:149,class:'m',text:'0.0 s'},s);E('text',{x:x1,y:149,'text-anchor':'end',class:'m',text:'2.0 s'},s);
- sub.textContent=`Synthetic 2-lead ECG (90 Hz, 180 samples) · Lead I (ink), Lead II (teal) · shared 1 mV scale`;
+ sub.textContent=`Synthetic heartbeat (not real patient data · 90 Hz) · Lead I (black), Lead II (teal) · shared 1 mV scale`;
 }
 function renderBilliards(host,sub,ep){
  const W=420,H=156,s=svg(host,W,H),L=ep.xv.length,x0=46,x1=404,y0=24,y1=134;
@@ -2581,9 +2626,9 @@ function renderRobotics(host,sub,spec,ep){
   const [xlo,xhi]=spExtent(all.map(p=>p[0]),.12),[zlo,zhi]=spExtent(all.map(p=>p[1]),.12);
   const X=v=>x0+(x1-x0)*(v-xlo)/(xhi-xlo),Y=v=>y1-(y1-y0)*(v-zlo)/(zhi-zlo);
   E('rect',{x:x0,y:y0,width:x1-x0,height:y1-y0,fill:C.paper,stroke:C.rule,'stroke-width':.75},s);
-  E('path',{d:spPath(ep.ref.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:CH15[1],'stroke-width':1,'stroke-dasharray':'2 2'},s);
   E('path',{d:spPath(ep.nom.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:C.ctrl,'stroke-width':1.4,'stroke-dasharray':'4 2.5'},s);
   E('path',{d:spPath(ep.ora.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:C.ink,'stroke-width':1.45},s);
+  E('path',{d:spPath(ep.ref.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:CH15[1],'stroke-width':1.15,'stroke-dasharray':'2 2'},s);
   // Mark start (green) and shock on BOTH paths (red)
   E('circle',{cx:X(ep.ora[0][0]),cy:Y(ep.ora[0][1]),r:3.2,fill:C.forest},s);
   const sho=ep.ora[ep.t_shock],shn=ep.nom[ep.t_shock];
@@ -2679,7 +2724,7 @@ function renderExp15C(host,sub,ep){
   const bd=document.createElement('div');bd.textContent=it.prompt;
   box.appendChild(hd);box.appendChild(bd);g.appendChild(box)});
  host.innerHTML='';host.appendChild(g);
- sub.textContent='4 in-context rule families + 1 stored-fact ROM family (single-token target)';
+ sub.textContent='Rules written as text: 4 in-context rule families + 1 stored-fact ROM (single-token target)';
 }
 function plate15(){
  const host=$('#p15');host.innerHTML='';
@@ -2704,11 +2749,11 @@ function plate15(){
   else if(spec.id==='s5')renderS5(viz,sub,ep);
   else if(spec.id==='exp15c')renderExp15C(viz,sub,ep);
  });
- $('#r15').textContent=`Showing ${list.length} of ${D.specimens.specimens.length} tasks  ·  Episode ${P15.ep+1} (seed ${D.specimens.seeds[P15.ep]})  ·  Red = shocks, impacts, kinks only`;
+ $('#r15').textContent=`Showing ${list.length} of ${D.specimens.specimens.length} tasks  ·  Example ${P15.ep+1}  ·  Red = shocks, impacts, corners only`;
 }
 {const h=$('#c15');
  tabs(h,'group',D.specimens.groups,()=>P15.g,v=>{P15.g=v;plate15()});
- tabs(h,'episode',D.specimens.seeds.map((s,i)=>[i,`Ep ${i+1} (s${s})`]),()=>P15.ep,v=>{P15.ep=v;plate15()});
+ tabs(h,'example',D.specimens.seeds.map((_,i)=>[i,`Example ${i+1}`]),()=>P15.ep,v=>{P15.ep=v;plate15()});
 }
 plate15();
 
@@ -2737,7 +2782,7 @@ if(location.hash==='#check'){const bad=[];
    let ink=0;for(let q=0;q<d.length;q+=4)ink+=d[q]<80&&d[q+3]===255;if(ink<40)bad.push(`XII:${e}/${i}/${t} canvas ${name} blank`)})}
  pick12('quad2d',0);
  for(const tk of ['c1a','p2'])for(const dir of ['moe_to_qwen7b','qwen7b_to_moe']){Object.assign(P13,{tk,dir});plate13a();scan(`XIII-a:${tk}/${dir}`)}
- Object.assign(P13,{tk:'c1a',dir:'moe_to_qwen7b'});plate13a();
+ Object.assign(P13,{tk:'p2',dir:'qwen7b_to_moe'});plate13a();
  for(const cm of ['ar_uniform_span_copy','ar_assoc_recall'])for(const stk of ['c2','c1a']){Object.assign(P13,{cm,stk});plate13b();scan(`XIII-b:${cm}/${stk}`)}
  Object.assign(P13,{cm:'ar_uniform_span_copy',stk:'c2'});plate13b();
  plate14a();plate14b();plate14c();
@@ -2758,33 +2803,34 @@ def plate(n, title, line, body):
             f'<div>{body}</div></section>')
 
 
-UNIV_LINE = "Causal AR transfers across text, code, proteins, and Mamba; MLM and vision SSL fail."
-PHYS_LINE = "Frozen slices predict chaotic derivatives; rollouts stay bounded but settle; RowShuffle and RLS diverge."
-CROSS_LINE = "Task-fitted maps join proteins, text and SSM; English-fitted maps stay near chance or worse."
+UNIV_LINE = "Next-token models transfer; masked-token and vision models do no better than guessing zero."
+PHYS_LINE = "One-step physics predictions transfer. Free-running Lorenz forecasts lose the true path within six frames."
+CROSS_LINE = "Task-fitted maps join proteins, text and SSM; English-fitted maps stay near guess zero."
 CROSS_NOTES = ["dashed: a control wins  ·  random-init Mamba is an equally good front half",
                "omitted: Qwen → Llama engpca512, whose source adapter fails"]
 assert max(len(x.split()) for x in [UNIV_LINE, PHYS_LINE, CROSS_LINE]) <= 14
 assert len([w for x in [CROSS_LINE, *CROSS_NOTES] for w in x.split() if w not in "·→"]) <= 35
-COMPILE_LINE = "ar_bursty stitches best. Frozen slices beat RLS on the quadrotor, but so does RowShuffle; RLS has lower arm RMSE."
-COMPILE_NOTE = "Mamba-7B omitted: slow scan on L4."
+COMPILE_LINE = "Bursty next-token pretraining stitches best (alone: 0.954). Frozen and shuffled slices beat adaptive LS on quadrotor; LS wins arm."
+COMPILE_NOTE = "Mamba-7B omitted (slow scan)."
 assert 15 <= len(f"{COMPILE_LINE} {COMPILE_NOTE}".split()) <= 25
-CRYSTAL_LINE = "Deleting 100% of routed MoE improves transfer, compresses erank 28%, and unmasks quadratic statistics. A 25.3M integer compiler snaps and stitches bidirectionally."
-PURE_LINE = "Zeroing MLPs explodes WikiText PPL 3,545× while preserving transfer, 288 MB 129.5 Hz control, and a +30.1σ two-head circuit."
-SPEC_LINE = "What each task looks like (raw task data). No learned model predictions except CL-Arm (Qwen3-30B 0% MLP); Quad & Hopper show Oracle vs NominalPD."
+CRYSTAL_LINE = "Remove every MLP from a Qwen3 slice, refit the linear maps, and error falls. A 25M integer-trained model also stitches both ways on dynamics."
+PURE_LINE = "Without MLPs, language breaks; the tasks survive once the linear maps are refit. In a small synthetic model, two heads carry the dynamics task."
+SPEC_LINE = "What the model sees and what it must predict, one example per task. Black is truth, blue is a frozen model, grey is a baseline."
 assert max(len(x.split()) for x in [CRYSTAL_LINE, PURE_LINE, SPEC_LINE]) <= 26
-SCALE_LINE = "C1a saturates by 7B; 2-hop peaks at 72B, S5 at 32B."
+SCALE_LINE = "Bigger is not reliably better. Regression is best at 7B, two-hop recall at 72B."
+GLOBAL_KEY = "Error: 0 = perfect, ~1 = guess zero (0.5 for bits) · L: sequence length (trained short, tested long) · Shuffled weights: same numbers, rows scrambled · Blue = frozen model · Black = truth / scratch · Grey = baseline · Red = removed or shock."
 HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Borrowed Geometry</title><style>{CSS}</style></head><body><main>
-<header><h1>Borrowed Geometry</h1><p class="sub">Causal autoregressive pretraining forges transferable, cross-family circuits.</p><p class="facts">{facts}</p></header>
-{plate("I", "The Operator", "Linear in, six frozen layers, linear out.",
+<header><h1>Borrowed Geometry</h1><p class="sub">Take a few layers from a language model and freeze them. Train one linear map in and one linear map out. The frozen layers then solve regression, physics, and lookup tasks they never saw. (A small transformer trained from scratch usually has lower error; the question here is what pretraining already contains.)</p><p class="facts">{facts}</p><p class="key">{GLOBAL_KEY}</p></header>
+{plate("I", "The Operator", "Only the two linear maps are trained.",
        '<div class="ctl" id="c1"></div><div id="p1"></div><div id="p1m"></div>')}
 {plate("II", "Single-Head Knockout", "Most tasks hinge on one English previous-token head. Nulls: Gemma-31B recall, Mistral L12–17; Qwen-72B regression needs k=4.",
        '<div class="ctl" id="c2"></div><div id="p2"></div><div class="read" id="r2"></div><div id="p2b" style="margin-top:28px"></div><div class="read" id="r2b"></div><div class="read" id="n2"></div>')}
 {plate("III", "Extrapolation", "Shaded: training lengths.",
        '<div class="ctl" id="c3"></div><div id="p3"></div><div class="read" id="r3"></div>')}
-{plate("IV", "Depth &amp; Order", "Bit error at L=60. Stems run from chance.",
+{plate("IV", "Depth &amp; Order", "Bit error at L=60. Stems run from guess zero.",
        '<div id="p4"></div><div class="read" id="r4"></div>')}
-{plate("V", "Circuit Docking", "Stats matching docks small residual std, breaks large.",
+{plate("V", "Matching Input Scale", "Rescaling inputs to the model's usual activation size helps Mistral and Llama and hurts Qwen.",
        '<div id="p5"></div><div class="read" id="r5"></div>')}
 {plate("VI", "Scale", SCALE_LINE, '<div class="ctl" id="c6"></div><div id="p6"></div><div class="read" id="r6"></div>')}
 {plate("VII", "Cross-Family Stitching", "Cut between prev-token and induction, both directions stitch zero-shot at 4× OOD.",
@@ -2799,12 +2845,12 @@ HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
        '<div class="ctl" id="c11t" style="margin-top:28px"></div><div id="p11t"></div><div class="read" id="r11t"></div>'
        f'<div id="p11r" style="margin-top:36px"></div><div class="read">{CROSS_NOTES[1]}</div><div class="read" id="r11r"></div>')}
 {plate("XII", "Synthetic Compiler &amp; Closed-Loop Flight", COMPILE_LINE,
-       f'<div class="ctl" style="margin-bottom:10px"><span><i>Synthetic {SYNTH_PARAMS / 1e6:.0f}M → Frontier Stitch</i></span></div><div class="ctl" id="c12"></div><div id="p12"></div>'
+       '<div class="ctl" style="margin-bottom:10px"><span><i>A. Synthetic-trained front half → frozen back half</i></span></div><div class="ctl" id="c12"></div><div id="p12"></div>'
        '<div class="read" id="r12" style="min-height:34px"></div>'
-       '<div class="ctl" style="margin:28px 0 10px"><span><i>Closed-Loop Adaptive Flight &amp; Manipulation</i></span></div><div class="ctl" id="c12f"></div>'
+       '<div class="ctl" style="margin:28px 0 10px"><span><i>B. Closed-loop robot control after mid-flight fault</i></span></div><div class="ctl" id="c12f"></div>'
        '<div id="p12h"></div><canvas id="p12c"></canvas><div id="p12e" style="margin-top:18px"></div><div id="p12t" style="margin-top:32px"></div>'
        f'<div class="read">{COMPILE_NOTE}</div>')}
-{plate("XIII", "The Algorithmic Crystal &amp; Universal Compiler", CRYSTAL_LINE,
+{plate("XIII", "Deleting the MLPs", CRYSTAL_LINE,
        '<div class="ctl" id="c13a"></div><div id="p13a"></div><div class="read" id="r13a"></div>'
        '<div class="ctl" id="c13b" style="margin-top:32px"></div><div id="p13b"></div><div class="read" id="r13b"></div>')}
 {plate("XIV", "The Pure-Attention Crystal &amp; Causal Closure", PURE_LINE,

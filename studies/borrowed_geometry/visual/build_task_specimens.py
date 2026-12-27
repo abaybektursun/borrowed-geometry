@@ -34,6 +34,25 @@ from studies.borrowed_geometry.lib import (
 STUDY = Path(__file__).resolve().parent.parent
 OUT = Path(__file__).resolve().parent / "task_specimens.json"
 SEEDS = [42, 43, 44]
+STICK_SEEDS = [44, 45, 46]
+
+
+def _causal_online_ridge(xs: torch.Tensor, ys: torch.Tensor, y_clean: torch.Tensor, lam: float = 0.5) -> tuple[list[float], float]:
+    """Strictly causal online ridge regression: predict t using ONLY examples 0..t-1 (0.0 at t=0)."""
+    X = xs.double()
+    y = ys.double()
+    yc = y_clean.double()
+    L, d = X.shape
+    preds = torch.zeros(L, dtype=torch.float64)
+    eye = torch.eye(d, dtype=torch.float64) * lam
+    for t in range(1, L):
+        Xp = X[:t]
+        yp = y[:t]
+        A = Xp.T @ Xp + eye
+        w_hat = torch.linalg.solve(A, Xp.T @ yp)
+        preds[t] = X[t] @ w_hat
+    mse = float(torch.mean((preds[L // 2 :] - yc[L // 2 :]) ** 2).item())
+    return r(preds, 3), r(mse, 3)
 
 
 def r(val: Any, nd: int = 3) -> Any:
@@ -90,18 +109,23 @@ def sample_c1a(seed: int) -> dict[str, Any]:
     assert torch.allclose(batch.inputs[0, 1 : 2 * L + 1 : 2, :8], xs[0], atol=1e-6)
     assert torch.allclose(batch.targets[0, 1 : 2 * L + 1 : 2, 0], ys[0, :, 0], atol=1e-6)
     w_vec = w[0, :, 0]
-    e1, e2 = _ortho_basis_2d(w_vec)
-    surf = _eval_surface_2d(e1, e2, lambda pts: pts @ w_vec)
+    w_norm = float(w_vec.norm().clamp_min(1e-8).item())
+    u_w = w_vec / w_norm
+    proj = xs[0] @ u_w
+    s_lo = min(-2.2, float(proj.min().item()) - 0.25)
+    s_hi = max(2.2, float(proj.max().item()) + 0.25)
+    y_ridge, ridge_mse = _causal_online_ridge(xs[0], ys[0, :, 0], y_clean[0, :, 0])
     return dict(
-        X=r(xs[0], 3),           # 16 x 8
-        y=r(ys[0, :, 0], 3),     # 16
+        y=r(ys[0, :, 0], 3),
         y_clean=r(y_clean[0, :, 0], 3),
-        w=r(w_vec, 3),           # 8
-        surf=surf,               # 13 x 13 exact 2D slice of f(x)
+        y_ridge=y_ridge,
+        ridge_mse=ridge_mse,
+        proj=r(proj, 3),
+        line=r([[s_lo, w_norm * s_lo], [s_hi, w_norm * s_hi]], 3),
     )
 
 
-def sample_c1b(seed: int) -> dict[str, Any]:
+def sample_c1c(seed: int) -> dict[str, Any]:
     task = tasks.InContextNonlinearRegressionTask(d=4, hidden=16, noise_std=0.1)
     L = 16
     batch = task.sample(1, L, seed=seed)
@@ -116,28 +140,29 @@ def sample_c1b(seed: int) -> dict[str, Any]:
     xs = torch.randn(1, L, 4, generator=gen)
     f_x = torch.bmm(F.relu(torch.bmm(xs, w1) + b1), w2)
     eps = torch.randn(1, L, 1, generator=gen) * 0.1
-    ys = (f_x - mu_ref) / std_ref + eps
+    y_clean = (f_x - mu_ref) / std_ref
+    ys = y_clean + eps
     assert torch.allclose(batch.inputs[0, 1 : 2 * L + 1 : 2, :4], xs[0], atol=1e-6)
     assert torch.allclose(batch.targets[0, 1 : 2 * L + 1 : 2, 0], ys[0, :, 0], atol=1e-6)
-    # Top-2 singular directions of W1^T capture the strongest ReLU folds
+    # 81-point 1D cut along top singular direction e1 of W1^T
     _, _, vh = torch.linalg.svd(w1[0].T, full_matrices=False)
-    e1, e2 = _ortho_basis_2d(vh[0], vh[1])
+    e1 = vh[0] / vh[0].norm().clamp_min(1e-8)
     mu0, std0 = float(mu_ref.item()), float(std_ref.item())
-    surf = _eval_surface_2d(
-        e1, e2, lambda pts: ((F.relu(pts @ w1[0] + b1[0]) @ w2[0]).squeeze(-1) - mu0) / std0
-    )
-    xc = xs[0] - xs[0].mean(dim=0, keepdim=True)
-    _, _, vh_x = torch.linalg.svd(xc, full_matrices=False)
-    pc1 = xc @ vh_x[0]
+    cut_s = torch.linspace(-2.5, 2.5, 81)
+    cut_pts = cut_s.unsqueeze(1) * e1.unsqueeze(0)
+    cut_y = ((F.relu(cut_pts @ w1[0] + b1[0]) @ w2[0]).squeeze(-1) - mu0) / std0
+    y_ridge, ridge_mse = _causal_online_ridge(xs[0], ys[0, :, 0], y_clean[0, :, 0])
     return dict(
-        X=r(xs[0], 3),
         y=r(ys[0, :, 0], 3),
-        pc1=r(pc1, 3),
-        surf=surf,
+        y_clean=r(y_clean[0, :, 0], 3),
+        y_ridge=y_ridge,
+        ridge_mse=ridge_mse,
+        cut_s=r(cut_s, 3),
+        cut_y=r(cut_y, 3),
     )
 
 
-def sample_c2(seed: int) -> dict[str, Any]:
+def sample_l4b(seed: int) -> dict[str, Any]:
     task = tasks.InContextBilinearRegressionTask(d=4, noise_std=0.1)
     L = 16
     batch = task.sample(1, L, seed=seed)
@@ -146,22 +171,25 @@ def sample_c2(seed: int) -> dict[str, Any]:
     u, v = q[:, :, 0], q[:, :, 1]
     xs = torch.randn(1, L, 4, generator=gen)
     eps = torch.randn(1, L, 1, generator=gen) * 0.1
-    y_quad = (torch.bmm(xs, u.unsqueeze(-1)) * torch.bmm(xs, v.unsqueeze(-1)))[0, :, 0]
-    ys = y_quad + eps[0, :, 0]
+    y_clean = (torch.bmm(xs, u.unsqueeze(-1)) * torch.bmm(xs, v.unsqueeze(-1)))[0, :, 0]
+    ys = y_clean + eps[0, :, 0]
     assert torch.allclose(batch.inputs[0, 1 : 2 * L + 1 : 2, :4], xs[0], atol=1e-6)
     assert torch.allclose(batch.targets[0, 1 : 2 * L + 1 : 2, 0], ys, atol=1e-6)
-    # Best linear fit (OLS with intercept) to contrast against true quadratic y_quad
-    X_aug = torch.cat([xs[0], torch.ones(L, 1)], dim=1)
-    beta = torch.linalg.lstsq(X_aug, ys.unsqueeze(1)).solution
-    y_lin = (X_aug @ beta).squeeze(1)
     u0, v0 = u[0], v[0]
-    surf = _eval_surface_2d(u0, v0, lambda pts: (pts @ u0) * (pts @ v0))
+    u_proj = xs[0] @ u0
+    v_proj = xs[0] @ v0
+    span = 2.5
+    surf = _eval_surface_2d(u0, v0, lambda pts: (pts @ u0) * (pts @ v0), n=17, span=span)
+    y_ridge, ridge_mse = _causal_online_ridge(xs[0], ys, y_clean)
     return dict(
-        X=r(xs[0], 3),
         y=r(ys, 3),
-        y_quad=r(y_quad, 3),
-        y_lin=r(y_lin, 3),
+        y_clean=r(y_clean, 3),
+        y_ridge=y_ridge,
+        ridge_mse=ridge_mse,
+        u_proj=r(u_proj, 3),
+        v_proj=r(v_proj, 3),
         surf=surf,
+        surf_span=span,
     )
 
 
@@ -185,28 +213,41 @@ def sample_t3_tropical(seed: int) -> dict[str, Any]:
     # Verify identity with lat["y_clean"]
     y_ep_raw, _ = task._eval_ridge(xs.unsqueeze(0).double(), W_ref, b_ref, a_ref)
     assert torch.allclose(((y_ep_raw - mu_ref) / std_ref).float(), lat["y_clean"], atol=1e-4)
-    # Evaluate exact 2D tropical ridge surface along top-2 singular directions of W
-    _, _, vh = torch.linalg.svd(W, full_matrices=False)
-    e1, e2 = _ortho_basis_2d(vh[0], vh[1])
-    grid_pts = torch.stack([
-        s1 * e1 + s2 * e2
-        for s1 in torch.linspace(-2.0, 2.0, 17)
-        for s2 in torch.linspace(-2.0, 2.0, 17)
-    ])
-    z_raw, _ = task._eval_ridge(grid_pts.unsqueeze(0).double(), W_ref, b_ref, a_ref)
-    z_std = ((z_raw[0, :, 0].float() - mu_ref) / std_ref).reshape(17, 17)
+    # 81-point 1D cut along top singular direction e1 of W + exact kink positions
+    _, _, vh = torch.linalg.svd(W.double(), full_matrices=False)
+    e1 = vh[0] / vh[0].norm().clamp_min(1e-8)
+    cut_s = torch.linspace(-2.5, 2.5, 81, dtype=torch.float64)
+    cut_pts = cut_s.unsqueeze(1) * e1.unsqueeze(0)
+    cut_raw, _ = task._eval_ridge(cut_pts.unsqueeze(0), W_ref, b_ref, a_ref)
+    cut_y = (cut_raw[0, :, 0] - mu_ref) / std_ref
+    # Exact kink roots: w_k · (s * e1) = b_k  =>  s_k = b_k / (w_k · e1)
+    cut_kinks: list[list[float]] = []
+    for k in range(task.n_ridges):
+        denom = float((W_ref[0, k] @ e1).item())
+        if abs(denom) > 1e-6:
+            sk = float(b_ref[0, 0, k].item()) / denom
+            if -2.5 <= sk <= 2.5:
+                yk_raw, _ = task._eval_ridge((sk * e1).reshape(1, 1, -1), W_ref, b_ref, a_ref)
+                yk = float((yk_raw[0, 0, 0].item() - mu_ref) / std_ref)
+                cut_kinks.append([r(sk, 3), r(yk, 3)])
+    cut_kinks.sort(key=lambda p: p[0])
+    y_clean = lat["y_clean"][0, :, 0]
+    y_ridge, ridge_mse = _causal_online_ridge(xs, ys, y_clean)
     return dict(
-        X=r(xs, 3),
         y=r(ys, 3),
-        y_clean=r(lat["y_clean"][0, :, 0], 3),
+        y_clean=r(y_clean, 3),
+        y_ridge=y_ridge,
+        ridge_mse=ridge_mse,
         kink=kink,
-        surf=r(z_std, 3),
+        cut_s=r(cut_s, 3),
+        cut_y=r(cut_y, 3),
+        cut_kinks=cut_kinks,
     )
 
 
 # ---------- 2. Dynamics ----------
 
-def sample_l4a(seed: int) -> dict[str, Any]:
+def sample_c2_lds(seed: int) -> dict[str, Any]:
     task = tasks.InContextLDSTask(d=6)
     L = 32
     batch = task.sample(1, L, seed=seed)
@@ -215,7 +256,7 @@ def sample_l4a(seed: int) -> dict[str, Any]:
     return dict(S=r(states, 3))
 
 
-def sample_l4b(seed: int) -> dict[str, Any]:
+def sample_l4a_slds(seed: int) -> dict[str, Any]:
     task = tasks.InContextSwitchingLDSTask(d=4)
     L = 32
     batch, lat = task.sample_with_latents(1, L, seed=seed)
@@ -643,50 +684,50 @@ def main() -> None:
     arm_eps = sample_arm2link_saved()
     specimens = [
         # 1. Regression (4)
-        dict(id="c1a", group="regression", code="C1a", title="Linear Regression", meta="d=8 · L=16 · y=wᵀx+ε",
+        dict(id="c1a", group="regression", code="C1a", title="Linear regression", meta="d=8 · L=16 · y=wᵀx+ε",
              episodes=[sample_c1a(s) for s in SEEDS]),
-        dict(id="c1b", group="regression", code="C1b", title="Nonlinear MLP Regression", meta="d=4 · L=16 · 2-layer ReLU",
-             episodes=[sample_c1b(s) for s in SEEDS]),
-        dict(id="c2", group="regression", code="C2", title="Bilinear Regression", meta="d=4 · L=16 · y=(uᵀx)(vᵀx)",
-             episodes=[sample_c2(s) for s in SEEDS]),
-        dict(id="t3_tropical", group="regression", code="T3", title="Tropical Piecewise-Linear", meta="d=8 · 4 ridges · L=16",
+        dict(id="c1c", group="regression", code="C1c", title="Nonlinear regression", meta="d=4 · L=16 · 16 ReLU hinges",
+             episodes=[sample_c1c(s) for s in SEEDS]),
+        dict(id="l4b", group="regression", code="L4-B", title="Product of two projections", meta="d=4 · L=16 · y=(uᵀx)(vᵀx)",
+             episodes=[sample_l4b(s) for s in SEEDS]),
+        dict(id="t3_tropical", group="regression", code="T3", title="Piecewise-linear ridges", meta="d=8 · 4 ridges · L=16",
              episodes=[sample_t3_tropical(s) for s in SEEDS]),
         # 2. Dynamics (2)
-        dict(id="l4a", group="dynamics", code="L4-A", title="Linear Dynamical System", meta="d=6 · ρ=0.98 · L=32",
-             episodes=[sample_l4a(s) for s in SEEDS]),
-        dict(id="l4b", group="dynamics", code="L4-B", title="Switching LDS", meta="d=4 · 2 regimes · L=32",
-             episodes=[sample_l4b(s) for s in SEEDS]),
+        dict(id="c2", group="dynamics", code="C2", title="Linear dynamics", meta="d=6 · ρ=0.98 · L=32",
+             episodes=[sample_c2_lds(s) for s in SEEDS]),
+        dict(id="l4a", group="dynamics", code="L4-A", title="Switching dynamics", meta="d=4 · 2 regimes · L=32",
+             episodes=[sample_l4a_slds(s) for s in SEEDS]),
         # 3. Physics & PDE (5)
-        dict(id="p1", group="physics", code="P1", title="2-Link Planar Arm", meta="inv. dynamics · payload shock · L=24",
+        dict(id="p1", group="physics", code="P1", title="2-link planar arm", meta="inv. dynamics · payload shock · L=24",
              episodes=[sample_p1(s) for s in SEEDS]),
-        dict(id="p2", group="physics", code="P2", title="Haar-Rotated Lorenz-63", meta="chaotic 3D attractor · L=64",
+        dict(id="p2", group="physics", code="P2", title="Rotated Lorenz-63", meta="chaotic 3D attractor · L=64",
              episodes=[sample_p2(s) for s in SEEDS]),
-        dict(id="p3", group="physics", code="P3", title="Chaotic Double Pendulum", meta="Euler-Lagrange · L=48",
+        dict(id="p3", group="physics", code="P3", title="Double pendulum", meta="chaotic 2-arm · L=48",
              episodes=[sample_p3(s) for s in SEEDS]),
-        dict(id="ks_pde", group="physics", code="KS-PDE", title="Kuramoto-Sivashinsky", meta="N=64 · 8 modes · L=48",
+        dict(id="ks_pde", group="physics", code="KS-PDE", title="Kuramoto-Sivashinsky PDE", meta="N=64 · 8 modes · L=48",
              episodes=[sample_ks_pde(s) for s in SEEDS]),
-        dict(id="ecg", group="physics", code="ECG", title="Synthetic 2-Lead ECG", meta="offline dry-test · 90 Hz",
+        dict(id="ecg", group="physics", code="ECG", title="Synthetic heartbeat", meta="not real patient data · 90 Hz",
              episodes=[sample_ecg(i) for i in range(3)]),
         # 4. Contact (2)
-        dict(id="t1_billiards", group="contact", code="T1", title="Wall-Impact Billiards", meta="1D bouncing ball · L=32",
+        dict(id="t1_billiards", group="contact", code="T1", title="Bouncing ball", meta="1D wall impacts · L=32",
              episodes=[sample_billiards(s) for s in SEEDS]),
-        dict(id="t2_stick_slip", group="contact", code="T2", title="Stick-Slip Friction", meta="Coulomb dry friction · L=32",
-             episodes=[sample_stick_slip(s) for s in SEEDS]),
+        dict(id="t2_stick_slip", group="contact", code="T2", title="Stick-slip friction", meta="dry friction · L=32",
+             episodes=[sample_stick_slip(s) for s in STICK_SEEDS]),
         # 5. Robotics (3)
-        dict(id="cl_arm", group="robotics", code="CL-Arm", title="2-Link Arm Control", meta="MODEL RESULT · Exp 11A",
+        dict(id="cl_arm", group="robotics", code="CL-Arm", title="2-link arm control", meta="MODEL RESULT · Exp 11A",
              episodes=arm_eps),
-        dict(id="cl_quad", group="robotics", code="CL-Quad", title="2D Quadrotor Control", meta="Oracle vs PD · no model",
+        dict(id="cl_quad", group="robotics", code="CL-Quad", title="2D quadrotor control", meta="Oracle vs fixed PD · no model",
              episodes=[sample_quad2d(s) for s in SEEDS]),
-        dict(id="cl_hopper", group="robotics", code="Hopper", title="Contact Hopper Fault", meta="Oracle vs PD · z=0 ground",
+        dict(id="cl_hopper", group="robotics", code="Hopper", title="Hopping robot fault", meta="Oracle vs fixed PD · z=0 ground",
              episodes=[sample_hopper(s) for s in SEEDS]),
         # 6. Symbolic & Language (4)
-        dict(id="ar", group="symbolic", code="AR", title="Associative Recall", meta="8-bit key→val · L=6",
+        dict(id="ar", group="symbolic", code="AR", title="Key-value lookup", meta="8-bit key→val · L=6",
              episodes=[sample_ar(s) for s in SEEDS]),
-        dict(id="multihop", group="symbolic", code="2-Hop", title="Multi-Hop Recall", meta="8-bit k1→k2→v · L=6",
+        dict(id="multihop", group="symbolic", code="2-Hop", title="Two-hop lookup", meta="8-bit k1→k2→v · L=6",
              episodes=[sample_multihop(s) for s in SEEDS]),
-        dict(id="s5", group="symbolic", code="S5", title="S5 Permutation Tracking", meta="5-strand braid · L=8",
+        dict(id="s5", group="symbolic", code="S5", title="Permutation tracking", meta="5-strand braid · L=8",
              episodes=[sample_s5(s) for s in SEEDS]),
-        dict(id="exp15c", group="symbolic", code="Exp 15C", title="Language CPU & ROM", meta="4 rule families + 1 ROM",
+        dict(id="exp15c", group="symbolic", code="Exp 15C", title="Rules written as text", meta="4 rule families + 1 stored-fact ROM",
              episodes=[sample_exp15c(i, s) for i, s in enumerate(SEEDS)]),
     ]
     assert len(specimens) == 20
