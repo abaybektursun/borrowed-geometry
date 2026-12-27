@@ -2301,30 +2301,36 @@ function renderRegression(host,sub,spec,ep){
   const hit=E('rect',{x:hx0+t*cw,y:hy0,width:cw,height:hy1-hy0,fill:'transparent',class:'cell'},s);
   hit.onmouseenter=()=>{sub.textContent=`t=${t}  GT y=${f(y[t],2)}  INPUT x=[${X[t].slice(0,4).map(v=>f(v,1)).join(', ')}${d>4?', …':''}]`}}
  E('rect',{x:hx0,y:hy0,width:hx1-hx0,height:hy1-hy0,fill:'none',stroke:C.rule,'stroke-width':.75},s);
- // Middle: y_t sequence (Ground Truth target)
+ // Middle: y_t stems across i.i.d. shots t=0..L-1 (NOT a time-series curve)
  const sx0=176,sx1=298,sy0=22,sy1=134,[ylo,yhi]=spExtent(y,.14);
  const SX=t=>sx0+(sx1-sx0)*t/(L-1),SY=v=>sy1-(sy1-sy0)*(v-ylo)/(yhi-ylo);
+ const y0px=SY(Math.max(ylo,Math.min(yhi,0)));
  E('text',{x:sx0,y:13,class:'k',style:'fill:'+C.red,text:'GROUND TRUTH y_t'},s);
- if(ylo<0&&yhi>0)E('line',{x1:sx0,x2:sx1,y1:SY(0),y2:SY(0),stroke:C.rule,'stroke-dasharray':'2 2'},s);
- E('path',{d:spPath(y.map((v,t)=>[SX(t),SY(v)])),fill:'none',stroke:C.ink,'stroke-width':1.35},s);
+ E('line',{x1:sx0,x2:sx1,y1:y0px,y2:y0px,stroke:C.rule,'stroke-dasharray':'2 2'},s);
  y.forEach((v,t)=>{const col=spec.id==='t3_tropical'?PAL15[ep.ridge[t]%4]:C.blue;
-  E('circle',{cx:SX(t),cy:SY(v),r:spec.id==='t3_tropical'&&ep.kink[t]?3.6:2.3,fill:col,stroke:spec.id==='t3_tropical'&&ep.kink[t]?C.red:'none','stroke-width':1.2},s)});
- E('text',{x:sx0,y:147,class:'m',text:`[${f(Math.min(...y),1)}, ${f(Math.max(...y),1)}]`},s);
- // Right: scatter
+  E('line',{x1:SX(t),x2:SX(t),y1:y0px,y2:SY(v),stroke:C.rule,'stroke-width':1.1},s);
+  E('circle',{cx:SX(t),cy:SY(v),r:spec.id==='t3_tropical'&&ep.kink[t]?3.6:2.6,fill:col,stroke:spec.id==='t3_tropical'&&ep.kink[t]?C.red:'none','stroke-width':1.2},s)});
+ E('text',{x:sx0,y:147,class:'m',text:`i.i.d. [${f(Math.min(...y),1)},${f(Math.max(...y),1)}]`},s);
+ // Right: scatter (vertical axis = GT y_t)
  const rx0=314,rx1=412,ry0=22,ry1=134;
  const xvals=spec.id==='c1a'?ep.y_clean:spec.id==='c1b'?ep.pc1:spec.id==='c2'?ep.y_quad:ep.y_clean;
  const [rlo,rhi]=spExtent(spec.id==='c2'?[...xvals,...ep.y_lin]:xvals,.14);
  const RX=v=>rx0+(rx1-rx0)*(v-rlo)/(rhi-rlo),RY=v=>ry1-(ry1-ry0)*(v-ylo)/(yhi-ylo);
  E('rect',{x:rx0,y:ry0,width:rx1-rx0,height:ry1-ry0,fill:C.paper,stroke:C.rule,'stroke-width':.75},s);
- const rlbl=spec.id==='c1a'?'wᵀx vs GT y':spec.id==='c1b'?'PC1 vs GT y':spec.id==='c2'?'GT quad vs lin':'clean vs GT y';
+ const rlbl=spec.id==='c1a'?'x:wᵀx · y:GT':spec.id==='c1b'?'x:PC1 · y:GT':spec.id==='c2'?'x:pred · y:GT':'x:f(x) · y:GT';
  E('text',{x:rx0,y:13,class:'k',text:rlbl},s);
  if(spec.id!=='c1b'){const a=Math.max(rlo,ylo),b=Math.min(rhi,yhi);
   if(b>a)E('line',{x1:RX(a),y1:RY(a),x2:RX(b),y2:RY(b),stroke:C.rule,'stroke-dasharray':'2 2'},s)}
+ else{const mx=xvals.reduce((a,b)=>a+b,0)/L,my=y.reduce((a,b)=>a+b,0)/L;
+  let num=0,den=0;for(let i=0;i<L;i++){num+=(xvals[i]-mx)*(y[i]-my);den+=(xvals[i]-mx)**2}
+  const sl=den>1e-6?num/den:0,ic=my-sl*mx;
+  const yA=Math.max(ylo,Math.min(yhi,sl*rlo+ic)),yB=Math.max(ylo,Math.min(yhi,sl*rhi+ic));
+  E('line',{x1:RX(rlo),y1:RY(yA),x2:RX(rhi),y2:RY(yB),stroke:C.rule,'stroke-dasharray':'2 2'},s)}
  if(spec.id==='c2'){ep.y_lin.forEach((v,t)=>E('circle',{cx:RX(v),cy:RY(y[t]),r:2.4,fill:'none',stroke:C.ctrl,'stroke-width':1},s))}
  xvals.forEach((v,t)=>{const isK=spec.id==='t3_tropical'&&ep.kink[t];
   E('circle',{cx:RX(v),cy:RY(y[t]),r:isK?3.4:2.5,fill:isK?C.red:C.blue,opacity:.88},s)});
- E('text',{x:rx1,y:147,'text-anchor':'end',class:'m',text:spec.id==='c2'?'blue:GT quad · o:lin':spec.id==='t3_tropical'?'red: kink':`n=${L}`},s);
- s.onmouseleave=()=>{sub.textContent=spec.id==='t3_tropical'?`active ridges: ${new Set(ep.ridge).size}/4 · kinks: ${ep.kink.filter(Boolean).length}`:`hover INPUT heatmap for (t, x_t, GT y_t)`};
+ E('text',{x:rx1,y:147,'text-anchor':'end',class:'m',text:spec.id==='c2'?'●true  ○linOLS':spec.id==='t3_tropical'?'red: kink':spec.id==='c1b'?'dash: lin fit':`n=${L}`},s);
+ s.onmouseleave=()=>{sub.textContent=spec.id==='t3_tropical'?`dot color = active ridge (1..4) · red ring = kink (${ep.kink.filter(Boolean).length})`:`hover INPUT heatmap for (t, x_t, GT y_t)`};
  s.onmouseleave();
 }
 function renderDynamics(host,sub,spec,ep){
