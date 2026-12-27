@@ -1048,6 +1048,8 @@ ko14 = dict(
 )
 pure14 = dict(ppl=ppl14, transfer=transfer14, stitch=stitch14, robo=robo14, robo_runs=robo14_runs, ko=ko14)
 SPECIMENS = load(Path(__file__).resolve().parent / "task_specimens.json")
+_P15_PREDS_PATH = STUDY / "results" / "plate15_preds" / "predictions.json"
+PLATE15_PREDS = load(_P15_PREDS_PATH) if _P15_PREDS_PATH.is_file() else {}
 
 MODELS = {m: (lambda n: n[0].upper() + n[1:])(FAM[m]["model_id"].split("/")[1]) for m in knock}
 for m in ["mistral", "mistral_shift"]:
@@ -1055,7 +1057,7 @@ for m in ["mistral", "mistral_shift"]:
 DATA = dict(models=MODELS, operator=operator, knock=knock, probes=probes, notes=notes, curves=curves, depth=depth,
             slices=slices, docking=docking, scale=scale, stitch=stitch, suff=suff, emergence=emergence, univ=univ,
             physics=physics, cross=cross, compiler=compiler, closed=closed, crystal13=crystal13, pure14=pure14,
-            specimens=SPECIMENS)
+            specimens=SPECIMENS, plate15_preds=PLATE15_PREDS)
 
 fmt_b = lambda x: f"{x:g}B"
 QS = [size_b(META4[m]["model_id"]) for m in QWEN] + [size_b(META5[m]["model_id"]) for m in Q5]
@@ -1467,14 +1469,23 @@ canvas{display:block;width:100%}
 @media (max-width:860px){.spec-grid{grid-template-columns:1fr}}
 .spec-card{background:var(--sheet);border:1px solid var(--rule);padding:11px 13px 9px;display:flex;flex-direction:column;gap:6px}
 .spec-card.wide{grid-column:1/-1}
-.spec-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1px solid var(--rule);padding-bottom:5px}
+.spec-head{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--rule);padding-bottom:5px;flex-wrap:wrap}
 .spec-left{display:flex;align-items:baseline;gap:7px;min-width:0}
 .spec-code{font:600 11px var(--mono);color:var(--blue);letter-spacing:.02em;flex-shrink:0}
-.spec-title{font:500 12.5px var(--sans);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.spec-meta{font:10px var(--mono);color:var(--gr);white-space:nowrap;flex-shrink:0}
+.spec-title{font:600 12.5px var(--sans);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spec-badge{font:600 8.5px var(--mono);letter-spacing:.04em;padding:2px 6px;border:1px solid var(--rule);white-space:nowrap;flex-shrink:0}
+.spec-badge.real{color:var(--blue);background:#EEF2F8;border-color:#C5D2E4}
+.spec-badge.nomodel{color:var(--gr);background:var(--paper);border-color:var(--rule)}
+.spec-desc{font:11.5px/1.38 var(--sans);color:#3B3935;margin:0}
+.spec-legend{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font:11px/1.3 var(--mono);color:var(--ink);background:var(--sheet);border:1px solid var(--rule);padding:8px 12px;margin:0 0 14px}
+.spec-leg-item{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.spec-sw{display:inline-block;width:16px;height:0;border-top:2px solid var(--ink)}
+.spec-sw.blue{border-color:var(--blue)}
+.spec-sw.grey{border-color:var(--ctrl);border-top-style:dashed}
+.spec-sw.red{width:8px;height:8px;border:none;border-radius:50%;background:var(--red)}
 .spec-viz{width:100%}
 .spec-viz canvas{display:block;width:100%;height:auto}
-.spec-sub{font:10.5px/1.35 var(--mono);font-variant-numeric:tabular-nums;color:var(--gr);min-height:15px;white-space:normal;word-break:break-word}
+.spec-sub{font:10px/1.35 var(--mono);font-variant-numeric:tabular-nums;color:var(--gr);min-height:14px;white-space:normal;word-break:break-word}
 .prompt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:2px}
 .prompt-box{background:var(--paper);border:1px solid var(--rule);padding:8px 10px;font:10.5px/1.38 var(--mono);color:var(--ink);white-space:pre-wrap;overflow:hidden}
 .prompt-lbl{font:600 9.5px var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--gr);margin-bottom:5px;display:flex;justify-content:space-between;border-bottom:1px solid var(--rule);padding-bottom:3px}
@@ -2330,10 +2341,87 @@ function drawContours2D(s,Z,rx0,ry0,pw,ph,levels){
   if(d)E('path',{d,fill:'none',stroke:C.ink,'stroke-width':dash?.6:.95,'stroke-opacity':dash?.45:.7,'stroke-dasharray':dash},s);
  });
 }
+const P15_DESC={
+ c1a:'Predict a number from an 8-D vector using one hidden linear weight vector.',
+ c1c:'Predict a number from a 4-D vector using a hidden 2-layer ReLU neural network.',
+ l4b:'Predict the product (u·x)(v·x) of two hidden directions; no linear rule can fit it.',
+ t3_tropical:'Predict a sum of 4 sharp V-shaped folds (|w·x − b|); red ticks mark the corners.',
+ c2:'6 coupled numbers evolving via s_{t+1} = A·s_t + noise. Plotting channel 1 of 6: Truth vs Model.',
+ l4a:'4 coupled numbers that randomly switch between two hidden linear rules (A₀, A₁). Plotting channel 1 of 4: Truth vs Model.',
+ p1:'2-link robot arm with a sudden mid-trajectory payload pickup. Given joint angles, predict Joint 1 motor torque: Truth vs Model.',
+ p2:'Chaotic 3D Lorenz butterfly rotated into random coordinates. Given rotated state u, predict its velocity du₁/dt: Truth vs Model.',
+ p3:'Chaotic double pendulum. Given joint angles, predict Joint 1 angular acceleration θ̈₁: Truth vs Model.',
+ ks_pde:'Kuramoto–Sivashinsky PDE: a 1D chaotic fluid/flame wave u(x,t) over space and time (slate = trough, ochre = crest). Predict next-step wave mode 1: Truth vs Model.',
+ t1_billiards:'1D bouncing ball hitting walls at x=0 and x=W (restitution e). Predict next velocity after bounces: Truth vs Model.',
+ t2_stick_slip:'Block dragged with dry Coulomb friction (sticks when force < μ, then slips). Predict next velocity: Truth vs Model.',
+ ecg:'Synthetic 2-lead heartbeat waveform (offline dry-test, not real patient data). Task: predict next voltage.',
+ cl_arm:'Closed-loop 2-link robot arm control under a sudden mid-trajectory payload shock. Tracking error (lower is better): Qwen3-30B 0%-MLP vs Fixed PD.',
+ cl_quad:'Closed-loop 2D quadrotor flying through a mid-flight shock. Reference path vs Oracle (knows true physics) vs Fixed PD.',
+ cl_hopper:'Closed-loop 1-legged hopping robot suffering a mid-flight actuator fault over ground (z=0). Foot height: Oracle vs Fixed PD.',
+ ar:'Associative recall: given 6 random 8-bit key→value pairs and a query key, copy back its matching 8-bit value.',
+ multihop:'Two-hop lookup: follow query k₁ through table 1 to key k₂, then look up k₂ in shuffled table 2 to return value v.',
+ s5:'Permutation state tracking (group S₅): start from 5 ordered items h₀ and apply 8 consecutive swaps, predicting the full ordering after each step.',
+ exp15c:'Natural-language Von Neumann test: 4 in-context rule families (copy, cipher, 2-hop syllogism, contradiction) plus 1 stored-fact ROM query.',
+};
+function p15Pred(id){
+ const t=D.plate15_preds&&D.plate15_preds.tasks&&D.plate15_preds.tasks[id];
+ return t&&t.episodes&&t.episodes[P15.ep]?t.episodes[P15.ep]:null;
+}
+function p15Badge(spec){
+ if(spec.id==='cl_arm'||p15Pred(spec.id))return ['REAL MODEL · QWEN3-30B 0%-MLP','real'];
+ if(spec.id==='cl_quad'||spec.id==='cl_hopper')return ['ORACLE VS FIXED PD · NO LEARNED MODEL','nomodel'];
+ return ['NO MODEL SHOWN · TASK DATA ONLY','nomodel'];
+}
+function drawPredSeries(s,x0,x1,y0,y1,pred,opts={}){
+ const yt=pred.y_true,ya=pred.y_pred_attn,yr=pred.y_pred_rs,L=yt.length;
+ const [tLo,tHi]=spExtent([...yt,...ya],.14);
+ const tSpan=Math.max(1e-3,tHi-tLo),lo=Math.max(tLo-0.45*tSpan,Math.min(tLo,...yr)),hi=Math.min(tHi+0.45*tSpan,Math.max(tHi,...yr));
+ const X=t=>x0+(x1-x0)*t/(L-1);
+ const Y=v=>y1-(y1-y0)*(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo);
+ // Optional shaded bands (e.g., A1 regime or stick steps)
+ if(opts.shadeMask){
+  for(let t=0;t<L-1;t++)if(opts.shadeMask[t]){
+   E('rect',{x:X(t),y:y0,width:Math.max(1,X(t+1)-X(t)),height:y1-y0,fill:C.tint},s)}
+  if(opts.shadeLabel){
+   const runs=[];let cur=opts.shadeMask[0]?1:0,st=0;
+   for(let t=1;t<L-1;t++){const v=opts.shadeMask[t]?1:0;if(v!==cur){runs.push([cur,st,t]);cur=v;st=t}}
+   runs.push([cur,st,L-1]);
+   const best=runs.filter(r=>r[0]===1).sort((a,b)=>(b[2]-b[1])-(a[2]-a[1]))[0];
+   if(best&&X(best[2])-X(best[1])>=22)E('text',{x:(X(best[1])+X(best[2]))/2,y:y0+11,'text-anchor':'middle',class:'m',style:'font-size:8.5px;fill:'+C.gr,text:opts.shadeLabel},s);
+  }
+ }
+ if(lo<0&&hi>0)E('line',{x1:x0,x2:x1,y1:Y(0),y2:Y(0),stroke:C.rule,'stroke-dasharray':'2 2'},s);
+ E('rect',{x:x0,y:y0,width:x1-x0,height:y1-y0,fill:'none',stroke:C.rule,'stroke-width':.75},s);
+ if(opts.shockIdx!=null){
+  const sx=X(opts.shockIdx);
+  E('line',{x1:sx,x2:sx,y1:y0,y2:y1,stroke:C.red,'stroke-width':1.2},s);
+  if(opts.shockLabel){
+   const onLeft=sx>(x0+x1)/2+16;
+   E('text',{x:onLeft?sx-4:sx+4,y:y0+11,'text-anchor':onLeft?'end':'start',class:'m',style:HALO+';font-size:8.5px;fill:'+C.red,text:opts.shockLabel},s);
+  }
+ }
+ // Grey dashed: Shuffled weights baseline
+ E('path',{d:spPath(yr.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.ctrl,'stroke-width':1.25,'stroke-dasharray':'3.5 2.5'},s);
+ // Black solid: Ground Truth
+ E('path',{d:spPath(yt.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.ink,'stroke-width':1.55},s);
+ // Blue solid: Qwen3-30B 0%-MLP prediction
+ E('path',{d:spPath(ya.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.blue,'stroke-width':1.7},s);
+ // Optional red markers on Truth curve (impacts / stick-slip breakaways)
+ if(opts.redMask){
+  opts.redMask.forEach((flag,t)=>{if(flag&&t<L)E('circle',{cx:X(t),cy:Y(yt[t]),r:2.8,fill:C.red,stroke:'#FCFBF8','stroke-width':.65},s)});
+ }
+ E('text',{x:x0,y:y0-8,class:'k',style:'font-size:9.5px',text:opts.title||'Truth (black) vs Model (blue)'},s);
+ const mseTxt=opts.compactMse?`A:${f(pred.mse_attn,2)} · S:${f(pred.mse_rs,2)}`:`Attn MSE ${f(pred.mse_attn,2)} · Shuf ${f(pred.mse_rs,2)}`;
+ E('text',{x:x1,y:y0-8,'text-anchor':'end',class:'m',style:'font-size:9px;fill:'+C.blue,text:mseTxt},s);
+ E('text',{x:x0-4,y:y0+7,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(hi,1)},s);
+ E('text',{x:x0-4,y:y1,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(lo,1)},s);
+ E('text',{x:x0,y:y1+13,class:'m',style:'font-size:9px',text:'t=0'},s);
+ E('text',{x:x1,y:y1+13,'text-anchor':'end',class:'m',style:'font-size:9px',text:`t=${L-1}`},s);
+}
 function renderRegression(host,sub,spec,ep){
- const W=420,H=164,s=svg(host,W,H);
+ const W=420,H=166,s=svg(host,W,H),pred=p15Pred(spec.id);
  // Left panel: THE HIDDEN RULE
- const lx0=30,lx1=196,ly0=24,ly1=136,lw=lx1-lx0,lh=ly1-ly0;
+ const lx0=30,lx1=194,ly0=24,ly1=136,lw=lx1-lx0,lh=ly1-ly0;
  E('text',{x:lx0,y:13,class:'k',text:'THE HIDDEN RULE'},s);
  if(spec.id==='c1a'){
   const xs=[ep.line[0][0],ep.line[1][0],...ep.proj],ys=[ep.line[0][1],ep.line[1][1],...ep.y];
@@ -2342,10 +2430,10 @@ function renderRegression(host,sub,spec,ep){
   E('rect',{x:lx0,y:ly0,width:lw,height:lh,fill:C.paper,stroke:C.rule,'stroke-width':.75},s);
   if(ylo<0&&yhi>0)E('line',{x1:lx0,x2:lx1,y1:Y(0),y2:Y(0),stroke:C.rule,'stroke-dasharray':'2 2'},s);
   E('line',{x1:X(ep.line[0][0]),y1:Y(ep.line[0][1]),x2:X(ep.line[1][0]),y2:Y(ep.line[1][1]),stroke:C.ink,'stroke-width':1.5},s);
-  ep.proj.forEach((p,t)=>E('circle',{cx:X(p),cy:Y(ep.y[t]),r:2.3,fill:'#FCFBF8',stroke:C.ink,'stroke-width':1.15},s));
+  ep.proj.forEach((p,t)=>E('circle',{cx:X(p),cy:Y(ep.y[t]),r:2.2,fill:'#FCFBF8',stroke:C.ink,'stroke-width':1.1},s));
   E('text',{x:lx0-4,y:ly0+7,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(yhi,1)},s);
   E('text',{x:lx0-4,y:ly1,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(ylo,1)},s);
-  E('text',{x:(lx0+lx1)/2,y:152,'text-anchor':'middle',class:'m',style:'font-size:9px',text:'projection w·x'},s);
+  E('text',{x:(lx0+lx1)/2,y:152,'text-anchor':'middle',class:'m',style:'font-size:9px',text:'1D slice along w·x'},s);
  } else if(spec.id==='l4b'){
   const sq=Math.min(lw,lh),sx0=lx0+Math.round((lw-sq)/2),sy0=ly0,span=ep.surf_span||2.5;
   const Z=ep.surf,N=Z.length,zlim=Math.max(1e-4,...Z.flat().map(Math.abs)),pcw=sq/N,pch=sq/N;
@@ -2357,10 +2445,10 @@ function renderRegression(host,sub,spec,ep){
    E('text',{x,y,'text-anchor':'middle',class:'m k',style:'font-size:11px;font-weight:700',text:t},s));
   const X=v=>sx0+sq*(Math.max(-span,Math.min(span,v))+span)/(2*span);
   const Y=v=>sy0+sq-sq*(Math.max(-span,Math.min(span,v))+span)/(2*span);
-  ep.u_proj.forEach((u,t)=>E('circle',{cx:X(u),cy:Y(ep.v_proj[t]),r:2.3,fill:'#FCFBF8',stroke:C.ink,'stroke-width':1.15},s));
+  ep.u_proj.forEach((u,t)=>E('circle',{cx:X(u),cy:Y(ep.v_proj[t]),r:2.2,fill:'#FCFBF8',stroke:C.ink,'stroke-width':1.1},s));
   E('rect',{x:sx0,y:sy0,width:sq,height:sq,fill:'none',stroke:C.rule,'stroke-width':.75},s);
   E('text',{x:sx0-4,y:sy0+sq/2+3,'text-anchor':'end',class:'m',style:'font-size:9px',text:'v·x'},s);
-  E('text',{x:sx0+sq/2,y:152,'text-anchor':'middle',class:'m',style:'font-size:9px',text:'u·x'},s);
+  E('text',{x:sx0+sq/2,y:152,'text-anchor':'middle',class:'m',style:'font-size:9px',text:'u·x (2D saddle)'},s);
  } else {
   const [ylo,yhi]=spExtent(ep.cut_y,.14);
   const X=v=>lx0+lw*(v+2.5)/5,Y=v=>ly1-lh*(v-ylo)/(yhi-ylo);
@@ -2374,169 +2462,153 @@ function renderRegression(host,sub,spec,ep){
   }
   E('text',{x:lx0-4,y:ly0+7,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(yhi,1)},s);
   E('text',{x:lx0-4,y:ly1,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(ylo,1)},s);
-  E('text',{x:lx0,y:152,class:'m',style:'font-size:9px',text:spec.id==='t3_tropical'?'1D cut; red ticks = corners':'1D cut; examples lie off-cut'},s);
+  E('text',{x:(lx0+lx1)/2,y:152,'text-anchor':'middle',class:'m',style:'font-size:9px',text:spec.id==='t3_tropical'?'1D slice; red = corners':'1D slice of true function'},s);
  }
- // Right panel: PREDICTION vs TRUTH (causal online ridge vs noise-free truth)
+ // Right panel: PREDICTION vs TRUTH (Blue filled = Qwen3-30B 0%-MLP, Grey hollow = Shuffled weights)
  const rx0=244,rx1=408,ry0=24,ry1=136,rw=rx1-rx0,rh=ry1-ry0;
  E('text',{x:rx0,y:13,class:'k',text:'PREDICTION vs TRUTH'},s);
- const vals=[...ep.y_clean,...ep.y_ridge];
- const [lo,hi]=spExtent(vals,.14);
- const RX=v=>rx0+rw*(v-lo)/(hi-lo),RY=v=>ry1-rh*(v-lo)/(hi-lo);
- E('rect',{x:rx0,y:ry0,width:rw,height:rh,fill:C.paper,stroke:C.rule,'stroke-width':.75},s);
- E('line',{x1:RX(lo),y1:RY(lo),x2:RX(hi),y2:RY(hi),stroke:C.ink,'stroke-width':.85,'stroke-dasharray':'3 2'},s);
- E('text',{x:rx1-4,y:ry0+10,'text-anchor':'end',class:'m k',style:'font-size:8.5px',text:'perfect'},s);
- ep.y_clean.forEach((yc,t)=>{const yr=ep.y_ridge[t];
-  E('circle',{cx:RX(yc),cy:RY(yr),r:t>=8?2.6:1.9,fill:'#FCFBF8',stroke:t>=8?C.gr:C.ctrl,'stroke-width':t>=8?1.25:.9},s)});
- E('text',{x:rx0+4,y:ry0+10,class:'m',style:'font-size:9px;fill:'+C.gr,text:`MSE ${f(ep.ridge_mse,2)}`},s);
- E('text',{x:rx0-4,y:ry0+7,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(hi,1)},s);
- E('text',{x:rx0-4,y:ry1,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(lo,1)},s);
- E('text',{x:rx1,y:152,'text-anchor':'end',class:'m',style:'font-size:8.5px;fill:'+C.gr,text:'causal ridge (no frozen model)'},s);
- const TAKE={
-  c1a:'One direction matters; output rises steadily along it.',
-  c1c:'A smooth-looking bend built from 16 hinges.',
-  l4b:'Sign flips by quadrant; no straight line can fit it.',
-  t3_tropical:'Straight segments with sharp corners; red ticks mark corners.',
- };
- sub.textContent=TAKE[spec.id]||'';
+ if(pred){
+  const yt=pred.y_true,ya=pred.y_pred_attn,yr=pred.y_pred_rs;
+  const [tLo,tHi]=spExtent([...yt,...ya],.16);
+  const tSp=Math.max(1e-3,tHi-tLo);
+  const lo=Math.max(tLo-0.4*tSp,Math.min(tLo,...yr)),hi=Math.min(tHi+0.4*tSp,Math.max(tHi,...yr));
+  const RX=v=>rx0+rw*(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo);
+  const RY=v=>ry1-rh*(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo);
+  E('rect',{x:rx0,y:ry0,width:rw,height:rh,fill:C.paper,stroke:C.rule,'stroke-width':.75},s);
+  E('line',{x1:RX(lo),y1:RY(lo),x2:RX(hi),y2:RY(hi),stroke:C.ink,'stroke-width':.9,'stroke-dasharray':'3 2'},s);
+  E('text',{x:rx1-4,y:ry0+10,'text-anchor':'end',class:'m k',style:'font-size:8.5px',text:'perfect'},s);
+  // Grey hollow circles = Shuffled weights
+  yt.forEach((yv,t)=>E('circle',{cx:RX(yv),cy:RY(yr[t]),r:t>=8?2.7:1.8,fill:'#FCFBF8',stroke:C.ctrl,'stroke-width':t>=8?1.2:.9},s));
+  // Blue filled dots = Qwen3-30B 0%-MLP
+  yt.forEach((yv,t)=>E('circle',{cx:RX(yv),cy:RY(ya[t]),r:t>=8?3.0:2.0,fill:C.blue,opacity:t>=8?.95:.55},s));
+  E('text',{x:rx0-4,y:ry0+7,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(hi,1)},s);
+  E('text',{x:rx0-4,y:ry1,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(lo,1)},s);
+  E('text',{x:(rx0+rx1)/2,y:152,'text-anchor':'middle',class:'m',style:'font-size:9px',text:'True value (x) vs Pred (y)'},s);
+  sub.textContent=`Qwen3-30B 0%-MLP MSE ${f(pred.mse_attn,3)} (blue dots) · Shuffled MSE ${f(pred.mse_rs,3)} (grey rings) · 2nd half (t≥8) enlarged`;
+ } else {
+  const vals=[...ep.y_clean,...ep.y_ridge];
+  const [lo,hi]=spExtent(vals,.14);
+  const RX=v=>rx0+rw*(v-lo)/(hi-lo),RY=v=>ry1-rh*(v-lo)/(hi-lo);
+  E('rect',{x:rx0,y:ry0,width:rw,height:rh,fill:C.paper,stroke:C.rule,'stroke-width':.75},s);
+  E('line',{x1:RX(lo),y1:RY(lo),x2:RX(hi),y2:RY(hi),stroke:C.ink,'stroke-width':.85,'stroke-dasharray':'3 2'},s);
+  ep.y_clean.forEach((yc,t)=>E('circle',{cx:RX(yc),cy:RY(ep.y_ridge[t]),r:t>=8?2.6:1.9,fill:'#FCFBF8',stroke:t>=8?C.gr:C.ctrl,'stroke-width':1.1},s));
+  E('text',{x:(rx0+rx1)/2,y:152,'text-anchor':'middle',class:'m',style:'font-size:9px',text:'True value (x) vs Pred (y)'},s);
+  sub.textContent=`Causal ridge MSE ${f(ep.ridge_mse,3)}`;
+ }
 }
 function renderDynamics(host,sub,spec,ep){
- const W=420,H=156,s=svg(host,W,H),S=ep.S,L=S.length,d=S[0].length;
- const x0=34,x1=408,y0=24,y1=134,[lo,hi]=spExtent(S.flat(),.1);
+ const W=420,H=156,s=svg(host,W,H),pred=p15Pred(spec.id);
+ if(pred){
+  drawPredSeries(s,34,408,22,134,pred,{
+   title:spec.id==='c2'?'Channel 1 of 6 (s₁): Truth vs Model':'Channel 1 of 4 (s₁): Truth vs Model',
+   shadeMask:ep.z||null,
+   shadeLabel:ep.z?'A₁':null,
+  });
+  const nSw=ep.z?ep.z.slice(1).filter((v,i)=>v!==ep.z[i]).length:0;
+  sub.textContent=`Attn MSE ${f(pred.mse_attn,3)} · Shuf MSE ${f(pred.mse_rs,3)} (2nd half)`+(ep.z?` · ${nSw} regime switches (white A₀, shaded A₁)`:' · d=6 linear rotation');
+  return;
+ }
+ const S=ep.S,L=S.length,d=S[0].length,x0=34,x1=408,y0=24,y1=134,[lo,hi]=spExtent(S.flat(),.1);
  const X=t=>x0+(x1-x0)*t/(L-1),Y=v=>y1-(y1-y0)*(v-lo)/(hi-lo);
- if(ep.z){
-  // Shade exact intervals t -> t+1 where z[t] === 1
-  for(let t=0;t<L-1;t++)if(ep.z[t]===1){
-   E('rect',{x:X(t),y:y0,width:X(t+1)-X(t),height:y1-y0,fill:C.tint},s)}
-  // Label widest A0 and A1 bands inside top strip
-  const runs=[];let cur=ep.z[0],st=0;
-  for(let t=1;t<L-1;t++){if(ep.z[t]!==cur){runs.push([cur,st,t]);cur=ep.z[t];st=t}}
-  runs.push([cur,st,L-1]);
-  [0,1].forEach(reg=>{const best=runs.filter(r=>r[0]===reg).sort((a,b)=>(b[2]-b[1])-(a[2]-a[1]))[0];
-   if(best&&X(best[2])-X(best[1])>=22)E('text',{x:(X(best[1])+X(best[2]))/2,y:y0+11,'text-anchor':'middle',class:'m',style:'font-size:9.5px;fill:'+C.gr,text:reg?'A₁':'A₀'},s)});
- }
- E('line',{x1:x0,x2:x1,y1:Y(0),y2:Y(0),stroke:C.rule,'stroke-dasharray':'2 2'},s);
  E('rect',{x:x0,y:y0,width:x1-x0,height:y1-y0,fill:'none',stroke:C.rule,'stroke-width':.75},s);
- if(spec.id==='c2'){
-  for(let c=1;c<d;c++)E('path',{d:spPath(S.map((r,t)=>[X(t),Y(r[c])])),fill:'none',stroke:C.ctrl,'stroke-width':.9,opacity:.65},s);
-  E('path',{d:spPath(S.map((r,t)=>[X(t),Y(r[0])])),fill:'none',stroke:C.ink,'stroke-width':1.65},s);
- } else {
-  for(let c=0;c<d;c++)E('path',{d:spPath(S.map((r,t)=>[X(t),Y(r[c])])),fill:'none',stroke:CH15[c%CH15.length],'stroke-width':1.35,opacity:.92},s);
- }
- E('text',{x:x0,y:13,class:'k',text:`INPUT s_t → TARGET s_{t+1} (${d} ch)`},s);
- if(ep.z)E('text',{x:x1,y:13,'text-anchor':'end',class:'m',style:'font-size:9.5px',text:'white A₀ · shaded A₁'},s);
- else E('text',{x:x1,y:13,'text-anchor':'end',class:'m',style:'font-size:9.5px',text:'ch 1 black · ch 2–6 grey'},s);
- E('text',{x:x0-5,y:y0+7,'text-anchor':'end',class:'m',text:f(hi,1)},s);
- E('text',{x:x0-5,y:y1,'text-anchor':'end',class:'m',text:f(lo,1)},s);
- E('text',{x:x0,y:149,class:'m',text:'t=0'},s);E('text',{x:x1,y:149,'text-anchor':'end',class:'m',text:`t=${L-1}`},s);
- for(let t=0;t<L;t++){const hit=E('rect',{x:x0+(x1-x0)*t/L,y:y0,width:(x1-x0)/L,height:y1-y0,fill:'transparent',class:'cell'},s);
-  hit.onmouseenter=()=>{sub.textContent=`t=${t}${ep.z?'  regime A'+(ep.z[t]):''}  s_t=[${S[t].slice(0,4).map(v=>f(v,2)).join(', ')}${d>4?', …':''}]`}}
- const nSw=ep.z?ep.z.slice(1).filter((v,i)=>v!==ep.z[i]).length:0;
- const def=ep.z?`2 hidden linear rules · ${nSw} regime ${nSw===1?'switch':'switches'} (A₀/A₁) · hover for s_t`:`6D linear rotation + noise · channel 1 highlighted in black · hover for s_t`;
- s.onmouseleave=()=>{sub.textContent=def};sub.textContent=def;
+ E('path',{d:spPath(S.map((r,t)=>[X(t),Y(r[0])])),fill:'none',stroke:C.ink,'stroke-width':1.6},s);
+ sub.textContent=`d=${d} · L=${L}`;
 }
 function renderP1(host,sub,ep){
- const W=420,H=158,s=svg(host,W,H),L=ep.th1.length,x0=34,x1=392;
- const X=t=>x0+(x1-x0)*t/(L-1);
- const xs=ep.th1.map((_,t)=>X(t));
- // Top strip: INPUT angles θ1, θ2 (rad), breaking path at ±π wraps
- const [lo1,hi1]=spExtent([...ep.th1,...ep.th2],.12),Y1=v=>70-(70-20)*(v-lo1)/(hi1-lo1);
- E('rect',{x:x0,y:20,width:x1-x0,height:50,fill:'none',stroke:C.rule,'stroke-width':.65},s);
- E('path',{d:spPathBreak(xs,ep.th1.map(Y1),30),fill:'none',stroke:CH15[0],'stroke-width':1.4},s);
- E('path',{d:spPathBreak(xs,ep.th2.map(Y1),30),fill:'none',stroke:CH15[2],'stroke-width':1.4},s);
- E('text',{x:x0-5,y:27,'text-anchor':'end',class:'m',text:f(hi1,1)},s);
- E('text',{x:x0-5,y:70,'text-anchor':'end',class:'m',text:f(lo1,1)},s);
- E('text',{x:x0,y:13,class:'k',text:'INPUT: θ₁, θ₂ (rad)'},s);
- placePairLabels(s,x1+4,Y1(ep.th1[L-1]),'θ₁',CH15[0],Y1(ep.th2[L-1]),'θ₂',CH15[2],24,68);
- // Bottom strip: TARGET torques τ1, τ2 (÷ RMS)
- const [lo2,hi2]=spExtent([...ep.tau1,...ep.tau2],.12),Y2=v=>142-(142-92)*(v-lo2)/(hi2-lo2);
- E('rect',{x:x0,y:92,width:x1-x0,height:50,fill:'none',stroke:C.rule,'stroke-width':.65},s);
- E('path',{d:spPath(ep.tau1.map((v,t)=>[X(t),Y2(v)])),fill:'none',stroke:CH15[0],'stroke-width':1.4},s);
- E('path',{d:spPath(ep.tau2.map((v,t)=>[X(t),Y2(v)])),fill:'none',stroke:CH15[2],'stroke-width':1.4},s);
- E('text',{x:x0-5,y:99,'text-anchor':'end',class:'m',text:f(hi2,1)},s);
- E('text',{x:x0-5,y:142,'text-anchor':'end',class:'m',text:f(lo2,1)},s);
- E('text',{x:x0,y:86,class:'k',text:'TARGET: τ₁, τ₂ (÷ RMS)'},s);
- placePairLabels(s,x1+4,Y2(ep.tau1[L-1]),'τ₁',CH15[0],Y2(ep.tau2[L-1]),'τ₂',CH15[2],96,140);
- const sx=X(ep.s_pick);
- E('line',{x1:sx,x2:sx,y1:20,y2:142,stroke:C.red,'stroke-width':1.2},s);
- E('text',{x:x1,y:13,'text-anchor':'end',class:'m',style:'fill:'+C.red,text:`payload +${ep.m_p} kg (t=${ep.s_pick})`},s);
- sub.textContent=`payload shock at t=${ep.s_pick} (+${ep.m_p} kg) · L=${L} · lines broken at ±π wraps`;
+ const W=420,H=156,s=svg(host,W,H),pred=p15Pred('p1');
+ if(pred){
+  drawPredSeries(s,34,408,22,134,pred,{
+   title:'Joint 1 torque τ₁: Truth vs Model',
+   shockIdx:ep.s_pick,
+   shockLabel:`+${ep.m_p} kg`,
+  });
+  sub.textContent=`Attn MSE ${f(pred.mse_attn,3)} · Shuf MSE ${f(pred.mse_rs,3)} (2nd half) · payload shock +${ep.m_p} kg at t=${ep.s_pick}`;
+  return;
+ }
+ sub.textContent=`payload shock +${ep.m_p} kg at t=${ep.s_pick}`;
 }
 function renderP2(host,sub,ep){
- const W=420,H=158,s=svg(host,W,H);
- const plot2D=(pts,fine,xa,xb,ya,yb,lbl,dotCol)=>{
-  const all=[...pts,...fine];
-  const [xlo,xhi]=spExtent(all.map(p=>p[0]),.08),[ylo,yhi]=spExtent(all.map(p=>p[1]),.08);
-  const X=v=>xa+(xb-xa)*(v-xlo)/(xhi-xlo),Y=v=>yb-(yb-ya)*(v-ylo)/(yhi-ylo);
-  E('rect',{x:xa,y:ya,width:xb-xa,height:yb-ya,fill:C.paper,stroke:C.rule,'stroke-width':.75},s);
-  E('path',{d:spPath(fine.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:CH15[1],'stroke-width':.9,opacity:.65},s);
-  pts.forEach(p=>E('circle',{cx:X(p[0]),cy:Y(p[1]),r:1.55,fill:dotCol},s));
-  E('circle',{cx:X(pts[0][0]),cy:Y(pts[0][1]),r:2.8,fill:C.forest},s);
-  E('text',{x:xa,y:13,class:'k',text:lbl},s);
-  E('text',{x:xa-3,y:ya+7,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(yhi,0)},s);
-  E('text',{x:xa-3,y:yb,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(ylo,0)},s);
-  E('text',{x:xa,y:150,class:'m',style:'font-size:9px',text:f(xlo,1)},s);
-  E('text',{x:xb,y:150,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(xhi,1)},s);
- };
- plot2D(ep.xz,ep.xz_fine,26,196,22,136,'Physical (x,z), hidden',C.blue);
- plot2D(ep.rot,ep.rot_fine,232,412,22,136,'INPUT: (u₁,u₂ of 3) · TARGET: du/dt',C.ink);
- sub.textContent=`ρ=${ep.rho} · L=64 discrete dots over RK4 hairline · green = start · target: du/dt`;
+ const W=420,H=156,s=svg(host,W,H),pred=p15Pred('p2');
+ // Left mini butterfly thumbnail (NO blue dots — ink/slate only!)
+ const xa=24,xb=142,ya=22,yb=134;
+ const all=[...ep.xz,...ep.xz_fine];
+ const [xlo,xhi]=spExtent(all.map(p=>p[0]),.08),[ylo,yhi]=spExtent(all.map(p=>p[1]),.08);
+ const LX=v=>xa+(xb-xa)*(v-xlo)/(xhi-xlo),LY=v=>yb-(yb-ya)*(v-ylo)/(yhi-ylo);
+ E('rect',{x:xa,y:ya,width:xb-xa,height:yb-ya,fill:C.paper,stroke:C.rule,'stroke-width':.75},s);
+ E('path',{d:spPath(ep.xz_fine.map(p=>[LX(p[0]),LY(p[1])])),fill:'none',stroke:CH15[1],'stroke-width':.85,opacity:.75},s);
+ ep.xz.forEach(p=>E('circle',{cx:LX(p[0]),cy:LY(p[1]),r:1.25,fill:C.ink,opacity:.75},s));
+ E('circle',{cx:LX(ep.xz[0][0]),cy:LY(ep.xz[0][1]),r:2.6,fill:C.forest},s);
+ E('text',{x:xa,y:14,class:'k',style:'font-size:9.5px',text:'Hidden 3D attractor'},s);
+ E('text',{x:(xa+xb)/2,y:147,'text-anchor':'middle',class:'m',style:'font-size:8.5px',text:`Lorenz (x,z) · ρ=${ep.rho}`},s);
+ // Right: Truth vs Qwen3-30B Prediction of du1/dt
+ if(pred){
+  drawPredSeries(s,178,408,22,134,pred,{
+   title:'Predict du₁/dt',
+   compactMse:true,
+  });
+  sub.textContent=`Attn MSE ${f(pred.mse_attn,3)} · Shuf MSE ${f(pred.mse_rs,3)} (2nd half) · green dot = start · L=64`;
+ } else {
+  sub.textContent=`ρ=${ep.rho} · L=64`;
+ }
 }
 function renderP3(host,sub,ep){
- const W=420,H=158,s=svg(host,W,H);
- // Left: chaotic bob trail (x2, y2) with fine hairline + discrete dots
- const xa=24,xb=152,ya=22,yb=138,R=ep.reach*1.08,cx=(xa+xb)/2,cy=(ya+yb)/2,sc=Math.min(xb-xa,yb-ya)/(2*R);
+ const W=420,H=156,s=svg(host,W,H),pred=p15Pred('p3');
+ // Left mini bob trail thumbnail (NO blue dots — ink/slate only!)
+ const xa=24,xb=142,ya=22,yb=134,R=ep.reach*1.08,cx=(xa+xb)/2,cy=(ya+yb)/2,sc=Math.min(xb-xa,yb-ya)/(2*R);
  E('rect',{x:xa,y:ya,width:xb-xa,height:yb-ya,fill:C.paper,stroke:C.rule,'stroke-width':.75},s);
  E('circle',{cx,cy,r:ep.reach*sc,fill:'none',stroke:C.rule,'stroke-dasharray':'2 2'},s);
- E('path',{d:spPath(ep.bob_fine.map(p=>[cx+p[0]*sc,cy-p[1]*sc])),fill:'none',stroke:CH15[1],'stroke-width':.9,opacity:.65},s);
- ep.bob.forEach(p=>E('circle',{cx:cx+p[0]*sc,cy:cy-p[1]*sc,r:1.5,fill:C.blue},s));
- E('circle',{cx:cx+ep.bob[0][0]*sc,cy:cy-ep.bob[0][1]*sc,r:2.8,fill:C.forest},s);
- E('text',{x:xa,y:13,class:'k',text:'INPUT bob (x₂,y₂)'},s);
- E('text',{x:xa,y:150,class:'m',style:'font-size:9px',text:`±${ep.reach} m`},s);
- // Right: sin(th1), sin(th2) fine hairline + discrete dots + direct labels
- const rx0=186,rx1=392,ry0=22,ry1=138,L=ep.th1.length,Lf=ep.th1_fine.length;
- const RX=t=>rx0+(rx1-rx0)*t/(L-1),RXf=i=>rx0+(rx1-rx0)*i/(Lf-1),RY=v=>ry1-(ry1-ry0)*(v+1.1)/2.2;
- E('rect',{x:rx0,y:ry0,width:rx1-rx0,height:ry1-ry0,fill:'none',stroke:C.rule,'stroke-width':.75},s);
- E('line',{x1:rx0,x2:rx1,y1:RY(0),y2:RY(0),stroke:C.rule,'stroke-dasharray':'2 2'},s);
- E('path',{d:spPath(ep.th1_fine.map((v,i)=>[RXf(i),RY(Math.sin(v))])),fill:'none',stroke:CH15[0],'stroke-width':1.1,opacity:.85},s);
- E('path',{d:spPath(ep.th2_fine.map((v,i)=>[RXf(i),RY(Math.sin(v))])),fill:'none',stroke:CH15[2],'stroke-width':1.1,opacity:.85},s);
- ep.th1.forEach((v,t)=>E('circle',{cx:RX(t),cy:RY(Math.sin(v)),r:1.3,fill:CH15[0]},s));
- ep.th2.forEach((v,t)=>E('circle',{cx:RX(t),cy:RY(Math.sin(v)),r:1.3,fill:CH15[2]},s));
- E('text',{x:rx0,y:13,class:'k',text:'INPUT sin θ₁, sin θ₂ · TARGET: θ̈'},s);
- E('text',{x:rx0-4,y:ry0+7,'text-anchor':'end',class:'m',style:'font-size:9px',text:'+1'},s);
- E('text',{x:rx0-4,y:ry1,'text-anchor':'end',class:'m',style:'font-size:9px',text:'−1'},s);
- E('text',{x:rx0,y:150,class:'m',style:'font-size:9px',text:'t=0'},s);
- E('text',{x:rx1,y:150,'text-anchor':'end',class:'m',style:'font-size:9px',text:`t=${L-1}`},s);
- placePairLabels(s,rx1+4,RY(Math.sin(ep.th1[L-1])),'θ₁',CH15[0],RY(Math.sin(ep.th2[L-1])),'θ₂',CH15[2],ry0+6,ry1-4);
- sub.textContent=`reach=${ep.reach} m · L=${L} discrete dots over RK4 path · target: angular accel θ̈`;
+ E('path',{d:spPath(ep.bob_fine.map(p=>[cx+p[0]*sc,cy-p[1]*sc])),fill:'none',stroke:CH15[1],'stroke-width':.85,opacity:.75},s);
+ ep.bob.forEach(p=>E('circle',{cx:cx+p[0]*sc,cy:cy-p[1]*sc,r:1.25,fill:C.ink,opacity:.75},s));
+ E('circle',{cx:cx+ep.bob[0][0]*sc,cy:cy-ep.bob[0][1]*sc,r:2.6,fill:C.forest},s);
+ E('text',{x:xa,y:14,class:'k',style:'font-size:9.5px',text:'Double-arm bob'},s);
+ E('text',{x:(xa+xb)/2,y:147,'text-anchor':'middle',class:'m',style:'font-size:8.5px',text:`reach ±${ep.reach} m`},s);
+ // Right: Truth vs Qwen3-30B Prediction of ddtheta1
+ if(pred){
+  drawPredSeries(s,178,408,22,134,pred,{
+   title:'Predict θ̈₁',
+   compactMse:true,
+  });
+  sub.textContent=`Attn MSE ${f(pred.mse_attn,3)} · Shuf MSE ${f(pred.mse_rs,3)} (2nd half) · green dot = start · L=48`;
+ } else {
+  sub.textContent=`reach=${ep.reach} m · L=48`;
+ }
 }
 function renderKS(host,sub,ep){
- host.innerHTML='';const cv=document.createElement('canvas'),W=420,H=156;
- const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;cv.style.aspectRatio=`${W}/${H}`;
+ host.innerHTML='';
+ const pred=p15Pred('ks_pde');
+ // Top: compact spacetime heatmap u(x,t)
+ const cv=document.createElement('canvas'),W=420,Hc=66;
+ const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=Hc*dpr;cv.style.aspectRatio=`${W}/${Hc}`;
  host.appendChild(cv);const g=cv.getContext('2d');g.scale(dpr,dpr);
- g.fillStyle='#FCFBF8';g.fillRect(0,0,W,H);
- const U=ep.u,T=U.length,N=U[0].length,x0=28,y0=20,pw=W-38,ph=H-36;
+ g.fillStyle='#FCFBF8';g.fillRect(0,0,W,Hc);
+ const U=ep.u,T=U.length,N=U[0].length,x0=34,y0=16,pw=W-46,ph=Hc-20;
  const lim=Math.max(1.2,...U.flat().map(Math.abs));
  const cw=pw/T,ch=ph/N;
  for(let t=0;t<T;t++)for(let i=0;i<N;i++){g.fillStyle=divCol(U[t][i],lim);g.fillRect(x0+t*cw,y0+i*ch,cw+.4,ch+.4)}
  const sx=x0+ep.t_shock*cw;
  g.strokeStyle=C.red;g.lineWidth=1.35;g.beginPath();g.moveTo(sx,y0);g.lineTo(sx,y0+ph);g.stroke();
  g.strokeStyle=C.rule;g.lineWidth=1;g.strokeRect(x0+.5,y0+.5,pw-1,ph-1);
- g.fillStyle=C.ink;g.font='10.5px -apple-system,Helvetica,sans-serif';g.textAlign='left';
- g.fillText('Reconstructed u(x,t) from 16 Fourier inputs · TARGET: next',x0,13);
- g.fillStyle=C.red;g.font='10px ui-monospace,monospace';g.textAlign='right';g.fillText(`ν shock t=${ep.t_shock}`,x0+pw,13);
- g.fillStyle=C.gr;g.textAlign='left';g.fillText('t=0',x0,H-4);
- g.textAlign='right';g.fillText(`t=${T-1}`,x0+pw,H-4);g.fillText('x=0',x0-4,y0+8);g.fillText('63',x0-4,y0+ph);
- cv.onmousemove=ev=>{const r=cv.getBoundingClientRect(),tx=Math.floor((ev.clientX-r.left)/r.width*W-x0);
-  const ti=Math.max(0,Math.min(T-1,Math.floor(tx/cw))),xi=Math.max(0,Math.min(N-1,Math.floor(((ev.clientY-r.top)/r.height*H-y0)/ch)));
-  sub.textContent=`t=${ti}  x=${xi}  u(x,t)=${f(U[ti][xi],2)}  (ν shock at t=${ep.t_shock})`};
- cv.onmouseleave=()=>{sub.textContent=`Reconstructed u(x,t) from 16 Fourier inputs · TARGET: next step · hover for u(x,t)`};
- sub.textContent=`Reconstructed u(x,t) from 16 Fourier inputs · TARGET: next step · hover for u(x,t)`;
+ g.fillStyle=C.ink;g.font='10px -apple-system,Helvetica,sans-serif';g.textAlign='left';
+ g.fillText('Wave field u(x,t): slate = trough, ochre = crest',x0,11);
+ g.fillStyle=C.red;g.font='9.5px ui-monospace,monospace';g.textAlign='right';g.fillText(`ν shock t=${ep.t_shock}`,x0+pw,11);
+ g.fillStyle=C.gr;g.font='9px ui-monospace,monospace';g.textAlign='right';g.fillText('x=0',x0-4,y0+8);g.fillText('63',x0-4,y0+ph);
+ // Bottom: SVG Truth vs Model on wave mode 1
+ if(pred){
+  const s=E('svg',{viewBox:`0 0 ${W} 102`,style:'margin-top:4px;display:block'},host);
+  drawPredSeries(s,34,408,18,86,pred,{
+   title:'Next-step wave mode 1: Truth vs Model',
+   shockIdx:ep.t_shock,
+   shockLabel:'ν shock',
+  });
+  sub.textContent=`Attn MSE ${f(pred.mse_attn,3)} · Shuf MSE ${f(pred.mse_rs,3)} (2nd half) · ν shock at t=${ep.t_shock} · N=64`;
+ } else {
+  sub.textContent=`KS-PDE u(x,t) · ν shock at t=${ep.t_shock}`;
+ }
 }
 function renderECG(host,sub,ep){
  const W=420,H=156,s=svg(host,W,H),L=ep.lead1.length,x0=28,x1=382;
  const X=t=>x0+(x1-x0)*t/(L-1);
  [0,45,90,135,179].forEach(t=>E('line',{x1:X(t),x2:X(t),y1:22,y2:136,stroke:C.rule,'stroke-width':.5},s));
- // Shared mV-per-pixel scale across both leads
  const [lo1,hi1]=spExtent(ep.lead1,.08),[lo2,hi2]=spExtent(ep.lead2,.08);
  const span=Math.max(1.1,hi1-lo1,hi2-lo2),bandH=52;
  const draw=(ya,yb,arr,lo,hi,col,lbl)=>{const mid=(lo+hi)/2,ym=(ya+yb)/2,pxPerMv=bandH/span;
@@ -2546,65 +2618,41 @@ function renderECG(host,sub,ep){
  draw(22,74,ep.lead1,lo1,hi1,CH15[0],'I');
  draw(82,134,ep.lead2,lo2,hi2,CH15[2],'II');
  E('rect',{x:x0,y:22,width:x1-x0,height:114,fill:'none',stroke:C.rule,'stroke-width':.75},s);
- // Shared 1 mV scale bar on the right
  const barH=bandH/span,bx=390,by1=130,by0=by1-barH;
  E('line',{x1:bx,x2:bx,y1:by0,y2:by1,stroke:C.ink,'stroke-width':1.5},s);
  E('line',{x1:bx-2.5,x2:bx+2.5,y1:by0,y2:by0,stroke:C.ink,'stroke-width':1.2},s);
  E('line',{x1:bx-2.5,x2:bx+2.5,y1:by1,y2:by1,stroke:C.ink,'stroke-width':1.2},s);
  E('text',{x:bx+4,y:(by0+by1)/2+3,class:'m',style:'font-size:9px;fill:'+C.ink,text:'1mV'},s);
- E('text',{x:x0,y:13,class:'k',text:'Synthetic heartbeat (not real patient data)'},s);
+ E('text',{x:x0,y:13,class:'k',text:'Synthetic 2-lead ECG (raw task data)'},s);
  E('text',{x:x0,y:149,class:'m',text:'0.0 s'},s);E('text',{x:x1,y:149,'text-anchor':'end',class:'m',text:'2.0 s'},s);
- sub.textContent=`Synthetic heartbeat (not real patient data · 90 Hz) · Lead I (black), Lead II (teal) · shared 1 mV scale`;
+ sub.textContent=`Lead I (black), Lead II (teal) · 90 Hz synthetic waveform · shared 1 mV scale · no model shown`;
 }
 function renderBilliards(host,sub,ep){
- const W=420,H=156,s=svg(host,W,H),L=ep.xv.length,x0=46,x1=404,y0=24,y1=134;
- const tMax=(L-1)*ep.dt;
- const X=t=>x0+(x1-x0)*t/tMax,Y=x=>y1-(y1-y0)*Math.max(0,Math.min(ep.W,x))/ep.W;
- E('rect',{x:x0,y:y0,width:x1-x0,height:y1-y0,fill:C.paper,stroke:C.rule,'stroke-width':.75},s);
- E('line',{x1:x0,x2:x1,y1:y0,y2:y0,stroke:C.ink,'stroke-width':1.6},s);
- E('line',{x1:x0,x2:x1,y1:y1,y2:y1,stroke:C.ink,'stroke-width':1.6},s);
- E('path',{d:spPath(ep.tx_fine.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:CH15[1],'stroke-width':1.25},s);
- ep.xv.forEach((p,t)=>E('circle',{cx:X(t*ep.dt),cy:Y(p[0]),r:1.7,fill:C.blue},s));
- ep.impacts.forEach(p=>E('circle',{cx:X(p[0]),cy:Y(p[1]),r:3.5,fill:C.red,stroke:'#FCFBF8','stroke-width':.8},s));
- E('text',{x:x0,y:13,class:'k',text:'INPUT (x,v) → TARGET next · x(t) vs t'},s);
- E('text',{x:x1,y:13,'text-anchor':'end',class:'m',text:`W=${ep.W} · e=${ep.e}`},s);
- E('text',{x:x0-5,y:y0+5,'text-anchor':'end',class:'m',text:`W=${ep.W}`},s);
- E('text',{x:x0-5,y:y1+3,'text-anchor':'end',class:'m',text:'x=0'},s);
- E('text',{x:x0,y:149,class:'m',text:'0.0 s'},s);E('text',{x:x1,y:149,'text-anchor':'end',class:'m',text:`${f(tMax,2)} s`},s);
- sub.textContent=`Wall-Impact Billiards (e=${ep.e}) · ${ep.impacts.length} impacts on floor/wall (red) · L=${L}`;
+ const W=420,H=156,s=svg(host,W,H),pred=p15Pred('t1_billiards');
+ if(pred){
+  drawPredSeries(s,34,408,22,134,pred,{
+   title:`Next velocity v (e=${ep.e}): Truth vs Model`,
+   redMask:ep.contact,
+  });
+  const nHit=ep.contact.filter(Boolean).length;
+  sub.textContent=`Attn MSE ${f(pred.mse_attn,3)} · Shuf MSE ${f(pred.mse_rs,3)} (2nd half) · red dots = ${nHit} wall impacts (W=${ep.W}, e=${ep.e})`;
+  return;
+ }
+ sub.textContent=`W=${ep.W} · e=${ep.e}`;
 }
 function renderStickSlip(host,sub,ep){
- const W=420,H=158,s=svg(host,W,H),L=ep.pos.length,x0=34,x1=394;
- const X=t=>x0+(x1-x0)*t/(L-1);
- // Shade stick intervals on both strips
- const shadeStick=(ya,yb)=>{let labeled=false;
-  for(let t=0;t<L;t++)if(ep.stick[t]){const xa=X(Math.max(0,t-.5)),xb=X(Math.min(L-1,t+.5));
-   E('rect',{x:xa,y:ya,width:xb-xa,height:yb-ya,fill:C.tint},s);
-   if(!labeled&&xb-xa>8){E('text',{x:(xa+xb)/2,y:ya+10,'text-anchor':'middle',class:'m',style:'font-size:8.5px;fill:'+C.gr,text:'stick'},s);labeled=true}}};
- // Top strip: pos(t)
- const [pLo,pHi]=spExtent(ep.pos,.12),Yp=v=>70-(70-20)*(v-pLo)/(pHi-pLo);
- shadeStick(20,70);
- if(pLo<0&&pHi>0)E('line',{x1:x0,x2:x1,y1:Yp(0),y2:Yp(0),stroke:C.rule,'stroke-dasharray':'2 2'},s);
- E('rect',{x:x0,y:20,width:x1-x0,height:50,fill:'none',stroke:C.rule,'stroke-width':.7},s);
- E('path',{d:spPath(ep.pos.map((v,t)=>[X(t),Yp(v)])),fill:'none',stroke:CH15[0],'stroke-width':1.4},s);
- E('text',{x:x0,y:13,class:'k',text:'INPUT (x,v,F) → TARGET next · pos(t)'},s);
- E('text',{x:x1,y:13,'text-anchor':'end',class:'m',text:`μ=${ep.mu}`},s);
- E('text',{x:x0-4,y:27,'text-anchor':'end',class:'m',text:f(pHi,1)},s);
- E('text',{x:x0-4,y:70,'text-anchor':'end',class:'m',text:f(pLo,1)},s);
- E('text',{x:x1+4,y:Yp(ep.pos[L-1])+3,class:'m',style:'font-size:9.5px;fill:'+CH15[0],text:'x'},s);
- // Bottom strip: vel(t) + thin forcing F(t)
- const [vLo,vHi]=spExtent([...ep.vel,...ep.F],.12),Yv=v=>142-(142-92)*(v-vLo)/(vHi-vLo);
- shadeStick(92,142);
- if(vLo<0&&vHi>0)E('line',{x1:x0,x2:x1,y1:Yv(0),y2:Yv(0),stroke:C.rule,'stroke-dasharray':'2 2'},s);
- E('rect',{x:x0,y:92,width:x1-x0,height:50,fill:'none',stroke:C.rule,'stroke-width':.7},s);
- E('path',{d:spPath(ep.F.map((v,t)=>[X(t),Yv(v)])),fill:'none',stroke:CH15[3],'stroke-width':1.05,'stroke-dasharray':'2 2'},s);
- E('path',{d:spPath(ep.vel.map((v,t)=>[X(t),Yv(v)])),fill:'none',stroke:CH15[2],'stroke-width':1.4},s);
- ep.flip.forEach((fl,t)=>{if(fl)E('circle',{cx:X(t),cy:Yv(ep.vel[t]),r:3.2,fill:C.red},s)});
- E('text',{x:x0,y:86,class:'k',text:'vel(t) (teal) · forcing F(t) (amber dash)'},s);
- E('text',{x:x0-4,y:99,'text-anchor':'end',class:'m',text:f(vHi,1)},s);
- E('text',{x:x0-4,y:142,'text-anchor':'end',class:'m',text:f(vLo,1)},s);
- placePairLabels(s,x1+4,Yv(ep.vel[L-1]),'v',CH15[2],Yv(ep.F[L-1]),'F',CH15[3],96,140);
- sub.textContent=`Coulomb μ=${ep.mu} · stick steps: ${ep.stick.filter(Boolean).length} · sign-flips/breakaways: ${ep.flip.filter(Boolean).length} (red)`;
+ const W=420,H=156,s=svg(host,W,H),pred=p15Pred('t2_stick_slip');
+ if(pred){
+  drawPredSeries(s,34,408,22,134,pred,{
+   title:`Next velocity v (μ=${ep.mu}): Truth vs Model`,
+   shadeMask:ep.stick,
+   shadeLabel:'stick',
+   redMask:ep.flip,
+  });
+  sub.textContent=`Attn MSE ${f(pred.mse_attn,3)} · Shuf MSE ${f(pred.mse_rs,3)} (2nd half) · shaded = stick · red dots = slip/sign flips`;
+  return;
+ }
+ sub.textContent=`Coulomb μ=${ep.mu}`;
 }
 function renderRobotics(host,sub,spec,ep){
  const W=420,H=156,s=svg(host,W,H),x0=36,x1=406,y0=24,y1=134;
@@ -2616,11 +2664,11 @@ function renderRobotics(host,sub,spec,ep){
   E('path',{d:spPath(ep.nom_err.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.ctrl,'stroke-width':1.4,'stroke-dasharray':'4 2.5'},s);
   E('path',{d:spPath(ep.attn_err.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.blue,'stroke-width':1.8},s);
   E('text',{x:X(ep.t_shock)-4,y:y0+12,'text-anchor':'end',class:'m',style:HALO+';font-size:9.5px;fill:'+C.red,text:'payload added'},s);
-  E('text',{x:x0,y:13,class:'k',text:'MODEL RESULT: Qwen3-30B 0% MLP (blue) vs NominalPD (grey)'},s);
+  E('text',{x:x0,y:13,class:'k',text:'Tracking error (m): Qwen3-30B (blue) vs Fixed PD (grey)'},s);
   E('text',{x:x0-5,y:y0+7,'text-anchor':'end',class:'m',text:f(hi,1)},s);
   E('text',{x:x0-5,y:y1,'text-anchor':'end',class:'m',text:'0'},s);
   E('text',{x:x0,y:149,class:'m',text:'0.0 s'},s);E('text',{x:x1,y:149,'text-anchor':'end',class:'m',text:`${f((L-1)*ep.dt,1)} s`},s);
-  sub.textContent=`MODEL RESULT (Exp 11A ep ${ep.ep_idx}) · tracking error (m) · payload +${ep.m_p} kg at step ${ep.t_shock_step}`;
+  sub.textContent=`Exp 11A closed-loop ep ${ep.ep_idx} · payload +${ep.m_p} kg at step ${ep.t_shock_step} · lower error = better`;
  } else if(spec.id==='cl_quad'){
   const all=[...ep.ref,...ep.nom,...ep.ora];
   const [xlo,xhi]=spExtent(all.map(p=>p[0]),.12),[zlo,zhi]=spExtent(all.map(p=>p[1]),.12);
@@ -2629,16 +2677,15 @@ function renderRobotics(host,sub,spec,ep){
   E('path',{d:spPath(ep.nom.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:C.ctrl,'stroke-width':1.4,'stroke-dasharray':'4 2.5'},s);
   E('path',{d:spPath(ep.ora.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:C.ink,'stroke-width':1.45},s);
   E('path',{d:spPath(ep.ref.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:CH15[1],'stroke-width':1.15,'stroke-dasharray':'2 2'},s);
-  // Mark start (green) and shock on BOTH paths (red)
   E('circle',{cx:X(ep.ora[0][0]),cy:Y(ep.ora[0][1]),r:3.2,fill:C.forest},s);
   const sho=ep.ora[ep.t_shock],shn=ep.nom[ep.t_shock];
   E('circle',{cx:X(shn[0]),cy:Y(shn[1]),r:3.5,fill:C.red,stroke:'#FCFBF8','stroke-width':.8},s);
   E('circle',{cx:X(sho[0]),cy:Y(sho[1]),r:3.5,fill:C.red,stroke:'#FCFBF8','stroke-width':.8},s);
-  E('text',{x:x0,y:13,class:'k',text:'Oracle (ink) vs NominalPD (grey dash) · GT ref (dot)'},s);
+  E('text',{x:x0,y:13,class:'k',text:'2D path (x,z): Oracle (black) vs Fixed PD (grey dash)'},s);
   E('text',{x:x0-5,y:y0+7,'text-anchor':'end',class:'m',text:f(zhi,1)},s);
   E('text',{x:x0-5,y:y1,'text-anchor':'end',class:'m',text:f(zlo,1)},s);
   E('text',{x:x0,y:149,class:'m',text:`x=${f(xlo,1)}`},s);E('text',{x:x1,y:149,'text-anchor':'end',class:'m',text:`${f(xhi,1)} m`},s);
-  sub.textContent=`Oracle (knows true params) vs NominalPD · No learned model · green = start · red = shock (step ${ep.t_shock*2})`;
+  sub.textContent=`Oracle (knows true params) vs Fixed PD · dotted = ref · green = start · red = shock (step ${ep.t_shock*2})`;
  } else {
   const L=ep.nom.length,lo=Math.min(-0.08,...ep.ref,...ep.nom,...ep.ora)*1.15;
   const hi=Math.max(0.8,...ep.ref,...ep.nom,...ep.ora)*1.08;
@@ -2650,60 +2697,58 @@ function renderRobotics(host,sub,spec,ep){
   E('path',{d:spPath(ep.ref.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:CH15[1],'stroke-width':1,'stroke-dasharray':'2 2'},s);
   E('path',{d:spPath(ep.nom.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.ctrl,'stroke-width':1.4,'stroke-dasharray':'4 2.5'},s);
   E('path',{d:spPath(ep.ora.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.ink,'stroke-width':1.45},s);
-  E('text',{x:x0,y:13,class:'k',text:'foot height z (m): Oracle (ink) vs NominalPD (grey dash)'},s);
+  E('text',{x:x0,y:13,class:'k',text:'Foot height z (m): Oracle (black) vs Fixed PD (grey dash)'},s);
   E('text',{x:x0-5,y:y0+7,'text-anchor':'end',class:'m',text:f(hi,2)},s);
   E('text',{x:x0-5,y:Y(0)+3,'text-anchor':'end',class:'m',text:'0'},s);
   E('text',{x:x0,y:149,class:'m',text:'0.0 s'},s);E('text',{x:x1,y:149,'text-anchor':'end',class:'m',text:`${f((L-1)*ep.dt,1)} s`},s);
-  sub.textContent=`Oracle (knows true params) vs NominalPD · GT ref (dot) · No learned model · ground z=0 · ${ep.dt} s/step`;
+  sub.textContent=`Oracle vs Fixed PD · dotted = ref · ground z=0 · ${ep.dt} s/step · no learned model shown`;
  }
 }
 function bitStrip(s,x,y,bits,cw,ch,col){
  bits.forEach((b,i)=>E('rect',{x:x+i*cw,y,width:cw-1.2,height:ch,fill:b?col:C.paper,stroke:C.rule,'stroke-width':.55},s));
 }
 function renderAR(host,sub,ep){
- const W=420,H=156,s=svg(host,W,H),cw=14,ch=11,rh=16;
+ const W=420,H=156,s=svg(host,W,H),cw=14,ch=11,rh=16,TEAL=CH15[2];
  E('text',{x:16,y:13,class:'k',text:'INPUT key (8-bit)'},s);E('text',{x:162,y:13,class:'k',text:'value (8-bit)'},s);
  E('text',{x:304,y:13,class:'k',text:'QUERY → TARGET'},s);
  ep.keys.forEach((k,i)=>{const y=22+i*rh,hi=i===ep.q_idx;
-  if(hi)E('rect',{x:12,y:y-2,width:266,height:ch+4,fill:C.tint,stroke:C.blue,'stroke-width':.9},s);
-  bitStrip(s,16,y,k,cw,ch,hi?C.blue:C.ink);
+  if(hi)E('rect',{x:12,y:y-2,width:266,height:ch+4,fill:C.tint,stroke:TEAL,'stroke-width':.95},s);
+  bitStrip(s,16,y,k,cw,ch,hi?TEAL:C.ink);
   E('text',{x:144,y:y+9,'text-anchor':'middle',class:'m',text:'→'},s);
   bitStrip(s,162,y,ep.vals[i],cw,ch,hi?C.forest:C.gr)});
- // Query box on right
- E('text',{x:304,y:40,class:'m',style:'fill:'+C.blue,text:'QUERY k'},s);bitStrip(s,304,46,ep.q_key,12,12,C.blue);
+ E('text',{x:304,y:40,class:'m',style:'fill:'+TEAL,text:'QUERY k'},s);bitStrip(s,304,46,ep.q_key,12,12,TEAL);
  E('text',{x:304,y:82,class:'m',style:'fill:'+C.forest,text:'TARGET v'},s);bitStrip(s,304,88,ep.target,12,12,C.forest);
  E('text',{x:304,y:122,class:'m',style:'fill:'+C.ink,text:`match: row #${ep.q_idx+1}`},s);
  E('text',{x:16,y:149,class:'m',style:'font-size:9.5px',text:'■ = 1 · □ = 0'},s);
- sub.textContent=`6 key-value pairs (1-based) · QUERY k matches row #${ep.q_idx+1} → TARGET v (${ep.target.join('')})`;
+ sub.textContent=`6 key-value pairs · QUERY k matches row #${ep.q_idx+1} → TARGET v (${ep.target.join('')}) · task data only`;
 }
 function renderMultiHop(host,sub,ep){
- const W=420,H=156,s=svg(host,W,H),cw=9.5,ch=11,rh=18;
+ const W=420,H=156,s=svg(host,W,H),cw=9.5,ch=11,rh=18,TEAL=CH15[2];
  E('text',{x:10,y:13,class:'k',text:'Hop 1: INPUT k₁ → k₂'},s);E('text',{x:226,y:13,class:'k',text:'Hop 2: k₂ → TARGET v'},s);
  ep.k1.forEach((k,i)=>{const y=22+i*rh,hi=i===ep.idx1;
-  if(hi)E('rect',{x:7,y:y-2,width:176,height:ch+4,fill:C.tint,stroke:C.blue,'stroke-width':.9},s);
-  bitStrip(s,10,y,k,cw,ch,hi?C.blue:C.ink);
+  if(hi)E('rect',{x:7,y:y-2,width:176,height:ch+4,fill:C.tint,stroke:TEAL,'stroke-width':.95},s);
+  bitStrip(s,10,y,k,cw,ch,hi?TEAL:C.ink);
   E('text',{x:95,y:y+9,'text-anchor':'middle',class:'m',text:'→'},s);
-  bitStrip(s,104,y,ep.k2[i],cw,ch,hi?C.blue:C.gr)});
+  bitStrip(s,104,y,ep.k2[i],cw,ch,hi?TEAL:C.gr)});
  ep.k2_shuf.forEach((k,i)=>{const y=22+i*rh,hi=i===ep.idx2;
-  if(hi)E('rect',{x:223,y:y-2,width:180,height:ch+4,fill:C.tint,stroke:C.forest,'stroke-width':.9},s);
-  bitStrip(s,226,y,k,cw,ch,hi?C.blue:C.gr);
+  if(hi)E('rect',{x:223,y:y-2,width:180,height:ch+4,fill:C.tint,stroke:C.forest,'stroke-width':.95},s);
+  bitStrip(s,226,y,k,cw,ch,hi?TEAL:C.gr);
   E('text',{x:312,y:y+9,'text-anchor':'middle',class:'m',text:'→'},s);
   bitStrip(s,322,y,ep.vals[i],cw,ch,hi?C.forest:C.ink)});
  const y1=22+ep.idx1*rh+ch/2,y2=22+ep.idx2*rh+ch/2;
- E('path',{d:`M184 ${y1} C204 ${y1},204 ${y2},222 ${y2}`,fill:'none',stroke:C.blue,'stroke-width':1.8},s);
- E('circle',{cx:222,cy:y2,r:2.8,fill:C.blue},s);
+ E('path',{d:`M184 ${y1} C204 ${y1},204 ${y2},222 ${y2}`,fill:'none',stroke:TEAL,'stroke-width':1.8},s);
+ E('circle',{cx:222,cy:y2,r:2.8,fill:TEAL},s);
  E('text',{x:10,y:149,class:'m',style:'font-size:9.5px',text:`■ = 1 · QUERY k₁: row #${ep.idx1+1} → TARGET row #${ep.idx2+1}`},s);
- sub.textContent=`2-hop chain (1-based): QUERY k₁ at row #${ep.idx1+1} → k₂ → TARGET v at row #${ep.idx2+1} (${ep.target.join('')})`;
+ sub.textContent=`2-hop chain: row #${ep.idx1+1} → k₂ → TARGET v at row #${ep.idx2+1} (${ep.target.join('')}) · task data only`;
 }
 function renderS5(host,sub,ep){
- const W=420,H=156,s=svg(host,W,H),seq=[ep.h0,...ep.states],T=seq.length-1;
+ const W=420,H=156,s=svg(host,W,H),seq=[ep.h0,...ep.states],T=seq.length-1,TEAL=CH15[2];
  const x0=44,x1=394,y0=26,y1=128,X=t=>x0+(x1-x0)*t/T,Y=slot=>y0+(y1-y0)*slot/4;
  E('text',{x:x0,y:13,class:'k',text:'INPUT: h₀ + swaps → TARGET: h₁…h₈'},s);
  for(let slot=0;slot<5;slot++)E('text',{x:x0-8,y:Y(slot)+3,'text-anchor':'end',class:'m',style:'font-size:9px',text:`slot ${slot+1}`},s);
  for(let t=0;t<=T;t++){E('line',{x1:X(t),x2:X(t),y1:y0-4,y2:y1+4,stroke:C.rule,'stroke-width':.6},s);
   E('text',{x:X(t),y:149,'text-anchor':'middle',class:'m',text:t===0?'h₀':'t'+t},s)}
- // Draw strands 1..4 in neutral grey first, then strand 0 highlighted in blue on top
- for(const item of [1,2,3,4,0]){const hi=item===0,col=hi?C.blue:C.ctrl;
+ for(const item of [1,2,3,4,0]){const hi=item===0,col=hi?TEAL:C.ctrl;
   const slots=seq.map(st=>st.indexOf(item));
   let d=`M${X(0).toFixed(1)} ${Y(slots[0]).toFixed(1)}`;
   for(let t=0;t<T;t++){const xa=X(t),xb=X(t+1),xm=(xa+xb)/2,ya=Y(slots[t]),yb=Y(slots[t+1]);
@@ -2711,8 +2756,8 @@ function renderS5(host,sub,ep){
   E('path',{d,fill:'none',stroke:col,'stroke-width':hi?2.3:1.35,opacity:hi?1:.75},s);
   E('circle',{cx:X(0),cy:Y(slots[0]),r:hi?3.4:2.4,fill:col},s);
   E('circle',{cx:X(T),cy:Y(slots[T]),r:hi?3.4:2.4,fill:col},s);
-  E('text',{x:x1+8,y:Y(slots[T])+3,class:'m',style:'font-size:9.5px;fill:'+(hi?C.blue:C.gr),text:String(item)},s)}
- sub.textContent=`INPUT h₀=[${ep.h0.join(',')}] → TARGET h₈=[${ep.states[T-1].join(',')}] · strand 0 highlighted in blue`;
+  E('text',{x:x1+8,y:Y(slots[T])+3,class:'m',style:'font-size:9.5px;fill:'+(hi?TEAL:C.gr),text:String(item)},s)}
+ sub.textContent=`INPUT h₀=[${ep.h0.join(',')}] → TARGET h₈=[${ep.states[T-1].join(',')}] · strand 0 highlighted in teal · task data only`;
 }
 function renderExp15C(host,sub,ep){
  const NAMES=[['assoc_copy','Assoc Copy'],['sub_cipher','Sub Cipher'],['two_hop_syllogism','2-Hop Syllogism'],
@@ -2724,14 +2769,15 @@ function renderExp15C(host,sub,ep){
   const bd=document.createElement('div');bd.textContent=it.prompt;
   box.appendChild(hd);box.appendChild(bd);g.appendChild(box)});
  host.innerHTML='';host.appendChild(g);
- sub.textContent='Rules written as text: 4 in-context rule families + 1 stored-fact ROM (single-token target)';
+ sub.textContent='4 in-context rule families + 1 stored-fact ROM (single-token target) · task data only';
 }
 function plate15(){
  const host=$('#p15');host.innerHTML='';
  const list=D.specimens.specimens.filter(sp=>P15.g==='all'||sp.group===P15.g);
  list.forEach(spec=>{const ep=spec.episodes[P15.ep],card=document.createElement('div');
+  const [bTxt,bCls]=p15Badge(spec);
   card.className='spec-card'+(spec.id==='exp15c'?' wide':'');
-  card.innerHTML=`<div class="spec-head"><span class="spec-left"><span class="spec-code">${spec.code}</span><span class="spec-title">${spec.title}</span></span><span class="spec-meta">${spec.meta}</span></div><div class="spec-viz"></div><div class="spec-sub"></div>`;
+  card.innerHTML=`<div class="spec-head"><span class="spec-left"><span class="spec-code">${spec.code}</span><span class="spec-title">${spec.title}</span></span><span class="spec-badge ${bCls}">${bTxt}</span></div><p class="spec-desc">${P15_DESC[spec.id]||''}</p><div class="spec-viz"></div><div class="spec-sub"></div>`;
   host.appendChild(card);
   const viz=card.querySelector('.spec-viz'),sub=card.querySelector('.spec-sub');
   if(spec.group==='regression')renderRegression(viz,sub,spec,ep);
@@ -2749,7 +2795,7 @@ function plate15(){
   else if(spec.id==='s5')renderS5(viz,sub,ep);
   else if(spec.id==='exp15c')renderExp15C(viz,sub,ep);
  });
- $('#r15').textContent=`Showing ${list.length} of ${D.specimens.specimens.length} tasks  ·  Example ${P15.ep+1}  ·  Red = shocks, impacts, corners only`;
+ $('#r15').textContent=`Showing ${list.length} of ${D.specimens.specimens.length} tasks  ·  Example ${P15.ep+1}  ·  Black = Ground Truth · Blue = Qwen3-30B 0%-MLP · Grey = Baseline · Red = Shock/impact/corner ONLY`;
 }
 {const h=$('#c15');
  tabs(h,'group',D.specimens.groups,()=>P15.g,v=>{P15.g=v;plate15()});
@@ -2861,7 +2907,14 @@ HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
        '<div id="p14h"></div><canvas id="p14rv"></canvas><div id="p14e" style="margin-top:18px"></div>'
        '<div id="p14c" style="margin-top:32px"></div><div class="read" id="r14c"></div>')}
 {plate("XV", "Task Specimens", SPEC_LINE,
-       '<div class="ctl" id="c15"></div><div id="p15" class="spec-grid"></div><div class="read" id="r15"></div>')}
+       '<div class="ctl" id="c15"></div>'
+       '<div class="spec-legend">'
+       '<span class="spec-leg-item"><span class="spec-sw"></span>Ground Truth</span>'
+       '<span class="spec-leg-item"><span class="spec-sw blue"></span>Qwen3-30B 0%-MLP (L16–23)</span>'
+       '<span class="spec-leg-item"><span class="spec-sw grey"></span>Baseline (Shuffled weights / Fixed PD)</span>'
+       '<span class="spec-leg-item"><span class="spec-sw red"></span>Shock / impact / corner ONLY</span>'
+       '</div>'
+       '<div id="p15" class="spec-grid"></div><div class="read" id="r15"></div>')}
 </main><script type="application/json" id="data">{json.dumps(DATA, separators=(",", ":"))}</script>
 <script>{JS}</script></body></html>
 """
