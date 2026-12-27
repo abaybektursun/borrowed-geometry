@@ -1,0 +1,16 @@
+{
+  "ckpt_id": "proteins_s202_100M",
+  "universe": "proteins",
+  "seed": 202,
+  "tokens_m": 100,
+  "phi_platonic": 0.006463307292440648,
+  "phi_kcomp": 0.21402817903805177,
+  "phi_wang_unsigned": 0.13168360868875814,
+  "phi_bento_single_head": 0.491494226688152,
+  "beta_eff": 0.6544903872625938,
+  "c1a_l64": 0.234966647811234,
+  "c2_l64": 0.1985859675332904,
+  "p2_ord_l64": 0.2240419602021575,
+  "p2_shuf_l64": 1.0049723386764526,
+  "species": "species1_local"
+}
