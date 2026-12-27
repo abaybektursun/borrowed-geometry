@@ -1468,11 +1468,11 @@ canvas{display:block;width:100%}
 .spec-meta{font:10px var(--mono);color:var(--gr);white-space:nowrap;flex-shrink:0}
 .spec-viz{width:100%}
 .spec-viz canvas{display:block;width:100%;height:auto}
-.spec-sub{font:10.5px var(--mono);font-variant-numeric:tabular-nums;color:var(--gr);min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spec-sub{font:10.5px/1.35 var(--mono);font-variant-numeric:tabular-nums;color:var(--gr);min-height:15px;white-space:normal;word-break:break-word}
 .prompt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:2px}
 .prompt-box{background:var(--paper);border:1px solid var(--rule);padding:8px 10px;font:10.5px/1.38 var(--mono);color:var(--ink);white-space:pre-wrap;overflow:hidden}
 .prompt-lbl{font:600 9.5px var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--gr);margin-bottom:5px;display:flex;justify-content:space-between;border-bottom:1px solid var(--rule);padding-bottom:3px}
-.prompt-tgt{color:var(--red);font-weight:700;background:#F5E5E1;padding:0 3px}
+.prompt-tgt{color:var(--ink);font-weight:700;background:#EFECE4;padding:0 4px}
 @media (prefers-reduced-motion:reduce){animateMotion{display:none}}
 """
 
@@ -2284,292 +2284,390 @@ plate1();plate2();plate3();plate4();plate5();plate6();plate7();plate8();plate9()
 
 /* ---------- XV: Task Specimens ---------- */
 const P15={g:'all',ep:0};
-const PAL15=[C.ink,C.blue,C.red,C.forest,'#B07D2B','#6E4B7A'];
+// Strict color grammar: CH15 = non-red data channels; C.red = shocks/impacts/kinks ONLY; C.blue = learned model / primary dots
+const CH15=[C.ink,'#5B6B7C','#2B6E6E','#9A6B26',C.forest,'#6E5B7B'];
 function divCol(v,lim){const t=Math.max(-1,Math.min(1,v/lim));
  if(t>=0){const r=Math.round(252-t*52),g=Math.round(251-t*189),b=Math.round(248-t*205);return `rgb(${r},${g},${b})`}
  const a=-t,r=Math.round(252-a*225),g=Math.round(251-a*192),b=Math.round(248-a*137);return `rgb(${r},${g},${b})`}
 function spPath(pts){return pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('')}
+function spPathBreak(xs,ys,jump){let d='',brk=true;for(let i=0;i<xs.length;i++){if(i>0&&Math.abs(ys[i]-ys[i-1])>jump)brk=true;
+ d+=(brk?'M':'L')+xs[i].toFixed(1)+' '+ys[i].toFixed(1);brk=false}return d}
 function spExtent(arr,pad=.08){let lo=Infinity,hi=-Infinity;for(const v of arr){if(v<lo)lo=v;if(v>hi)hi=v}const d=Math.max(1e-4,hi-lo);return [lo-d*pad,hi+d*pad]}
+function placePairLabels(s,x,y1,t1,c1,y2,t2,c2,ymin,ymax){
+ let a=Math.max(ymin,Math.min(ymax,y1)),b=Math.max(ymin,Math.min(ymax,y2));
+ if(Math.abs(a-b)<11){const mid=(a+b)/2;if(a<=b){a=Math.max(ymin,mid-6);b=Math.min(ymax,a+12)}else{b=Math.max(ymin,mid-6);a=Math.min(ymax,b+12)}}
+ E('text',{x,y:a+3,class:'m',style:'font-size:9.5px;fill:'+c1,text:t1},s);
+ E('text',{x,y:b+3,class:'m',style:'font-size:9.5px;fill:'+c2,text:t2},s);
+}
+function drawContours2D(s,Z,rx0,ry0,pw,ph,levels){
+ const N=Z.length,cw=pw/(N-1),ch=ph/(N-1);
+ levels.forEach(([lvl,dash])=>{let d='';
+  for(let i=0;i<N-1;i++)for(let j=0;j<N-1;j++){
+   const v00=Z[i][j],v10=Z[i+1][j],v11=Z[i+1][j+1],v01=Z[i][j+1];
+   const pts=[];
+   const edge=(a,b,x1,y1,x2,y2)=>{if((a<lvl&&b>=lvl)||(b<lvl&&a>=lvl)){const t=(lvl-a)/(b-a);pts.push([x1+t*(x2-x1),y1+t*(y2-y1)])}};
+   const xa=rx0+i*cw,xb=xa+cw,yb=ry0+ph-j*ch,ya=yb-ch;
+   edge(v00,v10,xa,yb,xb,yb);edge(v10,v11,xb,yb,xb,ya);edge(v11,v01,xb,ya,xa,ya);edge(v01,v00,xa,ya,xa,yb);
+   if(pts.length>=2)d+=`M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}L${pts[1][0].toFixed(1)} ${pts[1][1].toFixed(1)}`;
+  }
+  if(d)E('path',{d,fill:'none',stroke:C.ink,'stroke-width':dash?.6:.95,'stroke-opacity':dash?.45:.7,'stroke-dasharray':dash},s);
+ });
+}
 function renderRegression(host,sub,spec,ep){
- const W=420,H=152,s=svg(host,W,H),X=ep.X,L=X.length,d=X[0].length,y=ep.y;
- const hx0=8,hx1=162,hy0=22,hy1=134,cw=(hx1-hx0)/L,ch=(hy1-hy0)/d;
+ const W=420,H=158,s=svg(host,W,H),X=ep.X,L=X.length,d=X[0].length,y=ep.y;
+ // Left: INPUT X (d x 16)
+ const hx0=8,hx1=148,hy0=24,hy1=136,cw=(hx1-hx0)/L,ch=(hy1-hy0)/d;
  E('text',{x:hx0,y:13,class:'k',text:`INPUT X (${d}×${L})`},s);
- E('text',{x:hx0,y:147,class:'m',text:'t=0'},s);E('text',{x:hx1,y:147,'text-anchor':'end',class:'m',text:String(L-1)},s);
  const xlim=Math.max(1.5,...X.flat().map(Math.abs));
  for(let t=0;t<L;t++){for(let j=0;j<d;j++){
-   E('rect',{x:(hx0+t*cw).toFixed(1),y:(hy0+j*ch).toFixed(1),width:Math.max(1,cw-.6).toFixed(1),height:Math.max(1,ch-.6).toFixed(1),fill:divCol(X[t][j],xlim)},s)}
+   E('rect',{x:(hx0+t*cw).toFixed(1),y:(hy0+j*ch).toFixed(1),width:Math.max(1,cw-.5).toFixed(1),height:Math.max(1,ch-.5).toFixed(1),fill:divCol(X[t][j],xlim)},s)}
   const hit=E('rect',{x:hx0+t*cw,y:hy0,width:cw,height:hy1-hy0,fill:'transparent',class:'cell'},s);
-  hit.onmouseenter=()=>{sub.textContent=`t=${t}  GT y=${f(y[t],2)}  INPUT x=[${X[t].slice(0,4).map(v=>f(v,1)).join(', ')}${d>4?', …':''}]`}}
+  hit.onmouseenter=()=>{sub.textContent=`shot #${t}  TARGET y=${f(y[t],2)}  INPUT x=[${X[t].slice(0,4).map(v=>f(v,1)).join(', ')}${d>4?', …':''}]`}}
  E('rect',{x:hx0,y:hy0,width:hx1-hx0,height:hy1-hy0,fill:'none',stroke:C.rule,'stroke-width':.75},s);
- // Middle: y_t stems across i.i.d. shots t=0..L-1 (NOT a time-series curve)
- const sx0=176,sx1=298,sy0=22,sy1=134,[ylo,yhi]=spExtent(y,.14);
+ E('text',{x:hx0,y:151,class:'m',style:'font-size:9px',text:`blue −${f(xlim,1)} · 0 · red +${f(xlim,1)}`},s);
+ // Middle: TARGET y (noisy) · 16 i.i.d. shots
+ const sx0=180,sx1=284,sy0=24,sy1=136,[ylo,yhi]=spExtent(y,.14);
  const SX=t=>sx0+(sx1-sx0)*t/(L-1),SY=v=>sy1-(sy1-sy0)*(v-ylo)/(yhi-ylo);
  const y0px=SY(Math.max(ylo,Math.min(yhi,0)));
- E('text',{x:sx0,y:13,class:'k',style:'fill:'+C.red,text:'GROUND TRUTH y_t'},s);
+ E('text',{x:sx0,y:13,class:'k',text:'TARGET y (noisy)'},s);
  E('line',{x1:sx0,x2:sx1,y1:y0px,y2:y0px,stroke:C.rule,'stroke-dasharray':'2 2'},s);
- y.forEach((v,t)=>{const col=spec.id==='t3_tropical'?PAL15[ep.ridge[t]%4]:C.blue;
-  E('line',{x1:SX(t),x2:SX(t),y1:y0px,y2:SY(v),stroke:C.rule,'stroke-width':1.1},s);
-  E('circle',{cx:SX(t),cy:SY(v),r:spec.id==='t3_tropical'&&ep.kink[t]?3.6:2.6,fill:col,stroke:spec.id==='t3_tropical'&&ep.kink[t]?C.red:'none','stroke-width':1.2},s)});
- E('text',{x:sx0,y:147,class:'m',text:`i.i.d. [${f(Math.min(...y),1)},${f(Math.max(...y),1)}]`},s);
- // Right: real 3D isometric surface slice of exact GT teacher f(s1*e1 + s2*e2)
- const rx0=304,rx1=416,ry0=18,ry1=136;
- E('rect',{x:rx0,y:ry0,width:rx1-rx0,height:ry1-ry0,fill:C.paper,stroke:C.rule,'stroke-width':.75},s);
- const rlbl=spec.id==='c1a'?'GT 3D plane':spec.id==='c1b'?'GT 3D ReLU surface':spec.id==='c2'?'GT 3D saddle':'GT 3D ridge tent';
- E('text',{x:rx0,y:13,class:'k',style:'fill:'+C.red,text:rlbl},s);
- const Z=ep.surf,N=Z.length,[zlo,zhi]=spExtent(Z.flat(),.04),zlim=Math.max(1e-4,Math.max(Math.abs(zlo),Math.abs(zhi)));
- const cx=(rx0+rx1)/2,cy=(ry0+ry1)/2+8,sx=(rx1-rx0)*.42,sy=(ry1-ry0)*.18,sz=(ry1-ry0)*.30;
- const P=(i,j)=>{const u=i/(N-1)-.5,v=j/(N-1)-.5,zn=(Z[i][j]-(zlo+zhi)/2)/Math.max(1e-4,(zhi-zlo)/2);
-  return [cx+(u-v)*sx,cy+(u+v)*sy-zn*sz]};
- // Painter's order back-to-front (increasing i+j)
- for(let dsum=0;dsum<=2*(N-2);dsum++){
-  for(let i=0;i<N-1;i++){const j=dsum-i;if(j<0||j>=N-1)continue;
-   const p00=P(i,j),p10=P(i+1,j),p11=P(i+1,j+1),p01=P(i,j+1);
-   const zm=(Z[i][j]+Z[i+1][j]+Z[i+1][j+1]+Z[i][j+1])/4;
-   const pts=`${p00[0].toFixed(1)},${p00[1].toFixed(1)} ${p10[0].toFixed(1)},${p10[1].toFixed(1)} ${p11[0].toFixed(1)},${p11[1].toFixed(1)} ${p01[0].toFixed(1)},${p01[1].toFixed(1)}`;
-   E('polygon',{points:pts,fill:divCol(zm,zlim),stroke:C.ink,'stroke-opacity':.28,'stroke-width':.45},s)}}
- E('text',{x:rx1,y:147,'text-anchor':'end',class:'m',text:spec.id==='c1a'?'flat (w,e₂)':spec.id==='c1b'?'2D ReLU slice':spec.id==='c2'?'(u,v) saddle':'top-2 W slice'},s);
- s.onmouseleave=()=>{sub.textContent=spec.id==='t3_tropical'?`dot color = active ridge (1..4) · red ring = kink (${ep.kink.filter(Boolean).length})`:`hover INPUT heatmap for (t, x_t, GT y_t)`};
+ E('rect',{x:sx0,y:sy0,width:sx1-sx0,height:sy1-sy0,fill:'none',stroke:C.rule,'stroke-width':.65},s);
+ y.forEach((v,t)=>{const isKink=spec.id==='t3_tropical'&&ep.kink[t];
+  const col=spec.id==='t3_tropical'?C.ink:C.blue;
+  E('line',{x1:SX(t),x2:SX(t),y1:y0px,y2:SY(v),stroke:C.rule,'stroke-width':1},s);
+  E('circle',{cx:SX(t),cy:SY(v),r:isKink?3.6:2.4,fill:col,stroke:isKink?C.red:'none','stroke-width':1.35},s)});
+ E('text',{x:sx0-4,y:sy0+8,'text-anchor':'end',class:'m',style:'font-size:9.5px',text:f(yhi,1)},s);
+ E('text',{x:sx0-4,y:sy1,'text-anchor':'end',class:'m',style:'font-size:9.5px',text:f(ylo,1)},s);
+ E('text',{x:sx0,y:151,class:'m',style:'font-size:9.5px',text:'shot #0'},s);
+ E('text',{x:sx1,y:151,'text-anchor':'end',class:'m',style:'font-size:9.5px',text:'#15'},s);
+ // Right: Clean 2D projection heatmap of true f(x) on (e1, e2) with iso-level contours
+ const rx0=308,rx1=412,ry0=24,ry1=128,rw=rx1-rx0,rh=ry1-ry0;
+ E('text',{x:rx0,y:13,class:'k',text:'True f(x), 2D slice'},s);
+ const Z=ep.surf,N=Z.length,[zlo,zhi]=spExtent(Z.flat(),.02),zlim=Math.max(1e-4,Math.max(Math.abs(zlo),Math.abs(zhi)));
+ const pcw=rw/N,pch=rh/N;
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+  E('rect',{x:(rx0+i*pcw).toFixed(1),y:(ry1-(j+1)*pch).toFixed(1),width:(pcw+.35).toFixed(1),height:(pch+.35).toFixed(1),fill:divCol(Z[i][j],zlim)},s)}
+ drawContours2D(s,Z,rx0,ry0,rw,rh,[[-0.5*zlim,'2 2'],[0,''],[0.5*zlim,'2 2']]);
+ E('rect',{x:rx0,y:ry0,width:rw,height:rh,fill:'none',stroke:C.rule,'stroke-width':.75},s);
+ E('text',{x:rx0-4,y:ry0+9,'text-anchor':'end',class:'m',style:'font-size:9.5px',text:'e₂'},s);
+ E('text',{x:rx0,y:140,class:'m',style:'font-size:9px',text:'−2'},s);
+ E('text',{x:(rx0+rx1)/2,y:140,'text-anchor':'middle',class:'m',style:'font-size:9.5px',text:'e₁'},s);
+ E('text',{x:rx1,y:140,'text-anchor':'end',class:'m',style:'font-size:9px',text:'+2'},s);
+ const sliceDesc=spec.id==='c1a'?'flat plane':spec.id==='c1b'?'folded ReLU':spec.id==='c2'?'hyperbolic saddle':'tropical ridge tent';
+ const defSub=spec.id==='t3_tropical'
+  ?`16 i.i.d. shots · red ring = within 0.25 of kink (${ep.kink.filter(Boolean).length}) · 2D slice: ${sliceDesc} (noise-free)`
+  :`16 i.i.d. shots · 2D slice: ${sliceDesc} (noise-free) · hover X for shot values`;
+ s.onmouseleave=()=>{sub.textContent=defSub};
  s.onmouseleave();
 }
 function renderDynamics(host,sub,spec,ep){
- const W=420,H=152,s=svg(host,W,H),S=ep.S,L=S.length,d=S[0].length;
- const x0=34,x1=408,y0=22,y1=130,[lo,hi]=spExtent(S.flat(),.1);
+ const W=420,H=156,s=svg(host,W,H),S=ep.S,L=S.length,d=S[0].length;
+ const x0=34,x1=408,y0=24,y1=134,[lo,hi]=spExtent(S.flat(),.1);
  const X=t=>x0+(x1-x0)*t/(L-1),Y=v=>y1-(y1-y0)*(v-lo)/(hi-lo);
- if(ep.z){for(let t=0;t<L;t++)if(ep.z[t]===1){const xa=X(Math.max(0,t-.5)),xb=X(Math.min(L-1,t+.5));
-   E('rect',{x:xa,y:y0,width:xb-xa,height:y1-y0,fill:C.tint},s)}}
+ if(ep.z){
+  // Shade exact intervals t -> t+1 where z[t] === 1
+  for(let t=0;t<L-1;t++)if(ep.z[t]===1){
+   E('rect',{x:X(t),y:y0,width:X(t+1)-X(t),height:y1-y0,fill:C.tint},s)}
+  // Label widest A0 and A1 bands inside top strip
+  const runs=[];let cur=ep.z[0],st=0;
+  for(let t=1;t<L-1;t++){if(ep.z[t]!==cur){runs.push([cur,st,t]);cur=ep.z[t];st=t}}
+  runs.push([cur,st,L-1]);
+  [0,1].forEach(reg=>{const best=runs.filter(r=>r[0]===reg).sort((a,b)=>(b[2]-b[1])-(a[2]-a[1]))[0];
+   if(best&&X(best[2])-X(best[1])>=22)E('text',{x:(X(best[1])+X(best[2]))/2,y:y0+11,'text-anchor':'middle',class:'m',style:'font-size:9.5px;fill:'+C.gr,text:reg?'A₁':'A₀'},s)});
+ }
  E('line',{x1:x0,x2:x1,y1:Y(0),y2:Y(0),stroke:C.rule,'stroke-dasharray':'2 2'},s);
  E('rect',{x:x0,y:y0,width:x1-x0,height:y1-y0,fill:'none',stroke:C.rule,'stroke-width':.75},s);
- for(let c=0;c<d;c++)E('path',{d:spPath(S.map((r,t)=>[X(t),Y(r[c])])),fill:'none',stroke:PAL15[c%PAL15.length],'stroke-width':1.35,opacity:.9},s);
- E('text',{x:x0,y:13,class:'k',style:'fill:'+C.red,text:ep.z?`GROUND TRUTH s_t (${d} ch · shaded: z=1)`:`GROUND TRUTH s_t (${d} ch · next-step target)`},s);
- E('text',{x:x0-5,y:y0+6,'text-anchor':'end',class:'m',text:f(hi,1)},s);
+ for(let c=0;c<d;c++)E('path',{d:spPath(S.map((r,t)=>[X(t),Y(r[c])])),fill:'none',stroke:CH15[c%CH15.length],'stroke-width':1.35,opacity:.92},s);
+ E('text',{x:x0,y:13,class:'k',text:`INPUT s_t → TARGET s_{t+1} (${d} ch)`},s);
+ if(ep.z)E('text',{x:x1,y:13,'text-anchor':'end',class:'m',style:'font-size:9.5px',text:'white A₀ · shaded A₁'},s);
+ E('text',{x:x0-5,y:y0+7,'text-anchor':'end',class:'m',text:f(hi,1)},s);
  E('text',{x:x0-5,y:y1,'text-anchor':'end',class:'m',text:f(lo,1)},s);
- E('text',{x:x0,y:145,class:'m',text:'t=0'},s);E('text',{x:x1,y:145,'text-anchor':'end',class:'m',text:`t=${L-1}`},s);
+ E('text',{x:x0,y:149,class:'m',text:'t=0'},s);E('text',{x:x1,y:149,'text-anchor':'end',class:'m',text:`t=${L-1}`},s);
  for(let t=0;t<L;t++){const hit=E('rect',{x:x0+(x1-x0)*t/L,y:y0,width:(x1-x0)/L,height:y1-y0,fill:'transparent',class:'cell'},s);
-  hit.onmouseenter=()=>{sub.textContent=`t=${t}${ep.z?'  z='+ep.z[t]:''}  GT s_t=[${S[t].slice(0,4).map(v=>f(v,2)).join(', ')}${d>4?', …':''}]`}}
- const def=ep.z?`regime switches: ${ep.z.slice(1).filter((v,i)=>v!==ep.z[i]).length} · target: GT s_{t+1}`:`${d}D linear state trajectory · target: GT s_{t+1}`;
+  hit.onmouseenter=()=>{sub.textContent=`t=${t}${ep.z?'  regime A'+(ep.z[t]):''}  s_t=[${S[t].slice(0,4).map(v=>f(v,2)).join(', ')}${d>4?', …':''}]`}}
+ const nSw=ep.z?ep.z.slice(1).filter((v,i)=>v!==ep.z[i]).length:0;
+ const def=ep.z?`rotation + noise oscillates by design · ${nSw} regime ${nSw===1?'switch':'switches'} (A₀/A₁)`:`rotation + noise oscillates by design · ${d}D state · hover for s_t`;
  s.onmouseleave=()=>{sub.textContent=def};sub.textContent=def;
 }
 function renderP1(host,sub,ep){
- const W=420,H=152,s=svg(host,W,H),L=ep.th1.length,x0=34,x1=408;
+ const W=420,H=158,s=svg(host,W,H),L=ep.th1.length,x0=34,x1=392;
  const X=t=>x0+(x1-x0)*t/(L-1);
- const drawBand=(ya,yb,a,b,lbl,isGt)=>{const [lo,hi]=spExtent([...a,...b],.12),Y=v=>yb-(yb-ya)*(v-lo)/(hi-lo);
-  E('rect',{x:x0,y:ya,width:x1-x0,height:yb-ya,fill:'none',stroke:C.rule,'stroke-width':.65},s);
-  E('path',{d:spPath(a.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.blue,'stroke-width':1.4},s);
-  E('path',{d:spPath(b.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.red,'stroke-width':1.4},s);
-  E('text',{x:x0-5,y:ya+7,'text-anchor':'end',class:'m',text:f(hi,1)},s);
-  E('text',{x:x0-5,y:yb,'text-anchor':'end',class:'m',text:f(lo,1)},s);
-  E('text',{x:x0,y:ya-4,class:'k',style:isGt?'fill:'+C.red:'',text:lbl},s)};
- drawBand(18,68,ep.th1,ep.th2,'INPUT angles θ₁ (blue), θ₂ (red)',false);
- drawBand(90,140,ep.tau1,ep.tau2,'GROUND TRUTH torques τ₁, τ₂',true);
+ const xs=ep.th1.map((_,t)=>X(t));
+ // Top strip: INPUT angles θ1, θ2 (rad), breaking path at ±π wraps
+ const [lo1,hi1]=spExtent([...ep.th1,...ep.th2],.12),Y1=v=>70-(70-20)*(v-lo1)/(hi1-lo1);
+ E('rect',{x:x0,y:20,width:x1-x0,height:50,fill:'none',stroke:C.rule,'stroke-width':.65},s);
+ E('path',{d:spPathBreak(xs,ep.th1.map(Y1),30),fill:'none',stroke:CH15[0],'stroke-width':1.4},s);
+ E('path',{d:spPathBreak(xs,ep.th2.map(Y1),30),fill:'none',stroke:CH15[2],'stroke-width':1.4},s);
+ E('text',{x:x0-5,y:27,'text-anchor':'end',class:'m',text:f(hi1,1)},s);
+ E('text',{x:x0-5,y:70,'text-anchor':'end',class:'m',text:f(lo1,1)},s);
+ E('text',{x:x0,y:13,class:'k',text:'INPUT: θ₁, θ₂ (rad)'},s);
+ placePairLabels(s,x1+4,Y1(ep.th1[L-1]),'θ₁',CH15[0],Y1(ep.th2[L-1]),'θ₂',CH15[2],24,68);
+ // Bottom strip: TARGET torques τ1, τ2 (÷ RMS)
+ const [lo2,hi2]=spExtent([...ep.tau1,...ep.tau2],.12),Y2=v=>142-(142-92)*(v-lo2)/(hi2-lo2);
+ E('rect',{x:x0,y:92,width:x1-x0,height:50,fill:'none',stroke:C.rule,'stroke-width':.65},s);
+ E('path',{d:spPath(ep.tau1.map((v,t)=>[X(t),Y2(v)])),fill:'none',stroke:CH15[0],'stroke-width':1.4},s);
+ E('path',{d:spPath(ep.tau2.map((v,t)=>[X(t),Y2(v)])),fill:'none',stroke:CH15[2],'stroke-width':1.4},s);
+ E('text',{x:x0-5,y:99,'text-anchor':'end',class:'m',text:f(hi2,1)},s);
+ E('text',{x:x0-5,y:142,'text-anchor':'end',class:'m',text:f(lo2,1)},s);
+ E('text',{x:x0,y:86,class:'k',text:'TARGET: τ₁, τ₂ (÷ RMS)'},s);
+ placePairLabels(s,x1+4,Y2(ep.tau1[L-1]),'τ₁',CH15[0],Y2(ep.tau2[L-1]),'τ₂',CH15[2],96,140);
  const sx=X(ep.s_pick);
- E('line',{x1:sx,x2:sx,y1:18,y2:140,stroke:C.red,'stroke-dasharray':'3 2','stroke-width':1.1},s);
- E('text',{x:x1,y:14,'text-anchor':'end',class:'m',style:'fill:'+C.red,text:`pickup t=${ep.s_pick} (+${ep.m_p} kg)`},s);
- sub.textContent=`payload shock at t=${ep.s_pick} · m_p=+${ep.m_p} kg · 24 steps`;
+ E('line',{x1:sx,x2:sx,y1:20,y2:142,stroke:C.red,'stroke-width':1.2},s);
+ E('text',{x:x1,y:13,'text-anchor':'end',class:'m',style:'fill:'+C.red,text:`payload +${ep.m_p} kg (t=${ep.s_pick})`},s);
+ sub.textContent=`payload shock at t=${ep.s_pick} (+${ep.m_p} kg) · L=${L} · lines broken at ±π wraps`;
 }
 function renderP2(host,sub,ep){
- const W=420,H=152,s=svg(host,W,H);
- const plot2D=(pts,xa,xb,ya,yb,lbl,col)=>{
-  const [xlo,xhi]=spExtent(pts.map(p=>p[0]),.1),[ylo,yhi]=spExtent(pts.map(p=>p[1]),.1);
+ const W=420,H=158,s=svg(host,W,H);
+ const plot2D=(pts,fine,xa,xb,ya,yb,lbl,dotCol)=>{
+  const all=[...pts,...fine];
+  const [xlo,xhi]=spExtent(all.map(p=>p[0]),.08),[ylo,yhi]=spExtent(all.map(p=>p[1]),.08);
   const X=v=>xa+(xb-xa)*(v-xlo)/(xhi-xlo),Y=v=>yb-(yb-ya)*(v-ylo)/(yhi-ylo);
   E('rect',{x:xa,y:ya,width:xb-xa,height:yb-ya,fill:C.paper,stroke:C.rule,'stroke-width':.75},s);
-  E('path',{d:spPath(pts.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:col,'stroke-width':1.4},s);
-  E('circle',{cx:X(pts[0][0]),cy:Y(pts[0][1]),r:3,fill:C.forest},s);
-  E('circle',{cx:X(pts[pts.length-1][0]),cy:Y(pts[pts.length-1][1]),r:3,fill:C.red},s);
-  E('text',{x:xa,y:ya-6,class:'k',text:lbl},s)};
- plot2D(ep.xz,10,206,20,142,'GT Lorenz (x, z) attractor',C.blue);
- plot2D(ep.rot,226,410,20,142,'INPUT/GT Haar (u₁, u₂)',C.ink);
- sub.textContent=`ρ=${ep.rho} · L=64 · green start → red end`;
+  E('path',{d:spPath(fine.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:CH15[1],'stroke-width':.9,opacity:.65},s);
+  pts.forEach(p=>E('circle',{cx:X(p[0]),cy:Y(p[1]),r:1.55,fill:dotCol},s));
+  E('circle',{cx:X(pts[0][0]),cy:Y(pts[0][1]),r:2.8,fill:C.forest},s);
+  E('text',{x:xa,y:13,class:'k',text:lbl},s);
+  E('text',{x:xa-3,y:ya+7,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(yhi,0)},s);
+  E('text',{x:xa-3,y:yb,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(ylo,0)},s);
+  E('text',{x:xa,y:150,class:'m',style:'font-size:9px',text:f(xlo,1)},s);
+  E('text',{x:xb,y:150,'text-anchor':'end',class:'m',style:'font-size:9px',text:f(xhi,1)},s);
+ };
+ plot2D(ep.xz,ep.xz_fine,26,196,22,136,'Physical (x,z), hidden',C.blue);
+ plot2D(ep.rot,ep.rot_fine,232,412,22,136,'INPUT: (u₁,u₂ of 3) · TARGET: du/dt',C.ink);
+ sub.textContent=`ρ=${ep.rho} · L=64 discrete dots over RK4 hairline · green = start · target: du/dt`;
 }
 function renderP3(host,sub,ep){
- const W=420,H=152,s=svg(host,W,H);
- // Left: chaotic bob trail (x2, y2)
- const xa=10,xb=162,ya=20,yb=142,R=ep.reach*1.08,cx=(xa+xb)/2,cy=(ya+yb)/2,sc=Math.min(xb-xa,yb-ya)/(2*R);
+ const W=420,H=158,s=svg(host,W,H);
+ // Left: chaotic bob trail (x2, y2) with fine hairline + discrete dots
+ const xa=24,xb=152,ya=22,yb=138,R=ep.reach*1.08,cx=(xa+xb)/2,cy=(ya+yb)/2,sc=Math.min(xb-xa,yb-ya)/(2*R);
  E('rect',{x:xa,y:ya,width:xb-xa,height:yb-ya,fill:C.paper,stroke:C.rule,'stroke-width':.75},s);
  E('circle',{cx,cy,r:ep.reach*sc,fill:'none',stroke:C.rule,'stroke-dasharray':'2 2'},s);
- E('path',{d:spPath(ep.bob.map(p=>[cx+p[0]*sc,cy-p[1]*sc])),fill:'none',stroke:C.blue,'stroke-width':1.35},s);
+ E('path',{d:spPath(ep.bob_fine.map(p=>[cx+p[0]*sc,cy-p[1]*sc])),fill:'none',stroke:CH15[1],'stroke-width':.9,opacity:.65},s);
+ ep.bob.forEach(p=>E('circle',{cx:cx+p[0]*sc,cy:cy-p[1]*sc,r:1.5,fill:C.blue},s));
  E('circle',{cx:cx+ep.bob[0][0]*sc,cy:cy-ep.bob[0][1]*sc,r:2.8,fill:C.forest},s);
- E('circle',{cx:cx+ep.bob[ep.bob.length-1][0]*sc,cy:cy-ep.bob[ep.bob.length-1][1]*sc,r:3,fill:C.red},s);
- E('text',{x:xa,y:14,class:'k',text:'GT bob trail (x₂, y₂)'},s);
- // Right: wrapped angles sin(th1), sin(th2) for clean bounded display
- const rx0=186,rx1=410,ry0=20,ry1=136,L=ep.th1.length;
- const RX=t=>rx0+(rx1-rx0)*t/(L-1),RY=v=>ry1-(ry1-ry0)*(v+1.1)/2.2;
+ E('text',{x:xa,y:13,class:'k',text:'INPUT bob (x₂,y₂)'},s);
+ E('text',{x:xa,y:150,class:'m',style:'font-size:9px',text:`±${ep.reach} m`},s);
+ // Right: sin(th1), sin(th2) fine hairline + discrete dots + direct labels
+ const rx0=186,rx1=392,ry0=22,ry1=138,L=ep.th1.length,Lf=ep.th1_fine.length;
+ const RX=t=>rx0+(rx1-rx0)*t/(L-1),RXf=i=>rx0+(rx1-rx0)*i/(Lf-1),RY=v=>ry1-(ry1-ry0)*(v+1.1)/2.2;
  E('rect',{x:rx0,y:ry0,width:rx1-rx0,height:ry1-ry0,fill:'none',stroke:C.rule,'stroke-width':.75},s);
  E('line',{x1:rx0,x2:rx1,y1:RY(0),y2:RY(0),stroke:C.rule,'stroke-dasharray':'2 2'},s);
- E('path',{d:spPath(ep.th1.map((v,t)=>[RX(t),RY(Math.sin(v))])),fill:'none',stroke:C.blue,'stroke-width':1.35},s);
- E('path',{d:spPath(ep.th2.map((v,t)=>[RX(t),RY(Math.sin(v))])),fill:'none',stroke:C.red,'stroke-width':1.25},s);
- E('text',{x:rx0,y:14,class:'k',style:'fill:'+C.red,text:'GT sin θ₁ (blue), sin θ₂ (red)'},s);
- sub.textContent=`reach=${ep.reach} m · L=${L} · Euler-Lagrange chaotic swing`;
+ E('path',{d:spPath(ep.th1_fine.map((v,i)=>[RXf(i),RY(Math.sin(v))])),fill:'none',stroke:CH15[0],'stroke-width':1.1,opacity:.85},s);
+ E('path',{d:spPath(ep.th2_fine.map((v,i)=>[RXf(i),RY(Math.sin(v))])),fill:'none',stroke:CH15[2],'stroke-width':1.1,opacity:.85},s);
+ ep.th1.forEach((v,t)=>E('circle',{cx:RX(t),cy:RY(Math.sin(v)),r:1.3,fill:CH15[0]},s));
+ ep.th2.forEach((v,t)=>E('circle',{cx:RX(t),cy:RY(Math.sin(v)),r:1.3,fill:CH15[2]},s));
+ E('text',{x:rx0,y:13,class:'k',text:'INPUT sin θ₁, sin θ₂ · TARGET: θ̈'},s);
+ E('text',{x:rx0-4,y:ry0+7,'text-anchor':'end',class:'m',style:'font-size:9px',text:'+1'},s);
+ E('text',{x:rx0-4,y:ry1,'text-anchor':'end',class:'m',style:'font-size:9px',text:'−1'},s);
+ E('text',{x:rx0,y:150,class:'m',style:'font-size:9px',text:'t=0'},s);
+ E('text',{x:rx1,y:150,'text-anchor':'end',class:'m',style:'font-size:9px',text:`t=${L-1}`},s);
+ placePairLabels(s,rx1+4,RY(Math.sin(ep.th1[L-1])),'θ₁',CH15[0],RY(Math.sin(ep.th2[L-1])),'θ₂',CH15[2],ry0+6,ry1-4);
+ sub.textContent=`reach=${ep.reach} m · L=${L} discrete dots over RK4 path · target: angular accel θ̈`;
 }
 function renderKS(host,sub,ep){
- host.innerHTML='';const cv=document.createElement('canvas'),W=420,H=152;
+ host.innerHTML='';const cv=document.createElement('canvas'),W=420,H=156;
  const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;cv.style.aspectRatio=`${W}/${H}`;
  host.appendChild(cv);const g=cv.getContext('2d');g.scale(dpr,dpr);
  g.fillStyle='#FCFBF8';g.fillRect(0,0,W,H);
- const U=ep.u,T=U.length,N=U[0].length,x0=28,y0=18,pw=W-38,ph=H-34;
+ const U=ep.u,T=U.length,N=U[0].length,x0=28,y0=20,pw=W-38,ph=H-36;
  const lim=Math.max(1.2,...U.flat().map(Math.abs));
  const cw=pw/T,ch=ph/N;
  for(let t=0;t<T;t++)for(let i=0;i<N;i++){g.fillStyle=divCol(U[t][i],lim);g.fillRect(x0+t*cw,y0+i*ch,cw+.4,ch+.4)}
  const sx=x0+ep.t_shock*cw;
- g.strokeStyle=C.red;g.lineWidth=1.2;g.setLineDash([3,2]);g.beginPath();g.moveTo(sx,y0);g.lineTo(sx,y0+ph);g.stroke();g.setLineDash([]);
+ g.strokeStyle=C.red;g.lineWidth=1.35;g.beginPath();g.moveTo(sx,y0);g.lineTo(sx,y0+ph);g.stroke();
  g.strokeStyle=C.rule;g.lineWidth=1;g.strokeRect(x0+.5,y0+.5,pw-1,ph-1);
- g.fillStyle=C.red;g.font='11px -apple-system,Helvetica,sans-serif';g.fillText('GROUND TRUTH u(x, t) · irfft(8)',x0,12);
- g.fillStyle=C.red;g.textAlign='right';g.fillText(`ν shock t=${ep.t_shock}`,x0+pw,12);
- g.fillStyle=C.gr;g.font='10px ui-monospace,monospace';g.textAlign='left';g.fillText('t=0',x0,H-4);
+ g.fillStyle=C.ink;g.font='10.5px -apple-system,Helvetica,sans-serif';g.textAlign='left';
+ g.fillText('Reconstructed u(x,t) from 16 Fourier inputs · TARGET: next',x0,13);
+ g.fillStyle=C.red;g.font='10px ui-monospace,monospace';g.textAlign='right';g.fillText(`ν shock t=${ep.t_shock}`,x0+pw,13);
+ g.fillStyle=C.gr;g.textAlign='left';g.fillText('t=0',x0,H-4);
  g.textAlign='right';g.fillText(`t=${T-1}`,x0+pw,H-4);g.fillText('x=0',x0-4,y0+8);g.fillText('63',x0-4,y0+ph);
  cv.onmousemove=ev=>{const r=cv.getBoundingClientRect(),tx=Math.floor((ev.clientX-r.left)/r.width*W-x0);
   const ti=Math.max(0,Math.min(T-1,Math.floor(tx/cw))),xi=Math.max(0,Math.min(N-1,Math.floor(((ev.clientY-r.top)/r.height*H-y0)/ch)));
-  sub.textContent=`t=${ti}  x=${xi}  u(x,t)=${f(U[ti][xi],2)}  (shock at t=${ep.t_shock})`};
- cv.onmouseleave=()=>{sub.textContent=`48×64 spatio-temporal PDE field · hover for u(x, t)`};
- sub.textContent=`48×64 spatio-temporal PDE field · hover for u(x, t)`;
+  sub.textContent=`t=${ti}  x=${xi}  u(x,t)=${f(U[ti][xi],2)}  (ν shock at t=${ep.t_shock})`};
+ cv.onmouseleave=()=>{sub.textContent=`Reconstructed u(x,t) from 16 Fourier inputs · TARGET: next step · hover for u(x,t)`};
+ sub.textContent=`Reconstructed u(x,t) from 16 Fourier inputs · TARGET: next step · hover for u(x,t)`;
 }
 function renderECG(host,sub,ep){
- const W=420,H=152,s=svg(host,W,H),L=ep.lead1.length,x0=34,x1=408;
+ const W=420,H=156,s=svg(host,W,H),L=ep.lead1.length,x0=28,x1=382;
  const X=t=>x0+(x1-x0)*t/(L-1);
- [0,45,90,135,179].forEach(t=>E('line',{x1:X(t),x2:X(t),y1:20,y2:134,stroke:C.rule,'stroke-width':.5},s));
- const draw=(ya,yb,arr,col)=>{const [lo,hi]=spExtent(arr,.14),Y=v=>yb-(yb-ya)*(v-lo)/(hi-lo);
+ [0,45,90,135,179].forEach(t=>E('line',{x1:X(t),x2:X(t),y1:22,y2:136,stroke:C.rule,'stroke-width':.5},s));
+ // Shared mV-per-pixel scale across both leads
+ const [lo1,hi1]=spExtent(ep.lead1,.08),[lo2,hi2]=spExtent(ep.lead2,.08);
+ const span=Math.max(1.1,hi1-lo1,hi2-lo2),bandH=52;
+ const draw=(ya,yb,arr,lo,hi,col,lbl)=>{const mid=(lo+hi)/2,ym=(ya+yb)/2,pxPerMv=bandH/span;
+  const Y=v=>ym-(v-mid)*pxPerMv;
   E('path',{d:spPath(arr.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:col,'stroke-width':1.3},s);
-  E('text',{x:x0-5,y:(ya+yb)/2+4,'text-anchor':'end',class:'m',text:col===C.blue?'I':'II'},s)};
- draw(20,74,ep.lead1,C.blue);draw(80,134,ep.lead2,C.red);
- E('rect',{x:x0,y:20,width:x1-x0,height:114,fill:'none',stroke:C.rule,'stroke-width':.75},s);
- E('text',{x:x0,y:13,class:'k',style:'fill:'+C.red,text:'GROUND TRUTH Lead I (blue) · II (red)'},s);
- E('text',{x:x1,y:13,'text-anchor':'end',class:'m',text:`rec ${ep.rec} · 90 Hz`},s);
- E('text',{x:x0,y:147,class:'m',text:'0.0 s'},s);E('text',{x:x1,y:147,'text-anchor':'end',class:'m',text:'2.0 s'},s);
- sub.textContent=`synthetic MIT-BIH-style 2-lead ECG (rec ${ep.rec}, 90 Hz, 180 samples)`;
+  E('text',{x:x0-5,y:ym+3,'text-anchor':'end',class:'m',style:'fill:'+col,text:lbl},s)};
+ draw(22,74,ep.lead1,lo1,hi1,CH15[0],'I');
+ draw(82,134,ep.lead2,lo2,hi2,CH15[2],'II');
+ E('rect',{x:x0,y:22,width:x1-x0,height:114,fill:'none',stroke:C.rule,'stroke-width':.75},s);
+ // Shared 1 mV scale bar on the right
+ const barH=bandH/span,bx=390,by1=130,by0=by1-barH;
+ E('line',{x1:bx,x2:bx,y1:by0,y2:by1,stroke:C.ink,'stroke-width':1.5},s);
+ E('line',{x1:bx-2.5,x2:bx+2.5,y1:by0,y2:by0,stroke:C.ink,'stroke-width':1.2},s);
+ E('line',{x1:bx-2.5,x2:bx+2.5,y1:by1,y2:by1,stroke:C.ink,'stroke-width':1.2},s);
+ E('text',{x:bx+4,y:(by0+by1)/2+3,class:'m',style:'font-size:9px;fill:'+C.ink,text:'1mV'},s);
+ E('text',{x:x0,y:13,class:'k',text:'SYNTHETIC 2-Lead ECG (offline dry-test)'},s);
+ E('text',{x:x0,y:149,class:'m',text:'0.0 s'},s);E('text',{x:x1,y:149,'text-anchor':'end',class:'m',text:'2.0 s'},s);
+ sub.textContent=`Synthetic 2-lead ECG (90 Hz, 180 samples) · Lead I (ink), Lead II (teal) · shared 1 mV scale`;
 }
 function renderBilliards(host,sub,ep){
- const W=420,H=152,s=svg(host,W,H),pts=ep.xv,x0=38,x1=404,y0=22,y1=130;
- const [vlo,vhi]=spExtent(pts.map(p=>p[1]),.15);
- const X=x=>x0+(x1-x0)*Math.max(0,Math.min(ep.W,x))/ep.W,Y=v=>y1-(y1-y0)*(v-vlo)/(vhi-vlo);
+ const W=420,H=156,s=svg(host,W,H),L=ep.xv.length,x0=46,x1=404,y0=24,y1=134;
+ const tMax=(L-1)*ep.dt;
+ const X=t=>x0+(x1-x0)*t/tMax,Y=x=>y1-(y1-y0)*Math.max(0,Math.min(ep.W,x))/ep.W;
  E('rect',{x:x0,y:y0,width:x1-x0,height:y1-y0,fill:C.paper,stroke:C.rule,'stroke-width':.75},s);
- E('line',{x1:x0,x2:x0,y1:y0,y2:y1,stroke:C.ink,'stroke-width':2},s);
- E('line',{x1:x1,x2:x1,y1:y0,y2:y1,stroke:C.ink,'stroke-width':2},s);
- if(vlo<0&&vhi>0)E('line',{x1:x0,x2:x1,y1:Y(0),y2:Y(0),stroke:C.rule,'stroke-dasharray':'2 2'},s);
- E('path',{d:spPath(pts.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:C.blue,'stroke-width':1.35},s);
- pts.forEach((p,t)=>E('circle',{cx:X(p[0]),cy:Y(p[1]),r:ep.contact[t]?4.2:2.2,fill:ep.contact[t]?C.red:C.blue,stroke:ep.contact[t]?C.ink:'none','stroke-width':.8},s));
- E('text',{x:x0,y:13,class:'k',style:'fill:'+C.red,text:'GROUND TRUTH (x, v) · walls x=0, W'},s);
+ E('line',{x1:x0,x2:x1,y1:y0,y2:y0,stroke:C.ink,'stroke-width':1.6},s);
+ E('line',{x1:x0,x2:x1,y1:y1,y2:y1,stroke:C.ink,'stroke-width':1.6},s);
+ E('path',{d:spPath(ep.tx_fine.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:CH15[1],'stroke-width':1.25},s);
+ ep.xv.forEach((p,t)=>E('circle',{cx:X(t*ep.dt),cy:Y(p[0]),r:1.7,fill:C.blue},s));
+ ep.impacts.forEach(p=>E('circle',{cx:X(p[0]),cy:Y(p[1]),r:3.5,fill:C.red,stroke:'#FCFBF8','stroke-width':.8},s));
+ E('text',{x:x0,y:13,class:'k',text:'INPUT (x,v) → TARGET next · x(t) vs t'},s);
  E('text',{x:x1,y:13,'text-anchor':'end',class:'m',text:`W=${ep.W} · e=${ep.e}`},s);
- E('text',{x:x0-5,y:y0+7,'text-anchor':'end',class:'m',text:f(vhi,1)},s);
- E('text',{x:x0-5,y:y1,'text-anchor':'end',class:'m',text:f(vlo,1)},s);
- E('text',{x:x0,y:145,class:'m',text:'x=0'},s);E('text',{x:x1,y:145,'text-anchor':'end',class:'m',text:`x=${ep.W}`},s);
- sub.textContent=`wall impacts: ${ep.contact.filter(Boolean).length} (red) · restitution e=${ep.e}`;
+ E('text',{x:x0-5,y:y0+5,'text-anchor':'end',class:'m',text:`W=${ep.W}`},s);
+ E('text',{x:x0-5,y:y1+3,'text-anchor':'end',class:'m',text:'x=0'},s);
+ E('text',{x:x0,y:149,class:'m',text:'0.0 s'},s);E('text',{x:x1,y:149,'text-anchor':'end',class:'m',text:`${f(tMax,2)} s`},s);
+ sub.textContent=`Wall-Impact Billiards (e=${ep.e}) · ${ep.impacts.length} impacts on floor/wall (red) · L=${L}`;
 }
 function renderStickSlip(host,sub,ep){
- const W=420,H=152,s=svg(host,W,H),L=ep.pos.length,x0=36,x1=408,y0=22,y1=130;
- const [lo,hi]=spExtent([...ep.pos,...ep.vel],.12);
- const X=t=>x0+(x1-x0)*t/(L-1),Y=v=>y1-(y1-y0)*(v-lo)/(hi-lo);
- for(let t=0;t<L;t++)if(ep.stick[t]){const xa=X(Math.max(0,t-.5)),xb=X(Math.min(L-1,t+.5));
-  E('rect',{x:xa,y:y0,width:xb-xa,height:y1-y0,fill:C.tint},s)}
- if(lo<0&&hi>0)E('line',{x1:x0,x2:x1,y1:Y(0),y2:Y(0),stroke:C.rule,'stroke-dasharray':'2 2'},s);
- E('rect',{x:x0,y:y0,width:x1-x0,height:y1-y0,fill:'none',stroke:C.rule,'stroke-width':.75},s);
- E('path',{d:spPath(ep.pos.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.blue,'stroke-width':1.5},s);
- E('path',{d:spPath(ep.vel.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.ink,'stroke-width':1.35},s);
- ep.flip.forEach((fl,t)=>{if(fl)E('circle',{cx:X(t),cy:Y(ep.vel[t]),r:3.6,fill:C.red},s)});
- E('text',{x:x0,y:13,class:'k',style:'fill:'+C.red,text:'GROUND TRUTH pos (blue) · vel (ink)'},s);
+ const W=420,H=158,s=svg(host,W,H),L=ep.pos.length,x0=34,x1=394;
+ const X=t=>x0+(x1-x0)*t/(L-1);
+ // Shade stick intervals on both strips
+ const shadeStick=(ya,yb)=>{let labeled=false;
+  for(let t=0;t<L;t++)if(ep.stick[t]){const xa=X(Math.max(0,t-.5)),xb=X(Math.min(L-1,t+.5));
+   E('rect',{x:xa,y:ya,width:xb-xa,height:yb-ya,fill:C.tint},s);
+   if(!labeled&&xb-xa>8){E('text',{x:(xa+xb)/2,y:ya+10,'text-anchor':'middle',class:'m',style:'font-size:8.5px;fill:'+C.gr,text:'stick'},s);labeled=true}}};
+ // Top strip: pos(t)
+ const [pLo,pHi]=spExtent(ep.pos,.12),Yp=v=>70-(70-20)*(v-pLo)/(pHi-pLo);
+ shadeStick(20,70);
+ if(pLo<0&&pHi>0)E('line',{x1:x0,x2:x1,y1:Yp(0),y2:Yp(0),stroke:C.rule,'stroke-dasharray':'2 2'},s);
+ E('rect',{x:x0,y:20,width:x1-x0,height:50,fill:'none',stroke:C.rule,'stroke-width':.7},s);
+ E('path',{d:spPath(ep.pos.map((v,t)=>[X(t),Yp(v)])),fill:'none',stroke:CH15[0],'stroke-width':1.4},s);
+ E('text',{x:x0,y:13,class:'k',text:'INPUT (x,v,F) → TARGET next · pos(t)'},s);
  E('text',{x:x1,y:13,'text-anchor':'end',class:'m',text:`μ=${ep.mu}`},s);
- E('text',{x:x0-5,y:y0+7,'text-anchor':'end',class:'m',text:f(hi,1)},s);
- E('text',{x:x0-5,y:y1,'text-anchor':'end',class:'m',text:f(lo,1)},s);
- E('text',{x:x0,y:145,class:'m',text:'t=0'},s);E('text',{x:x1,y:145,'text-anchor':'end',class:'m',text:`t=${L-1}`},s);
- sub.textContent=`Coulomb μ=${ep.mu} · stick steps: ${ep.stick.filter(Boolean).length} · flips: ${ep.flip.filter(Boolean).length}`;
+ E('text',{x:x0-4,y:27,'text-anchor':'end',class:'m',text:f(pHi,1)},s);
+ E('text',{x:x0-4,y:70,'text-anchor':'end',class:'m',text:f(pLo,1)},s);
+ E('text',{x:x1+4,y:Yp(ep.pos[L-1])+3,class:'m',style:'font-size:9.5px;fill:'+CH15[0],text:'x'},s);
+ // Bottom strip: vel(t) + thin forcing F(t)
+ const [vLo,vHi]=spExtent([...ep.vel,...ep.F],.12),Yv=v=>142-(142-92)*(v-vLo)/(vHi-vLo);
+ shadeStick(92,142);
+ if(vLo<0&&vHi>0)E('line',{x1:x0,x2:x1,y1:Yv(0),y2:Yv(0),stroke:C.rule,'stroke-dasharray':'2 2'},s);
+ E('rect',{x:x0,y:92,width:x1-x0,height:50,fill:'none',stroke:C.rule,'stroke-width':.7},s);
+ E('path',{d:spPath(ep.F.map((v,t)=>[X(t),Yv(v)])),fill:'none',stroke:CH15[3],'stroke-width':1.05,'stroke-dasharray':'2 2'},s);
+ E('path',{d:spPath(ep.vel.map((v,t)=>[X(t),Yv(v)])),fill:'none',stroke:CH15[2],'stroke-width':1.4},s);
+ ep.flip.forEach((fl,t)=>{if(fl)E('circle',{cx:X(t),cy:Yv(ep.vel[t]),r:3.2,fill:C.red},s)});
+ E('text',{x:x0,y:86,class:'k',text:'vel(t) (teal) · forcing F(t) (amber dash)'},s);
+ E('text',{x:x0-4,y:99,'text-anchor':'end',class:'m',text:f(vHi,1)},s);
+ E('text',{x:x0-4,y:142,'text-anchor':'end',class:'m',text:f(vLo,1)},s);
+ placePairLabels(s,x1+4,Yv(ep.vel[L-1]),'v',CH15[2],Yv(ep.F[L-1]),'F',CH15[3],96,140);
+ sub.textContent=`Coulomb μ=${ep.mu} · stick steps: ${ep.stick.filter(Boolean).length} · sign-flips/breakaways: ${ep.flip.filter(Boolean).length} (red)`;
 }
 function renderRobotics(host,sub,spec,ep){
- const W=420,H=152,s=svg(host,W,H),x0=36,x1=408,y0=22,y1=130;
+ const W=420,H=156,s=svg(host,W,H),x0=36,x1=406,y0=24,y1=134;
  if(spec.id==='cl_arm'){
   const L=ep.nom_err.length,[lo,hi]=[0,Math.max(1.2,...ep.nom_err,...ep.attn_err)*1.08];
   const X=t=>x0+(x1-x0)*t/(L-1),Y=v=>y1-(y1-y0)*(v-lo)/(hi-lo);
   E('rect',{x:x0,y:y0,width:x1-x0,height:y1-y0,fill:'none',stroke:C.rule,'stroke-width':.75},s);
-  E('line',{x1:X(ep.t_shock),x2:X(ep.t_shock),y1:y0,y2:y1,stroke:C.red,'stroke-dasharray':'3 2'},s);
-  E('path',{d:spPath(ep.nom_err.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.red,'stroke-width':1.35,'stroke-dasharray':'3 2'},s);
-  E('path',{d:spPath(ep.attn_err.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.blue,'stroke-width':1.75},s);
-  E('text',{x:x0,y:13,class:'k',text:'err (m): Nominal (red) · Attn (blue) · GT ref=0'},s);
+  E('line',{x1:X(ep.t_shock),x2:X(ep.t_shock),y1:y0,y2:y1,stroke:C.red,'stroke-width':1.25},s);
+  E('path',{d:spPath(ep.nom_err.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.ctrl,'stroke-width':1.4,'stroke-dasharray':'4 2.5'},s);
+  E('path',{d:spPath(ep.attn_err.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.blue,'stroke-width':1.8},s);
+  E('text',{x:X(ep.t_shock)-4,y:y0+12,'text-anchor':'end',class:'m',style:HALO+';font-size:9.5px;fill:'+C.red,text:'payload added'},s);
+  E('text',{x:x0,y:13,class:'k',text:'MODEL RESULT: Qwen3-30B 0% MLP (blue) vs NominalPD (grey)'},s);
   E('text',{x:x0-5,y:y0+7,'text-anchor':'end',class:'m',text:f(hi,1)},s);
   E('text',{x:x0-5,y:y1,'text-anchor':'end',class:'m',text:'0'},s);
-  E('text',{x:x0,y:145,class:'m',text:'0 s'},s);E('text',{x:x1,y:145,'text-anchor':'end',class:'m',text:`${f((L-1)*ep.dt,1)} s`},s);
-  sub.textContent=`Exp 11A ep ${ep.ep_idx} · payload +${ep.m_p} kg at step ${ep.t_shock_step}`;
+  E('text',{x:x0,y:149,class:'m',text:'0.0 s'},s);E('text',{x:x1,y:149,'text-anchor':'end',class:'m',text:`${f((L-1)*ep.dt,1)} s`},s);
+  sub.textContent=`MODEL RESULT (Exp 11A ep ${ep.ep_idx}) · tracking error (m) · payload +${ep.m_p} kg at step ${ep.t_shock_step}`;
  } else if(spec.id==='cl_quad'){
   const all=[...ep.ref,...ep.nom,...ep.ora];
   const [xlo,xhi]=spExtent(all.map(p=>p[0]),.12),[zlo,zhi]=spExtent(all.map(p=>p[1]),.12);
   const X=v=>x0+(x1-x0)*(v-xlo)/(xhi-xlo),Y=v=>y1-(y1-y0)*(v-zlo)/(zhi-zlo);
   E('rect',{x:x0,y:y0,width:x1-x0,height:y1-y0,fill:C.paper,stroke:C.rule,'stroke-width':.75},s);
-  E('path',{d:spPath(ep.ref.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:C.ctrl,'stroke-width':1.1,'stroke-dasharray':'2 2'},s);
-  E('path',{d:spPath(ep.nom.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:C.red,'stroke-width':1.35},s);
-  E('path',{d:spPath(ep.ora.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:C.blue,'stroke-width':1.6},s);
-  const sh=ep.ora[ep.t_shock];E('circle',{cx:X(sh[0]),cy:Y(sh[1]),r:3.8,fill:C.red,stroke:'#FCFBF8','stroke-width':1},s);
-  E('text',{x:x0,y:13,class:'k',text:'(x, z): GT ref (dot) · GT Oracle (blue) · Nom (red)'},s);
+  E('path',{d:spPath(ep.ref.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:CH15[1],'stroke-width':1,'stroke-dasharray':'2 2'},s);
+  E('path',{d:spPath(ep.nom.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:C.ctrl,'stroke-width':1.4,'stroke-dasharray':'4 2.5'},s);
+  E('path',{d:spPath(ep.ora.map(p=>[X(p[0]),Y(p[1])])),fill:'none',stroke:C.ink,'stroke-width':1.45},s);
+  // Mark start (green) and shock on BOTH paths (red)
+  E('circle',{cx:X(ep.ora[0][0]),cy:Y(ep.ora[0][1]),r:3.2,fill:C.forest},s);
+  const sho=ep.ora[ep.t_shock],shn=ep.nom[ep.t_shock];
+  E('circle',{cx:X(shn[0]),cy:Y(shn[1]),r:3.5,fill:C.red,stroke:'#FCFBF8','stroke-width':.8},s);
+  E('circle',{cx:X(sho[0]),cy:Y(sho[1]),r:3.5,fill:C.red,stroke:'#FCFBF8','stroke-width':.8},s);
+  E('text',{x:x0,y:13,class:'k',text:'Oracle (ink) vs NominalPD (grey dash) · GT ref (dot)'},s);
   E('text',{x:x0-5,y:y0+7,'text-anchor':'end',class:'m',text:f(zhi,1)},s);
   E('text',{x:x0-5,y:y1,'text-anchor':'end',class:'m',text:f(zlo,1)},s);
-  E('text',{x:x0,y:145,class:'m',text:`x=${f(xlo,1)}`},s);E('text',{x:x1,y:145,'text-anchor':'end',class:'m',text:`${f(xhi,1)} m`},s);
-  sub.textContent=`CLQuad2D rollout · red dot = rotor/wind shock (step ${ep.t_shock*2})`;
+  E('text',{x:x0,y:149,class:'m',text:`x=${f(xlo,1)}`},s);E('text',{x:x1,y:149,'text-anchor':'end',class:'m',text:`${f(xhi,1)} m`},s);
+  sub.textContent=`Oracle (knows true params) vs NominalPD · No learned model · green = start · red = shock (step ${ep.t_shock*2})`;
  } else {
-  const L=ep.nom.length,[lo,hi]=[0,Math.max(1.0,...ep.ref,...ep.nom,...ep.ora)*1.1];
+  const L=ep.nom.length,lo=Math.min(-0.08,...ep.ref,...ep.nom,...ep.ora)*1.15;
+  const hi=Math.max(0.8,...ep.ref,...ep.nom,...ep.ora)*1.08;
   const X=t=>x0+(x1-x0)*t/(L-1),Y=v=>y1-(y1-y0)*(v-lo)/(hi-lo);
   E('rect',{x:x0,y:y0,width:x1-x0,height:y1-y0,fill:'none',stroke:C.rule,'stroke-width':.75},s);
-  E('line',{x1:x0,x2:x1,y1:y1,y2:y1,stroke:C.ink,'stroke-width':1.8},s);
-  E('line',{x1:X(ep.t_shock),x2:X(ep.t_shock),y1:y0,y2:y1,stroke:C.red,'stroke-dasharray':'3 2'},s);
-  E('path',{d:spPath(ep.ref.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.ctrl,'stroke-width':1.1,'stroke-dasharray':'2 2'},s);
-  E('path',{d:spPath(ep.nom.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.red,'stroke-width':1.35},s);
-  E('path',{d:spPath(ep.ora.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.blue,'stroke-width':1.6},s);
-  E('text',{x:x0,y:13,class:'k',text:'z(t): GT ref (dot) · GT Oracle (blue) · Nom (red)'},s);
-  E('text',{x:x0-5,y:y0+7,'text-anchor':'end',class:'m',text:f(hi,1)},s);
-  E('text',{x:x0-5,y:y1,'text-anchor':'end',class:'m',text:'0'},s);
-  E('text',{x:x0,y:145,class:'m',text:'t=0'},s);E('text',{x:x1,y:145,'text-anchor':'end',class:'m',text:`t=${L-1}`},s);
-  sub.textContent=`ContactHopperFaultEnv · unilateral ground z=0 · shock at t=${ep.t_shock}`;
+  E('line',{x1:x0,x2:x1,y1:Y(0),y2:Y(0),stroke:C.ink,'stroke-width':1.4},s);
+  E('line',{x1:X(ep.t_shock),x2:X(ep.t_shock),y1:y0,y2:y1,stroke:C.red,'stroke-width':1.2},s);
+  E('text',{x:X(ep.t_shock)+4,y:y0+11,class:'m',style:'font-size:9.5px;fill:'+C.red,text:`fault ${(ep.t_shock*ep.dt).toFixed(1)} s`},s);
+  E('path',{d:spPath(ep.ref.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:CH15[1],'stroke-width':1,'stroke-dasharray':'2 2'},s);
+  E('path',{d:spPath(ep.nom.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.ctrl,'stroke-width':1.4,'stroke-dasharray':'4 2.5'},s);
+  E('path',{d:spPath(ep.ora.map((v,t)=>[X(t),Y(v)])),fill:'none',stroke:C.ink,'stroke-width':1.45},s);
+  E('text',{x:x0,y:13,class:'k',text:'foot height z (m): Oracle (ink) vs NominalPD (grey dash)'},s);
+  E('text',{x:x0-5,y:y0+7,'text-anchor':'end',class:'m',text:f(hi,2)},s);
+  E('text',{x:x0-5,y:Y(0)+3,'text-anchor':'end',class:'m',text:'0'},s);
+  E('text',{x:x0,y:149,class:'m',text:'0.0 s'},s);E('text',{x:x1,y:149,'text-anchor':'end',class:'m',text:`${f((L-1)*ep.dt,1)} s`},s);
+  sub.textContent=`Oracle (knows true params) vs NominalPD · GT ref (dot) · No learned model · ground z=0 · ${ep.dt} s/step`;
  }
 }
 function bitStrip(s,x,y,bits,cw,ch,col){
  bits.forEach((b,i)=>E('rect',{x:x+i*cw,y,width:cw-1.2,height:ch,fill:b?col:C.paper,stroke:C.rule,'stroke-width':.55},s));
 }
 function renderAR(host,sub,ep){
- const W=420,H=152,s=svg(host,W,H),cw=14,ch=11,rh=16;
+ const W=420,H=156,s=svg(host,W,H),cw=14,ch=11,rh=16;
  E('text',{x:16,y:13,class:'k',text:'INPUT key (8-bit)'},s);E('text',{x:162,y:13,class:'k',text:'value (8-bit)'},s);
- E('text',{x:304,y:13,class:'k',style:'fill:'+C.red,text:'query → GT'},s);
+ E('text',{x:304,y:13,class:'k',text:'QUERY → TARGET'},s);
  ep.keys.forEach((k,i)=>{const y=22+i*rh,hi=i===ep.q_idx;
   if(hi)E('rect',{x:12,y:y-2,width:266,height:ch+4,fill:C.tint,stroke:C.blue,'stroke-width':.9},s);
   bitStrip(s,16,y,k,cw,ch,hi?C.blue:C.ink);
   E('text',{x:144,y:y+9,'text-anchor':'middle',class:'m',text:'→'},s);
-  bitStrip(s,162,y,ep.vals[i],cw,ch,hi?C.red:C.gr)});
+  bitStrip(s,162,y,ep.vals[i],cw,ch,hi?C.forest:C.gr)});
  // Query box on right
- E('text',{x:304,y:40,class:'m',text:'INPUT query'},s);bitStrip(s,304,46,ep.q_key,12,12,C.blue);
- E('text',{x:304,y:82,class:'m',style:'fill:'+C.red,text:'GROUND TRUTH'},s);bitStrip(s,304,88,ep.target,12,12,C.red);
- E('text',{x:304,y:122,class:'m',style:'fill:'+C.blue,text:`match: pair #${ep.q_idx+1}`},s);
- sub.textContent=`6 key-value pairs · query #${ep.q_idx+1} → GT (${ep.target.join('')})`;
+ E('text',{x:304,y:40,class:'m',style:'fill:'+C.blue,text:'QUERY k'},s);bitStrip(s,304,46,ep.q_key,12,12,C.blue);
+ E('text',{x:304,y:82,class:'m',style:'fill:'+C.forest,text:'TARGET v'},s);bitStrip(s,304,88,ep.target,12,12,C.forest);
+ E('text',{x:304,y:122,class:'m',style:'fill:'+C.ink,text:`match: row #${ep.q_idx+1}`},s);
+ E('text',{x:16,y:149,class:'m',style:'font-size:9.5px',text:'■ = 1 · □ = 0'},s);
+ sub.textContent=`6 key-value pairs (1-based) · QUERY k matches row #${ep.q_idx+1} → TARGET v (${ep.target.join('')})`;
 }
 function renderMultiHop(host,sub,ep){
- const W=420,H=152,s=svg(host,W,H),cw=9.5,ch=11,rh=18;
- E('text',{x:10,y:13,class:'k',text:'Hop 1: INPUT k₁ → k₂'},s);E('text',{x:226,y:13,class:'k',style:'fill:'+C.red,text:'Hop 2: k₂ → GT v (red)'},s);
+ const W=420,H=156,s=svg(host,W,H),cw=9.5,ch=11,rh=18;
+ E('text',{x:10,y:13,class:'k',text:'Hop 1: INPUT k₁ → k₂'},s);E('text',{x:226,y:13,class:'k',text:'Hop 2: k₂ → TARGET v'},s);
  ep.k1.forEach((k,i)=>{const y=22+i*rh,hi=i===ep.idx1;
   if(hi)E('rect',{x:7,y:y-2,width:176,height:ch+4,fill:C.tint,stroke:C.blue,'stroke-width':.9},s);
   bitStrip(s,10,y,k,cw,ch,hi?C.blue:C.ink);
   E('text',{x:95,y:y+9,'text-anchor':'middle',class:'m',text:'→'},s);
   bitStrip(s,104,y,ep.k2[i],cw,ch,hi?C.blue:C.gr)});
  ep.k2_shuf.forEach((k,i)=>{const y=22+i*rh,hi=i===ep.idx2;
-  if(hi)E('rect',{x:223,y:y-2,width:180,height:ch+4,fill:C.tint,stroke:C.red,'stroke-width':.9},s);
+  if(hi)E('rect',{x:223,y:y-2,width:180,height:ch+4,fill:C.tint,stroke:C.forest,'stroke-width':.9},s);
   bitStrip(s,226,y,k,cw,ch,hi?C.blue:C.gr);
   E('text',{x:312,y:y+9,'text-anchor':'middle',class:'m',text:'→'},s);
-  bitStrip(s,322,y,ep.vals[i],cw,ch,hi?C.red:C.ink)});
+  bitStrip(s,322,y,ep.vals[i],cw,ch,hi?C.forest:C.ink)});
  const y1=22+ep.idx1*rh+ch/2,y2=22+ep.idx2*rh+ch/2;
  E('path',{d:`M184 ${y1} C204 ${y1},204 ${y2},222 ${y2}`,fill:'none',stroke:C.blue,'stroke-width':1.8},s);
  E('circle',{cx:222,cy:y2,r:2.8,fill:C.blue},s);
- E('text',{x:10,y:146,class:'m',style:'fill:'+C.red,text:`chain: row ${ep.idx1+1} → GT row ${ep.idx2+1}`},s);
- sub.textContent=`2-hop chain: k1[${ep.idx1}] → k2 → GT v[${ep.idx2}] = ${ep.target.join('')}`;
+ E('text',{x:10,y:149,class:'m',style:'font-size:9.5px',text:`■ = 1 · QUERY k₁: row #${ep.idx1+1} → TARGET row #${ep.idx2+1}`},s);
+ sub.textContent=`2-hop chain (1-based): QUERY k₁ at row #${ep.idx1+1} → k₂ → TARGET v at row #${ep.idx2+1} (${ep.target.join('')})`;
 }
 function renderS5(host,sub,ep){
- const W=420,H=152,s=svg(host,W,H),seq=[ep.h0,...ep.states],T=seq.length-1;
- const x0=34,x1=392,y0=26,y1=126,X=t=>x0+(x1-x0)*t/T,Y=slot=>y0+(y1-y0)*slot/4;
- E('text',{x:x0,y:13,class:'k',style:'fill:'+C.red,text:'GROUND TRUTH 5-strand S5 braid (h₀ → GT h₈)'},s);
+ const W=420,H=156,s=svg(host,W,H),seq=[ep.h0,...ep.states],T=seq.length-1;
+ const x0=44,x1=394,y0=26,y1=128,X=t=>x0+(x1-x0)*t/T,Y=slot=>y0+(y1-y0)*slot/4;
+ E('text',{x:x0,y:13,class:'k',text:'INPUT: h₀ + swaps → TARGET: h₁…h₈'},s);
+ for(let slot=0;slot<5;slot++)E('text',{x:x0-8,y:Y(slot)+3,'text-anchor':'end',class:'m',style:'font-size:9px',text:`slot ${slot+1}`},s);
  for(let t=0;t<=T;t++){E('line',{x1:X(t),x2:X(t),y1:y0-4,y2:y1+4,stroke:C.rule,'stroke-width':.6},s);
-  E('text',{x:X(t),y:147,'text-anchor':'middle',class:'m',text:t===0?'h₀':'t'+t},s)}
- // Trace each item 0..4 across steps
- for(let item=0;item<5;item++){const col=PAL15[item];
+  E('text',{x:X(t),y:149,'text-anchor':'middle',class:'m',text:t===0?'h₀':'t'+t},s)}
+ // Draw strands 1..4 in neutral grey first, then strand 0 highlighted in blue on top
+ for(const item of [1,2,3,4,0]){const hi=item===0,col=hi?C.blue:C.ctrl;
   const slots=seq.map(st=>st.indexOf(item));
   let d=`M${X(0).toFixed(1)} ${Y(slots[0]).toFixed(1)}`;
   for(let t=0;t<T;t++){const xa=X(t),xb=X(t+1),xm=(xa+xb)/2,ya=Y(slots[t]),yb=Y(slots[t+1]);
    d+=` C${xm.toFixed(1)} ${ya.toFixed(1)},${xm.toFixed(1)} ${yb.toFixed(1)},${xb.toFixed(1)} ${yb.toFixed(1)}`}
-  E('path',{d,fill:'none',stroke:col,'stroke-width':2.1,opacity:.9},s);
-  E('circle',{cx:X(0),cy:Y(slots[0]),r:3.2,fill:col},s);
-  E('circle',{cx:X(T),cy:Y(slots[T]),r:3.2,fill:col},s);
-  E('text',{x:x0-10,y:Y(slots[0])+4,'text-anchor':'end',class:'m',style:'fill:'+col,text:String(item)},s);
-  E('text',{x:x1+10,y:Y(slots[T])+4,class:'m',style:'fill:'+col,text:String(item)},s)}
- sub.textContent=`INPUT h₀=[${ep.h0.join(',')}] → GT h₈=[${ep.states[T-1].join(',')}]`;
+  E('path',{d,fill:'none',stroke:col,'stroke-width':hi?2.3:1.35,opacity:hi?1:.75},s);
+  E('circle',{cx:X(0),cy:Y(slots[0]),r:hi?3.4:2.4,fill:col},s);
+  E('circle',{cx:X(T),cy:Y(slots[T]),r:hi?3.4:2.4,fill:col},s);
+  E('text',{x:x1+8,y:Y(slots[T])+3,class:'m',style:'font-size:9.5px;fill:'+(hi?C.blue:C.gr),text:String(item)},s)}
+ sub.textContent=`INPUT h₀=[${ep.h0.join(',')}] → TARGET h₈=[${ep.states[T-1].join(',')}] · strand 0 highlighted in blue`;
 }
 function renderExp15C(host,sub,ep){
  const NAMES=[['assoc_copy','Assoc Copy'],['sub_cipher','Sub Cipher'],['two_hop_syllogism','2-Hop Syllogism'],
@@ -2577,11 +2675,11 @@ function renderExp15C(host,sub,ep){
  const g=document.createElement('div');g.className='prompt-grid';
  NAMES.forEach(([k,lbl])=>{const it=ep[k],box=document.createElement('div');box.className='prompt-box';
   const hd=document.createElement('div');hd.className='prompt-lbl';
-  hd.innerHTML=`<span>${lbl}</span><span class="prompt-tgt">GT → ${it.target}</span>`;
+  hd.innerHTML=`<span>${lbl}</span><span class="prompt-tgt">TARGET → ${it.target}</span>`;
   const bd=document.createElement('div');bd.textContent=it.prompt;
   box.appendChild(hd);box.appendChild(bd);g.appendChild(box)});
  host.innerHTML='';host.appendChild(g);
- sub.textContent='5 zero-memorization BPE-clean word prompt families + single-token target';
+ sub.textContent='4 in-context rule families + 1 stored-fact ROM family (single-token target)';
 }
 function plate15(){
  const host=$('#p15');host.innerHTML='';
@@ -2606,7 +2704,7 @@ function plate15(){
   else if(spec.id==='s5')renderS5(viz,sub,ep);
   else if(spec.id==='exp15c')renderExp15C(viz,sub,ep);
  });
- $('#r15').textContent=`Showing ${list.length} of ${D.specimens.specimens.length} tasks  ·  Episode ${P15.ep+1} (seed ${D.specimens.seeds[P15.ep]})  ·  GT = Ground Truth (target / oracle)`;
+ $('#r15').textContent=`Showing ${list.length} of ${D.specimens.specimens.length} tasks  ·  Episode ${P15.ep+1} (seed ${D.specimens.seeds[P15.ep]})  ·  Red = shocks, impacts, kinks only`;
 }
 {const h=$('#c15');
  tabs(h,'group',D.specimens.groups,()=>P15.g,v=>{P15.g=v;plate15()});
@@ -2672,8 +2770,8 @@ COMPILE_NOTE = "Mamba-7B omitted: slow scan on L4."
 assert 15 <= len(f"{COMPILE_LINE} {COMPILE_NOTE}".split()) <= 25
 CRYSTAL_LINE = "Deleting 100% of routed MoE improves transfer, compresses erank 28%, and unmasks quadratic statistics. A 25.3M integer compiler snaps and stitches bidirectionally."
 PURE_LINE = "Zeroing MLPs explodes WikiText PPL 3,545× while preserving transfer, 288 MB 129.5 Hz control, and a +30.1σ two-head circuit."
-SPEC_LINE = "Real sampled episodes across all 20 tasks—regression, dynamics, physics, contact, robotics, and language."
-assert max(len(x.split()) for x in [CRYSTAL_LINE, PURE_LINE, SPEC_LINE]) <= 24
+SPEC_LINE = "What each task looks like (raw task data). No learned model predictions except CL-Arm (Qwen3-30B 0% MLP); Quad & Hopper show Oracle vs NominalPD."
+assert max(len(x.split()) for x in [CRYSTAL_LINE, PURE_LINE, SPEC_LINE]) <= 26
 SCALE_LINE = "C1a saturates by 7B; 2-hop peaks at 72B, S5 at 32B."
 HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Borrowed Geometry</title><style>{CSS}</style></head><body><main>

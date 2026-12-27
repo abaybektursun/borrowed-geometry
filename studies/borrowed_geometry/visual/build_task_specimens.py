@@ -51,7 +51,7 @@ def r(val: Any, nd: int = 3) -> Any:
     return float(val)
 
 
-def _eval_surface_2d(e1: torch.Tensor, e2: torch.Tensor, fn, n: int = 13, span: float = 2.0) -> list[list[float]]:
+def _eval_surface_2d(e1: torch.Tensor, e2: torch.Tensor, fn, n: int = 17, span: float = 2.0) -> list[list[float]]:
     """Evaluate exact ground-truth teacher f(s1*e1 + s2*e2) on an n x n grid in [-span, span]^2."""
     grid = torch.linspace(-span, span, n, dtype=e1.dtype)
     s1, s2 = torch.meshgrid(grid, grid, indexing="ij")
@@ -172,36 +172,34 @@ def sample_t3_tropical(seed: int) -> dict[str, Any]:
     xs = batch.inputs[0, 1 : 2 * L + 1 : 2, :8]     # 16 x 8
     ys = batch.targets[0, 1 : 2 * L + 1 : 2, 0]     # 16
     W = lat["W"][0].float()   # 4 x 8
-    b = lat["b"][0].float()   # 4
-    a = lat["a"][0].float()   # 4
-    pre = xs.float() @ W.T + b.unsqueeze(0)  # 16 x 4
-    active_ridge = pre.argmax(dim=-1).tolist()
     kink = lat["near_kink"][0].bool().tolist()
+    # Reproduce exact (mu_ref, std_ref) from the episode's auxiliary batch
+    gen = torch.Generator().manual_seed(int(seed))
+    W_ref = torch.randn(1, task.n_ridges, task.d, generator=gen, dtype=torch.float64) / math.sqrt(float(task.d))
+    b_ref = torch.randn(1, 1, task.n_ridges, generator=gen, dtype=torch.float64) * 0.5
+    a_ref = torch.randn(1, task.n_ridges, 1, generator=gen, dtype=torch.float64)
+    x_aux = torch.randn(1, task.aux_points, task.d, generator=gen, dtype=torch.float64)
+    y_aux, _ = task._eval_ridge(x_aux, W_ref, b_ref, a_ref)
+    mu_ref = float(y_aux.mean(dim=1).item())
+    std_ref = float(y_aux.std(dim=1, correction=0).clamp_min(1e-4).item())
+    # Verify identity with lat["y_clean"]
+    y_ep_raw, _ = task._eval_ridge(xs.unsqueeze(0).double(), W_ref, b_ref, a_ref)
+    assert torch.allclose(((y_ep_raw - mu_ref) / std_ref).float(), lat["y_clean"], atol=1e-4)
     # Evaluate exact 2D tropical ridge surface along top-2 singular directions of W
     _, _, vh = torch.linalg.svd(W, full_matrices=False)
     e1, e2 = _ortho_basis_2d(vh[0], vh[1])
-    def _eval_t3(pts: torch.Tensor) -> torch.Tensor:
-        y_raw, _ = task._eval_ridge(
-            pts.unsqueeze(0).double(),
-            lat["W"],
-            lat["b"].unsqueeze(1),
-            lat["a"].unsqueeze(-1),
-        )
-        return y_raw[0, :, 0].float()
-    z_raw = _eval_t3(
-        torch.stack([
-            s1 * e1 + s2 * e2
-            for s1 in torch.linspace(-2.0, 2.0, 13)
-            for s2 in torch.linspace(-2.0, 2.0, 13)
-        ])
-    )
-    z_std = ((z_raw - z_raw.mean()) / z_raw.std().clamp_min(1e-4)).reshape(13, 13)
+    grid_pts = torch.stack([
+        s1 * e1 + s2 * e2
+        for s1 in torch.linspace(-2.0, 2.0, 17)
+        for s2 in torch.linspace(-2.0, 2.0, 17)
+    ])
+    z_raw, _ = task._eval_ridge(grid_pts.unsqueeze(0).double(), W_ref, b_ref, a_ref)
+    z_std = ((z_raw[0, :, 0].float() - mu_ref) / std_ref).reshape(17, 17)
     return dict(
         X=r(xs, 3),
         y=r(ys, 3),
         y_clean=r(lat["y_clean"][0, :, 0], 3),
         kink=kink,
-        ridge=active_ridge,
         surf=r(z_std, 3),
     )
 
@@ -251,14 +249,32 @@ def sample_p2(seed: int) -> dict[str, Any]:
     L = 64
     batch, lat = task.sample_with_latents(1, L, seed=seed)
     xs = batch.inputs[0, 1 : 2 * L + 1 : 2, :3]  # Haar-rotated standardized 64 x 3
-    Q = lat["Q"][0].float()                       # 3 x 3
-    mu = lat["mu_x"][0].float()                   # 3
-    sig = lat["sigma_x"][0].float()               # scalar
+    Q = lat["Q"][0]                               # 3 x 3 (f64)
+    mu = lat["mu_x"][0]                           # 3 (f64)
+    sig = lat["sigma_x"][0]                       # scalar (f64)
     # Recover exact physical Lorenz states (x, y, z) = (xs @ Q) * sig + mu
-    phys = (xs.float() @ Q) * sig + mu
+    phys = (xs.double() @ Q) * sig + mu
+    # Integrate 5x finer sub-trajectory between each consecutive discrete sample (zero chaotic drift)
+    sub_per_obs = int(round(task.dt_obs / task.dt_sim))  # 50
+    fine_stride = 10  # 5 fine steps per observation interval
+    fine_phys = [phys[0].clone()]
+    for i in range(L - 1):
+        state = phys[i : i + 1].clone()
+        for sub in range(1, sub_per_obs + 1):
+            state = physics_tasks._lorenz63_rk4_step(
+                state, task.dt_sim, lat["sigma"], lat["beta"], lat["rho"]
+            )
+            if sub < sub_per_obs and sub % fine_stride == 0:
+                fine_phys.append(state[0].clone())
+        assert torch.allclose(state[0], phys[i + 1], atol=1e-2)
+        fine_phys.append(phys[i + 1].clone())
+    fine_phys_t = torch.stack(fine_phys, dim=0)  # (5*(L-1)+1) x 3
+    fine_rot_t = ((fine_phys_t - mu) / sig) @ Q.T
     return dict(
-        xz=r(phys[:, [0, 2]], 2),       # physical butterfly (x, z)
-        rot=r(xs[:, :2], 3),            # Haar-rotated observed coords
+        xz=r(phys[:, [0, 2]].float(), 2),            # discrete 64 physical samples
+        xz_fine=r(fine_phys_t[:, [0, 2]].float(), 2), # 5x finer butterfly hairline
+        rot=r(xs[:, :2], 3),                         # discrete 64 Haar-rotated samples
+        rot_fine=r(fine_rot_t[:, :2].float(), 3),    # 5x finer rotated hairline
         rho=r(float(lat["rho"][0].item()), 1),
     )
 
@@ -267,15 +283,33 @@ def sample_p3(seed: int) -> dict[str, Any]:
     task = physics_tasks.DoublePendulumTask()
     L = 48
     _, lat = task.sample_with_latents(1, L, seed=seed)
-    th = lat["thetas"][0]  # 48 x 2
+    th = lat["thetas"][0]  # 48 x 2 (f64)
     l1 = float(lat["l1"][0].item())
     l2 = float(lat["l2"][0].item())
     x2 = l1 * torch.sin(th[:, 0]) + l2 * torch.sin(th[:, 1])
     y2 = -l1 * torch.cos(th[:, 0]) - l2 * torch.cos(th[:, 1])
+    # Integrate 5x finer sub-trajectory between the exact discrete samples
+    sub_per_obs = int(round(task.dt_obs / task.dt_sim))  # 100
+    fine_stride = 20  # 5 fine steps per observation interval
+    params = {k: lat[k] for k in ("m1", "m2", "l1", "l2", "g")}
+    cur_th = lat["thetas"][:, 0].clone()
+    cur_w = lat["dthetas"][:, 0].clone()
+    fine_th = [cur_th[0].clone()]
+    for step_idx in range(1, (L - 1) * sub_per_obs + 1):
+        cur_th, cur_w = physics_tasks._dp_rk4_step(cur_th, cur_w, task.dt_sim, params)
+        if step_idx % fine_stride == 0:
+            fine_th.append(cur_th[0].clone())
+    fine_th_t = torch.stack(fine_th, dim=0)  # (5*(L-1)+1) x 2
+    assert torch.allclose(fine_th_t[::5], th, atol=1e-6)
+    x2_f = l1 * torch.sin(fine_th_t[:, 0]) + l2 * torch.sin(fine_th_t[:, 1])
+    y2_f = -l1 * torch.cos(fine_th_t[:, 0]) - l2 * torch.cos(fine_th_t[:, 1])
     return dict(
-        th1=r(th[:, 0], 3),
-        th2=r(th[:, 1], 3),
-        bob=r(torch.stack([x2, y2], dim=-1), 3),
+        th1=r(th[:, 0].float(), 3),
+        th2=r(th[:, 1].float(), 3),
+        th1_fine=r(fine_th_t[:, 0].float(), 3),
+        th2_fine=r(fine_th_t[:, 1].float(), 3),
+        bob=r(torch.stack([x2, y2], dim=-1).float(), 3),
+        bob_fine=r(torch.stack([x2_f, y2_f], dim=-1).float(), 3),
         reach=r(l1 + l2, 2),
     )
 
@@ -310,17 +344,102 @@ def sample_ecg(ep_idx: int) -> dict[str, Any]:
 
 # ---------- 4. Contact ----------
 
+def _billiard_trace_step(
+    x: float, v: float, dt: float, W: float, g: float, e: float, t0: float
+) -> tuple[float, float, list[list[float]], list[list[float]]]:
+    """Advance one dt step, returning (x_end, v_end, fine_tx_pts, exact_impacts)."""
+    rem = float(dt)
+    t_cur = float(t0)
+    eps_t = 1e-12
+    pts: list[list[float]] = []
+    impacts: list[list[float]] = []
+
+    for _ in range(32):
+        if rem <= eps_t:
+            break
+        if x <= 1e-12 and v <= 1e-9:
+            x = 0.0
+            v = 0.0
+            t_cur += rem
+            pts.append([t_cur, 0.0])
+            rem = 0.0
+            break
+
+        t_floor = float("inf")
+        disc_f = v * v + 2.0 * g * max(x, 0.0)
+        if disc_f >= 0.0:
+            t_cand = (v + math.sqrt(disc_f)) / g
+            if t_cand > eps_t and t_cand <= rem + eps_t:
+                t_floor = t_cand
+
+        t_ceil = float("inf")
+        if v > 0.0:
+            disc_c = v * v - 2.0 * g * max(W - x, 0.0)
+            if disc_c >= 0.0:
+                t_c1 = (v - math.sqrt(disc_c)) / g
+                if t_c1 > eps_t and t_c1 <= rem + eps_t:
+                    t_ceil = t_c1
+
+        t_hit = min(t_floor, t_ceil)
+        if t_hit > rem:
+            # Smooth parabolic arc: add midpoint + endpoint
+            mid = 0.5 * rem
+            xm = min(max(x + v * mid - 0.5 * g * mid * mid, 0.0), W)
+            pts.append([t_cur + mid, xm])
+            x = min(max(x + v * rem - 0.5 * g * rem * rem, 0.0), W)
+            v = v - g * rem
+            t_cur += rem
+            pts.append([t_cur, x])
+            rem = 0.0
+            break
+
+        # Advance to exact impact on floor (0) or ceiling (W)
+        if t_hit > 0.01:
+            mid = 0.5 * t_hit
+            xm = min(max(x + v * mid - 0.5 * g * mid * mid, 0.0), W)
+            pts.append([t_cur + mid, xm])
+        v_imp = v - g * t_hit
+        t_cur += t_hit
+        if t_floor <= t_ceil:
+            x = 0.0
+            v = -e * v_imp
+            if abs(v) < 1e-4:
+                v = 0.0
+        else:
+            x = W
+            v = -e * v_imp
+        pts.append([t_cur, x])
+        impacts.append([t_cur, x])
+        rem -= t_hit
+
+    return x, v, pts, impacts
+
+
 def sample_billiards(seed: int) -> dict[str, Any]:
     task = exp13_depth_tropical.ElasticBilliardsTask()
     L = 32
     batch, lat = task.sample_with_latents(1, L, seed=seed)
     xs = batch.inputs[0, 1 : 2 * L + 1 : 2, :2]
     xv = xs.float() * lat["sigma_s"][0].float() + lat["mu_s"][0].float()
+    W = float(lat["W"][0].item())
+    g = float(lat["g"][0].item())
+    e = float(lat["e"][0].item())
+    dt = float(task.dt)
+    cx, cv = float(xv[0, 0].item()), float(xv[0, 1].item())
+    tx_fine: list[list[float]] = [[0.0, cx]]
+    impacts: list[list[float]] = []
+    for step in range(L - 1):
+        cx, cv, pts, imps = _billiard_trace_step(cx, cv, dt, W, g, e, step * dt)
+        tx_fine.extend(pts)
+        impacts.extend(imps)
     return dict(
-        xv=r(xv, 3),   # phase space: (x in [0, W], velocity v)
+        xv=r(xv, 3),            # discrete L=32 samples (x, v)
+        tx_fine=r(tx_fine, 3),  # exact parabolic x(t) curve touching walls
+        impacts=r(impacts, 3),  # exact [t_hit, x_hit] right on x=0 or x=W
         contact=lat["is_contact_step"][0].bool().tolist(),
-        W=r(float(lat["W"][0].item()), 2),
-        e=r(float(lat["e"][0].item()), 2),
+        dt=r(dt, 3),
+        W=r(W, 2),
+        e=r(e, 2),
     )
 
 
@@ -328,13 +447,14 @@ def sample_stick_slip(seed: int) -> dict[str, Any]:
     task = exp13_depth_tropical.StickSlipFrictionTask()
     L = 32
     batch, lat = task.sample_with_latents(1, L, seed=seed)
-    xs = batch.inputs[0, 1 : 2 * L + 1 : 2, :2]
-    xv = xs.float() * lat["sigma_xv"][0].float() + lat["mu_xv"][0].float()
+    xs = batch.inputs[0, 1 : 2 * L + 1 : 2, :3]
+    xv = xs[:, :2].float() * lat["sigma_xv"][0].float() + lat["mu_xv"][0].float()
     vel = xv[:, 1]
     stick = (vel.abs() < 0.03).tolist()
     return dict(
         pos=r(xv[:, 0], 3),
         vel=r(vel, 3),
+        F=r(xs[:, 2].float(), 3),  # standardized forcing input F(t)
         stick=stick,
         flip=lat["is_sign_flip"][0].bool().tolist(),
         mu=r(float(lat["mu"][0].item()), 2),
@@ -406,7 +526,8 @@ def sample_hopper(seed: int) -> dict[str, Any]:
             ref = env.ref_at_step(ep, t)
             params = env.params_at_step(ep, t)
             zs.append(float(st[0, 1]))
-            zrefs.append(float(ref["q_des"][0, 1]))
+            _, z_des = env.forward_kinematics(ref["q_des"], ep)
+            zrefs.append(float(z_des[0]))
             u = ctrl.act(st, ref, env, step_idx=t, ep=ep)
             u = env.clamp_control(u, params)
             st = env.step(st, u, ep, t)
@@ -416,6 +537,7 @@ def sample_hopper(seed: int) -> dict[str, Any]:
     ora_z, _ = rollout(exp15b_coprocessor.OracleContactController())
     return dict(
         t_shock=t_shock,
+        dt=r(env.dt_ctrl, 3),
         ref=r(ref_z, 3),
         nom=r(nom_z, 3),
         ora=r(ora_z, 3),
@@ -543,19 +665,19 @@ def main() -> None:
              episodes=[sample_p3(s) for s in SEEDS]),
         dict(id="ks_pde", group="physics", code="KS-PDE", title="Kuramoto-Sivashinsky", meta="N=64 · 8 modes · L=48",
              episodes=[sample_ks_pde(s) for s in SEEDS]),
-        dict(id="ecg", group="physics", code="ECG", title="2-Lead ECG Waveform", meta="synthetic MIT-BIH-style · 90 Hz",
+        dict(id="ecg", group="physics", code="ECG", title="Synthetic 2-Lead ECG", meta="offline dry-test · 90 Hz",
              episodes=[sample_ecg(i) for i in range(3)]),
         # 4. Contact (2)
-        dict(id="t1_billiards", group="contact", code="T1", title="Elastic Billiards", meta="(x, v) phase space · wall impacts · L=32",
+        dict(id="t1_billiards", group="contact", code="T1", title="Wall-Impact Billiards", meta="1D bouncing ball · L=32",
              episodes=[sample_billiards(s) for s in SEEDS]),
         dict(id="t2_stick_slip", group="contact", code="T2", title="Stick-Slip Friction", meta="Coulomb dry friction · L=32",
              episodes=[sample_stick_slip(s) for s in SEEDS]),
         # 5. Robotics (3)
-        dict(id="cl_arm", group="robotics", code="CL-Arm", title="2-Link Arm Control", meta="Exp 11A · PD vs Attn-Only",
+        dict(id="cl_arm", group="robotics", code="CL-Arm", title="2-Link Arm Control", meta="MODEL RESULT · Exp 11A",
              episodes=arm_eps),
-        dict(id="cl_quad", group="robotics", code="CL-Quad", title="2D Quadrotor Control", meta="shock · PD vs Oracle",
+        dict(id="cl_quad", group="robotics", code="CL-Quad", title="2D Quadrotor Control", meta="Oracle vs PD · no model",
              episodes=[sample_quad2d(s) for s in SEEDS]),
-        dict(id="cl_hopper", group="robotics", code="Hopper", title="Contact Hopper Fault", meta="ground z=0 · t_shock=40",
+        dict(id="cl_hopper", group="robotics", code="Hopper", title="Contact Hopper Fault", meta="Oracle vs PD · z=0 ground",
              episodes=[sample_hopper(s) for s in SEEDS]),
         # 6. Symbolic & Language (4)
         dict(id="ar", group="symbolic", code="AR", title="Associative Recall", meta="8-bit key→val · L=6",
@@ -564,7 +686,7 @@ def main() -> None:
              episodes=[sample_multihop(s) for s in SEEDS]),
         dict(id="s5", group="symbolic", code="S5", title="S5 Permutation Tracking", meta="5-strand braid · L=8",
              episodes=[sample_s5(s) for s in SEEDS]),
-        dict(id="exp15c", group="symbolic", code="Exp 15C", title="Language CPU & ROM", meta="5 zero-memorization prompt families",
+        dict(id="exp15c", group="symbolic", code="Exp 15C", title="Language CPU & ROM", meta="4 rule families + 1 ROM",
              episodes=[sample_exp15c(i, s) for i, s in enumerate(SEEDS)]),
     ]
     assert len(specimens) == 20
