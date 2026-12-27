@@ -25,6 +25,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
 from typing import Callable, Sequence
 
@@ -682,7 +683,81 @@ def cmd_run(
 
         remote_env = {"HF_TOKEN": hf_token_val} if hf_token_val else None
         launcher_py = _build_remote_launcher_code(remote_runner, runner_args)
-        res = driver.exec_code(session_name, launcher_py, timeout=0.0, env=remote_env, check=False)
+        hard_exec_timeout_s = max(300.0, float(hours) * 3600.0 + 300.0)
+        jupyter_timeout_s = max(300.0, float(hours) * 3600.0 + 180.0)
+        boot_timeout_s = float(getattr(args, "boot_timeout_s", 300.0) or 0.0)
+        hb_stale_s = float(getattr(args, "heartbeat_stale_s", 600.0) or 0.0)
+        poll_interval_s = float(getattr(args, "watchdog_poll_s", 15.0) or 15.0)
+
+        cancel_event = threading.Event()
+        done_event = threading.Event()
+        watchdog_reason: list[str] = []
+        wd_thread: threading.Thread | None = None
+
+        if not args.no_s3 and bridge is not None and (boot_timeout_s > 0 or hb_stale_s > 0):
+            hb_key = f"{s3_prefix}/heartbeat.jsonl"
+
+            def _s3_liveness_watchdog() -> None:
+                start_mono = time.monotonic()
+                first_hb_seen = False
+                last_hb_body: str | None = None
+                last_change_mono = start_mono
+                while not done_event.wait(timeout=max(0.05, poll_interval_s)):
+                    now = time.monotonic()
+                    try:
+                        body = bridge.download_text(hb_key)
+                    except Exception:
+                        body = None
+                    if body and body.strip():
+                        if not first_hb_seen or body != last_hb_body:
+                            first_hb_seen = True
+                            last_hb_body = body
+                            last_change_mono = now
+                    if not first_hb_seen:
+                        if boot_timeout_s > 0 and (now - start_mono) >= boot_timeout_s:
+                            msg = (
+                                f"[cb run] WATCHDOG: no S3 heartbeat at {hb_key} after "
+                                f"{boot_timeout_s:.0f}s (hung Colab boot/kernel) — killing runtime {session_name}"
+                            )
+                            watchdog_reason.append(msg)
+                            print(msg, file=sys.stderr, flush=True)
+                            cancel_event.set()
+                            return
+                    else:
+                        if hb_stale_s > 0 and (now - last_change_mono) >= hb_stale_s:
+                            msg = (
+                                f"[cb run] WATCHDOG: S3 heartbeat {hb_key} stale for "
+                                f"{hb_stale_s:.0f}s (hung Colab execution) — killing runtime {session_name}"
+                            )
+                            watchdog_reason.append(msg)
+                            print(msg, file=sys.stderr, flush=True)
+                            cancel_event.set()
+                            return
+
+            wd_thread = threading.Thread(target=_s3_liveness_watchdog, daemon=True)
+            wd_thread.start()
+
+        exec_kwargs: dict = {
+            "timeout": jupyter_timeout_s,
+            "env": remote_env,
+            "process_timeout": hard_exec_timeout_s,
+            "check": False,
+        }
+        if _accepts_kwarg(driver.exec_code, "cancel_event"):
+            exec_kwargs["cancel_event"] = cancel_event
+
+        try:
+            res = driver.exec_code(session_name, launcher_py, **exec_kwargs)
+        except ColabTimeoutError as to_exc:
+            msg = f"[cb run] WATCHDOG: local exec exceeded hard wall-clock timeout ({hard_exec_timeout_s:.0f}s): {to_exc}"
+            watchdog_reason.append(msg)
+            print(msg, file=sys.stderr, flush=True)
+            res = type("_Res", (), {"returncode": 124, "stdout": "", "stderr": msg})()
+        finally:
+            done_event.set()
+            if wd_thread is not None:
+                wd_thread.join(timeout=5.0)
+
         exec_stdout = redact_secrets(res.stdout, secrets_to_redact)
         exec_stderr = redact_secrets(res.stderr, secrets_to_redact)
         if exec_stdout:
@@ -693,7 +768,7 @@ def cmd_run(
             sys.stderr.write(exec_stderr)
             if not exec_stderr.endswith("\n"):
                 sys.stderr.write("\n")
-        exit_code = res.returncode
+        exit_code = 125 if watchdog_reason else res.returncode
 
         # Retrieve artifacts locally when --no-s3 is set.
         if args.no_s3:
@@ -719,10 +794,11 @@ def cmd_run(
             (local_job_dir / ".copied").touch()
         else:
             assert bridge is not None
-            status_body = bridge.download_text(f"{s3_prefix}/STATUS")
-            parsed_rc = _parse_status_exit_code(status_body)
-            if parsed_rc is not None:
-                exit_code = parsed_rc
+            if not watchdog_reason:
+                status_body = bridge.download_text(f"{s3_prefix}/STATUS")
+                parsed_rc = _parse_status_exit_code(status_body)
+                if parsed_rc is not None:
+                    exit_code = parsed_rc
     finally:
         try:
             driver.stop(session_name)
@@ -1114,7 +1190,10 @@ def build_parser() -> argparse.ArgumentParser:
     hm.add_argument("--no-high-mem", dest="high_mem", action="store_false")
     r.add_argument("--hours", type=float, default=None, help="hard on-VM wall-clock limit in hours")
     r.add_argument("--max-cu", type=float, default=None, help="refuse launch if estimated CU exceeds this cap")
-    r.add_argument("--hang-timeout-s", type=float, default=0.0, help="optional silent-hang kill seconds (0=off)")
+    r.add_argument("--hang-timeout-s", type=float, default=0.0, help="optional on-VM silent-hang kill seconds (0=off)")
+    r.add_argument("--boot-timeout-s", type=float, default=300.0, help="local S3 boot-heartbeat timeout in seconds (0=off, default 300s)")
+    r.add_argument("--heartbeat-stale-s", type=float, default=600.0, help="local S3 stale-heartbeat kill timeout in seconds (0=off, default 600s)")
+    r.add_argument("--watchdog-poll-s", type=float, default=15.0, help="local S3 watchdog poll interval in seconds (default 15s)")
     r.add_argument("--s3-prefix", default=None, help="custom S3 prefix under bucket (default results/colab/<id>)")
     r.add_argument("--s3-get", action="append", default=None, help="repeatable 's3_key=remote_dest' presigned GET artifact")
     r.add_argument("--no-s3", action="store_true", help="skip S3 bridge and download outputs directly")

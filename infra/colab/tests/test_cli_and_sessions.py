@@ -357,3 +357,137 @@ class TestStudyScopedPackaging:
         assert "studies/alpha/results/huge.json" not in names
         assert "studies/beta/jobs/other.py" not in names
 
+
+class _MemS3:
+    def __init__(self, objects: dict[str, str] | None = None):
+        self.objects: dict[str, str] = dict(objects or {})
+
+    def presign_job_uploads(self, prefix: str, *, expires_s: int = 3600) -> dict[str, str]:
+        return {k: f"https://s3.example/{prefix}/{k}" for k in ("job.log", "heartbeat.jsonl", "dmon.log", "out.tar.gz", "STATUS")}
+
+    def presign_get(self, key: str, *, expires_s: int = 3600) -> str:
+        return f"https://s3.example/get/{key}"
+
+    def upload_file(self, local_path: pathlib.Path, key: str) -> None:
+        self.objects[key] = "uploaded"
+
+    def download_text(self, key: str) -> str | None:
+        return self.objects.get(key)
+
+
+class TestAntiHangWatchdog:
+    def test_upload_and_download_have_finite_default_timeouts(self, tmp_path: pathlib.Path):
+        seen_timeouts: list[float | None] = []
+
+        def fake_runner(cmd, *, input_text=None, timeout=None, env=None, text=True):
+            seen_timeouts.append(timeout)
+            return subprocess.CompletedProcess(cmd, 0, "ok", "")
+
+        drv = ColabDriver(colab_bin="/usr/bin/colab", runner=fake_runner)
+        f = tmp_path / "a.txt"
+        f.write_text("hi", encoding="utf-8")
+        drv.upload("s1", f, "/content/a.txt")
+        drv.download("s1", "/content/a.txt", tmp_path / "b.txt")
+        assert len(seen_timeouts) == 2
+        assert all(t is not None and t > 0 for t in seen_timeouts)
+
+    def test_boot_watchdog_kills_hung_exec_and_stops_vm(self, tmp_path: pathlib.Path, capsys):
+        import time
+
+        repo = _init_git_repo(tmp_path)
+        runs_dir = tmp_path / "runs"
+        state_dir = runs_dir / ".state"
+        bridge = _MemS3()  # Never populates heartbeat.jsonl!
+
+        class HungBootDriver(_FakeDriver):
+            def __init__(self):
+                super().__init__()
+                self.saw_cancel = False
+                self.seen_process_timeout = None
+                self.seen_jupyter_timeout = None
+
+            def exec_code(self, session, code, *, timeout=0.0, env=None, process_timeout=None, check=False, cancel_event=None):
+                self.seen_jupyter_timeout = timeout
+                self.seen_process_timeout = process_timeout
+                assert cancel_event is not None
+                self.saw_cancel = cancel_event.wait(timeout=5.0)
+                return ExecResult(125 if self.saw_cancel else 0, "", "killed by watchdog")
+
+        drv = HungBootDriver()
+        t0 = time.monotonic()
+        rc = cli.main(
+            [
+                "run", "--cmd", "echo never-boots", "--gpu", "T4", "--hours", "1.0",
+                "--boot-timeout-s", "0.25", "--heartbeat-stale-s", "0.0", "--watchdog-poll-s", "0.05",
+                "--job-id", "cb-boot-hang",
+            ],
+            driver_factory=lambda _cfg: drv,
+            s3_factory=lambda: bridge,
+            repo_root=repo,
+            runs_dir=runs_dir,
+            state_dir=state_dir,
+        )
+        elapsed = time.monotonic() - t0
+        assert rc == 125
+        assert drv.saw_cancel is True
+        assert drv.seen_process_timeout is not None and drv.seen_process_timeout >= 3600.0
+        assert drv.seen_jupyter_timeout is not None and drv.seen_jupyter_timeout >= 3600.0
+        assert "cb-boot-hang" in drv.stop_calls
+        assert elapsed < 3.0
+        err = capsys.readouterr().err
+        assert "WATCHDOG: no S3 heartbeat" in err
+
+    def test_stale_heartbeat_watchdog_kills_midrun_hang(self, tmp_path: pathlib.Path, capsys):
+        import time
+
+        repo = _init_git_repo(tmp_path)
+        runs_dir = tmp_path / "runs"
+        state_dir = runs_dir / ".state"
+        bridge = _MemS3({"results/colab/cb-stale/heartbeat.jsonl": '{"ts": 1, "gpu_util": 0}\n'})
+
+        class StaleExecDriver(_FakeDriver):
+            def __init__(self):
+                super().__init__()
+                self.saw_cancel = False
+
+            def exec_code(self, session, code, *, timeout=0.0, env=None, process_timeout=None, check=False, cancel_event=None):
+                assert cancel_event is not None
+                self.saw_cancel = cancel_event.wait(timeout=5.0)
+                return ExecResult(125 if self.saw_cancel else 0, "", "killed stale")
+
+        drv = StaleExecDriver()
+        t0 = time.monotonic()
+        rc = cli.main(
+            [
+                "run", "--cmd", "echo freezes", "--gpu", "T4", "--hours", "1.0",
+                "--boot-timeout-s", "5.0", "--heartbeat-stale-s", "0.25", "--watchdog-poll-s", "0.05",
+                "--job-id", "cb-stale",
+            ],
+            driver_factory=lambda _cfg: drv,
+            s3_factory=lambda: bridge,
+            repo_root=repo,
+            runs_dir=runs_dir,
+            state_dir=state_dir,
+        )
+        elapsed = time.monotonic() - t0
+        assert rc == 125
+        assert drv.saw_cancel is True
+        assert "cb-stale" in drv.stop_calls
+        assert elapsed < 3.0
+        err = capsys.readouterr().err
+        assert "WATCHDOG: S3 heartbeat" in err and "stale" in err
+
+    def test_cancellable_default_runner_kills_real_hung_subprocess(self):
+        import sys
+        import threading
+        import time
+        from infra.colab.driver import _default_runner
+
+        ev = threading.Event()
+        threading.Timer(0.25, ev.set).start()
+        t0 = time.monotonic()
+        proc = _default_runner([sys.executable, "-c", "import time; time.sleep(30)"], cancel_event=ev)
+        elapsed = time.monotonic() - t0
+        assert proc.returncode == 125
+        assert elapsed < 3.0
+

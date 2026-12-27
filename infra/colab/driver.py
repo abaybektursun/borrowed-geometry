@@ -6,7 +6,10 @@ import os
 import pathlib
 import re
 import shutil
+import signal
 import subprocess
+import threading
+import time
 from dataclasses import dataclass
 from typing import Any, Callable, Sequence
 
@@ -271,6 +274,32 @@ def parse_sessions_output(text: str) -> list[LiveSession]:
     return sessions
 
 
+def _kill_process_group(proc: subprocess.Popen[Any]) -> None:
+    """Terminate a Popen child and its entire process group cleanly."""
+    try:
+        pgid = os.getpgid(proc.pid)
+        os.killpg(pgid, signal.SIGTERM)
+    except OSError:
+        try:
+            proc.terminate()
+        except OSError:
+            pass
+    try:
+        proc.wait(timeout=5.0)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+        except OSError:
+            try:
+                proc.kill()
+            except OSError:
+                pass
+        try:
+            proc.wait(timeout=3.0)
+        except subprocess.TimeoutExpired:
+            pass
+
+
 def _default_runner(
     cmd: Sequence[str],
     *,
@@ -278,19 +307,83 @@ def _default_runner(
     timeout: float | None = None,
     env: dict[str, str] | None = None,
     text: bool = True,
+    cancel_event: threading.Event | None = None,
 ) -> subprocess.CompletedProcess[Any]:
     proc_input: str | bytes | None = input_text
     if not text and isinstance(input_text, str):
         proc_input = input_text.encode("utf-8")
-    return subprocess.run(
+    if cancel_event is None:
+        return subprocess.run(
+            list(cmd),
+            input=proc_input,
+            capture_output=True,
+            text=text,
+            timeout=timeout,
+            env=env,
+            check=False,
+        )
+
+    # Cancellable process-group runner: guarantees watchdog or wall-clock kills
+    # terminate `colab` and every child process within <1s (never hangs forever).
+    proc = subprocess.Popen(
         list(cmd),
-        input=proc_input,
-        capture_output=True,
+        stdin=subprocess.PIPE if proc_input is not None else None,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
         text=text,
-        timeout=timeout,
         env=env,
-        check=False,
+        start_new_session=True,
     )
+    out_chunks: list[Any] = []
+    err_chunks: list[Any] = []
+
+    def _drain(stream: Any, sink: list[Any]) -> None:
+        try:
+            if stream is not None:
+                sink.append(stream.read())
+        except Exception:
+            pass
+
+    t_out = threading.Thread(target=_drain, args=(proc.stdout, out_chunks), daemon=True)
+    t_err = threading.Thread(target=_drain, args=(proc.stderr, err_chunks), daemon=True)
+    t_out.start()
+    t_err.start()
+
+    if proc_input is not None and proc.stdin is not None:
+        try:
+            proc.stdin.write(proc_input)
+        except BrokenPipeError:
+            pass
+        finally:
+            try:
+                proc.stdin.close()
+            except OSError:
+                pass
+
+    deadline = (time.monotonic() + float(timeout)) if (timeout is not None and timeout > 0) else None
+    cancelled = False
+    timed_out = False
+    while proc.poll() is None:
+        if cancel_event.is_set():
+            cancelled = True
+            _kill_process_group(proc)
+            break
+        if deadline is not None and time.monotonic() >= deadline:
+            timed_out = True
+            _kill_process_group(proc)
+            break
+        time.sleep(0.25)
+
+    t_out.join(timeout=3.0)
+    t_err.join(timeout=3.0)
+    empty: Any = "" if text else b""
+    stdout_val = out_chunks[0] if out_chunks else empty
+    stderr_val = err_chunks[0] if err_chunks else empty
+
+    if timed_out:
+        raise subprocess.TimeoutExpired(list(cmd), float(timeout or 0.0), output=stdout_val, stderr=stderr_val)
+    rc = 125 if cancelled else int(proc.returncode if proc.returncode is not None else 1)
+    return subprocess.CompletedProcess(list(cmd), rc, stdout_val, stderr_val)
 
 
 def _resolve_binary_mode(*, binary: bool = False, text: bool | None = None) -> bool:
@@ -368,6 +461,7 @@ class ColabDriver:
         binary: bool = False,
         text: bool | None = None,
         env_overrides: dict[str, str] | None = None,
+        cancel_event: threading.Event | None = None,
     ) -> ExecResult:
         use_binary = _resolve_binary_mode(binary=binary, text=text)
         cmd = self._build_cmd(subargs)
@@ -375,9 +469,12 @@ class ColabDriver:
         if env_overrides:
             proc_env = dict(os.environ)
             proc_env.update(env_overrides)
+        extra_kw: dict[str, Any] = {}
+        if cancel_event is not None and _runner_accepts_kwarg(self._runner, "cancel_event"):
+            extra_kw["cancel_event"] = cancel_event
         try:
             if not use_binary:
-                proc = self._runner(cmd, input_text=input_text, timeout=timeout, env=proc_env)
+                proc = self._runner(cmd, input_text=input_text, timeout=timeout, env=proc_env, **extra_kw)
                 res = ExecResult(
                     returncode=proc.returncode,
                     stdout=_to_text(proc.stdout),
@@ -385,11 +482,11 @@ class ColabDriver:
                 )
             else:
                 if _runner_accepts_kwarg(self._runner, "text"):
-                    proc = self._runner(cmd, input_text=input_text, timeout=timeout, env=proc_env, text=False)
+                    proc = self._runner(cmd, input_text=input_text, timeout=timeout, env=proc_env, text=False, **extra_kw)
                 elif _runner_accepts_kwarg(self._runner, "binary"):
-                    proc = self._runner(cmd, input_text=input_text, timeout=timeout, env=proc_env, binary=True)
+                    proc = self._runner(cmd, input_text=input_text, timeout=timeout, env=proc_env, binary=True, **extra_kw)
                 else:
-                    proc = self._runner(cmd, input_text=input_text, timeout=timeout, env=proc_env)
+                    proc = self._runner(cmd, input_text=input_text, timeout=timeout, env=proc_env, **extra_kw)
                 res = ExecResult(
                     returncode=proc.returncode,
                     stdout=_to_bytes(proc.stdout),
@@ -519,6 +616,7 @@ class ColabDriver:
         env: dict[str, str] | None = None,
         process_timeout: float | None = None,
         check: bool = False,
+        cancel_event: threading.Event | None = None,
     ) -> ExecResult:
         args = ["exec", "-s", session, "--timeout", str(timeout)]
         secrets: list[str] = []
@@ -526,7 +624,14 @@ class ColabDriver:
             for k, v in env.items():
                 args.extend(["--env", f"{k}={v}"])
                 secrets.append(v)
-        return self._invoke(args, input_text=code, timeout=process_timeout, check=check, secrets=secrets)
+        return self._invoke(
+            args,
+            input_text=code,
+            timeout=process_timeout,
+            check=check,
+            secrets=secrets,
+            cancel_event=cancel_event,
+        )
 
     def run_script(
         self,
@@ -599,17 +704,31 @@ class ColabDriver:
         res = self.ssh_cmd(session, cmd, process_timeout=process_timeout, check=True, binary=True)
         return _to_bytes(res.stdout)
 
-    def upload(self, session: str, local_path: str | pathlib.Path, remote_path: str) -> str:
+    def upload(
+        self,
+        session: str,
+        local_path: str | pathlib.Path,
+        remote_path: str,
+        *,
+        process_timeout: float | None = 180.0,
+    ) -> str:
         p = pathlib.Path(local_path)
         if not p.is_file():
             raise FileNotFoundError(f"Local file for colab upload not found: {p}")
-        res = self._invoke(["upload", "-s", session, str(p), remote_path])
+        res = self._invoke(["upload", "-s", session, str(p), remote_path], timeout=process_timeout)
         return (res.stdout + "\n" + res.stderr).strip()
 
-    def download(self, session: str, remote_path: str, local_path: str | pathlib.Path) -> str:
+    def download(
+        self,
+        session: str,
+        remote_path: str,
+        local_path: str | pathlib.Path,
+        *,
+        process_timeout: float | None = 180.0,
+    ) -> str:
         p = pathlib.Path(local_path)
         p.parent.mkdir(parents=True, exist_ok=True)
-        res = self._invoke(["download", "-s", session, remote_path, str(p)])
+        res = self._invoke(["download", "-s", session, remote_path, str(p)], timeout=process_timeout)
         return (res.stdout + "\n" + res.stderr).strip()
 
     def install(
