@@ -829,8 +829,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             device=device, seed=args.seed + 2,
         )
     else:
+        exp17i_dir.mkdir(parents=True, exist_ok=True)
         add_ckpt = exp17i_dir / "alu_cart_weights.pt"
         rom1_ckpt = exp17i_dir / "rom_cart_weights.pt"
+        if not add_ckpt.is_file():
+            add_ckpt = _pull_s3_file(
+                "s3://pg-lineage-769063704696/results/exp17i_dual_cartridge/alu_cart_weights.pt", add_ckpt
+            )
+        if not rom1_ckpt.is_file():
+            rom1_ckpt = _pull_s3_file(
+                "s3://pg-lineage-769063704696/results/exp17i_dual_cartridge/rom_cart_weights.pt", rom1_ckpt
+            )
         assert add_ckpt.is_file() and rom1_ckpt.is_file(), f"Missing frozen Exp 17I cartridges in {exp17i_dir}!"
         print(f"[Exp17K] Loading FROZEN Exp 17I cartridges (ZERO retraining!) from {exp17i_dir} ...", flush=True)
         add_carts = _load_saved_cartridges(add_ckpt, add_layers, d_model, args.d_ff, device=device)
