@@ -255,9 +255,15 @@ def _fast_mamba1_block_forward(block: nn.Module, hidden_states: Tensor, *, is_fa
         xp, [int(mixer.time_step_rank), int(mixer.ssm_state_size), int(mixer.ssm_state_size)], dim=-1
     )
     if is_falcon:
-        dt_raw = mixer.dt_layernorm(dt_raw)
-        B_mat = mixer.b_layernorm(B_mat)
-        C_mat = mixer.c_layernorm(C_mat)
+        def _fnorm(attr: str, t: Tensor) -> Tensor:
+            ln = getattr(mixer, attr, None)
+            if ln is not None:
+                return ln(t)
+            eps = float(getattr(mixer, "rms_eps", 1e-6))
+            return (t.float() * torch.rsqrt(t.float().pow(2).mean(-1, keepdim=True) + eps)).to(t.dtype)
+        dt_raw = _fnorm("dt_layernorm", dt_raw)
+        B_mat = _fnorm("b_layernorm", B_mat)
+        C_mat = _fnorm("c_layernorm", C_mat)
     dt = F.softplus(F.linear(dt_raw, mixer.dt_proj.weight, mixer.dt_proj.bias)).transpose(1, 2).float()
     A = -torch.exp(mixer.A_log.float())                   # [D, N]
     dA = torch.exp(dt.unsqueeze(-1) * A[None, :, None, :])
