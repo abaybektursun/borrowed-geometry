@@ -1,0 +1,28 @@
+{
+  "tag": "abs_learned_s202_30M",
+  "pe_variant": "abs_learned",
+  "primary_eval_mode": "native_pe",
+  "tokens_m": 30,
+  "lm_ppl": {
+    "intact_val_loss": 4.22849053144455,
+    "intact_ppl": 68.6135839192332,
+    "attn_only_val_loss": 9.688049674034119,
+    "attn_only_ppl": 16123.767006611237
+  },
+  "phi_kcomp": 0.018479222751770916,
+  "phi_platonic": 0.0003978030399112911,
+  "phi_wang_unsigned": 0.1535620859484265,
+  "phi_bento_single_head": 0.1512891219344023,
+  "p_prev_max": 0.021877170123192177,
+  "beta_eff": 0.32468505326021957,
+  "empirical_logit_rms": 0.5180245774487654,
+  "c1a_l16": 0.9641741439700127,
+  "c1a_l64": 0.99788374081254,
+  "c2_l16": 0.5836987793445587,
+  "c2_l64": 0.950126014649868,
+  "p2_shuf_l16": 0.8226077705621719,
+  "p2_shuf_l64": 0.8683800809085369,
+  "p2_shuf_length_gain": -0.045772310346364975,
+  "train_ce_loss": 4.18608033657074,
+  "step": 458
+}
