@@ -1,0 +1,22 @@
+{
+  "cartridge_name": "rom_novel",
+  "slot_layers": [
+    32,
+    33,
+    34,
+    35
+  ],
+  "d_ff": 256,
+  "n_params": 6307844,
+  "size_mb_fp32": 24.062515258789062,
+  "size_mb_bf16": 12.031257629394531,
+  "n_pos_items": 300,
+  "n_neg_seqs": 156,
+  "steps": 360,
+  "elapsed_min": 10.661662145455677,
+  "final_pos_ce": 0.0001817435841076076,
+  "final_pos_gate": 0.00704024633159861,
+  "final_neg_kl": 0.0024014017544686794,
+  "final_neg_delta2": 2.002960718527902e-05,
+  "final_neg_gate": 0.0008060574764385819
+}

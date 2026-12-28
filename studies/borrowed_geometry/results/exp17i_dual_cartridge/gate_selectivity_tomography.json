@@ -1,0 +1,64 @@
+{
+  "alu": {
+    "add_carry": {
+      "mean_gate": 0.0009028995237573648,
+      "mean_delta_rms": 0.20170317902399879
+    },
+    "mul_1d": {
+      "mean_gate": 7.634472434977132e-06,
+      "mean_delta_rms": 0.0003402560767256091
+    },
+    "novel_rom": {
+      "mean_gate": 0.03180449019115864,
+      "mean_delta_rms": 0.02673428040786045
+    },
+    "native_trivia": {
+      "mean_gate": 0.0004716802732218639,
+      "mean_delta_rms": 0.0057250995599436765
+    },
+    "pure_logic": {
+      "mean_gate": 0.0001553978252673005,
+      "mean_delta_rms": 0.00115774396923977
+    },
+    "wikitext2": {
+      "mean_gate": 0.0003278931932679067,
+      "mean_delta_rms": 0.0006173580134903508
+    }
+  },
+  "rom": {
+    "add_carry": {
+      "mean_gate": 0.00020956289155549257,
+      "mean_delta_rms": 0.004122536076768786
+    },
+    "mul_1d": {
+      "mean_gate": 8.808941423884183e-05,
+      "mean_delta_rms": 0.0005826275386198176
+    },
+    "novel_rom": {
+      "mean_gate": 0.004189600193058141,
+      "mean_delta_rms": 0.3773103467732047
+    },
+    "native_trivia": {
+      "mean_gate": 0.0014651653600594727,
+      "mean_delta_rms": 0.024824699507007608
+    },
+    "pure_logic": {
+      "mean_gate": 0.0011746158984351496,
+      "mean_delta_rms": 0.004348902404065787
+    },
+    "wikitext2": {
+      "mean_gate": 0.0010167470415278028,
+      "mean_delta_rms": 0.0059909033589065075
+    }
+  },
+  "selectivity_summary": {
+    "alu_add_vs_wt2_gate_ratio": 2.753639118759158,
+    "alu_add_vs_mul_gate_ratio": 118.26613187058672,
+    "alu_add_vs_rom_gate_ratio": 0.028389058221985355,
+    "rom_novel_vs_wt2_gate_ratio": 4.120592460011182,
+    "rom_novel_vs_add_gate_ratio": 19.992090021093873,
+    "rom_novel_vs_trivia_gate_ratio": 2.8594725941978862,
+    "alu_add_vs_wt2_delta_ratio": 326.7199495534715,
+    "rom_novel_vs_wt2_delta_ratio": 62.98054302816753
+  }
+}
