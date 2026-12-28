@@ -2330,12 +2330,16 @@ def run_phase_alibi_and_early_mlp_anatomy(
             n_lyrs_q = 4
             del qm
         else:
-            # Streaming load + fp16 on T4 keeps peak CPU RAM < 3.5 GB!
+            # Load in fp16/bf16 on GPU, compute phi, then keep only 0%-MLP attention slices (< 3.5 GB CPU RAM!)
+            from transformers import AutoModel
+
             q_dtype = torch.float16 if (device.type == "cuda" and compute_dtype == torch.float32) else compute_dtype
-            phi_res = compute_phi_platonic_and_beta_eff(q_repo, l_ref=64)
-            sl_q = FrozenHFSlice.from_pretrained_selective(q_repo, 0, 27, compute_dtype=q_dtype, zero_mlp=True).to(device)
-            sl_q_rs = FrozenHFSlice.from_pretrained_selective(q_repo, 0, 27, compute_dtype=q_dtype, zero_mlp=True, mode="row_shuffle").to(device)
-            n_lyrs_q = 28
+            qm = AutoModel.from_pretrained(q_repo, dtype=q_dtype).eval()
+            phi_res = compute_phi_platonic_and_beta_eff(qm, l_ref=64)
+            n_lyrs_q = len(qm.layers)
+            sl_q = FrozenHFSlice.from_hf_model(qm, 0, n_lyrs_q - 1, compute_dtype=q_dtype, zero_mlp=True).to(device)
+            sl_q_rs = FrozenHFSlice.from_hf_model(qm, 0, n_lyrs_q - 1, compute_dtype=q_dtype, zero_mlp=True, mode="row_shuffle").to(device)
+            del qm
         _cleanup_mem()
 
         c1a_mod_q, c1a_q = _fit_and_eval_adapter(
