@@ -829,10 +829,19 @@ def train_and_eval_pe_variant(
 
     ckpts_out: list[dict[str, Any]] = []
     max_step = max(step_to_m.keys()) if step_to_m else total_steps
+    resume_ckpt = ckpt_dir / f"{run_id}_resume.pt"
+    start_step = 1
+    if resume and resume_ckpt.is_file():
+        st_dict = torch.load(resume_ckpt, map_location="cpu", weights_only=False)
+        model.load_state_dict(st_dict["model"])
+        opt.load_state_dict(st_dict["opt"])
+        start_step = int(st_dict["step"]) + 1
+        ckpts_out = list(st_dict.get("ckpts_out", []))
+        print(f"[Exp17H {run_id}] Resumed mid-run from step {start_step - 1}/{total_steps} ({len(ckpts_out)} ckpts done)", flush=True)
     t0 = time.time()
 
     model.train()
-    for step in range(1, int(total_steps) + 1):
+    for step in range(start_step, int(total_steps) + 1):
         cur_lr = _lr_at_step(step, 6e-4, 6e-5, warmup_steps=max(1, min(150, total_steps // 10)), total_steps=total_steps)
         for pg in opt.param_groups:
             pg["lr"] = cur_lr
@@ -864,7 +873,7 @@ def train_and_eval_pe_variant(
 
         if step == 1 or step % 250 == 0 or step == total_steps:
             dt = max(time.time() - t0, 1e-6)
-            tps = (step * tokens_per_step) / dt
+            tps = ((step - start_step + 1) * tokens_per_step) / dt
             print(
                 f"[Exp17H {run_id}] step {step}/{total_steps} tok={(step*tokens_per_step)/1e6:.2f}M "
                 f"ce={accum_loss:.4f} lr={cur_lr:.2e} ({tps/1e3:.1f}k tok/s)",
@@ -901,6 +910,24 @@ def train_and_eval_pe_variant(
             atomic_write_json(out_dir / "items" / f"{run_id}_{tm}M.json", strip_non_json(ev))
             sync_dir_to_s3(out_dir, s3_sync_prefix)
             model.train()
+
+        # SPOT-interruptible mid-run atomic checkpoint every 300 steps or eval checkpoint
+        if (not dry) and step < total_steps and (step % 300 == 0 or step in step_to_m):
+            ckpt_dir.mkdir(parents=True, exist_ok=True)
+            tmp_r = ckpt_dir / f"{run_id}_resume.pt.tmp"
+            torch.save(
+                {
+                    "step": int(step),
+                    "model": {k: v.detach().cpu() for k, v in model.state_dict().items()},
+                    "opt": opt.state_dict(),
+                    "ckpts_out": ckpts_out,
+                },
+                tmp_r,
+            )
+            tmp_r.replace(resume_ckpt)
+
+    if resume_ckpt.is_file():
+        resume_ckpt.unlink(missing_ok=True)
 
     payload = {
         "schema_version": SCHEMA_VERSION,
