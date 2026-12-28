@@ -1,0 +1,2047 @@
+{
+  "lobotomy_arith_excess": {
+    "4": {
+      "per_benchmark": {
+        "logic_assoc_copy": {
+          "n": 48,
+          "exact_match": 0.9166666666666666,
+          "first_tok_acc": 0.9166666666666666,
+          "mean_tok_logprob": -0.6661105419237477,
+          "blank_token_rate": 0.0
+        },
+        "logic_sub_cipher": {
+          "n": 48,
+          "exact_match": 0.020833333333333332,
+          "first_tok_acc": 0.020833333333333332,
+          "mean_tok_logprob": -7.161211019381881,
+          "blank_token_rate": 0.0
+        },
+        "logic_syllogism_2hop": {
+          "n": 48,
+          "exact_match": 0.2916666666666667,
+          "first_tok_acc": 0.2916666666666667,
+          "mean_tok_logprob": -2.9622111233572164,
+          "blank_token_rate": 0.0
+        },
+        "logic_boolean_mp": {
+          "n": 48,
+          "exact_match": 0.9583333333333334,
+          "first_tok_acc": 0.9583333333333334,
+          "mean_tok_logprob": -0.5562917031347752,
+          "blank_token_rate": 0.0
+        },
+        "openbook_counterfactual_qa": {
+          "n": 60,
+          "exact_match": 0.6833333333333333,
+          "first_tok_acc": 0.6833333333333333,
+          "mean_tok_logprob": -1.953508029753963,
+          "blank_token_rate": 0.0
+        },
+        "arith_add2_nocarry": {
+          "n": 50,
+          "exact_match": 0.68,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.47462004388372103,
+          "blank_token_rate": 0.0
+        },
+        "arith_add2_carry": {
+          "n": 50,
+          "exact_match": 0.58,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.5934547997141878,
+          "blank_token_rate": 0.0
+        },
+        "arith_add3_nocarry": {
+          "n": 50,
+          "exact_match": 0.2,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -1.0422518279915676,
+          "blank_token_rate": 0.0
+        },
+        "arith_add3_multicarry": {
+          "n": 50,
+          "exact_match": 0.8,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.4733938243659213,
+          "blank_token_rate": 0.0
+        },
+        "arith_mul_1d_table": {
+          "n": 50,
+          "exact_match": 1.0,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.02899928258731961,
+          "blank_token_rate": 0.0
+        },
+        "trivia_2shot_100": {
+          "n": 100,
+          "exact_match": 0.94,
+          "first_tok_acc": 0.94,
+          "mean_tok_logprob": -0.21756872949605166,
+          "blank_token_rate": 0.0
+        }
+      },
+      "regime_summary": {
+        "pure_logic": 0.546875,
+        "open_book_qa": 0.6833333333333333,
+        "arith_no_carry": 0.44000000000000006,
+        "arith_with_carry": 0.69,
+        "arith_mul_table": 1.0,
+        "closed_book_trivia": 0.94,
+        "carry_penalty_pp": -24.99999999999999,
+        "logic_minus_carry_pp": -14.312499999999995
+      },
+      "wt2_ppl": 19.086254104979435
+    },
+    "8": {
+      "per_benchmark": {
+        "logic_assoc_copy": {
+          "n": 48,
+          "exact_match": 0.8541666666666666,
+          "first_tok_acc": 0.8541666666666666,
+          "mean_tok_logprob": -0.679051230661571,
+          "blank_token_rate": 0.0
+        },
+        "logic_sub_cipher": {
+          "n": 48,
+          "exact_match": 0.020833333333333332,
+          "first_tok_acc": 0.020833333333333332,
+          "mean_tok_logprob": -6.833662860095501,
+          "blank_token_rate": 0.0
+        },
+        "logic_syllogism_2hop": {
+          "n": 48,
+          "exact_match": 0.14583333333333334,
+          "first_tok_acc": 0.14583333333333334,
+          "mean_tok_logprob": -3.379612699151039,
+          "blank_token_rate": 0.0
+        },
+        "logic_boolean_mp": {
+          "n": 48,
+          "exact_match": 0.9583333333333334,
+          "first_tok_acc": 0.9583333333333334,
+          "mean_tok_logprob": -0.5100339955339829,
+          "blank_token_rate": 0.0
+        },
+        "openbook_counterfactual_qa": {
+          "n": 60,
+          "exact_match": 0.6333333333333333,
+          "first_tok_acc": 0.6333333333333333,
+          "mean_tok_logprob": -2.1976415070394677,
+          "blank_token_rate": 0.0
+        },
+        "arith_add2_nocarry": {
+          "n": 50,
+          "exact_match": 0.6,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.6019702846122285,
+          "blank_token_rate": 0.0
+        },
+        "arith_add2_carry": {
+          "n": 50,
+          "exact_match": 0.46,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.7166245808141927,
+          "blank_token_rate": 0.0
+        },
+        "arith_add3_nocarry": {
+          "n": 50,
+          "exact_match": 0.08,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -1.4738389309495687,
+          "blank_token_rate": 0.0
+        },
+        "arith_add3_multicarry": {
+          "n": 50,
+          "exact_match": 0.18,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -1.122865790706128,
+          "blank_token_rate": 0.0
+        },
+        "arith_mul_1d_table": {
+          "n": 50,
+          "exact_match": 1.0,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.045861792722716926,
+          "blank_token_rate": 0.0
+        },
+        "trivia_2shot_100": {
+          "n": 100,
+          "exact_match": 0.93,
+          "first_tok_acc": 0.93,
+          "mean_tok_logprob": -0.209757490400807,
+          "blank_token_rate": 0.0
+        }
+      },
+      "regime_summary": {
+        "pure_logic": 0.4947916666666667,
+        "open_book_qa": 0.6333333333333333,
+        "arith_no_carry": 0.33999999999999997,
+        "arith_with_carry": 0.32,
+        "arith_mul_table": 1.0,
+        "closed_book_trivia": 0.93,
+        "carry_penalty_pp": 1.9999999999999962,
+        "logic_minus_carry_pp": 17.479166666666668
+      },
+      "wt2_ppl": 19.13481718962418
+    },
+    "16": {
+      "per_benchmark": {
+        "logic_assoc_copy": {
+          "n": 48,
+          "exact_match": 0.8958333333333334,
+          "first_tok_acc": 0.8958333333333334,
+          "mean_tok_logprob": -0.6607396204102164,
+          "blank_token_rate": 0.0
+        },
+        "logic_sub_cipher": {
+          "n": 48,
+          "exact_match": 0.020833333333333332,
+          "first_tok_acc": 0.020833333333333332,
+          "mean_tok_logprob": -7.238691185911496,
+          "blank_token_rate": 0.0
+        },
+        "logic_syllogism_2hop": {
+          "n": 48,
+          "exact_match": 0.125,
+          "first_tok_acc": 0.125,
+          "mean_tok_logprob": -3.2663757478197417,
+          "blank_token_rate": 0.0
+        },
+        "logic_boolean_mp": {
+          "n": 48,
+          "exact_match": 0.9166666666666666,
+          "first_tok_acc": 0.9166666666666666,
+          "mean_tok_logprob": -0.539486346145471,
+          "blank_token_rate": 0.0
+        },
+        "openbook_counterfactual_qa": {
+          "n": 60,
+          "exact_match": 0.5333333333333333,
+          "first_tok_acc": 0.5333333333333333,
+          "mean_tok_logprob": -2.603750149408976,
+          "blank_token_rate": 0.0
+        },
+        "arith_add2_nocarry": {
+          "n": 50,
+          "exact_match": 0.52,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.8026712824217975,
+          "blank_token_rate": 0.0
+        },
+        "arith_add2_carry": {
+          "n": 50,
+          "exact_match": 0.4,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.8983297202177346,
+          "blank_token_rate": 0.0
+        },
+        "arith_add3_nocarry": {
+          "n": 50,
+          "exact_match": 0.0,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -1.667460973551497,
+          "blank_token_rate": 0.0
+        },
+        "arith_add3_multicarry": {
+          "n": 50,
+          "exact_match": 0.1,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -1.4703793056029826,
+          "blank_token_rate": 0.0
+        },
+        "arith_mul_1d_table": {
+          "n": 50,
+          "exact_match": 1.0,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.06699785470341643,
+          "blank_token_rate": 0.0
+        },
+        "trivia_2shot_100": {
+          "n": 100,
+          "exact_match": 0.93,
+          "first_tok_acc": 0.93,
+          "mean_tok_logprob": -0.21360275246570382,
+          "blank_token_rate": 0.0
+        }
+      },
+      "regime_summary": {
+        "pure_logic": 0.4895833333333333,
+        "open_book_qa": 0.5333333333333333,
+        "arith_no_carry": 0.26,
+        "arith_with_carry": 0.25,
+        "arith_mul_table": 1.0,
+        "closed_book_trivia": 0.93,
+        "carry_penalty_pp": 1.0000000000000009,
+        "logic_minus_carry_pp": 23.958333333333332
+      },
+      "wt2_ppl": 19.07389719458819
+    },
+    "32": {
+      "per_benchmark": {
+        "logic_assoc_copy": {
+          "n": 48,
+          "exact_match": 0.8958333333333334,
+          "first_tok_acc": 0.8958333333333334,
+          "mean_tok_logprob": -0.666464016151925,
+          "blank_token_rate": 0.0
+        },
+        "logic_sub_cipher": {
+          "n": 48,
+          "exact_match": 0.0,
+          "first_tok_acc": 0.0,
+          "mean_tok_logprob": -6.857099669675033,
+          "blank_token_rate": 0.0
+        },
+        "logic_syllogism_2hop": {
+          "n": 48,
+          "exact_match": 0.125,
+          "first_tok_acc": 0.125,
+          "mean_tok_logprob": -3.5433583967387676,
+          "blank_token_rate": 0.0
+        },
+        "logic_boolean_mp": {
+          "n": 48,
+          "exact_match": 0.9375,
+          "first_tok_acc": 0.9375,
+          "mean_tok_logprob": -0.5404911736647288,
+          "blank_token_rate": 0.0
+        },
+        "openbook_counterfactual_qa": {
+          "n": 60,
+          "exact_match": 0.5666666666666667,
+          "first_tok_acc": 0.5666666666666667,
+          "mean_tok_logprob": -2.4689096830785275,
+          "blank_token_rate": 0.0
+        },
+        "arith_add2_nocarry": {
+          "n": 50,
+          "exact_match": 0.52,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.7774371657148004,
+          "blank_token_rate": 0.0
+        },
+        "arith_add2_carry": {
+          "n": 50,
+          "exact_match": 0.38,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.8844948301836848,
+          "blank_token_rate": 0.0
+        },
+        "arith_add3_nocarry": {
+          "n": 50,
+          "exact_match": 0.0,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -1.654414446996525,
+          "blank_token_rate": 0.0
+        },
+        "arith_add3_multicarry": {
+          "n": 50,
+          "exact_match": 0.1,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -1.438334646653384,
+          "blank_token_rate": 0.0
+        },
+        "arith_mul_1d_table": {
+          "n": 50,
+          "exact_match": 1.0,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.07258080860599875,
+          "blank_token_rate": 0.0
+        },
+        "trivia_2shot_100": {
+          "n": 100,
+          "exact_match": 0.91,
+          "first_tok_acc": 0.93,
+          "mean_tok_logprob": -0.2203578344802372,
+          "blank_token_rate": 0.0
+        }
+      },
+      "regime_summary": {
+        "pure_logic": 0.48958333333333337,
+        "open_book_qa": 0.5666666666666667,
+        "arith_no_carry": 0.26,
+        "arith_with_carry": 0.24,
+        "arith_mul_table": 1.0,
+        "closed_book_trivia": 0.91,
+        "carry_penalty_pp": 2.0000000000000018,
+        "logic_minus_carry_pp": 24.95833333333334
+      },
+      "wt2_ppl": 19.067251792573643
+    }
+  },
+  "lobotomy_arith_mass": {
+    "8": {
+      "per_benchmark": {
+        "logic_assoc_copy": {
+          "n": 48,
+          "exact_match": 0.8125,
+          "first_tok_acc": 0.8125,
+          "mean_tok_logprob": -0.78341653009799,
+          "blank_token_rate": 0.0
+        },
+        "logic_sub_cipher": {
+          "n": 48,
+          "exact_match": 0.041666666666666664,
+          "first_tok_acc": 0.041666666666666664,
+          "mean_tok_logprob": -7.436617059012254,
+          "blank_token_rate": 0.0
+        },
+        "logic_syllogism_2hop": {
+          "n": 48,
+          "exact_match": 0.1875,
+          "first_tok_acc": 0.1875,
+          "mean_tok_logprob": -3.368931689299643,
+          "blank_token_rate": 0.0
+        },
+        "logic_boolean_mp": {
+          "n": 48,
+          "exact_match": 0.9583333333333334,
+          "first_tok_acc": 0.9583333333333334,
+          "mean_tok_logprob": -0.5120824811359247,
+          "blank_token_rate": 0.0
+        },
+        "openbook_counterfactual_qa": {
+          "n": 60,
+          "exact_match": 0.6333333333333333,
+          "first_tok_acc": 0.6333333333333333,
+          "mean_tok_logprob": -2.207513502240181,
+          "blank_token_rate": 0.0
+        },
+        "arith_add2_nocarry": {
+          "n": 50,
+          "exact_match": 0.56,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.6936918336090943,
+          "blank_token_rate": 0.0
+        },
+        "arith_add2_carry": {
+          "n": 50,
+          "exact_match": 0.42,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.8024905640011033,
+          "blank_token_rate": 0.0
+        },
+        "arith_add3_nocarry": {
+          "n": 50,
+          "exact_match": 0.06,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -1.5475543956365436,
+          "blank_token_rate": 0.0
+        },
+        "arith_add3_multicarry": {
+          "n": 50,
+          "exact_match": 0.16,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -1.2464810666255652,
+          "blank_token_rate": 0.0
+        },
+        "arith_mul_1d_table": {
+          "n": 50,
+          "exact_match": 1.0,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.05499373756659528,
+          "blank_token_rate": 0.0
+        },
+        "trivia_2shot_100": {
+          "n": 100,
+          "exact_match": 0.93,
+          "first_tok_acc": 0.93,
+          "mean_tok_logprob": -0.2148916304681552,
+          "blank_token_rate": 0.0
+        }
+      },
+      "regime_summary": {
+        "pure_logic": 0.5,
+        "open_book_qa": 0.6333333333333333,
+        "arith_no_carry": 0.31000000000000005,
+        "arith_with_carry": 0.29,
+        "arith_mul_table": 1.0,
+        "closed_book_trivia": 0.93,
+        "carry_penalty_pp": 2.000000000000007,
+        "logic_minus_carry_pp": 21.000000000000004
+      },
+      "wt2_ppl": 19.11541987191529
+    },
+    "16": {
+      "per_benchmark": {
+        "logic_assoc_copy": {
+          "n": 48,
+          "exact_match": 0.8958333333333334,
+          "first_tok_acc": 0.8958333333333334,
+          "mean_tok_logprob": -0.6551995286718011,
+          "blank_token_rate": 0.0
+        },
+        "logic_sub_cipher": {
+          "n": 48,
+          "exact_match": 0.020833333333333332,
+          "first_tok_acc": 0.020833333333333332,
+          "mean_tok_logprob": -7.331643658379714,
+          "blank_token_rate": 0.0
+        },
+        "logic_syllogism_2hop": {
+          "n": 48,
+          "exact_match": 0.125,
+          "first_tok_acc": 0.125,
+          "mean_tok_logprob": -3.295012860869368,
+          "blank_token_rate": 0.0
+        },
+        "logic_boolean_mp": {
+          "n": 48,
+          "exact_match": 0.9375,
+          "first_tok_acc": 0.9375,
+          "mean_tok_logprob": -0.5449268476416668,
+          "blank_token_rate": 0.0
+        },
+        "openbook_counterfactual_qa": {
+          "n": 60,
+          "exact_match": 0.5666666666666667,
+          "first_tok_acc": 0.5666666666666667,
+          "mean_tok_logprob": -2.4895456219712893,
+          "blank_token_rate": 0.0
+        },
+        "arith_add2_nocarry": {
+          "n": 50,
+          "exact_match": 0.52,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.7715699527909359,
+          "blank_token_rate": 0.0
+        },
+        "arith_add2_carry": {
+          "n": 50,
+          "exact_match": 0.4,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.8681133750888208,
+          "blank_token_rate": 0.0
+        },
+        "arith_add3_nocarry": {
+          "n": 50,
+          "exact_match": 0.0,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -1.649839731818065,
+          "blank_token_rate": 0.0
+        },
+        "arith_add3_multicarry": {
+          "n": 50,
+          "exact_match": 0.1,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -1.4342791219521314,
+          "blank_token_rate": 0.0
+        },
+        "arith_mul_1d_table": {
+          "n": 50,
+          "exact_match": 1.0,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.06694077204912902,
+          "blank_token_rate": 0.0
+        },
+        "trivia_2shot_100": {
+          "n": 100,
+          "exact_match": 0.91,
+          "first_tok_acc": 0.93,
+          "mean_tok_logprob": -0.22155563951477233,
+          "blank_token_rate": 0.0
+        }
+      },
+      "regime_summary": {
+        "pure_logic": 0.4947916666666667,
+        "open_book_qa": 0.5666666666666667,
+        "arith_no_carry": 0.26,
+        "arith_with_carry": 0.25,
+        "arith_mul_table": 1.0,
+        "closed_book_trivia": 0.91,
+        "carry_penalty_pp": 1.0000000000000009,
+        "logic_minus_carry_pp": 24.479166666666668
+      },
+      "wt2_ppl": 19.087873873559538
+    }
+  },
+  "lobotomy_wt2_ctrl": {
+    "8": {
+      "per_benchmark": {
+        "logic_assoc_copy": {
+          "n": 48,
+          "exact_match": 0.9166666666666666,
+          "first_tok_acc": 0.9166666666666666,
+          "mean_tok_logprob": -0.5996828913727464,
+          "blank_token_rate": 0.0
+        },
+        "logic_sub_cipher": {
+          "n": 48,
+          "exact_match": 0.020833333333333332,
+          "first_tok_acc": 0.020833333333333332,
+          "mean_tok_logprob": -7.683378078043461,
+          "blank_token_rate": 0.0
+        },
+        "logic_syllogism_2hop": {
+          "n": 48,
+          "exact_match": 0.25,
+          "first_tok_acc": 0.25,
+          "mean_tok_logprob": -3.0138659852867327,
+          "blank_token_rate": 0.0
+        },
+        "logic_boolean_mp": {
+          "n": 48,
+          "exact_match": 0.9166666666666666,
+          "first_tok_acc": 0.9166666666666666,
+          "mean_tok_logprob": -0.5655154461661974,
+          "blank_token_rate": 0.0
+        },
+        "openbook_counterfactual_qa": {
+          "n": 60,
+          "exact_match": 0.65,
+          "first_tok_acc": 0.65,
+          "mean_tok_logprob": -2.2322720368703206,
+          "blank_token_rate": 0.0
+        },
+        "arith_add2_nocarry": {
+          "n": 50,
+          "exact_match": 1.0,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.0267845375277102,
+          "blank_token_rate": 0.0
+        },
+        "arith_add2_carry": {
+          "n": 50,
+          "exact_match": 1.0,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.02190986934894075,
+          "blank_token_rate": 0.0
+        },
+        "arith_add3_nocarry": {
+          "n": 50,
+          "exact_match": 1.0,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.0341879062121734,
+          "blank_token_rate": 0.0
+        },
+        "arith_add3_multicarry": {
+          "n": 50,
+          "exact_match": 0.98,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.038267447468824684,
+          "blank_token_rate": 0.0
+        },
+        "arith_mul_1d_table": {
+          "n": 50,
+          "exact_match": 1.0,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.00708572099916637,
+          "blank_token_rate": 0.0
+        },
+        "trivia_2shot_100": {
+          "n": 100,
+          "exact_match": 0.95,
+          "first_tok_acc": 0.95,
+          "mean_tok_logprob": -0.2288413505315839,
+          "blank_token_rate": 0.0
+        }
+      },
+      "regime_summary": {
+        "pure_logic": 0.5260416666666666,
+        "open_book_qa": 0.65,
+        "arith_no_carry": 1.0,
+        "arith_with_carry": 0.99,
+        "arith_mul_table": 1.0,
+        "closed_book_trivia": 0.95,
+        "carry_penalty_pp": 1.0000000000000009,
+        "logic_minus_carry_pp": -46.395833333333336
+      },
+      "wt2_ppl": 20.876134754898636
+    },
+    "16": {
+      "per_benchmark": {
+        "logic_assoc_copy": {
+          "n": 48,
+          "exact_match": 0.8958333333333334,
+          "first_tok_acc": 0.8958333333333334,
+          "mean_tok_logprob": -0.6268425557839995,
+          "blank_token_rate": 0.0
+        },
+        "logic_sub_cipher": {
+          "n": 48,
+          "exact_match": 0.020833333333333332,
+          "first_tok_acc": 0.020833333333333332,
+          "mean_tok_logprob": -7.6891053567330045,
+          "blank_token_rate": 0.0
+        },
+        "logic_syllogism_2hop": {
+          "n": 48,
+          "exact_match": 0.25,
+          "first_tok_acc": 0.25,
+          "mean_tok_logprob": -2.845666808386644,
+          "blank_token_rate": 0.0
+        },
+        "logic_boolean_mp": {
+          "n": 48,
+          "exact_match": 0.9375,
+          "first_tok_acc": 0.9375,
+          "mean_tok_logprob": -0.5700651922573646,
+          "blank_token_rate": 0.0
+        },
+        "openbook_counterfactual_qa": {
+          "n": 60,
+          "exact_match": 0.6166666666666667,
+          "first_tok_acc": 0.6166666666666667,
+          "mean_tok_logprob": -2.294117228438457,
+          "blank_token_rate": 0.0
+        },
+        "arith_add2_nocarry": {
+          "n": 50,
+          "exact_match": 1.0,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.027610361392920217,
+          "blank_token_rate": 0.0
+        },
+        "arith_add2_carry": {
+          "n": 50,
+          "exact_match": 1.0,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.022020652984889845,
+          "blank_token_rate": 0.0
+        },
+        "arith_add3_nocarry": {
+          "n": 50,
+          "exact_match": 1.0,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.03339689895743504,
+          "blank_token_rate": 0.0
+        },
+        "arith_add3_multicarry": {
+          "n": 50,
+          "exact_match": 0.98,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.03684497677604668,
+          "blank_token_rate": 0.0
+        },
+        "arith_mul_1d_table": {
+          "n": 50,
+          "exact_match": 1.0,
+          "first_tok_acc": 1.0,
+          "mean_tok_logprob": -0.006901619761095693,
+          "blank_token_rate": 0.0
+        },
+        "trivia_2shot_100": {
+          "n": 100,
+          "exact_match": 0.94,
+          "first_tok_acc": 0.95,
+          "mean_tok_logprob": -0.24322539056465758,
+          "blank_token_rate": 0.0
+        }
+      },
+      "regime_summary": {
+        "pure_logic": 0.5260416666666666,
+        "open_book_qa": 0.6166666666666667,
+        "arith_no_carry": 1.0,
+        "arith_with_carry": 0.99,
+        "arith_mul_table": 1.0,
+        "closed_book_trivia": 0.94,
+        "carry_penalty_pp": 1.0000000000000009,
+        "logic_minus_carry_pp": -46.395833333333336
+      },
+      "wt2_ppl": 22.364014741800585
+    }
+  },
+  "lobotomy_random_ctrl": {
+    "4": {
+      "n_seeds": 3,
+      "regime_summary_mean": {
+        "pure_logic": 0.5381944444444444,
+        "open_book_qa": 0.6722222222222222,
+        "arith_no_carry": 1.0,
+        "arith_with_carry": 0.99,
+        "arith_mul_table": 1.0,
+        "closed_book_trivia": 0.94,
+        "carry_penalty_pp": 1.0000000000000009,
+        "logic_minus_carry_pp": -45.18055555555556
+      },
+      "regime_summary_std": {
+        "pure_logic": 0.01084201041388614,
+        "open_book_qa": 0.009622504486493792,
+        "arith_no_carry": 0.0,
+        "arith_with_carry": 0.0,
+        "arith_mul_table": 0.0,
+        "closed_book_trivia": 0.009999999999999953,
+        "carry_penalty_pp": 0.0,
+        "logic_minus_carry_pp": 1.084201041388613
+      },
+      "wt2_ppl_mean": 19.193106464659675,
+      "per_seed": [
+        {
+          "per_benchmark": {
+            "logic_assoc_copy": {
+              "n": 48,
+              "exact_match": 0.8958333333333334,
+              "first_tok_acc": 0.8958333333333334,
+              "mean_tok_logprob": -0.6828782894493391,
+              "blank_token_rate": 0.0
+            },
+            "logic_sub_cipher": {
+              "n": 48,
+              "exact_match": 0.020833333333333332,
+              "first_tok_acc": 0.020833333333333332,
+              "mean_tok_logprob": -7.336266376078129,
+              "blank_token_rate": 0.0
+            },
+            "logic_syllogism_2hop": {
+              "n": 48,
+              "exact_match": 0.25,
+              "first_tok_acc": 0.25,
+              "mean_tok_logprob": -3.020516086059312,
+              "blank_token_rate": 0.0
+            },
+            "logic_boolean_mp": {
+              "n": 48,
+              "exact_match": 0.9375,
+              "first_tok_acc": 0.9375,
+              "mean_tok_logprob": -0.559432086845239,
+              "blank_token_rate": 0.0
+            },
+            "openbook_counterfactual_qa": {
+              "n": 60,
+              "exact_match": 0.6666666666666666,
+              "first_tok_acc": 0.6666666666666666,
+              "mean_tok_logprob": -1.9719000320881606,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_nocarry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.024024280629431207,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_carry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.019249346981135507,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_nocarry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.031107063266681508,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_multicarry": {
+              "n": 50,
+              "exact_match": 0.98,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.034088299673749135,
+              "blank_token_rate": 0.0
+            },
+            "arith_mul_1d_table": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.007001302783222248,
+              "blank_token_rate": 0.0
+            },
+            "trivia_2shot_100": {
+              "n": 100,
+              "exact_match": 0.93,
+              "first_tok_acc": 0.94,
+              "mean_tok_logprob": -0.21941819305618993,
+              "blank_token_rate": 0.0
+            }
+          },
+          "regime_summary": {
+            "pure_logic": 0.5260416666666666,
+            "open_book_qa": 0.6666666666666666,
+            "arith_no_carry": 1.0,
+            "arith_with_carry": 0.99,
+            "arith_mul_table": 1.0,
+            "closed_book_trivia": 0.93,
+            "carry_penalty_pp": 1.0000000000000009,
+            "logic_minus_carry_pp": -46.395833333333336
+          },
+          "wt2_ppl": 19.24945340484601
+        },
+        {
+          "per_benchmark": {
+            "logic_assoc_copy": {
+              "n": 48,
+              "exact_match": 0.8958333333333334,
+              "first_tok_acc": 0.8958333333333334,
+              "mean_tok_logprob": -0.7175975984816129,
+              "blank_token_rate": 0.0
+            },
+            "logic_sub_cipher": {
+              "n": 48,
+              "exact_match": 0.0625,
+              "first_tok_acc": 0.0625,
+              "mean_tok_logprob": -6.4670499706019955,
+              "blank_token_rate": 0.0
+            },
+            "logic_syllogism_2hop": {
+              "n": 48,
+              "exact_match": 0.25,
+              "first_tok_acc": 0.25,
+              "mean_tok_logprob": -2.857614189386368,
+              "blank_token_rate": 0.0
+            },
+            "logic_boolean_mp": {
+              "n": 48,
+              "exact_match": 0.9583333333333334,
+              "first_tok_acc": 0.9583333333333334,
+              "mean_tok_logprob": -0.5518169738352299,
+              "blank_token_rate": 0.0
+            },
+            "openbook_counterfactual_qa": {
+              "n": 60,
+              "exact_match": 0.6666666666666666,
+              "first_tok_acc": 0.6666666666666666,
+              "mean_tok_logprob": -1.9998423197617134,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_nocarry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.023715132409706713,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_carry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.01904721619716535,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_nocarry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.03028485332033597,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_multicarry": {
+              "n": 50,
+              "exact_match": 0.98,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.034014671430923044,
+              "blank_token_rate": 0.0
+            },
+            "arith_mul_1d_table": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.00703984189623346,
+              "blank_token_rate": 0.0
+            },
+            "trivia_2shot_100": {
+              "n": 100,
+              "exact_match": 0.95,
+              "first_tok_acc": 0.95,
+              "mean_tok_logprob": -0.21381205416291776,
+              "blank_token_rate": 0.0
+            }
+          },
+          "regime_summary": {
+            "pure_logic": 0.5416666666666667,
+            "open_book_qa": 0.6666666666666666,
+            "arith_no_carry": 1.0,
+            "arith_with_carry": 0.99,
+            "arith_mul_table": 1.0,
+            "closed_book_trivia": 0.95,
+            "carry_penalty_pp": 1.0000000000000009,
+            "logic_minus_carry_pp": -44.83333333333333
+          },
+          "wt2_ppl": 19.25673476073362
+        },
+        {
+          "per_benchmark": {
+            "logic_assoc_copy": {
+              "n": 48,
+              "exact_match": 0.8958333333333334,
+              "first_tok_acc": 0.8958333333333334,
+              "mean_tok_logprob": -0.6761686356039718,
+              "blank_token_rate": 0.0
+            },
+            "logic_sub_cipher": {
+              "n": 48,
+              "exact_match": 0.020833333333333332,
+              "first_tok_acc": 0.020833333333333332,
+              "mean_tok_logprob": -7.174401553968589,
+              "blank_token_rate": 0.0
+            },
+            "logic_syllogism_2hop": {
+              "n": 48,
+              "exact_match": 0.2916666666666667,
+              "first_tok_acc": 0.2916666666666667,
+              "mean_tok_logprob": -2.858464621938765,
+              "blank_token_rate": 0.0
+            },
+            "logic_boolean_mp": {
+              "n": 48,
+              "exact_match": 0.9791666666666666,
+              "first_tok_acc": 0.9791666666666666,
+              "mean_tok_logprob": -0.5579923571397861,
+              "blank_token_rate": 0.0
+            },
+            "openbook_counterfactual_qa": {
+              "n": 60,
+              "exact_match": 0.6833333333333333,
+              "first_tok_acc": 0.6833333333333333,
+              "mean_tok_logprob": -1.9510388114800057,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_nocarry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.02281552515923977,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_carry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.018223830650871,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_nocarry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.028721909050364047,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_multicarry": {
+              "n": 50,
+              "exact_match": 0.98,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.031899327762657775,
+              "blank_token_rate": 0.0
+            },
+            "arith_mul_1d_table": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.0067275976560389,
+              "blank_token_rate": 0.0
+            },
+            "trivia_2shot_100": {
+              "n": 100,
+              "exact_match": 0.94,
+              "first_tok_acc": 0.94,
+              "mean_tok_logprob": -0.2147118192333801,
+              "blank_token_rate": 0.0
+            }
+          },
+          "regime_summary": {
+            "pure_logic": 0.546875,
+            "open_book_qa": 0.6833333333333333,
+            "arith_no_carry": 1.0,
+            "arith_with_carry": 0.99,
+            "arith_mul_table": 1.0,
+            "closed_book_trivia": 0.94,
+            "carry_penalty_pp": 1.0000000000000009,
+            "logic_minus_carry_pp": -44.3125
+          },
+          "wt2_ppl": 19.073131228399387
+        }
+      ]
+    },
+    "8": {
+      "n_seeds": 3,
+      "regime_summary_mean": {
+        "pure_logic": 0.5399305555555556,
+        "open_book_qa": 0.6611111111111111,
+        "arith_no_carry": 1.0,
+        "arith_with_carry": 0.99,
+        "arith_mul_table": 1.0,
+        "closed_book_trivia": 0.9366666666666666,
+        "carry_penalty_pp": 1.0000000000000009,
+        "logic_minus_carry_pp": -45.00694444444444
+      },
+      "regime_summary_std": {
+        "pure_logic": 0.003007032652029258,
+        "open_book_qa": 0.01924500897298752,
+        "arith_no_carry": 0.0,
+        "arith_with_carry": 0.0,
+        "arith_mul_table": 0.0,
+        "closed_book_trivia": 0.005773502691896199,
+        "carry_penalty_pp": 0.0,
+        "logic_minus_carry_pp": 0.30070326520292734
+      },
+      "wt2_ppl_mean": 19.315779061248154,
+      "per_seed": [
+        {
+          "per_benchmark": {
+            "logic_assoc_copy": {
+              "n": 48,
+              "exact_match": 0.8958333333333334,
+              "first_tok_acc": 0.8958333333333334,
+              "mean_tok_logprob": -0.7222667215780044,
+              "blank_token_rate": 0.0
+            },
+            "logic_sub_cipher": {
+              "n": 48,
+              "exact_match": 0.041666666666666664,
+              "first_tok_acc": 0.041666666666666664,
+              "mean_tok_logprob": -6.595101488133271,
+              "blank_token_rate": 0.0
+            },
+            "logic_syllogism_2hop": {
+              "n": 48,
+              "exact_match": 0.25,
+              "first_tok_acc": 0.25,
+              "mean_tok_logprob": -2.9208911452442408,
+              "blank_token_rate": 0.0
+            },
+            "logic_boolean_mp": {
+              "n": 48,
+              "exact_match": 0.9791666666666666,
+              "first_tok_acc": 0.9791666666666666,
+              "mean_tok_logprob": -0.5465361587703228,
+              "blank_token_rate": 0.0
+            },
+            "openbook_counterfactual_qa": {
+              "n": 60,
+              "exact_match": 0.65,
+              "first_tok_acc": 0.65,
+              "mean_tok_logprob": -2.132375283166766,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_nocarry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.023589927315091092,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_carry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.01913801391919454,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_nocarry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.029916823082603513,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_multicarry": {
+              "n": 50,
+              "exact_match": 0.98,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.034256603064714,
+              "blank_token_rate": 0.0
+            },
+            "arith_mul_1d_table": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.00731868991550679,
+              "blank_token_rate": 0.0
+            },
+            "trivia_2shot_100": {
+              "n": 100,
+              "exact_match": 0.94,
+              "first_tok_acc": 0.94,
+              "mean_tok_logprob": -0.22122606873643236,
+              "blank_token_rate": 0.0
+            }
+          },
+          "regime_summary": {
+            "pure_logic": 0.5416666666666666,
+            "open_book_qa": 0.65,
+            "arith_no_carry": 1.0,
+            "arith_with_carry": 0.99,
+            "arith_mul_table": 1.0,
+            "closed_book_trivia": 0.94,
+            "carry_penalty_pp": 1.0000000000000009,
+            "logic_minus_carry_pp": -44.833333333333336
+          },
+          "wt2_ppl": 19.07999930604175
+        },
+        {
+          "per_benchmark": {
+            "logic_assoc_copy": {
+              "n": 48,
+              "exact_match": 0.8958333333333334,
+              "first_tok_acc": 0.8958333333333334,
+              "mean_tok_logprob": -0.6332347392259786,
+              "blank_token_rate": 0.0
+            },
+            "logic_sub_cipher": {
+              "n": 48,
+              "exact_match": 0.020833333333333332,
+              "first_tok_acc": 0.020833333333333332,
+              "mean_tok_logprob": -7.221127852797508,
+              "blank_token_rate": 0.0
+            },
+            "logic_syllogism_2hop": {
+              "n": 48,
+              "exact_match": 0.2708333333333333,
+              "first_tok_acc": 0.2708333333333333,
+              "mean_tok_logprob": -2.7847917998830476,
+              "blank_token_rate": 0.0
+            },
+            "logic_boolean_mp": {
+              "n": 48,
+              "exact_match": 0.9791666666666666,
+              "first_tok_acc": 0.9791666666666666,
+              "mean_tok_logprob": -0.5439876088251671,
+              "blank_token_rate": 0.0
+            },
+            "openbook_counterfactual_qa": {
+              "n": 60,
+              "exact_match": 0.65,
+              "first_tok_acc": 0.65,
+              "mean_tok_logprob": -2.0048845510929825,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_nocarry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.023415654636919497,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_carry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.018603554031190773,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_nocarry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.030087069156579674,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_multicarry": {
+              "n": 50,
+              "exact_match": 0.98,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.033444792473455894,
+              "blank_token_rate": 0.0
+            },
+            "arith_mul_1d_table": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.0067825095999675495,
+              "blank_token_rate": 0.0
+            },
+            "trivia_2shot_100": {
+              "n": 100,
+              "exact_match": 0.93,
+              "first_tok_acc": 0.94,
+              "mean_tok_logprob": -0.21298303215737177,
+              "blank_token_rate": 0.0
+            }
+          },
+          "regime_summary": {
+            "pure_logic": 0.5416666666666666,
+            "open_book_qa": 0.65,
+            "arith_no_carry": 1.0,
+            "arith_with_carry": 0.99,
+            "arith_mul_table": 1.0,
+            "closed_book_trivia": 0.93,
+            "carry_penalty_pp": 1.0000000000000009,
+            "logic_minus_carry_pp": -44.833333333333336
+          },
+          "wt2_ppl": 19.28856517506282
+        },
+        {
+          "per_benchmark": {
+            "logic_assoc_copy": {
+              "n": 48,
+              "exact_match": 0.8958333333333334,
+              "first_tok_acc": 0.8958333333333334,
+              "mean_tok_logprob": -0.6767980817821808,
+              "blank_token_rate": 0.0
+            },
+            "logic_sub_cipher": {
+              "n": 48,
+              "exact_match": 0.041666666666666664,
+              "first_tok_acc": 0.041666666666666664,
+              "mean_tok_logprob": -7.192899839331706,
+              "blank_token_rate": 0.0
+            },
+            "logic_syllogism_2hop": {
+              "n": 48,
+              "exact_match": 0.25,
+              "first_tok_acc": 0.25,
+              "mean_tok_logprob": -2.9708663023387394,
+              "blank_token_rate": 0.0
+            },
+            "logic_boolean_mp": {
+              "n": 48,
+              "exact_match": 0.9583333333333334,
+              "first_tok_acc": 0.9583333333333334,
+              "mean_tok_logprob": -0.5519288132588068,
+              "blank_token_rate": 0.0
+            },
+            "openbook_counterfactual_qa": {
+              "n": 60,
+              "exact_match": 0.6833333333333333,
+              "first_tok_acc": 0.6833333333333333,
+              "mean_tok_logprob": -1.8764713435123364,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_nocarry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.015082400424095492,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_carry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.013062651281555494,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_nocarry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.02304809768917039,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_multicarry": {
+              "n": 50,
+              "exact_match": 0.98,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.021919936271733605,
+              "blank_token_rate": 0.0
+            },
+            "arith_mul_1d_table": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.00639268612411494,
+              "blank_token_rate": 0.0
+            },
+            "trivia_2shot_100": {
+              "n": 100,
+              "exact_match": 0.94,
+              "first_tok_acc": 0.94,
+              "mean_tok_logprob": -0.21996059014585626,
+              "blank_token_rate": 0.0
+            }
+          },
+          "regime_summary": {
+            "pure_logic": 0.5364583333333334,
+            "open_book_qa": 0.6833333333333333,
+            "arith_no_carry": 1.0,
+            "arith_with_carry": 0.99,
+            "arith_mul_table": 1.0,
+            "closed_book_trivia": 0.94,
+            "carry_penalty_pp": 1.0000000000000009,
+            "logic_minus_carry_pp": -45.354166666666664
+          },
+          "wt2_ppl": 19.578772702639895
+        }
+      ]
+    },
+    "16": {
+      "n_seeds": 3,
+      "regime_summary_mean": {
+        "pure_logic": 0.5260416666666666,
+        "open_book_qa": 0.5833333333333334,
+        "arith_no_carry": 1.0,
+        "arith_with_carry": 0.9833333333333333,
+        "arith_mul_table": 1.0,
+        "closed_book_trivia": 0.9333333333333333,
+        "carry_penalty_pp": 1.666666666666668,
+        "logic_minus_carry_pp": -45.729166666666664
+      },
+      "regime_summary_std": {
+        "pure_logic": 0.015625000000000056,
+        "open_book_qa": 0.07264831572567787,
+        "arith_no_carry": 0.0,
+        "arith_with_carry": 0.005773502691896263,
+        "arith_mul_table": 0.0,
+        "closed_book_trivia": 0.005773502691896199,
+        "carry_penalty_pp": 0.5773502691896263,
+        "logic_minus_carry_pp": 1.6657549589700642
+      },
+      "wt2_ppl_mean": 19.52223764936595,
+      "per_seed": [
+        {
+          "per_benchmark": {
+            "logic_assoc_copy": {
+              "n": 48,
+              "exact_match": 0.9166666666666666,
+              "first_tok_acc": 0.9166666666666666,
+              "mean_tok_logprob": -0.6758243441193675,
+              "blank_token_rate": 0.0
+            },
+            "logic_sub_cipher": {
+              "n": 48,
+              "exact_match": 0.020833333333333332,
+              "first_tok_acc": 0.020833333333333332,
+              "mean_tok_logprob": -7.612164181967576,
+              "blank_token_rate": 0.0
+            },
+            "logic_syllogism_2hop": {
+              "n": 48,
+              "exact_match": 0.20833333333333334,
+              "first_tok_acc": 0.20833333333333334,
+              "mean_tok_logprob": -3.2243384051447115,
+              "blank_token_rate": 0.0
+            },
+            "logic_boolean_mp": {
+              "n": 48,
+              "exact_match": 0.9583333333333334,
+              "first_tok_acc": 0.9583333333333334,
+              "mean_tok_logprob": -0.5133881513029337,
+              "blank_token_rate": 0.0
+            },
+            "openbook_counterfactual_qa": {
+              "n": 60,
+              "exact_match": 0.5333333333333333,
+              "first_tok_acc": 0.5333333333333333,
+              "mean_tok_logprob": -2.4020780169715485,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_nocarry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.01986351489710311,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_carry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.015515152926867207,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_nocarry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.03055598313221708,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_multicarry": {
+              "n": 50,
+              "exact_match": 0.98,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.030709004949312658,
+              "blank_token_rate": 0.0
+            },
+            "arith_mul_1d_table": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.0074014473248583575,
+              "blank_token_rate": 0.0
+            },
+            "trivia_2shot_100": {
+              "n": 100,
+              "exact_match": 0.93,
+              "first_tok_acc": 0.93,
+              "mean_tok_logprob": -0.2116026647335093,
+              "blank_token_rate": 0.0
+            }
+          },
+          "regime_summary": {
+            "pure_logic": 0.5260416666666666,
+            "open_book_qa": 0.5333333333333333,
+            "arith_no_carry": 1.0,
+            "arith_with_carry": 0.99,
+            "arith_mul_table": 1.0,
+            "closed_book_trivia": 0.93,
+            "carry_penalty_pp": 1.0000000000000009,
+            "logic_minus_carry_pp": -46.395833333333336
+          },
+          "wt2_ppl": 19.555554419304034
+        },
+        {
+          "per_benchmark": {
+            "logic_assoc_copy": {
+              "n": 48,
+              "exact_match": 0.8958333333333334,
+              "first_tok_acc": 0.8958333333333334,
+              "mean_tok_logprob": -0.6499693261769911,
+              "blank_token_rate": 0.0
+            },
+            "logic_sub_cipher": {
+              "n": 48,
+              "exact_match": 0.020833333333333332,
+              "first_tok_acc": 0.020833333333333332,
+              "mean_tok_logprob": -7.178410463035107,
+              "blank_token_rate": 0.0
+            },
+            "logic_syllogism_2hop": {
+              "n": 48,
+              "exact_match": 0.2916666666666667,
+              "first_tok_acc": 0.2916666666666667,
+              "mean_tok_logprob": -2.616764273184041,
+              "blank_token_rate": 0.0
+            },
+            "logic_boolean_mp": {
+              "n": 48,
+              "exact_match": 0.9583333333333334,
+              "first_tok_acc": 0.9583333333333334,
+              "mean_tok_logprob": -0.5591289841880401,
+              "blank_token_rate": 0.0
+            },
+            "openbook_counterfactual_qa": {
+              "n": 60,
+              "exact_match": 0.6666666666666666,
+              "first_tok_acc": 0.6666666666666666,
+              "mean_tok_logprob": -2.0727013468742372,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_nocarry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.04099905923940241,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_carry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.031659060527260106,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_nocarry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.06405093646608293,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_multicarry": {
+              "n": 50,
+              "exact_match": 0.96,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.052869640996214,
+              "blank_token_rate": 0.0
+            },
+            "arith_mul_1d_table": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.008125755679017554,
+              "blank_token_rate": 0.0
+            },
+            "trivia_2shot_100": {
+              "n": 100,
+              "exact_match": 0.94,
+              "first_tok_acc": 0.95,
+              "mean_tok_logprob": -0.2358494055137635,
+              "blank_token_rate": 0.0
+            }
+          },
+          "regime_summary": {
+            "pure_logic": 0.5416666666666667,
+            "open_book_qa": 0.6666666666666666,
+            "arith_no_carry": 1.0,
+            "arith_with_carry": 0.98,
+            "arith_mul_table": 1.0,
+            "closed_book_trivia": 0.94,
+            "carry_penalty_pp": 2.0000000000000018,
+            "logic_minus_carry_pp": -43.83333333333332
+          },
+          "wt2_ppl": 19.401815548165214
+        },
+        {
+          "per_benchmark": {
+            "logic_assoc_copy": {
+              "n": 48,
+              "exact_match": 0.875,
+              "first_tok_acc": 0.875,
+              "mean_tok_logprob": -0.7427761431705827,
+              "blank_token_rate": 0.0
+            },
+            "logic_sub_cipher": {
+              "n": 48,
+              "exact_match": 0.020833333333333332,
+              "first_tok_acc": 0.020833333333333332,
+              "mean_tok_logprob": -7.427068444589774,
+              "blank_token_rate": 0.0
+            },
+            "logic_syllogism_2hop": {
+              "n": 48,
+              "exact_match": 0.20833333333333334,
+              "first_tok_acc": 0.20833333333333334,
+              "mean_tok_logprob": -3.0692113526165485,
+              "blank_token_rate": 0.0
+            },
+            "logic_boolean_mp": {
+              "n": 48,
+              "exact_match": 0.9375,
+              "first_tok_acc": 0.9375,
+              "mean_tok_logprob": -0.49408632641037303,
+              "blank_token_rate": 0.0
+            },
+            "openbook_counterfactual_qa": {
+              "n": 60,
+              "exact_match": 0.55,
+              "first_tok_acc": 0.55,
+              "mean_tok_logprob": -2.2096562601625918,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_nocarry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.03955454187467694,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_carry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.025225252970121802,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_nocarry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.05499863864271901,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_multicarry": {
+              "n": 50,
+              "exact_match": 0.96,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.04991652829921804,
+              "blank_token_rate": 0.0
+            },
+            "arith_mul_1d_table": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.009335898842352131,
+              "blank_token_rate": 0.0
+            },
+            "trivia_2shot_100": {
+              "n": 100,
+              "exact_match": 0.93,
+              "first_tok_acc": 0.93,
+              "mean_tok_logprob": -0.2083768128301017,
+              "blank_token_rate": 0.0
+            }
+          },
+          "regime_summary": {
+            "pure_logic": 0.5104166666666666,
+            "open_book_qa": 0.55,
+            "arith_no_carry": 1.0,
+            "arith_with_carry": 0.98,
+            "arith_mul_table": 1.0,
+            "closed_book_trivia": 0.93,
+            "carry_penalty_pp": 2.0000000000000018,
+            "logic_minus_carry_pp": -46.958333333333336
+          },
+          "wt2_ppl": 19.609342980628604
+        }
+      ]
+    },
+    "32": {
+      "n_seeds": 3,
+      "regime_summary_mean": {
+        "pure_logic": 0.5538194444444444,
+        "open_book_qa": 0.638888888888889,
+        "arith_no_carry": 0.9333333333333333,
+        "arith_with_carry": 0.97,
+        "arith_mul_table": 1.0,
+        "closed_book_trivia": 0.94,
+        "carry_penalty_pp": -3.666666666666666,
+        "logic_minus_carry_pp": -41.61805555555556
+      },
+      "regime_summary_std": {
+        "pure_logic": 0.016742449237834984,
+        "open_book_qa": 0.05091750772173154,
+        "arith_no_carry": 0.04509249752822893,
+        "arith_with_carry": 0.010000000000000009,
+        "arith_mul_table": 0.0,
+        "closed_book_trivia": 0.0,
+        "carry_penalty_pp": 3.511884584284244,
+        "logic_minus_carry_pp": 2.5312571444800858
+      },
+      "wt2_ppl_mean": 20.16670799299784,
+      "per_seed": [
+        {
+          "per_benchmark": {
+            "logic_assoc_copy": {
+              "n": 48,
+              "exact_match": 0.9375,
+              "first_tok_acc": 0.9375,
+              "mean_tok_logprob": -0.6233035274781287,
+              "blank_token_rate": 0.0
+            },
+            "logic_sub_cipher": {
+              "n": 48,
+              "exact_match": 0.0,
+              "first_tok_acc": 0.0,
+              "mean_tok_logprob": -7.642128532131513,
+              "blank_token_rate": 0.0
+            },
+            "logic_syllogism_2hop": {
+              "n": 48,
+              "exact_match": 0.2916666666666667,
+              "first_tok_acc": 0.2916666666666667,
+              "mean_tok_logprob": -2.616354175222417,
+              "blank_token_rate": 0.0
+            },
+            "logic_boolean_mp": {
+              "n": 48,
+              "exact_match": 0.9583333333333334,
+              "first_tok_acc": 0.9583333333333334,
+              "mean_tok_logprob": -0.5703273148586353,
+              "blank_token_rate": 0.0
+            },
+            "openbook_counterfactual_qa": {
+              "n": 60,
+              "exact_match": 0.6833333333333333,
+              "first_tok_acc": 0.6833333333333333,
+              "mean_tok_logprob": -1.9914336834102868,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_nocarry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.07279886060394347,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_carry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.06217030685395002,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_nocarry": {
+              "n": 50,
+              "exact_match": 0.96,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.10107483279658482,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_multicarry": {
+              "n": 50,
+              "exact_match": 0.96,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.10272293622838333,
+              "blank_token_rate": 0.0
+            },
+            "arith_mul_1d_table": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.011179607584296414,
+              "blank_token_rate": 0.0
+            },
+            "trivia_2shot_100": {
+              "n": 100,
+              "exact_match": 0.94,
+              "first_tok_acc": 0.95,
+              "mean_tok_logprob": -0.23247059476208962,
+              "blank_token_rate": 0.0
+            }
+          },
+          "regime_summary": {
+            "pure_logic": 0.546875,
+            "open_book_qa": 0.6833333333333333,
+            "arith_no_carry": 0.98,
+            "arith_with_carry": 0.98,
+            "arith_mul_table": 1.0,
+            "closed_book_trivia": 0.94,
+            "carry_penalty_pp": 0.0,
+            "logic_minus_carry_pp": -43.3125
+          },
+          "wt2_ppl": 20.421597747817
+        },
+        {
+          "per_benchmark": {
+            "logic_assoc_copy": {
+              "n": 48,
+              "exact_match": 0.9791666666666666,
+              "first_tok_acc": 0.9791666666666666,
+              "mean_tok_logprob": -0.4265849171206355,
+              "blank_token_rate": 0.0
+            },
+            "logic_sub_cipher": {
+              "n": 48,
+              "exact_match": 0.08333333333333333,
+              "first_tok_acc": 0.08333333333333333,
+              "mean_tok_logprob": -5.608473637451728,
+              "blank_token_rate": 0.0
+            },
+            "logic_syllogism_2hop": {
+              "n": 48,
+              "exact_match": 0.2708333333333333,
+              "first_tok_acc": 0.2708333333333333,
+              "mean_tok_logprob": -2.687972377985716,
+              "blank_token_rate": 0.0
+            },
+            "logic_boolean_mp": {
+              "n": 48,
+              "exact_match": 0.9583333333333334,
+              "first_tok_acc": 0.9583333333333334,
+              "mean_tok_logprob": -0.5586737444003423,
+              "blank_token_rate": 0.0
+            },
+            "openbook_counterfactual_qa": {
+              "n": 60,
+              "exact_match": 0.5833333333333334,
+              "first_tok_acc": 0.5833333333333334,
+              "mean_tok_logprob": -2.2330441707124313,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_nocarry": {
+              "n": 50,
+              "exact_match": 0.86,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.20992419154072803,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_carry": {
+              "n": 50,
+              "exact_match": 0.98,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.12200697384153804,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_nocarry": {
+              "n": 50,
+              "exact_match": 0.92,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.10659712690394371,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_multicarry": {
+              "n": 50,
+              "exact_match": 0.94,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.07793905087048188,
+              "blank_token_rate": 0.0
+            },
+            "arith_mul_1d_table": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.016842419762785235,
+              "blank_token_rate": 0.0
+            },
+            "trivia_2shot_100": {
+              "n": 100,
+              "exact_match": 0.94,
+              "first_tok_acc": 0.94,
+              "mean_tok_logprob": -0.2290986721443187,
+              "blank_token_rate": 0.0
+            }
+          },
+          "regime_summary": {
+            "pure_logic": 0.5729166666666666,
+            "open_book_qa": 0.5833333333333334,
+            "arith_no_carry": 0.89,
+            "arith_with_carry": 0.96,
+            "arith_mul_table": 1.0,
+            "closed_book_trivia": 0.94,
+            "carry_penalty_pp": -6.999999999999995,
+            "logic_minus_carry_pp": -38.708333333333336
+          },
+          "wt2_ppl": 20.018439823291697
+        },
+        {
+          "per_benchmark": {
+            "logic_assoc_copy": {
+              "n": 48,
+              "exact_match": 0.9166666666666666,
+              "first_tok_acc": 0.9166666666666666,
+              "mean_tok_logprob": -0.6403833871008828,
+              "blank_token_rate": 0.0
+            },
+            "logic_sub_cipher": {
+              "n": 48,
+              "exact_match": 0.020833333333333332,
+              "first_tok_acc": 0.020833333333333332,
+              "mean_tok_logprob": -7.576945825169484,
+              "blank_token_rate": 0.0
+            },
+            "logic_syllogism_2hop": {
+              "n": 48,
+              "exact_match": 0.3125,
+              "first_tok_acc": 0.3125,
+              "mean_tok_logprob": -2.4488178954149284,
+              "blank_token_rate": 0.0
+            },
+            "logic_boolean_mp": {
+              "n": 48,
+              "exact_match": 0.9166666666666666,
+              "first_tok_acc": 0.9166666666666666,
+              "mean_tok_logprob": -0.5534028274317583,
+              "blank_token_rate": 0.0
+            },
+            "openbook_counterfactual_qa": {
+              "n": 60,
+              "exact_match": 0.65,
+              "first_tok_acc": 0.65,
+              "mean_tok_logprob": -2.125598896170656,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_nocarry": {
+              "n": 50,
+              "exact_match": 0.92,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.2695975730537126,
+              "blank_token_rate": 0.0
+            },
+            "arith_add2_carry": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.20734202612191438,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_nocarry": {
+              "n": 50,
+              "exact_match": 0.94,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.17892067413544283,
+              "blank_token_rate": 0.0
+            },
+            "arith_add3_multicarry": {
+              "n": 50,
+              "exact_match": 0.94,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.13008646411122754,
+              "blank_token_rate": 0.0
+            },
+            "arith_mul_1d_table": {
+              "n": 50,
+              "exact_match": 1.0,
+              "first_tok_acc": 1.0,
+              "mean_tok_logprob": -0.01781122976758828,
+              "blank_token_rate": 0.0
+            },
+            "trivia_2shot_100": {
+              "n": 100,
+              "exact_match": 0.94,
+              "first_tok_acc": 0.95,
+              "mean_tok_logprob": -0.21903726671378534,
+              "blank_token_rate": 0.0
+            }
+          },
+          "regime_summary": {
+            "pure_logic": 0.5416666666666666,
+            "open_book_qa": 0.65,
+            "arith_no_carry": 0.9299999999999999,
+            "arith_with_carry": 0.97,
+            "arith_mul_table": 1.0,
+            "closed_book_trivia": 0.94,
+            "carry_penalty_pp": -4.0000000000000036,
+            "logic_minus_carry_pp": -42.833333333333336
+          },
+          "wt2_ppl": 20.06008640788482
+        }
+      ]
+    }
+  },
+  "k24_baseline": {
+    "per_benchmark": {
+      "logic_assoc_copy": {
+        "n": 48,
+        "exact_match": 0.8958333333333334,
+        "first_tok_acc": 0.8958333333333334,
+        "mean_tok_logprob": -0.6699810309219174,
+        "blank_token_rate": 0.0
+      },
+      "logic_sub_cipher": {
+        "n": 48,
+        "exact_match": 0.020833333333333332,
+        "first_tok_acc": 0.020833333333333332,
+        "mean_tok_logprob": -7.170488366857171,
+        "blank_token_rate": 0.0
+      },
+      "logic_syllogism_2hop": {
+        "n": 48,
+        "exact_match": 0.2708333333333333,
+        "first_tok_acc": 0.2708333333333333,
+        "mean_tok_logprob": -2.966438024615248,
+        "blank_token_rate": 0.0
+      },
+      "logic_boolean_mp": {
+        "n": 48,
+        "exact_match": 0.9583333333333334,
+        "first_tok_acc": 0.9583333333333334,
+        "mean_tok_logprob": -0.544014664987723,
+        "blank_token_rate": 0.0
+      },
+      "openbook_counterfactual_qa": {
+        "n": 60,
+        "exact_match": 0.6833333333333333,
+        "first_tok_acc": 0.6833333333333333,
+        "mean_tok_logprob": -1.973805703719457,
+        "blank_token_rate": 0.0
+      },
+      "arith_add2_nocarry": {
+        "n": 50,
+        "exact_match": 1.0,
+        "first_tok_acc": 1.0,
+        "mean_tok_logprob": -0.02315071822454532,
+        "blank_token_rate": 0.0
+      },
+      "arith_add2_carry": {
+        "n": 50,
+        "exact_match": 1.0,
+        "first_tok_acc": 1.0,
+        "mean_tok_logprob": -0.01861474763136357,
+        "blank_token_rate": 0.0
+      },
+      "arith_add3_nocarry": {
+        "n": 50,
+        "exact_match": 1.0,
+        "first_tok_acc": 1.0,
+        "mean_tok_logprob": -0.030631287107244134,
+        "blank_token_rate": 0.0
+      },
+      "arith_add3_multicarry": {
+        "n": 50,
+        "exact_match": 0.98,
+        "first_tok_acc": 1.0,
+        "mean_tok_logprob": -0.03370960794738494,
+        "blank_token_rate": 0.0
+      },
+      "arith_mul_1d_table": {
+        "n": 50,
+        "exact_match": 1.0,
+        "first_tok_acc": 1.0,
+        "mean_tok_logprob": -0.006662055281146119,
+        "blank_token_rate": 0.0
+      },
+      "trivia_2shot_100": {
+        "n": 100,
+        "exact_match": 0.94,
+        "first_tok_acc": 0.94,
+        "mean_tok_logprob": -0.21826313093893987,
+        "blank_token_rate": 0.0
+      }
+    },
+    "regime_summary": {
+      "pure_logic": 0.5364583333333334,
+      "open_book_qa": 0.6833333333333333,
+      "arith_no_carry": 1.0,
+      "arith_with_carry": 0.99,
+      "arith_mul_table": 1.0,
+      "closed_book_trivia": 0.94,
+      "carry_penalty_pp": 1.0000000000000009,
+      "logic_minus_carry_pp": -45.354166666666664
+    },
+    "wt2_ppl": 19.09827836761343
+  },
+  "complete": true
+}

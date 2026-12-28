@@ -1217,6 +1217,40 @@ All Phase V results below are verified directly from persisted JSON artifacts (`
 
 ---
 
+## Phase VI-B — Experiment 17G: Neurosurgical Dissection of the `0.26%` (`16 / 6,144` Experts, `151 MB`) Sparse Arithmetic Coprocessor Inside `Qwen3-30B-A3B-Base`
+
+- **Setup:** Single-expert neurosurgical dissection of the 4-layer `L36..39` Arithmetic ALU (`4 × 128 = 512` routed experts out of `6,144` total MoE experts) inside `Qwen/Qwen3-30B-A3B-Base`: **(Part 1)** 48-layer white-box Arithmetic/Trivia Logit Lens; **(Part 1B)** 512-expert answer-token Router Tomography on strictly disjoint arithmetic calibration splits vs WikiText-2; **(Part 2 — Necessity)** Surgical Expert Lobotomy on `K24_sym` (`k ∈ {4, 8, 16, 32}` arith experts disabled vs `WT2 top-k` and `n = 3` random seeds); **(Part 3 — Sufficiency)** Inverse Sparse Core Restoration on `L8..35`-stripped `asym_L8_35` (`-16.92B` deleted; restoring ONLY `k ∈ {4, 8, 16, 32}` experts/layer in `L36..39`); and **(Part 4)** a `12.6 MB` (`6.3M` params = `385×` compression vs `2.42B` deleted `L36..39` MoEs) hot-swappable synthetic SwiGLU ALU Cartridge on `K32_sym` with bit-exact unplug audit.
+- **Artifacts:** [`results/exp17g_alu_surgery/`](results/exp17g_alu_surgery/) (`part1_logit_lens.json`, `part1b_router_tomography.json`, `part2_surgical_lobotomy.json`, `part3_core_restoration.json`, `part4_alu_cartridge.json`, `summary.json`), [`results/phase5_figures/fig8_exp17g_moe_alu_neurosurgery.png`](results/phase5_figures/fig8_exp17g_moe_alu_neurosurgery.png).
+
+### 1. Part 1 & 1B — Hardware-Like `261×`-Selective Coprocessor Experts & Consecutive Computation→Readout Shells
+- **Router Tomography (`512` experts across `L36..39`):** Just **4 experts per layer (`16 / 6,144 = 0.26%` of the 30B model)** absorb **`55%–75%` of all arithmetic answer-token routing mass** while staying virtually dormant (`0.0000–0.004`) on WikiText-2:
+  - **`L36` (`60.1%` top-4):** `E66` (**`26.1%` vs `0.0000` WT2 = `261.2×`**), `E89` (`13.6%, 136.2×`), `E35` (`11.4%, 113.6×`), `E64` (`9.0%, 17.2×`).
+  - **`L37` (`55.1%` top-4):** `E38` (**`19.2%` vs `0.0000` = `192.1×`**), `E117` (`13.4%, 26.0×`), `E60` (`12.7%, 127.3×`), `E67` (`9.8%, 19.5×`).
+  - **`L38` (`71.5%` top-4):** `E67` (`22.2%, 100.2×`), `E119` (`18.0%, 144.7×`), `E126` (**`17.1%` vs `0.0000` = `171.1×`**), `E12` (`14.2%, 118.6×`).
+  - **`L39` (`74.9%` top-4):** `E29` (`24.3%, 60.7×`), `E28` (**`22.3%` vs `0.0002` = `192.6×`**), `E45` (`21.7%, 49.3×`), `E52` (`6.6%, 66.0×`).
+- **48-Layer Logit Lens:** Arithmetic `P(gold)` stays `0.000` across `L0..L40` and ignites at `L43 (0.237) → L46 (0.980)` (just behind Trivia `L40: 0.341 → L46: 0.965`), proving latent arithmetic execution (`L36..39`) and vocabulary decoding (`L40..46`) occupy consecutive 4-layer shells.
+
+### 2. Part 2 (Necessity) & Part 3 (Sufficiency) — Complete `2 × 2` Orthogonal Hardware Modularity (`Arith` vs `WT2`)
+
+| Surgery Mode (`L36..39` Experts / Layer) | `% of 30B` (`Size`) | **`Arith No-Carry`** | **`Arith With-Carry`** | **`1d Mul`** | **`Trivia-100`** | **`Pure Logic`** | **`WT2 PPL`** |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Part 2 (Necessity on `K24_sym`):** Baseline | `0.00%` | `100.0%` | `99.0%` | `100.0%` | `94.0%` | `53.6%` | `19.10` |
+| ↳ **`Kill Arith Top-4`** (`16` exp) vs `Rand k=4` | **`0.26%`** (`151 MB`) | **`44.0%`** (`100%`) | **`69.0%`** (`99%`) | **`100.0%`** | **`94.0%`** | **`54.7%`** | **`19.09`** |
+| ↳ **`Kill Arith Top-8`** (`32` exp) vs `Rand k=8` | **`0.52%`** (`302 MB`) | **`34.0%`** (`100%`) | **`32.0%`** (`99%`) | **`100.0%`** | **`93.0%`** | `49.5%` | **`19.13`** |
+| ↳ **`Kill Arith Top-16`** (`64` exp) vs `Rand k=16` | **`1.04%`** (`604 MB`) | **`26.0%`** (`100%`) | **`25.0%`** (`98.3%`) | **`100.0%`** | **`93.0%`** | `49.0%` | **`19.07`** |
+| ↳ **`Kill WT2 Top-16`** *(matched `1.04%` ctrl!)* | **`1.04%`** (`604 MB`) | **`100.0%`** (`0 Δ!`) | **`99.0%`** (`0 Δ!`) | `100.0%` | `94.0%` | `52.6%` | **`22.36`** (`+3.26!`) |
+| **Part 3 (Sufficiency on `L8..35` Stripped):** `k = 0` | `0.00%` (`0 MB`) | `0.0%` | `0.0%` | `66.0%` | `76.0%` | `35.4%` | `33.14` |
+| ↳ **`Restore Arith Top-4`** (`16` exp!) vs `Rand k=4` | **`0.26%`** (`151 MB`) | **`97.0%`** (`0.3%`) | **`94.0%`** (`0.0%`) | **`100.0%`** | `76.0%` | `34.9%` | `33.16` (`0 Δ!`) |
+| ↳ **`Restore Arith Top-8`** (`32` exp) vs `Rand k=8` | **`0.52%`** (`302 MB`) | **`98.0%`** (`0.3%`) | **`96.0%`** (`0.0%`) | **`100.0%`** | `75.0%` | `34.4%` | `33.04` |
+| ↳ **`Restore Arith Top-16`** (`64` exp) vs `Rand k=16` | **`1.04%`** (`604 MB`) | **`99.0%`** (`1.3%`) | **`97.0%`** (`0.7%`) | **`100.0%`** | `79.0%` | `36.5%` | `32.07` |
+| ↳ **`Restore WT2 Top-16`** *(matched `1.04%` ctrl!)* | **`1.04%`** (`604 MB`) | **`0.0%`** | **`3.0%`** | `78.0%` | **`91.0%`** (`+15 pp!`) | `33.3%` | **`23.31`** (`-9.83!`) |
+| ↳ `k = 128` (Full `L36..39`, `512` exp) | `8.33%` (`4.84 GB`) | `99.0%` | `99.0%` | `100.0%` | `92.0%` | `39.6%` | `21.70` |
+
+### 3. Part 4 — `385×`-Compressed `12.6 MB` Hot-Swappable Synthetic SwiGLU ALU Cartridge on `K32_sym`
+- Plugging a tiny `d_ff = 256` synthetic SwiGLU Cartridge (`6.3M` params = **`12.6 MB`** vs `2.42B` deleted `L36..39` MoEs = **`385×` compression**, `0` gradients to all 30B weights, trained on `440` strictly disjoint addition pairs + WT2 silence KL) into `K32_sym` (`-19.34B` stripped) rescues unseen **`Arith No-Carry`: `12.0% → 94.0%` (`+82 pp`)** and **`Arith With-Carry`: `22.0% → 100.0%` (`+78 pp`)**, and unplugs with **bit-exact `max_abs_logit_diff = 0.0`**! *(Honest collateral diagnostic while plugged: without negative multiplication regularization, the synthetic `"="` gate fires on `1d Mul` [`84% → 4%`] and raises `WT2 PPL` [`30.06 → 55.81`]; unplugging immediately restores `100%` of `K32_sym` bit-exactly, whereas Part 3's native `151 MB` sparse ALU coprocessor operates with zero collateral.)*
+
+---
+
 # Phase VII — The Shift-Equivariance Necessity Theorem (`RoPE` vs. `Learned Absolute PE` vs. `ALiBi`)
 
 ## Experiment 17D Wave-11 (`colab-exp17d-v10`): `RoPE` vs. `Learned Absolute PE` Disentanglement (`5/5` Matched-Scale English LLMs)
