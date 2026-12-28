@@ -1002,11 +1002,11 @@ def _eval_protgpt2_abspos(
     for cname, mod in conds:
         _, ev_c1a = _fit_and_eval_adapter(
             mod, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
-            lr=3e-3, pre_readout_rmsnorm=False, seed=17946, dry=dry,
+            lr=1e-2, pre_readout_rmsnorm=True, seed=17946, dry=dry,
         )
         _, ev_c2 = _fit_and_eval_adapter(
             mod, c2_task, device=device, train_steps=train_steps, batch_size=batch_size,
-            lr=3e-3, pre_readout_rmsnorm=False, seed=17947, dry=dry,
+            lr=1e-2, pre_readout_rmsnorm=True, seed=17947, dry=dry,
         )
         _, ev_p2 = _fit_and_eval_adapter(
             mod, shuf_p2_train, eval_task=shuf_p2_eval, device=device,
@@ -1144,7 +1144,8 @@ def _load_stitch_crystal(
         ).to(device).eval()
         for p in op.parameters():
             p.requires_grad_(False)
-        return op, 2, 1e-2
+        # Feynman v2 has L0=PrevToken and L1..3=Induction, so split_idx=1 cuts strictly before induction!
+        return op, 1, 1e-2
 
     if tag == "qwen25_7b":
         if dry:
@@ -1177,6 +1178,7 @@ def run_phase2_cross_kingdom_stitch(
     n_perm: int,
     dry: bool,
     resume: bool,
+    stitch_pairs: Sequence[tuple[str, str]] | None = None,
 ) -> dict[str, Any]:
     pdir = out_dir / "phase2_cross_kingdom_stitch"
     pdir.mkdir(parents=True, exist_ok=True)
@@ -1184,11 +1186,14 @@ def run_phase2_cross_kingdom_stitch(
 
     # Fit C1a adapters for targets (feynman_v2, qwen25_7b) and each progen2 crystal
     pairs: list[tuple[str, str]] = []
-    for pm in progen_models:
-        if pm == "progen2_small" and not dry:
-            continue
-        pairs.append((pm, "feynman_v2"))
-        pairs.append((pm, "qwen25_7b"))
+    if stitch_pairs is not None:
+        pairs = list(stitch_pairs)
+    else:
+        for pm in progen_models:
+            if pm == "progen2_small" and not dry:
+                continue
+            pairs.append((pm, "feynman_v2"))
+            pairs.append((pm, "qwen25_7b"))
     if dry:
         pairs = [("progen2_small", "feynman_v2"), ("progen2_small", "qwen25_7b")]
 
@@ -1725,6 +1730,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out-dir", required=True)
     p.add_argument("--phases", default="1,2,3", help="Comma-separated phases to run: 1,2,3")
     p.add_argument("--progen-models", default="progen2_small,progen2_medium,progen2_large")
+    p.add_argument("--stitch-pairs", default=None, help="Optional comma-separated Phase 2 pairs a:b")
     p.add_argument("--teleport-pairs", default="qwen25_7b:progen2_medium,qwen25_7b:progen2_large,feynman_v2:progen2_medium,feynman_v2:progen2_large,feynman_v2:qwen25_7b")
     p.add_argument("--envs", default="quad2d,arm2link")
     p.add_argument("--device", default="auto")
@@ -1758,7 +1764,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     compute_dtype = torch.float32 if (args.dry or dev.type == "cpu") else dtype_map[args.dtype]
 
     phases = {s.strip() for s in args.phases.split(",") if s.strip()}
-    progen_models = [s.strip() for s in args.progen_models.split(",") if s.strip()]
+    progen_models = [s.strip() for s in args.progen_models.split(",") if s.strip() and s.strip().lower() != "none"]
     if args.dry:
         progen_models = ["progen2_small"]
     raw_pairs = [tuple(p.strip().split(":")) for p in args.teleport_pairs.split(",") if ":" in p]
@@ -1778,6 +1784,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     }
 
     p1_models: dict[str, Any] = {}
+    if is_valid_json(out_dir / "phase1_summary.json"):
+        p1_models = dict(_load_json(out_dir / "phase1_summary.json").get("models", {}))
     if "1" in phases:
         p1 = run_phase1_protein_axiom_triple(
             out_dir=out_dir,
@@ -1791,12 +1799,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             dry=bool(args.dry),
             resume=bool(args.resume),
         )
-        summary["phase1"] = p1
-        p1_models = p1["models"]
-    elif is_valid_json(out_dir / "phase1_summary.json"):
-        p1_models = _load_json(out_dir / "phase1_summary.json").get("models", {})
+        p1_models.update(p1["models"])
+        summary["phase1"] = {"schema_version": SCHEMA_VERSION, "models": p1_models}
 
     if "2" in phases:
+        spairs = (
+            [tuple(x.strip().split(":")) for x in args.stitch_pairs.split(",") if ":" in x]
+            if args.stitch_pairs
+            else None
+        )
         p2 = run_phase2_cross_kingdom_stitch(
             out_dir=out_dir,
             s3_sync_prefix=args.s3_sync_prefix,
@@ -1809,6 +1820,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             n_perm=4 if args.dry else int(args.n_perm),
             dry=bool(args.dry),
             resume=bool(args.resume),
+            stitch_pairs=spairs,  # type: ignore[arg-type]
         )
         summary["phase2"] = p2
 

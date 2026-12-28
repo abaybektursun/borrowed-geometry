@@ -33,6 +33,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--s3-sync-prefix", default=None)
     p.add_argument("--phase1-s3-uri", default=None, help="Optional S3 URI to pull precomputed phase1_summary.json before running Phase 2/3")
     p.add_argument("--phases", default="1,2,3")
+    p.add_argument("--progen-models", default="progen2_small,progen2_medium,progen2_large")
     p.add_argument("--dry", action="store_true")
     args, extra = p.parse_known_args(argv)
 
@@ -50,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
     cli_args: list[str] = [
         "--out-dir", str(out_dir),
         "--phases", str(args.phases),
-        "--progen-models", "progen2_small,progen2_medium,progen2_large",
+        "--progen-models", str(args.progen_models),
         "--teleport-pairs", "qwen25_7b:progen2_medium,qwen25_7b:progen2_large,feynman_v2:progen2_medium,feynman_v2:progen2_large,feynman_v2:qwen25_7b",
         "--envs", "quad2d,arm2link",
         "--device", "cpu" if args.dry else "cuda",
