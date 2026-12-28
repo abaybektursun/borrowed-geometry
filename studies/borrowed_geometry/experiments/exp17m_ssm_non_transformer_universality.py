@@ -613,7 +613,8 @@ def load_recurrent_full_model(
     spec = SSM_MODEL_SPECS[tag]
     family = str(spec["family"])
     if dry:
-        return build_synthetic_recurrent_model(family=family, n_layer=8, hidden_size=32, seed=18000 + abs(hash(tag)) % 97)
+        # Use mismatched dim (48 vs feynman_v2 32) so Gate-2 catches any (d_src, d_tgt) gauge shape bug!
+        return build_synthetic_recurrent_model(family=family, n_layer=8, hidden_size=48, seed=18000 + abs(hash(tag)) % 97)
 
     from transformers import FalconMambaModel, Mamba2Model, MambaModel, RwkvModel
 
@@ -665,7 +666,7 @@ def build_synthetic_recurrent_model(
     elif family == "mamba2":
         cfg = Mamba2Config(
             vocab_size=128, hidden_size=hidden_size, state_size=16,
-            num_hidden_layers=n_layer, expand=2, num_heads=4, head_dim=16,
+            num_hidden_layers=n_layer, expand=2, num_heads=4, head_dim=(hidden_size * 2) // 4,
             n_groups=1, conv_kernel=4, chunk_size=8,
         )
         m = Mamba2Model(cfg)
@@ -1163,14 +1164,14 @@ def run_phase2_cross_paradigm_stitch(
             )
             mod_a, ev_a = _fit_and_eval_adapter(
                 bb_a, task, device=device, train_steps=train_steps, batch_size=batch_size,
-                lr=lr_a, pre_readout_rmsnorm=False, seed=18200 + abs(hash((tname, a_tag))) % 97, dry=dry,
+                lr=lr_a, pre_readout_rmsnorm=True, seed=18200 + abs(hash((tname, a_tag))) % 97, dry=dry,
             )
             bb_b, sp_b, lr_b = _load_paradigm_crystal(
                 b_tag, phase1_results=phase1_results, device=device, compute_dtype=compute_dtype, dry=dry,
             )
             mod_b, ev_b = _fit_and_eval_adapter(
                 bb_b, task, device=device, train_steps=train_steps, batch_size=batch_size,
-                lr=lr_b, pre_readout_rmsnorm=False, seed=18250 + abs(hash((tname, b_tag))) % 97, dry=dry,
+                lr=lr_b, pre_readout_rmsnorm=True, seed=18250 + abs(hash((tname, b_tag))) % 97, dry=dry,
             )
             print(
                 f"  [Fit {tname}] {a_tag}(sp={sp_a}/{len(bb_a.layers)})={ev_a['eval_l64']:.4f} | "
@@ -1369,7 +1370,7 @@ def run_phase3_cross_paradigm_robotics(
             )
 
             gauges = fit_zero_text_bus_gauges(
-                X_bus_src, X_bus_tgt, H_src, H_tgt,
+                X_bus_src, H_src, X_bus_tgt, H_tgt,
                 n_rand_draws=2 if dry else 5, seed=18450,
             )
             rank_cap = 16 if dry else 128
@@ -1496,12 +1497,12 @@ def run_phase3_cross_paradigm_robotics(
                 rs_bb, d_model=d_tgt, steps=bus_steps, batch_size=8 if dry else 64,
                 lr=3e-3, device=device, seed=18470, label=f"rs:{tgt_tag}",
             )
-            _, H_rs = _collect_synthetic_probe_states(
+            X_bus_rs, H_rs = _collect_synthetic_probe_states(
                 rs_bb, w_bus_rs, n_tone=16 if dry else 128, n_iso=16 if dry else 128,
                 batch_size=8 if dry else 32, device=device, seed=18415,
             )
             rs_sw = fit_spectral_whitened_orth_gauge(H_rs, H_src, rank_cap=rank_cap, n_rand_draws=1, seed=18475)
-            rs_gauges = fit_zero_text_bus_gauges(X_bus_src, X_bus_tgt, H_src, H_rs, n_rand_draws=1, seed=18476)
+            rs_gauges = fit_zero_text_bus_gauges(X_bus_src, H_src, X_bus_rs, H_rs, n_rand_draws=1, seed=18476)
             for ename in active_envs:
                 env = envs[ename]
                 sc = src_ctrls[ename]
