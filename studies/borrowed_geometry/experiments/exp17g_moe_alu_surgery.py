@@ -800,6 +800,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         if ((not args.dry) and (cal_dir / "cal_state_K32_bias_only.pt").is_file())
         else None
     )
+    cal_asym_l8_35 = (
+        torch.load(cal_dir / "cal_state_asym_L8_35_bias_only.pt", map_location="cpu", weights_only=True)
+        if ((not args.dry) and (cal_dir / "cal_state_asym_L8_35_bias_only.pt").is_file())
+        else None
+    )
 
     suite = build_goodfire_benchmark_suite(
         tokenizer,
@@ -906,7 +911,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         atomic_write_json(p2_path, strip_non_json(part2))
         sync_dir_to_s3(out_dir, args.s3_sync_prefix)
 
-    # === PART 3: Inverse Surgical Core Restoration inside K32_sym (22.4 GB Crystal!) ===
+    # === PART 3: Inverse Surgical Core Restoration inside L8..35-stripped Crystal ===
+    # Uses cal_state_asym_L8_35_bias_only.pt (which calibrates ONLY L8..35, NEVER touching L36..39
+    # SurgicalExpertMaskMoeWrapper!) so restoring k=0 -> 4 -> 8 -> 16 -> 32 -> 128 sparse experts
+    # in L36..39 cleanly tests exact minimal ALU core sufficiency!
     p3_path = out_dir / "part3_core_restoration.json"
     part3: dict[str, Any] = (
         json.loads(p3_path.read_text(encoding="utf-8"))
@@ -919,21 +927,37 @@ def main(argv: Sequence[str] | None = None) -> int:
         }
     )
     if not part3.get("complete"):
-        print("[Exp17G Part 3] Running Inverse Surgical Core Restoration inside K32_sym ...", flush=True)
+        print("[Exp17G Part 3] Running Inverse Surgical Core Restoration inside L8..35-stripped Crystal ...", flush=True)
+        # Re-attach wrappers cleanly in case Part 2's apply_calibration_state replaced any stripped layers
+        layers_p3 = _get_decoder_layers(model)
+        for li, w in wrappers.items():
+            setattr(layers_p3[li], _get_layer_mlp_attr(layers_p3[li]), w)
         restore_calibration_params(model, orig_snap)
-        if cal_k32 is not None:
-            apply_calibration_state(model, cal_k32)
-        _configure_shell(wrappers, k32_strip, None)
-        if "k32_baseline" not in part3:
-            part3["k32_baseline"] = _eval_full_condition(model, benchmarks, tokenizer, wt_chunks, device=device, wt_max_chunks=wt_max_chunks)
+        if cal_asym_l8_35 is not None:
+            apply_calibration_state(model, cal_asym_l8_35)
+        # Strict assertion: L36..39 MUST remain live SurgicalExpertMaskMoeWrapper modules!
+        for li in alu_layers:
+            cur_mod = getattr(layers_p3[li], _get_layer_mlp_attr(layers_p3[li]))
+            assert cur_mod is wrappers[li], f"Part 3 ALU layer {li} wrapper was overwritten by calibration ({type(cur_mod)})!"
+
+        p3_strip = (k32_strip[0], alu_layers[0] - 1)  # L8..35 stripped; L36..39 controlled by wrappers
+        if "k0_zero_alu_baseline" not in part3:
+            _configure_shell(wrappers, k32_strip, None)  # L8..39 all zeroed (k=0 in L36..39)
+            part3["k0_zero_alu_baseline"] = _eval_full_condition(model, benchmarks, tokenizer, wt_chunks, device=device, wt_max_chunks=wt_max_chunks)
             atomic_write_json(p3_path, strip_non_json(part3))
-        print(f"  K32 baseline: {part3['k32_baseline']['regime_summary']}", flush=True)
+        print(f"  Part 3 k=0 (L8..39 zeroed): {part3['k0_zero_alu_baseline']['regime_summary']}", flush=True)
+
+        if "k_all_full_alu_upper" not in part3:
+            _configure_shell(wrappers, p3_strip, None)  # L8..35 zeroed, all 128 experts in L36..39 active
+            part3["k_all_full_alu_upper"] = _eval_full_condition(model, benchmarks, tokenizer, wt_chunks, device=device, wt_max_chunks=wt_max_chunks)
+            atomic_write_json(p3_path, strip_non_json(part3))
+        print(f"  Part 3 k=all (L36..39 full): {part3['k_all_full_alu_upper']['regime_summary']}", flush=True)
 
         for k in k_grid:
             sk = str(k)
             if sk not in part3["restore_arith_excess"]:
                 keep_exc = {li: rank_excess[li][:k] for li in alu_layers}
-                _configure_shell(wrappers, k32_strip, keep_exc)
+                _configure_shell(wrappers, p3_strip, keep_exc)
                 r_exc = _eval_full_condition(model, benchmarks, tokenizer, wt_chunks, device=device, wt_max_chunks=wt_max_chunks)
                 part3["restore_arith_excess"][sk] = r_exc
                 print(f"  Restore arith_excess k={k}: {r_exc['regime_summary']} ppl={r_exc['wt2_ppl']:.2f}", flush=True)
@@ -941,7 +965,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
             if sk not in part3["restore_arith_mass"]:
                 keep_m = {li: rank_mass[li][:k] for li in alu_layers}
-                _configure_shell(wrappers, k32_strip, keep_m)
+                _configure_shell(wrappers, p3_strip, keep_m)
                 r_m = _eval_full_condition(model, benchmarks, tokenizer, wt_chunks, device=device, wt_max_chunks=wt_max_chunks)
                 part3["restore_arith_mass"][sk] = r_m
                 print(f"  Restore arith_mass k={k}: {r_m['regime_summary']} ppl={r_m['wt2_ppl']:.2f}", flush=True)
@@ -952,7 +976,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 for rs in range(n_rand_seeds):
                     gen = torch.Generator(device="cpu").manual_seed(17750 + 97 * k + rs)
                     keep_r = {li: torch.randperm(num_experts, generator=gen)[:k].tolist() for li in alu_layers}
-                    _configure_shell(wrappers, k32_strip, keep_r)
+                    _configure_shell(wrappers, p3_strip, keep_r)
                     rand_runs.append(_eval_full_condition(model, benchmarks, tokenizer, wt_chunks, device=device, wt_max_chunks=wt_max_chunks))
                 part3["restore_random_ctrl"][sk] = _mean_regime_runs(rand_runs)
                 print(f"  Restore random k={k} (n={n_rand_seeds}): {part3['restore_random_ctrl'][sk]['regime_summary_mean']}", flush=True)
@@ -960,7 +984,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
             if k in k_ctrl_grid and sk not in part3["restore_wt2_ctrl"]:
                 keep_w = {li: rank_wt2[li][:k] for li in alu_layers}
-                _configure_shell(wrappers, k32_strip, keep_w)
+                _configure_shell(wrappers, p3_strip, keep_w)
                 part3["restore_wt2_ctrl"][sk] = _eval_full_condition(model, benchmarks, tokenizer, wt_chunks, device=device, wt_max_chunks=wt_max_chunks)
                 atomic_write_json(p3_path, strip_non_json(part3))
 
@@ -1050,7 +1074,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             "wt2_ctrl": {k: v["regime_summary"] for k, v in part2["lobotomy_wt2_ctrl"].items()},
         },
         "part3_core_restoration": {
-            "k32_baseline": part3["k32_baseline"]["regime_summary"],
+            "k0_zero_alu_baseline": part3.get("k0_zero_alu_baseline", part3.get("k32_baseline", {})).get("regime_summary", {}),
+            "k_all_full_alu_upper": part3.get("k_all_full_alu_upper", {}).get("regime_summary", {}),
             "arith_excess": {k: v["regime_summary"] for k, v in part3["restore_arith_excess"].items()},
             "arith_mass": {k: v["regime_summary"] for k, v in part3["restore_arith_mass"].items()},
             "random_ctrl_mean": {k: v["regime_summary_mean"] for k, v in part3["restore_random_ctrl"].items()},
