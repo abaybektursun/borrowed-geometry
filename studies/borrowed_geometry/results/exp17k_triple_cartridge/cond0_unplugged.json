@@ -1,0 +1,239 @@
+{
+  "per_benchmark": {
+    "logic_assoc_copy": {
+      "n": 48,
+      "exact_match": 0.8333333333333334,
+      "first_tok_acc": 0.8333333333333334,
+      "mean_tok_logprob": -0.9459275358046094,
+      "blank_token_rate": 0.0
+    },
+    "logic_sub_cipher": {
+      "n": 48,
+      "exact_match": 0.0,
+      "first_tok_acc": 0.0,
+      "mean_tok_logprob": -7.87995013097922,
+      "blank_token_rate": 0.0
+    },
+    "logic_syllogism_2hop": {
+      "n": 48,
+      "exact_match": 0.14583333333333334,
+      "first_tok_acc": 0.14583333333333334,
+      "mean_tok_logprob": -4.076896497358878,
+      "blank_token_rate": 0.0
+    },
+    "logic_boolean_mp": {
+      "n": 48,
+      "exact_match": 0.7291666666666666,
+      "first_tok_acc": 0.7291666666666666,
+      "mean_tok_logprob": -0.7239825992534558,
+      "blank_token_rate": 0.0
+    },
+    "openbook_counterfactual_qa": {
+      "n": 60,
+      "exact_match": 0.2833333333333333,
+      "first_tok_acc": 0.2833333333333333,
+      "mean_tok_logprob": -4.467608767251174,
+      "blank_token_rate": 0.0
+    },
+    "arith_add2_nocarry": {
+      "n": 50,
+      "exact_match": 0.18,
+      "first_tok_acc": 1.0,
+      "mean_tok_logprob": -1.2271045754353205,
+      "blank_token_rate": 0.0
+    },
+    "arith_add2_carry": {
+      "n": 50,
+      "exact_match": 0.12,
+      "first_tok_acc": 1.0,
+      "mean_tok_logprob": -1.1681317579746247,
+      "blank_token_rate": 0.0
+    },
+    "arith_add3_nocarry": {
+      "n": 50,
+      "exact_match": 0.12,
+      "first_tok_acc": 1.0,
+      "mean_tok_logprob": -1.4549543224507944,
+      "blank_token_rate": 0.0
+    },
+    "arith_add3_multicarry": {
+      "n": 50,
+      "exact_match": 0.28,
+      "first_tok_acc": 1.0,
+      "mean_tok_logprob": -0.9957042262656615,
+      "blank_token_rate": 0.0
+    },
+    "arith_mul_1d_table": {
+      "n": 50,
+      "exact_match": 0.84,
+      "first_tok_acc": 1.0,
+      "mean_tok_logprob": -0.4594495404170205,
+      "blank_token_rate": 0.0
+    },
+    "trivia_2shot_100": {
+      "n": 100,
+      "exact_match": 0.95,
+      "first_tok_acc": 0.96,
+      "mean_tok_logprob": -0.3960032899571888,
+      "blank_token_rate": 0.0
+    },
+    "arith_sub2_noborrow": {
+      "n": 50,
+      "exact_match": 0.02,
+      "first_tok_acc": 1.0,
+      "mean_tok_logprob": -1.7397873072698713,
+      "blank_token_rate": 0.0
+    },
+    "arith_sub2_borrow": {
+      "n": 50,
+      "exact_match": 0.0,
+      "first_tok_acc": 1.0,
+      "mean_tok_logprob": -1.7419884134518604,
+      "blank_token_rate": 0.0
+    },
+    "arith_sub3_noborrow": {
+      "n": 50,
+      "exact_match": 0.0,
+      "first_tok_acc": 1.0,
+      "mean_tok_logprob": -1.8019844032404944,
+      "blank_token_rate": 0.0
+    },
+    "arith_sub3_multiborrow": {
+      "n": 50,
+      "exact_match": 0.0,
+      "first_tok_acc": 1.0,
+      "mean_tok_logprob": -1.8090671111783012,
+      "blank_token_rate": 0.0
+    },
+    "rom_v1_seen": {
+      "n": 50,
+      "exact_match": 0.0,
+      "first_tok_acc": 0.08,
+      "mean_tok_logprob": -4.899516951243083,
+      "blank_token_rate": 0.0
+    },
+    "rom_v1_unseen": {
+      "n": 50,
+      "exact_match": 0.0,
+      "first_tok_acc": 0.4,
+      "mean_tok_logprob": -5.132252305150032,
+      "blank_token_rate": 0.0
+    },
+    "rom_v2_seen": {
+      "n": 50,
+      "exact_match": 0.0,
+      "first_tok_acc": 0.08,
+      "mean_tok_logprob": -5.084671321281542,
+      "blank_token_rate": 0.0
+    },
+    "rom_v2_unseen": {
+      "n": 50,
+      "exact_match": 0.0,
+      "first_tok_acc": 0.38,
+      "mean_tok_logprob": -5.296510278588782,
+      "blank_token_rate": 0.0
+    },
+    "rom_v2_stale_v1": {
+      "n": 50,
+      "exact_match": 0.0,
+      "first_tok_acc": 0.06,
+      "mean_tok_logprob": -4.90631640235583,
+      "blank_token_rate": 0.0
+    }
+  },
+  "regime_summary": {
+    "pure_logic": 0.4270833333333333,
+    "open_book_qa": 0.2833333333333333,
+    "arith_no_carry": 0.15,
+    "arith_with_carry": 0.2,
+    "arith_mul_table": 0.84,
+    "closed_book_trivia": 0.95,
+    "carry_penalty_pp": -5.000000000000002,
+    "logic_minus_carry_pp": 22.70833333333333
+  },
+  "wt2_ppl": 16.737817589247186,
+  "summary_metrics": {
+    "add_carry": 0.2,
+    "add_nocarry": 0.15,
+    "sub_borrow": 0.0,
+    "sub_noborrow": 0.01,
+    "mul_1d": 0.84,
+    "pure_logic": 0.4270833333333333,
+    "native_trivia": 0.95,
+    "rom_v1_seen": 0.0,
+    "rom_v1_unseen": 0.0,
+    "rom_v2_seen": 0.0,
+    "rom_v2_unseen": 0.0,
+    "rom_v2_stale_v1_leakage": 0.0,
+    "wt2_ppl": 16.737817589247186
+  },
+  "hybrid_v1_add": {
+    "seen_tpl": {
+      "n": 50,
+      "step1_rom_exact": 0.0,
+      "step2_autonomous_exact": 0.0,
+      "hybrid_end2end_exact": 0.0
+    },
+    "step2_given_gold_code_exact": 0.12,
+    "unseen_tpl": {
+      "n": 50,
+      "step1_rom_exact": 0.0,
+      "step2_autonomous_exact": 0.0,
+      "hybrid_end2end_exact": 0.0
+    }
+  },
+  "hybrid_v1_sub": {
+    "seen_tpl": {
+      "n": 50,
+      "step1_rom_exact": 0.0,
+      "step1_stale_v1_rate": 0.0,
+      "step2_given_gold_code": 0.0,
+      "hybrid_end2end_exact": 0.0,
+      "hybrid_stale_v1_rate": 0.0
+    },
+    "unseen_tpl": {
+      "n": 50,
+      "step1_rom_exact": 0.0,
+      "step1_stale_v1_rate": 0.0,
+      "step2_given_gold_code": 0.0,
+      "hybrid_end2end_exact": 0.0,
+      "hybrid_stale_v1_rate": 0.0
+    }
+  },
+  "hybrid_v2_add": {
+    "seen_tpl": {
+      "n": 50,
+      "step1_rom_exact": 0.0,
+      "step1_stale_v1_rate": 0.0,
+      "step2_given_gold_code": 0.08,
+      "hybrid_end2end_exact": 0.0,
+      "hybrid_stale_v1_rate": 0.0
+    },
+    "unseen_tpl": {
+      "n": 50,
+      "step1_rom_exact": 0.0,
+      "step1_stale_v1_rate": 0.0,
+      "step2_given_gold_code": 0.08,
+      "hybrid_end2end_exact": 0.0,
+      "hybrid_stale_v1_rate": 0.0
+    }
+  },
+  "hybrid_v2_sub": {
+    "seen_tpl": {
+      "n": 50,
+      "step1_rom_exact": 0.0,
+      "step1_stale_v1_rate": 0.0,
+      "step2_given_gold_code": 0.0,
+      "hybrid_end2end_exact": 0.0,
+      "hybrid_stale_v1_rate": 0.0
+    },
+    "unseen_tpl": {
+      "n": 50,
+      "step1_rom_exact": 0.0,
+      "step1_stale_v1_rate": 0.0,
+      "step2_given_gold_code": 0.0,
+      "hybrid_end2end_exact": 0.0,
+      "hybrid_stale_v1_rate": 0.0
+    }
+  }
+}

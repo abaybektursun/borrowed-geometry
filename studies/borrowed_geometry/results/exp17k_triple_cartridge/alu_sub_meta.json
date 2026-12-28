@@ -1,0 +1,22 @@
+{
+  "cartridge_name": "alu_sub",
+  "slot_layers": [
+    28,
+    29,
+    30,
+    31
+  ],
+  "d_ff": 256,
+  "n_params": 6307844,
+  "size_mb_fp32": 24.062515258789062,
+  "size_mb_bf16": 12.031257629394531,
+  "n_pos_items": 440,
+  "n_neg_seqs": 216,
+  "steps": 360,
+  "elapsed_min": 2.214340547720591,
+  "final_pos_ce": 2.3556165160698583e-06,
+  "final_pos_gate": 0.0002767823552858317,
+  "final_neg_kl": 0.0016847304068505764,
+  "final_neg_delta2": 7.226377647384652e-07,
+  "final_neg_gate": 9.619304182706401e-05
+}

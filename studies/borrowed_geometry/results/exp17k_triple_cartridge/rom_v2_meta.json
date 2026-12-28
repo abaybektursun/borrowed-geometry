@@ -1,0 +1,22 @@
+{
+  "cartridge_name": "rom_v2",
+  "slot_layers": [
+    32,
+    33,
+    34,
+    35
+  ],
+  "d_ff": 256,
+  "n_params": 6307844,
+  "size_mb_fp32": 24.062515258789062,
+  "size_mb_bf16": 12.031257629394531,
+  "n_pos_items": 300,
+  "n_neg_seqs": 196,
+  "steps": 360,
+  "elapsed_min": 1.9443379918734232,
+  "final_pos_ce": 0.0003069838276132941,
+  "final_pos_gate": 0.01114726037485525,
+  "final_neg_kl": 0.002330128103494644,
+  "final_neg_delta2": 5.0875096349045634e-05,
+  "final_neg_gate": 0.001145881717093289
+}
