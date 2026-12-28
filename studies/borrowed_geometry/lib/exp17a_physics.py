@@ -108,6 +108,7 @@ from .geometry import (
     _run_model_capture_layer_steps,
     _run_second_half_and_readout,
     _split_backbone_halves,
+    _eigh_gram_factors,
     fit_closed_form_ridge_stitch,
 )
 from .mechanistic import (
@@ -3896,20 +3897,32 @@ def evaluate_airtight_stitch(
             d_mid = Z_d_mid if same_prefix else Z_d_mid[:, -T_cal:, :]
             s_mid_data = Z_s_mid[:, -T_cal:, :]
 
-            def _fit_r(x_t: Tensor, y_t: Tensor) -> dict[str, Tensor]:
-                res = fit_closed_form_ridge_stitch(x_t.to(dev), y_t.to(dev), val_frac=val_frac, alphas=alphas)
+            def _fit_r(x_t: Tensor, y_t: Tensor, full_gram: tuple | None = None) -> dict[str, Tensor]:
+                res = fit_closed_form_ridge_stitch(
+                    x_t.to(dev), y_t.to(dev), val_frac=val_frac, alphas=alphas,
+                    precomputed_full_gram=full_gram,
+                )
                 return {"S": res["S"].to(dev), "b": res["b"].to(dev)}
 
             def _fit_p(x_t: Tensor, y_t: Tensor) -> dict[str, Tensor]:
                 res = fit_platos_key_procrustes_gauge(x_t.to(dev), y_t.to(dev))
                 return {"S": res["S"].to(dev), "b": res["b"].to(dev)}
 
+            # Episode permutations leave X_all^T X_all (primal mode: n >= d) exact-invariant!
+            full_gram_cache = None
+            s_flat = s_mid.to(dev, dtype=torch.float64).reshape(-1, int(s_mid.shape[-1]))
+            if int(s_flat.shape[0]) >= int(s_flat.shape[1]) and int(s_flat.shape[1]) > 256 and all(float(a) >= 1e-6 for a in alphas):
+                mx_all = s_flat.mean(dim=0)
+                ev_all, V_all, sc_all, m_all = _eigh_gram_factors(s_flat - mx_all)
+                if m_all == "primal" and sc_all > 0.0 and math.isfinite(sc_all):
+                    full_gram_cache = (mx_all, ev_all, V_all, sc_all, m_all)
+
             return {
                 "ridge": {
-                    "stitched": _fit_r(s_mid, d_mid),
+                    "stitched": _fit_r(s_mid, d_mid, full_gram=full_gram_cache),
                     "byp1": _fit_r(s_ent, d_mid),
-                    "byp2": _fit_r(s_mid_data, Z_d_ro),
-                    "perms": [_fit_r(s_mid.index_select(0, p), d_mid) for p in perms],
+                    "byp2": _fit_r(s_mid_data, Z_d_ro, full_gram=full_gram_cache if same_prefix else None),
+                    "perms": [_fit_r(s_mid.index_select(0, p), d_mid, full_gram=full_gram_cache) for p in perms],
                 },
                 "procrustes": {
                     "stitched": _fit_p(s_mid, d_mid),
