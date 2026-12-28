@@ -815,16 +815,17 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     # Load frozen Exp 17I cartridges (ALU_Add @ L36..39 & ROM_v1 @ L32..35) with ZERO retraining!
     exp17i_dir = Path(args.exp17i_dir)
+    wt_neg_list = [wt_neg_chunks[i, : min(64, int(wt_neg_chunks.shape[1]))] for i in range(int(wt_neg_chunks.shape[0]))]
     if args.dry:
         add_carts, _ = train_zero_collateral_cartridge(
             model, add_slots, "alu_add_dry", alu_add_data["alu_train_items"],
-            wt_neg_chunks, alu_add_data["alu_hard_neg_seqs"],
+            wt_neg_list + list(alu_add_data["alu_hard_neg_seqs"]), tokenizer,
             d_ff=16, steps=8, pos_batch_size=4, neg_batch_size=2, lr=5e-3,
             device=device, seed=args.seed + 1,
         )
         rom1_carts, _ = train_zero_collateral_cartridge(
             model, rom_slots, "rom_v1_dry", rom_v1["rom_train_items"],
-            wt_neg_chunks, alu_add_data["rom_hard_neg_seqs"],
+            wt_neg_list + list(alu_add_data["rom_hard_neg_seqs"]), tokenizer,
             d_ff=16, steps=8, pos_batch_size=4, neg_batch_size=2, lr=5e-3,
             device=device, seed=args.seed + 2,
         )
@@ -854,10 +855,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         sub_meta = json.loads(sub_meta_json.read_text(encoding="utf-8"))
     else:
         _plug_triple(sub_slots, rom_slots, add_slots)
-        print(f"[Exp17K] Training INDEPENDENT Cartridge 3: ALU_Sub (@ {sub_layers}) ...", flush=True)
+        sub_neg_seqs = wt_neg_list + list(sub_data["sub_hard_neg_seqs"])
+        print(
+            f"[Exp17K] Training INDEPENDENT Cartridge 3: ALU_Sub (@ {sub_layers}, "
+            f"n_pos={len(sub_data['sub_train_items'])}, n_neg={len(sub_neg_seqs)}) ...",
+            flush=True,
+        )
         sub_carts, sub_meta = train_zero_collateral_cartridge(
             model, sub_slots, "alu_sub", sub_data["sub_train_items"],
-            wt_neg_chunks, sub_data["sub_hard_neg_seqs"],
+            sub_neg_seqs, tokenizer,
             d_ff=16 if args.dry else args.d_ff,
             steps=8 if args.dry else args.sub_steps,
             pos_batch_size=4 if args.dry else args.pos_batch_size,
@@ -883,10 +889,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         rom2_meta = json.loads(rom2_meta_json.read_text(encoding="utf-8"))
     else:
         _plug_triple(sub_slots, rom_slots, add_slots)
-        print(f"[Exp17K] Training INDEPENDENT Counterfactual Hot-Swap Cartridge: ROM_v2 (@ {rom_layers}) ...", flush=True)
+        rom2_neg_seqs = wt_neg_list + list(rom2_hard_neg)
+        print(
+            f"[Exp17K] Training INDEPENDENT Counterfactual Hot-Swap Cartridge: ROM_v2 (@ {rom_layers}, "
+            f"n_pos={len(rom_v2['rom_v2_train'])}, n_neg={len(rom2_neg_seqs)}) ...",
+            flush=True,
+        )
         rom2_carts, rom2_meta = train_zero_collateral_cartridge(
             model, rom_slots, "rom_v2", rom_v2["rom_v2_train"],
-            wt_neg_chunks, rom2_hard_neg,
+            rom2_neg_seqs, tokenizer,
             d_ff=16 if args.dry else args.d_ff,
             steps=8 if args.dry else args.rom2_steps,
             pos_batch_size=4 if args.dry else args.pos_batch_size,

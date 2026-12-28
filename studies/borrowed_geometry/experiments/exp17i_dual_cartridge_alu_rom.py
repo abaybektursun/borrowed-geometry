@@ -586,6 +586,10 @@ def train_zero_collateral_cartridge(
     negative silence (sparse KL + direct ||Delta h||^2 + gate L1) while 100% of base crystal
     parameters stay strictly frozen (verified by SHA-256).
     """
+    if isinstance(tokenizer, (list, tuple, Tensor)):
+        raise TypeError(
+            f"tokenizer argument received {type(tokenizer).__name__}; did you pass hard_neg_seqs instead of concatenating into neg_seqs?"
+        )
     for p in hf_model.parameters():
         p.requires_grad_(False)
     frozen_before = _param_sha256(list(hf_model.parameters()))
