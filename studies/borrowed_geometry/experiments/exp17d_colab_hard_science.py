@@ -52,7 +52,12 @@ from studies.borrowed_geometry.experiments.exp17a_physics_closure import (
     _resolve_device,
     _resolve_dtype,
 )
-from studies.borrowed_geometry.lib.backbones import FrozenHFSlice, _apply_rope, _build_rope_from_positions
+from studies.borrowed_geometry.lib.backbones import (
+    FrozenHFSlice,
+    _apply_rope,
+    _build_rope_from_positions,
+    evict_hf_model_cache,
+)
 from studies.borrowed_geometry.lib.exp9_compiler import (
     CompilerConfig,
     FrozenCompilerSlice,
@@ -80,6 +85,7 @@ from studies.borrowed_geometry.lib.exp17a_physics import (
     compute_phi_platonic_and_beta_eff,
     evaluate_airtight_stitch,
     is_valid_json,
+    measure_empirical_logit_rms,
     probe_heads_with_entropy,
     pull_dir_from_s3,
     run_c2_entropy_matched_knockout,
@@ -1521,6 +1527,366 @@ def run_phase_smollm2_beta_prediction(
     return payload
 
 
+class NativePEBackboneWrapper(nn.Module):
+    """Parameter-free frozen pretrained Absolute-PE wrapper around ``FrozenHFSlice``.
+
+    Adds the model's OWN frozen pretrained positional embeddings (GPT-2 ``wpe`` or OPT
+    ``decoder.embed_positions``) scaled by ``1.0 / rms(wte)`` so ``h_adapter + pe_scaled``
+    preserves the exact pretrained token-to-position RMS ratio under ``ScalarRMSMatcher(1.0)``.
+    Exposes ``sub_slice``, ``layers``, ``hidden_size``, ``layer_indices`` so ``BetaScalingContext``,
+    ``probe_heads_with_entropy``, and ``evaluate_airtight_stitch`` work out of the box!
+    """
+
+    def __init__(
+        self,
+        inner: FrozenHFSlice,
+        pos_table: Tensor | None,
+        *,
+        add_pe_at_entry: bool = True,
+    ):
+        super().__init__()
+        self.backbone = inner
+        self.layers = inner.layers
+        self.hidden_dim = int(getattr(inner, "hidden_dim", getattr(inner, "hidden_size", 0)))
+        self.hidden_size = int(self.hidden_dim)
+        self.n_layers = int(getattr(inner, "n_layers", len(inner.layers)))
+        self.num_layers = int(self.n_layers)
+        self.layer_indices = list(inner.layer_indices)
+        self.compute_dtype = inner.compute_dtype
+        self.add_pe_at_entry = bool(add_pe_at_entry and pos_table is not None)
+        if pos_table is not None:
+            self.register_buffer("pos_table", pos_table.detach().clone(), persistent=False)
+        else:
+            self.pos_table = None
+        for p in self.parameters():
+            p.requires_grad_(False)
+        super().train(False)
+
+    def train(self, mode: bool = True) -> "NativePEBackboneWrapper":
+        return super().train(False)
+
+    def sub_slice(self, local_start: int, local_end: int) -> "NativePEBackboneWrapper":
+        sub_inner = self.backbone.sub_slice(local_start, local_end)
+        # Only the entry half (local_start == 0) injects absolute PE; upper half receives
+        # already-positioned activations from the lower half!
+        return NativePEBackboneWrapper(
+            sub_inner,
+            self.pos_table if (self.add_pe_at_entry and int(local_start) == 0) else None,
+            add_pe_at_entry=(self.add_pe_at_entry and int(local_start) == 0),
+        )
+
+    def forward(
+        self,
+        x: Tensor,
+        position_ids: Tensor | None = None,
+        tap_local_indices: Sequence[int] | None = None,
+    ) -> Tensor | tuple[Tensor, dict[int, Tensor]]:
+        if self.add_pe_at_entry and self.pos_table is not None:
+            T = int(x.shape[1])
+            pe = self.pos_table[:T].to(device=x.device, dtype=x.dtype).unsqueeze(0)
+            x = x + pe
+        if tap_local_indices is not None:
+            return self.backbone(x, position_ids=position_ids, tap_local_indices=tap_local_indices)
+        return self.backbone(x, position_ids=position_ids)
+
+
+def _extract_scaled_native_pe(hf_model: nn.Module, max_len: int = 256) -> tuple[Tensor | None, float]:
+    """Extract frozen pretrained absolute PE table scaled by ``1.0 / rms(wte)``."""
+    wte = None
+    pe_raw = None
+    if hasattr(hf_model, "wpe") and hasattr(hf_model, "wte"):
+        # GPT-2
+        wte = hf_model.wte.weight.detach().float()
+        pe_raw = hf_model.wpe.weight.detach().float()[:max_len]
+    elif hasattr(hf_model, "transformer") and hasattr(hf_model.transformer, "wpe"):
+        wte = hf_model.transformer.wte.weight.detach().float()
+        pe_raw = hf_model.transformer.wpe.weight.detach().float()[:max_len]
+    elif hasattr(hf_model, "decoder") and hasattr(hf_model.decoder, "embed_positions"):
+        # OPT (offset = 2 for padding tokens!)
+        wte = hf_model.decoder.embed_tokens.weight.detach().float()
+        ep = hf_model.decoder.embed_positions
+        offset = int(getattr(ep, "offset", 2))
+        pe_raw = ep.weight.detach().float()[offset : offset + max_len]
+    elif hasattr(hf_model, "model") and hasattr(hf_model.model, "decoder") and hasattr(hf_model.model.decoder, "embed_positions"):
+        wte = hf_model.model.decoder.embed_tokens.weight.detach().float()
+        ep = hf_model.model.decoder.embed_positions
+        offset = int(getattr(ep, "offset", 2))
+        pe_raw = ep.weight.detach().float()[offset : offset + max_len]
+
+    if pe_raw is None or wte is None:
+        return None, 0.0
+    wte_rms = float(wte.pow(2).mean().sqrt().clamp_min(1e-6).item())
+    pe_rms = float(pe_raw.pow(2).mean().sqrt().item())
+    return (pe_raw / wte_rms).contiguous(), float(pe_rms / wte_rms)
+
+
+ROPE_VS_ABSPOS_MODELS: tuple[dict[str, Any], ...] = (
+    {"tag": "gpt2_medium", "repo": "openai-community/gpt2-medium", "pe_type": "abs_learned", "dry_arch": "gpt2"},
+    {"tag": "opt_350m", "repo": "facebook/opt-350m", "pe_type": "abs_learned", "dry_arch": "opt"},
+    {"tag": "gpt2_large", "repo": "openai-community/gpt2-large", "pe_type": "abs_learned", "dry_arch": "gpt2"},
+    {"tag": "pythia_410m", "repo": "EleutherAI/pythia-410m", "pe_type": "rope", "dry_arch": "rope"},
+    {"tag": "qwen25_0_5b", "repo": "Qwen/Qwen2.5-0.5B", "pe_type": "rope", "dry_arch": "rope"},
+    {"tag": "qwen25_1_5b", "repo": "Qwen/Qwen2.5-1.5B", "pe_type": "rope", "dry_arch": "rope"},
+)
+
+
+def _load_rope_vs_abspos_model(
+    spec: dict[str, Any],
+    *,
+    compute_dtype: torch.dtype,
+    dry: bool,
+) -> nn.Module:
+    if dry:
+        da = str(spec["dry_arch"])
+        torch.manual_seed(17700 + len(str(spec["tag"])))
+        if da == "gpt2":
+            from transformers import GPT2Config, GPT2Model
+
+            return GPT2Model(GPT2Config(vocab_size=64, n_embd=32, n_layer=4, n_head=4, n_positions=128)).eval()
+        if da == "opt":
+            from transformers import OPTConfig, OPTModel
+
+            return OPTModel(
+                OPTConfig(
+                    vocab_size=64,
+                    hidden_size=32,
+                    ffn_dim=64,
+                    num_hidden_layers=4,
+                    num_attention_heads=4,
+                    word_embed_proj_dim=32,
+                    max_position_embeddings=128,
+                )
+            ).eval()
+        from transformers import Qwen2Config, Qwen2Model
+
+        return Qwen2Model(
+            Qwen2Config(
+                vocab_size=64,
+                hidden_size=32,
+                intermediate_size=64,
+                num_hidden_layers=4,
+                num_attention_heads=4,
+                num_key_value_heads=4,
+                max_position_embeddings=128,
+            )
+        ).eval()
+
+    from transformers import AutoModel
+
+    return AutoModel.from_pretrained(str(spec["repo"]), dtype=compute_dtype).eval()
+
+
+def run_phase_rope_vs_abspos_disentanglement(
+    *,
+    out_dir: Path,
+    s3_sync_prefix: str | None,
+    device: torch.device,
+    compute_dtype: torch.dtype,
+    train_steps: int,
+    batch_size: int,
+    p2_train_steps: int = 300,
+    dry: bool,
+    resume: bool,
+    t_start: float,
+    max_minutes: float,
+) -> dict[str, Any]:
+    """Phase 7: Disentangle Audio Modality vs Missing RoPE via English Absolute-PE (GPT-2, OPT)
+    vs Matched RoPE (Pythia-410M, Qwen2.5-0.5B/1.5B) + Feynman v2 Rigid Procrustes!
+    """
+    phase_name = "rope_vs_abspos_disentanglement"
+    phase_dir = out_dir / phase_name
+    items_dir = phase_dir / "items"
+    items_dir.mkdir(parents=True, exist_ok=True)
+    phase_path = out_dir / f"{phase_name}.json"
+
+    c1a_task = InContextLinearRegressionTask(d=4 if dry else 8, noise_std=0.1)
+    c2_task = InContextLDSTask(d=2 if dry else 4)
+    shuf_p2_train = ShuffledHaarLorenz63Task(
+        pool_size=32 if dry else 2048,
+        pool_length=16 if dry else 64,
+        pool_seed=17701,
+        pool_device=str(device),
+    )
+    shuf_p2_eval = ShuffledHaarLorenz63Task(
+        pool_size=32 if dry else 512,
+        pool_length=16 if dry else 64,
+        pool_seed=17799,
+        pool_device=str(device),
+    )
+
+    # Pre-fit 0-SGD Feynman v2 reference ONCE for direct Rigid Procrustes stitching
+    d_fv2 = 64 if dry else 512
+    fv2_op = build_feynman_v2_operator(
+        d_model=d_fv2, n_heads=8, head_dim=d_fv2 // 8, n_layers=4, compute_dtype=compute_dtype
+    ).to(device)
+    fv2_mod, fv2_ev = _fit_and_eval_adapter(
+        fv2_op, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
+        lr=1e-2, pre_readout_rmsnorm=False, seed=17711, dry=dry,
+    )
+
+    specs = list(ROPE_VS_ABSPOS_MODELS[:4]) if dry else list(ROPE_VS_ABSPOS_MODELS)
+    rows: list[dict[str, Any]] = []
+
+    for spec in specs:
+        tag = str(spec["tag"])
+        item_path = items_dir / f"{tag}.json"
+        if resume and is_valid_json(item_path):
+            print(f"[Exp17D rope_vs_abspos] Skipping completed {tag} (--resume)", flush=True)
+            rows.append(_load_json(item_path))
+            continue
+
+        _check_watchdog(t_start, max_minutes, f"rope_vs_abspos:{tag}")
+        print(f"[Exp17D rope_vs_abspos] === Evaluating {tag} ({spec['repo']}, pe={spec['pe_type']}) ===", flush=True)
+        m = _load_rope_vs_abspos_model(spec, compute_dtype=compute_dtype, dry=dry)
+        phi_res = compute_phi_platonic_and_beta_eff(m, l_ref=64)
+        pe_table, pe_wte_ratio = _extract_scaled_native_pe(m, max_len=256)
+
+        n_lyrs = len(m.h) if hasattr(m, "h") else (len(m.decoder.layers) if hasattr(m, "decoder") else len(m.layers))
+        sl_base = FrozenHFSlice.from_hf_model(m, 0, n_lyrs - 1, compute_dtype=compute_dtype, zero_mlp=True).to(device)
+        sl_rs = FrozenHFSlice.from_hf_model(
+            m, 0, n_lyrs - 1, compute_dtype=compute_dtype, zero_mlp=True, mode="row_shuffle"
+        ).to(device)
+        del m
+        _cleanup_mem()
+
+        # Build PE conditions: abs_learned gets (no_pe, native_pe, shuffled_pe); rope gets (rope,)
+        conds: list[tuple[str, nn.Module]] = []
+        if spec["pe_type"] == "abs_learned" and pe_table is not None:
+            gen_p = torch.Generator(device="cpu").manual_seed(17777)
+            shuf_pe = pe_table[torch.randperm(pe_table.shape[0], generator=gen_p)].contiguous()
+            conds.append(("no_pe", sl_base))
+            conds.append(("native_pe", NativePEBackboneWrapper(sl_base, pe_table, add_pe_at_entry=True).to(device)))
+            conds.append(("shuffled_pe", NativePEBackboneWrapper(sl_base, shuf_pe, add_pe_at_entry=True).to(device)))
+        else:
+            conds.append(("rope", sl_base))
+
+        cond_results: dict[str, Any] = {}
+        best_c1a_mod = None
+        best_c1a_name = ""
+        best_c1a_mse = float("inf")
+        best_c1a_bb = sl_base
+
+        for cname, bb in conds:
+            emp_rms = measure_empirical_logit_rms(
+                bb, device=device, batch_size=4 if dry else 16, seq_len=16 if dry else 64
+            )
+            c1a_mod, c1a_ev = _fit_and_eval_adapter(
+                bb, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
+                lr=1e-2, pre_readout_rmsnorm=True, seed=17721, dry=dry,
+            )
+            _, c2_ev = _fit_and_eval_adapter(
+                bb, c2_task, device=device, train_steps=train_steps, batch_size=batch_size,
+                lr=1e-2, pre_readout_rmsnorm=True, seed=17722, dry=dry,
+            )
+            _, p2_ev = _fit_and_eval_adapter(
+                bb, shuf_p2_train, eval_task=shuf_p2_eval, device=device,
+                train_steps=min(train_steps, p2_train_steps), batch_size=batch_size,
+                lr=1e-2, pre_readout_rmsnorm=True, seed=17723, dry=dry,
+            )
+            cond_rec: dict[str, Any] = {
+                "empirical_logit_rms": float(emp_rms["mean_logit_rms"]),
+                "c1a_l16": float(c1a_ev["eval_l16"]),
+                "c1a_l64": float(c1a_ev["eval_l64"]),
+                "c2_l16": float(c2_ev["eval_l16"]),
+                "c2_l64": float(c2_ev["eval_l64"]),
+                "p2_shuf_l16": float(p2_ev["eval_l16"]),
+                "p2_shuf_l64": float(p2_ev["eval_l64"]),
+                "p2_shuf_length_gain": float(p2_ev["eval_l16"] - p2_ev["eval_l64"]),
+            }
+            # Beta temperature sweep on native_pe / rope to ensure cold/hot saturation never masks an operator
+            if cname in ("native_pe", "rope"):
+                beta_sweep: dict[str, float] = {"1.0": float(c1a_ev["eval_l64"])}
+                for bval in ((0.5, 2.0) if dry else (0.5, 2.0, 4.0)):
+                    _, bev = _fit_and_eval_adapter(
+                        bb, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
+                        lr=1e-2, beta=float(bval), pre_readout_rmsnorm=True, seed=17725, dry=dry,
+                    )
+                    beta_sweep[str(bval)] = float(bev["eval_l64"])
+                cond_rec["c1a_beta_sweep"] = beta_sweep
+
+            cond_results[cname] = cond_rec
+            if cname in ("native_pe", "rope") or float(c1a_ev["eval_l64"]) < best_c1a_mse:
+                if best_c1a_name not in ("native_pe", "rope") or cname in ("native_pe", "rope"):
+                    best_c1a_mod = c1a_mod
+                    best_c1a_name = cname
+                    best_c1a_mse = float(c1a_ev["eval_l64"])
+                    best_c1a_bb = bb
+            else:
+                del c1a_mod
+
+        # RowShuffle kill-switch
+        _, rs_ev = _fit_and_eval_adapter(
+            sl_rs, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
+            lr=1e-2, pre_readout_rmsnorm=True, seed=17729, dry=dry,
+        )
+
+        # Direct Zero-Ontology Airtight Rigid Procrustes (Feynman v2 <-> model) on best_c1a_mod
+        assert best_c1a_mod is not None
+        hprobe = probe_heads_with_entropy(
+            best_c1a_bb, device=device, batch_size=4 if dry else 16, repeat_len=8 if dry else 24,
+        )
+        sp_m = int(select_airtight_split(tag, hprobe, best_c1a_bb.layer_indices)["split_local"])
+        st = evaluate_airtight_stitch(
+            fv2_mod,
+            best_c1a_mod,
+            c1a_task,
+            1,
+            sp_m,
+            cal_length=8 if dry else 16,
+            test_length=16 if dry else 64,
+            n_cal=16 if dry else 256,
+            n_test=16 if dry else 256,
+            n_perm=10 if dry else 50,
+            device=device,
+            batch_size=8 if dry else batch_size,
+        )
+
+        rec = {
+            "tag": tag,
+            "repo": str(spec["repo"]),
+            "pe_type": str(spec["pe_type"]),
+            "n_layers": int(n_lyrs),
+            "pe_to_wte_rms_ratio": float(pe_wte_ratio),
+            "phi_kcomp": float(phi_res["phi_kcomp"]),
+            "phi_platonic": float(phi_res["phi_platonic"]),
+            "phi_wang_unsigned": float(phi_res["phi_wang_unsigned"]),
+            "phi_bento_single_head": float(phi_res["phi_bento_single_head"]),
+            "beta_eff": float(phi_res["beta_eff"]),
+            "conditions": cond_results,
+            "rowshuffle_c1a_l64": float(rs_ev["eval_l64"]),
+            "feynman_v2_stitch": {
+                "condition": best_c1a_name,
+                "split_model": sp_m,
+                "intact_fv2": float(st["intact_a"]),
+                "intact_model": float(st["intact_b"]),
+                "fv2_to_model_proc": st["a_to_b"]["procrustes"],
+                "model_to_fv2_proc": st["b_to_a"]["procrustes"],
+                "fv2_to_model_ridge": st["a_to_b"]["ridge"],
+                "model_to_fv2_ridge": st["b_to_a"]["ridge"],
+            },
+        }
+        _save_json(item_path, rec, out_dir, s3_sync_prefix)
+        rows.append(rec)
+
+        del sl_base, sl_rs, best_c1a_mod
+        _cleanup_mem()
+        if not dry:
+            evict_hf_model_cache(str(spec["repo"]))
+
+    del fv2_op, fv2_mod
+    _cleanup_mem()
+
+    payload = {
+        "schema_version": SCHEMA_VERSION,
+        "phase": phase_name,
+        "dry": bool(dry),
+        "intact_fv2_c1a_l64": float(fv2_ev["eval_l64"]),
+        "rows": rows,
+    }
+    _save_json(phase_path, payload, out_dir, s3_sync_prefix)
+    return payload
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Exp 17D: Colab Hard-Science Ablation Suite.")
     p.add_argument("--out-dir", required=True)
@@ -1647,6 +2013,20 @@ def main(argv: Sequence[str] | None = None) -> int:
                 compute_dtype=compute_dtype,
                 train_steps=args.train_steps,
                 batch_size=args.batch_size,
+                dry=args.dry,
+                resume=args.resume,
+                t_start=t_start,
+                max_minutes=args.max_minutes,
+            )
+        elif ph == "rope_vs_abspos_disentanglement":
+            summary["phases"][ph] = run_phase_rope_vs_abspos_disentanglement(
+                out_dir=out_dir,
+                s3_sync_prefix=args.s3_sync_prefix,
+                device=device,
+                compute_dtype=compute_dtype,
+                train_steps=args.train_steps,
+                batch_size=args.batch_size,
+                p2_train_steps=args.p2_train_steps,
                 dry=args.dry,
                 resume=args.resume,
                 t_start=t_start,

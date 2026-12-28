@@ -200,7 +200,7 @@ def _get_base_backbone(hf_model: nn.Module) -> nn.Module:
     if hasattr(hf_model, "language_model") and _has_layer_list(hf_model.language_model):
         return hf_model.language_model
 
-    for attr in ("gpt_neox", "transformer", "backbone"):
+    for attr in ("gpt_neox", "transformer", "backbone", "decoder"):
         sub = getattr(hf_model, attr, None)
         if sub is not None and _has_layer_list(sub):
             return sub
@@ -734,6 +734,14 @@ def _replace_layer_mlp_with_zero(
     """
     mlp_attr = _get_layer_mlp_attr(layer)
     if mlp_attr is None:
+        if hasattr(layer, "fc1") and hasattr(layer, "fc2"):
+            removed = 0
+            for attr in ("fc1", "fc2"):
+                old = getattr(layer, attr)
+                if not isinstance(old, _ZeroMLP):
+                    removed += sum(p.numel() for p in old.parameters())
+                    setattr(layer, attr, _ZeroMLP(return_tuple=False))
+            return "fc1+fc2", int(removed)
         raise ValueError(
             f"Layer {type(layer).__name__} has no recognized MLP submodule in {_MLP_ATTR_NAMES}"
         )

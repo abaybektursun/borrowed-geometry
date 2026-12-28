@@ -734,7 +734,7 @@ def compute_lowfreq_rope_mask(
         raise ValueError(f"l_ref must be >= 1, got {l_ref}")
 
     omegas = torch.zeros(hd, dtype=torch.float64)
-    if arch.lower() == "musicgen":
+    if arch.lower() in ("musicgen", "gpt2", "opt"):
         pass  # No RoPE -> all frequencies 0.0 (100% low-frequency pass-through)
     elif inv_freq is not None and inv_freq.numel() > 0:
         f = inv_freq.detach().cpu().to(torch.float64).reshape(-1)
@@ -863,10 +863,35 @@ def extract_canonical_attn_layer(
             b_Q = layer.q_proj.bias.detach().cpu().to(torch.float64).view(n_q, head_dim)
         if layer.k_proj.bias is not None:
             b_K = layer.k_proj.bias.detach().cpu().to(torch.float64).view(n_kv, head_dim)
+    elif hasattr(layer, "attn") and hasattr(layer.attn, "c_attn"):
+        # GPT-2 style Conv1D fused QKV (weight shape [d_model, 3*d_model], transposed vs nn.Linear)
+        attn = layer.attn
+        norm = layer.ln_1
+        norm_type = "layernorm"
+        arch = "gpt2"
+        d_model = int(attn.c_attn.weight.shape[0])
+        n_q = int(getattr(attn, "num_heads", 0) or getattr(cfg, "n_head", 0) or getattr(cfg, "num_attention_heads", 0))
+        if n_q <= 0 or d_model % n_q != 0:
+            raise ValueError(f"Cannot resolve GPT-2 n_heads: d_model={d_model}, n_q={n_q}")
+        n_kv = n_q
+        head_dim = d_model // n_q
+        w_qkv = attn.c_attn.weight.detach().cpu().to(torch.float64).T  # [3*H, H]
+        wq_f, wk_f, wv_f = w_qkv.chunk(3, dim=0)
+        W_Q_raw = wq_f.contiguous().view(n_q, head_dim, d_model)
+        W_K_raw = wk_f.contiguous().view(n_kv, head_dim, d_model)
+        W_V_raw = wv_f.contiguous().view(n_kv, head_dim, d_model)
+        wo_f = attn.c_proj.weight.detach().cpu().to(torch.float64).T  # [H, H]
+        W_O_raw = wo_f.contiguous().view(d_model, n_q, head_dim).permute(1, 0, 2).contiguous()
+        if getattr(attn.c_attn, "bias", None) is not None:
+            bq_f, bk_f, _ = attn.c_attn.bias.detach().cpu().to(torch.float64).chunk(3, dim=0)
+            b_Q = bq_f.contiguous().view(n_q, head_dim)
+            b_K = bk_f.contiguous().view(n_kv, head_dim)
     elif hasattr(layer, "self_attn") and hasattr(layer.self_attn, "q_proj"):
-        # Standard HF decoder layer: Qwen2, Qwen3Moe, OLMoE, Llama
+        # Standard HF decoder layer: Qwen2, Qwen3Moe, OLMoE, Llama, OPT
         attn = layer.self_attn
-        norm = layer.input_layernorm
+        norm = getattr(layer, "input_layernorm", None) or getattr(layer, "self_attn_layer_norm", None)
+        if norm is None:
+            raise ValueError(f"Could not locate pre-attention norm on {type(layer).__name__}")
         norm_type = "layernorm" if isinstance(norm, nn.LayerNorm) else "rmsnorm"
         attn_cfg = cfg if cfg is not None else getattr(attn, "config", None)
         cls_name = type(attn).__name__.lower()
@@ -878,6 +903,8 @@ def extract_canonical_attn_layer(
             arch = "qwen2"
         elif "llama" in cls_name:
             arch = "llama"
+        elif "opt" in cls_name:
+            arch = "opt"
         else:
             arch = cls_name
 
@@ -902,11 +929,14 @@ def extract_canonical_attn_layer(
             head_dim = q_out // n_q
             n_kv = k_out // head_dim
 
+        o_proj_mod = getattr(attn, "o_proj", None) or getattr(attn, "out_proj", None)
+        if o_proj_mod is None:
+            raise ValueError(f"Could not locate output projection on {type(attn).__name__}")
         W_Q_raw = attn.q_proj.weight.detach().cpu().to(torch.float64).view(n_q, head_dim, d_model)
         W_K_raw = attn.k_proj.weight.detach().cpu().to(torch.float64).view(n_kv, head_dim, d_model)
         W_V_raw = attn.v_proj.weight.detach().cpu().to(torch.float64).view(n_kv, head_dim, d_model)
         W_O_raw = (
-            attn.o_proj.weight.detach()
+            o_proj_mod.weight.detach()
             .cpu()
             .to(torch.float64)
             .view(d_model, n_q, head_dim)
@@ -2031,6 +2061,10 @@ def _resolve_layers_and_nheads(model: nn.Module) -> tuple[nn.ModuleList, list[in
             attn = lyr.attention
             hd = int(getattr(attn, "head_size", 0) or (attn.dense.weight.shape[0] // attn.config.num_attention_heads))
             n_heads_list.append(int(attn.query_key_value.weight.shape[0]) // (3 * hd))
+        elif hasattr(lyr, "attn") and hasattr(lyr.attn, "c_attn"):
+            attn = lyr.attn
+            nh = int(getattr(attn, "num_heads", 0) or getattr(getattr(attn, "config", None), "n_head", 0) or getattr(getattr(attn, "config", None), "num_attention_heads", 0))
+            n_heads_list.append(nh)
         elif hasattr(lyr, "self_attn"):
             attn = lyr.self_attn
             if hasattr(attn, "num_heads"):
@@ -2538,6 +2572,8 @@ class HeadKnockoutContext:
                 proj = lyr.o_proj
             elif hasattr(lyr, "attention") and hasattr(lyr.attention, "dense"):
                 proj = lyr.attention.dense
+            elif hasattr(lyr, "attn") and hasattr(lyr.attn, "c_proj"):
+                proj = lyr.attn.c_proj
             elif hasattr(lyr, "self_attn"):
                 attn = lyr.self_attn
                 proj = attn.o_proj if hasattr(attn, "o_proj") else attn.out_proj
