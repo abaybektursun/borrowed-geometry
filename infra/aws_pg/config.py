@@ -85,6 +85,7 @@ SHIPPED = ["infra", "configs", "scripts", "studies/lineage/cross-lineage/results
            "studies/borrowed_geometry/run_exp5.py",
            "studies/borrowed_geometry/run_exp6.py",
            "studies/borrowed_geometry/run_exp11a_aws.py",
+           "studies/borrowed_geometry/run_exp11a_rollouts_aws.py",
            "studies/borrowed_geometry/run_exp11b_aws.py",
            "studies/borrowed_geometry/run_exp12_aws.py",
            "studies/borrowed_geometry/run_exp13_aws.py",
@@ -97,7 +98,7 @@ SHIPPED = ["infra", "configs", "scripts", "studies/lineage/cross-lineage/results
            "studies/borrowed_geometry/run_exp16a_english_aws.py",
            "studies/borrowed_geometry/run_exp16a_eval_aws.py",
            "studies/borrowed_geometry/run_exp16b_aws.py",
-           # 2026-12-25: Phase V (Exp 17A, 17B, 17C) + bundled WikiText-2 data & historical Exp 16 metrics
+           # 2026-12-25: Phase V (Exp 17A, 17B, 17C) + Plate XV + bundled WikiText-2 data & historical Exp 16 metrics
            "studies/borrowed_geometry/data",
            "studies/borrowed_geometry/results/exp16a_eval/phase_transfer.json",
            "studies/borrowed_geometry/results/exp16b/ckpts",
@@ -105,4 +106,5 @@ SHIPPED = ["infra", "configs", "scripts", "studies/lineage/cross-lineage/results
            "studies/borrowed_geometry/run_exp17a_aws.py",
            "studies/borrowed_geometry/run_exp17b_aws.py",
            "studies/borrowed_geometry/run_exp17b_pivot_aws.py",
-           "studies/borrowed_geometry/run_exp17c_aws.py"]
+           "studies/borrowed_geometry/run_exp17c_aws.py",
+           "studies/borrowed_geometry/run_plate15_preds_aws.py"]
