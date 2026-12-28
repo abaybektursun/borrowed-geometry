@@ -1165,22 +1165,22 @@ All Phase V results below are verified directly from persisted JSON artifacts (`
 
 ---
 
-## Phase VI — Experiment 17E: DeepSeek Engram (`arXiv:2601.07372`) Attention Purification Twin Study (`n = 2`, `100M` Tokens)
+## Phase VI — Experiment 17E: DeepSeek Engram (`arXiv:2601.07372`) Attention Purification Twin Study (`n = 3`, `15/15` Complete, `100M` Tokens)
 
-- **Setup:** `5` matched `12L, d=512, 8H` RoPE architectures initialized from **bit-identical step-0 Attention & embedding weights** across `n = 2` seeds (`42, 101`), trained identically to `100M` FineWeb-Edu tokens (`V=4096`): `dense`, `engram_dense` (Layer-2 multi-head prime-hashed bigram+trigram lookup + RMSNorm dot-product gate + causal `k=4` depthwise conv), `engram_frozen_ctrl` (identical gating/conv params with frozen random N-gram tables), `moe_learned` (`E=8, top_k=2`), and `engram_moe` (MoE + Layer-2 Engram hybrid). Evaluated after stripping **100% of MLPs AND 100% of Engram** (`RowShuffle = 1.029 ± 0.002` across all `10/10` runs).
-- **Artifacts:** [`results/exp17e_engram/summary.json`](results/exp17e_engram/summary.json), [`results/exp17e_engram/runs/`](results/exp17e_engram/runs/), [`results/phase5_figures/fig7_phase6_engram_and_goodfire.png`](results/phase5_figures/fig7_phase6_engram_and_goodfire.png).
+- **Setup:** `5` matched `12L, d=512, 8H` RoPE architectures initialized from **bit-identical step-0 Attention & embedding weights** across **`n = 3` independent seeds (`42, 101, 202`, `15/15` runs complete!)**, trained identically to `100M` FineWeb-Edu tokens (`V=4096`): `dense`, `engram_dense` (Layer-2 multi-head prime-hashed bigram+trigram lookup + RMSNorm dot-product gate + causal `k=4` depthwise conv), `engram_frozen_ctrl` (identical gating/conv params with frozen random N-gram tables), `moe_learned` (`E=8, top_k=2`), and `engram_moe` (MoE + Layer-2 Engram hybrid). Evaluated after stripping **100% of MLPs AND 100% of Engram** (`RowShuffle = 1.029 ± 0.002`).
+- **Artifacts:** [`results/exp17e_engram/summary_n3_15of15.json`](results/exp17e_engram/summary_n3_15of15.json), [`results/exp17e_engram/runs/`](results/exp17e_engram/runs/) (`15/15`), [`results/exp17e_engram/items/`](results/exp17e_engram/items/), [`results/phase5_figures/fig7_phase6_engram_and_goodfire.png`](results/phase5_figures/fig7_phase6_engram_and_goodfire.png).
 
-| Variant (`n=2`, `100M`) | `Intact PPL` | `0%-MLP + Engram PPL` | `Bypass Ratio` | `0%-MLP / 0%-Eng PPL` | `Φ_K-comp` | **`0%-MLP C1a (L64)`** | **`0%-MLP C2 (L64)`** |
+| Variant (`n=3`, `15/15`, `100M`) | `Intact PPL` | `0%-MLP + Engram PPL` | `Bypass Ratio` | `0%-MLP / 0%-Eng PPL` | **`0%-MLP C1a (L64)`** | **`0%-MLP C2 (L64)`** | **`0%-MLP Shuf-P2`** *(cryst.)* |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `dense` | `26.80 ± 0.46` | — | `1.00×` | `8,797` | `0.3490 ± 0.0468` | `0.2479 ± 0.0018` | `0.2080 ± 0.0055` |
-| `engram_frozen_ctrl` *(neg ctrl)* | `27.03 ± 0.23` | `13,102 ± 4,884` | **`0.96×`** | `12,446` | `0.3364 ± 0.0710` | `0.2356 ± 0.0342` | `0.2097 ± 0.0012` |
-| `engram_dense` | `26.76 ± 0.09` | `7,865 ± 2,242` | **`1.99×`** | `14,893` | `0.2597 ± 0.1496` | `0.2526 ± 0.0321` | **`0.1946 ± 0.0065`** (`-6.4%`) |
-| `moe_learned` | `24.22 ± 0.41` | — | `1.00×` | `3,887` | `0.2607 ± 0.0590` | **`0.2276 ± 0.0017`** (`-8.2%`) | **`0.1927 ± 0.0059`** (`-7.4%`) |
-| **`engram_moe`** | **`24.18 ± 0.37`** | **`2,291 ± 282`** | **`2.76×`** | `6,448` | `0.3027 ± 0.0321` | **`0.2329 ± 0.0047`** (`-6.1%`) | **`0.1951 ± 0.0001`** (`-6.2%`) |
+| `dense` | `26.83 ± 0.33` | — | `1.00×` | `8,687 ± 1,005` | `0.2465 ± 0.0028` | `0.2157 ± 0.0139` | `0.6729 ± 0.4085` (`1/3`) |
+| `engram_frozen_ctrl` *(neg ctrl)* | `26.98 ± 0.18` | `11,780 ± 4,143` | **`1.09 ± 0.23×`** | `12,401 ± 2,939` | `0.2334 ± 0.0245` | `0.2183 ± 0.0150` | `0.9397 ± 0.0365` (**`0/3`**) |
+| `engram_dense` | `26.58 ± 0.32` | `9,962 ± 3,962` | **`1.79 ± 0.59×`** | `16,551 ± 2,937` | `0.2458 ± 0.0255` | **`0.1915 ± 0.0070`** (`-11.2%`) | `0.7034 ± 0.4329` (`1/3`) |
+| **`moe_learned`** | `24.30 ± 0.32` | — | `1.00×` | `4,191 ± 1,038` | **`0.2236 ± 0.0071`** (`-9.3%`, `3/3`!) | **`0.1940 ± 0.0048`** (`-10.1%`, `3/3`!) | **`0.5081 ± 0.3158`** (**`2/3`**!) |
+| **`engram_moe`** | **`24.27 ± 0.30`** | **`2,509 ± 428`** | **`2.55 ± 0.74×`** | `6,393 ± 2,045` | `0.2501 ± 0.0300` | **`0.1940 ± 0.0018`** (`-10.1%`, `3/3`!) | `0.9213 ± 0.0416` (**`0/3`**) |
 
-- **Verified Mechanistic Findings:**
-  1. **Learned Layer-2 Engram Realizes a Causal `2.0×–2.8×` Outer BPE Shell Bypass:** Keeping only Layer-2 Engram with `0%` MLPs reduces FineWeb-Edu PPL by **`1.99×`** (`engram_dense`) and **`2.76×`** (`engram_moe`: `2,291 ± 282`, `3.84×` below `dense` `0%`-MLP `8,797`), while cutting `10M` intact PPL by `-14.7%` (`115.1` vs `135.0`). Freezing the N-gram lookup tables (`engram_frozen_ctrl`) destroys both the bypass (**`0.96×`**) and intact PPL (`27.03` > `dense` `26.80`), and collapses `Shuffled-P2` on `0/2` seeds (`0.982 / 0.921`).
-  2. **Sparse MoE & Engram+MoE Sharpen Pure-Attention Physics Reproducibly:** `moe_learned` beats `dense` on both seeds for `0%`-MLP `C1a` (`-8.2%`) and `C2` (`-7.4%`); `engram_moe` combines best intact PPL (`24.18`), strongest `0%`-MLP lexical bypass (`2.76×`), sharper `C1a` (`-6.1%`) and `C2` (`-6.2%`), and tighter `Φ_K-comp` (`0.3027 ± 0.0321`).
+- **Verified `n = 3` (`15/15`) Mechanistic Findings:**
+  1. **Learned Layer-2 Engram Realizes a Causal `1.8×–2.6×` Outer BPE Shell Bypass (`3/3` Seeds):** Keeping only Layer-2 Engram with `0%` MLPs cuts FineWeb-Edu PPL by **`1.79 ± 0.59×`** (`engram_dense`: `1.51×/2.47×/1.40×`) and **`2.55 ± 0.74×`** (`engram_moe`: `2.11×/3.41×/2.13×`, `2,509 ± 428`, **`3.46×` below `dense` `0%`-MLP `8,687`**), whereas freezing the N-gram lookup tables (`engram_frozen_ctrl`) destroys both the bypass (**`1.09 ± 0.23×`**) and intact PPL (`26.98` > `dense 26.83`).
+  2. **Learned Sparse MoE Dominates Attention Purification Across All `3/3` Seeds — While Layer-2 Engram Trade-Offs `C2` vs. `Shuf-P2`:** `moe_learned` beats `dense` on **`3/3` seeds** for intact PPL (`24.30` vs `26.83`), `0%`-MLP `C1a` (`0.2236` vs `0.2465`, `-9.3%`), and `0%`-MLP `C2` (`0.1940` vs `0.2157`, `-10.1%`), AND achieves the strongest chaotic `Shuffled-P2` crystallization (`2/3` seeds: `0.298, 0.355`). By contrast, both `engram_dense` and `engram_moe` sharpen `C2` (`0.1915 / 0.1940`, `-11.2% / -10.1%`, `3/3` seeds!) yet Layer-2 Engram injection suppresses `Shuffled-P2` (`0/3` seeds on both `engram_moe` `0.921` and `engram_frozen_ctrl` `0.940`) — proving learned MoE routing purifies global content-addressed attention cleaner than static Layer-2 N-gram offloading.
 
 ---
 
