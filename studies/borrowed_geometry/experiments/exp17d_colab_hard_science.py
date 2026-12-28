@@ -1887,6 +1887,524 @@ def run_phase_rope_vs_abspos_disentanglement(
     return payload
 
 
+class _BloomAttnZeroMLPBlock(nn.Module):
+    """Version-proof 0%-MLP BLOOM block supporting standard PyTorch forward pre/post hooks."""
+
+    def __init__(self, blk: nn.Module, hidden_dim: int, num_heads: int) -> None:
+        super().__init__()
+        self.input_layernorm = blk.input_layernorm
+        self.self_attention = blk.self_attention
+        self.post_attention_layernorm = blk.post_attention_layernorm
+        self.apply_residual_connection_post_layernorm = bool(
+            getattr(blk, "apply_residual_connection_post_layernorm", False)
+        )
+        self.hidden_dim = int(hidden_dim)
+        self.num_heads = int(num_heads)
+        self.head_dim = self.hidden_dim // self.num_heads
+
+    def forward(
+        self,
+        h: Tensor,
+        alibi_4d: Tensor | None = None,
+        causal_mask_bool: Tensor | None = None,
+    ) -> Tensor:
+        B, T, D = h.shape
+        H = self.num_heads
+        hd = self.head_dim
+        ln_out = self.input_layernorm(h)
+        res = ln_out if self.apply_residual_connection_post_layernorm else h
+
+        attn = self.self_attention
+        fused = attn.query_key_value(ln_out).view(B, T, H, 3, hd)
+        q = fused[..., 0, :].transpose(1, 2)
+        k = fused[..., 1, :].transpose(1, 2)
+        v = fused[..., 2, :].transpose(1, 2)
+
+        inv_norm = float(getattr(attn, "inv_norm_factor", 1.0 / math.sqrt(hd)))
+        scores = torch.matmul(q.float(), k.float().transpose(-1, -2)) * inv_norm
+        if alibi_4d is not None:
+            beta = float(getattr(attn, "beta", 1.0))
+            scores = scores + beta * alibi_4d
+        if causal_mask_bool is not None:
+            scores = scores.masked_fill(causal_mask_bool, float("-inf"))
+        probs = F.softmax(scores, dim=-1).to(dtype=v.dtype)
+        ctx = torch.matmul(probs, v).transpose(1, 2).reshape(B, T, D)
+        attn_out = attn.dense(ctx) + res
+        if self.apply_residual_connection_post_layernorm:
+            return self.post_attention_layernorm(attn_out)
+        return attn_out
+
+
+class FrozenBloomAttnSlice(nn.Module):
+    """Pure 0%-MLP ALiBi Attention slice of ``BloomModel`` (``bigscience/bloom-*``).
+
+    Supports ``use_alibi=True`` (native ALiBi relative-slope bias) and ``use_alibi=False``
+    (zeroed ALiBi bias -> permutation-equivariant NoPE negative control), ``mode='row_shuffle'``,
+    and ``sub_slice(local_start, local_end)`` for exact Feynman v2 Rigid Procrustes stitching!
+    """
+
+    def __init__(
+        self,
+        layers: nn.ModuleList,
+        hidden_dim: int,
+        num_heads: int,
+        layer_indices: list[int],
+        *,
+        compute_dtype: torch.dtype = torch.float32,
+        use_alibi: bool = True,
+        mode: str = "pretrained",
+        shuffle_seed: int = 7,
+    ):
+        super().__init__()
+        self.layers = layers
+        self.hidden_dim = int(hidden_dim)
+        self.hidden_size = int(hidden_dim)
+        self.num_heads = int(num_heads)
+        self.layer_indices = list(layer_indices)
+        self.n_layers = len(layers)
+        self.num_layers = self.n_layers
+        self.compute_dtype = compute_dtype
+        self.use_alibi = bool(use_alibi)
+        self.mode = str(mode)
+        self.shuffle_seed = int(shuffle_seed)
+
+        if mode == "row_shuffle":
+            import hashlib
+
+            with torch.no_grad():
+                for qname, mod in self.layers.named_modules():
+                    if not isinstance(mod, nn.Linear):
+                        continue
+                    dig = hashlib.sha256(f"{shuffle_seed}::{qname}".encode()).digest()
+                    gen = torch.Generator(device="cpu").manual_seed(int.from_bytes(dig[:8], "little") % (2**63 - 1))
+                    perm = torch.randperm(mod.weight.shape[0], generator=gen).to(mod.weight.device)
+                    mod.weight.data = mod.weight.data[perm].contiguous()
+                    if mod.bias is not None:
+                        mod.bias.data = mod.bias.data[perm].contiguous()
+
+        self.layers.to(dtype=compute_dtype)
+        for p in self.parameters():
+            p.requires_grad_(False)
+        super().train(False)
+
+    @classmethod
+    def from_bloom_model(
+        cls,
+        bloom_model: nn.Module,
+        start: int,
+        end: int,
+        *,
+        compute_dtype: torch.dtype = torch.float32,
+        use_alibi: bool = True,
+        mode: str = "pretrained",
+        shuffle_seed: int = 7,
+    ) -> "FrozenBloomAttnSlice":
+        import copy as _copy
+
+        idxs = list(range(int(start), int(end) + 1))
+        hdim = int(bloom_model.config.hidden_size)
+        nheads = int(bloom_model.config.n_head)
+        copied = nn.ModuleList()
+        for li in idxs:
+            blk = _copy.deepcopy(bloom_model.h[li])
+            copied.append(_BloomAttnZeroMLPBlock(blk, hdim, nheads))
+        return cls(
+            copied,
+            hdim,
+            nheads,
+            idxs,
+            compute_dtype=compute_dtype,
+            use_alibi=use_alibi,
+            mode=mode,
+            shuffle_seed=shuffle_seed,
+        )
+
+    @staticmethod
+    def _alibi_slopes(num_heads: int, device: torch.device) -> Tensor:
+        closest_pow2 = 2 ** math.floor(math.log2(num_heads))
+        base = torch.tensor(2 ** (-(2 ** -(math.log2(closest_pow2) - 3))), dtype=torch.float32, device=device)
+        powers = torch.arange(1, 1 + closest_pow2, dtype=torch.float32, device=device)
+        slopes = torch.pow(base, powers)
+        if closest_pow2 != num_heads:
+            extra_base = torch.tensor(
+                2 ** (-(2 ** -(math.log2(2 * closest_pow2) - 3))), dtype=torch.float32, device=device
+            )
+            num_rem = min(closest_pow2, num_heads - closest_pow2)
+            extra_powers = torch.arange(1, 1 + 2 * num_rem, 2, dtype=torch.float32, device=device)
+            slopes = torch.cat([slopes, torch.pow(extra_base, extra_powers)], dim=0)
+        return slopes
+
+    def train(self, mode: bool = True) -> "FrozenBloomAttnSlice":
+        return super().train(False)
+
+    def sub_slice(self, local_start: int, local_end: int) -> "FrozenBloomAttnSlice":
+        sub_layers = nn.ModuleList([self.layers[i] for i in range(int(local_start), int(local_end) + 1)])
+        return FrozenBloomAttnSlice(
+            sub_layers,
+            self.hidden_dim,
+            self.num_heads,
+            self.layer_indices[int(local_start) : int(local_end) + 1],
+            compute_dtype=self.compute_dtype,
+            use_alibi=self.use_alibi,
+            mode="pretrained",
+        )
+
+    def forward(
+        self,
+        x: Tensor,
+        position_ids: Tensor | None = None,
+        tap_local_indices: Sequence[int] | None = None,
+    ) -> Tensor | tuple[Tensor, dict[int, Tensor]]:
+        """Version-proof BLOOM 0%-MLP causal forward (identical across transformers 4.x and 5.x)."""
+        del position_ids
+        _, T, _ = x.shape
+        H = self.num_heads
+        h = x.to(dtype=self.compute_dtype)
+
+        if self.use_alibi:
+            slopes = self._alibi_slopes(H, h.device)  # [H]
+            pos = torch.arange(T, dtype=torch.float32, device=h.device)  # [T]
+            alibi_4d = (slopes[:, None] * pos[None, :]).view(1, H, 1, T)  # [1, H, 1, T] fp32
+        else:
+            alibi_4d = None
+
+        causal_mask_bool = torch.triu(torch.ones((T, T), dtype=torch.bool, device=h.device), diagonal=1).view(1, 1, T, T)
+        tap_set = {int(i) for i in tap_local_indices} if tap_local_indices is not None else None
+        taps: dict[int, Tensor] = {}
+
+        for li, blk in enumerate(self.layers):
+            h = blk(h, alibi_4d, causal_mask_bool)
+            if tap_set is not None and li in tap_set:
+                taps[li] = h
+        if tap_set is not None:
+            return h, taps
+        return h
+
+
+def _build_partial_mlp_abspos_slice(
+    hf_model: nn.Module,
+    keep_mlp_layers: set[int],
+    *,
+    pe_table: Tensor | None,
+    compute_dtype: torch.dtype,
+) -> nn.Module:
+    """Keep MLPs ONLY in ``keep_mlp_layers`` (e.g. ``{0,1}`` or ``{0,1,2,3}`` or all), zeroing all other MLPs!"""
+    from studies.borrowed_geometry.lib.backbones import _replace_layer_mlp_with_zero
+
+    n_lyrs = len(hf_model.h) if hasattr(hf_model, "h") else len(hf_model.decoder.layers)
+    sl = FrozenHFSlice.from_hf_model(hf_model, 0, n_lyrs - 1, compute_dtype=compute_dtype, zero_mlp=False)
+    for li, lyr in enumerate(sl.layers):
+        if li not in keep_mlp_layers:
+            _replace_layer_mlp_with_zero(lyr)
+    for p in sl.parameters():
+        p.requires_grad_(False)
+    if pe_table is not None:
+        return NativePEBackboneWrapper(sl, pe_table, add_pe_at_entry=True)
+    return sl
+
+
+def run_phase_alibi_and_early_mlp_anatomy(
+    *,
+    out_dir: Path,
+    s3_sync_prefix: str | None,
+    device: torch.device,
+    compute_dtype: torch.dtype,
+    train_steps: int,
+    batch_size: int,
+    p2_train_steps: int = 350,
+    dry: bool,
+    resume: bool,
+    t_start: float,
+    max_minutes: float,
+) -> dict[str, Any]:
+    """Phase 7b: Complete 3-Class Positional Symmetry Taxonomy!
+      (1) ALiBi Relative Bias (BLOOM-560m & BLOOM-1b1): native ALiBi vs zero_alibi vs RowShuffle + Feynman v2 Rigid Procrustes!
+      (2) GPT-2-Medium & OPT-350M Early-MLP Positional Decoding Test: 0%-MLP vs keep L0..1 MLPs vs keep L0..3 MLPs vs Intact 100% MLPs!
+      (3) Memory-safe Qwen2.5-1.5B (fp16/bf16 on GPU, zero OOM) + Feynman v2 Rigid Procrustes!
+    """
+    phase_name = "alibi_and_early_mlp_anatomy"
+    phase_dir = out_dir / phase_name
+    items_dir = phase_dir / "items"
+    items_dir.mkdir(parents=True, exist_ok=True)
+    phase_path = out_dir / f"{phase_name}.json"
+
+    c1a_task = InContextLinearRegressionTask(d=4 if dry else 8, noise_std=0.1)
+    c2_task = InContextLDSTask(d=2 if dry else 4)
+    shuf_p2_train = ShuffledHaarLorenz63Task(
+        pool_size=32 if dry else 2048, pool_length=16 if dry else 64, pool_seed=17751, pool_device=str(device)
+    )
+    shuf_p2_eval = ShuffledHaarLorenz63Task(
+        pool_size=32 if dry else 512, pool_length=16 if dry else 64, pool_seed=17759, pool_device=str(device)
+    )
+
+    d_fv2 = 64 if dry else 512
+    fv2_op = build_feynman_v2_operator(
+        d_model=d_fv2, n_heads=8, head_dim=d_fv2 // 8, n_layers=4, compute_dtype=compute_dtype
+    ).to(device)
+    fv2_mod, fv2_ev = _fit_and_eval_adapter(
+        fv2_op, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
+        lr=1e-2, pre_readout_rmsnorm=False, seed=17761, dry=dry,
+    )
+
+    alibi_results: list[dict[str, Any]] = []
+    bloom_specs = (
+        [{"tag": "bloom_560m", "repo": "bigscience/bloom-560m"}]
+        if dry
+        else [
+            {"tag": "bloom_560m", "repo": "bigscience/bloom-560m"},
+            {"tag": "bloom_1b1", "repo": "bigscience/bloom-1b1"},
+        ]
+    )
+    for bspec in bloom_specs:
+        tag = bspec["tag"]
+        ip = items_dir / f"{tag}.json"
+        if resume and is_valid_json(ip):
+            alibi_results.append(_load_json(ip))
+            continue
+        _check_watchdog(t_start, max_minutes, f"phase7b:{tag}")
+        print(f"[Exp17D Phase7b] === Evaluating ALiBi {tag} ({bspec['repo']}) ===", flush=True)
+        if dry:
+            from transformers import BloomConfig, BloomModel
+
+            load_dt = compute_dtype
+            bm = BloomModel(BloomConfig(vocab_size=64, hidden_size=32, n_layer=4, n_head=4)).eval()
+        else:
+            from transformers import AutoModel
+
+            load_dt = torch.float16 if (device.type == "cuda" and compute_dtype == torch.float32 and "1b1" in tag) else compute_dtype
+            bm = AutoModel.from_pretrained(bspec["repo"], dtype=load_dt).eval()
+
+        phi_res = compute_phi_platonic_and_beta_eff(bm, l_ref=64)
+        n_lyrs = len(bm.h)
+        sl_alibi = FrozenBloomAttnSlice.from_bloom_model(bm, 0, n_lyrs - 1, compute_dtype=load_dt, use_alibi=True).to(device)
+        sl_zero = FrozenBloomAttnSlice.from_bloom_model(bm, 0, n_lyrs - 1, compute_dtype=load_dt, use_alibi=False).to(device)
+        sl_rs = FrozenBloomAttnSlice.from_bloom_model(bm, 0, n_lyrs - 1, compute_dtype=load_dt, use_alibi=True, mode="row_shuffle").to(device)
+        del bm
+        _cleanup_mem()
+
+        c1a_mod, c1a_alibi = _fit_and_eval_adapter(
+            sl_alibi, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
+            lr=1e-2, pre_readout_rmsnorm=True, seed=17771, dry=dry,
+        )
+        _, c2_alibi = _fit_and_eval_adapter(
+            sl_alibi, c2_task, device=device, train_steps=train_steps, batch_size=batch_size,
+            lr=1e-2, pre_readout_rmsnorm=True, seed=17772, dry=dry,
+        )
+        _, p2_alibi = _fit_and_eval_adapter(
+            sl_alibi, shuf_p2_train, eval_task=shuf_p2_eval, device=device,
+            train_steps=min(train_steps, p2_train_steps), batch_size=batch_size,
+            lr=1e-2, pre_readout_rmsnorm=True, seed=17773, dry=dry,
+        )
+        _, c1a_zero = _fit_and_eval_adapter(
+            sl_zero, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
+            lr=1e-2, pre_readout_rmsnorm=True, seed=17774, dry=dry,
+        )
+        _, c2_zero = _fit_and_eval_adapter(
+            sl_zero, c2_task, device=device, train_steps=train_steps, batch_size=batch_size,
+            lr=1e-2, pre_readout_rmsnorm=True, seed=17775, dry=dry,
+        )
+        _, rs_ev = _fit_and_eval_adapter(
+            sl_rs, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
+            lr=1e-2, pre_readout_rmsnorm=True, seed=17776, dry=dry,
+        )
+
+        # Direct Feynman v2 Rigid Procrustes (split at midpoint n_lyrs // 2 - 1)
+        sp_m = max(0, (n_lyrs // 2) - 1)
+        st = evaluate_airtight_stitch(
+            fv2_mod, c1a_mod, c1a_task, 1, sp_m,
+            cal_length=8 if dry else 16, test_length=16 if dry else 64,
+            n_cal=16 if dry else 256, n_test=16 if dry else 256,
+            n_perm=10 if dry else 50, device=device, batch_size=8 if dry else batch_size,
+        )
+        rec = {
+            "tag": tag,
+            "repo": bspec["repo"],
+            "pe_type": "alibi",
+            "n_layers": n_lyrs,
+            "phi_kcomp": float(phi_res["phi_kcomp"]),
+            "phi_platonic": float(phi_res["phi_platonic"]),
+            "alibi": {
+                "c1a_l16": float(c1a_alibi["eval_l16"]),
+                "c1a_l64": float(c1a_alibi["eval_l64"]),
+                "c2_l64": float(c2_alibi["eval_l64"]),
+                "p2_shuf_l64": float(p2_alibi["eval_l64"]),
+                "p2_shuf_gain": float(p2_alibi["eval_l16"] - p2_alibi["eval_l64"]),
+            },
+            "zero_alibi_ctrl": {
+                "c1a_l64": float(c1a_zero["eval_l64"]),
+                "c2_l64": float(c2_zero["eval_l64"]),
+            },
+            "rowshuffle_c1a_l64": float(rs_ev["eval_l64"]),
+            "feynman_v2_stitch": {
+                "split_model": sp_m,
+                "intact_fv2": float(st["intact_a"]),
+                "intact_model": float(st["intact_b"]),
+                "fv2_to_model_proc": st["a_to_b"]["procrustes"],
+                "model_to_fv2_proc": st["b_to_a"]["procrustes"],
+            },
+        }
+        _save_json(ip, rec, out_dir, s3_sync_prefix)
+        alibi_results.append(rec)
+        del sl_alibi, sl_zero, sl_rs, c1a_mod
+        _cleanup_mem()
+        if not dry:
+            evict_hf_model_cache(bspec["repo"])
+
+    # Part 2: Early-MLP Positional Decoding Test on GPT-2-Medium & OPT-350M
+    early_mlp_results: list[dict[str, Any]] = []
+    abs_specs = [
+        {"tag": "gpt2_medium_early_mlp", "repo": "openai-community/gpt2-medium", "dry_arch": "gpt2"},
+        {"tag": "opt_350m_early_mlp", "repo": "facebook/opt-350m", "dry_arch": "opt"},
+    ]
+    for aspec in abs_specs:
+        tag = aspec["tag"]
+        ip = items_dir / f"{tag}.json"
+        if resume and is_valid_json(ip):
+            early_mlp_results.append(_load_json(ip))
+            continue
+        _check_watchdog(t_start, max_minutes, f"phase7b:{tag}")
+        print(f"[Exp17D Phase7b] === Early-MLP Positional Decoding Test: {tag} ===", flush=True)
+        m = _load_rope_vs_abspos_model(aspec, compute_dtype=compute_dtype, dry=dry)
+        pe_table, _ = _extract_scaled_native_pe(m, max_len=256)
+        n_lyrs = len(m.h) if hasattr(m, "h") else len(m.decoder.layers)
+
+        regimes = (
+            [("keep_L0_1", {0, 1}), ("intact_all_mlp", set(range(n_lyrs)))]
+            if dry
+            else [
+                ("keep_L0_1", {0, 1}),
+                ("keep_L0_3", {0, 1, 2, 3}),
+                ("intact_all_mlp", set(range(n_lyrs))),
+            ]
+        )
+        reg_out: dict[str, Any] = {}
+        for rname, keep_set in regimes:
+            bb = _build_partial_mlp_abspos_slice(m, keep_set, pe_table=pe_table, compute_dtype=compute_dtype).to(device)
+            _, c1a_ev = _fit_and_eval_adapter(
+                bb, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
+                lr=1e-2, pre_readout_rmsnorm=True, seed=17781, dry=dry,
+            )
+            _, c2_ev = _fit_and_eval_adapter(
+                bb, c2_task, device=device, train_steps=train_steps, batch_size=batch_size,
+                lr=1e-2, pre_readout_rmsnorm=True, seed=17782, dry=dry,
+            )
+            _, p2_ev = _fit_and_eval_adapter(
+                bb, shuf_p2_train, eval_task=shuf_p2_eval, device=device,
+                train_steps=min(train_steps, p2_train_steps), batch_size=batch_size,
+                lr=1e-2, pre_readout_rmsnorm=True, seed=17783, dry=dry,
+            )
+            reg_out[rname] = {
+                "n_kept_mlps": len(keep_set),
+                "c1a_l16": float(c1a_ev["eval_l16"]),
+                "c1a_l64": float(c1a_ev["eval_l64"]),
+                "c2_l64": float(c2_ev["eval_l64"]),
+                "p2_shuf_l64": float(p2_ev["eval_l64"]),
+            }
+            del bb
+            _cleanup_mem()
+        del m
+        _cleanup_mem()
+        rec = {"tag": tag, "repo": aspec["repo"], "n_layers": n_lyrs, "regimes": reg_out}
+        _save_json(ip, rec, out_dir, s3_sync_prefix)
+        early_mlp_results.append(rec)
+        if not dry:
+            evict_hf_model_cache(aspec["repo"])
+
+    # Part 3: Memory-Safe Qwen2.5-1.5B Completion (fp16 on T4, zero CPU RAM spike!)
+    q15_ip = items_dir / "qwen25_1_5b.json"
+    if resume and is_valid_json(q15_ip):
+        q15_rec = _load_json(q15_ip)
+    else:
+        _check_watchdog(t_start, max_minutes, "phase7b:qwen25_1_5b")
+        print("[Exp17D Phase7b] === Evaluating memory-safe Qwen2.5-1.5B (RoPE) ===", flush=True)
+        q_repo = "Qwen/Qwen2.5-1.5B"
+        if dry:
+            from transformers import Qwen2Config, Qwen2Model
+
+            qm = Qwen2Model(
+                Qwen2Config(vocab_size=64, hidden_size=32, intermediate_size=64, num_hidden_layers=4, num_attention_heads=4, num_key_value_heads=4)
+            ).eval()
+            phi_res = compute_phi_platonic_and_beta_eff(qm, l_ref=64)
+            sl_q = FrozenHFSlice.from_hf_model(qm, 0, 3, compute_dtype=compute_dtype, zero_mlp=True).to(device)
+            sl_q_rs = FrozenHFSlice.from_hf_model(qm, 0, 3, compute_dtype=compute_dtype, zero_mlp=True, mode="row_shuffle").to(device)
+            n_lyrs_q = 4
+            del qm
+        else:
+            # Streaming load + fp16 on T4 keeps peak CPU RAM < 3.5 GB!
+            q_dtype = torch.float16 if (device.type == "cuda" and compute_dtype == torch.float32) else compute_dtype
+            phi_res = compute_phi_platonic_and_beta_eff(q_repo, l_ref=64)
+            sl_q = FrozenHFSlice.from_pretrained_selective(q_repo, 0, 27, compute_dtype=q_dtype, zero_mlp=True).to(device)
+            sl_q_rs = FrozenHFSlice.from_pretrained_selective(q_repo, 0, 27, compute_dtype=q_dtype, zero_mlp=True, mode="row_shuffle").to(device)
+            n_lyrs_q = 28
+        _cleanup_mem()
+
+        c1a_mod_q, c1a_q = _fit_and_eval_adapter(
+            sl_q, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
+            lr=1e-2, pre_readout_rmsnorm=True, seed=17791, dry=dry,
+        )
+        _, c2_q = _fit_and_eval_adapter(
+            sl_q, c2_task, device=device, train_steps=train_steps, batch_size=batch_size,
+            lr=1e-2, pre_readout_rmsnorm=True, seed=17792, dry=dry,
+        )
+        _, p2_q = _fit_and_eval_adapter(
+            sl_q, shuf_p2_train, eval_task=shuf_p2_eval, device=device,
+            train_steps=min(train_steps, p2_train_steps), batch_size=batch_size,
+            lr=1e-2, pre_readout_rmsnorm=True, seed=17793, dry=dry,
+        )
+        _, rs_q = _fit_and_eval_adapter(
+            sl_q_rs, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
+            lr=1e-2, pre_readout_rmsnorm=True, seed=17794, dry=dry,
+        )
+        hprobe_q = probe_heads_with_entropy(sl_q, device=device, batch_size=4 if dry else 16, repeat_len=8 if dry else 24)
+        sp_q = int(select_airtight_split("qwen25_1_5b", hprobe_q, sl_q.layer_indices)["split_local"])
+        st_q = evaluate_airtight_stitch(
+            fv2_mod, c1a_mod_q, c1a_task, 1, sp_q,
+            cal_length=8 if dry else 16, test_length=16 if dry else 64,
+            n_cal=16 if dry else 256, n_test=16 if dry else 256,
+            n_perm=10 if dry else 50, device=device, batch_size=8 if dry else batch_size,
+        )
+        q15_rec = {
+            "tag": "qwen25_1_5b",
+            "repo": q_repo,
+            "pe_type": "rope",
+            "n_layers": n_lyrs_q,
+            "phi_kcomp": float(phi_res["phi_kcomp"]),
+            "phi_platonic": float(phi_res["phi_platonic"]),
+            "c1a_l64": float(c1a_q["eval_l64"]),
+            "c2_l64": float(c2_q["eval_l64"]),
+            "p2_shuf_l64": float(p2_q["eval_l64"]),
+            "p2_shuf_gain": float(p2_q["eval_l16"] - p2_q["eval_l64"]),
+            "rowshuffle_c1a_l64": float(rs_q["eval_l64"]),
+            "feynman_v2_stitch": {
+                "split_model": sp_q,
+                "intact_fv2": float(st_q["intact_a"]),
+                "intact_model": float(st_q["intact_b"]),
+                "fv2_to_model_proc": st_q["a_to_b"]["procrustes"],
+                "model_to_fv2_proc": st_q["b_to_a"]["procrustes"],
+            },
+        }
+        _save_json(q15_ip, q15_rec, out_dir, s3_sync_prefix)
+        del sl_q, sl_q_rs, c1a_mod_q
+        _cleanup_mem()
+        if not dry:
+            evict_hf_model_cache(q_repo)
+
+    del fv2_op, fv2_mod
+    _cleanup_mem()
+
+    payload = {
+        "schema_version": SCHEMA_VERSION,
+        "phase": phase_name,
+        "dry": bool(dry),
+        "intact_fv2_c1a_l64": float(fv2_ev["eval_l64"]),
+        "alibi_models": alibi_results,
+        "abspos_early_mlp_tests": early_mlp_results,
+        "qwen25_1_5b": q15_rec,
+    }
+    _save_json(phase_path, payload, out_dir, s3_sync_prefix)
+    return payload
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Exp 17D: Colab Hard-Science Ablation Suite.")
     p.add_argument("--out-dir", required=True)
@@ -2020,6 +2538,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         elif ph == "rope_vs_abspos_disentanglement":
             summary["phases"][ph] = run_phase_rope_vs_abspos_disentanglement(
+                out_dir=out_dir,
+                s3_sync_prefix=args.s3_sync_prefix,
+                device=device,
+                compute_dtype=compute_dtype,
+                train_steps=args.train_steps,
+                batch_size=args.batch_size,
+                p2_train_steps=args.p2_train_steps,
+                dry=args.dry,
+                resume=args.resume,
+                t_start=t_start,
+                max_minutes=args.max_minutes,
+            )
+        elif ph == "alibi_and_early_mlp_anatomy":
+            summary["phases"][ph] = run_phase_alibi_and_early_mlp_anatomy(
                 out_dir=out_dir,
                 s3_sync_prefix=args.s3_sync_prefix,
                 device=device,

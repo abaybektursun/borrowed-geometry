@@ -734,7 +734,7 @@ def compute_lowfreq_rope_mask(
         raise ValueError(f"l_ref must be >= 1, got {l_ref}")
 
     omegas = torch.zeros(hd, dtype=torch.float64)
-    if arch.lower() in ("musicgen", "gpt2", "opt"):
+    if arch.lower() in ("musicgen", "gpt2", "opt", "bloom"):
         pass  # No RoPE -> all frequencies 0.0 (100% low-frequency pass-through)
     elif inv_freq is not None and inv_freq.numel() > 0:
         f = inv_freq.detach().cpu().to(torch.float64).reshape(-1)
@@ -863,6 +863,32 @@ def extract_canonical_attn_layer(
             b_Q = layer.q_proj.bias.detach().cpu().to(torch.float64).view(n_q, head_dim)
         if layer.k_proj.bias is not None:
             b_K = layer.k_proj.bias.detach().cpu().to(torch.float64).view(n_kv, head_dim)
+    elif hasattr(layer, "self_attention") and hasattr(layer.self_attention, "query_key_value"):
+        # BLOOM ALiBi block: fused QKV shape [n_heads * 3 * head_dim, d_model] -> [n_heads, 3, head_dim, d_model]
+        attn = layer.self_attention
+        norm = layer.input_layernorm
+        norm_type = "layernorm"
+        arch = "bloom"
+        n_q = int(getattr(attn, "num_heads", 0) or getattr(cfg, "n_head", 0))
+        d_model = int(attn.query_key_value.weight.shape[1])
+        head_dim = d_model // n_q
+        n_kv = n_q
+        w_qkv = attn.query_key_value.weight.detach().cpu().to(torch.float64).view(n_q, 3, head_dim, d_model)
+        W_Q_raw = w_qkv[:, 0].contiguous()
+        W_K_raw = w_qkv[:, 1].contiguous()
+        W_V_raw = w_qkv[:, 2].contiguous()
+        W_O_raw = (
+            attn.dense.weight.detach()
+            .cpu()
+            .to(torch.float64)
+            .view(d_model, n_q, head_dim)
+            .permute(1, 0, 2)
+            .contiguous()
+        )
+        if attn.query_key_value.bias is not None:
+            b_qkv = attn.query_key_value.bias.detach().cpu().to(torch.float64).view(n_q, 3, head_dim)
+            b_Q = b_qkv[:, 0].contiguous()
+            b_K = b_qkv[:, 1].contiguous()
     elif hasattr(layer, "attn") and hasattr(layer.attn, "c_attn"):
         # GPT-2 style Conv1D fused QKV (weight shape [d_model, 3*d_model], transposed vs nn.Linear)
         attn = layer.attn
