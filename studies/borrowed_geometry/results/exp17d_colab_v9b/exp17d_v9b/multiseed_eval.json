@@ -1,0 +1,82 @@
+{
+  "schema_version": "exp17.v1",
+  "phase": "multiseed_eval",
+  "dry": false,
+  "n_evaluated": 3,
+  "aggregated": {
+    "integers_100M": {
+      "n_seeds": 3,
+      "seeds": [
+        42,
+        101,
+        202
+      ],
+      "phi_platonic_mean": 0.0014314656532516197,
+      "phi_platonic_std": 0.0005064103306380248,
+      "phi_wang_unsigned_mean": 0.2737001552611889,
+      "phi_wang_unsigned_std": 0.033217418544011425,
+      "phi_bento_single_head_mean": 0.5378733175700285,
+      "phi_bento_single_head_std": 0.003729690255591256,
+      "beta_eff_mean": 1.050775786164044,
+      "beta_eff_std": 0.3010740068196792,
+      "c1a_l64_mean": 1.0219303369522095,
+      "c1a_l64_std": 0.0008793054278954186,
+      "c2_l64_mean": 0.9278696986536185,
+      "c2_l64_std": 0.04919089365666382,
+      "p2_ord_l64_mean": 0.728590153157711,
+      "p2_ord_l64_std": 0.06638206377750439,
+      "p2_shuf_l64_mean": 0.9970663400987784,
+      "p2_shuf_l64_std": 0.004729121664480031
+    }
+  },
+  "rows": [
+    {
+      "ckpt_id": "integers_s101_100M",
+      "universe": "integers",
+      "seed": 101,
+      "tokens_m": 100,
+      "phi_platonic": 0.0009553631823190668,
+      "phi_kcomp": 0.03030009393584757,
+      "phi_wang_unsigned": 0.24472103748696625,
+      "phi_bento_single_head": 0.5368780972139632,
+      "beta_eff": 0.9007425936335505,
+      "c1a_l64": 1.022713866084814,
+      "c2_l64": 0.9159780256450176,
+      "p2_ord_l64": 0.7969829142093658,
+      "p2_shuf_l64": 0.9923578947782516,
+      "species": "null"
+    },
+    {
+      "ckpt_id": "integers_s202_100M",
+      "universe": "integers",
+      "seed": 202,
+      "tokens_m": 100,
+      "phi_platonic": 0.001963534321629368,
+      "phi_kcomp": 0.03435588728389112,
+      "phi_wang_unsigned": 0.2664283965296717,
+      "phi_bento_single_head": 0.5419996660597624,
+      "beta_eff": 0.8541987734529618,
+      "c1a_l64": 1.0209793411195278,
+      "c2_l64": 0.9819163158535957,
+      "p2_ord_l64": 0.6644204333424568,
+      "p2_shuf_l64": 0.9970252551138401,
+      "species": "null"
+    },
+    {
+      "ckpt_id": "integers_s42_100M",
+      "universe": "integers",
+      "seed": 42,
+      "tokens_m": 100,
+      "phi_platonic": 0.0013754994558064242,
+      "phi_kcomp": 0.037912652586503406,
+      "phi_wang_unsigned": 0.3099510317669288,
+      "phi_bento_single_head": 0.5347421894363602,
+      "beta_eff": 1.39738599140562,
+      "c1a_l64": 1.0220978036522865,
+      "c2_l64": 0.8857147544622421,
+      "p2_ord_l64": 0.7243671119213104,
+      "p2_shuf_l64": 1.0018158704042435,
+      "species": "null"
+    }
+  ]
+}
