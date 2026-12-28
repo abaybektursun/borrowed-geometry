@@ -734,7 +734,7 @@ def compute_lowfreq_rope_mask(
         raise ValueError(f"l_ref must be >= 1, got {l_ref}")
 
     omegas = torch.zeros(hd, dtype=torch.float64)
-    if arch.lower() in ("musicgen", "gpt2", "opt", "bloom"):
+    if arch.lower() in ("musicgen", "gpt2", "opt", "bloom", "tinylm_alibi", "tinylm_abs", "tinylm_nope"):
         pass  # No RoPE -> all frequencies 0.0 (100% low-frequency pass-through)
     elif inv_freq is not None and inv_freq.numel() > 0:
         f = inv_freq.detach().cpu().to(torch.float64).reshape(-1)
@@ -840,8 +840,19 @@ def extract_canonical_attn_layer(
         if attn.k_proj.bias is not None:
             b_K = attn.k_proj.bias.detach().cpu().to(torch.float64).view(n_kv, head_dim)
     elif hasattr(layer, "q_proj") and hasattr(layer, "norm1"):
-        # TinyCompilerBlock / _FeynmanAttnBlock
-        arch = "feynman_v2" if type(layer).__name__ == "_FeynmanAttnBlock" else "tinylm"
+        # TinyCompilerBlock / _FeynmanAttnBlock / _PEBlock (Exp 17H)
+        if type(layer).__name__ == "_FeynmanAttnBlock":
+            arch = "feynman_v2"
+        else:
+            pe_v = str(getattr(layer, "pe_variant", "rope"))
+            if pe_v == "alibi":
+                arch = "tinylm_alibi"
+            elif pe_v == "abs_learned":
+                arch = "tinylm_abs"
+            elif pe_v == "nope":
+                arch = "tinylm_nope"
+            else:
+                arch = "tinylm"
         norm = layer.norm1
         norm_type = "layernorm" if isinstance(norm, nn.LayerNorm) else "rmsnorm"
         d_model = int(layer.hidden_size)
@@ -1203,6 +1214,8 @@ def compute_p_prev_probe_layer(
     """
     B = max(2, int(batch_size))
     T = max(8, int(seq_len))
+    if layer_w.arch in ("musicgen", "gpt2", "opt", "tinylm_abs") and embed_positions is not None:
+        T = min(T, int(embed_positions.shape[0]))
     D = layer_w.d_model
     hd = layer_w.head_dim
 
@@ -1225,7 +1238,7 @@ def compute_p_prev_probe_layer(
     z = z / torch.sqrt((z ** 2).mean(dim=-1, keepdim=True)).clamp_min(1e-12)
 
     x = math.sqrt(0.75) * u + math.sqrt(0.25) * z
-    if layer_w.arch == "musicgen" and embed_positions is not None:
+    if layer_w.arch in ("musicgen", "gpt2", "opt", "tinylm_abs") and embed_positions is not None:
         pos_emb = embed_positions[:T].detach().cpu().to(torch.float64).unsqueeze(0)
         x = x + pos_emb
     x = x / torch.sqrt((x ** 2).mean(dim=-1, keepdim=True)).clamp_min(1e-12)
@@ -1244,6 +1257,19 @@ def compute_p_prev_probe_layer(
     k = _apply_rope_from_omegas_f64(k, layer_w.rope_omegas, pos)
 
     logits = torch.matmul(q, k.transpose(-2, -1)) / math.sqrt(float(hd))
+    if layer_w.arch in ("bloom", "tinylm_alibi"):
+        # Add exact Press et al. geometric ALiBi slopes: -m_h * (i - j)
+        H = layer_w.n_q_heads
+        closest_pow2 = 2 ** math.floor(math.log2(H))
+        base = 2.0 ** (-(2.0 ** -(math.log2(closest_pow2) - 3.0)))
+        slopes = torch.pow(torch.tensor(base, dtype=torch.float64), torch.arange(1, 1 + closest_pow2, dtype=torch.float64))
+        if closest_pow2 != H:
+            eb = 2.0 ** (-(2.0 ** -(math.log2(2 * closest_pow2) - 3.0)))
+            nrem = min(closest_pow2, H - closest_pow2)
+            slopes = torch.cat([slopes, torch.pow(torch.tensor(eb, dtype=torch.float64), torch.arange(1, 1 + 2 * nrem, 2, dtype=torch.float64))])
+        idx = torch.arange(T, dtype=torch.float64)
+        rel = idx[:, None] - idx[None, :]  # i - j
+        logits = logits - slopes.view(1, H, 1, 1) * rel.view(1, 1, T, T)
     causal_block = torch.triu(torch.ones((T, T), dtype=torch.bool), diagonal=1)
     logits = logits.masked_fill(causal_block.view(1, 1, T, T), float("-inf"))
     attn = torch.softmax(logits, dim=-1)  # [B, H, T, T]
