@@ -66,6 +66,7 @@ from studies.borrowed_geometry.lib.backbones import (
     evict_hf_model_cache,
 )
 from studies.borrowed_geometry.lib.exp15c_language_vonneumann import (
+    _decode_single,
     _get_final_norm,
     _get_layer_residual_norms,
     _get_lm_head,
@@ -599,7 +600,11 @@ def _score_item_logits(
     exact = all(int(preds[j]) == int(target_ids[j]) for j in range(M))
     first_ok = int(preds[0]) == int(target_ids[0])
     mean_lp = sum(float(lp[j, int(target_ids[j])].item()) for j in range(M)) / float(max(M, 1))
-    is_blank = bool(is_blank_prediction(tokenizer, int(preds[0]))) if tokenizer is not None else False
+    is_blank = (
+        bool(is_blank_prediction(_decode_single(tokenizer, int(preds[0]))))
+        if tokenizer is not None
+        else False
+    )
     return exact, first_ok, mean_lp, is_blank
 
 
@@ -814,8 +819,6 @@ def calibrate_rmsnorm_only_task_agnostic(
 
     for p in hf_model.parameters():
         p.requires_grad_(False)
-    frozen_after = _param_sha256([p for p in hf_model.parameters() if not p.requires_grad and p not in set(trainable_norms)])
-    # Compare exact non-trainable subset
     assert frozen_before == _param_sha256([p for p in hf_model.parameters() if id(p) not in seen_ids])
     return {
         "n_trainable_params": int(n_trainable),

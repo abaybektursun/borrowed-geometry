@@ -9,10 +9,27 @@ from studies.borrowed_geometry.experiments.exp17f_goodfire_math_logic import (
     _DEMO_ADD3,
     _DEMO_MUL1,
     _count_base10_carries,
+    _score_item_logits,
     build_disjoint_carry_cartridge_train_items,
     build_goodfire_benchmark_suite,
     main,
 )
+
+
+def test_score_item_logits_with_real_tokenizer_interface():
+    import torch
+
+    class _StubTok:
+        def decode(self, ids, skip_special_tokens=False):
+            return {0: " Paris", 1: " __", 2: "42"}[int(ids[0])]
+
+    logits_blank = torch.tensor([[-5.0, 10.0, -5.0]])
+    exact, first_ok, _, is_blank = _score_item_logits(logits_blank, (0,), _StubTok())
+    assert not exact and not first_ok and is_blank is True
+
+    logits_ok = torch.tensor([[10.0, -5.0, -5.0]])
+    exact2, first_ok2, _, is_blank2 = _score_item_logits(logits_ok, (0,), _StubTok())
+    assert exact2 and first_ok2 and is_blank2 is False
 
 
 def test_arithmetic_carry_stratification_and_zero_overlap():
