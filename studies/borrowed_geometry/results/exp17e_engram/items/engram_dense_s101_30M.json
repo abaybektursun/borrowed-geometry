@@ -1,0 +1,33 @@
+{
+  "tag": "engram_dense_s101_30M",
+  "variant": "engram_dense",
+  "tokens_m": 30,
+  "lm_modes": {
+    "intact_val_loss": 3.875345140695572,
+    "intact_ppl": 48.199330971243825,
+    "attn_only_no_engram_val_loss": 9.8769371509552,
+    "attn_only_no_engram_ppl": 19475.97923182928,
+    "attn_plus_engram_zero_mlp_val_loss": 9.011998057365417,
+    "attn_plus_engram_zero_mlp_ppl": 8200.890766105662
+  },
+  "assoc_modes": {
+    "intact_assoc_top1": 0.0,
+    "attn_only_no_engram_assoc_top1": 0.0,
+    "attn_plus_engram_zero_mlp_assoc_top1": 0.0
+  },
+  "phi_kcomp": 0.0272765122425143,
+  "phi_platonic": 0.0006937650391815549,
+  "phi_wang_unsigned": 0.08509367644332037,
+  "phi_bento_single_head": 0.19156552607613883,
+  "beta_eff": 0.3416957625031433,
+  "empirical_logit_rms": 0.2740278383716941,
+  "c1a_l16": 1.0550093539059162,
+  "c1a_l64": 0.9938871823251247,
+  "c2_l16": 0.5216551851481199,
+  "c2_l64": 0.7071290574967861,
+  "p2_shuf_l16": 0.9851840920746326,
+  "p2_shuf_l64": 0.9871699176728725,
+  "p2_shuf_length_gain": -0.0019858255982398987,
+  "train_ce_loss": 3.800500273704529,
+  "step": 458
+}

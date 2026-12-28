@@ -1153,6 +1153,69 @@ All Phase V results below are verified directly from persisted JSON artifacts (`
   - `K=36` (`-21.75B`): cutting Early `L4..7` (`asym_L4_39`) retains **`2-shot Trivia = 0.80` (`PPL = 31.38`)**, whereas cutting Late `L40..43` (`asym_L8_43`) collapses **`2-shot Trivia = 0.43` (`-37 pp` vs Early, `-52 pp` vs `K=32`, `PPL = 43.91`)**.
 - **48-Layer White-Box Logit Lens Causal Proof:** In intact `K=0`, `P(gold)` remains **flat `< 0.08` across all first 39 layers (`L0..L38`)**, then ignites exclusively across **`L40..L46` (`0.134 [L39] → 0.321 [L40] → 0.640 [L43] → 0.948 [L46]`)**. Stripped `sym_K32` preserves exact ignition (`0.028 → 0.228 → 0.544 → 0.824`), while cutting `L40..43` (`asym_L8_43`) **flatlines `L40..L43` (`0.115 → 0.122 → 0.108 → 0.087`)**.
 
+---
+
+## Experiment 17D Wave-10b — Full `3 × 3 = 9` Matched-LR Genesis Matrix Closure (`Mixed Integers 100M n=3`)
+
+- **Artifacts:** [`results/exp17d_colab_v9b/exp17d_v9b/multiseed_eval/items/`](results/exp17d_colab_v9b/exp17d_v9b/multiseed_eval/items/) (`integers_s42/s101/s202_100M.json`), combined with `v7` (`English 30M n=3`) and `v8` (`Proteins 100M n=3`).
+- **Matched-LR (`6e-4 → 5.8e-4`) `3 Universes × 3 Seeds = 9` Summary:**
+  - **`English 30M` (`n=3`):** `3/3` crystallize (`Φ_K-comp = 0.1657 ± 0.0174`, `C1a = 0.2759 ± 0.0293`, `C2 = 0.2043 ± 0.0077`, `P2_ord = 0.2646 ± 0.0122`).
+  - **`UniRef50 Proteins 100M` (`n=3`):** `3/3` crystallize (`Φ_K-comp = 0.2181 ± 0.0233`, `C2 = 0.2141 ± 0.0415`), with `2/3` (`s101`, `s202`) solving all 3 physics tasks **natively at `β=1.0`** (`C1a = 0.2516 / 0.2350`, `C2 = 0.1826 / 0.1986`, `P2_ord = 0.2205 / 0.2240`) and `s42` unlocking via `β=8`.
+  - **`Mixed Integers 100M` (`n=3`):** **`3/3` hard null** (`Φ_K-comp = 0.0342 ± 0.0038`, `Φ_Platonic = 0.00143 ± 0.00051`, `C1a = 1.0219 ± 0.0009`, `C2 = 0.9279 ± 0.0492`, `Shuffled-P2 = 0.9971 ± 0.0047`). Both prior-art baselines false-positive on all `3/3` null seeds (`Bento = 0.5379 ± 0.0037`, `Wang = 0.2737 ± 0.0333`), while `Φ_K-comp` separates `6/6` crystals from `3/3` hard nulls with **`AUROC = 1.0000`**.
+
+---
+
+## Phase VI — Experiment 17E: DeepSeek Engram (`arXiv:2601.07372`) Attention Purification Twin Study (`n = 2`, `100M` Tokens)
+
+- **Setup:** `5` matched `12L, d=512, 8H` RoPE architectures initialized from **bit-identical step-0 Attention & embedding weights** across `n = 2` seeds (`42, 101`), trained identically to `100M` FineWeb-Edu tokens (`V=4096`): `dense`, `engram_dense` (Layer-2 multi-head prime-hashed bigram+trigram lookup + RMSNorm dot-product gate + causal `k=4` depthwise conv), `engram_frozen_ctrl` (identical gating/conv params with frozen random N-gram tables), `moe_learned` (`E=8, top_k=2`), and `engram_moe` (MoE + Layer-2 Engram hybrid). Evaluated after stripping **100% of MLPs AND 100% of Engram** (`RowShuffle = 1.029 ± 0.002` across all `10/10` runs).
+- **Artifacts:** [`results/exp17e_engram/summary.json`](results/exp17e_engram/summary.json), [`results/exp17e_engram/runs/`](results/exp17e_engram/runs/), [`results/phase5_figures/fig7_phase6_engram_and_goodfire.png`](results/phase5_figures/fig7_phase6_engram_and_goodfire.png).
+
+| Variant (`n=2`, `100M`) | `Intact PPL` | `0%-MLP + Engram PPL` | `Bypass Ratio` | `0%-MLP / 0%-Eng PPL` | `Φ_K-comp` | **`0%-MLP C1a (L64)`** | **`0%-MLP C2 (L64)`** |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `dense` | `26.80 ± 0.46` | — | `1.00×` | `8,797` | `0.3490 ± 0.0468` | `0.2479 ± 0.0018` | `0.2080 ± 0.0055` |
+| `engram_frozen_ctrl` *(neg ctrl)* | `27.03 ± 0.23` | `13,102 ± 4,884` | **`0.96×`** | `12,446` | `0.3364 ± 0.0710` | `0.2356 ± 0.0342` | `0.2097 ± 0.0012` |
+| `engram_dense` | `26.76 ± 0.09` | `7,865 ± 2,242` | **`1.99×`** | `14,893` | `0.2597 ± 0.1496` | `0.2526 ± 0.0321` | **`0.1946 ± 0.0065`** (`-6.4%`) |
+| `moe_learned` | `24.22 ± 0.41` | — | `1.00×` | `3,887` | `0.2607 ± 0.0590` | **`0.2276 ± 0.0017`** (`-8.2%`) | **`0.1927 ± 0.0059`** (`-7.4%`) |
+| **`engram_moe`** | **`24.18 ± 0.37`** | **`2,291 ± 282`** | **`2.76×`** | `6,448` | `0.3027 ± 0.0321` | **`0.2329 ± 0.0047`** (`-6.1%`) | **`0.1951 ± 0.0001`** (`-6.2%`) |
+
+- **Verified Mechanistic Findings:**
+  1. **Learned Layer-2 Engram Realizes a Causal `2.0×–2.8×` Outer BPE Shell Bypass:** Keeping only Layer-2 Engram with `0%` MLPs reduces FineWeb-Edu PPL by **`1.99×`** (`engram_dense`) and **`2.76×`** (`engram_moe`: `2,291 ± 282`, `3.84×` below `dense` `0%`-MLP `8,797`), while cutting `10M` intact PPL by `-14.7%` (`115.1` vs `135.0`). Freezing the N-gram lookup tables (`engram_frozen_ctrl`) destroys both the bypass (**`0.96×`**) and intact PPL (`27.03` > `dense` `26.80`), and collapses `Shuffled-P2` on `0/2` seeds (`0.982 / 0.921`).
+  2. **Sparse MoE & Engram+MoE Sharpen Pure-Attention Physics Reproducibly:** `moe_learned` beats `dense` on both seeds for `0%`-MLP `C1a` (`-8.2%`) and `C2` (`-7.4%`); `engram_moe` combines best intact PPL (`24.18`), strongest `0%`-MLP lexical bypass (`2.76×`), sharper `C1a` (`-6.1%`) and `C2` (`-6.2%`), and tighter `Φ_K-comp` (`0.3027 ± 0.0321`).
+
+---
+
+## Phase VI — Experiment 17F: Goodfire (`arXiv:2510.24256`) Math vs. Logic `0%`-MLP Dissociation, 4-Layer MoE Arithmetic ALU, & Hot-Swappable SwiGLU Carry Cartridge
+
+- **Setup:** `10` zero-overlap multi-token benchmarks across `4` cognitive regimes — Pure Symbolic Logic (`assoc_copy`, `sub_cipher`, `syllogism_2hop`, `boolean_mp`), Open-Book Counterfactual QA, Output-Length-Matched Multi-Digit Arithmetic stratified by base-10 carry kinks (`2d/3d no_carry` vs `2d carry / 3d multicarry`, plus `1d mul_table`), and Closed-Book 2-Shot Trivia (`CURATED_ROM_TRIVIA_100`) — evaluated on `Qwen/Qwen2.5-7B` (`L10..17 0%`-MLP + hot-swappable `d_ff=256` SwiGLU Carry Cartridge trained on `400` strictly disjoint synthetic carry pairs) and `Qwen/Qwen3-30B-A3B-Base` (`K=0..40` + 4 asymmetric shell carves + `row_shuffle_K24`, reusing verified S3 `bias_only` calibration states with zero recalibration).
+- **Artifacts:** [`results/exp17f_goodfire/summary.json`](results/exp17f_goodfire/summary.json), [`results/exp17f_goodfire/qwen25_goodfire.json`](results/exp17f_goodfire/qwen25_goodfire.json), [`results/exp17f_goodfire/qwen3_30b_goodfire.json`](results/exp17f_goodfire/qwen3_30b_goodfire.json), [`results/phase5_figures/fig7_phase6_engram_and_goodfire.png`](results/phase5_figures/fig7_phase6_engram_and_goodfire.png).
+
+### 1. `Qwen/Qwen2.5-7B` (`L10..17` `0%`-MLP): Tropical Carry Kink (`-18 pp`) + `+34 pp` Carry-Cartridge Rescue & Bit-Exact `0.0` Unplug
+| Condition | `Assoc Copy` | `OpenBook QA` | `3d No-Carry` | **`3d Multi-Carry`** | `1d Mul` | `Trivia-100` |
+|---|---:|---:|---:|---:|---:|---:|
+| `Intact` | `100%` | `87%` | `100%` | **`98%`** | `100%` | `97%` |
+| `L10..17 0%-MLP Raw` | `79%` | `12%` | `4%` | **`0%`** | `86%` | `77%` |
+| `L10..17 Rung 1` (`0.001%` RMSNorm, WT2) | `96%` | `18%` | `28%` | `34%` | `98%` | `91%` |
+| **`L10..17 Rung 2` (`bias_only`, WT2)** | `94%` | `25%` | **`84%`** | **`66%` (`-18 pp` kink!)** | `100%` | `95%` |
+| **`+ SwiGLU Carry Cartridge` (disjoint)** | **`94%`** | `23%` | **`86%`** | **`100%` (`+34 pp`!)** | `100%` | **`95%`** |
+| `Unplugged` (`max_abs_logit_diff`) | — | — | — | **`0.0` (exact!)** | — | — |
+| `L10..17 RowShuffle(Attn)` kill-switch | `8%` | **`0%`** | **`0%`** | **`0%`** | **`2%`** | **`63%`** |
+
+### 2. `Qwen/Qwen3-30B-A3B-Base`: Discovery of the Exact 4-Layer Multi-Digit Arithmetic ALU (`L36..39`)
+| Config | `K` | Shell Dissected | `Assoc Copy` | `Logic` | `OpenBk` | **`Multi-Digit Add (NoCry / Cry)`** | **`1d Mul`** | **`Trivia-100`** |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| `K0_intact` | `0` | Full 48L | `100%` | `80.7%` | `96.7%` | `98% / 100%` | `100%` | `96.0%` |
+| `K24_sym` (`L12..35`) | `24` | Middle 50% stripped (`-14.5B`) | `96%` | `54.7%` | `56.7%` | **`98% / 98%`** | `100%` | `94.0%` |
+| **`asym_L8_35`** (`L8..35`) | **`28`** | Cuts `L8..11`, **keeps `L36..39`** | `90%` | `39.6%` | `51.7%` | **`95% / 97%`** | **`100%`** | `92.0%` |
+| **`asym_L12_39`** (`L12..39`) | **`28`** | Keeps `L8..11`, **cuts `L36..39`** | `85%` | **`49.0%`** | **`51.7%`** | **`24% / 21%` (`-73.5 pp`!)** | **`100%`** | `89.0%` |
+| `K32_sym` (`L8..39`) | `32` | Cuts `L8..11` + `L36..39` (`-19.3B`) | **`92%`** | `39.6%` | `41.7%` | `13% / 16%` | `90.0%` | `95.0%` |
+| `asym_L4_39` (`L4..39`) | `36` | Also cuts **`L4..7`** | `52%` | `24.0%` | `33.3%` | `0% / 0%` | **`26.0%`** (`-64 pp`) | `80.0%` |
+| `asym_L8_43` (`L8..43`) | `36` | Keeps `L4..7`, cuts **`L40..43`** | `42%` | `26.6%` | `28.3%` | `0% / 0%` | `6.0%` | **`43.0%`** (`-37 pp`) |
+| `K40_sym` (`L4..43`) | `40` | Cuts `L4..43` (`-24.2B`) | `27%` | `19.3%` | `26.7%` | `0% / 0%` | `4.0%` | `36.0%` |
+| `row_shuffle_K24` | `24` | Attention kill-switch | **`0%`** | **`0.0%`** | **`0.0%`** | **`0% / 0%`** | **`0.0%`** | **`0.0%`** |
+
+- **Clean Three-Shell Spatial Separation Inside a 30B Sparse MoE:** (1) The middle 24 MoE layers (`L12..35`, `-14.5B`) can be deleted with **zero loss to multi-digit addition (`98%/98%`) or `1d` multiplication (`100%`)**; (2) the entire multi-digit addition ALU is concentrated inside **4 upper-inner MoE layers (`L36..39`, 8.3% of depth)** — shifting a matched `K=28` (`-16.9B`) cut by 4 layers (`asym_L8_35 → asym_L12_39`) collapses multi-digit addition by **`-73.5 pp` (`96% → 22.5%`)** while `Logic` rises (`39.6% → 49.0%`), `1d Mul` stays `100%`, and `Trivia` stays `89%`; (3) memorized `1d` times-table lookup resides in **`L4..7`** (`90% → 26%` when cut), while closed-book factual trivia readout resides in **`L40..43`** (`80% → 43%` when cut).
+
+
 
 
 

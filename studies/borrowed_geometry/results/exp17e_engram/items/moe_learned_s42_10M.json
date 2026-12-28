@@ -1,0 +1,30 @@
+{
+  "tag": "moe_learned_s42_10M",
+  "variant": "moe_learned",
+  "tokens_m": 10,
+  "lm_modes": {
+    "intact_val_loss": 4.878354728221893,
+    "intact_ppl": 131.4142737285274,
+    "attn_only_no_engram_val_loss": 7.672934383153915,
+    "attn_only_no_engram_ppl": 2149.379302982955
+  },
+  "assoc_modes": {
+    "intact_assoc_top1": 0.0,
+    "attn_only_no_engram_assoc_top1": 0.0
+  },
+  "phi_kcomp": 0.005879902289597147,
+  "phi_platonic": 0.00013174097147446005,
+  "phi_wang_unsigned": 0.06253866732603992,
+  "phi_bento_single_head": 0.09275589487857719,
+  "beta_eff": 0.2172607599025562,
+  "empirical_logit_rms": 0.2202853257767856,
+  "c1a_l16": 1.0548550821840763,
+  "c1a_l64": 0.9937800988554955,
+  "c2_l16": 0.9245163835585117,
+  "c2_l64": 0.8668650649487972,
+  "p2_shuf_l16": 0.986364345997572,
+  "p2_shuf_l64": 0.9886964298784733,
+  "p2_shuf_length_gain": -0.0023320838809013367,
+  "train_ce_loss": 4.858065366744995,
+  "step": 153
+}
