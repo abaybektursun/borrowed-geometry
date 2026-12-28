@@ -1,0 +1,550 @@
+{
+  "schema_version": "exp17.v1",
+  "experiment": "exp17j_zeroshot_robotics_teleport",
+  "dry": false,
+  "source": "feynman_v2",
+  "targets": [
+    "qwen25_7b",
+    "llama31_8b",
+    "qwen3_30b"
+  ],
+  "envs": [
+    "arm2link",
+    "quad2d"
+  ],
+  "elapsed_min": 34.11897115310033,
+  "classical_baselines": {
+    "arm2link": {
+      "oracle": {
+        "pre_shock_rmse": 0.01023694733452702,
+        "post_shock_rmse": 0.012227422134327096,
+        "peak_overshoot": 0.02459222997530285,
+        "settling_steps": 0.0,
+        "crash_rate": 0.0,
+        "torque_mse_post": 0.0
+      },
+      "nominal_pd": {
+        "pre_shock_rmse": 0.6724463154765314,
+        "post_shock_rmse": 1.6508317895222926,
+        "peak_overshoot": 2.3218393757363764,
+        "settling_steps": 85.84375,
+        "crash_rate": 0.015625,
+        "torque_mse_post": 23063.94703906955
+      },
+      "ff_rls": {
+        "pre_shock_rmse": 0.07050711433427724,
+        "post_shock_rmse": 0.10904703467918812,
+        "peak_overshoot": 0.24964738530316707,
+        "settling_steps": 13.890625,
+        "crash_rate": 0.0,
+        "torque_mse_post": 175.19999000118509
+      }
+    },
+    "quad2d": {
+      "oracle": {
+        "pre_shock_rmse": 0.01536634652626015,
+        "post_shock_rmse": 0.023512218590208026,
+        "peak_overshoot": 0.04750450354972888,
+        "settling_steps": 0.0,
+        "crash_rate": 0.0,
+        "torque_mse_post": 0.0
+      },
+      "nominal_pd": {
+        "pre_shock_rmse": 0.01536961423095342,
+        "post_shock_rmse": 1.2059312291282382,
+        "peak_overshoot": 1.5811804879926517,
+        "settling_steps": 84.53125,
+        "crash_rate": 0.0,
+        "torque_mse_post": 185.76308947339245
+      },
+      "ff_rls": {
+        "pre_shock_rmse": 0.010035009155212325,
+        "post_shock_rmse": 0.051302672684551145,
+        "peak_overshoot": 0.12546255658755207,
+        "settling_steps": 3.859375,
+        "crash_rate": 0.0,
+        "torque_mse_post": 2.41531167141788
+      }
+    }
+  },
+  "source_bus_meta": {
+    "train_final_mse": 0.261362761259079,
+    "eval_total_mse": 0.25474411249160767,
+    "eval_c1a_mse": 0.9805601835250854,
+    "eval_c2a_mse": 0.2890138030052185,
+    "elapsed_sec": 13.3175208568573
+  },
+  "source_evals": {
+    "arm2link": {
+      "eval": {
+        "pre_shock_rmse": 0.375713194898072,
+        "post_shock_rmse": 0.44830220151866235,
+        "peak_overshoot": 0.6488198029417003,
+        "settling_steps": 81.203125,
+        "crash_rate": 0.125,
+        "torque_mse_post": 1991.1742796007804
+      },
+      "final_loss": 0.414861798286438
+    },
+    "quad2d": {
+      "eval": {
+        "pre_shock_rmse": 0.02711356236562248,
+        "post_shock_rmse": 0.04179477307553845,
+        "peak_overshoot": 0.09136597914387806,
+        "settling_steps": 2.28125,
+        "crash_rate": 0.0,
+        "torque_mse_post": 0.8184392907330585
+      },
+      "final_loss": 0.0014417897909879684
+    }
+  },
+  "targets_summary": {
+    "qwen25_7b": {
+      "source": "feynman_v2",
+      "target": "qwen25_7b",
+      "d_src": 512,
+      "d_tgt": 3584,
+      "target_bus_meta": {
+        "train_final_mse": 0.2358955591917038,
+        "eval_total_mse": 0.22740978002548218,
+        "eval_c1a_mse": 1.0233047008514404,
+        "eval_c2a_mse": 0.14455847442150116,
+        "elapsed_sec": 95.7820348739624
+      },
+      "rowshuffle_bus_meta": {
+        "train_final_mse": 0.4386003613471985,
+        "eval_total_mse": 0.4533427953720093,
+        "eval_c1a_mse": 1.0310685634613037,
+        "eval_c2a_mse": 0.6987925171852112,
+        "elapsed_sec": 96.40655755996704
+      },
+      "gauge_diagnostics": {
+        "in_proc_fit_r2": 0.8779077613972268,
+        "out_proc_ols_fit_r2": 0.4539195464759255,
+        "out_proc_iso_fit_r2": 0.34747103341915186,
+        "out_ridge_fit_r2": 0.9296639039732085
+      },
+      "platos_key_raw_english_r2": null,
+      "envs": {
+        "arm2link": {
+          "native_target": {
+            "pre_shock_rmse": 0.19845163170074787,
+            "post_shock_rmse": 0.28310517369968047,
+            "peak_overshoot": 0.314111484368767,
+            "settling_steps": 48.03125,
+            "crash_rate": 0.0625,
+            "torque_mse_post": 473.13789486234464
+          },
+          "teleport_proc_ols": {
+            "pre_shock_rmse": 0.5513175692321581,
+            "post_shock_rmse": 0.870957744923134,
+            "peak_overshoot": 1.4030551704072687,
+            "settling_steps": 85.3125,
+            "crash_rate": 0.078125,
+            "torque_mse_post": 9115.59408214084
+          },
+          "teleport_proc_iso": {
+            "pre_shock_rmse": 1.0193425692289124,
+            "post_shock_rmse": 1.3679598476718495,
+            "peak_overshoot": 1.9710314795531878,
+            "settling_steps": 85.875,
+            "crash_rate": 0.640625,
+            "torque_mse_post": 17143.185112204534
+          },
+          "teleport_orth_both": {
+            "pre_shock_rmse": 0.7529847508192151,
+            "post_shock_rmse": 1.0399370146744142,
+            "peak_overshoot": 1.5737255124151175,
+            "settling_steps": 85.6875,
+            "crash_rate": 0.15625,
+            "torque_mse_post": 7874.134220557742
+          },
+          "teleport_ridge": {
+            "pre_shock_rmse": 0.7833517190547419,
+            "post_shock_rmse": 1.1922800117833978,
+            "peak_overshoot": 1.8296257746362863,
+            "settling_steps": 85.75,
+            "crash_rate": 0.375,
+            "torque_mse_post": 7717.7883634320115
+          },
+          "teleport_platos_key_eng": null,
+          "teleport_rand_orth_mean": {
+            "pre_shock_rmse": 0.8808135032903059,
+            "post_shock_rmse": 1.4298769208606799,
+            "peak_overshoot": 2.0229654071535625,
+            "settling_steps": 85.86875,
+            "crash_rate": 0.015625,
+            "torque_mse_post": 15116.687635354461,
+            "post_shock_rmse_std": 0.005683469615780111
+          },
+          "teleport_rowshuffle": {
+            "pre_shock_rmse": 1.1160933477298784,
+            "post_shock_rmse": 1.5178239082874545,
+            "peak_overshoot": 2.075881900838102,
+            "settling_steps": 85.796875,
+            "crash_rate": 0.015625,
+            "torque_mse_post": 17365.164216596702
+          }
+        },
+        "quad2d": {
+          "native_target": {
+            "pre_shock_rmse": 0.0396051362245443,
+            "post_shock_rmse": 0.048280870814409856,
+            "peak_overshoot": 0.0990011052667843,
+            "settling_steps": 3.0,
+            "crash_rate": 0.0,
+            "torque_mse_post": 0.819070085889233
+          },
+          "teleport_proc_ols": {
+            "pre_shock_rmse": 0.8525170751665959,
+            "post_shock_rmse": 2.635006701028013,
+            "peak_overshoot": 3.348402604229887,
+            "settling_steps": 84.53125,
+            "crash_rate": 0.296875,
+            "torque_mse_post": 313.5184061308385
+          },
+          "teleport_proc_iso": {
+            "pre_shock_rmse": 1.9024902012763114,
+            "post_shock_rmse": 3.8739966105158716,
+            "peak_overshoot": 4.689448803674489,
+            "settling_steps": 84.53125,
+            "crash_rate": 0.96875,
+            "torque_mse_post": 282.44064122208823
+          },
+          "teleport_orth_both": {
+            "pre_shock_rmse": 0.5685920007302722,
+            "post_shock_rmse": 1.0402044470841345,
+            "peak_overshoot": 1.214950989676201,
+            "settling_steps": 84.53125,
+            "crash_rate": 0.0,
+            "torque_mse_post": 181.31197376195024
+          },
+          "teleport_ridge": {
+            "pre_shock_rmse": 0.14744625701983033,
+            "post_shock_rmse": 0.14161864393200327,
+            "peak_overshoot": 0.1922382912431857,
+            "settling_steps": 70.765625,
+            "crash_rate": 0.0,
+            "torque_mse_post": 3.6521075315992904
+          },
+          "teleport_platos_key_eng": null,
+          "teleport_rand_orth_mean": {
+            "pre_shock_rmse": 0.6938774632141117,
+            "post_shock_rmse": 1.8416696726362192,
+            "peak_overshoot": 2.2700581477249107,
+            "settling_steps": 84.53125,
+            "crash_rate": 0.0,
+            "torque_mse_post": 472.9226388772082,
+            "post_shock_rmse_std": 0.013933430741821896
+          },
+          "teleport_rowshuffle": {
+            "pre_shock_rmse": 3.7538949612255186,
+            "post_shock_rmse": 4.9994840411931785,
+            "peak_overshoot": 5.64112393930987,
+            "settling_steps": 84.53125,
+            "crash_rate": 1.0,
+            "torque_mse_post": 22.354889862286218
+          }
+        }
+      }
+    },
+    "llama31_8b": {
+      "source": "feynman_v2",
+      "target": "llama31_8b",
+      "d_src": 512,
+      "d_tgt": 4096,
+      "target_bus_meta": {
+        "train_final_mse": 0.24047154188156128,
+        "eval_total_mse": 0.23250432312488556,
+        "eval_c1a_mse": 1.0237114429473877,
+        "eval_c2a_mse": 0.15045824646949768,
+        "elapsed_sec": 123.77289533615112
+      },
+      "rowshuffle_bus_meta": {
+        "train_final_mse": 0.45363014936447144,
+        "eval_total_mse": 0.46408572793006897,
+        "eval_c1a_mse": 1.031974196434021,
+        "eval_c2a_mse": 0.7112076282501221,
+        "elapsed_sec": 124.10850167274475
+      },
+      "gauge_diagnostics": {
+        "in_proc_fit_r2": 0.8484879914846126,
+        "out_proc_ols_fit_r2": 0.4624109411630791,
+        "out_proc_iso_fit_r2": 0.36001608985052636,
+        "out_ridge_fit_r2": 0.9281048435924316
+      },
+      "platos_key_raw_english_r2": null,
+      "envs": {
+        "arm2link": {
+          "native_target": {
+            "pre_shock_rmse": 0.3610582709663775,
+            "post_shock_rmse": 0.45629432885535803,
+            "peak_overshoot": 0.7102743545450272,
+            "settling_steps": 76.125,
+            "crash_rate": 0.03125,
+            "torque_mse_post": 2600.4675080872676
+          },
+          "teleport_proc_ols": {
+            "pre_shock_rmse": 0.6187902110930954,
+            "post_shock_rmse": 0.8120833887201291,
+            "peak_overshoot": 1.4158632366586037,
+            "settling_steps": 85.703125,
+            "crash_rate": 0.28125,
+            "torque_mse_post": 11767.55682967776
+          },
+          "teleport_proc_iso": {
+            "pre_shock_rmse": 1.1363211365540915,
+            "post_shock_rmse": 1.2752384752236494,
+            "peak_overshoot": 1.8829106697208444,
+            "settling_steps": 85.875,
+            "crash_rate": 0.96875,
+            "torque_mse_post": 14999.010475454526
+          },
+          "teleport_orth_both": {
+            "pre_shock_rmse": 0.43664220774885754,
+            "post_shock_rmse": 0.6391312736039368,
+            "peak_overshoot": 1.0625951027861325,
+            "settling_steps": 85.21875,
+            "crash_rate": 0.09375,
+            "torque_mse_post": 5696.544890018508
+          },
+          "teleport_ridge": {
+            "pre_shock_rmse": 0.4091475984448203,
+            "post_shock_rmse": 0.567558595102241,
+            "peak_overshoot": 0.8215382168031342,
+            "settling_steps": 82.03125,
+            "crash_rate": 0.09375,
+            "torque_mse_post": 5063.74636403498
+          },
+          "teleport_platos_key_eng": null,
+          "teleport_rand_orth_mean": {
+            "pre_shock_rmse": 0.8890434737601665,
+            "post_shock_rmse": 1.4321995492324588,
+            "peak_overshoot": 2.0287096413786516,
+            "settling_steps": 85.86875,
+            "crash_rate": 0.015625,
+            "torque_mse_post": 15104.727750731636,
+            "post_shock_rmse_std": 0.0003174111003844094
+          },
+          "teleport_rowshuffle": {
+            "pre_shock_rmse": 0.7857311172552135,
+            "post_shock_rmse": 1.1821183258037495,
+            "peak_overshoot": 1.7156753432305374,
+            "settling_steps": 85.5,
+            "crash_rate": 0.046875,
+            "torque_mse_post": 10396.16977837993
+          }
+        },
+        "quad2d": {
+          "native_target": {
+            "pre_shock_rmse": 0.0521327218361344,
+            "post_shock_rmse": 0.060683070353397366,
+            "peak_overshoot": 0.11015005681261267,
+            "settling_steps": 3.390625,
+            "crash_rate": 0.0,
+            "torque_mse_post": 1.1897084506689262
+          },
+          "teleport_proc_ols": {
+            "pre_shock_rmse": 0.8309737297753444,
+            "post_shock_rmse": 0.945677607854672,
+            "peak_overshoot": 1.097287773860366,
+            "settling_steps": 84.53125,
+            "crash_rate": 0.0,
+            "torque_mse_post": 102.85001198826728
+          },
+          "teleport_proc_iso": {
+            "pre_shock_rmse": 1.2241884657815862,
+            "post_shock_rmse": 1.6649524972557177,
+            "peak_overshoot": 1.9208202277607045,
+            "settling_steps": 84.53125,
+            "crash_rate": 0.765625,
+            "torque_mse_post": 55.20991374079119
+          },
+          "teleport_orth_both": {
+            "pre_shock_rmse": 0.659638216676742,
+            "post_shock_rmse": 0.6908217341134587,
+            "peak_overshoot": 0.7943522062309522,
+            "settling_steps": 84.53125,
+            "crash_rate": 0.0,
+            "torque_mse_post": 26.648540427937018
+          },
+          "teleport_ridge": {
+            "pre_shock_rmse": 0.14368701136440107,
+            "post_shock_rmse": 0.1676751270611582,
+            "peak_overshoot": 0.21968261823981344,
+            "settling_steps": 71.71875,
+            "crash_rate": 0.0,
+            "torque_mse_post": 3.610719218146324
+          },
+          "teleport_platos_key_eng": null,
+          "teleport_rand_orth_mean": {
+            "pre_shock_rmse": 0.6932919556153867,
+            "post_shock_rmse": 1.8357564889771651,
+            "peak_overshoot": 2.2625292970576147,
+            "settling_steps": 84.53125,
+            "crash_rate": 0.0,
+            "torque_mse_post": 471.9674330233612,
+            "post_shock_rmse_std": 0.0012763045237948098
+          },
+          "teleport_rowshuffle": {
+            "pre_shock_rmse": 1.2239772173752461,
+            "post_shock_rmse": 1.8094742342272399,
+            "peak_overshoot": 1.9482117506004628,
+            "settling_steps": 84.53125,
+            "crash_rate": 0.0,
+            "torque_mse_post": 445.3610024258642
+          }
+        }
+      }
+    },
+    "qwen3_30b": {
+      "source": "feynman_v2",
+      "target": "qwen3_30b",
+      "d_src": 512,
+      "d_tgt": 2048,
+      "target_bus_meta": {
+        "train_final_mse": 0.22973227500915527,
+        "eval_total_mse": 0.2207515686750412,
+        "eval_c1a_mse": 1.0210915803909302,
+        "eval_c2a_mse": 0.12916910648345947,
+        "elapsed_sec": 95.4832215309143
+      },
+      "rowshuffle_bus_meta": {
+        "train_final_mse": 0.4437268376350403,
+        "eval_total_mse": 0.45544305443763733,
+        "eval_c1a_mse": 1.0248997211456299,
+        "eval_c2a_mse": 0.70503169298172,
+        "elapsed_sec": 95.87706542015076
+      },
+      "gauge_diagnostics": {
+        "in_proc_fit_r2": 0.8142830860150724,
+        "out_proc_ols_fit_r2": 0.45579884629026335,
+        "out_proc_iso_fit_r2": 0.35025752549691747,
+        "out_ridge_fit_r2": 0.8986710483095274
+      },
+      "platos_key_raw_english_r2": null,
+      "envs": {
+        "arm2link": {
+          "native_target": {
+            "pre_shock_rmse": 0.39336226738496305,
+            "post_shock_rmse": 0.5108086223938052,
+            "peak_overshoot": 0.7135806392364563,
+            "settling_steps": 82.34375,
+            "crash_rate": 0.15625,
+            "torque_mse_post": 1670.3933463496687
+          },
+          "teleport_proc_ols": {
+            "pre_shock_rmse": 0.9709788969382193,
+            "post_shock_rmse": 1.1151446225563146,
+            "peak_overshoot": 1.635607049722044,
+            "settling_steps": 85.78125,
+            "crash_rate": 0.703125,
+            "torque_mse_post": 9206.180778163129
+          },
+          "teleport_proc_iso": {
+            "pre_shock_rmse": 1.3087656126310523,
+            "post_shock_rmse": 1.3921032984590835,
+            "peak_overshoot": 1.7904824884190318,
+            "settling_steps": 85.875,
+            "crash_rate": 1.0,
+            "torque_mse_post": 66821.58612142834
+          },
+          "teleport_orth_both": {
+            "pre_shock_rmse": 1.448237986574465,
+            "post_shock_rmse": 1.5001079028623536,
+            "peak_overshoot": 1.7587147130567968,
+            "settling_steps": 85.875,
+            "crash_rate": 0.953125,
+            "torque_mse_post": 20747.866508480012
+          },
+          "teleport_ridge": {
+            "pre_shock_rmse": 1.0891178659841412,
+            "post_shock_rmse": 1.177792888033747,
+            "peak_overshoot": 1.5726400660321862,
+            "settling_steps": 85.828125,
+            "crash_rate": 0.609375,
+            "torque_mse_post": 12031.44839450133
+          },
+          "teleport_platos_key_eng": null,
+          "teleport_rand_orth_mean": {
+            "pre_shock_rmse": 0.8969616276314263,
+            "post_shock_rmse": 1.4347904124188626,
+            "peak_overshoot": 2.030837094688105,
+            "settling_steps": 85.871875,
+            "crash_rate": 0.015625,
+            "torque_mse_post": 15103.043599263496,
+            "post_shock_rmse_std": 0.0025508833324275728
+          },
+          "teleport_rowshuffle": {
+            "pre_shock_rmse": 1.9930756897718498,
+            "post_shock_rmse": 2.4912468015201483,
+            "peak_overshoot": 2.578003183428859,
+            "settling_steps": 85.875,
+            "crash_rate": 0.984375,
+            "torque_mse_post": 29405.655593942585
+          }
+        },
+        "quad2d": {
+          "native_target": {
+            "pre_shock_rmse": 0.024624148210156138,
+            "post_shock_rmse": 0.0420827323531644,
+            "peak_overshoot": 0.08617349663007538,
+            "settling_steps": 1.640625,
+            "crash_rate": 0.0,
+            "torque_mse_post": 0.7110576664212757
+          },
+          "teleport_proc_ols": {
+            "pre_shock_rmse": 0.30749229831388203,
+            "post_shock_rmse": 0.37177957896564023,
+            "peak_overshoot": 0.43922884593874817,
+            "settling_steps": 84.53125,
+            "crash_rate": 0.0,
+            "torque_mse_post": 16.866290285313184
+          },
+          "teleport_proc_iso": {
+            "pre_shock_rmse": 0.2638058034120286,
+            "post_shock_rmse": 0.37594296553996703,
+            "peak_overshoot": 0.5622918572486856,
+            "settling_steps": 83.640625,
+            "crash_rate": 0.25,
+            "torque_mse_post": 37.170985311323044
+          },
+          "teleport_orth_both": {
+            "pre_shock_rmse": 0.2878954842013522,
+            "post_shock_rmse": 0.4967081892641203,
+            "peak_overshoot": 0.7316644706261799,
+            "settling_steps": 84.53125,
+            "crash_rate": 0.328125,
+            "torque_mse_post": 40.26688886409644
+          },
+          "teleport_ridge": {
+            "pre_shock_rmse": 0.13488774182746222,
+            "post_shock_rmse": 0.08608898096429135,
+            "peak_overshoot": 0.16061070960611543,
+            "settling_steps": 6.859375,
+            "crash_rate": 0.0,
+            "torque_mse_post": 1.2938629618812665
+          },
+          "teleport_platos_key_eng": null,
+          "teleport_rand_orth_mean": {
+            "pre_shock_rmse": 0.6928570148419101,
+            "post_shock_rmse": 1.8327202763223303,
+            "peak_overshoot": 2.2554117791060304,
+            "settling_steps": 84.53125,
+            "crash_rate": 0.0,
+            "torque_mse_post": 471.89941616135155,
+            "post_shock_rmse_std": 0.0412796021109021
+          },
+          "teleport_rowshuffle": {
+            "pre_shock_rmse": 0.7696028455836647,
+            "post_shock_rmse": 1.1939734259190584,
+            "peak_overshoot": 1.5863249388775538,
+            "settling_steps": 84.53125,
+            "crash_rate": 0.640625,
+            "torque_mse_post": 66.338019545515
+          }
+        }
+      }
+    }
+  }
+}

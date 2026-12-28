@@ -1,0 +1,54 @@
+{
+  "arm2link": {
+    "oracle": {
+      "pre_shock_rmse": 0.01023694733452702,
+      "post_shock_rmse": 0.012227422134327096,
+      "peak_overshoot": 0.02459222997530285,
+      "settling_steps": 0.0,
+      "crash_rate": 0.0,
+      "torque_mse_post": 0.0
+    },
+    "nominal_pd": {
+      "pre_shock_rmse": 0.6724463154765314,
+      "post_shock_rmse": 1.6508317895222926,
+      "peak_overshoot": 2.3218393757363764,
+      "settling_steps": 85.84375,
+      "crash_rate": 0.015625,
+      "torque_mse_post": 23063.94703906955
+    },
+    "ff_rls": {
+      "pre_shock_rmse": 0.07050711433427724,
+      "post_shock_rmse": 0.10904703467918812,
+      "peak_overshoot": 0.24964738530316707,
+      "settling_steps": 13.890625,
+      "crash_rate": 0.0,
+      "torque_mse_post": 175.19999000118509
+    }
+  },
+  "quad2d": {
+    "oracle": {
+      "pre_shock_rmse": 0.01536634652626015,
+      "post_shock_rmse": 0.023512218590208026,
+      "peak_overshoot": 0.04750450354972888,
+      "settling_steps": 0.0,
+      "crash_rate": 0.0,
+      "torque_mse_post": 0.0
+    },
+    "nominal_pd": {
+      "pre_shock_rmse": 0.01536961423095342,
+      "post_shock_rmse": 1.2059312291282382,
+      "peak_overshoot": 1.5811804879926517,
+      "settling_steps": 84.53125,
+      "crash_rate": 0.0,
+      "torque_mse_post": 185.76308947339245
+    },
+    "ff_rls": {
+      "pre_shock_rmse": 0.010035009155212325,
+      "post_shock_rmse": 0.051302672684551145,
+      "peak_overshoot": 0.12546255658755207,
+      "settling_steps": 3.859375,
+      "crash_rate": 0.0,
+      "torque_mse_post": 2.41531167141788
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "eval": {
+    "pre_shock_rmse": 0.33560572938451627,
+    "post_shock_rmse": 0.48528826079042137,
+    "peak_overshoot": 0.5107106910373745,
+    "settling_steps": 69.625,
+    "crash_rate": 0.09375,
+    "torque_mse_post": 1235.7732237596379
+  },
+  "final_loss": 0.11984458565711975
+}

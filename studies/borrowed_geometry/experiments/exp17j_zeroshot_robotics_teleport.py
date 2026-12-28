@@ -592,7 +592,7 @@ def _load_backbone(
             with torch.no_grad():
                 for p in op.parameters():
                     if p.ndim >= 2:
-                        perm = torch.randperm(p.shape[0], generator=gen, device=p.device)
+                        perm = torch.randperm(p.shape[0], generator=gen).to(p.device)
                         p.copy_(p[perm])
         for p in op.parameters():
             p.requires_grad_(False)
