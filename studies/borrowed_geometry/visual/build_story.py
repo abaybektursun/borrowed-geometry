@@ -1047,6 +1047,332 @@ ko14 = dict(
     ],
 )
 pure14 = dict(ppl=ppl14, transfer=transfer14, stitch=stitch14, robo=robo14, robo_runs=robo14_runs, ko=ko14)
+
+# ---------- Plate XV: Genesis & Rigid Rotation (Exp 12, 15A, 16A, 17A, 17D) ----------
+R = STUDY / "results"
+E16A_TR = load(R / "exp16a_eval/phase_transfer.json")
+E16A_OP = load(R / "exp16a_eval/phase_order_params.json")
+E15A_FV2 = load(R / "exp15a/phase_feynman_v2/feynman_v2_transfer.json")
+E17A1 = load(R / "exp17a_full_p1/17a1_phase_diagram.json")
+E17A2 = load(R / "exp17a_full_p2/17a2_beta_unlock.json")
+E17D3 = load(R / "exp17d_colab_v3/exp17d_v3/proteins_reliability_and_stitch.json")
+E12_BETA = load(R / "exp12/phase12a/beta_sweep.json")
+GEN_STEPS = ["0M", "1M", "3M", "10M", "30M", "100M", "300M", "600M", "1000M"]
+GEN_TOKS = [0, 1, 3, 10, 30, 100, 300, 600, 1000]
+gen15_curves = {
+    tk: {dom: [E16A_TR["full_attn_only"][dom][st][tk]["64"] for st in GEN_STEPS]
+         for dom in ["english", "proteins", "integers"]}
+    for tk in ["c1a", "c2", "p2"]
+}
+gen15_order = {
+    dom: dict(
+        ind=[E16A_OP[dom][st]["max_induction_score"] for st in GEN_STEPS],
+        ov=[E16A_OP[dom][st]["schur_isotropy"]["max_ov_abs_identity_alignment"] for st in GEN_STEPS],
+    )
+    for dom in ["english", "proteins", "integers"]
+}
+def _bkey(b):
+    return str(int(b)) if float(b).is_integer() else str(b)
+gen15_beta = dict(
+    betas=E12_BETA["betas"],
+    tasks={tk: [E12_BETA["tasks"][tk]["by_beta"][_bkey(b)]["error"] for b in E12_BETA["betas"]]
+           for tk in ["1a", "c1a", "c2"]},
+)
+PENT_NODES = [
+    ("english_1000M", "English (1B training tokens)", "text · 25M"),
+    ("proteins_1000M", "Proteins (1B tokens)", "attention sharpened 8×"),
+    ("feynman_v2", "Feynman v2", "2 MB hand-written"),
+    ("qwen3_30b", "Qwen3-30B", "30B MoE (0% MLP)"),
+    ("pythia_410m", "Pythia-410M", "text · 410M"),
+    ("musicgen_medium", "MusicGen", "audio · no RoPE"),
+]
+def _pack_dir(d):
+    return dict(
+        proc=dict(mse=d["procrustes"]["stitched_mse"], z=d["procrustes"]["perm_z"],
+                  b1=d["procrustes"]["byp1_mse"], b2=d["procrustes"]["byp2_mse"],
+                  ok=bool(d["procrustes"]["airtight_pass"])),
+        ridge=dict(mse=d["ridge"]["stitched_mse"], z=d["ridge"]["perm_z"],
+                   b1=d["ridge"]["byp1_mse"], b2=d["ridge"]["byp2_mse"],
+                   ok=bool(d["ridge"]["airtight_pass"])),
+    )
+pent_edges = []
+for fp in sorted((R / "exp17a_full_p2/17a5_pentagram/items").glob("*_c1a.json")):
+    if fp.name.startswith("null_"):
+        continue
+    stem = fp.stem.removesuffix("_c1a")
+    a, b = stem.split("_vs_")
+    d = load(fp)
+    if (a, b) == ("feynman_v2", "proteins_1000M"):
+        d = E17D3["feynman_proteins_beta8_stitch"]["cooled_beta8"]
+    pent_edges.append(dict(a=a, b=b, ab=_pack_dir(d["a_to_b"]), ba=_pack_dir(d["b_to_a"])))
+gen15 = dict(
+    steps=GEN_STEPS, toks=GEN_TOKS, curves=gen15_curves, order=gen15_order, beta=gen15_beta,
+    fv2={tk: E15A_FV2["results"]["feynman_v2"][tk]["final_eval"]["64"] for tk in ["c1a", "c2", "p2"]},
+    prot_unlock=dict(beta=E17A2["best_beta_star"], b1=E17A2["baseline_proteins_beta1_c1a_l64"],
+                     b8=E17A2["best_proteins_c1a_l64"], rs=E17A2["rowshuffle_cooled_c1a_l64"]),
+    nodes=[dict(id=i, name=n, sub=s) for i, n, s in PENT_NODES],
+    edges=pent_edges,
+    auroc=[
+        dict(label="Head-composition score", v=E17A1["auroc_baselines"]["phi_kcomp"]["auroc"], kind="blue"),
+        dict(label="Single-head weight score", v=E17A1["auroc_baselines"]["phi_bento_single_head"]["auroc"], kind="ink"),
+        dict(label="Unsigned copying score", v=E17A1["auroc_baselines"]["phi_wang_unsigned"]["auroc"], kind="ctrl"),
+    ],
+)
+
+# ---------- Plate XVI: Temperature & Positional Symmetry (Exp 16B, 17A4, 17D v10/v11, 17H) ----------
+PY_SCALES = ["70m", "160m", "410m", "1b", "2.8b", "6.9b", "12b"]
+_by_sc = {sc: [] for sc in PY_SCALES}
+for fp in sorted((R / "exp16b/ckpts").glob("*.json")):
+    d = load(fp)
+    _by_sc[d["scale"]].append((d["step_int"], d["tokens_seen"] / 1e9, d["variants"]["mid50"]["c1a"]["final_eval"]["64"]))
+pythia7 = []
+for sc in PY_SCALES:
+    pts = sorted(_by_sc[sc])
+    pk_step, pk_tok, pk_mse = min(pts, key=lambda x: x[2])
+    u300 = pts[-1][2]
+    a4 = load(R / f"exp17a_full_p1/17a4_pythia_autopsy/items/{sc}_step143000_c1a.json")
+    pythia7.append(dict(
+        scale=sc.upper().replace("M", "M").replace("B", "B"),
+        peak=pk_mse, peak_tok=round(pk_tok, 1),
+        unheated=u300, circuit=a4["attn_only_circuit_l64"], heated=a4["attn_only_beta_best_l64"],
+        beta=a4["best_beta"], slice=a4["circuit_slice"],
+        rs=a4["row_shuffle_rung1_l64"],
+    ))
+E17H = load(R / "exp17h_pe_genesis/summary.json")["aggregated_final"]
+E17H_D = load(R / "exp17h_pe_genesis/layer_depth_and_alibi_stitch_s42.json")
+pe_twins = [
+    dict(key=k, label=lab, rel=rel, c1a=E17H[k]["c1a_l64_mean"], c1a_sd=E17H[k]["c1a_l64_std"],
+         c2=E17H[k]["c2_l64_mean"], p2=E17H[k]["p2_shuf_l64_mean"], ppl=E17H[k]["intact_ppl_mean"])
+    for k, lab, rel in [
+        ("alibi", "ALiBi (relative slope)", True),
+        ("rope", "RoPE (relative rotation)", True),
+        ("abs_learned", "Abs-PE (learned position)", False),
+        ("nope", "NoPE (no position)", False),
+    ]
+]
+V10 = R / "exp17d_colab_v10/exp17d_v10/rope_vs_abspos_disentanglement/items"
+V11 = R / "exp17d_colab_v11/exp17d_v11/alibi_and_early_mlp_anatomy/items"
+def _llm_pe(fp, label, pe, rel, key_fn):
+    d = load(fp)
+    return dict(label=label, pe=pe, rel=rel, c1a=key_fn(d), rs=d["rowshuffle_c1a_l64"])
+pe_llms = [
+    _llm_pe(V11 / "bloom_560m.json", "BLOOM-560M", "ALiBi", True, lambda d: d["alibi"]["c1a_l64"]),
+    _llm_pe(V11 / "bloom_1b1.json", "BLOOM-1.1B", "ALiBi", True, lambda d: d["alibi"]["c1a_l64"]),
+    _llm_pe(V10 / "pythia_410m.json", "Pythia-410M", "RoPE", True, lambda d: d["conditions"]["rope"]["c1a_l64"]),
+    _llm_pe(V10 / "qwen25_0_5b.json", "Qwen2.5-0.5B", "RoPE", True, lambda d: d["conditions"]["rope"]["c1a_l64"]),
+    _llm_pe(V10 / "gpt2_medium.json", "GPT-2-Med", "Abs-PE", False, lambda d: d["conditions"]["native_pe"]["c1a_l64"]),
+    _llm_pe(V10 / "gpt2_large.json", "GPT-2-Large", "Abs-PE", False, lambda d: d["conditions"]["native_pe"]["c1a_l64"]),
+    _llm_pe(V10 / "opt_350m.json", "OPT-350M", "Abs-PE", False, lambda d: d["conditions"]["native_pe"]["c1a_l64"]),
+]
+_st17h = E17H_D["alibi_early_split_stitches"]["alibi_sp3__vs__rope_sp7"]
+pe_depth = dict(
+    curves={k: E17H_D["layer_depth_profiles"][k]["intact"]["ind_by_layer"] for k in ["alibi", "rope", "abs_learned", "nope"]},
+    peaks={k: E17H_D["layer_depth_profiles"][k]["intact"]["peak_ind_layer"] for k in ["alibi", "rope"]},
+    stitch=dict(a2r=_st17h["alibi_to_other_proc"]["stitched_mse"], r2a=_st17h["other_to_alibi_proc"]["stitched_mse"],
+                z_a2r=_st17h["alibi_to_other_proc"]["perm_z"], z_r2a=_st17h["other_to_alibi_proc"]["perm_z"]),
+)
+temp16 = dict(pythia=pythia7, twins=pe_twins, llms=pe_llms, depth=pe_depth)
+
+# ---------- Plate XVII: Smooth vs. Sharp & 288 MB Coprocessor (Exp 13, 15A, 15B) ----------
+E13 = load(R / "exp13/summary.json")
+E15A_LT = load(R / "exp15a/phase_lie_trotter/lie_trotter_all.json")
+E15B = load(R / "exp15b/summary.json")
+lt_tasks = [
+    dict(key=tk, label=lab,
+         attn=E15A_LT["tasks"][tk]["arms"]["attn_only_no_mlp"]["eval"]["64"],
+         gate=E15A_LT["tasks"][tk]["arms"]["attn_only_plus_lie_trotter"]["eval"]["64"],
+         rs=E15A_LT["tasks"][tk]["arms"]["row_shuffle_plus_lie_trotter"]["eval"]["64"])
+    for tk, lab in [("p2", "Smooth Physics (Lorenz P2)"), ("t1_billiards", "Sharp Impacts (Billiards)"), ("t2_friction", "Stick-Slip (Friction)")]
+]
+lt_layers = [
+    dict(l=q["layer_idx"], ratio=q["selectivity_ratio"], disc=q["mean_gate_discontinuity"], smooth=q["mean_gate_smooth"])
+    for q in E15A_LT["tasks"]["t1_billiards"]["arms"]["attn_only_plus_lie_trotter"]["gate_selectivity"]["per_layer"]
+]
+loop13 = dict(
+    c1a=[E13["phase13a"][f"looped_qwen3_30b_attn_only_K{k}_c1a"]["final_eval"]["64"] for k in [1, 2, 4]],
+    p2=[E13["phase13a"][f"looped_qwen3_30b_attn_only_K{k}_p2"]["final_eval"]["64"] for k in [1, 2, 4]],
+)
+W1, W2, W3, HS = E15B["phases"]["world1_ecg"], E15B["phases"]["world2_ks"], E15B["phases"]["world3_contact"], E15B["hotswap_benchmark"]
+coproc17 = dict(
+    tasks=lt_tasks,
+    layers=lt_layers,
+    p2_gate=E15A_LT["tasks"]["p2"]["arms"]["attn_only_plus_lie_trotter"]["gate_selectivity"]["mean_gate_overall"],
+    billiards_ratio=E15A_LT["tasks"]["t1_billiards"]["arms"]["attn_only_plus_lie_trotter"]["gate_selectivity"]["contact_selectivity_ratio"],
+    loop=loop13,
+    telem=dict(mb=HS["backbone_mb"], vram=HS["resident_gpu_mb"], swap_us=HS["hot_swap_ms_mean"] * 1000.0, forget=HS["forgetting_pct"]),
+    worlds=dict(
+        ecg=dict(title="Clinical ECG (MIT-BIH)", unit="MSE at L=64", rows=[
+            dict(name="288 MB Coprocessor (0% MLP)", v=W1["models"]["qwen3_30b_attn_only"]["eval_metrics"]["64"], kind="blue"),
+            dict(name="Scratch Transformer", v=W1["models"]["scratch_transformer"]["eval_metrics"]["64"], kind="ink"),
+            dict(name="Linear AR(4)", v=W1["models"]["linear_ar4"]["eval_metrics"]["L64_mse_second_half"], kind="ctrl"),
+            dict(name="Forgetting RLS", v=W1["models"]["ff_rls"]["eval_metrics"]["L64_mse_second_half"], kind="ctrl"),
+            dict(name="Shuffled weights", v=W1["models"]["qwen3_30b_row_shuffle"]["eval_metrics"]["64"], kind="ctrl"),
+        ]),
+        ks=dict(title="Chaotic PDE (Kuramoto-Sivashinsky)", unit="MSE × 10³ at L=64", rows=[
+            dict(name="288 MB Coprocessor (K=2 loop)", v=W2["models"]["qwen3_30b_attn_only_k2"]["eval_metrics"]["64"] * 1000, kind="blue"),
+            dict(name="288 MB Coprocessor (K=1)", v=W2["models"]["qwen3_30b_attn_only_k1"]["eval_metrics"]["64"] * 1000, kind="blue2"),
+            dict(name="Scratch Transformer", v=W2["models"]["scratch_transformer"]["eval_metrics"]["64"] * 1000, kind="ink"),
+            dict(name="Forgetting RLS (linear)", v=W2["models"]["ff_rls"]["eval_metrics"]["L64_mse_second_half"] * 1000, kind="ctrl"),
+            dict(name="Shuffled weights", v=W2["models"]["qwen3_30b_row_shuffle"]["eval_metrics"]["64"] * 1000, kind="ctrl"),
+        ]),
+        hopper=dict(title="Hopping Robot (Contact Fault)", unit="Post-shock RMSE (m)", rows=[
+            dict(name="Oracle (knows true physics)", v=W3["baselines"]["oracle"]["post_shock_rmse"], kind="forest"),
+            dict(name="Scratch Transformer", v=W3["models"]["scratch_transformer"]["closed_loop_metrics"]["post_shock_rmse"], kind="ink"),
+            dict(name="288 MB Coprocessor (+ 24 MB trained add-on)", v=W3["models"]["qwen3_30b_split_brain"]["closed_loop_metrics"]["post_shock_rmse"], kind="blue"),
+            dict(name="Coprocessor (Linear Lens)", v=W3["models"]["qwen3_30b_linear_lens"]["closed_loop_metrics"]["post_shock_rmse"], kind="blue2"),
+            dict(name="Shuffled weights", v=W3["models"]["qwen3_30b_row_shuffle_split_brain"]["closed_loop_metrics"]["post_shock_rmse"], kind="ctrl"),
+            dict(name="Fixed controller (PD)", v=W3["baselines"]["nominal_pd"]["post_shock_rmse"], kind="ctrl"),
+            dict(name="Forgetting RLS", v=W3["models"]["ff_rls_092"]["closed_loop_metrics"]["post_shock_rmse"], kind="ctrl"),
+        ]),
+    ),
+)
+
+# ---------- Plate XVIII: Anatomy of a 30B MoE (Exp 17B, 17E, 17F, 17G) ----------
+E17B_AC = load(R / "exp17b_shell_pivot/anti_confound_sym.json")["results_by_k"]
+E17B_LL = load(R / "exp17b_shell_pivot/logit_lens_trivia.json")["models"]
+E17E = load(R / "exp17e_engram/summary.json")["aggregated_final"]
+E17G2 = load(R / "exp17g_alu_surgery/part2_surgical_lobotomy.json")
+E17G3 = load(R / "exp17g_alu_surgery/part3_core_restoration.json")
+moe18 = dict(
+    carving=[
+        dict(k=int(k), gb=E17B_AC[k]["loaded_gb_bf16"],
+             t2=E17B_AC[k]["summary"]["trivia_2shot_acc"],
+             t0=E17B_AC[k]["summary"]["trivia_0shot_acc"],
+             mcq=E17B_AC[k]["summary"]["stem_mcq_acc"],
+             cloze=E17B_AC[k]["summary"]["stem_cloze_acc"])
+        for k in ["0", "8", "16", "24", "32", "40"]
+    ],
+    logit_lens={
+        m: E17B_LL[m]["trajectory"]["two_shot"]["top1_gold_acc"]
+        for m in ["intact_K0", "sym_K32", "asym_L4_39", "asym_L8_43"]
+    },
+    engram=[
+        dict(label=lab, attn_ppl=math.exp(E17E[k]["attn_only_val_loss_mean"]),
+             eng_ppl=math.exp(E17E[k]["attn_plus_engram_zero_mlp_val_loss_mean"]),
+             ratio=math.exp(E17E[k]["attn_only_val_loss_mean"] - E17E[k]["attn_plus_engram_zero_mlp_val_loss_mean"]),
+             kind=kd)
+        for k, lab, kd in [
+            ("engram_moe", "Engram + MoE (0% MLP)", "blue"),
+            ("engram_dense", "Engram + Dense (0% MLP)", "ink"),
+            ("engram_frozen_ctrl", "Frozen Engram Null", "ctrl"),
+        ]
+    ],
+    alu=dict(
+        nec=[
+            dict(name="Baseline (L12–35 stripped, intact ALU)", acc=E17G2["k24_baseline"]["regime_summary"]["arith_with_carry"],
+                 ppl=E17G2["k24_baseline"]["wt2_ppl"], kind="blue"),
+            dict(name="Kill 16 ALU experts (0.26%)", acc=E17G2["lobotomy_arith_excess"]["16"]["regime_summary"]["arith_with_carry"],
+                 ppl=E17G2["lobotomy_arith_excess"]["16"]["wt2_ppl"], kind="red"),
+            dict(name="Kill 16 WT2 language experts", acc=E17G2["lobotomy_wt2_ctrl"]["16"]["regime_summary"]["arith_with_carry"],
+                 ppl=E17G2["lobotomy_wt2_ctrl"]["16"]["wt2_ppl"], kind="ink"),
+            dict(name="Kill 16 Random experts (3-seed)", acc=E17G2["lobotomy_random_ctrl"]["16"]["regime_summary_mean"]["arith_with_carry"],
+                 ppl=E17G2["lobotomy_random_ctrl"]["16"]["wt2_ppl_mean"], kind="ctrl"),
+        ],
+        suff=[
+            dict(name="Stripped Cavity (0 ALU experts)", acc=E17G3["k0_zero_alu_baseline"]["regime_summary"]["arith_with_carry"],
+                 ppl=E17G3["k0_zero_alu_baseline"]["wt2_ppl"], kind="ctrl"),
+            dict(name="Restore 16 ALU experts (0.26%)", acc=E17G3["restore_arith_excess"]["16"]["regime_summary"]["arith_with_carry"],
+                 ppl=E17G3["restore_arith_excess"]["16"]["wt2_ppl"], kind="blue"),
+            dict(name="Restore 16 WT2 language experts", acc=E17G3["restore_wt2_ctrl"]["16"]["regime_summary"]["arith_with_carry"],
+                 ppl=E17G3["restore_wt2_ctrl"]["16"]["wt2_ppl"], kind="ink"),
+            dict(name="Restore 16 Random experts (3-seed)", acc=E17G3["restore_random_ctrl"]["16"]["regime_summary_mean"]["arith_with_carry"],
+                 ppl=E17G3["restore_random_ctrl"]["16"]["wt2_ppl_mean"], kind="ctrl"),
+            dict(name="Restore All 512 ALU-layer experts", acc=E17G3["k_all_full_alu_upper"]["regime_summary"]["arith_with_carry"],
+                 ppl=E17G3["k_all_full_alu_upper"]["wt2_ppl"], kind="forest"),
+        ],
+    ),
+)
+
+# ---------- Plate XIX: The Modular Computer (Exp 17I, 17K) ----------
+E17I = load(R / "exp17i_dual_cartridge/summary.json")
+E17K = load(R / "exp17k_triple_cartridge/summary.json")
+E17K_T = load(R / "exp17k_triple_cartridge/triple_tomography.json")
+MOD_STATES = [
+    ("cond0_unplugged", "0. Unplugged", [False, "off", False]),
+    ("cond1_sub_only", "1. Sub Only", [True, "off", False]),
+    ("cond2_dual_alu", "2. Dual ALU", [True, "off", True]),
+    ("cond3_triple_v1", "3. Triple v1", [True, "v1", True]),
+    ("cond4_triple_v2_hotswap", "4. O(1) Swap v2", [True, "v2", True]),
+]
+mod19_states = []
+for key, label, slots in MOD_STATES:
+    c, h = E17K["conditions"][key], E17K["hybrids"][key]
+    hv1 = 0.5 * (h["v1_add"]["unseen_tpl"]["hybrid_end2end_exact"] + h["v1_sub"]["unseen_tpl"]["hybrid_end2end_exact"])
+    hv2 = 0.5 * (h["v2_add"]["unseen_tpl"]["hybrid_end2end_exact"] + h["v2_sub"]["unseen_tpl"]["hybrid_end2end_exact"])
+    mod19_states.append(dict(
+        key=key, label=label, slots=slots,
+        add=c["add_carry"], sub=c["sub_borrow"],
+        rom_v2_unseen=c["rom_v2_unseen"],
+        hv1=hv1, hv1_a=h["v1_add"]["unseen_tpl"]["hybrid_end2end_exact"], hv1_s=h["v1_sub"]["unseen_tpl"]["hybrid_end2end_exact"],
+        hv2=hv2, hv2_a=h["v2_add"]["unseen_tpl"]["hybrid_end2end_exact"], hv2_s=h["v2_sub"]["unseen_tpl"]["hybrid_end2end_exact"],
+        leak=c["rom_v2_stale_v1_leakage"], mul=c["mul_1d"], trivia=c["native_trivia"], ppl=c["wt2_ppl"],
+    ))
+TOMO_COLS = [
+    ("sub_borrow", "Sub"), ("novel_rom_v2", "ROM v2"), ("add_carry", "Add"),
+    ("mul_1d", "1d Mul"), ("pure_logic", "Logic"), ("native_trivia", "Trivia"), ("wikitext2", "WT2"),
+]
+TOMO_ROWS = [
+    ("alu_sub", "ALU_Sub (L28–31)"),
+    ("rom_v2", "ROM v2 (L32–35)"),
+    ("alu_add", "ALU_Add (L36–39)"),
+]
+def _tomo_row(rk, rlab):
+    vals = [E17K_T[rk][ck]["mean_delta_rms"] for ck, _ in TOMO_COLS]
+    return dict(label=rlab, ratio=max(vals) / sorted(vals)[-2], vals=vals)
+mod19 = dict(
+    mb=E17I["alu_cart_meta"]["size_mb_bf16"],
+    unplug_diff=E17K["unplugged_max_abs_logit_diff"],
+    states=mod19_states,
+    tomo_cols=[lab for _, lab in TOMO_COLS],
+    tomo_rows=[_tomo_row(rk, rlab) for rk, rlab in TOMO_ROWS],
+)
+
+# ---------- Plate XX: Zero-Shot Robotics Teleportation (Exp 17J) ----------
+E17J_CB = load(R / "exp17j_robotics_teleport/classical_baselines.json")
+TELE_FILES = [
+    ("Qwen2.5-7B → Llama-3.1-8B", R / "exp17j_robotics_teleport/target_qwen25_7b_to_llama31_8b.json"),
+    ("Qwen2.5-7B → Qwen3-30B", R / "exp17j_robotics_teleport/target_qwen25_7b_to_qwen3_30b.json"),
+    ("Qwen2.5-7B → Feynman v2", R / "exp17j_robotics_teleport/target_qwen25_7b_to_feynman_v2.json"),
+    ("Feynman v2 → Qwen3-30B", R / "exp17j_robotics_teleport/from_feynman_v2/target_feynman_v2_to_qwen3_30b.json"),
+    ("Feynman v2 → Llama-3.1-8B", R / "exp17j_robotics_teleport/from_feynman_v2/target_feynman_v2_to_llama31_8b.json"),
+    ("Feynman v2 → Qwen2.5-7B", R / "exp17j_robotics_teleport/from_feynman_v2/target_feynman_v2_to_qwen25_7b.json"),
+]
+tele_pairs = []
+for lab, fp in TELE_FILES:
+    d = load(fp)
+    row = dict(label=lab, r2_eng=d["platos_key_raw_english_r2"])
+    for env in ["quad2d", "arm2link"]:
+        ev = d["envs"][env]
+        row[env] = dict(
+            native=ev["native_target"]["post_shock_rmse"],
+            proc=ev["teleport_proc_ols"]["post_shock_rmse"],
+            ridge=ev["teleport_ridge"]["post_shock_rmse"],
+            plato=ev["teleport_platos_key_eng"]["post_shock_rmse"] if ev.get("teleport_platos_key_eng") else None,
+            rand=ev["teleport_rand_orth_mean"]["post_shock_rmse"],
+            rs=ev["teleport_rowshuffle"]["post_shock_rmse"],
+        )
+    tele_pairs.append(row)
+DRAWN20 = ["native_target", "teleport_proc", "nominal_pd", "teleport_rowshuffle"]
+def _pack_demo20(fp):
+    d = load(fp)
+    eps = []
+    for ep in d["episodes"]:
+        eps.append(dict(
+            shock=ep["t_shock"], pre=ep["params_pre"], post=ep["params_post"],
+            ref=flat(ep["target"]["pos_des"]),
+            ctl=[dict(s=flat(ep["controllers"][c]["states"]), e=ep["controllers"][c]["err"],
+                      rmse=ep["controllers"][c]["metrics"]["post_shock_rmse"]) for c in DRAWN20],
+        ))
+    return dict(T=d["T"], dt=d["dt_ctrl"], eps=eps)
+tele20 = dict(
+    oracle={e: E17J_CB[e]["oracle"]["post_shock_rmse"] for e in ["quad2d", "arm2link"]},
+    pairs=tele_pairs,
+    demos=dict(
+        q2l=_pack_demo20(R / "exp17j_robotics_teleport/demo_qwen25_7b_to_llama31_8b_quad2d.json"),
+        f2q=_pack_demo20(R / "exp17j_robotics_teleport/from_feynman_v2/demo_feynman_v2_to_qwen3_30b_quad2d.json"),
+    ),
+)
+
 SPECIMENS = load(Path(__file__).resolve().parent / "task_specimens.json")
 _P15_PREDS_PATH = STUDY / "results" / "plate15_preds" / "predictions.json"
 PLATE15_PREDS = load(_P15_PREDS_PATH) if _P15_PREDS_PATH.is_file() else {}
@@ -1057,12 +1383,13 @@ for m in ["mistral", "mistral_shift"]:
 DATA = dict(models=MODELS, operator=operator, knock=knock, probes=probes, notes=notes, curves=curves, depth=depth,
             slices=slices, docking=docking, scale=scale, stitch=stitch, suff=suff, emergence=emergence, univ=univ,
             physics=physics, cross=cross, compiler=compiler, closed=closed, crystal13=crystal13, pure14=pure14,
+            gen15=gen15, temp16=temp16, coproc17=coproc17, moe18=moe18, mod19=mod19, tele20=tele20,
             specimens=SPECIMENS, plate15_preds=PLATE15_PREDS)
 
 fmt_b = lambda x: f"{x:g}B"
 QS = [size_b(META4[m]["model_id"]) for m in QWEN] + [size_b(META5[m]["model_id"]) for m in Q5]
 GS = [size_b(META4[m]["model_id"]) for m in GEMMA] + [size_b(META5[m]["model_id"]) for m in G5]
-facts = "Language, code, protein and vision models, 0.4B–72B parameters · 15 plates"
+facts = "Language, protein, code, audio and vision models, 70M–72B parameters · 21 plates"
 
 # ---------- Parity: headline numbers (3 decimals) against the values read above ----------
 r3 = lambda x: [r3(y) for y in x] if isinstance(x, list) else round(x, 3) if isinstance(x, float) else x
@@ -1104,7 +1431,7 @@ EXPECT = [
     ("V llama rescaled", [DK["Llama rescaled"]["base"], DK["Llama rescaled"]["ind"][0], DK["Llama rescaled"]["ko"]], [0.059, 0.554, 0.421]),
     ("V qwen raw", [DK["Qwen raw"]["base"], DK["Qwen raw"]["ko"]], [0.052, 0.392]),
     ("V qwen rescaled", DK["Qwen rescaled"]["base"], 0.267),
-    ("masthead facts", facts, "Language, code, protein and vision models, 0.4B–72B parameters · 15 plates"),
+    ("masthead facts", facts, "Language, protein, code, audio and vision models, 70M–72B parameters · 21 plates"),
     ("II mistral L15-20 slice/heads", [slice_layers("mistral_shift"), probes["mistral_shift"]["n"]], [[15, 16, 17, 18, 19, 20], 32]),
     ("II mistral L15-20 recall", [knock["mistral_shift"]["recall"]["base"], K("mistral_shift", "recall"), K("mistral_shift", "recall", "8", "ind")], [0.063, 0.330, 0.498]),
     ("II mistral L15-20 k=1 head", knock["mistral_shift"]["recall"]["modes"]["mean"]["1"]["prev"][1], [[17, 22]]),
@@ -1422,6 +1749,17 @@ EXPECT += [
       ko14["ks"][2]["mse"], round(ko14["ks"][2]["z"], 1), ko14["ks"][2]["rand_mean"], ko14["ks"][2]["rand_std"]],
      [0.353, 0.757, 21.5, 1.176, 30.1, 0.388, 0.026]),
     ("XIV causal head knockout top-2 heads", ko14["ks"][2]["heads"], [[2, 1], [2, 0]]),
+    # Phase II-VIII, Plates XV-XX parity checks
+    ("XV AUROC (Phi_kcomp, Bento, Wang)", [q["v"] for q in gen15["auroc"]], [1.0, 0.906, 0.781]),
+    ("XV Proteins beta*=8 unlock", [gen15["prot_unlock"]["beta"], gen15["prot_unlock"]["b1"], gen15["prot_unlock"]["b8"]], [8.0, 1.094, 0.296]),
+    ("XVI Pythia-12B unheated -> heated revival", [pythia7[-1]["unheated"], pythia7[-1]["heated"], pythia7[-1]["beta"]], [1.021, 0.131, 0.5]),
+    ("XVI ALiBi <-> RoPE rigid stitch", [pe_depth["stitch"]["a2r"], pe_depth["stitch"]["r2a"]], [0.246, 0.258]),
+    ("XVII Lie-Trotter L3 selectivity & P2 gate", [round(lt_layers[3]["ratio"], 0), round(coproc17["p2_gate"] * 1e7, 2)], [30945.0, 1.1]),
+    ("XVII 288 MB Coprocessor telemetry", [round(coproc17["telem"]["mb"], 1), round(coproc17["telem"]["vram"], 1), round(coproc17["telem"]["swap_us"], 2), coproc17["telem"]["forget"]], [288.1, 329.5, 0.38, 0.0]),
+    ("XVIII 16-expert ALU surgery (Kill on K24, Restore on Stripped)", [moe18["alu"]["nec"][0]["acc"], moe18["alu"]["nec"][1]["acc"], moe18["alu"]["suff"][0]["acc"], moe18["alu"]["suff"][1]["acc"]], [0.99, 0.25, 0.0, 0.97]),
+    ("XIX Triple cartridge O(1) swap & unplug diff", [mod19["states"][4]["hv2_a"], mod19["states"][4]["hv2_s"], mod19["states"][4]["leak"], mod19["unplug_diff"]], [1.0, 1.0, 0.0, 0.0]),
+    ("XX Teleport Qwen-7B -> Llama-8B quad2d (Native, Rigid O(d), Plato English, Rand)", [tele_pairs[0]["quad2d"][k] for k in ["native", "proc", "plato", "rand"]], [0.067, 0.096, 2.159, 2.159]),
+    ("XX Teleport Feynman v2 -> Qwen3-30B quad2d (Native, Rigid O(d), Ridge)", [tele_pairs[3]["quad2d"][k] for k in ["native", "proc", "ridge"]], [0.042, 0.372, 0.086]),
 ]
 assert [round(T10A[(c, "c1a")]["final_eval"]["64"], 4) for c in ["intact", "attn_only"]] == [0.1497, 0.1120]
 assert [round(T10A[(c, "p2")]["final_eval"]["64"], 4) for c in ["intact", "attn_only"]] == [0.2073, 0.1874]
@@ -1461,7 +1799,7 @@ svg .k{fill:var(--ink)}
 .read{font:12px var(--mono);font-variant-numeric:tabular-nums;color:var(--gr);min-height:18px;margin-top:14px;white-space:pre-wrap}
 .big{font:400 40px var(--mono);font-variant-numeric:tabular-nums;color:var(--ink);letter-spacing:-.02em}
 .cell{cursor:crosshair}
-#play10,#play12,#play14{margin-left:auto}
+#play10,#play12,#play14,#play20{margin-left:auto}
 canvas{display:block;width:100%}
 .scrub{cursor:ew-resize;touch-action:none}
 #c2 span:first-child{width:100%}
@@ -2803,6 +3141,511 @@ function plate15(){
 }
 plate15();
 
+/* ---------- XV: Genesis & Rigid Rotation ---------- */
+const P15G={t:'c1a',m:'proc'};
+function plate15ga(){
+ const G=D.gen15,W=900,H=290,l=56,r=210,tp=24,bt=44,s=svg($('#p15ga'),W,H),x1=W-r;
+ if(P15G.t==='beta'){
+  const bs=G.beta.betas,lx=Math.log(bs[0]),hx=Math.log(bs[bs.length-1]),X=v=>l+(x1-l)*(Math.log(v)-lx)/(hx-lx);
+  const Y=v=>H-bt-(H-bt-tp)*v/0.75;
+  E('line',{x1:l,x2:x1,y1:H-bt,y2:H-bt,stroke:C.rule},s);
+  [0,0.25,0.5,0.75].forEach(v=>{E('line',{x1:l,x2:x1,y1:Y(v),y2:Y(v),stroke:C.rule,'stroke-width':.5},s);E('text',{x:l-8,y:Y(v)+4,'text-anchor':'end',class:'m',text:v},s)});
+  E('text',{x:l,y:12,text:'Error at L=64 vs inverse attention temperature β (log)'},s);
+  [0.01,0.1,0.5,1,2,10,30].forEach(v=>E('text',{x:X(v),y:H-bt+18,'text-anchor':'middle',class:'m',text:v},s));
+  E('text',{x:x1,y:H-6,'text-anchor':'end',text:'inverse temperature β (sharpness)'},s);
+  const ends=[];
+  [['c1a','Regression (C1a)',C.blue,2,''],['c2','Dynamics (C2)',C.forest,1.75,'5 3'],['1a','1-Hop Recall (1A)',C.ink,1.25,'2 2']].forEach(([k,name,col,w,da])=>{
+   const pts=bs.map((b,i)=>[b,G.beta.tasks[k][i]]);
+   eline(s,X,Y,pts,col,w,da,true);
+   ends.push({y:Y(pts[pts.length-1][1]),t:`${name}  ${f(pts[pts.length-1][1])}`,col});
+  });
+  elabels(s,ends,x1+12,H-bt);
+  const cr=E('line',{y1:tp,y2:H-bt,stroke:C.ink,'stroke-width':.5,opacity:0},s);
+  const ov=E('rect',{x:l,y:tp,width:x1-l,height:H-bt-tp,fill:'transparent'},s);
+  ov.onmousemove=ev=>{const p=s.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const u=p.matrixTransform(s.getScreenCTM().inverse());
+   const bi=bs.reduce((best,b,i)=>Math.abs(X(b)-u.x)<Math.abs(X(bs[best])-u.x)?i:best,0);
+   cr.setAttribute('x1',X(bs[bi]));cr.setAttribute('x2',X(bs[bi]));cr.setAttribute('opacity',1);
+   $('#r15ga').textContent=`β=${bs[bi]}   C1a ${f(G.beta.tasks.c1a[bi])}   C2 ${f(G.beta.tasks.c2[bi])}   1A ${f(G.beta.tasks['1a'][bi])}`};
+  ov.onmouseleave=()=>{cr.setAttribute('opacity',0);$('#r15ga').textContent=''};
+  return;
+ }
+ const xs=G.toks,X=logx(xs,l,x1),isOrd=P15G.t==='order';
+ const top=isOrd?1.05:1.25,Y=v=>H-bt-(H-bt-tp)*Math.min(v,top)/top;
+ E('line',{x1:l,x2:x1,y1:H-bt,y2:H-bt,stroke:C.rule},s);
+ [0,0.5,1].forEach(v=>{E('line',{x1:l,x2:x1,y1:Y(v),y2:Y(v),stroke:v===1&&!isOrd?C.ink:C.rule,'stroke-width':v===1&&!isOrd?.75:.5,'stroke-dasharray':v===1&&!isOrd?'4 3':''},s);
+  E('text',{x:l-8,y:Y(v)+4,'text-anchor':'end',class:'m',text:v},s)});
+ E('text',{x:l,y:12,text:isOrd?'Circuit order parameters (induction & what the head copies)':'MSE, second half, L=64 (1.0 = guess zero; lower is better)'},s);
+ xs.forEach(v=>{if([0,1,10,30,100,300,1000].includes(v))E('text',{x:X(v),y:H-bt+18,'text-anchor':'middle',class:'m',text:v===0?'0':v===1000?'1B':v+'M'},s)});
+ E('text',{x:x1,y:H-6,'text-anchor':'end',text:'pretraining tokens (log; 0 = random init)'},s);
+ const ends=[];
+ if(isOrd){
+  [['english','English induction',C.blue,2,'',G.order.english.ind],
+   ['english_ov','what the head copies',C.blue,1.25,'4 3',G.order.english.ov],
+   ['proteins','Proteins induction',C.forest,1.75,'5 3',G.order.proteins.ind],
+   ['integers','Mixed Integers ind',C.ctrl,1.25,'2 2',G.order.integers.ind]].forEach(([k,name,col,w,da,arr])=>{
+   eline(s,X,Y,xs.map((v,i)=>[v,arr[i]]),col,w,da,k==='english'||k==='proteins');
+   ends.push({y:Y(arr[arr.length-1]),t:`${name}  ${f(arr[arr.length-1])}`,col});
+  });
+ }else{
+  const fv=G.fv2[P15G.t];
+  E('line',{x1:l,x2:x1,y1:Y(fv),y2:Y(fv),stroke:C.ink,'stroke-width':1,'stroke-dasharray':'2 3'},s);
+  ends.push({y:Y(fv),t:`Feynman v2 (0-train)  ${f(fv)}`,col:C.ink});
+  [['english','English 25M',C.blue,2,''],['proteins','Proteins 25M',C.forest,1.75,'5 3'],['integers','Mixed Integers (null)',C.ctrl,1.25,'2 2']].forEach(([dom,name,col,w,da])=>{
+   const arr=G.curves[P15G.t][dom];
+   eline(s,X,Y,xs.map((v,i)=>[v,Math.min(arr[i],top)]),col,w,da,dom!=='integers');
+   ends.push({y:Y(Math.min(arr[arr.length-1],top)),t:`${name}  ${f(arr[arr.length-1])}`,col});
+  });
+  if(P15G.t==='c1a'){
+   const py=Y(G.prot_unlock.b8);
+   E('circle',{cx:X(1000),cy:py,r:4.5,fill:C.forest,stroke:'#F7F5F0','stroke-width':1.2},s);
+   ends.push({y:py,t:`Proteins (attn 8×)  ${f(G.prot_unlock.b8)}`,col:C.forest});
+  }
+ }
+ elabels(s,ends,x1+12,H-bt);
+ const cr=E('line',{y1:tp,y2:H-bt,stroke:C.ink,'stroke-width':.5,opacity:0},s);
+ const ov=E('rect',{x:l,y:tp,width:x1-l,height:H-bt-tp,fill:'transparent'},s);
+ ov.onmousemove=ev=>{const p=s.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const u=p.matrixTransform(s.getScreenCTM().inverse());
+  const idx=xs.reduce((best,v,i)=>Math.abs(X(v)-u.x)<Math.abs(X(xs[best])-u.x)?i:best,0);
+  cr.setAttribute('x1',X(xs[idx]));cr.setAttribute('x2',X(xs[idx]));cr.setAttribute('opacity',1);
+  if(isOrd)$('#r15ga').textContent=`${G.steps[idx]}   English ind ${f(G.order.english.ind[idx])} (copying ${f(G.order.english.ov[idx])})   Proteins ind ${f(G.order.proteins.ind[idx])}   Integers ind ${f(G.order.integers.ind[idx])}`;
+  else $('#r15ga').textContent=`${G.steps[idx]}   English ${f(G.curves[P15G.t].english[idx])}   Proteins ${f(G.curves[P15G.t].proteins[idx])}   Integers ${f(G.curves[P15G.t].integers[idx])}   Feynman v2 ${f(G.fv2[P15G.t])}`};
+ ov.onmouseleave=()=>{cr.setAttribute('opacity',0);$('#r15ga').textContent=''};
+}
+function plate15gb(){
+ const G=D.gen15,mode=P15G.m,W=900,H=276,s=svg($('#p15gb'),W,H);
+ const pos={
+  english_1000M:[266,64,'middle',0,-22],
+  qwen3_30b:[392,126,'start',12,4],
+  pythia_410m:[344,236,'start',12,4],
+  feynman_v2:[188,236,'end',-12,4],
+  proteins_1000M:[140,126,'end',-12,4],
+  musicgen_medium:[532,148,'middle',0,22],
+ };
+ E('text',{x:0,y:12,class:'k',text:mode==='proc'?'Rotation-Only Cross-Domain Graph (no stretching, C1a, L=64)':'Linear Ridge Map Cross-Domain Graph (C1a, L=64)'},s);
+ E('text',{x:0,y:26,style:'font-size:10px',text:'thick blue = both ways · thin blue = one way · dashed grey = fail/null'},s);
+ G.edges.forEach(e=>{
+  const pa=pos[e.a],pb=pos[e.b],da=e.ab[mode],db=e.ba[mode],pass=da.ok||db.ok,both=da.ok&&db.ok;
+  if(!pass&&(e.a==='musicgen_medium'||e.b==='musicgen_medium')){
+   E('line',{x1:pa[0],y1:pa[1],x2:pb[0],y2:pb[1],stroke:C.rule,'stroke-width':.75,'stroke-dasharray':'2 4'},s);
+  }else{
+   E('line',{x1:pa[0],y1:pa[1],x2:pb[0],y2:pb[1],stroke:pass?C.blue:C.ctrl,'stroke-width':both?2.8:pass?1.15:1,'stroke-dasharray':pass?'':'4 3',opacity:pass?(both?.95:.75):.65},s);
+  }
+  const hit=E('line',{x1:pa[0],y1:pa[1],x2:pb[0],y2:pb[1],stroke:'transparent','stroke-width':11,style:'cursor:pointer'},s);
+  const na=G.nodes.find(n=>n.id===e.a).name,nb=G.nodes.find(n=>n.id===e.b).name;
+  hit.onmouseenter=()=>{$('#r15gb').textContent=
+   `${na} → ${nb}: MSE ${f(da.mse)} (${f(da.z,1)} SDs better than shuffled, skip 1st/2nd ${f(da.b1)}/${f(da.b2)}, ${da.ok?'PASS':'FAIL'})  |  `+
+   `${nb} → ${na}: MSE ${f(db.mse)} (${f(db.z,1)} SDs better than shuffled, skip 1st/2nd ${f(db.b1)}/${f(db.b2)}, ${db.ok?'PASS':'FAIL'})`};
+ });
+ G.nodes.forEach(n=>{
+  const [x,y,anc,dx,dy]=pos[n.id],isM=n.id==='musicgen_medium';
+  E('circle',{cx:x,cy:y,r:6.5,fill:isM?'#F7F5F0':C.blue,stroke:isM?C.ctrl:C.blue,'stroke-width':1.75},s);
+  E('text',{x:x+dx,y:y+dy,'text-anchor':anc,class:'k',style:HALO+(isM?';fill:'+C.gr:''),text:n.name},s);
+  E('text',{x:x+dx,y:y+dy+13,'text-anchor':anc,class:'m',style:'font-size:9.5px;fill:'+C.gr,text:n.sub},s);
+ });
+ const rx=620,rw=210,ry=58,rh=56;
+ E('line',{x1:594,x2:594,y1:26,y2:H-18,stroke:C.rule,'stroke-width':.75},s);
+ E('text',{x:rx,y:12,class:'k',text:'Weight-only circuit score (AUROC)'},s);
+ E('text',{x:rx,y:28,style:'font-size:10px',text:'predicting transfer from weights alone (n=56)'},s);
+ G.auroc.forEach((a,i)=>{
+  const y=ry+i*rh,col=a.kind==='blue'?C.blue:a.kind==='ink'?C.ink:C.ctrl;
+  E('text',{x:rx,y:y,class:'k',text:a.label},s);
+  E('rect',{x:rx,y:y+8,width:rw,height:12,fill:C.tint},s);
+  E('rect',{x:rx,y:y+8,width:rw*a.v,height:12,fill:col},s);
+  E('text',{x:rx+rw+8,y:y+18,class:'m k',style:a.kind==='blue'?'font-weight:600;fill:'+C.blue:'',text:f(a.v)},s);
+ });
+ E('text',{x:rx,y:H-12,class:'m',style:'font-size:9.5px',text:'0.50 = chance · 1.00 = perfect separation'},s);
+ s.onmouseleave=()=>{$('#r15gb').textContent=''};
+}
+tabs($('#c15g'),'panel a',[['c1a','Regression (C1a)'],['c2','Dynamics (C2)'],['p2','Physics (P2)'],['order','Induction & copying'],['beta','Temp β Curve']],()=>P15G.t,v=>{P15G.t=v;plate15ga()});
+tabs($('#c15gb'),'panel b map',[['proc','Rotation only (no stretching)'],['ridge','Linear Ridge']],()=>P15G.m,v=>{P15G.m=v;plate15gb()});
+plate15ga();plate15gb();
+
+/* ---------- XVI: Temperature & Positional Symmetry ---------- */
+const P16={b:'twins'};
+function plate16a(){
+ const P=D.temp16.pythia,W=900,H=276,l=56,r=196,tp=34,bt=46,s=svg($('#p16a'),W,H),x1=W-r;
+ const X=i=>l+34+(x1-l-68)*i/(P.length-1),Y=v=>H-bt-(H-bt-tp)*v/1.18;
+ E('line',{x1:l,x2:x1,y1:H-bt,y2:H-bt,stroke:C.rule},s);
+ [0,0.25,0.5,0.75,1.0].forEach(v=>{E('line',{x1:l,x2:x1,y1:Y(v),y2:Y(v),stroke:v===1?C.ink:C.rule,'stroke-width':v===1?.75:.5,'stroke-dasharray':v===1?'4 3':''},s);
+  E('text',{x:l-8,y:Y(v)+4,'text-anchor':'end',class:'m',text:v},s)});
+ E('text',{x:l,y:12,class:'k',text:'Pythia 70M → 12B Revival at 300B tokens (C1a MSE at L=64; lower is better)'},s);
+ const avgRs=P.reduce((a,p)=>a+p.rs,0)/P.length;
+ E('line',{x1:l,x2:x1,y1:Y(avgRs),y2:Y(avgRs),stroke:C.ctrl,'stroke-width':1,'stroke-dasharray':'3 3'},s);
+ E('text',{x:x1+12,y:Y(avgRs)+4,style:'fill:'+C.gr,text:`Shuffled ~${f(avgRs,2)}`},s);
+ [[tp+58,C.red,'o','300B Unheated (mid50)'],[tp+80,C.blue,'o','300B Circuit slice (β=1)'],[tp+102,C.blue,'f','300B Heated (β=0.25–0.5)'],[tp+124,C.ink,'d','Best early checkpoint']].forEach(([y,col,k,txt])=>{
+  if(k==='d')E('path',{d:`M${x1+16} ${y-4.5} L${x1+20.5} ${y} L${x1+16} ${y+4.5} L${x1+11.5} ${y}Z`,fill:'none',stroke:col,'stroke-width':1.4},s);
+  else E('circle',{cx:x1+16,cy:y,r:4,fill:k==='o'?'#F7F5F0':col,stroke:col,'stroke-width':1.5},s);
+  E('text',{x:x1+26,y:y+4,style:'fill:'+col,text:txt},s);
+ });
+ P.forEach((p,i)=>{
+  const x=X(i);
+  E('line',{x1:x,x2:x,y1:Y(p.unheated),y2:Y(p.heated)+6,stroke:C.blue,'stroke-width':1.75},s);
+  E('path',{d:`M${x-3.5} ${Y(p.heated)+9} L${x} ${Y(p.heated)+3} L${x+3.5} ${Y(p.heated)+9}Z`,fill:C.blue},s);
+  E('circle',{cx:x,cy:Y(p.unheated),r:4.5,fill:'#F7F5F0',stroke:C.red,'stroke-width':1.6},s);
+  E('circle',{cx:x,cy:Y(p.circuit),r:4.2,fill:'#F7F5F0',stroke:C.blue,'stroke-width':1.6},s);
+  E('path',{d:`M${x} ${Y(p.peak)-4.5} L${x+4.5} ${Y(p.peak)} L${x} ${Y(p.peak)+4.5} L${x-4.5} ${Y(p.peak)}Z`,fill:'#F7F5F0',stroke:C.ink,'stroke-width':1.3},s);
+  E('circle',{cx:x,cy:Y(p.heated),r:4.8,fill:C.blue},s);
+  E('text',{x,y:Y(p.heated)+17,'text-anchor':'middle',class:'m k',style:HALO+';font-size:10px;fill:'+C.blue,text:f(p.heated)},s);
+  E('text',{x,y:Y(p.unheated)-8,'text-anchor':'middle',class:'m',style:HALO+';font-size:10px;fill:'+C.red,text:f(p.unheated)},s);
+  E('text',{x,y:H-bt+18,'text-anchor':'middle',class:'k',text:p.scale},s);
+  E('text',{x,y:H-bt+32,'text-anchor':'middle',class:'m',style:'font-size:9.5px',text:`β=${p.beta}`},s);
+  E('rect',{x:x-36,y:tp,width:72,height:H-bt-tp+34,fill:'transparent'},s).onmouseenter=()=>{$('#r16a').textContent=
+   `Pythia-${p.scale}   Best early (${p.peak_tok}B): ${f(p.peak)}   300B mid50: ${f(p.unheated)}   Circuit slice (β=1, L${p.slice[0]}–${p.slice[1]}): ${f(p.circuit)} → Heated (β=${p.beta}): ${f(p.heated)}   Shuffled: ${f(p.rs)}`};
+ });
+ s.onmouseleave=()=>{$('#r16a').textContent=''};
+}
+function plate16b(){
+ const T=D.temp16,W=900,s=svg($('#p16b'),W,P16.b==='depth'?265:P16.b==='llms'?255:210);
+ if(P16.b==='twins'){
+  const l=200,x1=710,rh=36,tp=36,X=v=>l+(x1-l)*Math.min(v,1.1)/1.1,yb=tp+4*rh-4;
+  E('text',{x:l,y:14,class:'k',text:'Matched 12-Layer Twins (0% MLP, 2 seeds): C1a MSE at L=64'},s);
+  E('text',{x:W,y:14,'text-anchor':'end',text:'Intact PPL'},s);
+  E('line',{x1:X(1),x2:X(1),y1:22,y2:yb,stroke:C.ink,'stroke-width':.75,'stroke-dasharray':'4 3'},s);
+  [0,0.5,1].forEach(v=>E('text',{x:X(v),y:yb+18,'text-anchor':'middle',class:'m',text:v},s));
+  T.twins.forEach((r,i)=>{
+   const y=tp+i*rh+10,col=r.rel?C.blue:C.ctrl;
+   E('text',{x:l-12,y:y+4,'text-anchor':'end',class:'k',text:r.label},s);
+   E('rect',{x:l,y:y-7,width:X(r.c1a)-l,height:14,fill:col,opacity:r.rel?.9:.75},s);
+   E('text',{x:X(r.c1a)+8,y:y+4,class:'m k',style:HALO,text:`${f(r.c1a)} ± ${f(r.c1a_sd,2)} (C2 ${f(r.c2)})`},s);
+   E('text',{x:W,y:y+4,'text-anchor':'end',class:'m',text:f(r.ppl,1)},s);
+   E('rect',{x:0,y:y-16,width:W,height:rh,fill:'transparent'},s).onmouseenter=()=>{$('#r16b').textContent=
+    `${r.label}   C1a ${f(r.c1a)} ± ${f(r.c1a_sd)}   C2 ${f(r.c2)}   P2-shuf ${f(r.p2)}   Intact PPL ${f(r.ppl,1)}`};
+  });
+ }else if(P16.b==='llms'){
+  const l=175,x1=770,rh=28,tp=32,X=v=>l+(x1-l)*Math.min(v,1.15)/1.15,yb=tp+T.llms.length*rh-4;
+  E('text',{x:l,y:14,class:'k',text:'Pretrained LLMs (0% MLP): Relative Position (ALiBi / RoPE) vs Absolute Position (Abs-PE)'},s);
+  E('line',{x1:X(1),x2:X(1),y1:22,y2:yb,stroke:C.ink,'stroke-width':.75,'stroke-dasharray':'4 3'},s);
+  [0,0.5,1].forEach(v=>E('text',{x:X(v),y:yb+18,'text-anchor':'middle',class:'m',text:v},s));
+  T.llms.forEach((r,i)=>{
+   const y=tp+i*rh+8,col=r.rel?C.blue:C.ctrl;
+   E('text',{x:l-12,y:y+4,'text-anchor':'end',class:'k',text:`${r.label} (${r.pe})`},s);
+   E('rect',{x:l,y:y-6,width:X(r.c1a)-l,height:12,fill:col,opacity:r.rel?.9:.75},s);
+   E('circle',{cx:X(r.rs),cy:y,r:3.2,fill:'#F7F5F0',stroke:C.ctrl,'stroke-width':1.2},s);
+   E('text',{x:Math.max(X(r.c1a),X(r.rs))+8,y:y+4,class:'m k',text:f(r.c1a)},s);
+   E('rect',{x:0,y:y-12,width:W,height:rh,fill:'transparent'},s).onmouseenter=()=>{$('#r16b').textContent=
+    `${r.label} (${r.pe})   C1a L=64: ${f(r.c1a)}   Shuffled weights: ${f(r.rs)}`};
+  });
+ }else{
+  const Dp=T.depth,l=56,x1=660,tp=30,bt=44,H=265,X=i=>l+(x1-l)*i/11,Y=v=>H-bt-(H-bt-tp)*v/0.7;
+  E('line',{x1:l,x2:x1,y1:H-bt,y2:H-bt,stroke:C.rule},s);
+  [0,0.2,0.4,0.6].forEach(v=>{E('line',{x1:l,x2:x1,y1:Y(v),y2:Y(v),stroke:C.rule,'stroke-width':.5},s);E('text',{x:l-8,y:Y(v)+4,'text-anchor':'end',class:'m',text:v},s)});
+  E('text',{x:l,y:12,class:'k',text:'12-Layer Induction Head Depth Profile (MLPs intact): ALiBi peaks 5 layers earlier than RoPE'},s);
+  for(let i=0;i<12;i++)E('text',{x:X(i),y:H-bt+18,'text-anchor':'middle',class:'m',text:'L'+i},s);
+  const ends=[];
+  [['alibi','ALiBi (peak L4)',C.blue,2.2,''],['rope','RoPE (peak L9)',C.forest,1.75,'5 3'],['abs_learned','Abs-PE',C.ctrl,1.2,'2 2'],['nope','NoPE',C.ctrl,1.2,'3 3']].forEach(([k,name,col,w,da])=>{
+   const arr=Dp.curves[k];
+   eline(s,X,Y,arr.map((v,i)=>[i,v]),col,w,da,k==='alibi'||k==='rope');
+   ends.push({y:Y(arr[11]),t:name,col});
+  });
+  elabels(s,ends,x1+14,H-bt-58);
+  E('rect',{x:x1+14,y:H-bt-44,width:222,height:42,fill:C.tint,stroke:C.rule},s);
+  E('text',{x:x1+22,y:H-bt-28,class:'k',style:'font-size:10px',text:'Depth-matched rotation stitch:'},s);
+  E('text',{x:x1+22,y:H-bt-12,class:'m',style:'font-size:10px;fill:'+C.blue,text:`ALiBi(L3) ↔ RoPE(L7): ${f(Dp.stitch.a2r)} / ${f(Dp.stitch.r2a)}`},s);
+ }
+ s.onmouseleave=()=>{$('#r16b').textContent=''};
+}
+tabs($('#c16b'),'position scheme',[['twins','Matched Twins (0% MLP)'],['llms','Pretrained LLMs'],['depth','12-Layer Induction Depth']],()=>P16.b,v=>{P16.b=v;plate16b()});
+plate16a();plate16b();
+
+/* ---------- XVII: Smooth vs. Sharp & 288 MB Coprocessor ---------- */
+const P17={w:'ecg'};
+function plate17a(){
+ const Q=D.coproc17,W=900,H=276,s=svg($('#p17a'),W,H);
+ const lx0=180,lx1=448,X=v=>lx0+(lx1-lx0)*Math.min(v,0.25)/0.25;
+ E('text',{x:0,y:12,class:'k',text:'A. Smooth vs. Sharp Impacts (MSE, L=64)'},s);
+ E('text',{x:0,y:26,style:'font-size:10px',text:'hollow blue: Attn-Only · solid blue: +Sparse Gate · grey: Shuffled'},s);
+ Q.tasks.forEach((t,i)=>{
+  const y=56+i*48;
+  E('text',{x:lx0-10,y:y+4,'text-anchor':'end',class:'k',text:t.label},s);
+  E('line',{x1:lx0,x2:lx1,y1:y,y2:y,stroke:C.rule,'stroke-width':.5},s);
+  E('line',{x1:lx0,x2:X(t.rs),y1:y+12,y2:y+12,stroke:C.ctrl,'stroke-width':4},s);
+  E('line',{x1:lx0,x2:X(t.attn),y1:y,y2:y,stroke:C.blue,'stroke-width':1.5,'stroke-dasharray':'3 2'},s);
+  E('circle',{cx:X(t.attn),cy:y,r:4,fill:'#F7F5F0',stroke:C.blue,'stroke-width':1.5},s);
+  E('rect',{x:lx0,y:y-12,width:Math.max(2,X(t.gate)-lx0),height:7,fill:C.blue},s);
+  E('text',{x:X(t.gate)+6,y:y-6,class:'m k',style:'font-size:9.5px;fill:'+C.blue,text:`+Gate ${f(t.gate)}`},s);
+  E('text',{x:X(t.attn)+7,y:y+7,class:'m',style:'font-size:9.5px',text:`Attn ${f(t.attn)}`},s);
+  E('rect',{x:0,y:y-18,width:470,height:42,fill:'transparent'},s).onmouseenter=()=>{$('#r17a').textContent=
+   `${t.label}   Attn-Only ${f(t.attn)}   +Sparse Gate ${f(t.gate)}   Shuffled +Gate ${f(t.rs)}`};
+ });
+ [0,0.1,0.2].forEach(v=>E('text',{x:X(v),y:202,'text-anchor':'middle',class:'m',text:v},s));
+ E('rect',{x:0,y:222,width:458,height:38,fill:C.tint,stroke:C.rule},s);
+ E('text',{x:10,y:237,class:'k',style:'font-size:10.5px',text:'Looped Depth (0% MLP, passes through the slice 1 → 2 → 4):'},s);
+ E('text',{x:10,y:252,class:'m',style:'font-size:10px;fill:'+C.blue,text:`C1a: ${Q.loop.c1a.map(v=>f(v)).join(' → ')}   ·   Lorenz P2: ${Q.loop.p2.map(v=>f(v)).join(' → ')}`},s);
+ const rx0=542,rx1=885,ry0=46,ry1=208;
+ E('line',{x1:492,x2:492,y1:16,y2:H-16,stroke:C.rule,'stroke-width':.75},s);
+ E('text',{x:rx0,y:12,class:'k',text:'B. Sparse Gate Selectivity (Impact / Smooth, log)'},s);
+ E('text',{x:rx0,y:26,style:'font-size:10px',text:'Layer 3 fires 30,945× stronger at wall impacts; P2 self-zeros'},s);
+ const LX=i=>rx0+22+(rx1-rx0-44)*i/7,LY=v=>ry1-(ry1-ry0)*(Math.log10(Math.max(0.5,v))-Math.log10(0.5))/(5-Math.log10(0.5));
+ [1,10,100,1000,10000].forEach(v=>{
+  E('line',{x1:rx0,x2:rx1,y1:LY(v),y2:LY(v),stroke:C.rule,'stroke-width':.5},s);
+  E('text',{x:rx0-6,y:LY(v)+4,'text-anchor':'end',class:'m',style:'font-size:9.5px',text:v>=1000?(v/1000)+'k×':v+'×'},s);
+ });
+ Q.layers.forEach((q,i)=>{
+  const x=LX(i),y=LY(q.ratio),hi=q.l===3;
+  E('line',{x1:x,x2:x,y1:LY(1),y2:y,stroke:hi?C.red:C.blue,'stroke-width':hi?2.5:1.5},s);
+  E('circle',{cx:x,cy:y,r:hi?5:3.5,fill:hi?C.red:C.blue},s);
+  if(hi)E('text',{x:x+8,y:y+4,class:'m k',style:'font-weight:600;fill:'+C.red,text:'30,945×'},s);
+  E('text',{x,y:ry1+16,'text-anchor':'middle',class:'m',text:'L'+q.l},s);
+  E('rect',{x:x-18,y:ry0,width:36,height:ry1-ry0+20,fill:'transparent'},s).onmouseenter=()=>{$('#r17a').textContent=
+   `Layer ${q.l}   Selectivity ${q.ratio.toFixed(1)}×   Impact gate ${q.disc.toExponential(2)}   Smooth gate ${q.smooth.toExponential(2)}`};
+ });
+ E('text',{x:rx0,y:252,class:'m',style:'font-size:10px;fill:'+C.forest,text:`Overall Billiards: ${Q.billiards_ratio.toFixed(1)}×   ·   Smooth P2 gate: ${Q.p2_gate.toExponential(1)}`},s);
+ s.onmouseleave=()=>{$('#r17a').textContent=''};
+}
+function plate17b(){
+ const Q=D.coproc17,w=Q.worlds[P17.w],W=900,l=296,x1=800,rh=30,tp=32,H=tp+w.rows.length*rh+30,s=svg($('#p17b'),W,H);
+ const mx=Math.max(...w.rows.map(r=>r.v))*1.12,X=v=>l+(x1-l)*v/mx,yb=tp+w.rows.length*rh-4;
+ E('text',{x:l,y:14,class:'k',text:`${w.title} — ${w.unit} (lower is better)`},s);
+ E('line',{x1:l,x2:x1,y1:yb,y2:yb,stroke:C.rule},s);
+ [0,mx/2,mx].map(v=>+v.toPrecision(2)).forEach(v=>E('text',{x:X(v),y:yb+16,'text-anchor':'middle',class:'m',text:v},s));
+ const COL={blue:C.blue,blue2:'#5B7AA6',ink:C.ink,ctrl:C.ctrl,forest:C.forest,red:C.red};
+ w.rows.forEach((r,i)=>{
+  const y=tp+i*rh+8,col=COL[r.kind];
+  E('text',{x:l-12,y:y+4,'text-anchor':'end',class:'k',style:r.kind==='blue'?'font-weight:600':'',text:r.name},s);
+  E('rect',{x:l,y:y-6,width:Math.max(2,X(r.v)-l),height:12,fill:col},s);
+  E('text',{x:X(r.v)+8,y:y+4,class:'m k',style:r.kind==='blue'?'font-weight:600;fill:'+C.blue:'',text:P17.w==='ks'?f(r.v,2):f(r.v)},s);
+ });
+ const t=Q.telem;
+ $('#r17b').textContent=`288 MB Coprocessor Telemetry: ${t.mb.toFixed(1)} MB frozen weights  ·  ${t.vram.toFixed(1)} MB resident VRAM  ·  ${t.swap_us.toFixed(2)} µs hot-swap  ·  ${t.forget.toFixed(1)}% forgetting`;
+}
+tabs($('#c17b'),'288 mb coprocessor world',[['ecg','Clinical ECG'],['ks','Chaotic PDE'],['hopper','Hopping Robot']],()=>P17.w,v=>{P17.w=v;plate17b()});
+plate17a();plate17b();
+
+/* ---------- XVIII: Anatomy of a 30B MoE ---------- */
+const P18={a:'carve',b:'nec'};
+function plate18a(){
+ const M=D.moe18,W=900,H=300,s=svg($('#p18a'),W,H);
+ const rx=24,rw=852,ry=14,rh=24;
+ const segs=[[0,4,'L0–3 Input',C.ink,'#EAE7DF'],[4,8,'L4–7 1d Mul',C.blue,'#E2E8F2'],[8,36,'L8–35 Stripped Cavity (0% MoE)',C.gr,'#F7F5F0'],[36,40,'L36–39 ALU',C.blue,'#D6E0EF'],[40,48,'L40–47 Trivia Shell',C.forest,'#E3EFE8']];
+ segs.forEach(([a,b,lab,col,bg])=>{
+  const x0=rx+rw*a/48,w=rw*(b-a)/48;
+  E('rect',{x:x0,y:ry,width:w,height:rh,fill:bg,stroke:col,'stroke-width':1},s);
+  E('text',{x:x0+w/2,y:ry+16,'text-anchor':'middle',class:'m',style:'font-size:9px;fill:'+col,text:lab},s);
+ });
+ const l=56,x1=715,tp=78,bt=42;
+ if(P18.a==='carve'){
+  const C1=M.carving,X=k=>l+(x1-l)*k/40,Y=v=>H-bt-(H-bt-tp)*v;
+  E('line',{x1:l,x2:x1,y1:H-bt,y2:H-bt,stroke:C.rule},s);
+  [0,0.5,1].forEach(v=>{E('line',{x1:l,x2:x1,y1:Y(v),y2:Y(v),stroke:C.rule,'stroke-width':.5},s);E('text',{x:l-8,y:Y(v)+4,'text-anchor':'end',class:'m',text:Math.round(v*100)+'%'},s)});
+  E('text',{x:l,y:62,class:'k',text:'Symmetric Middle-Layer Carving (K=0..40 stripped MoE layers)'},s);
+  C1.forEach(c=>E('text',{x:X(c.k),y:H-bt+18,'text-anchor':'middle',class:'m',text:`K=${c.k}`},s));
+  E('text',{x:x1,y:H-6,'text-anchor':'end',text:'stripped middle MoE layers (out of 48)'},s);
+  const ends=[];
+  [['t2','Trivia 2-shot',C.blue,2.2,''],['t0','Trivia 0-shot',C.forest,1.75,'5 3'],['cloze','STEM Cloze',C.ink,1.4,''],['mcq','STEM MCQ',C.ink,1.4,'3 3']].forEach(([k,name,col,w,da])=>{
+   eline(s,X,Y,C1.map(c=>[c.k,c[k]]),col,w,da,true);
+   ends.push({y:Y(C1[C1.length-1][k]),t:`${name}  ${pct(C1[C1.length-1][k])}`,col});
+  });
+  elabels(s,ends,x1+12,H-bt);
+  C1.forEach(c=>E('rect',{x:X(c.k)-24,y:tp,width:48,height:H-bt-tp,fill:'transparent'},s).onmouseenter=()=>{$('#r18a').textContent=
+   `K=${c.k} stripped (${c.gb.toFixed(1)} GB BF16)   Trivia 2-shot ${pct(c.t2)}   Trivia 0-shot ${pct(c.t0)}   STEM Cloze ${pct(c.cloze)}   STEM MCQ ${pct(c.mcq)}`});
+ }else if(P18.a==='lens'){
+  const LL=M.logit_lens,X=i=>l+(x1-l)*i/47,Y=v=>H-bt-(H-bt-tp)*v;
+  E('rect',{x:X(40),y:tp,width:X(47)-X(40),height:H-bt-tp,fill:C.tint},s);
+  E('text',{x:(X(40)+X(47))/2,y:tp+14,'text-anchor':'middle',class:'m',style:'font-size:9.5px',text:'L40–47'},s);
+  E('line',{x1:l,x2:x1,y1:H-bt,y2:H-bt,stroke:C.rule},s);
+  [0,0.5,1].forEach(v=>{E('line',{x1:l,x2:x1,y1:Y(v),y2:Y(v),stroke:C.rule,'stroke-width':.5},s);E('text',{x:l-8,y:Y(v)+4,'text-anchor':'end',class:'m',text:Math.round(v*100)+'%'},s)});
+  E('text',{x:l,y:62,class:'k',text:'48-Layer Logit Lens: Trivia ignites inside the final L40–47 shell'},s);
+  [0,8,16,24,32,40,47].forEach(i=>E('text',{x:X(i),y:H-bt+18,'text-anchor':'middle',class:'m',text:'L'+i},s));
+  const ends=[];
+  [['intact_K0','Intact (K=0)',C.ink,1.6,''],['sym_K32','Symmetric K=32',C.blue,2.2,''],['asym_L4_39','Asym L4–39',C.forest,1.4,'5 3'],['asym_L8_43','Asym L8–43 (shell cut)',C.red,1.5,'3 2']].forEach(([k,name,col,w,da])=>{
+   const arr=LL[k];eline(s,X,Y,arr.map((v,i)=>[i,v]),col,w,da,false);
+   ends.push({y:Y(arr[47]),t:`${name}  ${pct(arr[47])}`,col});
+  });
+  elabels(s,ends,x1+12,H-bt);
+ }else{
+  const EN=M.engram,ex0=220,ex1=680,X=v=>ex0+(ex1-ex0)*Math.min(v,3.2)/3.2;
+  E('text',{x:ex0,y:68,class:'k',text:'Separate 12-layer toy models: lookup-table memory, all MLPs removed'},s);
+  EN.forEach((e,i)=>{
+   const y=110+i*52,col=e.kind==='blue'?C.blue:e.kind==='ink'?C.ink:C.ctrl;
+   E('text',{x:ex0-12,y:y+4,'text-anchor':'end',class:'k',text:e.label},s);
+   E('rect',{x:ex0,y:y-8,width:X(e.ratio)-ex0,height:16,fill:col},s);
+   E('text',{x:X(e.ratio)+8,y:y+4,class:'m k',style:e.kind==='blue'?'font-weight:600;fill:'+C.blue:'',text:`${e.ratio.toFixed(2)}× (PPL ${Math.round(e.attn_ppl)}→${Math.round(e.eng_ppl)})`},s);
+  });
+  E('line',{x1:X(1),x2:X(1),y1:84,y2:250,stroke:C.ink,'stroke-width':.75,'stroke-dasharray':'3 3'},s);
+  E('text',{x:X(1),y:266,'text-anchor':'middle',class:'m',text:'1.0× (no gain)'},s);
+ }
+ s.onmouseleave=()=>{$('#r18a').textContent=''};
+}
+function plate18b(){
+ const rows=D.moe18.alu[P18.b],W=900,l=268,rh=34,tp=36,H=tp+rows.length*rh+24,s=svg($('#p18b'),W,H);
+ const ax0=l,ax1=540,px0=620,px1=845;
+ const XA=v=>ax0+(ax1-ax0)*v,XP=v=>px0+(px1-px0)*Math.min(v,36)/36;
+ E('text',{x:ax0,y:14,class:'k',text:'Multi-Digit Addition Acc (higher = better)'},s);
+ E('text',{x:px0,y:14,class:'k',text:'WikiText-2 perplexity (fluency, lower = better)'},s);
+ const COL={blue:C.blue,red:C.red,ink:C.ink,ctrl:C.ctrl,forest:C.forest};
+ rows.forEach((r,i)=>{
+  const y=tp+i*rh+8,col=COL[r.kind];
+  E('text',{x:l-12,y:y+4,'text-anchor':'end',class:'k',style:(r.kind==='blue'||r.kind==='red')?'font-weight:600':'',text:r.name},s);
+  E('rect',{x:ax0,y:y-7,width:Math.max(2,XA(r.acc)-ax0),height:14,fill:col},s);
+  E('text',{x:XA(r.acc)+7,y:y+4,class:'m k',text:pct(r.acc)},s);
+  E('rect',{x:px0,y:y-7,width:Math.max(2,XP(r.ppl)-px0),height:14,fill:r.ppl>21.5?C.red:C.ctrl,opacity:.8},s);
+  E('text',{x:XP(r.ppl)+7,y:y+4,class:'m',text:r.ppl.toFixed(1)},s);
+ });
+ $('#r18b').textContent='Orthogonal 2×2 Surgery on 16 / 6,144 experts (0.26%, 151 MB): ALU experts control addition (99% ↔ 25%, 0% → 97%) without touching WikiText-2 perplexity; language experts control perplexity without touching addition.';
+}
+tabs($('#c18a'),'anatomy view',[['carve','Carving Curve K=0..40'],['lens','48-Layer Trivia Ignition'],['engram','Engram Shell Bypass']],()=>P18.a,v=>{P18.a=v;plate18a()});
+tabs($('#c18b'),'0.26% alu surgery',[['nec','Necessity: Kill 16 (24 MoE layers removed)'],['suff','Sufficiency: Restore 16 on Stripped']],()=>P18.b,v=>{P18.b=v;plate18b()});
+plate18a();plate18b();
+
+/* ---------- XIX: The Modular Computer ---------- */
+const P19={s:4};
+function plate19a(){
+ const M=D.mod19,st=M.states[P19.s],W=900,H=276,s=svg($('#p19a'),W,H);
+ E('rect',{x:4,y:12,width:264,height:242,fill:'#FCFBF8',stroke:C.ink,'stroke-width':1},s);
+ E('text',{x:16,y:32,class:'k',style:'font-weight:600',text:'Stripped Qwen3-30B Backbone'},s);
+ E('text',{x:16,y:47,class:'m',style:'font-size:9.5px',text:'L0–7 & L40–47 shells · L8–39 cavity'},s);
+ const slotDefs=[
+  ['L28–31 · ALU_Sub (12 MB)',st.slots[0],C.blue,'PLUGGED'],
+  ['L32–35 · ROM Slot (12 MB)',st.slots[1]!=='off',C.blue,st.slots[1]==='v2'?'ROM v2 (SWAPPED)':st.slots[1]==='v1'?'ROM v1':'EMPTY'],
+  ['L36–39 · ALU_Add (12 MB)',st.slots[2],C.blue,'PLUGGED'],
+ ];
+ slotDefs.forEach(([lab,on,col,tag],i)=>{
+  const y=64+i*48;
+  E('rect',{x:16,y,width:240,height:38,fill:on?col:C.paper,stroke:on?col:C.ctrl,'stroke-width':1.2,'stroke-dasharray':on?'':'3 2'},s);
+  E('text',{x:26,y:y+16,class:'m',style:`font-size:10px;fill:${on?'#FCFBF8':C.gr}`,text:lab},s);
+  E('text',{x:26,y:y+31,class:'m',style:`font-size:9.5px;font-weight:600;fill:${on?'#FCFBF8':C.ctrl}`,text:on?tag:'EMPTY'},s);
+ });
+ E('rect',{x:16,y:216,width:240,height:22,fill:C.tint,stroke:C.rule},s);
+ E('text',{x:136,y:231,'text-anchor':'middle',class:'m',style:'font-size:10px;fill:'+C.forest,text:`Unplugged max |Δlogit| = ${M.unplug_diff.toFixed(1)}`},s);
+ const bx0=448,bx1=836,X=v=>bx0+(bx1-bx0)*v,rh=25,tp=30;
+ E('text',{x:bx0,y:16,class:'k',text:`Live Evaluation — ${st.label}   (WikiText-2 PPL: ${st.ppl.toFixed(2)})`},s);
+ const isSwapped=st.key==='cond4_triple_v2_hotswap';
+ const bars=[
+  ['Unseen Add (carry)',st.add,C.blue],
+  ['Unseen Sub (borrow)',st.sub,C.blue],
+  ['Direct ROM v2 unseen',st.rom_v2_unseen,C.blue],
+  ['Hybrid v1 (Add)',st.hv1_a,C.ink],
+  ['Hybrid v1 (Sub)',st.hv1_s,C.ink],
+  ['Hybrid v2 (+ / −)',st.hv2,C.forest],
+  ['Answers with old v1 fact',st.leak,isSwapped?C.red:C.ink],
+  ['1d Multiplication',st.mul,C.gr],
+  ['Native Trivia (2-shot)',st.trivia,C.gr],
+ ];
+ bars.forEach(([lab,v,col],i)=>{
+  const y=tp+i*rh+8;
+  E('text',{x:bx0-12,y:y+4,'text-anchor':'end',class:'k',text:lab},s);
+  E('rect',{x:bx0,y:y-6,width:bx1-bx0,height:12,fill:C.tint},s);
+  E('rect',{x:bx0,y:y-6,width:Math.max(0,X(v)-bx0),height:12,fill:col},s);
+  E('text',{x:bx1+10,y:y+4,class:'m k',style:v>0&&col===C.red?'fill:'+C.red:'',text:pct(v)},s);
+ });
+ $('#r19a').textContent=`${st.label}   Direct ROM v2 unseen ${pct(st.rom_v2_unseen)}   Hybrid v1: Add ${pct(st.hv1_a)} / Sub ${pct(st.hv1_s)}   Hybrid v2: Add ${pct(st.hv2_a)} / Sub ${pct(st.hv2_s)}   Old v1 fact ${pct(st.leak)}   WT2 PPL ${st.ppl.toFixed(2)}`;
+}
+function plate19b(){
+ const M=D.mod19,W=900,H=156,l=160,r=140,cw=(W-l-r)/7,rh=34,tp=36,s=svg($('#p19b'),W,H);
+ E('text',{x:l,y:12,class:'k',text:'Hardware Isolation Matrix: Mean Cartridge Output ||Δh|| across 7 Domains'},s);
+ E('text',{x:W,y:12,'text-anchor':'end',text:'vs. next-highest'},s);
+ M.tomo_cols.forEach((c,j)=>E('text',{x:l+j*cw+cw/2,y:28,'text-anchor':'middle',class:'m',style:'font-size:10px',text:c},s));
+ M.tomo_rows.forEach((row,i)=>{
+  const y=tp+i*rh,mx=Math.max(...row.vals);
+  E('text',{x:l-10,y:y+rh/2+4,'text-anchor':'end',class:'k',text:row.label},s);
+  row.vals.forEach((v,j)=>{
+   const norm=Math.max(0,Math.min(1,(Math.log10(Math.max(v,1e-4))+4)/(Math.log10(mx)+4)));
+   const isMax=v===mx;
+   const fill=isMax?C.blue:`rgba(27,59,111,${(norm*0.28).toFixed(2)})`;
+   E('rect',{x:l+j*cw+1,y:y+1,width:cw-2,height:rh-2,fill,stroke:C.rule,'stroke-width':.5},s);
+   E('text',{x:l+j*cw+cw/2,y:y+rh/2+4,'text-anchor':'middle',class:'m',style:`font-size:10px;fill:${isMax?'#FCFBF8':C.ink}`,text:v>=0.01?f(v,3):f(v,4)},s);
+  });
+  E('text',{x:W,y:y+rh/2+4,'text-anchor':'end',class:'m k',style:'font-weight:600;fill:'+C.blue,text:row.ratio>=20?`${Math.round(row.ratio)}×`:`${row.ratio.toFixed(1)}×`},s);
+ });
+ $('#r19b').textContent='Each 12 MB cartridge activates strongest on its target domain (diagonal dark blue) and is 8–49× weaker on the next-highest off-target domain.';
+}
+tabs($('#c19'),'motherboard state',D.mod19.states.map((s,i)=>[i,s.label]),()=>P19.s,v=>{P19.s=v;plate19a()});
+plate19a();plate19b();
+
+/* ---------- XX: Zero-Shot Robotics Teleportation ---------- */
+const P20={env:'quad2d',pair:'q2l',ep:0,t:120,raf:0};
+let draw20=()=>{};
+function plate20a(){
+ const T=D.tele20,env=P20.env,W=900,l=205,x1=820,rh=34,tp=46,H=tp+T.pairs.length*rh+30,s=svg($('#p20a'),W,H);
+ const cap=env==='quad2d'?2.4:2.2,X=v=>l+(x1-l)*Math.min(v,cap)/cap,yb=tp+T.pairs.length*rh-4;
+ let lx=115;
+ [['Native',C.ink,'f'],['Rotation only (no stretching)',C.blue,'f'],['Linear ridge',C.blue,'o'],['Map fitted on English',C.red,'x'],['Random orth',C.ctrl,'o'],['Shuffled',C.ctrl,'d']].forEach(([k,col,sh])=>{
+  if(sh==='x')E('text',{x:lx+3,y:12,style:'font:700 11px var(--mono);fill:'+col,text:'✕'},s);
+  else if(sh==='d')E('rect',{x:lx,y:5,width:6,height:6,fill:col},s);
+  else E('circle',{cx:lx+3,cy:8,r:3.5,fill:sh==='f'?col:'#F7F5F0',stroke:col,'stroke-width':1.4},s);
+  const e=E('text',{x:lx+11,y:12,text:k},s);lx+=e.getBBox().width+18;
+ });
+ const ora=T.oracle[env];
+ E('line',{x1:X(ora),x2:X(ora),y1:26,y2:yb,stroke:C.forest,'stroke-width':1.2,'stroke-dasharray':'2 2'},s);
+ E('text',{x:X(ora)+4,y:34,style:'fill:'+C.forest+';font-size:10px',text:`Oracle ${f(ora)}`},s);
+ E('line',{x1:l,x2:x1,y1:yb,y2:yb,stroke:C.rule},s);
+ [0,0.5,1,1.5,2].forEach(v=>E('text',{x:X(v),y:yb+18,'text-anchor':'middle',class:'m',text:v},s));
+ E('text',{x:W,y:yb+18,'text-anchor':'end',text:'Post-shock RMSE, m'},s);
+ T.pairs.forEach((p,i)=>{
+  const y=tp+i*rh+10,d=p[env];
+  E('text',{x:l-12,y:y+4,'text-anchor':'end',class:'k',text:p.label},s);
+  E('line',{x1:l,x2:x1,y1:y,y2:y,stroke:C.rule,'stroke-width':.5},s);
+  E('rect',{x:X(d.rs)-3,y:y-3,width:6,height:6,fill:C.ctrl},s);
+  E('circle',{cx:X(d.rand),cy:y,r:3.5,fill:'#F7F5F0',stroke:C.ctrl,'stroke-width':1.25},s);
+  if(d.plato!==null){
+   E('text',{x:X(d.plato),y:y+4,'text-anchor':'middle',style:'font:700 12px var(--mono);fill:'+C.red,text:'✕'},s);
+   E('text',{x:X(d.plato)-10,y:y-7,'text-anchor':'end',class:'m',style:'font-size:9.5px;fill:'+C.red,text:`fit on English text ${f(p.r2_eng,2)}`},s);
+  }
+  E('circle',{cx:X(d.ridge),cy:y,r:3.8,fill:'#F7F5F0',stroke:C.blue,'stroke-width':1.5},s);
+  E('circle',{cx:X(d.proc),cy:y,r:4.3,fill:C.blue},s);
+  E('circle',{cx:X(d.native),cy:y,r:3.5,fill:C.ink},s);
+  if(d.rs>cap||d.proc>cap)E('path',{d:`M${x1+4} ${y-4} L${x1+9} ${y} L${x1+4} ${y+4}Z`,fill:C.ctrl},s);
+  E('rect',{x:0,y:y-14,width:W,height:rh,fill:'transparent'},s).onmouseenter=()=>{$('#r20a').textContent=
+   `${p.label} (${env})   Native ${f(d.native)}   Rotation only (no stretching) ${f(d.proc)}   Ridge ${f(d.ridge)}   `+
+   (d.plato!==null?`Map fitted on English ${f(d.plato)} (fit on English text ${f(p.r2_eng)})   `:'')+`Rand Orth ${f(d.rand)}   Shuffled ${f(d.rs)}`};
+ });
+ s.onmouseleave=()=>{$('#r20a').textContent=''};
+}
+const DRAWN20=[['Native Target',C.ink,[]],['Zero-Shot Rotation',C.blue,[]],['Fixed PD','#B2AEA4',[4,3]],['Shuffled weights',C.ctrl,[]]];
+function plate20b(){
+ const F=D.tele20.demos[P20.pair],ep=F.eps[P20.ep],p=ep.post,last=F.T-1;
+ const at=(a,m,t)=>{const i=Math.min(Math.floor(t),last-1),u=t-i;return Array.from({length:m},(_,k)=>a[m*i+k]*(1-u)+a[m*(i+1)+k]*u)};
+ const path=(a,m)=>Array.from({length:F.T},(_,i)=>a.slice(m*i,m*i+2));
+ const ref=path(ep.ref,2),trails=ep.ctl.map(c=>path(c.s,3)),pad=p.L+.15;
+ const pts=[ref,...trails].flat();
+ const lim=k=>[Math.min(...pts.map(q=>q[k]))-pad,Math.max(...pts.map(q=>q[k]))+pad],[xa,xb]=lim(0),[ya,yb]=lim(1),z=PW/Math.max(xb-xa,yb-ya);
+ const X=v=>PW/2+(v-(xa+xb)/2)*z,Y=v=>PW/2-(v-(ya+yb)/2)*z;
+ const h=svg($('#p20h'),900,34),errs=DRAWN20.map(([name,c,da],i)=>{const x=i*(PW+PG);
+  if(da.length)E('circle',{cx:x+4,cy:8,r:4,fill:'#F7F5F0',stroke:c,'stroke-width':1.5,'stroke-dasharray':'2 2'},h);
+  else E('circle',{cx:x+4,cy:8,r:4,fill:c},h);
+  E('text',{x:x+15,y:12,class:'k',text:name},h);
+  return E('text',{x:x+15,y:27,class:'m'},h)});
+ const cv=$('#p20c'),g=cv.getContext('2d'),k=(cv.clientWidth||900)/900*(window.devicePixelRatio||1);cv.width=Math.round(900*k);cv.height=Math.round(PW*k);
+ const line=(a,col,w,dash=[])=>{g.beginPath();a.forEach((q,i)=>g[i?'lineTo':'moveTo'](X(q[0]),Y(q[1])));g.strokeStyle=col;g.lineWidth=w;g.setLineDash(dash);g.stroke();g.setLineDash([])};
+ const disc=(x,y,r,fill,stroke)=>{g.beginPath();g.arc(x,y,r,0,7);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=1.25;g.stroke()}};
+ const e0=24,e1=110,T=t=>EW*t/last,EC20=1.2,R=v=>e1-(e1-e0)*Math.min(v,EC20)/EC20,s=svg($('#p20e'),900,132);
+ [0,0.6,EC20].forEach((v,i)=>{E('line',{x1:0,x2:EW,y1:R(v),y2:R(v),stroke:C.rule,'stroke-width':i?.5:1},s);E('text',{x:EW+8,y:R(v)+4,class:'m',text:v},s)});
+ E('line',{x1:0,x2:EW,y1:R(0.15),y2:R(0.15),stroke:C.forest,'stroke-width':.8,'stroke-dasharray':'1 3'},s);
+ E('text',{x:0,y:12,text:'tracking error, m (scrub to inspect · dotted green = 0.15 m settle)'},s);
+ E('rect',{y:e0,width:EW,height:e1-e0},E('clipPath',{id:'clip20'},s));const ge=E('g',{'clip-path':'url(#clip20)'},s),px=(e1-e0)/EC20;
+ ep.ctl.forEach((c,i)=>E('path',{d:c.e.map((v,j)=>(j?'L':'M')+T(j).toFixed(1)+' '+(e1-px*Math.min(v,EC20*1.05)).toFixed(1)).join(''),fill:'none',stroke:DRAWN20[i][1],'stroke-width':1.5,'stroke-dasharray':DRAWN20[i][2].join(' ')},ge));
+ E('line',{x1:T(ep.shock),x2:T(ep.shock),y1:4,y2:e1,stroke:C.red},s);
+ E('text',{x:T(ep.shock)+7,y:12,class:'m',style:'fill:'+C.red,text:`shock ${f(ep.shock*F.dt,2)} s  ·  rotor −${Math.round(100*(1-p.eta1))}%  ·  gust ${sg2(p.F_w)} N`},s);
+ for(let v=0;v<=last*F.dt;v++)E('text',{x:T(v/F.dt),y:e1+17,'text-anchor':v?'middle':'start',class:'m',text:v},s);E('text',{x:EW,y:e1+17,'text-anchor':'end',text:'s'},s);
+ const cur=E('line',{y1:e0,y2:e1,stroke:C.ink,'stroke-width':.75},s),kn=E('circle',{cy:e1,r:4.5,fill:C.ink},s);
+ draw20=()=>{const t=P20.t,hit=t>=ep.shock;g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,900,PW);g.lineJoin='round';
+  ep.ctl.forEach((c,i)=>{const col=DRAWN20[i][1],da=DRAWN20[i][2],q=at(c.s,3,t),b=at(ep.ref,2,t);
+   g.save();g.translate(i*(PW+PG),0);g.beginPath();g.rect(0,0,PW,PW);g.fillStyle='#FCFBF8';g.fill();g.clip();
+   line(ref,C.ink,.75,[3,3]);line([...trails[i].slice(0,Math.floor(t)+1),[q[0],q[1]]],col,1.75,da);
+   if(hit){const o=trails[i][ep.shock];disc(X(o[0]),Y(o[1]),3.5,'#FCFBF8',C.red)}
+   const u=Math.cos(q[2]),w=-Math.sin(q[2]),L=p.L,rot=(d,c2)=>{const x=X(q[0]+d*L*u),y=Y(q[1]+d*L*w),nx=-w*z*.07,ny=-u*z*.07;
+    g.strokeStyle=c2;g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x+nx,y+ny);g.moveTo(x+nx-u*7,y+ny+w*7);g.lineTo(x+nx+u*7,y+ny-w*7);g.stroke()};
+   line([[q[0]-L*u,q[1]-L*w],[q[0]+L*u,q[1]+L*w]],C.ink,2.5);rot(-1,hit?C.red:C.ink);rot(1,C.ink);disc(X(q[0]),Y(q[1]),3.5,col);
+   disc(X(b[0]),Y(b[1]),4.5,null,C.ink);
+   g.restore();g.strokeStyle=C.rule;g.lineWidth=1;g.strokeRect(i*(PW+PG)+.5,.5,PW-1,PW-1);
+   const j=Math.min(Math.floor(t),last-1);errs[i].textContent=`err ${f(c.e[j]*(1-t+j)+c.e[j+1]*(t-j))} m (RMSE ${f(c.rmse)})`});
+  cur.setAttribute('x1',T(t));cur.setAttribute('x2',T(t));kn.setAttribute('cx',T(t))};
+ const ov=E('rect',{x:0,y:e0-8,width:EW,height:e1-e0+20,fill:'transparent',class:'scrub'},s);
+ const seek=ev=>{const q=s.createSVGPoint();q.x=ev.clientX;q.y=ev.clientY;P20.t=Math.max(0,Math.min(last,q.matrixTransform(s.getScreenCTM().inverse()).x/EW*last));draw20()};
+ ov.onpointerdown=ev=>{stop20();ov.setPointerCapture(ev.pointerId);seek(ev)};ov.onpointermove=ev=>{if(ov.hasPointerCapture(ev.pointerId))seek(ev)};
+ draw20();
+}
+function stop20(){cancelAnimationFrame(P20.raf);P20.raf=0;const b=$('#play20');if(b)b.textContent='Play'}
+function play20(){if(P20.raf){stop20();return}$('#play20').textContent='Pause';const n=D.tele20.demos[P20.pair].T-1;if(P20.t>=n)P20.t=0;let last=null;
+ const step=now=>{if(last!==null)P20.t=Math.min(n,P20.t+(now-last)*.024);last=now;draw20();if(P20.t>=n)stop20();else P20.raf=requestAnimationFrame(step)};
+ P20.raf=requestAnimationFrame(step)}
+function ctl20b(){const h=$('#c20b');h.innerHTML='';
+ tabs(h,'teleport pair',[['q2l','Qwen2.5-7B → Llama-3.1-8B (best rigid pair)'],['f2q','Feynman v2 → Qwen3-30B']],()=>P20.pair,v=>{stop20();P20.pair=v;P20.ep=0;P20.t=80;ctl20b();plate20b()});
+ tabs(h,'episode',[[0,'Ep 1'],[1,'Ep 2']],()=>P20.ep,v=>{stop20();P20.ep=v;P20.t=80;plate20b()});
+ const b=document.createElement('button');b.id='play20';b.className='on';b.textContent=P20.raf?'Pause':'Play';b.onclick=play20;h.appendChild(b)}
+tabs($('#c20a'),'robot environment',[['quad2d','2D Quadrotor'],['arm2link','2-Link Arm']],()=>P20.env,v=>{P20.env=v;plate20a()});
+ctl20b();plate20a();plate20b();
+
 /* Layout self-check: open with #check. Renders every state, reports text overlap and clipping in body[data-check]. */
 if(location.hash==='#check'){const bad=[];
  const scan=tag=>document.querySelectorAll('svg').forEach((s,si)=>{const vb=s.viewBox.baseVal,ts=[...s.querySelectorAll('text')].map(t=>[t,t.getBBox()]);
@@ -2840,6 +3683,20 @@ if(location.hash==='#check'){const bad=[];
   document.querySelectorAll('#p15 canvas').forEach((cv,ci)=>{const d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;
    let ink=0;for(let q=0;q<d.length;q+=4)ink+=(d[q]<220||d[q+1]<220||d[q+2]<220)&&d[q+3]===255;if(ink<40)bad.push(`XV:${g}/ep${ep} canvas${ci} blank`)})}
  Object.assign(P15,{g:'all',ep:0});plate15();
+ for(const t of ['c1a','c2','p2','order','beta']){P15G.t=t;plate15ga();scan('XV-a:'+t)}P15G.t='c1a';plate15ga();
+ for(const m of ['proc','ridge']){P15G.m=m;plate15gb();scan('XV-b:'+m)}P15G.m='proc';plate15gb();
+ plate16a();scan('XVI-a');
+ for(const b of ['twins','llms','depth']){P16.b=b;plate16b();scan('XVI-b:'+b)}P16.b='twins';plate16b();
+ plate17a();scan('XVII-a');
+ for(const w of ['ecg','ks','hopper']){P17.w=w;plate17b();scan('XVII-b:'+w)}P17.w='ecg';plate17b();
+ for(const a of ['carve','lens','engram']){P18.a=a;plate18a();scan('XVIII-a:'+a)}P18.a='carve';plate18a();
+ for(const b of ['nec','suff']){P18.b=b;plate18b();scan('XVIII-b:'+b)}P18.b='nec';plate18b();
+ for(let i=0;i<D.mod19.states.length;i++){P19.s=i;plate19a();scan('XIX-a:'+i)}P19.s=4;plate19a();plate19b();scan('XIX-b');
+ for(const env of ['quad2d','arm2link']){P20.env=env;plate20a();scan('XX-a:'+env)}P20.env='quad2d';plate20a();
+ for(const pair of ['q2l','f2q'])for(const ep of [0,1])for(const t of [0,80,159]){Object.assign(P20,{pair,ep,t});plate20b();scan(`XX-b:${pair}/${ep}/${t}`);
+  const cv=$('#p20c'),w=cv.width/900;DRAWN20.forEach(([name],j)=>{const d=cv.getContext('2d').getImageData(Math.round(j*(PW+PG)*w),0,Math.round(PW*w),cv.height).data;
+   let ink=0;for(let q=0;q<d.length;q+=4)ink+=d[q]<80&&d[q+3]===255;if(ink<40)bad.push(`XX-b:${pair}/${ep}/${t} canvas ${name} blank`)})}
+ Object.assign(P20,{pair:'q2l',ep:0,t:120});ctl20b();plate20b();
  document.body.dataset.check=bad.length?bad.join(' | '):'OK'}
 """
 
@@ -2906,7 +3763,33 @@ HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
        '<div class="ctl" id="c14r"></div>'
        '<div id="p14h"></div><canvas id="p14rv"></canvas><div id="p14e" style="margin-top:18px"></div>'
        '<div id="p14c" style="margin-top:32px"></div><div class="read" id="r14c"></div>')}
-{plate("XV", "Task Specimens", SPEC_LINE,
+{plate("XV", "Genesis &amp; Rigid Rotation",
+       "English and protein models snap into the same geometry during pretraining. A pure rotation aligns some pairs (often one-way) with a zero-training matrix.",
+       '<div class="ctl" id="c15g"></div><div id="p15ga"></div><div class="read" id="r15ga"></div>'
+       '<div class="ctl" id="c15gb" style="margin-top:26px"></div><div id="p15gb"></div><div class="read" id="r15gb"></div>')}
+{plate("XVI", "Temperature &amp; Positional Symmetry",
+       "Choosing the right layers recovers most Pythia scales; softer attention clearly helps 70M, 6.9B and 12B. Relative position schemes win regression and linear dynamics.",
+       '<div id="p16a"></div><div class="read" id="r16a"></div>'
+       '<div class="ctl" id="c16b" style="margin-top:26px"></div><div id="p16b"></div><div class="read" id="r16b"></div>')}
+{plate("XVII", "Smooth vs. Sharp &amp; The 288 MB Coprocessor",
+       "Pure attention solves smooth physics; a sparse gate cuts billiards error 29%. One frozen 288 MB slice runs three worlds (linear baselines win ECG and PDE).",
+       '<div id="p17a"></div><div class="read" id="r17a"></div>'
+       '<div class="ctl" id="c17b" style="margin-top:26px"></div><div id="p17b"></div><div class="read" id="r17b"></div>')}
+{plate("XVIII", "Anatomy of a 30B MoE: Outer Shells &amp; 0.26% ALU",
+       "Trivia survives deleting 32 middle MoE layers; STEM multiple choice does not. Just 16 of 6,144 experts (0.26%) run multi-digit addition.",
+       '<div class="ctl" id="c18a"></div><div id="p18a"></div><div class="read" id="r18a"></div>'
+       '<div class="ctl" id="c18b" style="margin-top:26px"></div><div id="p18b"></div><div class="read" id="r18b"></div>')}
+{plate("XIX", "The Modular Computer: 3-Cartridge O(1) Hot-Swap",
+       "Three 12 MB cartridges compose inside a stripped 30B backbone (8–49× weaker off-target). Swapping the memory cartridge edits two-step reasoning instantly.",
+       '<div class="ctl" id="c19"></div><div id="p19a"></div><div class="read" id="r19a"></div>'
+       '<div class="read" id="n19">Note: Plate XVIII&#39;s stripped cavity reads 33.1 WikiText-2 PPL (L8–35, 16 chunks) vs. Plate XIX&#39;s unplugged 16.7 (L8–39, 48 chunks).</div>'
+       '<div id="p19b" style="margin-top:26px"></div><div class="read" id="r19b"></div>')}
+{plate("XX", "Zero-Shot Robotics Teleportation &amp; Dual-Gauge Proof",
+       "A linear map fitted on synthetic signals transfers the quadrotor across all six pairs; pure rotation matches native on one. English-fitted maps miss by ~2.2 m.",
+       '<div class="ctl" id="c20a"></div><div id="p20a"></div><div class="read" id="r20a"></div>'
+       '<div class="ctl" style="margin:26px 0 8px"><span><i>Live Closed-Loop Quadrotor Flight Replay (Zero-Shot Teleported Controller)</i></span></div>'
+       '<div class="ctl" id="c20b"></div><div id="p20h"></div><canvas id="p20c"></canvas><div id="p20e" style="margin-top:16px"></div>')}
+{plate("XXI", "Task Specimens", SPEC_LINE,
        '<div class="ctl" id="c15"></div>'
        '<div class="spec-legend">'
        '<span class="spec-leg-item"><span class="spec-sw"></span>Ground Truth</span>'
@@ -2918,7 +3801,7 @@ HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 </main><script type="application/json" id="data">{json.dumps(DATA, separators=(",", ":"))}</script>
 <script>{JS}</script></body></html>
 """
-assert HTML.count("<section>") == int(re.search(r"(\d+) plates", facts)[1]) == 15
+assert HTML.count("<section>") == int(re.search(r"(\d+) plates", facts)[1]) == 21
 copy = re.findall(r'<(?:h1|h2)>(.*?)</h\d>|<p class="(?:sub|facts|line)">(.*?)</p>|<div class="num">(.*?)</div>', HTML)
 words = [w for parts in copy for t in parts for w in t.replace("&amp;", "&").split() if w not in "·&"]
 print(f"copy: {len(words)} words (masthead + plate numerals, titles, captions)")
