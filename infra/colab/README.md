@@ -1,6 +1,6 @@
 # Colab Compute Infrastructure (`infra/colab`)
 
-`infra/colab` runs reproducible Python modules, shell jobs, and warm-kernel GPU sessions on Google Colab through the official `google-colab-cli` (`colab` v0.8.0). It pairs with `infra/aws_pg` by streaming artifacts to the same S3 bucket (`s3://pg-lineage-769063704696`, profile `fuelos`, region `us-east-1`) without placing AWS IAM keys on the Colab VM.
+`infra/colab` runs reproducible Python modules, shell jobs, and warm-kernel GPU sessions on Google Colab through the official `google-colab-cli` (`colab` v0.8.x). It pairs with `infra/aws_pg` by streaming artifacts to the same S3 bucket (`s3://pg-lineage-769063704696`, profile `fuelos`, region `us-east-1`) without placing AWS IAM keys on the Colab VM.
 
 ## Hardware Economics (VRAM per Compute Unit)
 
@@ -14,8 +14,10 @@ Compute units (CUs) expire on a rolling 90-day FIFO window (`~$0.10/CU`). Select
 | `G4` | GPU | 96 GB | 8.90 | 10.8 GB/CU | $0.89 | Largest single GPU (RTX PRO 6000) |
 | `V6E1` | TPU | 32 GB | 3.50 | 9.1 GB/CU | $0.35 | Single machine shape |
 | `V5E1` | TPU | 16 GB | 1.80 | 8.9 GB/CU | $0.18 | Single machine shape |
-| `H100` | GPU | 80 GB | 18.00 | 4.4 GB/CU | $1.80 | Fastest FP8/BF16 throughput |
+| `H100` | GPU | 80 GB | 18.00 | 4.4 GB/CU | $1.80 | Single machine shape (never passes `--high-mem`); highest FP8/BF16 throughput |
 | `CPU` | CPU | — | 0.08 | — | $0.01 | Smoke tests and data prep |
+
+Single-shape accelerators (`G4`, `H100`, `L4`, `V5E1`, `V6E1`) have `supports_high_mem=False` and never pass `--high-mem` (`shape=hm`), avoiding instant HTTP 400 rejections from Colab's assign endpoint. Only `A100` (default high-mem), `T4`, and `CPU` accept `--high-mem`.
 
 Auto-selection (`--min-vram` / `--tier`) orders candidates by VRAM/CU and falls back automatically on HTTP 400 / quota / capacity refusal:
 
@@ -33,11 +35,21 @@ Every accelerator name is validated strictly before invoking `colab`, preventing
 # Check live CU balance, active assignments, and 90-day runway across GPU classes
 ./infra/colab/cb usage
 
+# Read-only diagnostic (colab binary/version, whoami, test-public-api, gcloud/ADC, active sessions & orphans)
+./infra/colab/cb doctor
+./infra/colab/cb doctor --json
+
 # Dry-run pre-flight checks (validates GPU, clean git tree, budget/CU caps; allocates nothing)
 ./infra/colab/cb run --min-vram 80 --hours 1.0 --max-cu 10 --dry-run -m studies.example.job -- --seed 0
 
 # Ephemeral one-shot module run with S3 presigned streaming
 ./infra/colab/cb run --min-vram 80 --hours 2.0 --max-cu 18 -m studies.example.job -- --seed 0
+
+# Adopt an already-allocated Colab runtime (e.g. A100/G4/L4 started in Colab Web UI; ZERO POST /tun/m/assign!)
+./infra/colab/cb attach                             # auto-picks unique runtime or unique [?] orphan
+./infra/colab/cb attach <endpoint> -s my-a100       # adopt into runs/colab/.state/my-a100.json (0600)
+./infra/colab/cb run --attach --hours 2.0 -m studies.example.job -- --seed 0
+./infra/colab/cb run --attach <endpoint> --stop-attached --hours 2.0 -m studies.example.job
 
 # Ephemeral shell command with local output fallback (--no-s3) and smoke cap (<=15m, <=5 CU)
 ./infra/colab/cb run --gpu CPU --smoke --no-s3 --allow-dirty --cmd "python3 -c 'print(123)'"
@@ -49,6 +61,9 @@ Every accelerator name is validated strictly before invoking `colab`, preventing
 ./infra/colab/cb session status probe80
 ./infra/colab/cb session stop probe80
 
+# Public API pass-through (once ADC + colaboratory.googleapis.com are configured)
+./infra/colab/cb run --auth adc --public-api --min-vram 80 --hours 2.0 -m studies.example.job
+
 # Inspect, fetch outputs, guard kills, and reap orphan VMs
 ./infra/colab/cb ls
 ./infra/colab/cb status <job_id>
@@ -58,6 +73,37 @@ Every accelerator name is validated strictly before invoking `colab`, preventing
 ./infra/colab/cb kill <job_id> --force    # explicit override
 ./infra/colab/cb audit                    # detect untracked or [?] orphan VMs
 ./infra/colab/cb audit --reap             # stop all orphan VMs
+```
+
+## Compute-Allocation Reliability, Post-503 Reconciliation & `cb attach`
+
+Upstream `google-colab-cli 0.8.1` uses legacy synchronous `POST /tun/m/assign`, which hits Google GFE's hard 30.0s `HTTP 503` timeout for scarce GPUs (`G4`/`A100`/`H100`) even when the VM finishes booting 0.5–8s later. `infra/colab` mitigates this at three layers:
+
+1. **Post-Error `list_assignments()` Reconciliation & Orphan Adoption:** Before every `colab new`, `provision_with_fallback()` and `session_up()` snapshot live endpoints. If `colab new` fails with `HTTP 503`/`502`/`504`/`412`, `ReadTimeout`, `RemoteDisconnected`, `ConnectionError`, `ChunkedEncodingError`, `EOF`, or subprocess timeout, `cb` immediately checks `driver.sessions()`. If a new server endpoint matching the requested accelerator appeared, `cb` adopts its live `runtimeProxyInfo` directly into `runs/colab/.state/<session>.json` (`0600`) via `ColabDriver.adopt_assignment()` instead of orphaning the GPU or falling back to a smaller tier.
+2. **Bounded Retry Policy (`--assign-retries` / `--retry-backoff`):** In multi-GPU fallback chains, scarce GPUs (`G4`/`A100`/`H100`) default to `0` client retries (relying on immediate reconciliation + clean failover without 412 storms), while `L4`/non-scarce tiers and single-GPU requests default to `1` bounded retry. Retry backoff is always clamped to `>= 10s`.
+3. **Browser-Allocated GPU Adoption (`cb attach` & `cb run --attach`):** Allocate a scarce `G4`/`A100`/`H100` in the Colab Web UI (`https://colab.research.google.com/`), then adopt it via `cb attach` or run directly against it with `cb run --attach` (zero `POST /tun/m/assign` calls). By default `cb run --attach` **leaves the attached runtime alive** on exit unless `--stop-attached` is explicitly passed, and `cb session reap` never auto-kills `attached: true` sessions.
+
+## Migrating to the Async Public API (`googlecolab/google-colab-cli` PR `#260`)
+
+To eliminate the 30.0s legacy tunnel cutoff permanently via async `colaboratory.googleapis.com/v1beta/runtimes` creation (`--auth adc --public-api`):
+
+```bash
+# 1. Inspect current status (read-only)
+./infra/colab/cb doctor
+
+# 2. Enable the Colab Public API on a billed GCP project and configure ADC scopes
+gcloud config set project <YOUR_GCP_PROJECT_ID>
+gcloud services enable colaboratory.googleapis.com
+gcloud auth application-default login \
+  --scopes=openid,https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/colaboratory
+gcloud auth application-default set-quota-project <YOUR_GCP_PROJECT_ID>
+
+# 3. Install PR #260 branch (async /v1beta/runtimes creation) if upstream release lacks it
+uv tool install --force "git+https://github.com/sethtroisi/google-colab-cli.git@public_api_impl"
+
+# 4. Verify read-only access and run via Public API
+./infra/colab/cb doctor --auth adc --public-api
+./infra/colab/cb run --auth adc --public-api --min-vram 80 --hours 2.0 -m studies.example.job
 ```
 
 ## Pairing With `infra/aws_pg`

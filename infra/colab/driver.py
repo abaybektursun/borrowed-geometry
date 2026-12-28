@@ -1,17 +1,20 @@
-"""Subprocess wrapper around the official `colab` CLI (v0.8.0)."""
+"""Subprocess wrapper around the official `colab` CLI (v0.8.x)."""
 from __future__ import annotations
 
+import importlib.util
 import inspect
+import json
 import os
 import pathlib
 import re
+import secrets
 import shutil
 import signal
 import subprocess
 import threading
 import time
 from dataclasses import dataclass
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 from infra.colab.config import (
     DEFAULT_COLAB_BIN,
@@ -20,6 +23,17 @@ from infra.colab.config import (
     validate_accelerator,
 )
 from infra.colab.storage import redact_secrets
+
+# Minimum allowed retry backoff (seconds) to prevent aggressive tight retry loops.
+MIN_RETRY_BACKOFF_S = 10.0
+
+# Scarce GPU tiers that hit Google GFE's 30.0s synchronous /tun/m/assign cutoff:
+# in multi-GPU fallback chains we default to 0 client-side retries (plus post-error
+# reconciliation) so we fail over cleanly without triggering HTTP 412 orphaning.
+FAST_FAIL_SCARCE_ACCELS: frozenset[str] = frozenset({"G4", "A100", "H100"})
+
+# Owner-only permissions matching `colab_cli.state.StateStore` (`0600`).
+_STATE_FILE_MODE = 0o600
 
 
 class ColabError(RuntimeError):
@@ -74,6 +88,45 @@ class LiveSession:
     status: str
     is_orphan: bool
     raw: str
+    endpoint: str | None = None
+
+
+@dataclass(frozen=True)
+class ServerAssignment:
+    """Live server runtime assignment returned by Colab's assignments/runtimes API."""
+
+    endpoint: str
+    token: str
+    url: str
+    token_expires_at: str | None = None
+    variant: str = "DEFAULT"
+    accelerator: str = "NONE"
+    machine_shape: str = "STANDARD"
+
+
+@dataclass(frozen=True)
+class PublicApiStatus:
+    """Parsed output of `colab test-public-api`."""
+
+    public_api_ok: bool
+    tunnel_api_ok: bool
+    supported: bool
+    raw: str
+    returncode: int = 0
+
+
+@dataclass(frozen=True)
+class WhoamiInfo:
+    """Parsed output of `colab whoami`."""
+
+    auth_provider: str | None
+    email: str | None
+    audience: str | None
+    expires_in: str | None
+    scopes: tuple[str, ...]
+    raw: str
+    ok: bool = True
+    returncode: int = 0
 
 
 @dataclass(frozen=True)
@@ -105,6 +158,17 @@ _AUTH_STATUS_RE = re.compile(
     r"|\b(?:401|403)\s+(?:unauthorized|forbidden|unauthenticated|error)\b"
     r")",
     re.IGNORECASE | re.MULTILINE,
+)
+
+_TRANSIENT_CONNECTION_MARKERS = (
+    "remotedisconnected",
+    "connection aborted",
+    "connection reset",
+    "connectionerror",
+    "chunkedencodingerror",
+    "eof occurred",
+    "readtimeout",
+    "read timed out",
 )
 
 _AUTH_MARKERS = (
@@ -156,12 +220,66 @@ def resolve_colab_bin(explicit: str | None = None) -> str:
     found = shutil.which("colab")
     if found:
         return found
+    user_local = os.path.expanduser("~/.local/bin/colab")
+    if os.path.isfile(user_local) and os.access(user_local, os.X_OK):
+        return user_local
     if os.path.isfile(DEFAULT_COLAB_BIN) and os.access(DEFAULT_COLAB_BIN, os.X_OK):
         return DEFAULT_COLAB_BIN
     raise FileNotFoundError(
-        f"Official `colab` CLI not found on PATH or at {DEFAULT_COLAB_BIN}. "
+        f"Official `colab` CLI not found on PATH, at {user_local}, or at {DEFAULT_COLAB_BIN}. "
         "Install with `uv tool install google-colab-cli`."
     )
+
+
+def resolve_assign_retry_policy(
+    accel: str,
+    *,
+    num_candidates: int = 1,
+    assign_retries: int | None = None,
+    retry_backoff: float | None = None,
+    env: Mapping[str, str] | None = None,
+) -> tuple[int, float]:
+    """Compute bounded `(assign_retries, retry_backoff)` for a Colab allocation attempt.
+
+    Policy:
+    - Explicit `assign_retries` takes highest precedence (clamped >= 0).
+    - Next, `COLAB_CLI_ASSIGN_RETRIES` from environment (clamped >= 0).
+    - Default when unset: `1` bounded retry for `L4` (or other non-scarce tiers) and
+      all single-GPU requests; `0` for scarce `G4`/`A100`/`H100` in multi-GPU fallback
+      so fallback + post-error reconciliation execute promptly without tight 412 loops.
+    - `retry_backoff` is ALWAYS clamped `>= MIN_RETRY_BACKOFF_S` (10.0s).
+    """
+    source = os.environ if env is None else env
+    norm_accel = validate_accelerator(accel).name
+
+    if assign_retries is not None:
+        if int(assign_retries) < 0:
+            raise ValueError(f"assign_retries must be >= 0, got {assign_retries}")
+        resolved_retries = int(assign_retries)
+    elif "COLAB_CLI_ASSIGN_RETRIES" in source and str(source["COLAB_CLI_ASSIGN_RETRIES"]).strip():
+        try:
+            resolved_retries = max(0, int(str(source["COLAB_CLI_ASSIGN_RETRIES"]).strip()))
+        except ValueError:
+            resolved_retries = 0 if (num_candidates > 1 and norm_accel in FAST_FAIL_SCARCE_ACCELS) else 1
+    else:
+        if num_candidates > 1 and norm_accel in FAST_FAIL_SCARCE_ACCELS:
+            resolved_retries = 0
+        else:
+            resolved_retries = 1
+
+    raw_backoff: float
+    if retry_backoff is not None:
+        raw_backoff = float(retry_backoff)
+    elif "COLAB_CLI_RETRY_BACKOFF" in source and str(source["COLAB_CLI_RETRY_BACKOFF"]).strip():
+        try:
+            raw_backoff = float(str(source["COLAB_CLI_RETRY_BACKOFF"]).strip())
+        except ValueError:
+            raw_backoff = MIN_RETRY_BACKOFF_S
+    else:
+        raw_backoff = MIN_RETRY_BACKOFF_S
+
+    resolved_backoff = max(MIN_RETRY_BACKOFF_S, raw_backoff)
+    return resolved_retries, resolved_backoff
 
 
 def _sanitize_cmd_for_log(cmd: Sequence[str], secrets: Sequence[str] = ()) -> str:
@@ -233,32 +351,54 @@ def parse_sessions_output(text: str) -> list[LiveSession]:
         ):
             continue
 
+        # Detect `[name] endpoint | Hardware: ...` or `[?] endpoint | Hardware: ...` lines
+        # emitted by `colab sessions` (v0.8.x).
+        bracket_m = re.match(r"^\[([^\]]+)\]\s+(\S+)", cleaned)
         is_orphan = "[?]" in cleaned
-        cleaned_no_tag = cleaned.replace("[?]", " ").strip()
-        # Split by table separators or multi-space runs first, fallback to whitespace.
-        if "│" in cleaned_no_tag or "|" in cleaned_no_tag:
-            cols = [c.strip() for c in re.split(r"[│|]+", cleaned_no_tag) if c.strip()]
+        endpoint: str | None = None
+        if bracket_m:
+            tag = bracket_m.group(1).strip()
+            ep_tok = bracket_m.group(2).rstrip(":,")
+            if tag == "?":
+                is_orphan = True
+                name = ep_tok
+                endpoint = ep_tok
+            else:
+                name = tag
+                endpoint = ep_tok
+            cleaned_no_tag = cleaned[bracket_m.end():].strip()
+            if not cleaned_no_tag:
+                cleaned_no_tag = cleaned.replace(f"[{tag}]", " ").strip()
         else:
-            cols = [c.strip() for c in re.split(r"\s{2,}", cleaned_no_tag) if c.strip()]
-            if len(cols) == 1:
-                cols = cleaned_no_tag.split()
+            cleaned_no_tag = cleaned.replace("[?]", " ").strip()
+            # Split by table separators or multi-space runs first, fallback to whitespace.
+            if "│" in cleaned_no_tag or "|" in cleaned_no_tag:
+                cols = [c.strip() for c in re.split(r"[│|]+", cleaned_no_tag) if c.strip()]
+            else:
+                cols = [c.strip() for c in re.split(r"\s{2,}", cleaned_no_tag) if c.strip()]
+                if len(cols) == 1:
+                    cols = cleaned_no_tag.split()
 
-        if not cols:
-            continue
+            if not cols:
+                continue
 
-        # Extract name (first token not strictly a punctuation marker or bullet).
-        first = cols[0].lstrip("*-•> ").strip()
-        if not first:
-            continue
-        # Handle "name (A100, HIGHMEM)" or "m-s-xxxx  A100  HIGHMEM  RUNNING".
-        name = first.split()[0].rstrip(":,")
-        accel_m = _ACCEL_TOKEN_RE.search(cleaned_no_tag)
+            # Extract name (first token not strictly a punctuation marker or bullet).
+            first = cols[0].lstrip("*-•> ").strip()
+            if not first:
+                continue
+            # Handle "name (A100, HIGHMEM)" or "m-s-xxxx  A100  HIGHMEM  RUNNING".
+            name = first.split()[0].rstrip(":,")
+            if is_orphan:
+                endpoint = name
+
+        search_text = cleaned.replace("[?]", " ")
+        accel_m = _ACCEL_TOKEN_RE.search(search_text)
         accel = accel_m.group(1).upper() if accel_m else "UNKNOWN"
         if accel not in VALID_ACCELERATORS:
             accel = "UNKNOWN"
-        shape_m = _SHAPE_TOKEN_RE.search(cleaned_no_tag)
+        shape_m = _SHAPE_TOKEN_RE.search(search_text)
         shape = shape_m.group(1).upper() if shape_m else "STANDARD"
-        status_m = _STATUS_TOKEN_RE.search(cleaned_no_tag)
+        status_m = _STATUS_TOKEN_RE.search(search_text)
         status = status_m.group(1).upper() if status_m else ("ORPHAN" if is_orphan else "ACTIVE")
 
         sessions.append(
@@ -269,9 +409,234 @@ def parse_sessions_output(text: str) -> list[LiveSession]:
                 status=status,
                 is_orphan=is_orphan,
                 raw=raw_ln,
+                endpoint=endpoint,
             )
         )
     return sessions
+
+
+def parse_public_api_output(text: str, *, returncode: int = 0) -> PublicApiStatus:
+    """Parse `colab test-public-api` output into a structured `PublicApiStatus`."""
+    pub_m = re.search(r"Public\s+API[^:\n]*:\s*(OK|FAILED)", text, re.IGNORECASE)
+    tun_m = re.search(r"Tunnel\s+API[^:\n]*:\s*(OK|FAILED)", text, re.IGNORECASE)
+    if returncode == 0 and (pub_m or tun_m):
+        return PublicApiStatus(
+            public_api_ok=bool(pub_m and pub_m.group(1).upper() == "OK"),
+            tunnel_api_ok=bool(tun_m and tun_m.group(1).upper() == "OK"),
+            supported=True,
+            raw=text,
+            returncode=returncode,
+        )
+    return PublicApiStatus(
+        public_api_ok=False,
+        tunnel_api_ok=False,
+        supported=False,
+        raw=text,
+        returncode=returncode,
+    )
+
+
+def parse_whoami_output(text: str, *, returncode: int = 0) -> WhoamiInfo:
+    """Parse `colab whoami` output into a structured `WhoamiInfo`."""
+    auth_m = re.search(r"^\s*Auth\s+provider:\s*(.+)$", text, re.IGNORECASE | re.MULTILINE)
+    email_m = re.search(r"^\s*Email:\s*(.+)$", text, re.IGNORECASE | re.MULTILINE)
+    aud_m = re.search(r"^\s*Audience:\s*(.+)$", text, re.IGNORECASE | re.MULTILINE)
+    exp_m = re.search(r"^\s*Expires\s+in:\s*(.+)$", text, re.IGNORECASE | re.MULTILINE)
+    scopes: list[str] = []
+    in_scopes = False
+    for raw_ln in text.split("\n"):
+        ln = raw_ln.rstrip("\r").strip()
+        if ln.lower().startswith("scopes:"):
+            in_scopes = True
+            continue
+        if in_scopes:
+            if ln.startswith("- "):
+                scopes.append(ln[2:].strip())
+            elif ln and ":" in ln:
+                in_scopes = False
+    return WhoamiInfo(
+        auth_provider=auth_m.group(1).strip() if auth_m else None,
+        email=email_m.group(1).strip() if email_m else None,
+        audience=aud_m.group(1).strip() if aud_m else None,
+        expires_in=exp_m.group(1).strip() if exp_m else None,
+        scopes=tuple(scopes),
+        raw=text,
+        ok=(returncode == 0 and bool(auth_m or email_m or scopes)),
+        returncode=returncode,
+    )
+
+
+def _normalize_server_assignment(item: Any) -> ServerAssignment:
+    """Normalize a `ServerAssignment`, `colab_cli.client.ListedAssignment`, or dict."""
+    if isinstance(item, ServerAssignment):
+        return item
+    if isinstance(item, Mapping):
+        rpi = item.get("runtimeProxyInfo") or item.get("runtime_proxy_info")
+        if isinstance(rpi, Mapping):
+            token = str(rpi.get("token") or "")
+            url = str(rpi.get("url") or "")
+            exp = item.get("token_expires_at") or rpi.get("token_expires_at") or rpi.get("expireTime")
+            if exp is None and rpi.get("tokenExpiresInSeconds") is not None:
+                import datetime as dt
+
+                exp_dt = dt.datetime.now(dt.timezone.utc) + dt.timedelta(
+                    seconds=int(rpi["tokenExpiresInSeconds"])
+                )
+                exp = exp_dt.isoformat().replace("+00:00", "Z")
+        else:
+            token = str(item.get("token") or "")
+            url = str(item.get("url") or "")
+            exp = item.get("token_expires_at") or item.get("expireTime")
+
+        raw_variant = item.get("variant", "DEFAULT")
+        if isinstance(raw_variant, int):
+            variant = {0: "DEFAULT", 1: "GPU", 2: "TPU"}.get(raw_variant, "DEFAULT")
+        else:
+            variant = str(raw_variant or "DEFAULT").upper()
+
+        raw_accel = item.get("accelerator", "NONE")
+        accel = str(raw_accel or "NONE").upper()
+        if accel == "CPU":
+            accel = "NONE"
+
+        raw_shape = item.get("machine_shape") if "machine_shape" in item else item.get("machineShape", "STANDARD")
+        if isinstance(raw_shape, int):
+            shape = {0: "STANDARD", 1: "HIGH_RAM"}.get(raw_shape, "STANDARD")
+        else:
+            s_up = str(raw_shape or "STANDARD").upper().replace("-", "_")
+            shape = "HIGH_RAM" if s_up in ("HIGH_RAM", "HIGHMEM", "HIGH_MEM", "SHAPE_HIGHMEM") else "STANDARD"
+
+        return ServerAssignment(
+            endpoint=str(item.get("endpoint") or ""),
+            token=token,
+            url=url,
+            token_expires_at=str(exp) if exp is not None else None,
+            variant=variant,
+            accelerator=accel,
+            machine_shape=shape,
+        )
+
+    # Duck-type `colab_cli.client.ListedAssignment` objects.
+    rpi_obj = getattr(item, "runtime_proxy_info", None)
+    token = str(getattr(rpi_obj, "token", "") if rpi_obj is not None else getattr(item, "token", ""))
+    url = str(getattr(rpi_obj, "url", "") if rpi_obj is not None else getattr(item, "url", ""))
+    exp_val: str | None = None
+    if rpi_obj is not None and callable(getattr(rpi_obj, "expires_at", None)):
+        exp_val = rpi_obj.expires_at().isoformat().replace("+00:00", "Z")
+    elif getattr(item, "token_expires_at", None) is not None:
+        raw_exp = getattr(item, "token_expires_at")
+        exp_val = raw_exp.isoformat().replace("+00:00", "Z") if hasattr(raw_exp, "isoformat") else str(raw_exp)
+
+    v_attr = getattr(item, "variant", "DEFAULT")
+    variant = v_attr.name if hasattr(v_attr, "name") else str(v_attr)
+    a_attr = getattr(item, "accelerator", "NONE")
+    accel = a_attr.value if hasattr(a_attr, "value") else str(a_attr)
+    s_attr = getattr(item, "machine_shape", "STANDARD")
+    shape = s_attr.name if hasattr(s_attr, "name") else str(s_attr)
+    return ServerAssignment(
+        endpoint=str(getattr(item, "endpoint", "")),
+        token=token,
+        url=url,
+        token_expires_at=exp_val,
+        variant=str(variant).upper(),
+        accelerator=str(accel).upper(),
+        machine_shape=str(shape).upper(),
+    )
+
+
+def _resolve_colab_python(colab_bin: str) -> str | None:
+    """Locate the Python interpreter backing `colab_bin` (e.g. uv tool venv)."""
+    candidates: list[str] = []
+    try:
+        real_bin = os.path.realpath(colab_bin)
+        with open(real_bin, "rb") as fh:
+            first_line = fh.readline(512).decode("utf-8", errors="ignore").strip()
+        if first_line.startswith("#!"):
+            parts = first_line[2:].strip().split()
+            if parts:
+                exe = parts[0]
+                if os.path.basename(exe) != "env":
+                    candidates.append(exe)
+                elif len(parts) >= 2:
+                    found = shutil.which(parts[1])
+                    if found:
+                        candidates.append(found)
+        bin_dir = pathlib.Path(real_bin).parent
+        candidates.append(str(bin_dir / "python"))
+        candidates.append(str(bin_dir / "python3"))
+    except OSError:
+        pass
+    for cand in candidates:
+        if cand and os.path.isfile(cand) and os.access(cand, os.X_OK):
+            return cand
+    return None
+
+
+_FETCH_ASSIGNMENTS_PY = """
+import json, os, sys
+
+real_stdout = sys.stdout
+sys.stdout = sys.stderr
+
+auth_str = sys.argv[1] or "oauth2"
+pub_arg = sys.argv[2]
+
+from colab_cli.auth import AuthProvider, get_credentials
+from colab_cli.client import Client, Prod
+from colab_cli.state import SettingsStore
+
+settings_store = SettingsStore()
+if pub_arg == "true":
+    use_public = True
+elif pub_arg == "false":
+    use_public = False
+else:
+    use_public = settings_store.load().use_public_api
+
+provider = AuthProvider(auth_str)
+oauth_cfg = os.path.expanduser("~/.colab-cli-oauth-config.json")
+creds = get_credentials(oauth_cfg, provider=provider)
+client = Client(Prod(), creds, use_public_api=use_public, settings_store=settings_store)
+assignments = client.list_assignments()
+
+payload = []
+for a in assignments:
+    rpi = a.runtime_proxy_info
+    exp = rpi.expires_at().isoformat().replace("+00:00", "Z") if hasattr(rpi, "expires_at") else None
+    payload.append({
+        "endpoint": a.endpoint,
+        "token": rpi.token,
+        "url": rpi.url,
+        "token_expires_at": exp,
+        "variant": a.variant.name if hasattr(a.variant, "name") else str(a.variant),
+        "accelerator": a.accelerator.value if hasattr(a.accelerator, "value") else str(a.accelerator),
+        "machine_shape": a.machine_shape.name if hasattr(a.machine_shape, "name") else str(a.machine_shape),
+    })
+real_stdout.write(json.dumps(payload))
+real_stdout.flush()
+""".strip()
+
+
+def _write_state_file_atomic(target_path: pathlib.Path, sessions: dict[str, Any]) -> None:
+    """Atomically write a `colab-cli` StateStore JSON file with `0600` permissions."""
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = target_path.parent / f".{target_path.name}.{os.getpid()}.{secrets.token_hex(4)}.tmp"
+    content = json.dumps(sessions, indent=2)
+    fd = os.open(str(tmp_path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, _STATE_FILE_MODE)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(content)
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp_path, _STATE_FILE_MODE)
+        os.replace(tmp_path, target_path)
+        os.chmod(target_path, _STATE_FILE_MODE)
+    except BaseException:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
 
 
 def _kill_process_group(proc: subprocess.Popen[Any]) -> None:
@@ -430,19 +795,29 @@ class ColabDriver:
         colab_bin: str | None = None,
         config_path: str | pathlib.Path | None = None,
         auth: str | None = None,
+        public_api: bool | None = None,
         runner: Callable[..., subprocess.CompletedProcess[Any]] | None = None,
+        assignment_fetcher: Callable[[], Sequence[Any]] | None = None,
     ):
         self.colab_bin = resolve_colab_bin(colab_bin) if runner is None else (colab_bin or DEFAULT_COLAB_BIN)
         self.config_path = pathlib.Path(config_path) if config_path is not None else None
         if auth is not None and auth not in ("oauth2", "adc"):
             raise ValueError(f"Unsupported auth strategy {auth!r}; expected 'oauth2' or 'adc'.")
+        if public_api is not None and not isinstance(public_api, bool):
+            raise ValueError(f"public_api must be bool or None, got {public_api!r}.")
         self.auth = auth
+        self.public_api = public_api
         self._runner = runner or _default_runner
+        self._assignment_fetcher = assignment_fetcher
 
     def _build_cmd(self, subargs: Sequence[str]) -> list[str]:
         cmd = [self.colab_bin]
         if self.auth is not None:
             cmd.extend(["--auth", self.auth])
+        if self.public_api is True:
+            cmd.append("--public-api")
+        elif self.public_api is False:
+            cmd.append("--no-public-api")
         if self.config_path is not None:
             self.config_path.parent.mkdir(parents=True, exist_ok=True)
             cmd.extend(["--config", str(self.config_path)])
@@ -520,11 +895,14 @@ class ColabDriver:
         safe_out = redact_secrets(out_str, secrets)
         safe_err = redact_secrets(err_str, secrets)
         detail = f"`{safe_cmd}` exited {res.returncode}: {(safe_err or safe_out).strip()}"
-        # On assignment creation, transient 502/503/504 / Service Unavailable errors must
-        # classify as ColabQuotaError so multi-accelerator fallback (G4 -> A100 -> L4) works
-        # even if debug/traceback output mentions oauth/credentials or unrelated 401/403 digits.
+        # On assignment creation, transient 502/503/504 / Service Unavailable and abrupt
+        # socket drops (RemoteDisconnected, ConnectionError, ChunkedEncodingError, EOF)
+        # must classify as ColabQuotaError so reconciliation and multi-accelerator fallback
+        # work even if tracebacks mention oauth/credentials or unrelated 401/403 digits.
         if allocation_call and _TRANSIENT_AVAIL_STATUS_RE.search(combined):
             raise ColabQuotaError(f"Colab accelerator temporarily unavailable: {detail}")
+        if allocation_call and any(m in low for m in _TRANSIENT_CONNECTION_MARKERS):
+            raise ColabQuotaError(f"Colab allocation connection error: {detail}")
         if _AUTH_STATUS_RE.search(combined) or any(m in low for m in _AUTH_MARKERS):
             raise ColabAuthError(f"Colab authentication error: {detail}")
         if allocation_call and any(m in low for m in _QUOTA_MARKERS):
@@ -577,7 +955,16 @@ class ColabDriver:
         if assign_retries is not None:
             env_overrides["COLAB_CLI_ASSIGN_RETRIES"] = str(max(0, int(assign_retries)))
         if retry_backoff is not None:
-            env_overrides["COLAB_CLI_RETRY_BACKOFF"] = str(max(0.0, float(retry_backoff)))
+            env_overrides["COLAB_CLI_RETRY_BACKOFF"] = str(
+                max(MIN_RETRY_BACKOFF_S, float(retry_backoff))
+            )
+        elif "COLAB_CLI_RETRY_BACKOFF" in os.environ:
+            try:
+                env_backoff = float(os.environ["COLAB_CLI_RETRY_BACKOFF"])
+            except ValueError:
+                env_backoff = MIN_RETRY_BACKOFF_S
+            if env_backoff < MIN_RETRY_BACKOFF_S:
+                env_overrides["COLAB_CLI_RETRY_BACKOFF"] = str(MIN_RETRY_BACKOFF_S)
         res = self._invoke(
             args,
             timeout=timeout,
@@ -585,6 +972,192 @@ class ColabDriver:
             env_overrides=env_overrides or None,
         )
         return (res.stdout + "\n" + res.stderr).strip()
+
+    def _default_fetch_live_assignments(
+        self,
+        *,
+        process_timeout: float = 45.0,
+    ) -> list[ServerAssignment]:
+        """Read live server assignments with `runtimeProxyInfo` via `colab_cli.client` (read-only)."""
+        if importlib.util.find_spec("colab_cli") is not None:
+            from colab_cli.auth import AuthProvider, get_credentials  # type: ignore[import-not-found]
+            from colab_cli.client import Client, Prod  # type: ignore[import-not-found]
+            from colab_cli.state import SettingsStore  # type: ignore[import-not-found]
+
+            settings_store = SettingsStore()
+            use_public = (
+                self.public_api
+                if self.public_api is not None
+                else settings_store.load().use_public_api
+            )
+            provider = AuthProvider(self.auth or "oauth2")
+            oauth_cfg = os.path.expanduser("~/.colab-cli-oauth-config.json")
+            creds = get_credentials(oauth_cfg, provider=provider)
+            client = Client(
+                Prod(),
+                creds,
+                use_public_api=use_public,
+                settings_store=settings_store,
+            )
+            return [_normalize_server_assignment(a) for a in client.list_assignments()]
+
+        colab_python = _resolve_colab_python(self.colab_bin)
+        if not colab_python:
+            raise ColabError(
+                f"Cannot query live Colab assignments: `colab_cli` is not installed in the current "
+                f"Python environment and no Python interpreter could be resolved for {self.colab_bin!r}."
+            )
+
+        pub_arg = "true" if self.public_api is True else ("false" if self.public_api is False else "auto")
+        auth_arg = self.auth or "oauth2"
+        try:
+            proc = subprocess.run(
+                [colab_python, "-c", _FETCH_ASSIGNMENTS_PY, auth_arg, pub_arg],
+                capture_output=True,
+                text=True,
+                timeout=process_timeout,
+                check=False,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise ColabTimeoutError(
+                f"Fetching live Colab assignments timed out after {process_timeout:g}s",
+                cmd=[colab_python, "-c", "<list_assignments>"],
+                timeout=process_timeout,
+            ) from exc
+
+        if proc.returncode != 0:
+            err_detail = redact_secrets((proc.stderr or "").strip())
+            raise ColabError(
+                f"Failed to fetch live Colab assignments via `colab_cli.client` "
+                f"(exit {proc.returncode}): {err_detail}"
+            )
+        try:
+            raw_list = json.loads(proc.stdout or "[]")
+        except json.JSONDecodeError as exc:
+            raise ColabError(f"Invalid JSON returned while listing live Colab assignments: {exc}") from exc
+        if not isinstance(raw_list, list):
+            raise ColabError("Unexpected non-list payload returned while listing live Colab assignments.")
+        return [_normalize_server_assignment(item) for item in raw_list]
+
+    def list_live_assignments(
+        self,
+        *,
+        assignment_fetcher: Callable[[], Sequence[Any]] | None = None,
+        process_timeout: float = 45.0,
+    ) -> list[ServerAssignment]:
+        """Return live server assignments including `runtimeProxyInfo` (read-only; never calls assign)."""
+        fetcher = assignment_fetcher or self._assignment_fetcher
+        if fetcher is not None:
+            return [_normalize_server_assignment(a) for a in fetcher()]
+        return self._default_fetch_live_assignments(process_timeout=process_timeout)
+
+    def adopt_assignment(
+        self,
+        endpoint: str,
+        session_name: str,
+        *,
+        config_path: str | pathlib.Path | None = None,
+        assignment_fetcher: Callable[[], Sequence[Any]] | None = None,
+        process_timeout: float = 45.0,
+    ) -> dict[str, Any]:
+        """Adopt an already-allocated Colab server endpoint into local `StateStore` JSON (`0600`).
+
+        Reads live `runtimeProxyInfo` via `GET /tun/m/assignments` (or Public API
+        `GET /v1beta/runtimes`) and writes a `colab_cli.state.SessionState`-compatible entry
+        WITHOUT calling `POST /tun/m/assign`. Returns sanitized metadata (never the raw token).
+        """
+        ep = (endpoint or "").strip()
+        name = (session_name or "").strip()
+        if not ep:
+            raise ValueError("endpoint must be non-empty.")
+        if not name:
+            raise ValueError("session_name must be non-empty.")
+
+        target_path = (
+            pathlib.Path(config_path).expanduser()
+            if config_path is not None
+            else (
+                self.config_path
+                if self.config_path is not None
+                else pathlib.Path.home() / ".config" / "colab-cli" / "sessions.json"
+            )
+        )
+
+        assignments = self.list_live_assignments(
+            assignment_fetcher=assignment_fetcher,
+            process_timeout=process_timeout,
+        )
+        match = next((a for a in assignments if a.endpoint == ep), None)
+        if match is None:
+            avail = [f"{a.endpoint} ({'CPU' if a.accelerator == 'NONE' else a.accelerator})" for a in assignments]
+            raise ColabError(
+                f"Cannot adopt endpoint {ep!r}: not found in live server assignments. "
+                f"Available: {avail or ['(none)']}"
+            )
+        if not match.token or not match.url:
+            raise ColabError(
+                f"Live server assignment {ep!r} is missing runtimeProxyInfo (token/url)."
+            )
+
+        existing: dict[str, Any] = {}
+        if target_path.is_file():
+            try:
+                loaded = json.loads(target_path.read_text(encoding="utf-8"))
+                if isinstance(loaded, dict):
+                    existing = loaded
+            except (OSError, json.JSONDecodeError):
+                existing = {}
+
+        state_entry: dict[str, Any] = {
+            "name": name,
+            "token": match.token,
+            "url": match.url,
+            "endpoint": match.endpoint,
+            "token_expires_at": match.token_expires_at,
+            "variant": match.variant,
+            "accelerator": match.accelerator,
+            "machine_shape": match.machine_shape,
+            "kernel_id": None,
+            "session_id": None,
+            "last_execution": None,
+            "running": None,
+        }
+        existing[name] = state_entry
+        _write_state_file_atomic(target_path, existing)
+
+        accel_label = "CPU" if match.accelerator == "NONE" else match.accelerator
+        return {
+            "name": name,
+            "endpoint": match.endpoint,
+            "url": match.url,
+            "token_expires_at": match.token_expires_at,
+            "variant": match.variant,
+            "accelerator": accel_label,
+            "raw_accelerator": match.accelerator,
+            "machine_shape": match.machine_shape,
+            "config_path": str(target_path),
+        }
+
+    def version(self, *, process_timeout: float | None = 15.0) -> str:
+        """Return installed `google-colab-cli` version string (read-only)."""
+        res = self._invoke(["version"], timeout=process_timeout, check=False)
+        text = (_to_text(res.stdout) + "\n" + _to_text(res.stderr)).strip()
+        m = re.search(r"Version:\s*([^\s]+)", text, re.IGNORECASE)
+        if m:
+            return m.group(1).strip()
+        return text if res.returncode == 0 else ""
+
+    def whoami(self, *, process_timeout: float | None = 30.0) -> WhoamiInfo:
+        """Run read-only `colab whoami` and return parsed credential info."""
+        res = self._invoke(["whoami"], timeout=process_timeout, check=False)
+        combined = (_to_text(res.stdout) + "\n" + _to_text(res.stderr)).strip()
+        return parse_whoami_output(combined, returncode=res.returncode)
+
+    def test_public_api(self, *, process_timeout: float | None = 30.0) -> PublicApiStatus:
+        """Run read-only `colab test-public-api` and return parsed API accessibility."""
+        res = self._invoke(["test-public-api"], timeout=process_timeout, check=False)
+        combined = (_to_text(res.stdout) + "\n" + _to_text(res.stderr)).strip()
+        return parse_public_api_output(combined, returncode=res.returncode)
 
     def exec_file(
         self,

@@ -3,13 +3,15 @@
 Subcommands:
   cb usage
   cb run (-m <module> [-- <args...>] | --cmd "<shell>") [options]
-  cb session up|exec|ssh|status|stop|reap ...
+  cb attach [<endpoint>] [-s <name>] [--config <path>]
+  cb session up|exec|ssh|keepalive|status|stop|reap ...
   cb ls
   cb status <job_id_or_session>
   cb logs <job_id> [-n N]
   cb get <job_id>
   cb kill <job_id_or_session> [--force]
   cb audit [--reap]
+  cb doctor [--json]
 """
 from __future__ import annotations
 
@@ -44,7 +46,15 @@ from infra.colab.config import (
     should_use_high_mem,
     validate_accelerator_list,
 )
-from infra.colab.driver import ColabDriver, ColabQuotaError, ColabTimeoutError, LiveSession
+from infra.colab.driver import (
+    ColabDriver,
+    ColabQuotaError,
+    ColabTimeoutError,
+    LiveSession,
+    ServerAssignment,
+    resolve_assign_retry_policy,
+    resolve_colab_bin,
+)
 from infra.colab.liveness import (
     WORKING_STATES,
     classify_heartbeats,
@@ -62,6 +72,7 @@ from infra.colab.session_server import (
     is_dead_runtime_result,
     list_session_records,
     read_endpoint_from_state,
+    save_session_record,
     session_exec,
     session_keepalive,
     session_reap,
@@ -69,6 +80,8 @@ from infra.colab.session_server import (
     session_status,
     session_stop,
     session_up,
+    snapshot_live_endpoints,
+    try_reconcile_post_error_assignment,
 )
 from infra.colab.storage import S3Bridge, redact_secrets
 
@@ -349,31 +362,62 @@ def provision_with_fallback(
     high_mem: bool | None = None,
     hours: float = DEFAULT_HOURS,
     max_cu: float | None = None,
+    assign_retries: int | None = None,
+    retry_backoff: float | None = None,
 ) -> str:
-    """Try each accelerator in `candidates`; fall back ONLY on ColabQuotaError (HTTP 400/412/503/quota)."""
+    """Try each accelerator in `candidates`, reconciling post-error assignments before fallback.
+
+    Before attempting `driver.new(...)`, snapshots live server endpoints. If `driver.new(...)`
+    fails with `ColabQuotaError` or `ColabTimeoutError` (e.g. GFE 30.0s 503 cutoff when the VM
+    finishes booting at 30.5s), immediately reconciles via `driver.sessions()` and adopts any
+    newly appeared endpoint matching `accel` into `session_name` instead of orphaning it.
+    """
     attempts: list[tuple[str, str]] = []
-    fast_fail_retries = (
-        0
-        if len(candidates) > 1 and "COLAB_CLI_ASSIGN_RETRIES" not in os.environ
-        else None
-    )
     accepts_retries = _accepts_kwarg(driver.new, "assign_retries")
+    accepts_backoff = _accepts_kwarg(driver.new, "retry_backoff")
     for accel in candidates:
         if max_cu is not None:
             est = estimate_cu(accel, hours)
             if est > max_cu + 1e-9:
                 attempts.append((accel, f"skipped: estimated {est} CU > cap {max_cu} CU"))
                 continue
+        snapshot_ok, before_endpoints = snapshot_live_endpoints(driver)
+        eff_retries, eff_backoff = resolve_assign_retry_policy(
+            accel,
+            num_candidates=len(candidates),
+            assign_retries=assign_retries,
+            retry_backoff=retry_backoff,
+        )
         try:
             new_kwargs: dict = {"accelerator": accel, "high_mem": high_mem}
-            if fast_fail_retries is not None and accepts_retries:
-                new_kwargs["assign_retries"] = fast_fail_retries
+            if accepts_retries:
+                new_kwargs["assign_retries"] = eff_retries
+            if accepts_backoff:
+                new_kwargs["retry_backoff"] = eff_backoff
             driver.new(session_name, **new_kwargs)
             return accel
         except ColabQuotaError as exc:
+            if snapshot_ok:
+                reconciled = try_reconcile_post_error_assignment(
+                    driver, session_name, accel, before_endpoints
+                )
+                if reconciled is not None:
+                    return accel
             attempts.append((accel, str(exc)))
             continue
-        except (ColabTimeoutError, subprocess.TimeoutExpired, KeyboardInterrupt):
+        except (ColabTimeoutError, subprocess.TimeoutExpired):
+            if snapshot_ok:
+                reconciled = try_reconcile_post_error_assignment(
+                    driver, session_name, accel, before_endpoints
+                )
+                if reconciled is not None:
+                    return accel
+            try:
+                driver.stop(session_name)
+            except Exception:
+                pass
+            raise
+        except KeyboardInterrupt:
             try:
                 driver.stop(session_name)
             except Exception:
@@ -381,6 +425,170 @@ def provision_with_fallback(
             raise
     summary = "; ".join(f"{a}: {msg}" for a, msg in attempts)
     raise ColabQuotaError(f"Failed to provision any accelerator from {candidates}: {summary}")
+
+
+def _select_live_assignment(
+    driver: ColabDriver,
+    endpoint_selector: str | None = None,
+) -> ServerAssignment:
+    """Resolve a live server assignment for `cb attach` / `cb run --attach` without calling assign."""
+    assignments = driver.list_live_assignments()
+    if not assignments:
+        raise RuntimeError(
+            "No live Colab server assignments found to attach. "
+            "Allocate a GPU runtime in Colab Web UI (https://colab.research.google.com/) first, "
+            "or start one with `cb session up`."
+        )
+
+    sel = (endpoint_selector or "").strip()
+    if not sel or sel.lower() == "auto":
+        if len(assignments) == 1:
+            return assignments[0]
+        # Multiple live runtimes: if there is a unique `[?]` orphan, auto-pick it.
+        orphan_eps: set[str] = set()
+        if hasattr(driver, "sessions"):
+            try:
+                for ls in driver.sessions():
+                    if ls.is_orphan:
+                        orphan_eps.add(ls.endpoint or ls.name)
+            except Exception:
+                pass
+        orphan_matches = [a for a in assignments if a.endpoint in orphan_eps]
+        if len(orphan_matches) == 1:
+            return orphan_matches[0]
+        choices = ", ".join(
+            f"{a.endpoint} ({'CPU' if a.accelerator == 'NONE' else a.accelerator}, {a.machine_shape})"
+            for a in assignments
+        )
+        raise ValueError(
+            f"Multiple live Colab assignments found ({len(assignments)}); "
+            f"specify an endpoint explicitly: {choices}"
+        )
+
+    exact = [a for a in assignments if a.endpoint == sel]
+    if len(exact) == 1:
+        return exact[0]
+
+    # Also allow matching a local session label reported by `colab sessions`.
+    if hasattr(driver, "sessions"):
+        try:
+            for ls in driver.sessions():
+                if ls.name == sel and ls.endpoint:
+                    by_ep = [a for a in assignments if a.endpoint == ls.endpoint]
+                    if len(by_ep) == 1:
+                        return by_ep[0]
+        except Exception:
+            pass
+
+    partial = [a for a in assignments if sel in a.endpoint]
+    if len(partial) == 1:
+        return partial[0]
+    if len(partial) > 1:
+        ambig = ", ".join(a.endpoint for a in partial)
+        raise ValueError(f"Endpoint selector {sel!r} matched multiple live assignments: {ambig}")
+
+    choices = ", ".join(
+        f"{a.endpoint} ({'CPU' if a.accelerator == 'NONE' else a.accelerator})"
+        for a in assignments
+    )
+    raise ValueError(
+        f"No live Colab assignment matches {sel!r}. Available live assignments: {choices}"
+    )
+
+
+def _default_attached_session_name(assignment: ServerAssignment) -> str:
+    accel = "cpu" if assignment.accelerator == "NONE" else assignment.accelerator.lower()
+    suffix = "".join(ch for ch in assignment.endpoint[-8:] if ch.isalnum() or ch in ("-", "_"))
+    return f"attach-{accel}-{suffix or 'live'}"
+
+
+def cmd_attach(
+    args: argparse.Namespace,
+    *,
+    driver_factory: Callable[[pathlib.Path | None], ColabDriver],
+    state_dir: pathlib.Path = STATE_DIR,
+    sessions_dir: pathlib.Path = SESSIONS_DIR,
+) -> int:
+    """Adopt a live server-side Colab runtime into local state without calling POST /tun/m/assign."""
+    probe_driver = driver_factory(None)
+    chosen = _select_live_assignment(probe_driver, getattr(args, "endpoint", None))
+    session_name = (getattr(args, "session", None) or "").strip() or _default_attached_session_name(chosen)
+
+    explicit_cfg = getattr(args, "config", None)
+    if explicit_cfg:
+        cfg_path = pathlib.Path(explicit_cfg).expanduser()
+    else:
+        cfg_path = state_dir / f"{session_name}.json"
+
+    driver = driver_factory(cfg_path)
+    # Reuse the already-fetched assignment so we don't make a redundant backend round-trip.
+    adopted = driver.adopt_assignment(
+        chosen.endpoint,
+        session_name,
+        config_path=cfg_path,
+        assignment_fetcher=lambda: [chosen],
+    )
+
+    also_default_cfg: str | None = None
+    if getattr(args, "default_config", False):
+        default_path = pathlib.Path.home() / ".config" / "colab-cli" / "sessions.json"
+        if default_path.resolve() != cfg_path.resolve():
+            driver.adopt_assignment(
+                chosen.endpoint,
+                session_name,
+                config_path=default_path,
+                assignment_fetcher=lambda: [chosen],
+            )
+            also_default_cfg = str(default_path)
+
+    now_iso = _utc_iso()
+    is_high_mem = adopted["machine_shape"] in ("HIGH_RAM", "HIGHMEM", "HIGH_MEM")
+    rec = {
+        "name": session_name,
+        "accelerator": adopted["accelerator"],
+        "high_mem": is_high_mem,
+        "idle_min": DEFAULT_IDLE_MIN,
+        "config_path": str(cfg_path),
+        "endpoint": adopted["endpoint"],
+        "created_utc": now_iso,
+        "last_activity_utc": now_iso,
+        "last_kernel_activity_utc": now_iso,
+        "state": "ACTIVE",
+        "attached": True,
+    }
+    save_session_record(rec, sessions_dir)
+
+    result = {
+        "session": session_name,
+        "endpoint": adopted["endpoint"],
+        "accelerator": adopted["accelerator"],
+        "variant": adopted["variant"],
+        "machine_shape": adopted["machine_shape"],
+        "url": adopted["url"],
+        "token_expires_at": adopted["token_expires_at"],
+        "config_path": str(cfg_path),
+        "default_config_path": also_default_cfg,
+        "attached": True,
+    }
+    if getattr(args, "json", False):
+        print(json.dumps(result, indent=2))
+        return 0
+
+    print("Attached live Colab runtime (zero POST /tun/m/assign):")
+    print(f"  session:     {session_name}")
+    print(f"  endpoint:    {adopted['endpoint']}")
+    print(f"  accelerator: {adopted['accelerator']} ({adopted['machine_shape']})")
+    print(f"  config:      {cfg_path}")
+    if also_default_cfg:
+        print(f"  default cfg: {also_default_cfg}")
+    print(f"  url:         {adopted['url']}")
+    print()
+    print("Ready commands:")
+    print(f"  ./infra/colab/cb session ssh {session_name} -- nvidia-smi")
+    print(f"  ./infra/colab/cb session exec {session_name} -c \"import torch; print(torch.cuda.get_device_name(0))\"")
+    print(f"  ./infra/colab/cb run --attach {adopted['endpoint']} --hours 2.0 -m <module>")
+    print(f"  colab --config {cfg_path} exec -s {session_name} -c \"print('ready')\"")
+    return 0
 
 
 def _job_record_path(job_id: str, runs_dir: pathlib.Path = RUNS_DIR) -> pathlib.Path:
@@ -502,21 +710,53 @@ def cmd_run(
         raise ValueError("Specify exactly one of `-m/--module` or `--cmd`.")
 
     shard = validate_shard(args.shard)
+    attach_target = getattr(args, "attach", None)
+    is_attached = attach_target is not None
+    stop_attached = bool(getattr(args, "stop_attached", False))
+    assign_retries = getattr(args, "assign_retries", None)
+    retry_backoff = getattr(args, "retry_backoff", None)
+    if assign_retries is not None and int(assign_retries) < 0:
+        raise ValueError(f"--assign-retries must be >= 0, got {assign_retries}")
+
     if args.gpu and args.tpu:
         raise ValueError("Specify either --gpu or --tpu, not both.")
-    if args.gpu:
-        candidates = validate_accelerator_list(args.gpu)
-    elif args.tpu:
-        candidates = validate_accelerator_list(args.tpu)
-    else:
-        candidates = select_accelerators(min_vram_gb=args.min_vram, tier=args.tier)
 
-    hours, effective_max_cu, est_cu = validate_run_budget(
-        candidates=candidates,
-        hours=args.hours,
-        max_cu=args.max_cu,
-        smoke=args.smoke,
-    )
+    if is_attached:
+        candidates: list[str] = []
+        hours = (SMOKE_MAX_HOURS if args.smoke else DEFAULT_HOURS) if args.hours is None else float(args.hours)
+        if hours <= 0:
+            raise ValueError(f"--hours must be > 0, got {hours}")
+        effective_max_cu = args.max_cu
+        if args.smoke:
+            if hours > SMOKE_MAX_HOURS + 1e-9:
+                raise ValueError(
+                    f"--smoke caps duration at {SMOKE_MAX_MINUTES} min ({SMOKE_MAX_HOURS} h), "
+                    f"but --hours={hours} was requested."
+                )
+            if effective_max_cu is None:
+                effective_max_cu = SMOKE_MAX_CU
+            elif effective_max_cu > SMOKE_MAX_CU + 1e-9:
+                raise ValueError(
+                    f"--smoke caps compute spend at {SMOKE_MAX_CU} CU, "
+                    f"but --max-cu={effective_max_cu} was requested."
+                )
+        if effective_max_cu is not None and effective_max_cu <= 0:
+            raise ValueError(f"--max-cu must be > 0, got {effective_max_cu}")
+        est_cu = 0.0
+    else:
+        if args.gpu:
+            candidates = validate_accelerator_list(args.gpu)
+        elif args.tpu:
+            candidates = validate_accelerator_list(args.tpu)
+        else:
+            candidates = select_accelerators(min_vram_gb=args.min_vram, tier=args.tier)
+
+        hours, effective_max_cu, est_cu = validate_run_budget(
+            candidates=candidates,
+            hours=args.hours,
+            max_cu=args.max_cu,
+            smoke=args.smoke,
+        )
     sha = validate_clean_git_tree(repo_root, allow_dirty=args.allow_dirty)
 
     job_id = args.job_id or _make_job_id("cb")
@@ -528,8 +768,11 @@ def cmd_run(
         "dry_run": bool(args.dry_run),
         "job_id": job_id,
         "sha": sha,
+        "attach": attach_target,
+        "stop_attached": stop_attached if is_attached else None,
         "candidates": candidates,
         "high_mem_by_candidate": {c: should_use_high_mem(c, high_mem) for c in candidates},
+        "assign_retries": assign_retries,
         "hours": hours,
         "max_cu": effective_max_cu,
         "estimated_cu_primary": est_cu,
@@ -550,7 +793,7 @@ def cmd_run(
 
     driver = driver_factory(cfg_path)
     usage_before = driver.usage()
-    if est_cu > usage_before.balance:
+    if not is_attached and est_cu > usage_before.balance:
         raise ValueError(
             f"Insufficient Colab CU balance: estimated {est_cu} CU for {candidates[0]} ({hours}h) "
             f"exceeds live balance {usage_before.balance:.2f} CU."
@@ -566,7 +809,7 @@ def cmd_run(
         hf_token_val = bridge.fetch_hf_token()
         secrets_to_redact.append(hf_token_val)
 
-    # Package repo into temp tar.gz before allocating a billable VM.
+    # Package repo into temp tar.gz before allocating/attaching a VM.
     extra_includes = [p.strip() for p in (args.include or "").split(",") if p.strip()]
     tmp_dir = pathlib.Path(tempfile.mkdtemp(prefix=f"cb_{job_id}_"))
     code_tar = tmp_dir / f"{job_id}_code.tar.gz"
@@ -605,16 +848,54 @@ def cmd_run(
         presign_file_local.write_text(json.dumps(presign_payload), encoding="utf-8")
         os.chmod(presign_file_local, 0o600)
 
-    # Provision VM with auto-fallback on quota/400 error.
+    # Acquire runtime: either adopt an existing live runtime (--attach) or provision via fallback.
     session_name = job_id
-    allocated = provision_with_fallback(
-        driver,
-        session_name,
-        candidates,
-        high_mem=high_mem,
-        hours=hours,
-        max_cu=effective_max_cu,
-    )
+    attached_endpoint: str | None = None
+    if is_attached:
+        chosen = _select_live_assignment(driver, attach_target)
+        adopted = driver.adopt_assignment(
+            chosen.endpoint,
+            session_name,
+            config_path=cfg_path,
+            assignment_fetcher=lambda: [chosen],
+        )
+        allocated = adopted["accelerator"]
+        attached_endpoint = adopted["endpoint"]
+        is_high_mem_actual = adopted["machine_shape"] in ("HIGH_RAM", "HIGHMEM", "HIGH_MEM")
+        if allocated in ACCELERATORS:
+            est_attached = estimate_cu(allocated, hours)
+            if effective_max_cu is not None and est_attached > effective_max_cu + 1e-9:
+                cfg_path.unlink(missing_ok=True)
+                shutil.rmtree(tmp_dir, ignore_errors=True)
+                raise ValueError(
+                    f"Attached runtime {attached_endpoint} ({allocated}) for {hours}h "
+                    f"≈ {est_attached} CU exceeds cap {effective_max_cu} CU."
+                )
+            if est_attached > usage_before.balance:
+                cfg_path.unlink(missing_ok=True)
+                shutil.rmtree(tmp_dir, ignore_errors=True)
+                raise ValueError(
+                    f"Insufficient Colab CU balance for attached runtime {attached_endpoint} "
+                    f"({allocated}, {hours}h ≈ {est_attached} CU > balance {usage_before.balance:.2f} CU)."
+                )
+        print(
+            f"[cb run] Attached existing runtime {attached_endpoint} ({allocated}) "
+            f"as session {session_name!r} (stop_attached={stop_attached})",
+            file=sys.stderr,
+            flush=True,
+        )
+    else:
+        allocated = provision_with_fallback(
+            driver,
+            session_name,
+            candidates,
+            high_mem=high_mem,
+            hours=hours,
+            max_cu=effective_max_cu,
+            assign_retries=assign_retries,
+            retry_backoff=retry_backoff,
+        )
+        is_high_mem_actual = should_use_high_mem(allocated, high_mem)
 
     t0 = time.monotonic()
     record = {
@@ -624,7 +905,10 @@ def cmd_run(
         "session": session_name,
         "sha": sha,
         "accelerator": allocated,
-        "high_mem": should_use_high_mem(allocated, high_mem),
+        "high_mem": is_high_mem_actual,
+        "attached": is_attached,
+        "attached_endpoint": attached_endpoint,
+        "stop_attached": stop_attached if is_attached else None,
         "hours": hours,
         "max_cu": effective_max_cu,
         "smoke_only": bool(args.smoke),
@@ -800,11 +1084,20 @@ def cmd_run(
                 if parsed_rc is not None:
                     exit_code = parsed_rc
     finally:
-        try:
-            driver.stop(session_name)
-        except Exception as exc:
-            stop_error = redact_secrets(str(exc), secrets_to_redact)
-            print(f"[cb run] WARNING: `colab stop -s {session_name}` failed: {stop_error}", file=sys.stderr)
+        should_stop = (not is_attached) or stop_attached
+        if should_stop:
+            try:
+                driver.stop(session_name)
+            except Exception as exc:
+                stop_error = redact_secrets(str(exc), secrets_to_redact)
+                print(f"[cb run] WARNING: `colab stop -s {session_name}` failed: {stop_error}", file=sys.stderr)
+        else:
+            print(
+                f"[cb run] Leaving attached runtime {attached_endpoint} alive "
+                "(pass --stop-attached to terminate on exit).",
+                file=sys.stderr,
+            )
+            cfg_path.unlink(missing_ok=True)
         shutil.rmtree(tmp_dir, ignore_errors=True)
 
     elapsed_s = time.monotonic() - t0
@@ -1059,19 +1352,11 @@ def cmd_kill(
     return 0
 
 
-def cmd_audit(
-    *,
-    reap: bool = False,
-    driver_factory: Callable[[pathlib.Path | None], ColabDriver],
+def _collect_tracked_sessions(
     runs_dir: pathlib.Path = RUNS_DIR,
     sessions_dir: pathlib.Path = SESSIONS_DIR,
-    as_json: bool = False,
-) -> int:
-    """Detect untracked or `[?]` orphan Colab VMs still burning CUs; optionally `--reap` them."""
-    driver = driver_factory(None)
-    usage = driver.usage()
-    live = driver.sessions()
-
+) -> tuple[set[str], set[str]]:
+    """Collect locally tracked active session names and live isolated-state endpoint IDs."""
     tracked: set[str] = set()
     tracked_endpoints: set[str] = set()
     for r in _load_all_job_records(runs_dir):
@@ -1104,6 +1389,23 @@ def cmd_audit(
         tracked.add(sess_name)
         if state_ep:
             tracked_endpoints.add(state_ep)
+    return tracked, tracked_endpoints
+
+
+def cmd_audit(
+    *,
+    reap: bool = False,
+    driver_factory: Callable[[pathlib.Path | None], ColabDriver],
+    runs_dir: pathlib.Path = RUNS_DIR,
+    sessions_dir: pathlib.Path = SESSIONS_DIR,
+    as_json: bool = False,
+) -> int:
+    """Detect untracked or `[?]` orphan Colab VMs still burning CUs; optionally `--reap` them."""
+    driver = driver_factory(None)
+    usage = driver.usage()
+    live = driver.sessions()
+
+    tracked, tracked_endpoints = _collect_tracked_sessions(runs_dir, sessions_dir)
 
     orphans: list[LiveSession] = find_orphans(live, tracked, tracked_endpoints=tracked_endpoints)
     reaped: list[str] = []
@@ -1164,11 +1466,308 @@ def cmd_audit(
     return 1 if orphans else 0
 
 
+_PR260_MIGRATION_LINES: tuple[str, ...] = (
+    "Public API (colaboratory.googleapis.com) is not enabled/accessible with current credentials.",
+    "Legacy tunnel POST /tun/m/assign hits Google GFE's 30.0s 503 timeout on scarce GPUs (G4/A100/H100).",
+    "",
+    "Option A — Enable async Public API (googlecolab/google-colab-cli PR #260):",
+    "  1. Install gcloud CLI and select a GCP project with billing enabled:",
+    "       gcloud config set project <YOUR_GCP_PROJECT_ID>",
+    "  2. Enable the Colab Public API on that project:",
+    "       gcloud services enable colaboratory.googleapis.com",
+    "  3. Authenticate ADC with Colab scopes and quota project:",
+    "       gcloud auth application-default login \\",
+    "         --scopes=openid,https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/colaboratory",
+    "       gcloud auth application-default set-quota-project <YOUR_GCP_PROJECT_ID>",
+    "  4. Install PR #260 branch (async /v1beta/runtimes creation) if upstream release lacks it:",
+    "       uv tool install --force \"git+https://github.com/sethtroisi/google-colab-cli.git@public_api_impl\"",
+    "  5. Verify read-only access:",
+    "       ./infra/colab/cb doctor --auth adc --public-api",
+    "  6. Launch jobs via Public API:",
+    "       ./infra/colab/cb run --auth adc --public-api --min-vram 80 --hours 2.0 -m <module>",
+    "",
+    "Option B — Immediate zero-POST-/tun/m/assign workaround (browser GPU adoption):",
+    "  1. Allocate an A100/G4/L4 in Colab Web UI (https://colab.research.google.com/).",
+    "  2. Adopt it into local CLI state or run directly against it:",
+    "       ./infra/colab/cb attach",
+    "       ./infra/colab/cb run --attach --hours 2.0 -m <module>",
+)
+
+
+def cmd_doctor(
+    *,
+    driver_factory: Callable[[pathlib.Path | None], ColabDriver],
+    runs_dir: pathlib.Path = RUNS_DIR,
+    sessions_dir: pathlib.Path = SESSIONS_DIR,
+    as_json: bool = False,
+) -> int:
+    """Read-only diagnostic of colab CLI, auth/whoami, Public API, ADC/gcloud, and active sessions."""
+    colab_bin_path: str | None = None
+    driver: ColabDriver | None = None
+    driver_error: str | None = None
+    try:
+        driver = driver_factory(None)
+        colab_bin_path = getattr(driver, "colab_bin", None)
+    except FileNotFoundError as exc:
+        driver_error = str(exc)
+    except Exception as exc:
+        driver_error = str(exc)
+
+    if colab_bin_path is None:
+        try:
+            colab_bin_path = resolve_colab_bin()
+        except FileNotFoundError:
+            colab_bin_path = None
+
+    colab_version: str | None = None
+    whoami_data: dict = {"ok": False}
+    api_data: dict = {"supported": False, "public_api_ok": False, "tunnel_api_ok": False}
+    usage_data: dict | None = None
+    usage_error: str | None = None
+    live_sessions: list[LiveSession] = []
+    sessions_error: str | None = None
+
+    if driver is not None:
+        try:
+            colab_version = driver.version() or None
+        except Exception:
+            colab_version = None
+
+        try:
+            wi = driver.whoami()
+            whoami_data = {
+                "ok": wi.ok,
+                "auth_provider": wi.auth_provider,
+                "email": wi.email,
+                "audience": wi.audience,
+                "expires_in": wi.expires_in,
+                "scopes": list(wi.scopes),
+                "has_colaboratory_scope": "https://www.googleapis.com/auth/colaboratory" in wi.scopes,
+                "has_cloud_platform_scope": "https://www.googleapis.com/auth/cloud-platform" in wi.scopes,
+                "returncode": wi.returncode,
+            }
+        except Exception as exc:
+            whoami_data = {"ok": False, "error": str(exc)}
+
+        try:
+            pa = driver.test_public_api()
+            api_data = {
+                "supported": pa.supported,
+                "public_api_ok": pa.public_api_ok,
+                "tunnel_api_ok": pa.tunnel_api_ok,
+                "returncode": pa.returncode,
+            }
+        except Exception as exc:
+            api_data = {
+                "supported": False,
+                "public_api_ok": False,
+                "tunnel_api_ok": False,
+                "error": str(exc),
+            }
+
+        try:
+            u = driver.usage()
+            usage_data = {
+                "balance": u.balance,
+                "usage_rate": u.usage_rate,
+                "active_assignments": u.active_assignments,
+            }
+        except Exception as exc:
+            usage_error = str(exc)
+
+        try:
+            live_sessions = driver.sessions()
+        except Exception as exc:
+            sessions_error = str(exc)
+
+    # Read-only inspection of colab-cli settings cache (non-secret flags only).
+    settings_path = pathlib.Path.home() / ".config" / "colab-cli" / "settings.json"
+    cached_settings: dict | None = None
+    if settings_path.is_file():
+        try:
+            raw_s = json.loads(settings_path.read_text(encoding="utf-8"))
+            if isinstance(raw_s, dict):
+                cached_settings = {
+                    "use_public_api": raw_s.get("use_public_api"),
+                    "public_api_supported": raw_s.get("public_api_supported"),
+                    "tunnel_api_supported": raw_s.get("tunnel_api_supported"),
+                }
+        except (OSError, json.JSONDecodeError):
+            cached_settings = None
+
+    # Read-only inspection of gcloud / ADC presence (never reads/prints credential secrets).
+    gcloud_bin = shutil.which("gcloud")
+    gac_env = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS")
+    gac_exists = bool(gac_env and pathlib.Path(gac_env).expanduser().is_file())
+    adc_default_path = pathlib.Path.home() / ".config" / "gcloud" / "application_default_credentials.json"
+    adc_default_exists = adc_default_path.is_file()
+    adc_quota_project: str | None = None
+    if adc_default_exists:
+        try:
+            adc_json = json.loads(adc_default_path.read_text(encoding="utf-8"))
+            if isinstance(adc_json, dict) and isinstance(adc_json.get("quota_project_id"), str):
+                adc_quota_project = adc_json["quota_project_id"]
+        except (OSError, json.JSONDecodeError):
+            adc_quota_project = None
+
+    tracked, tracked_endpoints = _collect_tracked_sessions(runs_dir, sessions_dir)
+    orphans = find_orphans(live_sessions, tracked, tracked_endpoints=tracked_endpoints)
+
+    report = {
+        "colab_bin": colab_bin_path,
+        "colab_version": colab_version,
+        "driver_error": driver_error,
+        "auth_flag": getattr(driver, "auth", None) if driver is not None else None,
+        "public_api_flag": getattr(driver, "public_api", None) if driver is not None else None,
+        "whoami": whoami_data,
+        "api_access": api_data,
+        "cached_settings": cached_settings,
+        "adc": {
+            "gcloud_bin": gcloud_bin,
+            "google_application_credentials": gac_env,
+            "google_application_credentials_exists": gac_exists,
+            "gcloud_adc_path": str(adc_default_path),
+            "gcloud_adc_exists": adc_default_exists,
+            "gcloud_adc_quota_project": adc_quota_project,
+        },
+        "usage": usage_data,
+        "usage_error": usage_error,
+        "live_sessions": [
+            {
+                "name": s.name,
+                "endpoint": s.endpoint or s.name,
+                "accelerator": s.accelerator,
+                "shape": s.shape,
+                "status": s.status,
+                "is_orphan": s.is_orphan,
+            }
+            for s in live_sessions
+        ],
+        "sessions_error": sessions_error,
+        "tracked_count": len(tracked),
+        "orphans": [
+            {
+                "name": o.name,
+                "endpoint": o.endpoint or o.name,
+                "accelerator": o.accelerator,
+                "shape": o.shape,
+                "status": o.status,
+                "is_orphan": o.is_orphan,
+            }
+            for o in orphans
+        ],
+        "public_api_migration_needed": not bool(api_data.get("public_api_ok")),
+    }
+
+    if as_json:
+        print(json.dumps(report, indent=2))
+        return 0
+
+    print("=== Colab CLI Doctor (read-only) ===")
+    print(f"colab binary:     {colab_bin_path or 'NOT FOUND'}")
+    print(f"colab version:    {colab_version or 'unknown'}")
+    if driver_error:
+        print(f"driver error:     {driver_error}")
+
+    if whoami_data.get("ok"):
+        print(
+            f"whoami:           provider={whoami_data.get('auth_provider')}  "
+            f"email={whoami_data.get('email')}  expires={whoami_data.get('expires_in')}"
+        )
+        print(
+            f"  scopes:         colaboratory={'YES' if whoami_data.get('has_colaboratory_scope') else 'NO'}  "
+            f"cloud-platform={'YES' if whoami_data.get('has_cloud_platform_scope') else 'NO'}  "
+            f"({len(whoami_data.get('scopes', []))} total)"
+        )
+    else:
+        err_note = whoami_data.get("error") or f"exit={whoami_data.get('returncode')}"
+        print(f"whoami:           FAILED ({err_note})")
+
+    pub_label = "OK" if api_data.get("public_api_ok") else ("UNAVAILABLE" if api_data.get("supported") else "UNSUPPORTED/ERROR")
+    tun_label = "OK" if api_data.get("tunnel_api_ok") else ("FAILED" if api_data.get("supported") else "UNSUPPORTED/ERROR")
+    print(f"Public API:       {pub_label} (colaboratory.googleapis.com)")
+    print(f"Tunnel API:       {tun_label} (colab.research.google.com)")
+    if cached_settings is not None:
+        print(
+            f"settings cache:   use_public_api={cached_settings.get('use_public_api')}  "
+            f"public_api_supported={cached_settings.get('public_api_supported')}  "
+            f"tunnel_api_supported={cached_settings.get('tunnel_api_supported')}"
+        )
+
+    print(f"gcloud binary:    {gcloud_bin or 'NOT FOUND'}")
+    print(
+        f"ADC credentials:  gcloud_adc={'PRESENT' if adc_default_exists else 'MISSING'} "
+        f"({adc_default_path})"
+        + (f"  quota_project={adc_quota_project}" if adc_quota_project else "")
+    )
+    if gac_env:
+        print(f"  GOOGLE_APPLICATION_CREDENTIALS={gac_env} ({'EXISTS' if gac_exists else 'MISSING'})")
+
+    if usage_data is not None:
+        print(
+            f"CU balance:       {usage_data['balance']:.2f} CU  "
+            f"rate={usage_data['usage_rate']:.2f}/hr  "
+            f"active_assignments={usage_data['active_assignments']}"
+        )
+    elif usage_error:
+        print(f"CU balance:       ERROR ({usage_error})")
+
+    print(
+        f"Active sessions:  live={len(live_sessions)}  tracked={len(tracked)}  orphans={len(orphans)}"
+    )
+    if sessions_error:
+        print(f"  sessions error: {sessions_error}")
+    for s in live_sessions:
+        ep = s.endpoint or s.name
+        is_orph = any((o.endpoint or o.name) == ep for o in orphans)
+        if is_orph:
+            tag = " [ORPHAN]"
+            disp_status = s.status
+        elif s.is_orphan:
+            tag = " [tracked-isolated]"
+            disp_status = "ACTIVE" if s.status == "ORPHAN" else s.status
+        else:
+            tag = " [tracked]"
+            disp_status = s.status
+        print(f"  - {ep}  accel={s.accelerator}  shape={s.shape}  status={disp_status}{tag}")
+
+    if not api_data.get("public_api_ok"):
+        print()
+        for line in _PR260_MIGRATION_LINES:
+            print(line)
+
+    return 0
+
+
 def _split_double_dash(argv: list[str]) -> tuple[list[str], list[str]]:
     if "--" in argv:
         idx = argv.index("--")
         return argv[:idx], argv[idx + 1 :]
     return argv, []
+
+
+def _add_auth_and_api_flags(parser: argparse.ArgumentParser) -> None:
+    """Attach `--auth {oauth2,adc}` and `--public-api` / `--no-public-api` to a subparser."""
+    parser.add_argument(
+        "--auth",
+        choices=("oauth2", "adc"),
+        default=None,
+        help="Colab CLI auth strategy ('oauth2' or 'adc').",
+    )
+    api_grp = parser.add_mutually_exclusive_group()
+    api_grp.add_argument(
+        "--public-api",
+        dest="public_api",
+        action="store_true",
+        default=None,
+        help="Pass --public-api to `colab` (colaboratory.googleapis.com).",
+    )
+    api_grp.add_argument(
+        "--no-public-api",
+        dest="public_api",
+        action="store_false",
+        help="Pass --no-public-api to `colab` (legacy tunnel API).",
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1177,8 +1776,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     u = sub.add_parser("usage", help="show CU balance, burn rate, VRAM/CU runway table, and local spend")
     u.add_argument("--json", action="store_true")
+    _add_auth_and_api_flags(u)
 
-    r = sub.add_parser("run", help="run an ephemeral job on a fresh Colab VM with guaranteed teardown")
+    r = sub.add_parser("run", help="run an ephemeral job on a fresh (or --attach'd) Colab VM")
     r.add_argument("-m", "--module", default=None, help="Python module to run (`python3 -m <module>`)")
     r.add_argument("--cmd", default=None, help="shell command to run via `bash -c`")
     r.add_argument("--gpu", default=None, help="strict GPU name or comma-list (T4,L4,G4,H100,A100,CPU)")
@@ -1188,6 +1788,38 @@ def build_parser() -> argparse.ArgumentParser:
     hm = r.add_mutually_exclusive_group()
     hm.add_argument("--high-mem", dest="high_mem", action="store_true", default=None)
     hm.add_argument("--no-high-mem", dest="high_mem", action="store_false")
+    r.add_argument(
+        "--attach",
+        nargs="?",
+        const="auto",
+        default=None,
+        metavar="ENDPOINT",
+        help=(
+            "Adopt an existing live Colab runtime (e.g. browser-allocated GPU) instead of calling "
+            "POST /tun/m/assign. Omit ENDPOINT or pass 'auto' to auto-select."
+        ),
+    )
+    r.add_argument(
+        "--stop-attached",
+        action="store_true",
+        default=False,
+        help="When using --attach, terminate the attached runtime on exit (default: leave alive).",
+    )
+    r.add_argument(
+        "--assign-retries",
+        type=int,
+        default=None,
+        help=(
+            "Override COLAB_CLI_ASSIGN_RETRIES (default: 1 for L4/single-GPU, "
+            "0 for scarce G4/A100/H100 in multi-GPU fallback)."
+        ),
+    )
+    r.add_argument(
+        "--retry-backoff",
+        type=float,
+        default=None,
+        help="Override COLAB_CLI_RETRY_BACKOFF base seconds (clamped >= 10s).",
+    )
     r.add_argument("--hours", type=float, default=None, help="hard on-VM wall-clock limit in hours")
     r.add_argument("--max-cu", type=float, default=None, help="refuse launch if estimated CU exceeds this cap")
     r.add_argument("--hang-timeout-s", type=float, default=0.0, help="optional on-VM silent-hang kill seconds (0=off)")
@@ -1206,6 +1838,32 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--dry-run", action="store_true", help="validate gates and print plan without allocating VM")
     r.add_argument("--job-id", default=None, help="override auto-generated job ID")
     r.add_argument("--json", action="store_true")
+    _add_auth_and_api_flags(r)
+
+    at = sub.add_parser(
+        "attach",
+        help="adopt a live server-side Colab runtime (e.g. browser-allocated GPU) without POST /tun/m/assign",
+    )
+    at.add_argument(
+        "endpoint",
+        nargs="?",
+        default=None,
+        help="Colab endpoint ID (or unique substring); omit or pass 'auto' to auto-select.",
+    )
+    at.add_argument("-s", "--session", default=None, help="local session name handle to assign")
+    at.add_argument(
+        "--config",
+        default=None,
+        help="target StateStore JSON path (default: runs/colab/.state/<name>.json)",
+    )
+    at.add_argument(
+        "--default-config",
+        action="store_true",
+        default=False,
+        help="also write the adopted entry into ~/.config/colab-cli/sessions.json",
+    )
+    at.add_argument("--json", action="store_true")
+    _add_auth_and_api_flags(at)
 
     s = sub.add_parser("session", help="manage persistent warm-kernel Colab sessions")
     ssub = s.add_subparsers(dest="session_cmd", required=True)
@@ -1219,7 +1877,10 @@ def build_parser() -> argparse.ArgumentParser:
     shm.add_argument("--high-mem", dest="high_mem", action="store_true", default=None)
     shm.add_argument("--no-high-mem", dest="high_mem", action="store_false")
     su.add_argument("--idle-min", type=int, default=DEFAULT_IDLE_MIN)
+    su.add_argument("--assign-retries", type=int, default=None, help="Override COLAB_CLI_ASSIGN_RETRIES")
+    su.add_argument("--retry-backoff", type=float, default=None, help="Override COLAB_CLI_RETRY_BACKOFF (clamped >= 10s)")
     su.add_argument("--dry-run", action="store_true")
+    _add_auth_and_api_flags(su)
 
     se = ssub.add_parser("exec", help="run code or a .py file in an existing warm kernel")
     se.add_argument("name")
@@ -1232,6 +1893,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Hard local wall-clock timeout in seconds (0 or omitted = unlimited)",
     )
+    _add_auth_and_api_flags(se)
 
     ssh_p = ssub.add_parser("ssh", help="run a one-shot shell command via `colab ssh -s <name> -- <cmd>`")
     ssh_p.add_argument("name")
@@ -1249,6 +1911,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_KERNEL_KEEPALIVE_S,
         help=f"Auto-ping Jupyter kernel if older than N seconds (default: {int(DEFAULT_KERNEL_KEEPALIVE_S)}, 0=disable)",
     )
+    _add_auth_and_api_flags(ssh_p)
 
     ska = ssub.add_parser("keepalive", help="ping a warm kernel to refresh watchdog and Colab server keepalive")
     ska.add_argument("name")
@@ -1258,20 +1921,26 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_EXEC_TOUCH_TIMEOUT_S,
         help=f"Hard local wall-clock timeout in seconds (default: {int(DEFAULT_EXEC_TOUCH_TIMEOUT_S)})",
     )
+    _add_auth_and_api_flags(ska)
 
     sst = ssub.add_parser("status", help="show persistent session status")
     sst.add_argument("name", nargs="?", default=None)
+    _add_auth_and_api_flags(sst)
 
     ssp = ssub.add_parser("stop", help="stop a persistent session")
     ssp.add_argument("name")
     ssp.add_argument("--force", action="store_true")
+    _add_auth_and_api_flags(ssp)
 
-    ssub.add_parser("reap", help="stop idle-expired persistent sessions")
+    sr = ssub.add_parser("reap", help="stop idle-expired persistent sessions")
+    _add_auth_and_api_flags(sr)
 
-    sub.add_parser("ls", help="list live Colab sessions and recent local jobs")
+    ls_p = sub.add_parser("ls", help="list live Colab sessions and recent local jobs")
+    _add_auth_and_api_flags(ls_p)
 
     st = sub.add_parser("status", help="inspect job/session status and heartbeat liveness")
     st.add_argument("target")
+    _add_auth_and_api_flags(st)
 
     lg = sub.add_parser("logs", help="show redacted job log tail")
     lg.add_argument("job_id")
@@ -1283,10 +1952,19 @@ def build_parser() -> argparse.ArgumentParser:
     kl = sub.add_parser("kill", help="stop a job or session (refuses COMPUTING/BUSY without --force)")
     kl.add_argument("target")
     kl.add_argument("--force", action="store_true")
+    _add_auth_and_api_flags(kl)
 
     au = sub.add_parser("audit", help="detect untracked/[?] orphan Colab VMs burning CUs")
     au.add_argument("--reap", action="store_true", help="stop all detected orphan sessions")
     au.add_argument("--json", action="store_true")
+    _add_auth_and_api_flags(au)
+
+    doc = sub.add_parser(
+        "doctor",
+        help="read-only diagnostic of colab CLI version, auth/whoami, Public API, ADC/gcloud, and active sessions",
+    )
+    doc.add_argument("--json", action="store_true")
+    _add_auth_and_api_flags(doc)
 
     return p
 
@@ -1306,7 +1984,11 @@ def main(
     parser = build_parser()
     args = parser.parse_args(head)
 
-    drv_factory = driver_factory or (lambda cfg: ColabDriver(config_path=cfg))
+    auth = getattr(args, "auth", None)
+    public_api = getattr(args, "public_api", None)
+    drv_factory = driver_factory or (
+        lambda cfg: ColabDriver(config_path=cfg, auth=auth, public_api=public_api)
+    )
     bridge_factory = s3_factory or (lambda: S3Bridge())
     root = repo_root or pathlib.Path.cwd()
 
@@ -1322,6 +2004,20 @@ def main(
             runs_dir=runs_dir,
             state_dir=state_dir,
         )
+    if args.subcmd == "attach":
+        return cmd_attach(
+            args,
+            driver_factory=drv_factory,
+            state_dir=state_dir,
+            sessions_dir=sessions_dir,
+        )
+    if args.subcmd == "doctor":
+        return cmd_doctor(
+            driver_factory=drv_factory,
+            runs_dir=runs_dir,
+            sessions_dir=sessions_dir,
+            as_json=args.json,
+        )
     if args.subcmd == "session":
         if args.session_cmd == "up":
             rec = session_up(
@@ -1332,6 +2028,8 @@ def main(
                 tier=args.tier,
                 high_mem=args.high_mem,
                 idle_min=args.idle_min,
+                assign_retries=getattr(args, "assign_retries", None),
+                retry_backoff=getattr(args, "retry_backoff", None),
                 dry_run=args.dry_run,
                 sessions_dir=sessions_dir,
                 state_dir=state_dir,

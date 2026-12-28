@@ -87,9 +87,9 @@ ACCELERATORS: dict[str, AcceleratorSpec] = {
         kind="gpu",
         vram_gb=80,
         cu_per_hr=18.0,
-        supports_high_mem=True,
+        supports_high_mem=False,
         high_mem_default=False,
-        notes="H100 80 GB VRAM; highest FP8/BF16 throughput (~4.4 GB/CU).",
+        notes="H100 80 GB VRAM; single machine shape (rejects --high-mem); highest FP8/BF16 throughput (~4.4 GB/CU).",
     ),
     "T4": AcceleratorSpec(
         name="T4",

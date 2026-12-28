@@ -80,8 +80,27 @@ class TestStrictAcceleratorValidator:
     def test_high_mem_default_for_a100_80gb(self):
         assert should_use_high_mem("A100", None) is True
         assert should_use_high_mem("A100", False) is False
-        assert should_use_high_mem("L4", True) is False
-        assert should_use_high_mem("G4", None) is False
+        assert should_use_high_mem("T4", True) is True
+        assert should_use_high_mem("CPU", True) is True
+
+    @pytest.mark.parametrize("accel", ["G4", "H100", "L4", "V5E1", "V6E1"])
+    def test_single_shape_accelerators_never_pass_high_mem(self, accel, tmp_path):
+        """Regression: G4/H100/L4/V5E1/V6E1 reject shape=hm (HTTP 400); never pass --high-mem."""
+        assert ACCELERATORS[accel].supports_high_mem is False
+        assert ACCELERATORS[accel].high_mem_default is False
+        assert should_use_high_mem(accel, None) is False
+        assert should_use_high_mem(accel, True) is False
+        assert should_use_high_mem(accel, False) is False
+
+        runner = _FakeRunner([(0, "created\n", ""), (0, "ran\n", "")])
+        drv = ColabDriver(colab_bin="/fake/colab", runner=runner)
+        drv.new("s-hm-guard", accelerator=accel, high_mem=True)
+        assert "--high-mem" not in runner.calls[0]
+
+        script = tmp_path / "job.py"
+        script.write_text("print(1)\n", encoding="utf-8")
+        drv.run_script(script, accelerator=accel, high_mem=True)
+        assert "--high-mem" not in runner.calls[1]
 
     def test_estimate_cu_rejects_non_positive_hours(self):
         with pytest.raises(ValueError, match="hours must be > 0"):

@@ -113,11 +113,17 @@ class TestHttp503AndTransientAvailabilityClassification:
             "Usage rate: 0.00/hr\n"
             "Active assignments: 0\n"
         )
+        empty_sessions = "[colab] No active sessions found on server.\n"
         runner = _TextAndBinaryRunner(
             [
                 (0, usage_out, ""),                                        # usage()
+                (0, empty_sessions, ""),                                   # before snapshot (G4)
                 (1, "", "HTTP 503 Service Unavailable (oauth trace 4031)"), # new G4 -> ColabQuotaError
+                (0, empty_sessions, ""),                                   # post-503 reconcile (G4)
+                (0, empty_sessions, ""),                                   # before snapshot (A100)
                 (1, "", "HTTP 502 Bad Gateway"),                           # new A100 -> ColabQuotaError
+                (0, empty_sessions, ""),                                   # post-502 reconcile (A100)
+                (0, empty_sessions, ""),                                   # before snapshot (L4)
                 (0, "created kg-fb on L4\n", ""),                          # new L4 -> OK!
                 (0, "CB_IDLE_WATCHDOG_ARMED pid=99 idle_min=20\n", ""),    # watchdog exec
             ]
@@ -337,17 +343,24 @@ class TestHttp412FastFallbackAndOrphanPrevention:
         with pytest.raises(ColabQuotaError):
             drv.new("s-412", accelerator="L4")
 
-    def test_session_up_multi_candidate_sets_fast_fail_retries_zero(self, tmp_path, monkeypatch):
+    def test_session_up_multi_candidate_sets_fast_fail_retries_for_scarce_and_bounded_for_l4(
+        self, tmp_path, monkeypatch
+    ):
         monkeypatch.delenv("COLAB_CLI_ASSIGN_RETRIES", raising=False)
+        monkeypatch.delenv("COLAB_CLI_RETRY_BACKOFF", raising=False)
         usage_out = (
             "Current balance: 1527.06 compute units\n"
             "Usage rate: 0.00/hr\n"
             "Active assignments: 0\n"
         )
+        empty_sessions = "[colab] No active sessions found on server.\n"
         runner = _TextAndBinaryRunner(
             [
                 (0, usage_out, ""),
+                (0, empty_sessions, ""),
                 (1, "", "HTTP 503 Service Unavailable"),
+                (0, empty_sessions, ""),
+                (0, empty_sessions, ""),
                 (0, "created s-fast on L4\n", ""),
                 (0, "CB_IDLE_WATCHDOG_ARMED pid=77 idle_min=30\n", ""),
             ]
@@ -365,7 +378,10 @@ class TestHttp412FastFallbackAndOrphanPrevention:
         assert "last_kernel_activity_utc" in rec
         new_calls = [c for c in runner.calls if "new" in c["cmd"]]
         assert len(new_calls) == 2
-        assert all(c["env"]["COLAB_CLI_ASSIGN_RETRIES"] == "0" for c in new_calls)
+        # Scarce G4 fast-fails in multi-GPU fallback (0 retries); L4 gets 1 bounded retry; backoff >= 10s.
+        assert new_calls[0]["env"]["COLAB_CLI_ASSIGN_RETRIES"] == "0"
+        assert new_calls[1]["env"]["COLAB_CLI_ASSIGN_RETRIES"] == "1"
+        assert all(float(c["env"]["COLAB_CLI_RETRY_BACKOFF"]) >= 10.0 for c in new_calls)
 
     def test_session_up_cleans_up_on_assign_timeout_or_watchdog_failure(self, tmp_path):
         usage_out = (
@@ -373,11 +389,14 @@ class TestHttp412FastFallbackAndOrphanPrevention:
             "Usage rate: 0.00/hr\n"
             "Active assignments: 0\n"
         )
-        # Case 1: driver.new() times out -> best-effort stop is called before re-raising ColabTimeoutError
+        empty_sessions = "[colab] No active sessions found on server.\n"
+        # Case 1: driver.new() times out and reconciliation finds no new VM -> best-effort stop before re-raising
         runner1 = _TextAndBinaryRunner(
             [
                 (0, usage_out, ""),
+                (0, empty_sessions, ""),
                 subprocess.TimeoutExpired(["colab", "new"], 300.0),
+                (0, empty_sessions, ""),
                 (0, "[colab] Session terminated.\n", ""),
             ]
         )
@@ -397,6 +416,7 @@ class TestHttp412FastFallbackAndOrphanPrevention:
         runner2 = _TextAndBinaryRunner(
             [
                 (0, usage_out, ""),
+                (0, empty_sessions, ""),
                 (0, "created s-wd\n", ""),
                 subprocess.TimeoutExpired(["colab", "exec"], 120.0),
                 (1, "", "stop failed"),

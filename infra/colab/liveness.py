@@ -163,7 +163,7 @@ def find_orphans(
     known_endpoints = tracked_endpoints or set()
     orphans: list[LiveSession] = []
     for sess in live_sessions:
-        if sess.name in known_endpoints:
+        if sess.name in known_endpoints or (sess.endpoint and sess.endpoint in known_endpoints):
             continue
         if sess.is_orphan or sess.name not in tracked_names:
             orphans.append(sess)

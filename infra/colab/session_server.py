@@ -19,7 +19,13 @@ from infra.colab.config import (
     should_use_high_mem,
     validate_accelerator_list,
 )
-from infra.colab.driver import ColabDriver, ColabQuotaError, ColabTimeoutError, ExecResult
+from infra.colab.driver import (
+    ColabDriver,
+    ColabQuotaError,
+    ColabTimeoutError,
+    ExecResult,
+    resolve_assign_retry_policy,
+)
 
 IDLE_TOUCH_PATH = "/content/.cb_idle_touch"
 DEFAULT_SSH_TIMEOUT_S = 60.0
@@ -202,6 +208,66 @@ def resolve_candidates(
     return select_accelerators(min_vram_gb=min_vram, tier=tier)
 
 
+def try_reconcile_post_error_assignment(
+    driver: ColabDriver,
+    session_name: str,
+    accel: str,
+    before_endpoints: set[str],
+) -> str | None:
+    """Reconcile a newly appeared server assignment after a 503/timeout/connection error.
+
+    When Google GFE cuts off `POST /tun/m/assign` at 30.0s, the VM frequently finishes
+    booting 0.5-8s later on the server. If `driver.sessions()` shows a NEW endpoint whose
+    accelerator matches `accel`, adopt its `runtimeProxyInfo` into `session_name` and
+    return the adopted endpoint ID. Otherwise return `None`.
+    """
+    if not (hasattr(driver, "sessions") and hasattr(driver, "adopt_assignment")):
+        return None
+    try:
+        after_sessions = driver.sessions()
+    except Exception:
+        return None
+    target_accel = accel.upper()
+    matches = [
+        s
+        for s in after_sessions
+        if (s.endpoint or s.name) not in before_endpoints
+        and s.accelerator.upper() == target_accel
+    ]
+    if not matches:
+        return None
+    chosen = matches[-1]
+    endpoint = chosen.endpoint or chosen.name
+    try:
+        driver.adopt_assignment(endpoint, session_name)
+    except Exception as exc:
+        print(
+            f"[cb] Warning: detected post-error assignment {endpoint} ({target_accel}) "
+            f"but adoption failed: {exc}",
+            file=sys.stderr,
+            flush=True,
+        )
+        return None
+    print(
+        f"[cb] Reconciled post-error assignment {endpoint} ({target_accel}) "
+        f"into session {session_name!r}",
+        file=sys.stderr,
+        flush=True,
+    )
+    return endpoint
+
+
+def snapshot_live_endpoints(driver: ColabDriver) -> tuple[bool, set[str]]:
+    """Best-effort snapshot of currently active server endpoints before calling `driver.new`."""
+    if not hasattr(driver, "sessions"):
+        return False, set()
+    try:
+        live = driver.sessions()
+    except Exception:
+        return False, set()
+    return True, {s.endpoint or s.name for s in live}
+
+
 def session_up(
     driver_factory: Callable[[pathlib.Path], ColabDriver],
     name: str,
@@ -211,6 +277,8 @@ def session_up(
     tier: str | None = None,
     high_mem: bool | None = None,
     idle_min: int = DEFAULT_IDLE_MIN,
+    assign_retries: int | None = None,
+    retry_backoff: float | None = None,
     dry_run: bool = False,
     sessions_dir: pathlib.Path = SESSIONS_DIR,
     state_dir: pathlib.Path = STATE_DIR,
@@ -231,6 +299,7 @@ def session_up(
             "candidates": candidates,
             "high_mem_by_candidate": {c: should_use_high_mem(c, high_mem) for c in candidates},
             "idle_min": idle_min,
+            "assign_retries": assign_retries,
             "config_path": str(cfg_path),
         }
 
@@ -239,25 +308,47 @@ def session_up(
 
     allocated: str | None = None
     attempts: list[tuple[str, str]] = []
-    fast_fail_retries = (
-        0
-        if len(candidates) > 1 and "COLAB_CLI_ASSIGN_RETRIES" not in os.environ
-        else None
-    )
     accepts_retries = _accepts_kwarg(driver.new, "assign_retries")
+    accepts_backoff = _accepts_kwarg(driver.new, "retry_backoff")
     for accel in candidates:
+        snapshot_ok, before_endpoints = snapshot_live_endpoints(driver)
+        eff_retries, eff_backoff = resolve_assign_retry_policy(
+            accel,
+            num_candidates=len(candidates),
+            assign_retries=assign_retries,
+            retry_backoff=retry_backoff,
+        )
         try:
             new_kwargs: dict[str, Any] = {"accelerator": accel, "high_mem": high_mem}
-            if fast_fail_retries is not None and accepts_retries:
-                new_kwargs["assign_retries"] = fast_fail_retries
+            if accepts_retries:
+                new_kwargs["assign_retries"] = eff_retries
+            if accepts_backoff:
+                new_kwargs["retry_backoff"] = eff_backoff
             driver.new(name, **new_kwargs)
             allocated = accel
             break
         except ColabQuotaError as exc:
+            if snapshot_ok:
+                reconciled = try_reconcile_post_error_assignment(
+                    driver, name, accel, before_endpoints
+                )
+                if reconciled is not None:
+                    allocated = accel
+                    break
             attempts.append((accel, str(exc)))
             continue
-        except (ColabTimeoutError, subprocess.TimeoutExpired, KeyboardInterrupt):
-            # A timed-out/interrupted assign may have succeeded server-side right at the boundary.
+        except (ColabTimeoutError, subprocess.TimeoutExpired):
+            if snapshot_ok:
+                reconciled = try_reconcile_post_error_assignment(
+                    driver, name, accel, before_endpoints
+                )
+                if reconciled is not None:
+                    allocated = accel
+                    break
+            # A timed-out assign may have succeeded server-side right at the boundary.
+            _best_effort_stop(driver, name)
+            raise
+        except KeyboardInterrupt:
             _best_effort_stop(driver, name)
             raise
 
@@ -580,6 +671,9 @@ def session_reap(
     reaped: list[dict] = []
     for rec in list_session_records(sessions_dir):
         if rec.get("state") != "ACTIVE":
+            continue
+        if rec.get("attached"):
+            # Never auto-reap browser-attached runtimes adopted via `cb attach`.
             continue
         last_dt = _parse_utc(rec["last_activity_utc"])
         idle_limit_s = float(rec.get("idle_min", DEFAULT_IDLE_MIN)) * 60.0
