@@ -1111,10 +1111,15 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         rom_layers = [32, 33, 34, 35]
         alu_layers = [36, 37, 38, 39]
-        wt_passages = load_wikitext_passages(n_passages=320)
-        all_wt = make_wikitext_token_chunks(tokenizer, wt_passages, seq_len=128, max_chunks=112)
-        wt_eval_chunks = all_wt[:48]   # Exact same 48 eval chunks as Exp 17F/17G!
-        wt_neg_chunks = all_wt[48:]    # Strictly disjoint WikiText-2 train chunks!
+        vocab_size = int(getattr(model.config, "vocab_size", 151936))
+        all_passages = load_wikitext_passages()
+        # Exact same 48 eval chunks as Exp 17G (passages[:256], seed=args.seed+150) + strictly disjoint passages[256:] for training silence!
+        wt_eval_chunks = make_wikitext_token_chunks(
+            all_passages[:256], tokenizer, vocab_size=vocab_size, n_chunks=48, seq_len=128, seed=args.seed + 150
+        )
+        wt_neg_chunks = make_wikitext_token_chunks(
+            all_passages[256:], tokenizer, vocab_size=vocab_size, n_chunks=64, seq_len=128, seed=17999
+        )
         wt_max_chunks = 48
 
     vocab_size = int(getattr(model.config, "vocab_size", 128))
@@ -1125,7 +1130,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         n_openbook=4 if args.dry else 60,
         n_arith=4 if args.dry else 50,
         n_trivia=6 if args.dry else 100,
-        seed=17600,
+        seed=args.seed + 100,
     )
     rom_suite = build_rom_and_hybrid_suite(
         tokenizer,
