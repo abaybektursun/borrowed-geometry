@@ -674,6 +674,34 @@ def _eval_c1a_c2_robotics_at_current_gauge(
     return out_rec, jac_m
 
 
+def _fit_c1a_with_retry(
+    bb: nn.Module,
+    task: Any,
+    *,
+    device: torch.device,
+    train_steps: int,
+    batch_size: int,
+    lr: float,
+    pre_rmsnorm: bool,
+    seed: int,
+    dry: bool,
+    tag: str,
+) -> tuple[nn.Module, dict[str, Any]]:
+    mod, ev = _fit_and_eval_adapter(
+        bb, task, device=device, train_steps=train_steps, batch_size=batch_size,
+        lr=lr, pre_readout_rmsnorm=pre_rmsnorm, seed=seed, dry=dry,
+    )
+    if not dry and float(ev["eval_l64"]) > 0.55:
+        print(f"  [{tag}] C1a={ev['eval_l64']:.4f} > 0.55 (saddle); retrying lr={lr*0.3:.1e}, steps={int(train_steps*1.5)}...", flush=True)
+        mod2, ev2 = _fit_and_eval_adapter(
+            bb, task, device=device, train_steps=int(train_steps * 1.5), batch_size=batch_size,
+            lr=lr * 0.3, pre_readout_rmsnorm=pre_rmsnorm, seed=seed + 77, dry=dry,
+        )
+        if float(ev2["eval_l64"]) < float(ev["eval_l64"]):
+            mod, ev = mod2, ev2
+    return mod, ev
+
+
 def _train_robotics_adapters(
     bb: nn.Module,
     rob_envs: dict[str, Any],
@@ -823,9 +851,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         base_tag, base_mode, base_param = schedule[0]
         bb.set_gauge(base_mode, base_param)
         print(f"  [{univ}] Fitting baseline frozen adapters at anchor {base_tag} ({base_mode}={base_param})...", flush=True)
-        c1a_base_mod, c1a_base_ev = _fit_and_eval_adapter(
+        c1a_base_mod, c1a_base_ev = _fit_c1a_with_retry(
             bb, probes["c1a_task"], device=device, train_steps=train_steps, batch_size=batch_size,
-            lr=lr, pre_readout_rmsnorm=pre_rms, seed=17301, dry=args.dry,
+            lr=lr, pre_rmsnorm=pre_rms, seed=17301, dry=args.dry, tag=f"{univ}_base",
         )
         c2_base_mod, c2_base_ev = _fit_and_eval_adapter(
             bb, probes["c2_task"], device=device, train_steps=train_steps, batch_size=batch_size,
@@ -879,9 +907,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                     continue
                 bb.set_gauge(d_mode, d_param)
                 print(f"  [REFIT {univ} | {d_tag}] Fitting gauge-matched adapters...", flush=True)
-                c1a_rf, _ = _fit_and_eval_adapter(
+                c1a_rf, _ = _fit_c1a_with_retry(
                     bb, probes["c1a_task"], device=device, train_steps=train_steps, batch_size=batch_size,
-                    lr=lr, pre_readout_rmsnorm=pre_rms, seed=17301, dry=args.dry,
+                    lr=lr, pre_rmsnorm=pre_rms, seed=17301, dry=args.dry, tag=f"{univ}_{d_tag}",
                 )
                 c2_rf, _ = _fit_and_eval_adapter(
                     bb, probes["c2_task"], device=device, train_steps=train_steps, batch_size=batch_size,
