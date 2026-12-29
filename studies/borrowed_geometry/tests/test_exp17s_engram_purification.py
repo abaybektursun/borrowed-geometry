@@ -79,6 +79,18 @@ def test_engram_strict_causality_and_unigram_null_semantics() -> None:
         dp2, _ = pos_mod(h_other, ids_other)
         assert float((dp1[:, 5, :] - dp2[:, 5, :]).abs().max()) < 1e-6
 
+    # Verify strictly context-independent unigram_L2_nogate_noconv (use_gate=False, use_conv1d=False):
+    # changing ALL hidden states h everywhere AND all other tokens leaves delta[:, 5, :] BIT-IDENTICAL!
+    nogate_mod = DeepSeekEngramModule(
+        32, table_size=257, unigram_only=True, use_conv1d=False, use_gate=False, seed=42
+    ).eval()
+    h_totally_diff = torch.randn_like(h) * 5.0
+    with torch.no_grad():
+        dn1, a1 = nogate_mod(h, ids)
+        dn2, a2 = nogate_mod(h_totally_diff, ids_other)
+        assert float((dn1[:, 5, :] - dn2[:, 5, :]).abs().max()) == 0.0
+        assert abs(float(a1.item()) - 0.5) < 1e-6 and abs(float(a2.item()) - 0.5) < 1e-6
+
 
 @pytest.mark.parametrize("arm", ENGRAM_ARMS)
 def test_engram_lm_causality_and_shared_backbone_init(arm: str) -> None:
@@ -100,10 +112,13 @@ def test_engram_lm_causality_and_shared_backbone_init(arm: str) -> None:
         y2 = lm(ids_fut, use_engram=True)
         assert float((y1[:, :6, :] - y2[:, :6, :]).abs().max()) < 1e-5
 
-        # Deleting Engram makes all 4 arms bit-identical to dense_baseline at init!
-        y_base = base(ids, use_engram=False)
-        y_noeng = lm(ids, use_engram=False)
-        assert float((y_base - y_noeng).abs().max()) < 1e-6
+        # Deleting Engram makes all tied-embedding arms bit-identical to dense_baseline at init!
+        if arm != "untied_baseline":
+            y_base = base(ids, use_engram=False)
+            y_noeng = lm(ids, use_engram=False)
+            assert float((y_base - y_noeng).abs().max()) < 1e-6
+        else:
+            assert lm.lm_head.weight.data_ptr() != lm.embed_tokens.weight.data_ptr()
 
 
 def test_exp17s_cli_dry_end_to_end(tmp_path: Path) -> None:

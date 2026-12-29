@@ -98,6 +98,8 @@ ENGRAM_ARMS: tuple[str, ...] = (
     "engram_L2_unigram_null",
     "engram_L2_noconv",
     "unigram_L2_noconv",
+    "untied_baseline",
+    "unigram_L2_nogate_noconv",
 )
 
 
@@ -131,6 +133,7 @@ class DeepSeekEngramModule(nn.Module):
         d_conv: int = 4,
         unigram_only: bool = False,
         use_conv1d: bool = True,
+        use_gate: bool = True,
         seed: int = 17901,
     ) -> None:
         super().__init__()
@@ -145,6 +148,7 @@ class DeepSeekEngramModule(nn.Module):
         self.d_conv = int(d_conv)
         self.unigram_only = bool(unigram_only)
         self.use_conv1d = bool(use_conv1d)
+        self.use_gate = bool(use_gate)
 
         # Deterministic odd prime-like hash multipliers per head
         gen = torch.Generator(device="cpu").manual_seed(int(seed))
@@ -155,10 +159,12 @@ class DeepSeekEngramModule(nn.Module):
         self.tables = nn.ModuleList([
             nn.Embedding(self.table_size, self.head_dim) for _ in range(self.total_heads)
         ])
-        self.w_k = nn.Linear(self.hidden_size, self.hidden_size, bias=False)
+        self.w_k: nn.Linear | None = (
+            nn.Linear(self.hidden_size, self.hidden_size, bias=False) if self.use_gate else None
+        )
         self.w_v = nn.Linear(self.hidden_size, self.hidden_size, bias=False)
-        self.norm_h = RMSNorm(self.hidden_size)
-        self.norm_k = RMSNorm(self.hidden_size)
+        self.norm_h: RMSNorm | None = RMSNorm(self.hidden_size) if self.use_gate else None
+        self.norm_k: RMSNorm | None = RMSNorm(self.hidden_size) if self.use_gate else None
         self.norm_v = RMSNorm(self.hidden_size)
         self.conv1d: nn.Conv1d | None = (
             nn.Conv1d(
@@ -179,7 +185,8 @@ class DeepSeekEngramModule(nn.Module):
         with torch.no_grad():
             for emb in self.tables:
                 emb.weight.copy_(torch.empty_like(emb.weight).normal_(0.0, 0.02, generator=gen))
-            self.w_k.weight.copy_(torch.empty_like(self.w_k.weight).normal_(0.0, 0.02, generator=gen))
+            if self.w_k is not None:
+                self.w_k.weight.copy_(torch.empty_like(self.w_k.weight).normal_(0.0, 0.02, generator=gen))
             # Small value projection init so Engram starts near identity and grows cleanly
             self.w_v.weight.copy_(torch.empty_like(self.w_v.weight).normal_(0.0, 0.01, generator=gen))
             if self.conv1d is not None:
@@ -223,14 +230,21 @@ class DeepSeekEngramModule(nn.Module):
         parts = [tbl(idx) for tbl, idx in zip(self.tables, idxs)]
         e = torch.cat(parts, dim=-1).to(dtype=h.dtype)  # [B, T, D]
 
-        k = self.w_k(e)
         v = self.w_v(e)
-        # Context-aware scalar gate per token: sigmoid(dot(RMSNorm(h), RMSNorm(k)) / sqrt(D))
-        nh = self.norm_h(h).float()
-        nk = self.norm_k(k).float()
-        gate_logit = (nh * nk).sum(dim=-1, keepdim=True) / math.sqrt(float(D))
-        alpha = torch.sigmoid(gate_logit).to(dtype=h.dtype)  # [B, T, 1]
-        v_tilde = alpha * v
+        if self.use_gate:
+            assert self.w_k is not None and self.norm_h is not None and self.norm_k is not None
+            k = self.w_k(e)
+            # Context-aware scalar gate per token: sigmoid(dot(RMSNorm(h), RMSNorm(k)) / sqrt(D))
+            nh = self.norm_h(h).float()
+            nk = self.norm_k(k).float()
+            gate_logit = (nh * nk).sum(dim=-1, keepdim=True) / math.sqrt(float(D))
+            alpha = torch.sigmoid(gate_logit).to(dtype=h.dtype)  # [B, T, 1]
+            v_tilde = alpha * v
+            alpha_mean = alpha.detach().float().mean()
+        else:
+            # Pure static, context-independent lookup (exact init-scale match: 0.5 = sigmoid(0))
+            v_tilde = 0.5 * v
+            alpha_mean = torch.tensor(0.5, device=h.device, dtype=torch.float32)
 
         # Strictly causal depthwise Conv1d + SiLU + residual skip (Eq. 5–6),
         # or strictly position-wise SiLU + residual skip when use_conv1d=False!
@@ -240,7 +254,7 @@ class DeepSeekEngramModule(nn.Module):
             delta = F.silu(c_out) + v_tilde
         else:
             delta = F.silu(self.norm_v(v_tilde)) + v_tilde
-        return delta, alpha.detach().float().mean()
+        return delta, alpha_mean
 
 
 # ---------------------------------------------------------------------------
@@ -269,16 +283,19 @@ class EngramGenesisLM(nn.Module):
         super().__init__()
         if arm not in ENGRAM_ARMS:
             raise ValueError(f"Unknown arm {arm!r}; valid={ENGRAM_ARMS}")
-        self.cfg = cfg
+        cfg_eff = copy.deepcopy(cfg)
+        if arm == "untied_baseline":
+            cfg_eff.tie_word_embeddings = False
+        self.cfg = cfg_eff
         self.arm = str(arm)
-        self.embed_tokens = nn.Embedding(cfg.vocab_size, cfg.hidden_size)
-        self.layers = nn.ModuleList([_PEBlock(cfg, pe_variant="rope") for _ in range(cfg.n_layers)])
-        self.norm = RMSNorm(cfg.hidden_size, eps=cfg.rms_norm_eps)
-        self.lm_head = nn.Linear(cfg.hidden_size, cfg.vocab_size, bias=False)
+        self.embed_tokens = nn.Embedding(cfg_eff.vocab_size, cfg_eff.hidden_size)
+        self.layers = nn.ModuleList([_PEBlock(cfg_eff, pe_variant="rope") for _ in range(cfg_eff.n_layers)])
+        self.norm = RMSNorm(cfg_eff.hidden_size, eps=cfg_eff.rms_norm_eps)
+        self.lm_head = nn.Linear(cfg_eff.hidden_size, cfg_eff.vocab_size, bias=False)
 
-        # Identical base-transformer initialization across ALL 4 arms!
+        # Identical base-transformer initialization across ALL arms!
         self._init_base_weights(init_seed=init_seed)
-        if cfg.tie_word_embeddings:
+        if cfg_eff.tie_word_embeddings:
             self.lm_head.weight = self.embed_tokens.weight
 
         # Attach Engram sites cleanly AFTER base weights so RNG state of Transformer is bit-identical!
@@ -307,7 +324,11 @@ class EngramGenesisLM(nn.Module):
             )
         elif arm == "unigram_L2_noconv":
             self.engrams["2"] = DeepSeekEngramModule(
-                cfg.hidden_size, table_size=table_size, unigram_only=True, use_conv1d=False, seed=init_seed + 701
+                cfg.hidden_size, table_size=table_size, unigram_only=True, use_conv1d=False, use_gate=True, seed=init_seed + 701
+            )
+        elif arm == "unigram_L2_nogate_noconv":
+            self.engrams["2"] = DeepSeekEngramModule(
+                cfg.hidden_size, table_size=table_size, unigram_only=True, use_conv1d=False, use_gate=False, seed=init_seed + 701
             )
 
     def _init_base_weights(self, init_seed: int) -> None:
