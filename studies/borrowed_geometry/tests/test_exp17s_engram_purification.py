@@ -67,6 +67,18 @@ def test_engram_strict_causality_and_unigram_null_semantics() -> None:
     assert any(not torch.equal(a[:, 5], b[:, 5]) for a, b in zip(eng_idx_a, eng_idx_b))
     assert all(torch.equal(a[:, 5], b[:, 5]) for a, b in zip(uni_idx_a, uni_idx_b))
 
+    # Verify strictly position-wise unigram_L2_noconv (use_conv1d=False, unigram_only=True):
+    # changing EVERY other token & hidden state (s != 5) leaves delta[:, 5, :] BIT-IDENTICAL (0.0 diff)!
+    pos_mod = DeepSeekEngramModule(32, table_size=257, unigram_only=True, use_conv1d=False, seed=42).eval()
+    ids_other = torch.randint(1, 100, (2, 12))
+    ids_other[:, 5] = ids[:, 5]
+    h_other = torch.randn_like(h) * 3.0
+    h_other[:, 5, :] = h[:, 5, :]
+    with torch.no_grad():
+        dp1, _ = pos_mod(h, ids)
+        dp2, _ = pos_mod(h_other, ids_other)
+        assert float((dp1[:, 5, :] - dp2[:, 5, :]).abs().max()) < 1e-6
+
 
 @pytest.mark.parametrize("arm", ENGRAM_ARMS)
 def test_engram_lm_causality_and_shared_backbone_init(arm: str) -> None:
