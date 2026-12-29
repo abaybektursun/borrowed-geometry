@@ -1,0 +1,462 @@
+{
+  "manifest_version": "v5_2_execution_provenance_v2",
+  "generated_utc": "2026-12-29T08:41:07.802234+00:00",
+  "provenance_disclosure": "Remote Vast.ai instances received studies/clean_neuron_evolution/ via rsync without .git, causing runtime_provenance.git_commit/git_rev_head in raw E1-E4 JSONs to record null/'unknown'. Before tearing down Box 1 (Vast ID 68657614), all 58 executed Python scripts and helpers were SHA-256 hashed live on Box 1, verified 58/58 byte-identical against the local working tree, and archived verbatim in the immutable git commit recorded below (without backfilling the raw JSONs). Note on E4 Part 1 shards: 8/9 transitions ran on Box 2 (Vast ID 68661925, RTX PRO 6000 96GB) prior to spot preemption; the 9th transition (olmo3:base->rl_zero_math) and all of E4 Part 2 ran on Box 1 (Vast ID 68657614, 2x A100 SXM4 80GB) after adding a pure-I/O skip-cached-stages resume check to v5_2_e4_bf16_null_and_fp32_fisher.py that left all numerical computation identical.",
+  "immutable_archive_git_commit": "103a96d0bf3d3c083b6cd2f704aa79c334d9bdf1",
+  "remote_git_dir_present": false,
+  "n_remote_py_files_verified": 58,
+  "n_mismatches": 0,
+  "box1_environment": {
+    "host": "vastai_68657614_us_637093",
+    "python": "3.11.10 | packaged by conda-forge | (main, Oct 16 2024, 01:27:36) [GCC 13.3.0]",
+    "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.35",
+    "torch": "2.16.0+cu132",
+    "cuda": "13.2",
+    "transformers": "5.27.1",
+    "safetensors": "0.8.0",
+    "numpy": "2.1.2",
+    "scipy": "1.17.1",
+    "datasets": "5.2.0",
+    "gpu_info": [
+      "0, NVIDIA A100-SXM4-80GB, 620.70.06, 81920 MiB",
+      "1, NVIDIA A100-SXM4-80GB, 620.70.06, 81920 MiB"
+    ]
+  },
+  "executed_python_files": {
+    "studies/clean_neuron_evolution/experiments/__init__.py": {
+      "sha256_remote_box1": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256_local": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "byte_exact_match": true,
+      "git_blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    "studies/clean_neuron_evolution/experiments/exp1_pythia160m.py": {
+      "sha256_remote_box1": "4818d090036461c50bd6bddb7f961dc439f40382921512ac9d5b3339e25088cf",
+      "sha256_local": "4818d090036461c50bd6bddb7f961dc439f40382921512ac9d5b3339e25088cf",
+      "byte_exact_match": true,
+      "git_blob_sha": "e9e4cbff3ef3976cc2655489238050b85800ec42"
+    },
+    "studies/clean_neuron_evolution/experiments/exp2_3b_olmo3_sweep.py": {
+      "sha256_remote_box1": "76d63b6c00150afbbd765eecbc260a3ecb531f6eeed3759c8e9a75842feb7cd0",
+      "sha256_local": "76d63b6c00150afbbd765eecbc260a3ecb531f6eeed3759c8e9a75842feb7cd0",
+      "byte_exact_match": true,
+      "git_blob_sha": "90d1bffa6ba86ba05e5c46a7ecc51205e6d93794"
+    },
+    "studies/clean_neuron_evolution/experiments/exp3a_ward_cpu.py": {
+      "sha256_remote_box1": "80ffce3a38511566fa54ee77e00704e4f8373acf75f6d1c9c138323141415fd3",
+      "sha256_local": "80ffce3a38511566fa54ee77e00704e4f8373acf75f6d1c9c138323141415fd3",
+      "byte_exact_match": true,
+      "git_blob_sha": "a36805b35d34e46a0134231e06b33858340141de"
+    },
+    "studies/clean_neuron_evolution/experiments/exp4_scale_families.py": {
+      "sha256_remote_box1": "43afe65a31c55ab4e49a16275b638726e41da41a8f657ca9fe0488e57718fa89",
+      "sha256_local": "43afe65a31c55ab4e49a16275b638726e41da41a8f657ca9fe0488e57718fa89",
+      "byte_exact_match": true,
+      "git_blob_sha": "aa3e3b87ef7cf31b5a70fdaef35013ae3986a445"
+    },
+    "studies/clean_neuron_evolution/experiments/exp5_factorial_counterfactual.py": {
+      "sha256_remote_box1": "559ff727f12c2ff484e0b97382579dcda5956cd727be8d6c3adab5c956d6fa9e",
+      "sha256_local": "559ff727f12c2ff484e0b97382579dcda5956cd727be8d6c3adab5c956d6fa9e",
+      "byte_exact_match": true,
+      "git_blob_sha": "bc50ecc23151e7982d99c837139e697e1ade8c96"
+    },
+    "studies/clean_neuron_evolution/experiments/plot_results.py": {
+      "sha256_remote_box1": "0165e8d9aa44710a2efbc8df0c7bc585f2a42fd1734cbda526e5eaefa8ce9fdf",
+      "sha256_local": "0165e8d9aa44710a2efbc8df0c7bc585f2a42fd1734cbda526e5eaefa8ce9fdf",
+      "byte_exact_match": true,
+      "git_blob_sha": "299dcd9a5f5ee910eca9260e3872e806cd391e66"
+    },
+    "studies/clean_neuron_evolution/experiments/plot_v3_results.py": {
+      "sha256_remote_box1": "8907cdd45e298c0a3ff6a8dd3ab905ed80e916a34ed81ec96e3bb46ddf11ef30",
+      "sha256_local": "8907cdd45e298c0a3ff6a8dd3ab905ed80e916a34ed81ec96e3bb46ddf11ef30",
+      "byte_exact_match": true,
+      "git_blob_sha": "78d7be56f9059ba5b2d5450b00dc6c767e683cb1"
+    },
+    "studies/clean_neuron_evolution/experiments/plot_v4_results.py": {
+      "sha256_remote_box1": "f16ba2a194b67398ee6a498a19939529210e5e4c533e96e2466ae32994fe934a",
+      "sha256_local": "f16ba2a194b67398ee6a498a19939529210e5e4c533e96e2466ae32994fe934a",
+      "byte_exact_match": true,
+      "git_blob_sha": "db42976f90afb29c855ac077e79ee3cf56920271"
+    },
+    "studies/clean_neuron_evolution/experiments/run_evolution_audit.py": {
+      "sha256_remote_box1": "4a271caccd775b3bac599ab50ee32c4d8575949713f2bd96f6b1a124c50ca9ec",
+      "sha256_local": "4a271caccd775b3bac599ab50ee32c4d8575949713f2bd96f6b1a124c50ca9ec",
+      "byte_exact_match": true,
+      "git_blob_sha": "3c70f358f1d3ec9c1db6331ea8cf64fe0f4f3753"
+    },
+    "studies/clean_neuron_evolution/experiments/run_v4_converged_counterfactual.py": {
+      "sha256_remote_box1": "837c206285f3ca06a848f548510875ffc9466e0a2473156bd0bfab638e2f161c",
+      "sha256_local": "837c206285f3ca06a848f548510875ffc9466e0a2473156bd0bfab638e2f161c",
+      "byte_exact_match": true,
+      "git_blob_sha": "cc00f680a542339dfef799f7268bdfb0fa2d7134"
+    },
+    "studies/clean_neuron_evolution/experiments/run_v4_forensic_and_halign.py": {
+      "sha256_remote_box1": "c731e4ace8a7da2f4be7960b755780837e31b4f91293c5e914e28e9e75141d7b",
+      "sha256_local": "c731e4ace8a7da2f4be7960b755780837e31b4f91293c5e914e28e9e75141d7b",
+      "byte_exact_match": true,
+      "git_blob_sha": "aeaafb412f43aa5566ae6a1c207ebb20845b33ab"
+    },
+    "studies/clean_neuron_evolution/experiments/run_v4_quantile_bpr.py": {
+      "sha256_remote_box1": "aa363c0e04f70539a60c2d328fe6bbb3872816f085c8c41f4a56658d0df8a7a3",
+      "sha256_local": "aa363c0e04f70539a60c2d328fe6bbb3872816f085c8c41f4a56658d0df8a7a3",
+      "byte_exact_match": true,
+      "git_blob_sha": "f11f9c8885bc1b3bac78e2cfe59a89e620c78d70"
+    },
+    "studies/clean_neuron_evolution/experiments/toy_theory.py": {
+      "sha256_remote_box1": "ae3310555cabc095f1e275f4540c03652b86b5611ef81354266f11d8f52d13e9",
+      "sha256_local": "ae3310555cabc095f1e275f4540c03652b86b5611ef81354266f11d8f52d13e9",
+      "byte_exact_match": true,
+      "git_blob_sha": "3441aa136fd42cd877a847611859b4e6c7c760b8"
+    },
+    "studies/clean_neuron_evolution/experiments/verify_haar_fisher_theorem.py": {
+      "sha256_remote_box1": "75b4b01a29d12a46068401e404edaa287d11cb78094b7100caa671e0a4568e93",
+      "sha256_local": "75b4b01a29d12a46068401e404edaa287d11cb78094b7100caa671e0a4568e93",
+      "byte_exact_match": true,
+      "git_blob_sha": "9672fe83700c596fcb3df9f19f3ee994ee75eb53"
+    },
+    "studies/clean_neuron_evolution/lib/__init__.py": {
+      "sha256_remote_box1": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256_local": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "byte_exact_match": true,
+      "git_blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    "studies/clean_neuron_evolution/lib/banks.py": {
+      "sha256_remote_box1": "28593b8f959153b176d63b6f04a9e638df05c4f6d651009991f74e722525c109",
+      "sha256_local": "28593b8f959153b176d63b6f04a9e638df05c4f6d651009991f74e722525c109",
+      "byte_exact_match": true,
+      "git_blob_sha": "674e1bcfd5b589ba85537df1de3449b74d20692b"
+    },
+    "studies/clean_neuron_evolution/lib/decomposition.py": {
+      "sha256_remote_box1": "9758501118b77c9a79db85b8f25a1a06bc1d436f5d8044df8149dc842fc789c2",
+      "sha256_local": "9758501118b77c9a79db85b8f25a1a06bc1d436f5d8044df8149dc842fc789c2",
+      "byte_exact_match": true,
+      "git_blob_sha": "a954902ead536c4f4ec975d162336c00a389b170"
+    },
+    "studies/clean_neuron_evolution/lib/mlp_adapter.py": {
+      "sha256_remote_box1": "ec3205d56d0cd56d6fc40d56e1c5806dda027405fbab060f117e9382839f87cd",
+      "sha256_local": "ec3205d56d0cd56d6fc40d56e1c5806dda027405fbab060f117e9382839f87cd",
+      "byte_exact_match": true,
+      "git_blob_sha": "cdf93fe6fc50e6e5d09bd92a7bf6b13bc4092b6f"
+    },
+    "studies/clean_neuron_evolution/lib/schema.py": {
+      "sha256_remote_box1": "89de9964249b6947294b91009a420bd6e3e0e23fd8eede4ad868a9c1005326ea",
+      "sha256_local": "89de9964249b6947294b91009a420bd6e3e0e23fd8eede4ad868a9c1005326ea",
+      "byte_exact_match": true,
+      "git_blob_sha": "6d7db35317e7e1f6cfa14ee0c88d619b0e4cbd48"
+    },
+    "studies/clean_neuron_evolution/lib/stats.py": {
+      "sha256_remote_box1": "91b715660f88edc3bbd70096c20469cae3ddc9033e16fd08e5f034424a0c9fbb",
+      "sha256_local": "91b715660f88edc3bbd70096c20469cae3ddc9033e16fd08e5f034424a0c9fbb",
+      "byte_exact_match": true,
+      "git_blob_sha": "604bba27e529a4930c45287016b337adffd46a33"
+    },
+    "studies/clean_neuron_evolution/lib/ward_geometry.py": {
+      "sha256_remote_box1": "771e51a660eff5721203b2fa4742f31bbebcf04bc96cef22cd252558e7e7f24a",
+      "sha256_local": "771e51a660eff5721203b2fa4742f31bbebcf04bc96cef22cd252558e7e7f24a",
+      "byte_exact_match": true,
+      "git_blob_sha": "06f4622251cb499f88ae9d3c1ccc5d39a10fd109"
+    },
+    "studies/clean_neuron_evolution/run_exp1_colab.py": {
+      "sha256_remote_box1": "309a1e5de1927c5118fdd279f34c7998242774926194d564a0dec30935ba7042",
+      "sha256_local": "309a1e5de1927c5118fdd279f34c7998242774926194d564a0dec30935ba7042",
+      "byte_exact_match": true,
+      "git_blob_sha": "5c3730d82c259499c86d54488002c524baf7cf9e"
+    },
+    "studies/clean_neuron_evolution/tests/__init__.py": {
+      "sha256_remote_box1": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256_local": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "byte_exact_match": true,
+      "git_blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    "studies/clean_neuron_evolution/tests/test_decomposition.py": {
+      "sha256_remote_box1": "26a5026b0c9f3e643b1d44e525c7aa4a1f683c5cafaf8aa50358576b6b9dee72",
+      "sha256_local": "26a5026b0c9f3e643b1d44e525c7aa4a1f683c5cafaf8aa50358576b6b9dee72",
+      "byte_exact_match": true,
+      "git_blob_sha": "e1460827ee5c3ac21bf00dffca42e807c7d03ed7"
+    },
+    "studies/clean_neuron_evolution/tests/test_mlp_adapter.py": {
+      "sha256_remote_box1": "795328365264fc263be4a76c168e5c52e07ad2b1bffe954fb3765c7805504036",
+      "sha256_local": "795328365264fc263be4a76c168e5c52e07ad2b1bffe954fb3765c7805504036",
+      "byte_exact_match": true,
+      "git_blob_sha": "07375ed6eb72e7dc9cbfe30cf918724a73fb2bfb"
+    },
+    "studies/clean_neuron_evolution/tests/test_p1_inception.py": {
+      "sha256_remote_box1": "c7a05a194fb696b024775da9bb663a63068c73a9a6da9df8dda4c54d63be5d35",
+      "sha256_local": "c7a05a194fb696b024775da9bb663a63068c73a9a6da9df8dda4c54d63be5d35",
+      "byte_exact_match": true,
+      "git_blob_sha": "89a65ba4eba5ab41f167e4e9bb717ba04751c672"
+    },
+    "studies/clean_neuron_evolution/tests/test_p2_arch_scale_moe.py": {
+      "sha256_remote_box1": "666c36e107a7d231923d7238969d19cd777afba6b32bc5ad44f436a5326a7a24",
+      "sha256_local": "666c36e107a7d231923d7238969d19cd777afba6b32bc5ad44f436a5326a7a24",
+      "byte_exact_match": true,
+      "git_blob_sha": "b826f05c8815f6389a1c4b9a80bc820f195cbd61"
+    },
+    "studies/clean_neuron_evolution/tests/test_p3_posttraining.py": {
+      "sha256_remote_box1": "c779dde9624af35956dac16329bebe174faa0ae438d3e387130b46dbd4c74413",
+      "sha256_local": "c779dde9624af35956dac16329bebe174faa0ae438d3e387130b46dbd4c74413",
+      "byte_exact_match": true,
+      "git_blob_sha": "ec0e15302d3656a9b743b0a602d65fbfa7c02d52"
+    },
+    "studies/clean_neuron_evolution/tests/test_p4_causal.py": {
+      "sha256_remote_box1": "957477a6dfcba956da248ae8dde0fae7906b545eae565d7e0e6ab9bdc87a0266",
+      "sha256_local": "957477a6dfcba956da248ae8dde0fae7906b545eae565d7e0e6ab9bdc87a0266",
+      "byte_exact_match": true,
+      "git_blob_sha": "7a98582d158fd46e70a19c1eff9dcfd16fa0f0a9"
+    },
+    "studies/clean_neuron_evolution/tests/test_planted_mechanisms.py": {
+      "sha256_remote_box1": "36829c28c2f4b3e9e540df104fc2051d39f1e602a7c3ccbce263d3674d34b623",
+      "sha256_local": "36829c28c2f4b3e9e540df104fc2051d39f1e602a7c3ccbce263d3674d34b623",
+      "byte_exact_match": true,
+      "git_blob_sha": "42be2b0bf926d5a8af7eeabc2386aca5eb8ab16e"
+    },
+    "studies/clean_neuron_evolution/tests/test_v4_counterfactual.py": {
+      "sha256_remote_box1": "0be69b3f054465b46dd8e16681069a5589a37616feb4dd601cc5bd1836e4392d",
+      "sha256_local": "0be69b3f054465b46dd8e16681069a5589a37616feb4dd601cc5bd1836e4392d",
+      "byte_exact_match": true,
+      "git_blob_sha": "d864b51d0606e53a9ef3709537573cc5395a0787"
+    },
+    "studies/clean_neuron_evolution/tests/test_v4_forensic_halign.py": {
+      "sha256_remote_box1": "22704ddde39c50043c9b9b3ceaf8381a152fb81b6710a497e48396865ae6e059",
+      "sha256_local": "22704ddde39c50043c9b9b3ceaf8381a152fb81b6710a497e48396865ae6e059",
+      "byte_exact_match": true,
+      "git_blob_sha": "6c9ca3b8d77d23763e6039a24c9714e4abb0cfae"
+    },
+    "studies/clean_neuron_evolution/tests/test_v4_quantile_bpr.py": {
+      "sha256_remote_box1": "38621d1703f035dbfef7032f9d8bd831ffa3e81938946f05701473be747666ef",
+      "sha256_local": "38621d1703f035dbfef7032f9d8bd831ffa3e81938946f05701473be747666ef",
+      "byte_exact_match": true,
+      "git_blob_sha": "ecbd574c022d63651fd5822c2f0ba9a85755cbe3"
+    },
+    "studies/clean_neuron_evolution/tests/test_v5_1_c1.py": {
+      "sha256_remote_box1": "7161acfa700533ce4eb1d2d1cd0775636ad0d743ae71ee70882ee8e865f1ed68",
+      "sha256_local": "7161acfa700533ce4eb1d2d1cd0775636ad0d743ae71ee70882ee8e865f1ed68",
+      "byte_exact_match": true,
+      "git_blob_sha": "0dd7078ff03c71c4f62d129c99ba6262d1a8b552"
+    },
+    "studies/clean_neuron_evolution/tests/test_v5_1_c2.py": {
+      "sha256_remote_box1": "c1f6b361251a954130ab778a4e7d8f42d11fcc5a7abd18fd95780d528cf6ece8",
+      "sha256_local": "c1f6b361251a954130ab778a4e7d8f42d11fcc5a7abd18fd95780d528cf6ece8",
+      "byte_exact_match": true,
+      "git_blob_sha": "17516497a072d0c3d1670489836e4a743b226d80"
+    },
+    "studies/clean_neuron_evolution/tests/test_v5_1_c3.py": {
+      "sha256_remote_box1": "4d1e01e2ff5000d4570090dd93353b7c8e8f0588492be56feb60f56688652bfe",
+      "sha256_local": "4d1e01e2ff5000d4570090dd93353b7c8e8f0588492be56feb60f56688652bfe",
+      "byte_exact_match": true,
+      "git_blob_sha": "6cca69772da7b804489b80e1f85c3537ffdac52f"
+    },
+    "studies/clean_neuron_evolution/tests/test_v5_1_c4.py": {
+      "sha256_remote_box1": "d689b70780c08a99ab1d5a7508dcf2e43a6366134caaca9d7aa4674594d3288f",
+      "sha256_local": "d689b70780c08a99ab1d5a7508dcf2e43a6366134caaca9d7aa4674594d3288f",
+      "byte_exact_match": true,
+      "git_blob_sha": "a7ab51ce1211d738e09e385a58a86290ebe50889"
+    },
+    "studies/clean_neuron_evolution/tests/test_v5_2_e1.py": {
+      "sha256_remote_box1": "45e171ce9cb3bc97788ffa51747e2ebcad5242bc6597c776ccff34e056d8f2f0",
+      "sha256_local": "45e171ce9cb3bc97788ffa51747e2ebcad5242bc6597c776ccff34e056d8f2f0",
+      "byte_exact_match": true,
+      "git_blob_sha": "aca7f2a235f46a29fdbe2c78cd19e93b81baf03c"
+    },
+    "studies/clean_neuron_evolution/tests/test_v5_2_e2.py": {
+      "sha256_remote_box1": "ec7637faf439d896b082e19a85c278ce24545412589d9d9d2d3d76fb9e0b844c",
+      "sha256_local": "ec7637faf439d896b082e19a85c278ce24545412589d9d9d2d3d76fb9e0b844c",
+      "byte_exact_match": true,
+      "git_blob_sha": "53465484fb9355ce243fe7cb2afb263ddb21a523"
+    },
+    "studies/clean_neuron_evolution/tests/test_v5_2_e3.py": {
+      "sha256_remote_box1": "f3bc374eed901e2ae7d22b8c476b00f9a97dfb115595e69a28defbf3148f314e",
+      "sha256_local": "f3bc374eed901e2ae7d22b8c476b00f9a97dfb115595e69a28defbf3148f314e",
+      "byte_exact_match": true,
+      "git_blob_sha": "54638c12a9829d5ffea51da5e67e61f18ef87c92"
+    },
+    "studies/clean_neuron_evolution/tests/test_v5_2_e4.py": {
+      "sha256_remote_box1": "2126d073524dda9985b6aa363afa042c432a228a720ecd7bbe392ddb5e171e2c",
+      "sha256_local": "2126d073524dda9985b6aa363afa042c432a228a720ecd7bbe392ddb5e171e2c",
+      "byte_exact_match": true,
+      "git_blob_sha": "d6d04b29ef0ce60778dc41ce02b4a390c81bea99"
+    },
+    "studies/clean_neuron_evolution/tests/test_ward_geometry.py": {
+      "sha256_remote_box1": "8a87885ea77b5188663b714055575c12512b8182b78e1a8529bc7c4c2ef26d2c",
+      "sha256_local": "8a87885ea77b5188663b714055575c12512b8182b78e1a8529bc7c4c2ef26d2c",
+      "byte_exact_match": true,
+      "git_blob_sha": "90afd62ec75610d9af7eaf5421b2711ed9aee939"
+    },
+    "studies/clean_neuron_evolution/v5_physics/__init__.py": {
+      "sha256_remote_box1": "c8412e4f057cbb209fb7605004810785634953fc94c51f41f0bdaca8245e487e",
+      "sha256_local": "c8412e4f057cbb209fb7605004810785634953fc94c51f41f0bdaca8245e487e",
+      "byte_exact_match": true,
+      "git_blob_sha": "7bc8843a137104d32c26de8b0870f837dac9bea6"
+    },
+    "studies/clean_neuron_evolution/v5_physics/plot_v5_laws.py": {
+      "sha256_remote_box1": "d6b24b07a183e78596eeb2e573229facd78ebf6be7b783e0214c8b032fb5ce80",
+      "sha256_local": "d6b24b07a183e78596eeb2e573229facd78ebf6be7b783e0214c8b032fb5ce80",
+      "byte_exact_match": true,
+      "git_blob_sha": "54b1e9732524d5bb6476b3ab655d111da0a8e977"
+    },
+    "studies/clean_neuron_evolution/v5_physics/run_p1_attn_frozen_killswitch.py": {
+      "sha256_remote_box1": "6735790f0f665fb91dc0f438fe06c0cbae42d94ba1a7acdb313af4f43dc4f649",
+      "sha256_local": "6735790f0f665fb91dc0f438fe06c0cbae42d94ba1a7acdb313af4f43dc4f649",
+      "byte_exact_match": true,
+      "git_blob_sha": "8c6c0b14b468d0820d3ec6b14c86d1f8090d7e0d"
+    },
+    "studies/clean_neuron_evolution/v5_physics/run_p1_inception_microscope.py": {
+      "sha256_remote_box1": "b17b94b15b2fa2ee4dec74258dcddbb09dcd4fe9b52f8c83260a012d9282952e",
+      "sha256_local": "b17b94b15b2fa2ee4dec74258dcddbb09dcd4fe9b52f8c83260a012d9282952e",
+      "byte_exact_match": true,
+      "git_blob_sha": "708b12c863001db20c0d3d029953670c00a93cd3"
+    },
+    "studies/clean_neuron_evolution/v5_physics/run_p2_arch_scale_moe.py": {
+      "sha256_remote_box1": "0631cb61232d51dbb60b0f52421f39cd957d431199a67cb39a7e0655acfd966c",
+      "sha256_local": "0631cb61232d51dbb60b0f52421f39cd957d431199a67cb39a7e0655acfd966c",
+      "byte_exact_match": true,
+      "git_blob_sha": "eb176c13a3f88e1a037d60c3ff86ea630c6d494a"
+    },
+    "studies/clean_neuron_evolution/v5_physics/run_p3_posttraining_physics.py": {
+      "sha256_remote_box1": "080e81f0dd1e44fddfa968dd44db5060e0961217daa49709e4fdcd7efa6059ba",
+      "sha256_local": "080e81f0dd1e44fddfa968dd44db5060e0961217daa49709e4fdcd7efa6059ba",
+      "byte_exact_match": true,
+      "git_blob_sha": "0bcff9ed0d14518096d3f798cb99123c622fc10b"
+    },
+    "studies/clean_neuron_evolution/v5_physics/run_p4_causal_suite.py": {
+      "sha256_remote_box1": "31b2971512080418451adf7d8b73bdec63ecd91fc2286421e8550f34e1e1b7b7",
+      "sha256_local": "31b2971512080418451adf7d8b73bdec63ecd91fc2286421e8550f34e1e1b7b7",
+      "byte_exact_match": true,
+      "git_blob_sha": "accfcc8de6b69556eb5f5eca4b92ed73729abe04"
+    },
+    "studies/clean_neuron_evolution/v5_physics/v5_1_clean_domain_and_gsm8k.py": {
+      "sha256_remote_box1": "db4539fc4cd6320126b251de3888f759b0fb5c29d7ac6f121f7216d2a8b794b8",
+      "sha256_local": "db4539fc4cd6320126b251de3888f759b0fb5c29d7ac6f121f7216d2a8b794b8",
+      "byte_exact_match": true,
+      "git_blob_sha": "f249748088ad6b1f20d7a98c9e47e7b940eebc93"
+    },
+    "studies/clean_neuron_evolution/v5_physics/v5_1_empirical_fisher_check.py": {
+      "sha256_remote_box1": "dd61307abbc6d928b7f805fdc91e84cb8cd421460b29c9feebfae9bfd3b6b687",
+      "sha256_local": "dd61307abbc6d928b7f805fdc91e84cb8cd421460b29c9feebfae9bfd3b6b687",
+      "byte_exact_match": true,
+      "git_blob_sha": "d7c35e56e4548efaea5c17528c19b3cf3ac26f6f"
+    },
+    "studies/clean_neuron_evolution/v5_physics/v5_1_olmo2_posttrain_replication.py": {
+      "sha256_remote_box1": "7416d996c532fc6613ec4732453d5d824cd3bcb9ba2ea42eb7b8947c5f8accb7",
+      "sha256_local": "7416d996c532fc6613ec4732453d5d824cd3bcb9ba2ea42eb7b8947c5f8accb7",
+      "byte_exact_match": true,
+      "git_blob_sha": "ad6d2fdc78a6343b723b3dd3dd49bc5159fefa6b"
+    },
+    "studies/clean_neuron_evolution/v5_physics/v5_1_single_layer_law1.py": {
+      "sha256_remote_box1": "ffdbe93cbe304e626ddaa1b61f1ca938ce21406257556c654b2ead271872c71a",
+      "sha256_local": "ffdbe93cbe304e626ddaa1b61f1ca938ce21406257556c654b2ead271872c71a",
+      "byte_exact_match": true,
+      "git_blob_sha": "6696aaa321f1acaade390d353e4afe6fb6b383c2"
+    },
+    "studies/clean_neuron_evolution/v5_physics/v5_2_e1_law1_hardened.py": {
+      "sha256_remote_box1": "cf3d41e1a5e6c14024af5e8544daa11c6fc83eed2f2b87fcd3c730ebdbcb380f",
+      "sha256_local": "cf3d41e1a5e6c14024af5e8544daa11c6fc83eed2f2b87fcd3c730ebdbcb380f",
+      "byte_exact_match": true,
+      "git_blob_sha": "5fc85c7bcbfceaea044de5acc42ef5e492e5ab46"
+    },
+    "studies/clean_neuron_evolution/v5_physics/v5_2_e2_domain_and_padding_bridge.py": {
+      "sha256_remote_box1": "135ca1f49076c5f15975cab719c5bd6f755547a9c61a2a108836c332d7a73d32",
+      "sha256_local": "135ca1f49076c5f15975cab719c5bd6f755547a9c61a2a108836c332d7a73d32",
+      "byte_exact_match": true,
+      "git_blob_sha": "b01ce3de990ac6c093cdd146f36e8fae5d30093c"
+    },
+    "studies/clean_neuron_evolution/v5_physics/v5_2_e3_causal_transplants_clean.py": {
+      "sha256_remote_box1": "6c057228e01115a9e16ceeb0764136ebe57f687ca92ebda277925dd19fd089a2",
+      "sha256_local": "6c057228e01115a9e16ceeb0764136ebe57f687ca92ebda277925dd19fd089a2",
+      "byte_exact_match": true,
+      "git_blob_sha": "08b4f4b56c7002e1258a17ebc564496f2c09566c"
+    },
+    "studies/clean_neuron_evolution/v5_physics/v5_2_e4_bf16_null_and_fp32_fisher.py": {
+      "sha256_remote_box1": "388533ef820e1819cf8b9bca51aec1e258c4f5bbc9078cfc046e2cf0c581a27e",
+      "sha256_local": "388533ef820e1819cf8b9bca51aec1e258c4f5bbc9078cfc046e2cf0c581a27e",
+      "byte_exact_match": true,
+      "git_blob_sha": "241b0b54b8cedbe7ded374a417bb8d1f60e697ba"
+    }
+  },
+  "e3_h200_final_environment": {
+    "host": "vastai_68739612_h200_nvl",
+    "gpu": "NVIDIA H200 NVL (143771 MiB)",
+    "torch": "2.16.0+cu132",
+    "transformers": "5.27.1",
+    "jinja2": "3.1.6",
+    "script_sha256_verified_remote": "6c057228e01115a9e16ceeb0764136ebe57f687ca92ebda277925dd19fd089a2",
+    "immutable_archive_git_commit": "103a96d0bf3d3c083b6cd2f704aa79c334d9bdf1",
+    "note": "Phase 1 rollouts, Phase 3 Base & RL-Zero-Math pass@1 rollouts, and 12 non-matched-count KL arms (base, identities, full_mlp, non_mlp_only, attn_only, static_top7.8_f1, gate/up/down_only, gate_and_down) ran on Box 1 (2x A100 SXM4 80GB, Vast ID 68657614). Dev Calibration, all 8 matched-count KL arms (zone1_top7.8, zone1_alpha0.5, zone2_sub7.8_top_band, zone2_all92.2, zone2_all_postnorm_matched, zone2_sub7.8_rand, random_7.8, random_92.2), gate/up_postnorm_matched, zone1_pthin_to_zone2, static_rand7.8, and the 4 Phase 3 intervention pass@1 arms (full_mlp_weight_swap, non_mlp_only, zone1_top7.8, zone2_all92.2) ran on H200 NVL (Vast ID 68739612) with identical torch/transformers versions, ensuring 100% bit-exact Hopper per_token_k_sha256 across all 8 matched-count arms. Persisted single-hardware A100-vs-H200 KL parity (<= 3.27e-8 abs diff across base, down_only, static_top7.8_f1, gate_postnorm_matched, up_postnorm_matched, zone1_top7.8) is verified in v5_2_e3_clean_exclusion_and_parity_bridge.json."
+  },
+  "e4_neuron_level_bf16_null_addon": {
+    "host": "vastai_68657614_gpu1_a100_sxm4",
+    "git_commit": "ac6cffd9336c724f6d7ad068354ec97a00414272",
+    "script_path": "studies/clean_neuron_evolution/v5_physics/v5_2_e4_neuron_null_addon.py",
+    "script_sha256": "a7c3c6370fc43294aaddd9ccb5c7a167344005ee994c26a3de9b6f30266ccae4",
+    "output_json": "studies/clean_neuron_evolution/results/v5_2/v5_2_e4_neuron_level_bf16_null.json",
+    "output_npz": "studies/clean_neuron_evolution/results/v5_2/v5_2_e4_neuron_fisher_arrays.npz",
+    "parity_vs_e4_json_max_rho_diff": 3.2294327127757594e-07
+  },
+  "updated_utc": "2026-12-29T14:39:25.704761+00:00",
+  "e3_pass1_markdown_sensitivity_addon": {
+    "host": "local_cpu_deterministic",
+    "git_commit": "d26473d8c05600c44f7972f037c152a806660d73",
+    "script_path": "studies/clean_neuron_evolution/v5_physics/v5_2_e3_pass1_markdown_sensitivity.py",
+    "script_sha256": "7f5937120d31b5ab2657e48c2583bdd65f9d955ce38973e8cd27ce4f6dfd96f5",
+    "output_json": "studies/clean_neuron_evolution/results/v5_2/v5_2_e3_pass1_markdown_sensitivity.json",
+    "note": "CPU-only sensitivity rescoring on immutable saved Phase 3 test + dev raw_text records, preserving frozen strict scores untouched."
+  },
+  "e3_clean_exclusion_and_parity_bridge_addon": {
+    "host": "vastai_68756340_h200_ca",
+    "gpu": "NVIDIA H200 (143771 MiB)",
+    "git_commit": "9554009a90bd8ae2c5a1a680870a97fc548079ad",
+    "script_path": "studies/clean_neuron_evolution/v5_physics/v5_2_e3_clean_exclusion_and_parity_bridge.py",
+    "script_sha256": "8c2639e350b03cf008656fcd7ed37c920e66c5d3c3642ff27f7f71decb5d46d0",
+    "output_json": "studies/clean_neuron_evolution/results/v5_2/v5_2_e3_clean_exclusion_and_parity_bridge.json",
+    "max_abs_kl_diff_a100_vs_h200": 3.266479181585069e-08,
+    "policy1_sym_excl_z1_minus_z2_matched_closure": 0.10585922665179871,
+    "policy2_unfiltered_z1_minus_z2_matched_closure": 0.09725038551357293,
+    "note": "Closes Audit Gate 2b P0 (globally symmetric exclusion Policy 1 + unfiltered partition Policy 2, both with ov_orig_z1=0 and inelig_ones=0) and persists single-hardware H200-vs-A100 KL parity bridge."
+  },
+  "v5_2_result_artifacts_sha256": {
+    "v5_2_e1_law1_hardened.json": {
+      "path": "studies/clean_neuron_evolution/results/v5_2/v5_2_e1_law1_hardened.json",
+      "bytes": 10603575,
+      "sha256": "4c1cabe6a9218346f776762614d625ea78568dfe7d653e4e034dca79f9c596c5"
+    },
+    "v5_2_e2_domain_and_padding_bridge.json": {
+      "path": "studies/clean_neuron_evolution/results/v5_2/v5_2_e2_domain_and_padding_bridge.json",
+      "bytes": 5743798,
+      "sha256": "6613ef9103701bf81ae49e40db7e6b1fa038317fa28a9367ebf766120201ded6"
+    },
+    "v5_2_e3_causal_transplants_clean.json": {
+      "path": "studies/clean_neuron_evolution/results/v5_2/v5_2_e3_causal_transplants_clean.json",
+      "bytes": 21078816,
+      "sha256": "713b998f30a6f20499a340f2dec7cea8b2cadafbab55731714715f80e3498024"
+    },
+    "v5_2_e3_clean_cot_rollouts.json": {
+      "path": "studies/clean_neuron_evolution/results/v5_2/v5_2_e3_clean_cot_rollouts.json",
+      "bytes": 6832827,
+      "sha256": "561482527ddcc79b5c456f052ff14f917fbb553a05754de0b643f1f11066ab1a"
+    },
+    "v5_2_e3_pass1_markdown_sensitivity.json": {
+      "path": "studies/clean_neuron_evolution/results/v5_2/v5_2_e3_pass1_markdown_sensitivity.json",
+      "bytes": 48009,
+      "sha256": "77d60a07a784c2bff3460a857033d6d490441c83ae33d4c5b2744d394d5f7ba2"
+    },
+    "v5_2_e3_clean_exclusion_and_parity_bridge.json": {
+      "path": "studies/clean_neuron_evolution/results/v5_2/v5_2_e3_clean_exclusion_and_parity_bridge.json",
+      "bytes": 142933,
+      "sha256": "225bce8d38e53ebb90c95fb1eb31185a6c50c790ba992c1595de235e4e1e878e"
+    },
+    "v5_2_e4_bf16_null_and_fp32_fisher.json": {
+      "path": "studies/clean_neuron_evolution/results/v5_2/v5_2_e4_bf16_null_and_fp32_fisher.json",
+      "bytes": 5070860,
+      "sha256": "2ab02ad41e9834d253ff2e168392b9d3f5367ca0dbbe1b544b98044690b29e63"
+    },
+    "v5_2_e4_neuron_level_bf16_null.json": {
+      "path": "studies/clean_neuron_evolution/results/v5_2/v5_2_e4_neuron_level_bf16_null.json",
+      "bytes": 201031,
+      "sha256": "bb560194f8472a449f34bb90caedf44ca9db9ca866a3ab149d01ca27a6e7bce1"
+    },
+    "v5_2_e4_neuron_fisher_arrays.npz": {
+      "path": "studies/clean_neuron_evolution/results/v5_2/v5_2_e4_neuron_fisher_arrays.npz",
+      "bytes": 26300991,
+      "sha256": "f6e3a0956a03e8623da05e0ea6a0116fc32fcd49e7f105fe748bcc33a72bfc81"
+    }
+  }
+}
