@@ -380,7 +380,7 @@
     "jinja2": "3.1.6",
     "script_sha256_verified_remote": "6c057228e01115a9e16ceeb0764136ebe57f687ca92ebda277925dd19fd089a2",
     "immutable_archive_git_commit": "103a96d0bf3d3c083b6cd2f704aa79c334d9bdf1",
-    "note": "Phase 1 rollouts, Phase 3 Base & RL-Zero-Math pass@1 rollouts, and 12 non-matched-count KL arms (base, identities, full_mlp, non_mlp_only, attn_only, static_top7.8_f1, gate/up/down_only, gate_and_down) ran on Box 1 (2x A100 SXM4 80GB, Vast ID 68657614). Dev Calibration, all 8 matched-count KL arms (zone1_top7.8, zone1_alpha0.5, zone2_sub7.8_top_band, zone2_all92.2, zone2_all_postnorm_matched, zone2_sub7.8_rand, random_7.8, random_92.2), gate/up_postnorm_matched, zone1_pthin_to_zone2, static_rand7.8, and the 4 Phase 3 intervention pass@1 arms (full_mlp_weight_swap, non_mlp_only, zone1_top7.8, zone2_all92.2) ran on H200 NVL (Vast ID 68739612) with identical torch/transformers versions, ensuring 100% bit-exact Hopper per_token_k_sha256 across all 8 matched-count arms. Persisted single-hardware A100-vs-H200 KL parity (<= 3.27e-8 abs diff across base, down_only, static_top7.8_f1, gate_postnorm_matched, up_postnorm_matched, zone1_top7.8) is verified in v5_2_e3_clean_exclusion_and_parity_bridge.json."
+    "note": "Phase 1 rollouts, Phase 3 Base & RL-Zero-Math pass@1 rollouts, and 12 non-matched-count KL arms (base, identities, full_mlp, non_mlp_only, attn_only, static_top7.8_f1, gate/up/down_only, gate_and_down) ran on Box 1 (2x A100 SXM4 80GB, Vast ID 68657614). Dev Calibration, all 8 matched-count KL arms (zone1_top7.8, zone1_alpha0.5, zone2_sub7.8_top_band, zone2_all92.2, zone2_all_postnorm_matched, zone2_sub7.8_rand, random_7.8, random_92.2), gate/up_postnorm_matched, zone1_pthin_to_zone2, static_rand7.8, and the 4 Phase 3 intervention pass@1 arms (full_mlp_weight_swap, non_mlp_only, zone1_top7.8, zone2_all92.2) ran on H200 NVL (Vast ID 68739612) with identical torch/transformers versions, ensuring 100% bit-exact Hopper per_token_k_sha256 across all 8 matched-count arms. Persisted KL parity is verified in v5_2_e3_clean_exclusion_and_parity_bridge.json: cross-hardware A100-vs-H200 pairs (base, down_only, static_top7.8_f1) agree within <= 3.27e-8 macro KL (<= 4.37e-7 per-sequence KL), and same-architecture H200-NVL-vs-H200 repeat pairs (gate_postnorm_matched, up_postnorm_matched, zone1_top7.8) agree within <= 4.57e-9 macro KL."
   },
   "e4_neuron_level_bf16_null_addon": {
     "host": "vastai_68657614_gpu1_a100_sxm4",
@@ -410,7 +410,8 @@
     "max_abs_kl_diff_a100_vs_h200": 3.266479181585069e-08,
     "policy1_sym_excl_z1_minus_z2_matched_closure": 0.10585922665179871,
     "policy2_unfiltered_z1_minus_z2_matched_closure": 0.09725038551357293,
-    "note": "Closes Audit Gate 2b P0 (globally symmetric exclusion Policy 1 + unfiltered partition Policy 2, both with ov_orig_z1=0 and inelig_ones=0) and persists single-hardware H200-vs-A100 KL parity bridge."
+    "note": "Closes Audit Gate 2b P0 (globally symmetric exclusion Policy 1 + unfiltered partition Policy 2, both with ov_orig_z1=0 and inelig_ones=0) and persists single-hardware H200 parity checks: 3 cross-hardware A100-vs-H200 pairs (base, down_only, static_top7.8_f1; max macro diff 3.27e-8, max per-seq diff 4.37e-7) plus 3 H200-NVL-vs-H200 repeat pairs (gate_postnorm_matched, up_postnorm_matched, zone1_top7.8; max macro diff 4.57e-9).",
+    "max_abs_kl_diff_h200_nvl_vs_h200": 4.573224313131341e-09
   },
   "v5_2_result_artifacts_sha256": {
     "v5_2_e1_law1_hardened.json": {
