@@ -411,6 +411,40 @@ def eval_engram_lm_ppls(
 # ---------------------------------------------------------------------------
 
 
+def _fit_c1a_robust(
+    sl: nn.Module,
+    task: Any,
+    *,
+    device: torch.device,
+    train_steps: int,
+    batch_size: int,
+    seed: int,
+    dry: bool,
+) -> tuple[nn.Module, dict[str, Any]]:
+    """Fit C1a linear adapter with automatic saddle-escape retries (lr=3e-3 -> pre_rmsnorm=True)
+    so shallow/purified basins NEVER false-report 0.974 due to lr=1e-2 Adam saddle stalls.
+    """
+    mod, ev = _fit_and_eval_adapter(
+        sl, task, device=device, train_steps=train_steps, batch_size=batch_size,
+        lr=1e-2, pre_readout_rmsnorm=False, seed=seed, dry=dry,
+    )
+    if not dry and float(ev["eval_l64"]) > 0.55:
+        mod2, ev2 = _fit_and_eval_adapter(
+            sl, task, device=device, train_steps=int(train_steps * 1.5), batch_size=batch_size,
+            lr=3e-3, pre_readout_rmsnorm=False, seed=seed + 77, dry=dry,
+        )
+        if float(ev2["eval_l64"]) < float(ev["eval_l64"]):
+            mod, ev = mod2, ev2
+    if not dry and float(ev["eval_l64"]) > 0.65:
+        mod3, ev3 = _fit_and_eval_adapter(
+            sl, task, device=device, train_steps=int(train_steps * 1.5), batch_size=batch_size,
+            lr=5e-3, pre_readout_rmsnorm=True, seed=seed + 151, dry=dry,
+        )
+        if float(ev3["eval_l64"]) < float(ev["eval_l64"]):
+            mod, ev = mod3, ev3
+    return mod, ev
+
+
 def _eval_slice_quick_tasks(
     sl: nn.Module,
     *,
@@ -424,9 +458,9 @@ def _eval_slice_quick_tasks(
     batch_size: int,
     dry: bool,
 ) -> dict[str, float]:
-    _, e1 = _fit_and_eval_adapter(
+    _, e1 = _fit_c1a_robust(
         sl, c1a_task, device=device, train_steps=train_steps, batch_size=batch_size,
-        lr=1e-2, pre_readout_rmsnorm=False, seed=17301, dry=dry,
+        seed=17301, dry=dry,
     )
     _, e2 = _fit_and_eval_adapter(
         sl, c2_task, device=device, train_steps=train_steps, batch_size=batch_size,
@@ -463,9 +497,9 @@ def _eval_full_17o_battery(
     valid_tril = probes["valid_tril"]
     y_true_j = probes["y_true_j"]
 
-    c1a_mod, c1a_ev = _fit_and_eval_adapter(
+    c1a_mod, c1a_ev = _fit_c1a_robust(
         sl, probes["c1a_task"], device=device, train_steps=train_steps, batch_size=batch_size,
-        lr=1e-2, pre_readout_rmsnorm=False, seed=17301, dry=dry,
+        seed=17301, dry=dry,
     )
     p_j, jac_m = extract_neural_c1a_preds_and_jacobian(
         c1a_mod, probes["b_jac"], d=d_c1a, device=device, eps=0.02,
