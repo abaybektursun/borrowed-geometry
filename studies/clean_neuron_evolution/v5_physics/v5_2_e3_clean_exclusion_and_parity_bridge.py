@@ -473,8 +473,12 @@ def main() -> None:
         torch.save(packed_seq, p_file)
         orig_paths.append(p_file)
 
-    # 3. Evaluate all arms on THIS single GPU in pure fp32!
+    # 3. Evaluate all arms on THIS single GPU in pure fp32 (with per-arm atomic shard resume!)
+    cache_path = args.out_dir / "v5_2_e3_bridge_arms_cache.json"
     results_arms: Dict[str, Any] = {}
+    if cache_path.exists():
+        results_arms = json.loads(cache_path.read_text(encoding="utf-8"))
+        _log(f"Resumed {len(results_arms)} cached bridge arms from {cache_path}")
     arm_plan: List[Tuple[str, str, Optional[str], Optional[Mapping[int, float]], Optional[Mapping[int, torch.Tensor]], int]] = [
         # Single-hardware parity bridge arms
         ("base_h200", "base", None, None, None, args.seed),
@@ -494,6 +498,9 @@ def main() -> None:
     ]
 
     for label, kind, pol, amap, smap, sd in arm_plan:
+        if label in results_arms:
+            _log(f"Skipping cached [{label}]")
+            continue
         _log(f"Evaluating [{label}]...")
         r = evaluate_clean_arm_fp32(
             base_fp32, rl_fp32, base_ad, rl_ad, rl_fp32.lm_head,
@@ -502,6 +509,7 @@ def main() -> None:
             seed=sd, device=device,
         )
         results_arms[label] = r
+        cache_path.write_text(json.dumps(results_arms, allow_nan=False) + "\n", encoding="utf-8")
         bkl = results_arms["base_h200"]["macro_kl"]
         cl = 1.0 - r["macro_kl"] / bkl
         _log(
