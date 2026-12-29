@@ -238,6 +238,13 @@ Updated continuously as we execute experiments. Each entry captures a verified b
     - **(c) Force `attn_implementation="eager"` for Contiguous 4D `[1, H, T, T]` Attention-Logit Biases at Short `T <= 64` (`Exp 17R`):** Setting `layer.self_attn.config._attn_implementation = "eager"` and passing contiguous `[1, H, T, T]` additive causal + forgetting biases completely avoids CUDA SDPA odd-length contiguity crashes while remaining faster than SDPA dispatch at `T <= 64` and guaranteeing `< 1e-5` exact baseline parity at `λ = 1.00`.
     - **(d) Always Attach Automatic `C1a` Saddle Retry (`eval_l64 > 0.55 → lr*0.3, 1.5× steps`) to Zero-Retrain Anchor Adapters (`Exp 17R`):** In `Exp 17R` Part A/B v1, `qwen25_7b` and `bloom_3b` hit a `C1a` `lr=1e-2` zero saddle on the baseline anchor adapter (`k1 = 1.24 / 0.89`), masking their `ZR` curves until adding automatic `lr*0.3, 1.5×`-step retry immediately snapped them to `k1 = 0.294` and `0.361` (and cleanly exposed `BLOOM −ALiBi` collapsing `0.361 → 0.809`!).
 
+### Borrowed Geometry Phase XV (`studies/borrowed_geometry/`, `Exp 17S`, `2026-12-29`)
+97. **Slice-Length Matching on `FrozenPESlice`, Multi-Stage `_fit_c1a_robust`, & Avoiding Naive Unigram+Conv1d Confounds (`Exp 17S`):**
+    - **(a) Slice `self.layers` to Match `layer_indices` Before Constructing `FrozenPESlice`:** Passing the full 12-layer `ModuleList` with a shorter `layer_indices` (`range(0, 4)`) trips `IndexError` on `self.layer_indices[local_i]`; always extract `nn.ModuleList([copy.deepcopy(self.layers[i]) for i in idxs])`.
+    - **(b) Always Use `_fit_c1a_robust` (`lr=1e-2 → lr=3e-3 [1.5× steps] → pre_rmsnorm=True`) on Weakened/Ablated Basins (`Exp 17S`):** Weakened bare `0%`-MLP basins (like `engram_L2` and `engram_L2_L6` after Layer-2 short-circuiting) frequently stall at `0.974` under single-shot `lr=1e-2`, falsely appearing dead (`cos = -0.009`) even when their true operator sits at `0.305` (`cos(GD3) = 0.428`). Automatic multi-stage retry eliminated every false saddle cleanly on `s42_nosaddle`.
+    - **(c) Match Cross-Token Convolutions Carefully in Engram Controls:** Even with `unigram_only=True`, keeping `Conv1d(k=4)` turns an `8 × 32,771` unigram table into a collision-free dense N-gram composer that beats `2+3`-gram hashing on `100M`-token `V=4096` PPL (`26.04` vs `26.82`) and imposes the strongest bypass load (`−Engram PPL = 118.6`, `7.8×` early-MLP offload), revealing the clean **Bypass-Load vs. Early-Attention Short-Circuit Conservation Law**.
+
+
 
 
 
