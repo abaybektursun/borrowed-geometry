@@ -27,7 +27,7 @@ _MD_ANSWER_LINE_RE = re.compile(
     r"(?im)^\s*[*_`#>\-\s]*answer[*_`]*\s*:\s*[*_`]*\s*\$?\s*([^\n]+?)\s*$"
 )
 _MD_ANSWER_INLINE_RE = re.compile(
-    r"(?i)(?:^|[\s(>])[*_`]*answer[*_`]*\s*:\s*[*_`]*\s*\$?\s*([+-]?\d[\d,]*(?:\.\d+)?(?:/\d+)?)"
+    r"(?i)(?:^|[\s(>.!?,;])[*_`]*answer[*_`]*\s*:\s*[*_`]*\s*\$?\s*([+-]?\d[\d,]*(?:\.\d+)?(?:/\d+)?)"
 )
 
 
@@ -191,11 +191,14 @@ def run_rescore_report(
         for arm_name, arm_data in e3["pass1_eval"]["arms"].items():
             arms_res[arm_name] = rescore_records(arm_data["records"], allow_inline=allow_inline)
 
-        # Dev pilot check (if raw dev records are saved in dev_pilot)
+        # Dev pilot check (supports both `rl_records`/`base_records` and nested dict layouts)
         dev_res: Dict[str, Any] = {}
-        for dk in ("rl_zero_math", "base"):
-            if dk in e3.get("dev_pilot", {}) and isinstance(e3["dev_pilot"][dk], dict) and "records" in e3["dev_pilot"][dk]:
-                dev_res[dk] = rescore_records(e3["dev_pilot"][dk]["records"], allow_inline=allow_inline)
+        dev_pilot = e3.get("dev_pilot", {})
+        for dk, rec_key in (("rl_zero_math", "rl_records"), ("base", "base_records")):
+            if rec_key in dev_pilot and isinstance(dev_pilot[rec_key], list):
+                dev_res[dk] = rescore_records(dev_pilot[rec_key], allow_inline=allow_inline)
+            elif dk in dev_pilot and isinstance(dev_pilot[dk], dict) and "records" in dev_pilot[dk]:
+                dev_res[dk] = rescore_records(dev_pilot[dk]["records"], allow_inline=allow_inline)
 
         paired_out: Dict[str, Any] = {}
         for a, b in pair_list:
