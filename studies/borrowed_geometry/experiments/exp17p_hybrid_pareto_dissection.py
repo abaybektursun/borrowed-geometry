@@ -678,6 +678,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("--n-eval", type=int, default=128)
     p.add_argument("--n-jac", type=int, default=24)
     p.add_argument("--skip-robotics", action="store_true")
+    p.add_argument("--force-pre-rmsnorm", type=str, default="auto", choices=["auto", "true", "false"],
+                   help="Force pre_readout_rmsnorm (auto/true/false) for matched-hyperparam ablation controls.")
     p.add_argument("--evict-cache", action="store_true")
     p.add_argument("--s3-sync-prefix", type=str, default=None)
     p.add_argument("--resume", action="store_true")
@@ -842,9 +844,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             bb.set_mode(mode)
             lr = 1e-2 if args.dry else float(spec["lr"])
             # Lesson #94(a): avoid pre_rmsnorm saddle on pure Softmax Attention branch!
-            pre_rms = False if mode == "attn_only_0mlp" else bool(spec["pre_rmsnorm"])
-            if mode == "attn_only_0mlp" and not args.dry:
-                lr = 1e-2
+            if args.force_pre_rmsnorm == "false":
+                pre_rms = False
+                lr = 1e-2 if not args.dry else 1e-2
+            elif args.force_pre_rmsnorm == "true":
+                pre_rms = True
+            else:
+                pre_rms = False if mode == "attn_only_0mlp" else bool(spec["pre_rmsnorm"])
+                if mode == "attn_only_0mlp" and not args.dry:
+                    lr = 1e-2
             print(f"\n[Exp17P] === Evaluating {tag} (slice=[{lo},{hi}], pre_rms={pre_rms}, lr={lr:.1e}) ===", flush=True)
 
             # A. Fit C1a adapter with automatic saddle-escape retry (also tries pre_rmsnorm flip!)
