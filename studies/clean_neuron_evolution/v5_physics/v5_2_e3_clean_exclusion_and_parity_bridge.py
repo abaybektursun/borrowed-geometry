@@ -408,8 +408,8 @@ def main() -> None:
     kl_rollouts = cot_rollouts_file["rollouts"]
     assert len(kl_rollouts) == 128
 
-    base_sha = e3["provenance"]["models"]["base_commit_sha"]
-    rl_sha = e3["provenance"]["models"]["rl_commit_sha"]
+    base_sha = e3["provenance"]["base"]["resolved_commit_sha"]
+    rl_sha = e3["provenance"]["rl_zero_math"]["resolved_commit_sha"]
     _log(f"Loading BOTH Base ({base_sha[:10]}) & RL ({rl_sha[:10]}) in PURE fp32 on {torch.cuda.get_device_name(0)}...")
     base_fp32 = _load_hf_model(BASE_REPO, base_sha, device=device, dtype=torch.float32)
     rl_fp32 = _load_hf_model(RL_REPO, rl_sha, device=device, dtype=torch.float32)
