@@ -693,6 +693,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     arrays_dir = out_dir / "probe_arrays"
     arrays_dir.mkdir(parents=True, exist_ok=True)
 
+    s3_sync_uri: str | None = args.s3_sync_prefix
+    if s3_sync_uri and not s3_sync_uri.startswith("s3://"):
+        s3_sync_uri = f"s3://pg-lineage-769063704696/{s3_sync_uri.lstrip('/')}"
+    args.s3_sync_prefix = s3_sync_uri
+
     if args.resume and args.s3_sync_prefix:
         pull_dir_from_s3(args.s3_sync_prefix, out_dir)
 
