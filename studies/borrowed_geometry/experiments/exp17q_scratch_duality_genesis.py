@@ -571,18 +571,20 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     # ---- 1. Prepare Shared FineWeb-Edu 100M Token Memmap (Identical Across All 5 Twins!) ----
     seq_len = 32 if args.dry else 512
-    vocab_size = 128 if args.dry else 4096
-    if args.dry:
-        args.data_dir.mkdir(parents=True, exist_ok=True)
-        train_p = args.data_dir / "dry_train.bin"
-        val_p = args.data_dir / "dry_val.bin"
-        rng = np.random.default_rng(17777)
-        rng.integers(0, vocab_size, size=8192, dtype=np.uint16).tofile(train_p)
-        rng.integers(0, vocab_size, size=2048, dtype=np.uint16).tofile(val_p)
-    else:
-        data_meta = prepare_english_memmap(args.data_dir, vocab_size=vocab_size, target_tokens=110_000_000, seed=42)
-        train_p = Path(data_meta["train_path"])
-        val_p = Path(data_meta["val_path"])
+    vocab_size = 512 if args.dry else 4096
+    data_meta = prepare_english_memmap(
+        args.data_dir,
+        target_train_tokens=8192 if args.dry else 110_000_000,
+        target_val_tokens=2048 if args.dry else 2_000_000,
+        vocab_size=vocab_size,
+        dry=args.dry,
+        synthetic_fallback=args.dry,
+        seed=42,
+    )
+    if int(data_meta.get("vocab_size", 0)) > vocab_size:
+        vocab_size = int(data_meta["vocab_size"])
+    train_p = Path(data_meta["train_path"])
+    val_p = Path(data_meta["val_path"])
 
     train_sampler = MemmapBatchSampler(train_p, seq_len=seq_len)
     val_sampler = MemmapBatchSampler(val_p, seq_len=seq_len)
