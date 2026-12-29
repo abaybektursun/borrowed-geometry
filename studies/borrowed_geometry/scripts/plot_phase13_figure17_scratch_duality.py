@@ -44,17 +44,17 @@ def main() -> None:
         "axes.spines.right": False,
     })
 
-    fig = plt.figure(figsize=(17.8, 5.8), dpi=300)
-    axA = fig.add_axes([0.048, 0.145, 0.290, 0.690])
-    axB = fig.add_axes([0.415, 0.165, 0.255, 0.670])
-    axC = fig.add_axes([0.728, 0.145, 0.252, 0.690])
+    fig = plt.figure(figsize=(18.0, 5.8), dpi=300)
+    axA = fig.add_axes([0.046, 0.145, 0.280, 0.690])
+    axB = fig.add_axes([0.402, 0.165, 0.225, 0.670])
+    axC = fig.add_axes([0.735, 0.145, 0.248, 0.690])
 
     # =====================================================================
     # Panel A: Confound-Free 100M-Token Duality Phase Diagram (n=2 seeds)
     # =====================================================================
     axA.axvline(1.0, color="#A0AEC0", linestyle=":", linewidth=1.1, zorder=1)
-    axA.axvspan(0.20, 1.00, color="#FFF5F5", alpha=0.45, zorder=0)
-    axA.axvspan(1.00, 1.45, color="#EBF8FF", alpha=0.45, zorder=0)
+    axA.axvspan(0.08, 1.00, color="#FFF5F5", alpha=0.45, zorder=0)
+    axA.axvspan(1.00, 1.44, color="#EBF8FF", alpha=0.45, zorder=0)
 
     # Analytical anchors
     for akey, lbl, col, dx, dy in [
@@ -68,11 +68,11 @@ def main() -> None:
 
     # Plot main 100M twins with n=2 error bars (std across seeds 42, 101)
     twin_specs = [
-        ("rope_0mlp", "RoPE\n(0%-MLP)", "#2B6CB0", "o", (0.04, 0.045), "left"),
-        ("alibi_0mlp", "ALiBi\n(0%-MLP)", "#0D9488", "D", (-0.06, -0.095), "right"),
-        ("mamba2_selective_intact", "Mamba-2\n(Pure SSM)", "#DD6B20", "P", (-0.06, 0.065), "right"),
-        ("rwkv4_linear_rec_0mlp", "RWKV-4\n(0%-MLP)", "#00A3C4", "^", (0.05, -0.070), "left"),
-        ("hybrid_m2_rope__hybrid_0mlp", "Hybrid 10M2+2RoPE\n(0%-MLP)", "#6B46C1", "s", (-0.06, -0.105), "right"),
+        ("rope_0mlp", "RoPE\n(0%-MLP)", "#2B6CB0", "o", (0.04, 0.08), "left"),
+        ("alibi_0mlp", "ALiBi\n(0%-MLP)", "#0D9488", "D", (-0.08, -0.14), "center"),
+        ("mamba2_selective_intact", "Mamba-2\n(Pure SSM)", "#DD6B20", "P", (-0.10, 0.14), "right"),
+        ("rwkv4_linear_rec_0mlp", "RWKV-4 (0%-MLP)\n(1D state fails C1a)", "#00A3C4", "^", (-0.12, -0.12), "right"),
+        ("hybrid_m2_rope__hybrid_0mlp", "Hybrid 10M2+2RoPE\n(0%-MLP)", "#6B46C1", "s", (0.02, -0.16), "center"),
     ]
 
     for key, lbl, col, mk, (dx, dy), ha in twin_specs:
@@ -111,7 +111,7 @@ def main() -> None:
         arrowprops=dict(arrowstyle="-|>", color="#6B46C1", lw=1.2, linestyle="--", connectionstyle="arc3,rad=-0.22"),
         zorder=6,
     )
-    axA.text(xm - 0.02, ym + 0.035, "Hybrid −Attn", fontsize=5.8, fontweight="bold", color="#6B46C1", ha="right", va="bottom")
+    axA.text(xm + 0.03, ym + 0.065, "Hybrid −Attn\n(→ Class II)", fontsize=5.8, fontweight="bold", color="#6B46C1", ha="left", va="bottom")
 
     axA.scatter([xn], [yn], s=58, marker="X", color="#6B46C1", edgecolor="white", linewidth=0.6, zorder=7)
     axA.annotate(
@@ -119,13 +119,13 @@ def main() -> None:
         arrowprops=dict(arrowstyle="-|>", color="#6B46C1", lw=1.2, linestyle="-", connectionstyle="arc3,rad=0.22"),
         zorder=6,
     )
-    axA.text(xn + 0.02, yn + 0.030, "Hybrid −Mamba Sel", fontsize=5.8, fontweight="bold", color="#6B46C1", ha="left", va="bottom")
+    axA.text(xn + 0.03, yn + 0.055, "Hybrid −Sel\n(→ Class I)", fontsize=5.8, fontweight="bold", color="#6B46C1", ha="left", va="bottom")
 
-    axA.text(0.24, 0.96, "Active Shock Flush (<1.0)", fontsize=6.1, color="#C53030", style="italic", va="top")
-    axA.text(1.42, 0.96, "Stale Retention (>1.0)", fontsize=6.1, color="#2B6CB0", style="italic", ha="right", va="top")
+    axA.text(0.11, 1.21, "Active Shock Flush (<1.0)", fontsize=6.0, color="#C53030", style="italic", va="top")
+    axA.text(1.41, 1.21, "Stale Retention (>1.0)", fontsize=6.0, color="#2B6CB0", style="italic", ha="right", va="top")
 
-    axA.set_xlim(0.22, 1.44)
-    axA.set_ylim(-0.03, 1.00)
+    axA.set_xlim(0.08, 1.44)
+    axA.set_ylim(-0.04, 1.25)
     axA.set_xlabel("Shock-Crossed Flush Ratio RMS(J_pre)/RMS(J_post)  [← Better Flush]")
     axA.set_ylabel("Zero-Shot OOD Ill-Conditioned C1a MSE (κ = 100)  [↓ Better]")
     axA.grid(True, linestyle=":", alpha=0.45)
@@ -159,10 +159,10 @@ def main() -> None:
     axB.set_xticklabels(short_labels, rotation=40, ha="right", fontsize=6.4)
     axB.set_yticklabels(short_labels, fontsize=6.5)
     axB.set_title("B. Cross-Paradigm Jacobian Cosine (Diag = s42↔s101)", pad=10)
-    cax = fig.add_axes([0.678, 0.165, 0.010, 0.670])
+    cax = fig.add_axes([0.633, 0.165, 0.009, 0.670])
     cb = fig.colorbar(im, cax=cax)
-    cb.ax.tick_params(labelsize=6.5)
-    cb.set_label("Coordinate-Free Jacobian Cosine", fontsize=7.0)
+    cb.ax.tick_params(labelsize=6.4)
+    cb.set_label("Coordinate-Free Jacobian Cosine", fontsize=6.9, labelpad=4)
 
     # =====================================================================
     # Panel C: C2 Mid-Stream Dynamics Shock Recovery Curves (t=16..63)
