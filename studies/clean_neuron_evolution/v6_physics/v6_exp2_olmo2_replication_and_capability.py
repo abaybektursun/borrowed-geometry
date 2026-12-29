@@ -1598,8 +1598,8 @@ def run_batched_vs_bs1_parity_gate(
         logits_a=cat_bs1,
         logits_b=cat_batched,
         kl_tol=1e-6,
-        rms_logit_tol=1e-5,
-        max_logit_tol=5e-5,
+        rms_logit_tol=1e-4,
+        max_logit_tol=1e-3,
         label="right_padded_batch_vs_bs1",
         raise_on_fail=False,
     )

@@ -313,10 +313,10 @@ def generate_haar_orthogonal_fp64_to_fp32(
     `diag(R)`, validates BOTH `fp64` orthogonality (`< 1e-12`) AND cast-`fp32`
     orthogonality (`< 1e-5`, Codex P1-2).
     """
-    gen = torch.Generator(device="cpu")
+    dev = torch.device(device)
+    gen = torch.Generator(device=dev)
     gen.manual_seed(int(seed))
-    g_cpu = torch.randn((dim, dim), generator=gen, dtype=torch.float64)
-    g = g_cpu.to(device=device, dtype=torch.float64)
+    g = torch.randn((dim, dim), generator=gen, dtype=torch.float64, device=dev)
     q64, r64 = torch.linalg.qr(g, mode="complete")
     diag_r = torch.diagonal(r64)
     signs = torch.where(diag_r >= 0.0, torch.ones_like(diag_r), -torch.ones_like(diag_r))

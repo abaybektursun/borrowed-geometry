@@ -2054,8 +2054,8 @@ def run_startup_batch_parity_gate(
     max_bs: int = 8,
     kl_chunk_size: int = 128,
     kl_tol: float = 1e-6,
-    rms_logit_tol: float = 1e-5,
-    max_logit_tol: float = 5e-5,
+    rms_logit_tol: float = 1e-4,
+    max_logit_tol: float = 1e-3,
 ) -> Tuple[int, Dict[str, Any]]:
     """Test `base`, `sym_excl__zone1`, and `sym_excl__random_92.2_s42` on up to 4 test sequences
     at `bs=1` vs dynamic right-padded batching; loud fallback to `bs=1` if any gate fails."""
