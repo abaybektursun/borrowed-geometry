@@ -25,7 +25,7 @@ ARM_ORDER: tuple[str, ...] = (
     "alibi_baseline",
     "alibi_compact_L2",
 )
-SEEDS: tuple[int, ...] = (42, 101)
+SEEDS: tuple[int, ...] = (42, 101, 202)
 DEPTH_SLICES: tuple[str, ...] = (
     "early_L0_L3",
     "first_half_L0_L5",
