@@ -18,21 +18,25 @@ if str(_REPO_ROOT) not in sys.path:
 def _ensure_deps() -> None:
     os.environ["HF_HUB_OFFLINE"] = "0"
     os.environ.pop("TRANSFORMERS_OFFLINE", None)
-    # Ensure transformers supports FalconH1, Zamba2, Bamba, GraniteMoeHybrid
+    # Ensure transformers >= 5.27 (fixes Zamba2-2.7B num_mem_blocks=2 tie_weights_keys bug!)
     need_upgrade = False
     try:
+        import transformers
         from transformers import (  # noqa: F401
             BambaForCausalLM,
             FalconH1ForCausalLM,
             GraniteMoeHybridForCausalLM,
             Zamba2ForCausalLM,
         )
-    except ImportError:
+        ver_parts = tuple(int(p) for p in transformers.__version__.split(".")[:2])
+        if ver_parts < (5, 27):
+            print(f"[Exp17P AWS] AMI transformers={transformers.__version__} < 5.27; upgrading...", flush=True)
+            need_upgrade = True
+    except Exception:
         need_upgrade = True
     if need_upgrade:
-        print("[Exp17P AWS] Upgrading transformers to support FalconH1/Zamba2/Bamba/GraniteMoeHybrid...", flush=True)
         subprocess.run(
-            [sys.executable, "-m", "pip", "install", "-q", "--upgrade", "transformers>=4.53,<6"],
+            [sys.executable, "-m", "pip", "install", "-q", "--upgrade", "transformers>=5.27,<6"],
             check=True,
         )
     for mod, pkg in (("scipy", "scipy"), ("datasets", "datasets"), ("pyarrow", "pyarrow")):
