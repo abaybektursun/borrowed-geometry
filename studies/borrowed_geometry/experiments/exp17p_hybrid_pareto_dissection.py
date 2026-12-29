@@ -402,15 +402,16 @@ class FrozenHybridSlice(nn.Module):
         self,
         attn_mod: nn.Module,
         h_in: Tensor,
-        causal_mask: Tensor,
         position_ids: Tensor,
         pos_emb: tuple[Tensor, Tensor] | None,
         *,
         layer_idx: int | None = None,
     ) -> Tensor:
+        # Pass attention_mask=None so HF SDPA dispatches native FlashAttention/cuDNN is_causal=True
+        # (avoids CUDA MemEfficient SDPA odd-length bias alignment errors on T=33/129 and is 3x faster!)
         kwargs: dict[str, Any] = {
             "hidden_states": h_in,
-            "attention_mask": causal_mask,
+            "attention_mask": None,
             "position_embeddings": pos_emb,
             "use_cache": False,
         }
@@ -437,7 +438,6 @@ class FrozenHybridSlice(nn.Module):
         pos_emb = None
         if self.rotary_emb is not None and (self.family != "zamba2" or self.use_mem_rope):
             pos_emb = self.rotary_emb(h, position_ids=position_ids)
-        causal_mask = _make_causal_4d_mask(T, device=device, dtype=self.compute_dtype)
 
         use_mamba, use_attn, use_mlp, freeze_sel = self._mode_flags()
 
@@ -456,7 +456,6 @@ class FrozenHybridSlice(nn.Module):
                     a_out = self._run_self_attn(
                         layer.self_attn,
                         h_ln * layer.attention_in_multiplier,
-                        causal_mask,
                         position_ids,
                         pos_emb,
                     )
@@ -473,7 +472,7 @@ class FrozenHybridSlice(nn.Module):
                         cat = torch.cat([h, orig_h], dim=-1)
                         cat = st.input_layernorm(cat)
                         t_out = self._run_self_attn(
-                            st.self_attn, cat, causal_mask, position_ids, pos_emb, layer_idx=global_idx
+                            st.self_attn, cat, position_ids, pos_emb, layer_idx=global_idx
                         )
                         if use_mlp:
                             t_out = st.feed_forward(st.pre_ff_layernorm(t_out), global_idx)
@@ -503,7 +502,7 @@ class FrozenHybridSlice(nn.Module):
                 elif layer.block_type == "full_attention":
                     if use_attn:
                         a_out = self._run_self_attn(
-                            layer.self_attn, h_ln, causal_mask, position_ids, pos_emb
+                            layer.self_attn, h_ln, position_ids, pos_emb
                         )
                         h = residual + a_out
                 if use_mlp:
@@ -519,7 +518,7 @@ class FrozenHybridSlice(nn.Module):
                 else:
                     if use_attn:
                         delta = self._run_self_attn(
-                            layer.self_attn, h_ln, causal_mask, position_ids, pos_emb
+                            layer.self_attn, h_ln, position_ids, pos_emb
                         )
                 if delta is not None:
                     h = residual + delta * layer.residual_multiplier

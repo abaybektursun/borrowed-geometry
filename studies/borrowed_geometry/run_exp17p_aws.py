@@ -16,21 +16,18 @@ if str(_REPO_ROOT) not in sys.path:
 
 
 def _ensure_deps() -> None:
+    import importlib.metadata
+
     os.environ["HF_HUB_OFFLINE"] = "0"
     os.environ.pop("TRANSFORMERS_OFFLINE", None)
-    # Ensure transformers >= 5.27 (fixes Zamba2-2.7B num_mem_blocks=2 tie_weights_keys bug!)
+    # Check transformers version via importlib.metadata BEFORE importing transformers into sys.modules!
+    # (Upgrading after importing leaves the old 5.0.x Zamba2 bytecode in memory.)
     need_upgrade = False
     try:
-        import transformers
-        from transformers import (  # noqa: F401
-            BambaForCausalLM,
-            FalconH1ForCausalLM,
-            GraniteMoeHybridForCausalLM,
-            Zamba2ForCausalLM,
-        )
-        ver_parts = tuple(int(p) for p in transformers.__version__.split(".")[:2])
+        ver_str = importlib.metadata.version("transformers")
+        ver_parts = tuple(int(p) for p in ver_str.split(".")[:2])
         if ver_parts < (5, 27):
-            print(f"[Exp17P AWS] AMI transformers={transformers.__version__} < 5.27; upgrading...", flush=True)
+            print(f"[Exp17P AWS] AMI transformers={ver_str} < 5.27; upgrading BEFORE import...", flush=True)
             need_upgrade = True
     except Exception:
         need_upgrade = True
