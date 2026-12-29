@@ -1,0 +1,42 @@
+{
+  "schema_version": "exp17.v1",
+  "experiment": "exp17m_ssm_non_transformer_universality",
+  "phase1_models": [
+    "falcon_mamba_7b",
+    "mamba1_1.4b",
+    "mamba1_2.8b",
+    "mamba1_370m",
+    "mamba2_2.7b",
+    "mamba2_780m",
+    "mamba_codestral_7b",
+    "rwkv4_1.5b",
+    "rwkv4_3b",
+    "rwkv4_430m"
+  ],
+  "phase2_pairs": [
+    "c1a__mamba2_2.7b__vs__feynman_v2",
+    "c1a__mamba2_2.7b__vs__qwen25_7b",
+    "c1a__mamba2_780m__vs__feynman_v2",
+    "c1a__mamba_codestral_7b__vs__feynman_v2",
+    "c1a__mamba_codestral_7b__vs__qwen25_7b",
+    "c1a__rwkv4_430m_0mlp__vs__feynman_v2",
+    "c1a__rwkv4_430m_0mlp__vs__qwen25_7b",
+    "c2__mamba2_2.7b__vs__feynman_v2",
+    "c2__mamba2_2.7b__vs__qwen25_7b",
+    "c2__mamba2_780m__vs__feynman_v2",
+    "c2__mamba_codestral_7b__vs__feynman_v2",
+    "c2__mamba_codestral_7b__vs__qwen25_7b",
+    "c2__rwkv4_430m_0mlp__vs__feynman_v2",
+    "c2__rwkv4_430m_0mlp__vs__qwen25_7b"
+  ],
+  "phase3_pairs": [
+    "feynman_v2_to_mamba2_2.7b",
+    "feynman_v2_to_mamba2_780m",
+    "feynman_v2_to_rwkv4_430m_0mlp",
+    "qwen25_7b_to_mamba2_2.7b",
+    "qwen25_7b_to_mamba_codestral_7b"
+  ],
+  "phase1_summary_path": "phase1_summary.json",
+  "phase2_summary_path": "phase2_summary.json",
+  "phase3_summary_path": "phase3_summary.json"
+}
