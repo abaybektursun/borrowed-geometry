@@ -42,7 +42,7 @@ def main(argv: list[str] | None = None) -> int:
         "--out-dir", str(out_dir),
         "--device", "cpu" if args.dry else "cuda",
         "--dtype", "float32" if args.dry else "bfloat16",
-        "--train-steps", "600",
+        "--train-steps", "1000",
         "--batch-size", "16",
         "--n-eval", "128",
         "--n-jac", "24",
