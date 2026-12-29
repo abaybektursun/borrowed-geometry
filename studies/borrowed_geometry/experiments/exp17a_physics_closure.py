@@ -443,10 +443,12 @@ def _fit_and_eval_adapter(
     beta: float | None = None,
     beta_heads: Sequence[tuple[int, int]] | None = None,
     seed: int = 17000,
+    eval_tag: str | None = None,
     dry: bool = False,
 ) -> tuple[LinearTransferModel, dict[str, Any]]:
     """Train matched ``LinearTransferModel`` (optionally under ``BetaScalingContext``) & eval."""
     eval_t = task if eval_task is None else eval_task
+    eff_eval_tag = f"exp17a_eval_{seed}" if eval_tag is None else str(eval_tag)
     stats_matcher = ScalarRMSMatcher(1.0) if use_rms_matcher else None
     model = LinearTransferModel(
         backbone=backbone,
@@ -454,6 +456,7 @@ def _fit_and_eval_adapter(
         output_dim=int(task.output_dim),
         loss_kind=str(getattr(task, "loss_kind", "mse")),
         stats_matcher=stats_matcher,
+        init_seed=int(seed),
         pre_readout_rmsnorm=bool(pre_readout_rmsnorm),
     ).to(device)
 
@@ -492,7 +495,7 @@ def _fit_and_eval_adapter(
                 batch_size=eff_bs,
                 samples_per_length=eff_eval_samples,
                 device=device,
-                eval_tag=f"exp17a_eval_{seed}",
+                eval_tag=eff_eval_tag,
             )
             beta_stats = bctx.get_stats_summary()
     else:
@@ -504,7 +507,7 @@ def _fit_and_eval_adapter(
             batch_size=eff_bs,
             samples_per_length=eff_eval_samples,
             device=device,
-            eval_tag=f"exp17a_eval_{seed}",
+            eval_tag=eff_eval_tag,
         )
 
     tlog = train_res.get("train_log")
@@ -526,6 +529,80 @@ def _fit_and_eval_adapter(
         "train_final_loss": train_final_loss,
         "beta_stats": beta_stats,
     }
+
+
+_CRYSTAL_ANCHOR_IDS: frozenset[str] = frozenset(
+    {
+        "anchor_feynman_v2",
+        "anchor_qwen3_30b",
+        "anchor_qwen25_7b",
+        "anchor_olmoe_1b_7b",
+        "anchor_ar_assoc_d512",
+    }
+)
+_AUROC_METRIC_KEYS: tuple[str, ...] = (
+    "phi_platonic",
+    "phi_kcomp",
+    "phi_wang_unsigned",
+    "tau_k_max",
+    "phi_bento_single_head",
+    "max_abs_ov_id",
+)
+
+
+def _compute_17a1_auroc_tables(
+    rows: Sequence[dict[str, Any]],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Compute backwards-compatible labeled-subset AUROC (explicitly logging drops)
+    AND zero-drop all-checkpoint AUROC (``auroc_baselines_all95``).
+    """
+    n_total = len(rows)
+    auroc_baselines: dict[str, Any] = {}
+    auroc_baselines_all95: dict[str, Any] = {}
+    for mk in _AUROC_METRIC_KEYS:
+        sc_std: list[float] = []
+        lb_std: list[int] = []
+        sc_all: list[float] = []
+        lb_all: list[int] = []
+        for r in rows:
+            is_crystal = (
+                (not r["is_null"])
+                and (
+                    (r.get("c1a_l64") is not None and float(r["c1a_l64"]) < 0.35)
+                    or (r.get("c2_l64") is not None and float(r["c2_l64"]) < 0.35)
+                    or r["ckpt_id"] in _CRYSTAL_ANCHOR_IDS
+                )
+            )
+            val = float(r.get(mk, 0.0))
+            if is_crystal:
+                sc_std.append(val)
+                lb_std.append(1)
+                sc_all.append(val)
+                lb_all.append(1)
+            elif r["is_null"]:
+                sc_std.append(val)
+                lb_std.append(0)
+                sc_all.append(val)
+                lb_all.append(0)
+            else:
+                sc_all.append(val)
+                lb_all.append(0)
+
+        std_res = compute_auroc_and_mann_whitney(sc_std, lb_std)
+        std_res["n_total"] = int(n_total)
+        std_res["n_dropped"] = int(n_total - (std_res["n_pos"] + std_res["n_neg"]))
+        auroc_baselines[mk] = std_res
+
+        all_res = compute_auroc_and_mann_whitney(sc_all, lb_all)
+        all_res["n_total"] = int(n_total)
+        all_res["n_dropped"] = int(n_total - (all_res["n_pos"] + all_res["n_neg"]))
+        if all_res["n_dropped"] != 0:
+            raise RuntimeError(
+                f"auroc_baselines_all95 dropped {all_res['n_dropped']} checkpoints for {mk}"
+            )
+        auroc_baselines_all95[mk] = all_res
+
+    return auroc_baselines, auroc_baselines_all95
 
 
 # ---------------------------------------------------------------------------
@@ -847,38 +924,7 @@ def run_phase_17a1(
 
     # Aggregate statistics & head-to-head competitor AUROC table (Wang 2608.22007, Bento 2611.12206, |OV_id|)
     by_id = {r["ckpt_id"]: r for r in rows}
-    metric_keys = ("phi_platonic", "phi_kcomp", "phi_wang_unsigned", "tau_k_max", "phi_bento_single_head", "max_abs_ov_id")
-    auroc_baselines: dict[str, Any] = {}
-    auroc_baselines_with_integers: dict[str, Any] = {}
-    for mk in metric_keys:
-        sc_std, lb_std = [], []
-        sc_hard, lb_hard = [], []
-        for r in rows:
-            is_crystal = (
-                (not r["is_null"])
-                and (
-                    (r.get("c1a_l64") is not None and float(r["c1a_l64"]) < 0.35)
-                    or (r.get("c2_l64") is not None and float(r["c2_l64"]) < 0.35)
-                    or r["ckpt_id"] in ("anchor_feynman_v2", "anchor_qwen3_30b", "anchor_qwen25_7b", "anchor_olmoe_1b_7b")
-                )
-            )
-            val = float(r.get(mk, 0.0))
-            if is_crystal:
-                sc_std.append(val)
-                lb_std.append(1)
-                sc_hard.append(val)
-                lb_hard.append(1)
-            elif r["is_null"]:
-                sc_std.append(val)
-                lb_std.append(0)
-                sc_hard.append(val)
-                lb_hard.append(0)
-            elif r.get("universe") == "integers" and float(r.get("tokens_m", 0.0)) >= 100.0:
-                sc_hard.append(val)
-                lb_hard.append(0)
-        auroc_baselines[mk] = compute_auroc_and_mann_whitney(sc_std, lb_std)
-        auroc_baselines_with_integers[mk] = compute_auroc_and_mann_whitney(sc_hard, lb_hard)
-
+    auroc_baselines, auroc_baselines_all95 = _compute_17a1_auroc_tables(rows)
     auroc_stats = auroc_baselines["phi_platonic"]
 
     # Empirical vs weight-only beta Spearman correlation
@@ -910,7 +956,8 @@ def run_phase_17a1(
         "n_checkpoints": len(rows),
         "auroc": auroc_stats,
         "auroc_baselines": auroc_baselines,
-        "auroc_baselines_with_integers_neg": auroc_baselines_with_integers,
+        "auroc_baselines_all95": auroc_baselines_all95,
+        "auroc_baselines_with_integers_neg": auroc_baselines,
         "empirical_beta_spearman_rho": spearman_rho,
         "feynman_v2_phi": fv2_phi,
         "integers_1000m_phi": int_phi,
