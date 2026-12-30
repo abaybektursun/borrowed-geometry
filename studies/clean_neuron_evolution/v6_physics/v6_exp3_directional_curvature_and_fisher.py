@@ -3732,8 +3732,21 @@ def run_stage1_curvature(
                     is_bf16_bf16 = bool(dtype_audit["bf16_null_applicable"])
                     compute_model_d_c1 = bool(tr.is_primary and not tr.is_sft_identity)
 
-                    # Evaluate across all corpora
+                    # Evaluate across all corpora with atomic per-draw checkpointing (spot-preemption safe!)
                     # Optimization: keep each generated null tangent on GPU once and evaluate ALL corpora for that draw!
+                    tr_slug = tr.key.replace(":", "_").replace("->", "_to_")
+                    sub_dir = shard_dir / f"_sub_{tr_slug}_{fp}"
+                    sub_dir.mkdir(parents=True, exist_ok=True)
+
+                    def _load_sub(sub_name: str) -> Optional[Dict[str, Any]]:
+                        return load_verified_cache(sub_dir / f"{sub_name}.json", fp, force=force)
+
+                    def _save_sub(sub_name: str, data: Dict[str, Any], dt_sec: float) -> Dict[str, Any]:
+                        stamped = {"run_fingerprint": fp, "sub_name": sub_name, **data}
+                        atomic_write_json(sub_dir / f"{sub_name}.json", sanitize_json(stamped))
+                        _log(f"  [{tr.key}] saved {sub_name} ({dt_sec:.1f}s)")
+                        return stamped
+
                     real_by_corpus: Dict[str, Any] = {}
                     secant_by_corpus: Dict[str, Any] = {}
                     model_d_by_corpus: Dict[str, Any] = {}
@@ -3754,51 +3767,93 @@ def run_stage1_curvature(
                     null_fit_meta: Dict[str, List[Dict[str, Any]]] = {"A_bf16": [], "B_bf16": []}
 
                     # 1. Real tangent + Secant finite-step check
-                    dw_gpu = {k: v.to(device=device, dtype=torch.float32) for k, v in dw_cpu.items()}
-                    for cn, probs in eval_corpus_list:
-                        real_by_corpus[cn] = evaluate_tangent_jvp_corpus(
-                            model, adapter, probs, v_real_hat_gpu, device=device,
-                            pad_token_id=pad_id, max_batch_size=effective_bs,
+                    sub_real = _load_sub("part1_real_secant")
+                    if sub_real is not None:
+                        real_by_corpus = sub_real["real_by_corpus"]
+                        secant_by_corpus = sub_real["secant_by_corpus"]
+                        _log(f"  [{tr.key}] resumed part1_real_secant")
+                    else:
+                        t_sub = time.time()
+                        dw_gpu = {k: v.to(device=device, dtype=torch.float32) for k, v in dw_cpu.items()}
+                        for cn, probs in eval_corpus_list:
+                            real_by_corpus[cn] = evaluate_tangent_jvp_corpus(
+                                model, adapter, probs, v_real_hat_gpu, device=device,
+                                pad_token_id=pad_id, max_batch_size=effective_bs,
+                            )
+                            secant_by_corpus[cn] = compute_finite_step_secant_kl(
+                                model, adapter, probs, dw_gpu, device=device,
+                                pad_token_id=pad_id, max_batch_size=effective_bs, scale=1.0,
+                            )
+                        del dw_gpu
+                        _save_sub(
+                            "part1_real_secant",
+                            {"real_by_corpus": real_by_corpus, "secant_by_corpus": secant_by_corpus},
+                            time.time() - t_sub,
                         )
-                        secant_by_corpus[cn] = compute_finite_step_secant_kl(
-                            model, adapter, probs, dw_gpu, device=device,
-                            pad_token_id=pad_id, max_batch_size=effective_bs, scale=1.0,
-                        )
-                    del dw_gpu, v_real_hat_gpu
+                    del v_real_hat_gpu
                     if device.type == "cuda":
                         torch.cuda.empty_cache()
 
                     # 2. Model D tangent (+ Model D's own Null C1 draws on Primary non-identity transitions!)
-                    v_d_gpu = {k: v.to(device=device, dtype=torch.float32) for k, v in v_model_d_cpu.items()}
-                    for cn, probs in eval_corpus_list:
-                        model_d_by_corpus[cn] = evaluate_tangent_jvp_corpus(
-                            model, adapter, probs, v_d_gpu, device=device,
-                            pad_token_id=pad_id, max_batch_size=effective_bs,
-                        )
-                    del v_d_gpu
-                    if device.type == "cuda":
-                        torch.cuda.empty_cache()
+                    sub_md = _load_sub("part2_model_d")
+                    if sub_md is not None:
+                        model_d_by_corpus = sub_md["model_d_by_corpus"]
+                        _log(f"  [{tr.key}] resumed part2_model_d")
+                    else:
+                        t_sub = time.time()
+                        v_d_gpu = {k: v.to(device=device, dtype=torch.float32) for k, v in v_model_d_cpu.items()}
+                        for cn, probs in eval_corpus_list:
+                            model_d_by_corpus[cn] = evaluate_tangent_jvp_corpus(
+                                model, adapter, probs, v_d_gpu, device=device,
+                                pad_token_id=pad_id, max_batch_size=effective_bs,
+                            )
+                        del v_d_gpu
+                        if device.type == "cuda":
+                            torch.cuda.empty_cache()
+                        _save_sub("part2_model_d", {"model_d_by_corpus": model_d_by_corpus}, time.time() - t_sub)
+
                     if compute_model_d_c1 and model_d_c1_seeds_by_corpus is not None:
                         for k in range(k_c1):
-                            v_d_c1_gpu = build_rademacher_c1_tangent(
-                                v_model_d_cpu, seed=seed + 70019 * (tr_idx + 1) + 997 * k, device=device
-                            )
-                            for cn, probs in eval_corpus_list:
-                                model_d_c1_seeds_by_corpus[cn].append(
-                                    evaluate_tangent_jvp_corpus(
+                            sub_name = f"part2_model_d_c1_k{k}"
+                            sub_c = _load_sub(sub_name)
+                            if sub_c is not None:
+                                for cn, _ in eval_corpus_list:
+                                    model_d_c1_seeds_by_corpus[cn].append(sub_c["by_corpus"][cn])
+                                _log(f"  [{tr.key}] resumed {sub_name}")
+                            else:
+                                t_sub = time.time()
+                                v_d_c1_gpu = build_rademacher_c1_tangent(
+                                    v_model_d_cpu, seed=seed + 70019 * (tr_idx + 1) + 997 * k, device=device
+                                )
+                                draw_res: Dict[str, Any] = {}
+                                for cn, probs in eval_corpus_list:
+                                    draw_res[cn] = evaluate_tangent_jvp_corpus(
                                         model, adapter, probs, v_d_c1_gpu, device=device,
                                         pad_token_id=pad_id, max_batch_size=effective_bs,
                                     )
-                                )
-                            del v_d_c1_gpu
-                            if device.type == "cuda":
-                                torch.cuda.empty_cache()
+                                    model_d_c1_seeds_by_corpus[cn].append(draw_res[cn])
+                                del v_d_c1_gpu
+                                if device.type == "cuda":
+                                    torch.cuda.empty_cache()
+                                _save_sub(sub_name, {"by_corpus": draw_res}, time.time() - t_sub)
                     del v_model_d_cpu
                     gc.collect()
 
                     # 3. Null A_global_cont (streamed 1 draw at a time; reused across identical anchor+corpus!)
                     for k in range(k_global_cont):
+                        sub_name = f"part3_A_global_cont_k{k}"
+                        sub_c = _load_sub(sub_name)
+                        if sub_c is not None:
+                            for cn, probs in eval_corpus_list:
+                                res_gc = sub_c["by_corpus"][cn]
+                                c_sig = (k, tuple((p.token_ids, p.prompt_len, p.scored_len_m1, p.scored_len_m2, p.scored_len_m1_shared) for p in probs))
+                                shared_global_cont_eval_cache[c_sig] = res_gc
+                                null_seeds_by_corpus[cn]["A_global_cont"].append(res_gc)
+                            _log(f"  [{tr.key}] resumed {sub_name}")
+                            continue
+                        t_sub = time.time()
                         v_gc_gpu: Optional[Dict[Tuple[int, str], torch.Tensor]] = None
+                        draw_res = {}
                         for cn, probs in eval_corpus_list:
                             c_sig = (k, tuple((p.token_ids, p.prompt_len, p.scored_len_m1, p.scored_len_m2, p.scored_len_m1_shared) for p in probs))
                             if c_sig in shared_global_cont_eval_cache:
@@ -3813,51 +3868,83 @@ def run_stage1_curvature(
                                     pad_token_id=pad_id, max_batch_size=effective_bs,
                                 )
                                 shared_global_cont_eval_cache[c_sig] = res_gc
+                            draw_res[cn] = res_gc
                             null_seeds_by_corpus[cn]["A_global_cont"].append(res_gc)
                         if v_gc_gpu is not None:
                             del v_gc_gpu
                             if device.type == "cuda":
                                 torch.cuda.empty_cache()
                         gc.collect()
+                        _save_sub(sub_name, {"by_corpus": draw_res}, time.time() - t_sub)
 
                     # 4. Null A_mat_cont
                     for k in range(k_mat_cont):
+                        sub_name = f"part4_A_mat_cont_k{k}"
+                        sub_c = _load_sub(sub_name)
+                        if sub_c is not None:
+                            for cn, _ in eval_corpus_list:
+                                null_seeds_by_corpus[cn]["A_mat_cont"].append(sub_c["by_corpus"][cn])
+                            _log(f"  [{tr.key}] resumed {sub_name}")
+                            continue
+                        t_sub = time.time()
                         v_am_gpu = build_mat_cont_null_tangent(dw_cpu, seed=seed + 20011 * (tr_idx + 1) + 997 * k, device=device)
+                        draw_res = {}
                         for cn, probs in eval_corpus_list:
-                            null_seeds_by_corpus[cn]["A_mat_cont"].append(
-                                evaluate_tangent_jvp_corpus(
-                                    model, adapter, probs, v_am_gpu, device=device,
-                                    pad_token_id=pad_id, max_batch_size=effective_bs,
-                                )
+                            draw_res[cn] = evaluate_tangent_jvp_corpus(
+                                model, adapter, probs, v_am_gpu, device=device,
+                                pad_token_id=pad_id, max_batch_size=effective_bs,
                             )
+                            null_seeds_by_corpus[cn]["A_mat_cont"].append(draw_res[cn])
                         del v_am_gpu
                         if device.type == "cuda":
                             torch.cuda.empty_cache()
+                        _save_sub(sub_name, {"by_corpus": draw_res}, time.time() - t_sub)
 
                     # 5. Null A (bf16 on BF16->BF16; aliased to A_mat_cont on F32->BF16!)
                     if is_bf16_bf16:
                         for k in range(k_a_bf16):
+                            sub_name = f"part5_A_bf16_k{k}"
+                            sub_c = _load_sub(sub_name)
+                            if sub_c is not None:
+                                null_fit_meta["A_bf16"].append(sub_c["fit_meta"])
+                                for cn, _ in eval_corpus_list:
+                                    null_seeds_by_corpus[cn]["A_bf16"].append(sub_c["by_corpus"][cn])
+                                _log(f"  [{tr.key}] resumed {sub_name}")
+                                continue
+                            t_sub = time.time()
                             v_a_gpu, f_a = build_model_a_bf16_tangent(
                                 w_anchor_cpu, dw_cpu, seed=seed + 30013 * (tr_idx + 1) + 997 * k,
                                 bisect_steps=bisect_steps, compute_device=device, out_device=device,
                             )
                             null_fit_meta["A_bf16"].append(f_a)
+                            draw_res = {}
                             for cn, probs in eval_corpus_list:
-                                null_seeds_by_corpus[cn]["A_bf16"].append(
-                                    evaluate_tangent_jvp_corpus(
-                                        model, adapter, probs, v_a_gpu, device=device,
-                                        pad_token_id=pad_id, max_batch_size=effective_bs,
-                                    )
+                                draw_res[cn] = evaluate_tangent_jvp_corpus(
+                                    model, adapter, probs, v_a_gpu, device=device,
+                                    pad_token_id=pad_id, max_batch_size=effective_bs,
                                 )
+                                null_seeds_by_corpus[cn]["A_bf16"].append(draw_res[cn])
                             del v_a_gpu
                             if device.type == "cuda":
                                 torch.cuda.empty_cache()
+                            _save_sub(sub_name, {"fit_meta": f_a, "by_corpus": draw_res}, time.time() - t_sub)
                     else:
                         for cn, _ in eval_corpus_list:
                             null_seeds_by_corpus[cn]["A_bf16"] = list(null_seeds_by_corpus[cn]["A_mat_cont"])
 
                     # 6. Null B (bf16 on BF16->BF16; continuous per-neuron norm-matched on F32->BF16!)
                     for k in range(k_b_bf16):
+                        sub_name = f"part6_B_bf16_k{k}"
+                        sub_c = _load_sub(sub_name)
+                        if sub_c is not None:
+                            if is_bf16_bf16 and sub_c.get("fit_meta") is not None:
+                                null_fit_meta["B_bf16"].append(sub_c["fit_meta"])
+                            for cn, _ in eval_corpus_list:
+                                null_seeds_by_corpus[cn]["B_bf16"].append(sub_c["by_corpus"][cn])
+                            _log(f"  [{tr.key}] resumed {sub_name}")
+                            continue
+                        t_sub = time.time()
+                        f_b = None
                         if is_bf16_bf16:
                             v_b_gpu, f_b = build_model_b_bf16_tangent(
                                 w_anchor_cpu, dw_cpu, seed=seed + 40009 * (tr_idx + 1) + 997 * k,
@@ -3868,48 +3955,67 @@ def run_stage1_curvature(
                             v_b_gpu = build_neuron_cont_null_tangent(
                                 dw_cpu, seed=seed + 40009 * (tr_idx + 1) + 997 * k, device=device
                             )
+                        draw_res = {}
                         for cn, probs in eval_corpus_list:
-                            null_seeds_by_corpus[cn]["B_bf16"].append(
-                                evaluate_tangent_jvp_corpus(
-                                    model, adapter, probs, v_b_gpu, device=device,
-                                    pad_token_id=pad_id, max_batch_size=effective_bs,
-                                )
+                            draw_res[cn] = evaluate_tangent_jvp_corpus(
+                                model, adapter, probs, v_b_gpu, device=device,
+                                pad_token_id=pad_id, max_batch_size=effective_bs,
                             )
+                            null_seeds_by_corpus[cn]["B_bf16"].append(draw_res[cn])
                         del v_b_gpu
                         if device.type == "cuda":
                             torch.cuda.empty_cache()
+                        _save_sub(sub_name, {"fit_meta": f_b, "by_corpus": draw_res}, time.time() - t_sub)
 
                     # 7. Null C1 (Scalar-Parameter Rademacher Sign-Flip, NO rerounding!)
                     for k in range(k_c1):
+                        sub_name = f"part7_C1_rademacher_k{k}"
+                        sub_c = _load_sub(sub_name)
+                        if sub_c is not None:
+                            for cn, _ in eval_corpus_list:
+                                null_seeds_by_corpus[cn]["C1_rademacher"].append(sub_c["by_corpus"][cn])
+                            _log(f"  [{tr.key}] resumed {sub_name}")
+                            continue
+                        t_sub = time.time()
                         v_c1_gpu = build_rademacher_c1_tangent(
                             dw_cpu, seed=seed + 50021 * (tr_idx + 1) + 997 * k, device=device
                         )
+                        draw_res = {}
                         for cn, probs in eval_corpus_list:
-                            null_seeds_by_corpus[cn]["C1_rademacher"].append(
-                                evaluate_tangent_jvp_corpus(
-                                    model, adapter, probs, v_c1_gpu, device=device,
-                                    pad_token_id=pad_id, max_batch_size=effective_bs,
-                                )
+                            draw_res[cn] = evaluate_tangent_jvp_corpus(
+                                model, adapter, probs, v_c1_gpu, device=device,
+                                pad_token_id=pad_id, max_batch_size=effective_bs,
                             )
+                            null_seeds_by_corpus[cn]["C1_rademacher"].append(draw_res[cn])
                         del v_c1_gpu
                         if device.type == "cuda":
                             torch.cuda.empty_cache()
+                        _save_sub(sub_name, {"by_corpus": draw_res}, time.time() - t_sub)
 
                     # 8. Null C2 (Coherent Neuron Permutation)
                     for k in range(k_c2):
+                        sub_name = f"part8_C2_neuron_perm_k{k}"
+                        sub_c = _load_sub(sub_name)
+                        if sub_c is not None:
+                            for cn, _ in eval_corpus_list:
+                                null_seeds_by_corpus[cn]["C2_neuron_perm"].append(sub_c["by_corpus"][cn])
+                            _log(f"  [{tr.key}] resumed {sub_name}")
+                            continue
+                        t_sub = time.time()
                         v_c2_gpu = build_neuron_perm_c2_tangent(
                             dw_cpu, seed=seed + 60013 * (tr_idx + 1) + 997 * k, device=device
                         )
+                        draw_res = {}
                         for cn, probs in eval_corpus_list:
-                            null_seeds_by_corpus[cn]["C2_neuron_perm"].append(
-                                evaluate_tangent_jvp_corpus(
-                                    model, adapter, probs, v_c2_gpu, device=device,
-                                    pad_token_id=pad_id, max_batch_size=effective_bs,
-                                )
+                            draw_res[cn] = evaluate_tangent_jvp_corpus(
+                                model, adapter, probs, v_c2_gpu, device=device,
+                                pad_token_id=pad_id, max_batch_size=effective_bs,
                             )
+                            null_seeds_by_corpus[cn]["C2_neuron_perm"].append(draw_res[cn])
                         del v_c2_gpu
                         if device.type == "cuda":
                             torch.cuda.empty_cache()
+                        _save_sub(sub_name, {"by_corpus": draw_res}, time.time() - t_sub)
 
                     # Assemble corpus summaries & ratios + domain selectivity R_off(math)/R_off(wiki)
                     corpora_out: Dict[str, Any] = {}
@@ -4007,6 +4113,13 @@ def run_stage1_curvature(
 
                         stage1b_corpora: Dict[str, Any] = {}
                         for b_cn in ("pre_gen", "wikitext_matched"):
+                            sub_1b_name = f"part9_stage1b_{b_cn}"
+                            sub_1b = _load_sub(sub_1b_name)
+                            if sub_1b is not None:
+                                stage1b_corpora[b_cn] = sub_1b["coh_by_reg"]
+                                _log(f"  [{tr.key}] resumed {sub_1b_name}")
+                                continue
+                            t_sub = time.time()
                             raw_1b = evaluate_many_layer_tangents_start_from_l(
                                 model, adapter, tr_corpora[b_cn], tangent_specs,
                                 device=device, pad_token_id=pad_id, max_batch_size=effective_bs,
@@ -4046,6 +4159,7 @@ def run_stage1_curvature(
                                 coh["probe_layer_nulls"] = per_layer_nulls
                                 coh_by_reg[reg] = coh
                             stage1b_corpora[b_cn] = coh_by_reg
+                            _save_sub(sub_1b_name, {"coh_by_reg": coh_by_reg}, time.time() - t_sub)
                         stage1b_out = stage1b_corpora
                         del tangent_specs
                         gc.collect()
@@ -4843,6 +4957,17 @@ def run_stage2_diagonal_fisher(
     for lin in lineages:
         for anchor_stage, tr_keys, run_m2 in STAGE2_ANCHORS[lin]:
             anchor_key = f"{lin}:{anchor_stage}"
+            anchor_slug = anchor_key.replace(":", "_")
+            anchor_json_cache = shard_dir / f"stage2_anchor_{anchor_slug}_{fp}.json"
+            anchor_npz_cache = shard_dir / f"stage2_anchor_{anchor_slug}_{fp}.npz"
+            anc_cached = load_verified_cache(anchor_json_cache, fp, force=force)
+            if anc_cached is not None and anchor_npz_cache.exists():
+                with np.load(anchor_npz_cache) as zf:
+                    for zk in zf.files:
+                        all_npz_arrays[zk] = np.array(zf[zk])
+                anchors_out[anchor_key] = anc_cached["anchor_data"]
+                _log(f"Resumed verified Stage 2 anchor cache: {anchor_json_cache}")
+                continue
             _log(f"=== Stage 2 Diagonal Fisher: anchor={anchor_key}, transitions={tr_keys}, M2={run_m2} ===")
             anchor_spec = CHECKPOINT_REGISTRY[lin][anchor_stage]
             model, adapter = _load_anchor_model_pure_fp32_eager(anchor_spec, device=device)
@@ -4871,6 +4996,7 @@ def run_stage2_diagonal_fisher(
             probs_map = {cn: _deserialize_corpus_problems(raw_corpora[cn]) for cn in ("pre_gen", "post_gen", "human_gold", "wikitext_matched")}
 
             anchor_regimes_out: Dict[str, Any] = {}
+            anchor_npz_local: Dict[str, np.ndarray] = {}
             try:
                 # Regime M1 (all 4 corpora)
                 fisher_m1: Dict[str, Dict[str, Dict[str, Dict[int, Dict[str, torch.Tensor]]]]] = {}
@@ -4894,7 +5020,9 @@ def run_stage2_diagonal_fisher(
                 )
                 anchor_regimes_out["M1"] = {"estimator_meta": meta_m1, "analysis": eval_m1}
                 for ak, av in npz_m1.items():
-                    all_npz_arrays[f"{anchor_key.replace(':', '_')}__M1__{ak}"] = av
+                    k_npz = f"{anchor_slug}__M1__{ak}"
+                    anchor_npz_local[k_npz] = av
+                    all_npz_arrays[k_npz] = av
                 del fisher_m1
                 gc.collect()
 
@@ -4920,7 +5048,9 @@ def run_stage2_diagonal_fisher(
                     )
                     anchor_regimes_out["M2"] = {"estimator_meta": meta_m2, "analysis": eval_m2}
                     for ak, av in npz_m2.items():
-                        all_npz_arrays[f"{anchor_key.replace(':', '_')}__M2__{ak}"] = av
+                        k_npz = f"{anchor_slug}__M2__{ak}"
+                        anchor_npz_local[k_npz] = av
+                        all_npz_arrays[k_npz] = av
                     del fisher_m2
                     gc.collect()
             finally:
@@ -4931,11 +5061,17 @@ def run_stage2_diagonal_fisher(
                 if evict_cache:
                     _evict_hf_repo_cache(anchor_spec.repo_id)
 
-            anchors_out[anchor_key] = {
+            anc_data = {
                 "transitions": list(tr_keys),
                 "dtype_audits": dtype_audits,
                 "regimes": anchor_regimes_out,
             }
+            anchors_out[anchor_key] = anc_data
+            tmp_anc_npz = shard_dir / f"stage2_anchor_{anchor_slug}_{fp}.{os.getpid()}.tmp.npz"
+            np.savez_compressed(tmp_anc_npz, **anchor_npz_local)
+            os.replace(tmp_anc_npz, anchor_npz_cache)
+            atomic_write_json(anchor_json_cache, sanitize_json({"run_fingerprint": fp, "anchor_key": anchor_key, "anchor_data": anc_data}))
+            _log(f"Saved Stage 2 anchor cache -> {anchor_json_cache}")
 
     # Save lineage-isolated `.npz` neuron Fisher arrays atomically (never clobbers parallel GPU runs!)
     lin_sorted = sorted(set(lineages))

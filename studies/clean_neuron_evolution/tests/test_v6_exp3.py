@@ -1343,3 +1343,42 @@ def test_gate1b_unclipped_primary_m1_with_m1_shared_and_merge_seed_check(tmp_pat
     src_path = Path(__file__).resolve().parents[1] / "v6_physics" / "v6_exp3_directional_curvature_and_fisher.py"
     tree = ast.parse(src_path.read_text(encoding="utf-8"))
     assert not any(isinstance(n, ast.Name) and n.id == "prev_out" for n in ast.walk(tree))
+
+
+def test_stage1_subcheckpoint_and_stage2_anchor_cache_atomic_resume(tmp_path: Path) -> None:
+    """Verify atomic per-draw Stage 1 sub-checkpoints and Stage 2 anchor caches enforce fingerprint verification."""
+    from studies.clean_neuron_evolution.v6_physics.v6_common import atomic_write_json, load_verified_cache
+    from studies.clean_neuron_evolution.v6_physics.v6_exp3_directional_curvature_and_fisher import sanitize_json
+
+    fp_good = "abcd1234ef567890"
+    fp_stale = "00000000deadbeef"
+
+    # 1. Stage 1 sub-checkpoint roundtrip + fingerprint enforcement
+    sub_dir = tmp_path / f"_sub_olmo3_base_to_rl_zero_math_{fp_good}"
+    sub_dir.mkdir(parents=True, exist_ok=True)
+    sub_path = sub_dir / "part7_C1_rademacher_k0.json"
+    payload = {"run_fingerprint": fp_good, "sub_name": "part7_C1_rademacher_k0", "by_corpus": {"pre_gen": {"M1": {"kappa_true_tok_weighted": 1.25}}}}
+    atomic_write_json(sub_path, sanitize_json(payload))
+    loaded = load_verified_cache(sub_path, fp_good, force=False)
+    assert loaded is not None
+    assert loaded["by_corpus"]["pre_gen"]["M1"]["kappa_true_tok_weighted"] == pytest.approx(1.25)
+    with pytest.raises(ValueError, match="Stale/mismatched cache"):
+        load_verified_cache(sub_path, fp_stale, force=False)
+    assert load_verified_cache(sub_path, fp_good, force=True) is None
+
+    # 2. Stage 2 anchor JSON+NPZ cache atomic pairing
+    anc_json = tmp_path / f"stage2_anchor_olmo3_base_{fp_good}.json"
+    anc_npz = tmp_path / f"stage2_anchor_olmo3_base_{fp_good}.npz"
+    arr_ref = np.array([0.1, 0.2, 0.3], dtype=np.float64)
+    np.savez_compressed(anc_npz, olmo3_base__M1__W_pre_norm2__L0=arr_ref)
+    atomic_write_json(anc_json, sanitize_json({"run_fingerprint": fp_good, "anchor_key": "olmo3:base", "anchor_data": {"transitions": ["olmo3:base->rl_zero_math"]}}))
+    anc_loaded = load_verified_cache(anc_json, fp_good, force=False)
+    assert anc_loaded is not None and anc_npz.exists()
+    with np.load(anc_npz) as zf:
+        np.testing.assert_allclose(zf["olmo3_base__M1__W_pre_norm2__L0"], arr_ref)
+
+    # 3. Verify script contains atomic Stage 1 sub-checkpointing & Stage 2 anchor caching hooks
+    src_text = (Path(__file__).resolve().parents[1] / "v6_physics" / "v6_exp3_directional_curvature_and_fisher.py").read_text(encoding="utf-8")
+    for marker in ("part1_real_secant", "part2_model_d", "part7_C1_rademacher_k", "part9_stage1b_", "stage2_anchor_"):
+        assert marker in src_text, f"Missing expected checkpoint marker: {marker}"
+
