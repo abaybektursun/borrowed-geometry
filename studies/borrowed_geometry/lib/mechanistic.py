@@ -197,16 +197,23 @@ def _set_eager_configs(cfgs: list[Any]) -> list[tuple[Any, Any]]:
     return saved
 
 
+def _get_attn_o_proj(attn: nn.Module) -> nn.Linear:
+    """Return output projection Linear (`o_proj`, `dense`, or `out_proj`)."""
+    for attr in ("o_proj", "dense", "out_proj"):
+        sub = getattr(attn, attr, None)
+        if isinstance(sub, nn.Linear):
+            return sub
+    raise ValueError(f"Unsupported attention output projection on {type(attn).__name__}")
+
+
 def _attn_head_spec(attn: nn.Module) -> tuple[int, int]:
-    """Return (n_heads, head_dim) and fail loud on o_proj shape or bias mismatch."""
+    """Return (n_heads, head_dim) and fail loud on output projection shape mismatch."""
     cfg = getattr(attn, "config", None)
-    o_proj = getattr(attn, "o_proj", None)
-    if cfg is None or not hasattr(cfg, "num_attention_heads") or not isinstance(o_proj, nn.Linear):
+    o_proj = _get_attn_o_proj(attn)
+    if cfg is None or not hasattr(cfg, "num_attention_heads"):
         raise ValueError(f"Unsupported self_attn module: {type(attn).__name__}")
-    if o_proj.bias is not None:
-        raise ValueError(f"Expected o_proj.bias is None, got shape {tuple(o_proj.bias.shape)}")
     n_heads = int(cfg.num_attention_heads)
-    raw_hd = getattr(attn, "head_dim", None)
+    raw_hd = getattr(attn, "head_dim", None) or getattr(attn, "head_size", None)
     if raw_hd is None:
         if hasattr(cfg, "_getattr_without_heterogeneous_validation"):
             raw_hd = cfg._getattr_without_heterogeneous_validation("head_dim", None)
@@ -763,9 +770,9 @@ def probe_task_attention_alignment(
         raise TypeError(f"Expected model.backbone to be FrozenHFSlice, got {type(backbone).__name__}")
     eng_map = {(int(h["layer"]), int(h["head"])): h for h in english_probe["heads"]}
     n_layers = len(backbone.layers)
-    n_heads, _ = _attn_head_spec(backbone.layers[0].self_attn)
+    n_heads, _ = _attn_head_spec(_get_layer_attention(backbone.layers[0]))
     for loc, gL in enumerate(backbone.layer_indices):
-        if _attn_head_spec(backbone.layers[loc].self_attn)[0] != n_heads:
+        if _attn_head_spec(_get_layer_attention(backbone.layers[loc]))[0] != n_heads:
             raise ValueError(f"Mismatched n_heads at slice layer {gL}")
         for h in range(n_heads):
             if (gL, h) not in eng_map:
@@ -775,7 +782,7 @@ def probe_task_attention_alignment(
     captured: list[Tensor | None] = [None] * n_layers
     handles: list[Any] = []
     old_impl = backbone.attn_impl
-    saved_cfgs = _set_eager_configs([lyr.self_attn.config for lyr in backbone.layers])
+    saved_cfgs = _set_eager_configs([_get_layer_attention(lyr).config for lyr in backbone.layers])
     was_training = model.training
     backbone.attn_impl = "eager"  # Ensures FrozenHFSlice builds explicit 4D causal mask.
     model.eval()
@@ -791,7 +798,7 @@ def probe_task_attention_alignment(
                 if not isinstance(out, tuple) or len(out) < 2 or out[1] is None:
                     raise RuntimeError(f"Layer local_idx={_loc} did not return eager attn_weights")
                 captured[_loc] = out[1].detach().float().cpu()
-            handles.append(lyr.self_attn.register_forward_hook(_hook))
+            handles.append(_get_layer_attention(lyr).register_forward_hook(_hook))
 
         for bi in range(max(1, math.ceil(n_samples / 16))):
             bs = min(16, n_samples - bi * 16)
@@ -897,9 +904,9 @@ def probe_multihop_attention_alignment(
         raise TypeError(f"Expected model.backbone to be FrozenHFSlice, got {type(backbone).__name__}")
     eng_map = {(int(h["layer"]), int(h["head"])): h for h in english_probe["heads"]}
     n_layers = len(backbone.layers)
-    n_heads, _ = _attn_head_spec(backbone.layers[0].self_attn)
+    n_heads, _ = _attn_head_spec(_get_layer_attention(backbone.layers[0]))
     for loc, gL in enumerate(backbone.layer_indices):
-        if _attn_head_spec(backbone.layers[loc].self_attn)[0] != n_heads:
+        if _attn_head_spec(_get_layer_attention(backbone.layers[loc]))[0] != n_heads:
             raise ValueError(f"Mismatched n_heads at slice layer {gL}")
         for h in range(n_heads):
             if (gL, h) not in eng_map:
@@ -909,7 +916,7 @@ def probe_multihop_attention_alignment(
     captured: list[Tensor | None] = [None] * n_layers
     handles: list[Any] = []
     old_impl = backbone.attn_impl
-    saved_cfgs = _set_eager_configs([lyr.self_attn.config for lyr in backbone.layers])
+    saved_cfgs = _set_eager_configs([_get_layer_attention(lyr).config for lyr in backbone.layers])
     was_training = model.training
     backbone.attn_impl = "eager"
     model.eval()
@@ -936,7 +943,7 @@ def probe_multihop_attention_alignment(
                 if not isinstance(out, tuple) or len(out) < 2 or out[1] is None:
                     raise RuntimeError(f"Layer local_idx={_loc} did not return eager attn_weights")
                 captured[_loc] = out[1].detach().float().cpu()
-            handles.append(lyr.self_attn.register_forward_hook(_hook))
+            handles.append(_get_layer_attention(lyr).register_forward_hook(_hook))
 
         for bi in range(max(1, math.ceil(n_samples / batch_size))):
             bs = min(batch_size, n_samples - bi * batch_size)
@@ -1090,9 +1097,9 @@ def probe_continuous_task_attention(
         raise TypeError(f"Expected model.backbone to be FrozenHFSlice, got {type(backbone).__name__}")
     eng_map = {(int(h["layer"]), int(h["head"])): h for h in english_probe["heads"]}
     n_layers = len(backbone.layers)
-    n_heads, _ = _attn_head_spec(backbone.layers[0].self_attn)
+    n_heads, _ = _attn_head_spec(_get_layer_attention(backbone.layers[0]))
     for loc, gL in enumerate(backbone.layer_indices):
-        if _attn_head_spec(backbone.layers[loc].self_attn)[0] != n_heads:
+        if _attn_head_spec(_get_layer_attention(backbone.layers[loc]))[0] != n_heads:
             raise ValueError(f"Mismatched n_heads at slice layer {gL}")
         for h in range(n_heads):
             if (gL, h) not in eng_map:
@@ -1142,7 +1149,7 @@ def probe_continuous_task_attention(
     captured: list[Tensor | None] = [None] * n_layers
     handles: list[Any] = []
     old_impl = backbone.attn_impl
-    saved_cfgs = _set_eager_configs([lyr.self_attn.config for lyr in backbone.layers])
+    saved_cfgs = _set_eager_configs([_get_layer_attention(lyr).config for lyr in backbone.layers])
     was_training = model.training
     backbone.attn_impl = "eager"  # Ensures FrozenHFSlice builds explicit 4D causal mask.
     model.eval()
@@ -1155,7 +1162,7 @@ def probe_continuous_task_attention(
                 if not isinstance(out, tuple) or len(out) < 2 or out[1] is None:
                     raise RuntimeError(f"Layer local_idx={_loc} did not return eager attn_weights")
                 captured[_loc] = out[1].detach().float().cpu()
-            handles.append(lyr.self_attn.register_forward_hook(_hook))
+            handles.append(_get_layer_attention(lyr).register_forward_hook(_hook))
 
         n_batches = max(1, math.ceil(n_samples / batch_size))
         for bi in range(n_batches):
@@ -1426,7 +1433,7 @@ def run_causal_head_ablation(
         raise ValueError(f"Unsupported ablation_modes: {ablation_modes}")
 
     n_layers = len(backbone.layers)
-    layer_specs = [_attn_head_spec(lyr.self_attn) for lyr in backbone.layers]
+    layer_specs = [_attn_head_spec(_get_layer_attention(lyr)) for lyr in backbone.layers]
     n_heads = layer_specs[0][0]
     for loc, (nh, _) in enumerate(layer_specs[1:], start=1):
         if nh != n_heads:
@@ -1487,7 +1494,7 @@ def run_causal_head_ablation(
                     B, T, _ = x.shape
                     mean_sums[_loc] += x.detach().float().reshape(B, T, n_heads, _hd).sum(dim=(0, 1)).double().cpu()
                     mean_counts[_loc] += B * T
-                cache_handles.append(lyr.self_attn.o_proj.register_forward_pre_hook(_cache_pre))
+                cache_handles.append(_get_attn_o_proj(_get_layer_attention(lyr)).register_forward_pre_hook(_cache_pre))
         try:
             baseline = _eval_once()
         finally:
@@ -1515,7 +1522,7 @@ def run_causal_head_ablation(
                         xf = x.float().reshape(B, T, n_heads, _hd).clone()
                         xf[:, :, _idx, :] = 0.0 if mode == "zero" else _mv[_idx].view(1, 1, -1, _hd)
                         return (xf.reshape(B, T, D).to(x.dtype),) + args[1:]
-                    handles.append(backbone.layers[loc].self_attn.o_proj.register_forward_pre_hook(_ablate_pre))
+                    handles.append(_get_attn_o_proj(_get_layer_attention(backbone.layers[loc])).register_forward_pre_hook(_ablate_pre))
                 return _eval_once()
             finally:
                 for h in handles:
