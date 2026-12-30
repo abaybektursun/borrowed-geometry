@@ -37,25 +37,34 @@ def _ensure_deps() -> None:
 
 
 def main() -> None:
+    import argparse
+
     _ensure_hf_token()
     _ensure_deps()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    parts = os.environ.get("EXP19A_PARTS", "a,b")
-    seeds = os.environ.get("EXP19A_SEEDS", "42,101,202")
-    models = os.environ.get("EXP19A_MODELS", "llama31_8b_inst,qwen25_7b_inst,gemma2_9b_it")
+    ap = argparse.ArgumentParser(description="AWS runner for Exp 19A KS-1")
+    ap.add_argument("--parts", default=os.environ.get("EXP19A_PARTS", "a,b"))
+    ap.add_argument("--seeds", default=os.environ.get("EXP19A_SEEDS", "42,101,202"))
+    ap.add_argument("--models", default=os.environ.get("EXP19A_MODELS", "llama31_8b_inst,qwen25_7b_inst,gemma2_9b_it"))
+    ap.add_argument("--train-steps", default=os.environ.get("EXP19A_STEPS", "3000"))
+    ap.add_argument("--batch-size", default=os.environ.get("EXP19A_BS", "64"))
+    ap.add_argument("--m-draws", default=os.environ.get("EXP19A_M_DRAWS", "10"))
+    ap.add_argument("--budget-min", default=None)  # ignored; passed by pg run
+    args, extra = ap.parse_known_args()
+
     cmd = [
         sys.executable,
         str(ROOT / "studies/borrowed_geometry/experiments/exp19a_ks1_anticopy_and_7b_census.py"),
         "--out-dir", str(OUT_DIR),
-        "--parts", parts,
-        "--seeds", seeds,
-        "--models", models,
-        "--train-steps", os.environ.get("EXP19A_STEPS", "3000"),
-        "--batch-size", os.environ.get("EXP19A_BS", "64"),
-        "--m-draws", os.environ.get("EXP19A_M_DRAWS", "10"),
+        "--parts", args.parts,
+        "--seeds", args.seeds,
+        "--models", args.models,
+        "--train-steps", str(args.train_steps),
+        "--batch-size", str(args.batch_size),
+        "--m-draws", str(args.m_draws),
         "--device", "cuda",
         "--dtype", "bfloat16",
-    ]
+    ] + extra
     if LIVE_SYNC:
         cmd += ["--s3-sync-prefix", LIVE_SYNC]
     print("[run_exp19a_aws] Executing:", " ".join(cmd), flush=True)
