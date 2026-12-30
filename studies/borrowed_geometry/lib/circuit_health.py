@@ -93,11 +93,11 @@ def _extract_model_operator_signatures(model: nn.Module, *, l_ref: int = 64) -> 
                 fro_qk = math.sqrt(max(float(((Wq_lo @ Wq_lo.T) * (Wk_lo @ Wk_lo.T)).sum().item()), 0.0))
                 tr_qk_norm = tr_qk / max(fro_qk, 1e-12)
                 # Compact sketch for fast parent-child operator drift without materializing d x d
-                qk_vecs[(li, hi)] = torch.cat([Wq_lo.reshape(-1), Wk_lo.reshape(-1)], dim=0).float().cpu()
+                qk_vecs[(li, hi)] = torch.cat([Wq_lo.reshape(-1), Wk_lo.reshape(-1)], dim=0).to(torch.bfloat16).cpu()
             else:
                 tr_qk_norm, fro_qk = 0.0, 0.0
-                qk_vecs[(li, hi)] = torch.zeros(1, dtype=torch.float32)
-            ov_vecs[(li, hi)] = torch.cat([cw.W_O[hi].reshape(-1), cw.W_V_tilde[hi].reshape(-1)], dim=0).float().cpu()
+                qk_vecs[(li, hi)] = torch.zeros(1, dtype=torch.bfloat16)
+            ov_vecs[(li, hi)] = torch.cat([cw.W_O[hi].reshape(-1), cw.W_V_tilde[hi].reshape(-1)], dim=0).to(torch.bfloat16).cpu()
             head_rows.append({
                 "layer": int(li),
                 "head": int(hi),
@@ -177,11 +177,11 @@ def stage0_weight_audit(
             tr_ov_abs_diffs.append(abs(r["tr_ov_norm"] - pr["tr_ov_norm"]))
             v_cur, v_par = cur["qk_vecs"][k], par["qk_vecs"][k]
             if v_cur.shape == v_par.shape:
-                dqk = float(torch.linalg.norm(v_cur - v_par).item() / max(float(torch.linalg.norm(v_par).item()), 1e-12))
+                dqk = float(torch.linalg.norm(v_cur.float() - v_par.float()).item() / max(float(torch.linalg.norm(v_par.float()).item()), 1e-12))
                 qk_drifts.append(dqk)
             o_cur, o_par = cur["ov_vecs"][k], par["ov_vecs"][k]
             if o_cur.shape == o_par.shape:
-                dov = float(torch.linalg.norm(o_cur - o_par).item() / max(float(torch.linalg.norm(o_par).item()), 1e-12))
+                dov = float(torch.linalg.norm(o_cur.float() - o_par.float()).item() / max(float(torch.linalg.norm(o_par.float()).item()), 1e-12))
                 ov_drifts.append(dov)
                 if k in top10_keys:
                     top10_ov_drifts.append(dov)

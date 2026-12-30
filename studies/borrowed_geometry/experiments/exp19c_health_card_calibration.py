@@ -130,17 +130,29 @@ def apply_compression_regime(
     base = getattr(model, "model", model)
     layers = list(base.layers)
     n_L = len(layers)
-    saved_weights: list[tuple[nn.Parameter, Tensor]] = []
+    saved_weights: list[tuple[nn.Parameter, Tensor | Path]] = []
     handles: list[Any] = []
+    tmp_dir: Path | None = None
 
-    # Keep backup weights on GPU VRAM when >=22 GB is free (L40S 48 GB) to avoid 32 GB CPU OOM on 8B models!
+    # Free cached VRAM first; if >=20 GB VRAM free (L40S 48 GB) keep backup in VRAM, else spill to NVMe disk (0 GB RAM!)
+    _cleanup()
     backup_on_cuda = False
     if torch.cuda.is_available() and next(model.parameters()).is_cuda:
         free_b, _ = torch.cuda.mem_get_info(next(model.parameters()).device)
-        backup_on_cuda = free_b >= 22 * (1024 ** 3)
+        backup_on_cuda = free_b >= 20 * (1024 ** 3)
+
+    if not backup_on_cuda:
+        import tempfile
+        tmp_dir = Path(tempfile.mkdtemp(prefix="exp19c_wbak_"))
 
     def _backup(param: nn.Parameter) -> None:
-        saved_weights.append((param, param.detach().clone() if backup_on_cuda else param.detach().cpu().clone()))
+        if backup_on_cuda:
+            saved_weights.append((param, param.detach().clone()))
+        else:
+            assert tmp_dir is not None
+            fp = tmp_dir / f"p_{len(saved_weights)}.pt"
+            torch.save(param.detach().cpu(), fp)
+            saved_weights.append((param, fp))
 
     try:
         if regime in ("w8a16_g128", "w4a16_g128", "w3a16_g128", "w3a16_g64", "w2a16_g128"):
@@ -247,7 +259,15 @@ def apply_compression_regime(
         if saved_weights:
             with torch.no_grad():
                 for param, orig in saved_weights:
-                    param.copy_(orig.to(device=param.device, dtype=param.dtype))
+                    if isinstance(orig, Path):
+                        t = torch.load(orig, map_location="cpu", weights_only=True)
+                        param.copy_(t.to(device=param.device, dtype=param.dtype))
+                        del t
+                    else:
+                        param.copy_(orig.to(device=param.device, dtype=param.dtype))
+        if tmp_dir is not None:
+            import shutil
+            shutil.rmtree(tmp_dir, ignore_errors=True)
         _cleanup()
 
 
@@ -504,16 +524,18 @@ def run_health_card_calibration(
                 qk_drifts = []
                 for k_h, v_cur in cur_sig["ov_vecs"].items():
                     v_par = parent_sig["ov_vecs"][k_h]
-                    ov_drifts.append(float(torch.linalg.norm(v_cur - v_par).item() / max(float(torch.linalg.norm(v_par).item()), 1e-12)))
+                    ov_drifts.append(float(torch.linalg.norm(v_cur.float() - v_par.float()).item() / max(float(torch.linalg.norm(v_par.float()).item()), 1e-12)))
                 for k_h, v_cur in cur_sig["qk_vecs"].items():
                     v_par = parent_sig["qk_vecs"][k_h]
-                    qk_drifts.append(float(torch.linalg.norm(v_cur - v_par).item() / max(float(torch.linalg.norm(v_par).item()), 1e-12)))
+                    qk_drifts.append(float(torch.linalg.norm(v_cur.float() - v_par.float()).item() / max(float(torch.linalg.norm(v_par.float()).item()), 1e-12)))
                 s0_mean_drift = float(0.5 * (np.mean(ov_drifts) + np.mean(qk_drifts))) if ov_drifts else 0.0
                 s0_summary = {
                     "mean_rel_qk_drift": float(np.mean(qk_drifts)) if qk_drifts else 0.0,
                     "mean_rel_ov_drift": float(np.mean(ov_drifts)) if ov_drifts else 0.0,
                     "mean_combined_weight_drift": s0_mean_drift,
                 }
+                del cur_sig
+                _cleanup()
 
                 s1 = stage1_live_operator_battery(
                     model, tok, device=device, audit_seed=20261230,
@@ -589,13 +611,13 @@ def run_health_card_calibration(
             for k_h, v_inst in parent_sig["ov_vecs"].items():
                 if k_h in base_sig["ov_vecs"]:
                     v_b = base_sig["ov_vecs"][k_h]
-                    d_v = float(torch.linalg.norm(v_inst - v_b).item() / max(float(torch.linalg.norm(v_b).item()), 1e-12))
+                    d_v = float(torch.linalg.norm(v_inst.float() - v_b.float()).item() / max(float(torch.linalg.norm(v_b.float()).item()), 1e-12))
                     ov_d_all.append(d_v)
                     (ov_d_top10 if k_h in top10_b else ov_d_bulk).append(d_v)
             for k_h, v_inst in parent_sig["qk_vecs"].items():
                 if k_h in base_sig["qk_vecs"]:
                     v_b = base_sig["qk_vecs"][k_h]
-                    qk_d_all.append(float(torch.linalg.norm(v_inst - v_b).item() / max(float(torch.linalg.norm(v_b).item()), 1e-12)))
+                    qk_d_all.append(float(torch.linalg.norm(v_inst.float() - v_b.float()).item() / max(float(torch.linalg.norm(v_b.float()).item()), 1e-12)))
             s0_b = {
                 "mean_rel_qk_drift": float(np.mean(qk_d_all)) if qk_d_all else 0.0,
                 "mean_rel_ov_drift": float(np.mean(ov_d_all)) if ov_d_all else 0.0,
