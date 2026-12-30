@@ -13,9 +13,28 @@ if str(_REPO_ROOT) not in sys.path:
 
 
 def _ensure_deps() -> None:
+    import importlib.metadata
     os.environ["HF_HUB_OFFLINE"] = "0"
     os.environ.pop("TRANSFORMERS_OFFLINE", None)
-    for mod, pkg in (("scipy", "scipy"), ("datasets", "datasets"), ("pyarrow", "pyarrow")):
+    if not os.environ.get("HF_TOKEN"):
+        try:
+            tok = subprocess.check_output(
+                ["aws", "ssm", "get-parameter", "--name", "/pg-lineage/hf-token", "--with-decryption",
+                 "--query", "Parameter.Value", "--output", "text", "--region", "us-east-1"],
+                stderr=subprocess.DEVNULL, text=True, timeout=15,
+            ).strip()
+            if tok:
+                os.environ["HF_TOKEN"] = tok
+                os.environ["HUGGING_FACE_HUB_TOKEN"] = tok
+        except Exception:
+            pass
+    try:
+        tf_ver = tuple(int(p) for p in importlib.metadata.version("transformers").split(".")[:2])
+    except Exception:
+        tf_ver = (0, 0)
+    if tf_ver < (5, 27):
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--upgrade", "transformers>=5.27"], check=False)
+    for mod, pkg in (("scipy", "scipy"), ("datasets", "datasets"), ("pyarrow", "pyarrow"), ("safetensors", "safetensors")):
         try:
             __import__(mod)
         except ImportError:
