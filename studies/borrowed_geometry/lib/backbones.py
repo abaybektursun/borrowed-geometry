@@ -830,6 +830,18 @@ def _load_single_layer(
             [sub_sd.pop(f"mlp.experts.{e}.down_proj.weight") for e in range(n_exp)],
             dim=0,
         )
+    # Strip legacy non-parameter buffers removed in transformers v5.x (e.g. GPTNeoX/Pythia causal mask & inv_freq)
+    # while preserving strict=True for all real weights/biases.
+    _LEGACY_IGNORABLE_BUFFERS = frozenset({
+        "attention.bias",
+        "attention.masked_bias",
+        "attention.rotary_emb.inv_freq",
+        "self_attn.rotary_emb.inv_freq",
+    })
+    expected_state_keys = set(layer.state_dict().keys())
+    for k_drop in list(sub_sd.keys()):
+        if k_drop in _LEGACY_IGNORABLE_BUFFERS and k_drop not in expected_state_keys:
+            sub_sd.pop(k_drop)
     layer.load_state_dict(sub_sd, strict=True, assign=True)
     # Materialize non-persistent weightless-RMSNorm dummy buffers (e.g., FalconMambaWeightlessRMSNorm).
     for mod in layer.modules():
