@@ -584,7 +584,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     device = _resolve_device(args.device)
-    dtype = _resolve_dtype(args.dtype, device)
+    dtype = _resolve_dtype(args.dtype, device, bool(args.dry))
     args.out_dir.mkdir(parents=True, exist_ok=True)
     parts = [s.strip().lower() for s in args.parts.split(",") if s.strip()]
 

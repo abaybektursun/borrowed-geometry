@@ -48,3 +48,9 @@ def test_exp19e_dry_end_to_end(tmp_path: Path):
     assert (tmp_path / "part1_stability.json").exists()
     assert (tmp_path / "part2_serving_bugs.json").exists()
     assert (tmp_path / "part3_confirm_n256.json").exists()
+
+    # Exercise CLI main() wiring end-to-end
+    from studies.borrowed_geometry.experiments.exp19e_serving_bugs_and_stability import main as exp19e_main
+    rc = exp19e_main(["--out-dir", str(tmp_path / "cli_dry"), "--parts", "stability", "--device", "cpu", "--dtype", "float32", "--dry"])
+    assert rc == 0
+    assert (tmp_path / "cli_dry" / "summary.json").exists()
