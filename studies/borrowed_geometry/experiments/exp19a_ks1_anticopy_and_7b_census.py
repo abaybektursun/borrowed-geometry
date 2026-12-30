@@ -822,7 +822,7 @@ def run_ks1b_intact_7b_census(
     return summary
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", type=Path, required=True)
     ap.add_argument("--parts", type=str, default="a,b")
@@ -835,7 +835,7 @@ def main() -> None:
     ap.add_argument("--dtype", type=str, default="bfloat16")
     ap.add_argument("--s3-sync-prefix", type=str, default=None)
     ap.add_argument("--dry", action="store_true")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     device = _resolve_device(args.device)
@@ -860,6 +860,7 @@ def main() -> None:
     summary["elapsed_sec"] = round(time.time() - t0, 1)
     atomic_write_json(args.out_dir / "summary.json", strip_non_json(summary))
     sync_dir_to_s3(args.out_dir, args.s3_sync_prefix)
+    return 0
     print(f"[Exp19A KS-1] COMPLETE in {summary['elapsed_sec']}s", flush=True)
 
 
