@@ -43,6 +43,7 @@ from studies.borrowed_geometry.experiments.exp17a_physics_closure import (
     _resolve_dtype,
 )
 from studies.borrowed_geometry.lib.circuit_health import (
+    _extract_model_operator_signatures,
     render_health_card_markdown,
     stage0_weight_audit,
     stage1_live_operator_battery,
@@ -483,12 +484,30 @@ def run_health_card_calibration(
 
         corpora = _load_real_eval_corpora(tok, dry=dry)
         shortgpt_order = compute_shortgpt_layer_order(model, tok, corpora["wt2_texts"], device=device)
+        parent_sig = _extract_model_operator_signatures(model, l_ref=16 if dry else 64)
         print(f"\n=== [Exp 19C] {mkey} ({repo_id}) | ShortGPT drop order[:8]={shortgpt_order[:8]} ===", flush=True)
 
         base_record: dict[str, Any] | None = None
         for reg in regimes_to_run:
             t0 = time.time()
             with apply_compression_regime(model, reg, shortgpt_order=shortgpt_order):
+                # Stage-0 static weight drift vs intact BF16 parent (zero forward pass)
+                cur_sig = _extract_model_operator_signatures(model, l_ref=16 if dry else 64)
+                ov_drifts = []
+                qk_drifts = []
+                for k_h, v_cur in cur_sig["ov_vecs"].items():
+                    v_par = parent_sig["ov_vecs"][k_h]
+                    ov_drifts.append(float(torch.linalg.norm(v_cur - v_par).item() / max(float(torch.linalg.norm(v_par).item()), 1e-12)))
+                for k_h, v_cur in cur_sig["qk_vecs"].items():
+                    v_par = parent_sig["qk_vecs"][k_h]
+                    qk_drifts.append(float(torch.linalg.norm(v_cur - v_par).item() / max(float(torch.linalg.norm(v_par).item()), 1e-12)))
+                s0_mean_drift = float(0.5 * (np.mean(ov_drifts) + np.mean(qk_drifts))) if ov_drifts else 0.0
+                s0_summary = {
+                    "mean_rel_qk_drift": float(np.mean(qk_drifts)) if qk_drifts else 0.0,
+                    "mean_rel_ov_drift": float(np.mean(ov_drifts)) if ov_drifts else 0.0,
+                    "mean_combined_weight_drift": s0_mean_drift,
+                }
+
                 s1 = stage1_live_operator_battery(
                     model, tok, device=device, audit_seed=20261230,
                     lags=(8, 16) if dry else (16, 64, 256),
@@ -512,6 +531,7 @@ def run_health_card_calibration(
                 "model_key": mkey,
                 "repo_id": repo_id,
                 "regime": reg,
+                "stage0_weight_drift": s0_summary,
                 "circuit_health_index": float(s1["circuit_health_index_100"]),
                 "stage1": s1,
                 "wikitext2_ppl": float(wt2_ppl),
@@ -530,13 +550,15 @@ def run_health_card_calibration(
                 rec["delta_log_ppl_increase"] = float(rec["log_wikitext2_ppl"] - base_record["log_wikitext2_ppl"])
                 rec["delta_downstream_drop"] = float(base_record["heldout_downstream_mean"] - rec["heldout_downstream_mean"])
                 rec["health_card_md"] = render_health_card_markdown(
-                    f"{mkey} [{reg}]", None, s1, wikitext_ppl=wt2_ppl, parent_stage1=base_record["stage1"]
+                    f"{mkey} [{reg}]",
+                    {"parent_diff": {**s0_summary, "top10_copy_head_ov_drift": s0_summary["mean_rel_ov_drift"], "bulk_head_ov_drift": s0_summary["mean_rel_ov_drift"], "mean_moe_router_drift": None}},
+                    s1, wikitext_ppl=wt2_ppl, parent_stage1=base_record["stage1"],
                 )
             records.append(rec)
             atomic_write_json(out_dir / f"ckpt_{mkey}__{reg}.json", strip_non_json(rec))
             sync_dir_to_s3(out_dir, s3_sync_prefix)
             print(
-                f"  [{mkey} | {reg:16s}] CHI={rec['circuit_health_index']:5.1f} | PPL={wt2_ppl:6.2f} | "
+                f"  [{mkey} | {reg:16s}] S0_drift={s0_mean_drift:.4f} | CHI={rec['circuit_health_index']:5.1f} | PPL={wt2_ppl:6.2f} | "
                 f"Passkey={100*passkey_acc:5.1f}% GSM8K={100*gsm_acc:5.1f}% ARC={100*arc_acc:5.1f}% (Down={100*downstream_mean:5.1f}%)",
                 flush=True,
             )
@@ -547,17 +569,21 @@ def run_health_card_calibration(
     # Global correlation audit across all perturbed checkpoints (excluding bf16 reference zero-point or including all)
     pert = [r for r in records if r["regime"] != "bf16_intact" and "delta_downstream_drop" in r]
     if len(pert) >= 3:
+        d_s0 = np.asarray([r["stage0_weight_drift"]["mean_combined_weight_drift"] for r in pert], dtype=np.float64)
         d_chi = np.asarray([r["delta_health_drop"] for r in pert], dtype=np.float64)
         d_ppl = np.asarray([r["delta_log_ppl_increase"] for r in pert], dtype=np.float64)
         d_down = np.asarray([r["delta_downstream_drop"] for r in pert], dtype=np.float64)
+        rho_s0, p_s0 = sp_stats.spearmanr(d_s0, d_down) if np.std(d_s0) > 1e-9 and np.std(d_down) > 1e-9 else (0.0, 1.0)
         rho_chi, p_chi = sp_stats.spearmanr(d_chi, d_down) if np.std(d_chi) > 1e-9 and np.std(d_down) > 1e-9 else (0.0, 1.0)
         rho_ppl, p_ppl = sp_stats.spearmanr(d_ppl, d_down) if np.std(d_ppl) > 1e-9 and np.std(d_down) > 1e-9 else (0.0, 1.0)
+        rho_s0 = 0.0 if np.isnan(rho_s0) else float(rho_s0)
+        p_s0 = 1.0 if np.isnan(p_s0) else float(p_s0)
         rho_chi = 0.0 if np.isnan(rho_chi) else float(rho_chi)
         rho_ppl = 0.0 if np.isnan(rho_ppl) else float(rho_ppl)
         p_chi = 1.0 if np.isnan(p_chi) else float(p_chi)
         p_ppl = 1.0 if np.isnan(p_ppl) else float(p_ppl)
     else:
-        rho_chi, p_chi, rho_ppl, p_ppl = 0.0, 1.0, 0.0, 1.0
+        rho_s0, p_s0, rho_chi, p_chi, rho_ppl, p_ppl = 0.0, 1.0, 0.0, 1.0, 0.0, 1.0
 
     verdict = "PASS_HEALTH_CARD" if (rho_chi >= 0.80 and (rho_chi - rho_ppl) >= 0.15 and p_chi < 0.05) else "NEEDS_MORE_CKPTS_OR_KILL"
     summary = {
@@ -566,6 +592,8 @@ def run_health_card_calibration(
         "dry": bool(dry),
         "n_checkpoints_total": len(records),
         "n_perturbed_checkpoints": len(pert),
+        "spearman_rho_stage0_weight_only": rho_s0,
+        "spearman_p_stage0_weight_only": p_s0,
         "spearman_rho_circuit_health": rho_chi,
         "spearman_p_circuit_health": p_chi,
         "spearman_rho_wikitext2_ppl": rho_ppl,
@@ -576,7 +604,7 @@ def run_health_card_calibration(
     }
     atomic_write_json(out_dir / "summary.json", strip_non_json(summary))
     sync_dir_to_s3(out_dir, s3_sync_prefix)
-    print(f"\n[Exp 19C VERDICT] {verdict} | rho(CHI)={rho_chi:+.3f} (p={p_chi:.4g}) vs rho(WT2-PPL)={rho_ppl:+.3f} (p={p_ppl:.4g})", flush=True)
+    print(f"\n[Exp 19C VERDICT] {verdict} | rho(CHI)={rho_chi:+.3f} (p={p_chi:.4g}) vs rho(WT2-PPL)={rho_ppl:+.3f} vs rho(S0-Wt)={rho_s0:+.3f}", flush=True)
     return summary
 
 
