@@ -467,6 +467,7 @@ def run_health_card_calibration(
     compute_dtype: torch.dtype,
     s3_sync_prefix: str | None,
     dry: bool,
+    include_base: bool = False,
 ) -> dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
     records: list[dict[str, Any]] = []
@@ -572,6 +573,76 @@ def run_health_card_calibration(
         del model
         _cleanup()
 
+        # Optional Base-vs-Instruct Alignment-Drift audit (+~2.5 min, zero extra VRAM peak!)
+        if include_base and (not dry) and mkey in MODEL_FAMILIES and MODEL_FAMILIES[mkey].get("base_repo_id"):
+            base_repo = MODEL_FAMILIES[mkey]["base_repo_id"]
+            t0_b = time.time()
+            base_model = AutoModelForCausalLM.from_pretrained(base_repo, dtype=compute_dtype, device_map=None).to(device).eval()
+            base_sig = _extract_model_operator_signatures(base_model, l_ref=64)
+            # Compute Instruct-vs-Base Stage-0 drift (top-10% copy heads vs bulk heads)
+            b_scores = sorted(
+                [(r["tr_qk_lo_norm"] + r["tr_ov_norm"], (r["layer"], r["head"])) for r in base_sig["head_rows"]],
+                reverse=True,
+            )
+            top10_b = {k for _, k in b_scores[: max(1, len(b_scores) // 10)]}
+            ov_d_all, qk_d_all, ov_d_top10, ov_d_bulk = [], [], [], []
+            for k_h, v_inst in parent_sig["ov_vecs"].items():
+                if k_h in base_sig["ov_vecs"]:
+                    v_b = base_sig["ov_vecs"][k_h]
+                    d_v = float(torch.linalg.norm(v_inst - v_b).item() / max(float(torch.linalg.norm(v_b).item()), 1e-12))
+                    ov_d_all.append(d_v)
+                    (ov_d_top10 if k_h in top10_b else ov_d_bulk).append(d_v)
+            for k_h, v_inst in parent_sig["qk_vecs"].items():
+                if k_h in base_sig["qk_vecs"]:
+                    v_b = base_sig["qk_vecs"][k_h]
+                    qk_d_all.append(float(torch.linalg.norm(v_inst - v_b).item() / max(float(torch.linalg.norm(v_b).item()), 1e-12)))
+            s0_b = {
+                "mean_rel_qk_drift": float(np.mean(qk_d_all)) if qk_d_all else 0.0,
+                "mean_rel_ov_drift": float(np.mean(ov_d_all)) if ov_d_all else 0.0,
+                "top10_copy_head_ov_drift": float(np.mean(ov_d_top10)) if ov_d_top10 else 0.0,
+                "bulk_head_ov_drift": float(np.mean(ov_d_bulk)) if ov_d_bulk else 0.0,
+                "mean_combined_weight_drift": float(0.5 * (np.mean(ov_d_all) + np.mean(qk_d_all))) if ov_d_all else 0.0,
+            }
+            s1_b = stage1_live_operator_battery(
+                base_model, tok, device=device, audit_seed=20261230,
+                lags=(16, 64, 256), n_seqs_per_lag=12, n_items_per_probe=24,
+            )
+            wt2_b = eval_wikitext2_ppl(base_model, tok, corpora["wt2_ids"], device=device, chunk_len=512, n_chunks=16)
+            pk_b = eval_heldout_passkey_haystack(base_model, tok, corpora["haystack"], device=device, n_items=24)
+            gsm_b = eval_heldout_gsm8k_slice(base_model, tok, corpora["gsm8k"], device=device)
+            arc_b = eval_heldout_arc_mcq(base_model, tok, corpora["arc"], device=device)
+            down_b = float((pk_b + gsm_b + arc_b) / 3.0)
+            rec_b: dict[str, Any] = {
+                "model_key": mkey,
+                "repo_id": base_repo,
+                "regime": "base_pretrained",
+                "stage0_weight_drift": s0_b,
+                "circuit_health_index": float(s1_b["circuit_health_index_100"]),
+                "stage1": s1_b,
+                "wikitext2_ppl": float(wt2_b),
+                "log_wikitext2_ppl": float(math.log(max(wt2_b, 1e-6))),
+                "heldout_passkey_acc": float(pk_b),
+                "heldout_gsm8k_acc": float(gsm_b),
+                "heldout_arc_acc": float(arc_b),
+                "heldout_downstream_mean": down_b,
+                "elapsed_sec": round(time.time() - t0_b, 1),
+            }
+            if base_record is not None:
+                rec_b["delta_health_drop"] = float(base_record["circuit_health_index"] - rec_b["circuit_health_index"])
+                rec_b["delta_ppl_increase"] = float(rec_b["wikitext2_ppl"] - base_record["wikitext2_ppl"])
+                rec_b["delta_log_ppl_increase"] = float(rec_b["log_wikitext2_ppl"] - base_record["log_wikitext2_ppl"])
+                rec_b["delta_downstream_drop"] = float(base_record["heldout_downstream_mean"] - rec_b["heldout_downstream_mean"])
+            records.append(rec_b)
+            atomic_write_json(out_dir / f"ckpt_{mkey}__base_pretrained.json", strip_non_json(rec_b))
+            sync_dir_to_s3(out_dir, s3_sync_prefix)
+            print(
+                f"  [{mkey} | base_pretrained ] S0_top10={s0_b['top10_copy_head_ov_drift']:.4f} vs bulk={s0_b['bulk_head_ov_drift']:.4f} | "
+                f"CHI={rec_b['circuit_health_index']:5.1f} | PPL={wt2_b:6.2f} | Passkey={100*pk_b:5.1f}% GSM8K={100*gsm_b:5.1f}% ARC={100*arc_b:5.1f}%",
+                flush=True,
+            )
+            del base_model
+            _cleanup()
+
     # Global correlation audit across all perturbed checkpoints (excluding bf16 reference zero-point or including all)
     pert = [r for r in records if r["regime"] != "bf16_intact" and "delta_downstream_drop" in r]
     if len(pert) >= 3:
@@ -626,6 +697,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--device", type=str, default="auto")
     ap.add_argument("--dtype", type=str, default="bfloat16")
     ap.add_argument("--s3-sync-prefix", type=str, default=None)
+    ap.add_argument("--include-base", action="store_true")
     ap.add_argument("--dry", action="store_true")
     args = ap.parse_args(argv)
 
@@ -636,6 +708,7 @@ def main(argv: list[str] | None = None) -> int:
     run_health_card_calibration(
         args.out_dir, models=models, regimes=regimes, device=device,
         compute_dtype=compute_dtype, s3_sync_prefix=args.s3_sync_prefix, dry=args.dry,
+        include_base=bool(args.include_base),
     )
     return 0
 
