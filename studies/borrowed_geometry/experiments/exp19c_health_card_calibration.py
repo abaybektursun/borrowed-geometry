@@ -527,7 +527,7 @@ def run_health_card_calibration(
             from transformers import AutoModelForCausalLM, AutoTokenizer
             repo_id = MODEL_FAMILIES[mkey]["repo_id"]
             tok = AutoTokenizer.from_pretrained(repo_id)
-            model = AutoModelForCausalLM.from_pretrained(repo_id, dtype=compute_dtype, device_map=None).to(device).eval()
+            model = AutoModelForCausalLM.from_pretrained(repo_id, dtype=compute_dtype, low_cpu_mem_usage=True, device_map={"": device}).eval()
 
         corpora = _load_real_eval_corpora(tok, dry=dry)
         shortgpt_order = compute_shortgpt_layer_order(model, tok, corpora["wt2_texts"], device=device)
@@ -619,7 +619,7 @@ def run_health_card_calibration(
         if include_base and (not dry) and mkey in MODEL_FAMILIES and MODEL_FAMILIES[mkey].get("base_repo_id"):
             base_repo = MODEL_FAMILIES[mkey]["base_repo_id"]
             t0_b = time.time()
-            base_model = AutoModelForCausalLM.from_pretrained(base_repo, dtype=compute_dtype, device_map=None).to(device).eval()
+            base_model = AutoModelForCausalLM.from_pretrained(base_repo, dtype=compute_dtype, low_cpu_mem_usage=True, device_map={"": device}).eval()
             base_sig = _extract_model_operator_signatures(base_model, l_ref=64)
             # Compute Instruct-vs-Base Stage-0 drift (top-10% copy heads vs bulk heads)
             b_scores = sorted(

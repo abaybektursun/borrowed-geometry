@@ -396,16 +396,26 @@ def run_part_serving(
     compute_dtype: torch.dtype,
     s3_sync_prefix: str | None,
     dry: bool,
+    serving_models: Sequence[str] | None = None,
+    serving_lags: Sequence[int] | None = None,
 ) -> dict[str, Any]:
     print("\n================ [Exp 19E-2] Production Serving Silent-Failure & Native FP8 Audit ================", flush=True)
-    models = (
-        [{"key": "dry_llama", "repo_id": "dry"}]
-        if dry
-        else [
-            {"key": "qwen25_7b_inst", "repo_id": "Qwen/Qwen2.5-7B-Instruct"},
-            {"key": "llama31_8b_inst", "repo_id": "NousResearch/Meta-Llama-3.1-8B-Instruct"},
+    known_models = {
+        "qwen25_7b_inst": "Qwen/Qwen2.5-7B-Instruct",
+        "llama31_8b_inst": "NousResearch/Meta-Llama-3.1-8B-Instruct",
+        "qwen25_3b_inst": "Qwen/Qwen2.5-3B-Instruct",
+        "llama32_3b_inst": "unsloth/Llama-3.2-3B-Instruct",
+    }
+    if dry:
+        models = [{"key": "dry_llama", "repo_id": "dry"}]
+    elif serving_models:
+        models = [{"key": k, "repo_id": known_models[k]} for k in serving_models]
+    else:
+        models = [
+            {"key": "qwen25_7b_inst", "repo_id": known_models["qwen25_7b_inst"]},
+            {"key": "llama31_8b_inst", "repo_id": known_models["llama31_8b_inst"]},
         ]
-    )
+    lags_use = (8, 16) if dry else (tuple(int(x) for x in serving_lags) if serving_lags else (16, 64, 256, 512))
     regimes = SERVING_REGIMES if not dry else SERVING_REGIMES
     all_rows: list[dict[str, Any]] = []
 
@@ -428,8 +438,8 @@ def run_part_serving(
             with apply_serving_regime(model, reg):
                 s1 = stage1_live_operator_battery(
                     model, tok, device=device, audit_seed=20261230,
-                    lags=(8, 16) if dry else (16, 64, 256, 512),
-                    n_seqs_per_lag=3 if dry else 12,
+                    lags=lags_use,
+                    n_seqs_per_lag=3 if dry else (6 if max(lags_use) >= 1024 else 12),
                     n_items_per_probe=4 if dry else 24,
                 )
                 ppl = eval_wikitext2_ppl(
@@ -574,6 +584,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Exp 19E: Serving Silent-Bug Audit, 5-Seed Stability & n=256 Confirmation")
     p.add_argument("--out-dir", type=Path, required=True)
     p.add_argument("--parts", type=str, default="stability,serving,confirm")
+    p.add_argument("--serving-models", type=str, default=None)
+    p.add_argument("--serving-lags", type=str, default=None)
     p.add_argument("--device", type=str, default="auto")
     p.add_argument("--dtype", type=str, default="bfloat16")
     p.add_argument("--s3-sync-prefix", type=str, default=None)
@@ -587,12 +599,14 @@ def main(argv: list[str] | None = None) -> int:
     dtype = _resolve_dtype(args.dtype, device, bool(args.dry))
     args.out_dir.mkdir(parents=True, exist_ok=True)
     parts = [s.strip().lower() for s in args.parts.split(",") if s.strip()]
+    s_models = [s.strip() for s in args.serving_models.split(",") if s.strip()] if args.serving_models else None
+    s_lags = [int(s.strip()) for s in args.serving_lags.split(",") if s.strip()] if args.serving_lags else None
 
     summary: dict[str, Any] = {"schema_version": SCHEMA_VERSION, "experiment": "exp19e_serving_bugs_and_stability", "dry": bool(args.dry)}
     if "stability" in parts:
         summary["stability"] = run_part_stability(args.out_dir, device=device, compute_dtype=dtype, s3_sync_prefix=args.s3_sync_prefix, dry=args.dry)
     if "serving" in parts:
-        summary["serving"] = run_part_serving(args.out_dir, device=device, compute_dtype=dtype, s3_sync_prefix=args.s3_sync_prefix, dry=args.dry)
+        summary["serving"] = run_part_serving(args.out_dir, device=device, compute_dtype=dtype, s3_sync_prefix=args.s3_sync_prefix, dry=args.dry, serving_models=s_models, serving_lags=s_lags)
     if "confirm" in parts:
         summary["confirm"] = run_part_confirm(args.out_dir, device=device, compute_dtype=dtype, s3_sync_prefix=args.s3_sync_prefix, dry=args.dry)
 
