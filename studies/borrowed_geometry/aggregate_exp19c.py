@@ -72,21 +72,37 @@ def aggregate_exp19c(root_dir: Path, out_json: Path | None = None, out_md: Path 
     def _eval_subset(subset: list[dict[str, Any]], label: str) -> dict[str, Any]:
         if len(subset) < 3:
             return {"label": label, "n": len(subset), "insufficient": True}
+        base_by_model = {r["model_key"]: r for r in records if r["regime"] == "bf16_intact"}
+
+        def _margin_score(r: dict[str, Any]) -> float:
+            """Continuous operator health combining induction margin, multi-hop margin, and trace/stop integrity."""
+            s1 = r["stage1"]
+            p1 = s1["induction_lag_margin"]
+            p2 = s1["multihop_pointer_chasing"]
+            p4 = s1["trace_termination_integrity"]
+            # Sigmoid-normalized continuous margins + accuracy (zero task-specific tuning)
+            m1 = 1.0 / (1.0 + math.exp(-0.5 * float(p1["mean_signed_margin"])))
+            m2 = 1.0 / (1.0 + math.exp(-0.5 * float(p2["mean_cand_margin"])))
+            t4 = float(p4["final_state_cand_acc"]) * (1.0 - float(p4["greedy_rep4_loop_rate"]))
+            return 100.0 * (0.35 * (0.5 * float(p1["mean_top1_acc"]) + 0.5 * m1) + 0.35 * (0.5 * float(p2["mean_cand_acc"]) + 0.5 * m2) + 0.30 * max(0.0, t4))
+
         d_chi = np.asarray([r["delta_health_drop"] for r in subset], dtype=np.float64)
+        d_mchi = np.asarray([_margin_score(base_by_model[r["model_key"]]) - _margin_score(r) for r in subset], dtype=np.float64)
         d_ppl = np.asarray([r["delta_log_ppl_increase"] for r in subset], dtype=np.float64)
         d_s0 = np.asarray([r["stage0_weight_drift"]["mean_combined_weight_drift"] for r in subset], dtype=np.float64)
         d_down = np.asarray([r["delta_downstream_drop"] for r in subset], dtype=np.float64)
 
         # Individual primitive correlations + per-benchmark correlations
-        base_by_model = {r["model_key"]: r for r in records if r["regime"] == "bf16_intact"}
         d_passkey = np.asarray([base_by_model[r["model_key"]]["heldout_passkey_acc"] - r["heldout_passkey_acc"] for r in subset])
         d_gsm8k = np.asarray([base_by_model[r["model_key"]]["heldout_gsm8k_acc"] - r["heldout_gsm8k_acc"] for r in subset])
         d_arc = np.asarray([base_by_model[r["model_key"]]["heldout_arc_acc"] - r["heldout_arc_acc"] for r in subset])
 
         r_chi, p_chi = _safe_spearman(d_chi, d_down)
+        r_mchi, p_mchi = _safe_spearman(d_mchi, d_down)
         r_ppl, p_ppl = _safe_spearman(d_ppl, d_down)
         r_s0, p_s0 = _safe_spearman(d_s0, d_down)
         boot = _paired_bootstrap_delta_rho(d_chi, d_ppl, d_down)
+        boot_m = _paired_bootstrap_delta_rho(d_mchi, d_ppl, d_down)
 
         # Silent failure detection: downstream drops >= 10pp while WT2 PPL increases < 5% (ratio < 1.05)
         silent_cases = []
@@ -110,16 +126,19 @@ def aggregate_exp19c(root_dir: Path, out_json: Path | None = None, out_md: Path 
             "label": label,
             "n": len(subset),
             "spearman_chi": {"rho": r_chi, "p": p_chi},
+            "spearman_margin_chi": {"rho": r_mchi, "p": p_mchi},
             "spearman_wt2_log_ppl": {"rho": r_ppl, "p": p_ppl},
             "spearman_stage0_wt": {"rho": r_s0, "p": p_s0},
             "bootstrap_chi_minus_ppl": boot,
+            "bootstrap_mchi_minus_ppl": boot_m,
             "by_benchmark": {
-                "passkey": {"chi": _safe_spearman(d_chi, d_passkey)[0], "ppl": _safe_spearman(d_ppl, d_passkey)[0]},
-                "gsm8k": {"chi": _safe_spearman(d_chi, d_gsm8k)[0], "ppl": _safe_spearman(d_ppl, d_gsm8k)[0]},
-                "arc": {"chi": _safe_spearman(d_chi, d_arc)[0], "ppl": _safe_spearman(d_ppl, d_arc)[0]},
+                "passkey": {"chi": _safe_spearman(d_chi, d_passkey)[0], "mchi": _safe_spearman(d_mchi, d_passkey)[0], "ppl": _safe_spearman(d_ppl, d_passkey)[0]},
+                "gsm8k": {"chi": _safe_spearman(d_chi, d_gsm8k)[0], "mchi": _safe_spearman(d_mchi, d_gsm8k)[0], "ppl": _safe_spearman(d_ppl, d_gsm8k)[0]},
+                "arc": {"chi": _safe_spearman(d_chi, d_arc)[0], "mchi": _safe_spearman(d_mchi, d_arc)[0], "ppl": _safe_spearman(d_ppl, d_arc)[0]},
             },
             "silent_failures_caught": silent_cases,
-            "pass_bar": bool(r_chi >= 0.80 and (r_chi - r_ppl) >= 0.15 and boot["p_one_sided_gt0"] < 0.05),
+            "pass_bar_chi": bool(r_chi >= 0.80 and (r_chi - r_ppl) >= 0.15 and boot["p_one_sided_gt0"] < 0.05),
+            "pass_bar_mchi": bool(r_mchi >= 0.80 and (r_mchi - r_ppl) >= 0.15 and boot_m["p_one_sided_gt0"] < 0.05),
         }
 
     per_model: dict[str, Any] = {}
@@ -156,7 +175,7 @@ def aggregate_exp19c(root_dir: Path, out_json: Path | None = None, out_md: Path 
                 f"- **WikiText-2 log-PPL:** `rho = {pc['spearman_wt2_log_ppl']['rho']:+.3f}` (`p = {pc['spearman_wt2_log_ppl']['p']:.3g}`)",
                 f"- **Stage-0 Weight-Only:** `rho = {pc['spearman_stage0_wt']['rho']:+.3f}` (`p = {pc['spearman_stage0_wt']['p']:.3g}`)",
                 f"- **Paired Bootstrap Δρ (CHI − PPL):** `{b['obs_delta_rho']:+.3f}` (`95% CI [{b['ci95_lo']:+.3f}, {b['ci95_hi']:+.3f}]`, `p = {b['p_one_sided_gt0']:.4g}`)",
-                f"- **Pre-Registered Bar (`rho >= 0.80, Δrho >= +0.15, p < 0.05`):** `{'PASS' if pc['pass_bar'] else 'FAIL/PARTIAL'}`",
+                f"- **Pre-Registered Bar (`rho >= 0.80, Δrho >= +0.15, p < 0.05`):** `CHI={'PASS' if pc['pass_bar_chi'] else 'FAIL/PARTIAL'}` | `M-CHI={'PASS' if pc['pass_bar_mchi'] else 'FAIL/PARTIAL'}`",
                 "",
                 "### Silent Failures (Downstream Drop >= 10pp while WT2 PPL Ratio <= 1.10x)",
             ]

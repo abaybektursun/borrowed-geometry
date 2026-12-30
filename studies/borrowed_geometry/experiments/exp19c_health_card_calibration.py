@@ -65,6 +65,14 @@ MODEL_FAMILIES: dict[str, dict[str, str]] = {
         "repo_id": "NousResearch/Meta-Llama-3.1-8B-Instruct",
         "base_repo_id": "NousResearch/Meta-Llama-3.1-8B",
     },
+    "mistral7b_inst": {
+        "repo_id": "unsloth/mistral-7b-instruct-v0.3",
+        "base_repo_id": "unsloth/mistral-7b-v0.3",
+    },
+    "gemma2_9b_it": {
+        "repo_id": "unsloth/gemma-2-9b-it",
+        "base_repo_id": "unsloth/gemma-2-9b",
+    },
 }
 
 
