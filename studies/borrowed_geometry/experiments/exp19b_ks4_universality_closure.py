@@ -891,7 +891,8 @@ def fit_shared_encoder_c1a_c2(
     best_lr = 3e-3
 
     for lr in (3e-3, 1e-2):
-        with torch.random.fork_rng(devices=[dev.index] if dev.type == "cuda" else []):
+        cuda_devs = [dev.index if dev.index is not None else torch.cuda.current_device()] if dev.type == "cuda" else []
+        with torch.random.fork_rng(devices=cuda_devs):
             torch.manual_seed(int(seed))
             inp_enc = nn.Linear(view_c1a.input_dim, hidden).to(dev)
             stats_m = ScalarRMSMatcher(1.0).to(dev)
