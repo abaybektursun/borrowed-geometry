@@ -630,11 +630,22 @@ def stage1_live_operator_battery(
         + p3["cand_acc"]
         + max(0.0, p4["final_state_cand_acc"] * (1.0 - p4["greedy_rep4_loop_rate"]))
     )
+    # Continuous Margin-Aware Circuit Health Index (M-CHI, 0..100): catches pre-cliff logit-margin
+    # contraction under W4A4/NF4/KV-Q3/ShortGPT before discrete top-1 accuracy drops.
+    m1 = 1.0 / (1.0 + math.exp(-0.5 * float(p1["mean_signed_margin"])))
+    m2 = 1.0 / (1.0 + math.exp(-0.5 * float(p2["mean_cand_margin"])))
+    t4 = max(0.0, float(p4["final_state_cand_acc"]) * (1.0 - float(p4["greedy_rep4_loop_rate"])))
+    margin_health_index = 100.0 * (
+        0.35 * (0.5 * float(p1["mean_top1_acc"]) + 0.5 * m1)
+        + 0.35 * (0.5 * float(p2["mean_cand_acc"]) + 0.5 * m2)
+        + 0.30 * t4
+    )
 
     return {
         "stage": "stage1_live_operator_battery",
         "audit_seed": int(audit_seed),
         "circuit_health_index_100": round(float(health_index), 2),
+        "margin_circuit_health_index_100": round(float(margin_health_index), 2),
         "induction_lag_margin": p1,
         "multihop_pointer_chasing": p2,
         "icl_rule_override": p3,
@@ -666,9 +677,23 @@ def render_health_card_markdown(
         d = cur_v - float(ref)
         return f"{d:+.3f}"
 
+    mchi = stage1.get("margin_circuit_health_index_100")
+    mchi_str = f" | **Margin-CHI (M-CHI):** `{mchi:.2f} / 100`" if mchi is not None else ""
+    status_tag = ""
+    if parent_stage1 is not None and mchi is not None and parent_stage1.get("margin_circuit_health_index_100") is not None:
+        dm = float(mchi) - float(parent_stage1["margin_circuit_health_index_100"])
+        if dm >= -3.0:
+            status_tag = f" | **Gate:** `GREEN (ΔM-CHI={dm:+.2f})`"
+        elif dm >= -8.0:
+            status_tag = f" | **Gate:** `YELLOW (ΔM-CHI={dm:+.2f})`"
+        else:
+            status_tag = f" | **Gate:** `RED (ΔM-CHI={dm:+.2f})`"
+
     lines = [
         f"## Circuit Health Card — `{model_name}`",
-        f"- **Composite Circuit Health Index:** `{stage1['circuit_health_index_100']:.2f} / 100`"
+        f"- **Composite CHI:** `{stage1['circuit_health_index_100']:.2f} / 100`"
+        + mchi_str
+        + status_tag
         + (f" | **WikiText-2 PPL:** `{wikitext_ppl:.3f}`" if wikitext_ppl is not None else "")
         + f" | **Audit Runtime:** `{stage1['elapsed_sec']:.1f}s` (seed=`{stage1['audit_seed']}`)",
         "",
