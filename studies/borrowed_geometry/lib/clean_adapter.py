@@ -50,41 +50,45 @@ def _resolve_slice_layers_and_o_proj(model_or_backbone: nn.Module) -> tuple[list
 
 
 def _get_o_proj_and_nheads(layer: nn.Module) -> tuple[nn.Linear, int, int]:
-    """Return ``(proj, n_heads, head_dim)`` and fail loudly on shape or bias mismatch."""
+    """Return ``(proj, n_heads, head_dim)`` across standard HF blocks (Qwen, Llama,
+    Mistral, GPTNeoX/Pythia with non-null dense.bias) AND flat ProGenAttnOnlyLayer
+    (where ``out_proj`` and ``n_head`` live directly on ``layer``).
+
+    Pre-hooking the input of ``proj`` leaves any additive output bias ``proj.bias``
+    mathematically untouched, so non-null output biases (e.g. Pythia ``dense.bias``)
+    are exact and safe.
+    """
     attn = getattr(layer, "self_attn", None)
     if attn is None:
         attn = getattr(layer, "attention", None)
     if attn is None:
         attn = getattr(layer, "attn", None)
-    if attn is None:
-        raise ValueError(f"Cannot locate attention submodule on {type(layer).__name__}")
+    # Support flat blocks like ProGenAttnOnlyLayer where out_proj sits directly on layer
+    target_mod = attn if attn is not None else layer
 
     proj = None
     for attr in ("o_proj", "out_proj", "dense", "c_proj"):
-        cand = getattr(attn, attr, None)
+        cand = getattr(target_mod, attr, None)
         if isinstance(cand, nn.Linear):
             proj = cand
             break
     if proj is None:
-        raise ValueError(f"Cannot locate linear output projection on {type(attn).__name__}")
-    if proj.bias is not None:
-        raise ValueError(
-            f"Expected output projection bias is None for clean head ablation, "
-            f"got shape {tuple(proj.bias.shape)} on {type(attn).__name__}"
-        )
+        raise ValueError(f"Cannot locate linear output projection on {type(layer).__name__}")
 
-    cfg = getattr(attn, "config", None)
+    cfg = getattr(target_mod, "config", None) or getattr(layer, "config", None)
     n_heads = None
     if cfg is not None and hasattr(cfg, "num_attention_heads"):
         n_heads = int(cfg.num_attention_heads)
-    elif hasattr(attn, "num_heads"):
-        n_heads = int(attn.num_heads)
-    elif hasattr(attn, "n_heads"):
-        n_heads = int(attn.n_heads)
+    elif hasattr(target_mod, "num_heads"):
+        n_heads = int(target_mod.num_heads)
+    elif hasattr(target_mod, "n_heads"):
+        n_heads = int(target_mod.n_heads)
+    elif hasattr(target_mod, "n_head"):
+        n_heads = int(target_mod.n_head)
     if n_heads is None or n_heads <= 0:
-        raise ValueError(f"Cannot infer num_attention_heads on {type(attn).__name__}")
+        raise ValueError(f"Cannot infer num_attention_heads on {type(target_mod).__name__}")
 
-    raw_hd = getattr(attn, "head_dim", None)
+    raw_hd = getattr(target_mod, "head_dim", None)
     if raw_hd is None and cfg is not None:
         if hasattr(cfg, "_getattr_without_heterogeneous_validation"):
             raw_hd = cfg._getattr_without_heterogeneous_validation("head_dim", None)

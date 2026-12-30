@@ -601,6 +601,15 @@ def _resolve_text_model_classes(
     skel_cfg = _remap_text_config_for_layers(text_cfg, [0])
     if attn_impl is not None:
         skel_cfg._attn_implementation = attn_impl
+    # Pre-import torch._dynamo / transformers.generation outside torch.device("meta"):
+    # transformers >=5.27 triggers @torch.compiler.disable during lazy model imports,
+    # whose populate_builtin_to_tensor_fn_map() calls Tensor.item() and crashes if
+    # imported for the first time inside a meta-device context on torch 2.6.
+    try:
+        import torch._dynamo  # noqa: F401
+        from transformers.generation import GenerationMixin  # noqa: F401
+    except Exception:
+        pass
     with torch.device("meta"):
         skel = AutoModel.from_config(skel_cfg)
 

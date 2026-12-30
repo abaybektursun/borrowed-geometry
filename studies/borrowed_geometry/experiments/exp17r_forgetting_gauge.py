@@ -399,14 +399,29 @@ class ForgettingGaugeBackbone(nn.Module):
         h = x.to(dtype=self.compute_dtype)
         device = h.device
         # Native HF BLOOM ALiBi tensor [B * H, 1, T] scaled by gauge_param (0.0 = DELETE ALiBi!)
+        # OR exact lag-clipped ALiBi [B * H, T, T]: B_{h,i,j} = -m_h * min(i - j, K_clip),
+        # which preserves exact local lag-1/lag-2 positional binding while zeroing long-range
+        # forgetting slope (solving the NoPE symmetry-collapse confound of scale=0.0!).
         ones_2d = torch.ones((B, T), dtype=torch.long, device=device)
-        alibi = build_alibi_tensor(ones_2d, self.n_heads, h.dtype)
-        if self.gauge_mode == "alibi_scale":
-            alibi = alibi * float(self.gauge_param)
-        elif self.gauge_mode == "none":
-            alibi = torch.zeros_like(alibi)
+        if self.gauge_mode == "alibi_clip":
+            slopes = compute_alibi_slopes(self.n_heads).to(device=device, dtype=torch.float32)  # [H]
+            idx = torch.arange(T, device=device, dtype=torch.float32)
+            dist = (idx.unsqueeze(1) - idx.unsqueeze(0)).clamp(min=0.0, max=float(self.gauge_param))
+            alibi = (
+                (-slopes.view(1, self.n_heads, 1, 1) * dist.view(1, 1, T, T))
+                .expand(B, self.n_heads, T, T)
+                .reshape(B * self.n_heads, T, T)
+                .to(dtype=h.dtype)
+                .contiguous()
+            )
         else:
-            raise ValueError(f"Unsupported BLOOM gauge mode {self.gauge_mode!r}")
+            alibi = build_alibi_tensor(ones_2d, self.n_heads, h.dtype)
+            if self.gauge_mode == "alibi_scale":
+                alibi = alibi * float(self.gauge_param)
+            elif self.gauge_mode == "none":
+                alibi = torch.zeros_like(alibi)
+            else:
+                raise ValueError(f"Unsupported BLOOM gauge mode {self.gauge_mode!r}")
 
         causal_mask = torch.triu(
             torch.full((1, 1, T, T), float(torch.finfo(h.dtype).min), dtype=h.dtype, device=device),

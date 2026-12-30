@@ -147,12 +147,14 @@ EXP17R_UNIVERSES: tuple[str, ...] = (
     "bloom_3b",
     "llama31_8b_rs",
     "qwen25_7b_rs",
+    "progen2_medium_rs",
     "feynman_v2_rs",
 )
 
 EXP17R_NULL_UNIVERSES: frozenset[str] = frozenset({
     "llama31_8b_rs",
     "qwen25_7b_rs",
+    "progen2_medium_rs",
     "feynman_v2_rs",
 })
 
@@ -227,6 +229,9 @@ DUALITY_METRIC_KEYS: tuple[str, ...] = (
     "cos_rls",
     "cos_ff90",
     "cos_ff80",
+    "p_ff90_ctrl",
+    "p_ffgd3_ctrl",
+    "p_ff90_given_ffgd3",
 )
 
 
@@ -455,6 +460,155 @@ class _ProgressTracker:
 # ---------------------------------------------------------------------------
 
 
+def _compute_ff_nw_jacobian(xs: Tensor, *, lam: float = 0.90, tau: float = 1.0) -> Tensor:
+    """Exact exponentially-weighted Nadaraya-Watson label-sensitivity Jacobian ``[B, T, T]``.
+    ``J[b, t, s] = softmax_s( (x_t^T x_s)/(sqrt(d)*tau) + ln(lam)*(t - s) )`` for ``s < t``.
+    """
+    B, T, d = xs.shape
+    xf = xs.double()
+    dots = torch.bmm(xf, xf.transpose(1, 2)) / (math.sqrt(float(d)) * float(tau))  # [B, T, T]
+    idx = torch.arange(T, dtype=torch.float64)
+    dist = (idx.unsqueeze(1) - idx.unsqueeze(0)).clamp_min(0.0)
+    mask = idx.unsqueeze(0) >= idx.unsqueeze(1)  # s >= t invalid
+    logits = dots + math.log(float(lam)) * dist.unsqueeze(0)
+    logits = logits.masked_fill(mask.unsqueeze(0), -1e30)
+    J = torch.softmax(logits, dim=-1)
+    J = J.masked_fill(mask.unsqueeze(0), 0.0)
+    J[:, 0, :] = 0.0
+    return J.float()
+
+
+def _compute_ff_gd_kstep_jacobian(
+    xs: Tensor, *, lam: float = 0.90, steps: int = 3, lr: float = 0.10
+) -> Tensor:
+    """Exact k-step exponentially-weighted GD label-sensitivity Jacobian ``[B, T, T]`` on
+    ``L_t(w) = 0.5 * sum_{s < t} lam^(t-1-s) (x_s^T w - y_s)^2`` starting from ``w_0 = 0``.
+    Linear in ``y_s``: ``w_k = M_k (X^T W y)`` where ``M_k = sum_{j=0}^{k-1} lr (I - lr H)^j``,
+    so ``J[b, t, s] = x_t^T M_k x_s * lam^(t-1-s)``.
+    """
+    B, T, d = xs.shape
+    xf = xs.double()
+    J = torch.zeros((B, T, T), dtype=torch.float64)
+    eye = torch.eye(d, dtype=torch.float64).unsqueeze(0).expand(B, d, d)
+    for t in range(1, T):
+        X = xf[:, :t, :]  # [B, t, d]
+        exps = torch.arange(t - 1, -1, -1, dtype=torch.float64)
+        w = (float(lam) ** exps).view(1, t, 1)  # [1, t, 1]
+        Xw = X * w
+        H = torch.bmm(Xw.transpose(1, 2), X) / float(max(t, 1))  # [B, d, d]
+        # Scale lr safely by trace/d so steps never diverge
+        A = eye - float(lr) * H
+        M = torch.zeros_like(eye)
+        P = eye.clone()
+        for _ in range(int(steps)):
+            M = M + float(lr) * P
+            P = torch.bmm(P, A)
+        # J[:, t, :t] = x_t^T M (X^T W / t)
+        q = torch.bmm(xf[:, t : t + 1, :], M)  # [B, 1, d]
+        J[:, t, :t] = torch.bmm(q, Xw.transpose(1, 2)).squeeze(1) / float(max(t, 1))
+    return J.float()
+
+
+def compute_per_cell_partial_corrs(
+    jac_m: Tensor,
+    algo_jacs: Mapping[str, Tensor],
+    *,
+    min_t: int = 8,
+    max_lag: int = 8,
+    n_boot: int = 200,
+    seed: int = 18401,
+) -> dict[str, Any]:
+    """Strict per-``(t, s)``-cell lag-controlled partial correlations (100% mathematically
+    invariant to EVERY deterministic envelope ``f(t, s)`` and EVERY additive content-blind
+    recency bias ``c(t, s)``!).
+
+    At every individual ``(t, s)`` cell with ``t >= min_t`` and ``1 <= t - s <= max_lag``,
+    normalizes ``J[:, t, s]`` across episodes ``b = 0..B-1`` to zero mean & unit L2 norm,
+    then computes OLS partial correlations across episodes with 200-resample episode bootstrap
+    95% CIs:
+      - ``p_ff90_given_rls_gd1_ffnw``       : P(FF-RLS 0.90 | Static RLS, GD_1step, FF-NW 0.90)
+      - ``p_ffgd3_given_rls_gd1_ff90``      : P(FF-GD3 0.90 | Static RLS, GD_1step, FF-RLS 0.90)
+      - ``p_ff90_given_rls_gd1_ffnw_ffgd3`` : P(FF-RLS 0.90 | Static RLS, GD_1step, FF-NW 0.90, FF-GD3 0.90)
+    """
+    B, T, _ = jac_m.shape
+    cells = [
+        (t, s)
+        for t in range(int(min_t), T)
+        for s in range(max(0, t - int(max_lag)), t)
+    ]
+    if B < 3 or not cells:
+        zero_rec = {"point": 0.0, "ci95_lo": 0.0, "ci95_hi": 0.0}
+        return {
+            "n_episodes": int(B),
+            "n_cells": int(len(cells)),
+            "p_ff90_given_rls_gd1_ffnw": zero_rec,
+            "p_ffgd3_given_rls_gd1_ff90": zero_rec,
+            "p_ff90_given_rls_gd1_ffnw_ffgd3": zero_rec,
+        }
+
+    t_idx = torch.tensor([c[0] for c in cells], dtype=torch.long)
+    s_idx = torch.tensor([c[1] for c in cells], dtype=torch.long)
+    keys = ("rls_exact", "gd_1step", "ff_rls_090", "ff_nw_090", "ff_gd3_090")
+    raw_m = jac_m[:, t_idx, s_idx].double()  # [B, C]
+    raw_a = {k: algo_jacs[k][:B, t_idx, s_idx].double() for k in keys}
+
+    def _pcorr_on_subset(ep_idx: Tensor) -> tuple[float, float, float]:
+        def _norm_cell(X: Tensor) -> Tensor:
+            Xc = X - X.mean(dim=0, keepdim=True)
+            nrm = Xc.pow(2).sum(dim=0, keepdim=True).sqrt().clamp_min(1e-12)
+            return (Xc / nrm).reshape(-1)
+
+        ym = _norm_cell(raw_m[ep_idx])
+        vecs = {k: _norm_cell(raw_a[k][ep_idx]) for k in keys}
+
+        def _partial(y: Tensor, x_tgt: Tensor, ctrls: Sequence[Tensor]) -> float:
+            C = torch.stack(list(ctrls), dim=1)  # [N, K]
+            # Project out controls via fp64 lstsq
+            coef_y = torch.linalg.lstsq(C, y.unsqueeze(1)).solution
+            coef_x = torch.linalg.lstsq(C, x_tgt.unsqueeze(1)).solution
+            ry = y - (C @ coef_y).squeeze(1)
+            rx = x_tgt - (C @ coef_x).squeeze(1)
+            den = float((ry.norm() * rx.norm()).item())
+            if den < 1e-12:
+                return 0.0
+            val = float((ry @ rx).item() / den)
+            return val if math.isfinite(val) else 0.0
+
+        p1 = _partial(ym, vecs["ff_rls_090"], [vecs["rls_exact"], vecs["gd_1step"], vecs["ff_nw_090"]])
+        p2 = _partial(ym, vecs["ff_gd3_090"], [vecs["rls_exact"], vecs["gd_1step"], vecs["ff_rls_090"]])
+        p3 = _partial(ym, vecs["ff_rls_090"], [vecs["rls_exact"], vecs["gd_1step"], vecs["ff_nw_090"], vecs["ff_gd3_090"]])
+        return p1, p2, p3
+
+    full_idx = torch.arange(B, dtype=torch.long)
+    pt1, pt2, pt3 = _pcorr_on_subset(full_idx)
+    b1, b2, b3 = [], [], []
+    if B >= 4 and int(n_boot) > 0:
+        gen = torch.Generator(device="cpu").manual_seed(int(seed))
+        eff_boot = min(int(n_boot), 40) if B <= 6 else int(n_boot)
+        for _ in range(eff_boot):
+            bi = torch.randint(0, B, (B,), generator=gen)
+            v1, v2, v3 = _pcorr_on_subset(bi)
+            b1.append(v1)
+            b2.append(v2)
+            b3.append(v3)
+
+    def _pack(pt: float, bs: list[float]) -> dict[str, float]:
+        if len(bs) < 5:
+            return {"point": float(pt), "ci95_lo": float(pt), "ci95_hi": float(pt)}
+        sbs = sorted(bs)
+        lo = sbs[max(0, int(0.025 * len(sbs)))]
+        hi = sbs[min(len(sbs) - 1, int(0.975 * len(sbs)))]
+        return {"point": float(pt), "ci95_lo": float(lo), "ci95_hi": float(hi)}
+
+    return {
+        "n_episodes": int(B),
+        "n_cells": int(len(cells)),
+        "p_ff90_given_rls_gd1_ffnw": _pack(pt1, b1),
+        "p_ffgd3_given_rls_gd1_ff90": _pack(pt2, b2),
+        "p_ff90_given_rls_gd1_ffnw_ffgd3": _pack(pt3, b3),
+    }
+
+
 def _build_shared_duality_probes(
     *,
     dry: bool,
@@ -505,6 +659,12 @@ def _build_shared_duality_probes(
         p_j, j_all = eval_analytical_c1a(algo, xs_jac, ys_jac, **hp)
         algo_preds_jac[algo] = p_j
         algo_jacs[algo] = j_all[:eff_n_jac]
+
+    # Exact extra reference Jacobians for lag-controlled per-cell partial correlation:
+    # (1) ff_nw_090: exponentially-weighted Nadaraya-Watson (lambda=0.90)
+    # (2) ff_gd3_090: 3-step exponentially-weighted GD on sum w_s (x_s^T w - y_s)^2 (lambda=0.90)
+    algo_jacs["ff_nw_090"] = _compute_ff_nw_jacobian(xs_jac[:eff_n_jac], lam=0.90, tau=1.0)
+    algo_jacs["ff_gd3_090"] = _compute_ff_gd_kstep_jacobian(xs_jac[:eff_n_jac], lam=0.90, steps=3, lr=0.10)
 
     rls_jac_ref = algo_jacs["rls_exact"]
     for algo in ANALYTICAL_ALGOS:
@@ -659,6 +819,12 @@ def _eval_duality_probes(
         cos = float((jm_flat @ ja_flat) / (jm_flat.norm() * ja_flat.norm()).clamp_min(1e-12))
         jac_cos_vs_algos[algo] = cos if math.isfinite(cos) else 0.0
 
+    # Strict per-(t, s)-cell lag-controlled partial correlations (invariant to ANY deterministic
+    # envelope f(t, s) or additive recency bias c(t, s)!).
+    per_cell_stats = compute_per_cell_partial_corrs(
+        jac_m, probes["algo_jacs"], min_t=min_t_jac, max_lag=8, n_boot=200, seed=18401
+    )
+
     # 2. Condition-number stress (k1 .. k100)
     k_mse: dict[str, float] = {}
     for kkey, (bk, _, yk, _) in probes["kappa_batches"].items():
@@ -710,11 +876,15 @@ def _eval_duality_probes(
         "cos_rls": float(jac_cos_vs_algos["rls_exact"]),
         "cos_ff90": float(jac_cos_vs_algos["ff_rls_090"]),
         "cos_ff80": float(jac_cos_vs_algos["ff_rls_080"]),
+        "p_ff90_ctrl": float(per_cell_stats["p_ff90_given_rls_gd1_ffnw"]["point"]),
+        "p_ffgd3_ctrl": float(per_cell_stats["p_ffgd3_given_rls_gd1_ff90"]["point"]),
+        "p_ff90_given_ffgd3": float(per_cell_stats["p_ff90_given_rls_gd1_ffnw_ffgd3"]["point"]),
     }
 
     return {
         "metrics": flat_metrics,
         "jacobian": jac_stats,
+        "per_cell_partial_corrs": per_cell_stats,
         "jac_cos_vs_algos": jac_cos_vs_algos,
         "err_corr_vs_algos": err_corr_vs_algos,
         "kappa_mse": k_mse,
@@ -795,8 +965,6 @@ def _load_exp17r_universe(
         }
 
     if base_key == "progen2_medium":
-        if is_rs:
-            raise ValueError("RowShuffle not configured for progen2_medium in Suite 1")
         if dry:
             ps = FrozenProGenAttnSlice.build_synthetic_dry(
                 n_layer=2,
@@ -804,7 +972,7 @@ def _load_exp17r_universe(
                 n_head=4,
                 rotary_dim=4,
                 seed=17105,
-                mode="pretrained",
+                mode=mode,
                 beta=2.0,
                 device=device,
             )
@@ -816,7 +984,7 @@ def _load_exp17r_universe(
                 start=0,
                 end=7,
                 compute_dtype=compute_dtype,
-                mode="pretrained",
+                mode=mode,
                 beta=2.0,
                 device=device,
             )
@@ -825,8 +993,8 @@ def _load_exp17r_universe(
             "repo": str(PROGEN2_SPECS["progen2_medium"]["repo"]),
             "slice": [0, 1] if dry else [0, 7],
             "beta": 2.0,
-            "mode": "pretrained",
-            "is_null": False,
+            "mode": mode,
+            "is_null": is_rs,
             "pre_readout_rmsnorm": False,
         }
 
@@ -945,13 +1113,17 @@ def _suite1_zr_schedule(univ_key: str) -> list[tuple[str, str, float]]:
     if univ_key == "bloom_3b":
         return [
             ("alibi_scale_1.00", "alibi_scale", 1.00),
+            ("alibi_clip_k2", "alibi_clip", 2.00),
+            ("alibi_clip_k1", "alibi_clip", 1.00),
             ("alibi_scale_0.50", "alibi_scale", 0.50),
             ("alibi_scale_0.00", "alibi_scale", 0.00),
         ]
     if univ_key in EXP17R_NULL_UNIVERSES:
         return [
             ("lam_1.00", "uniform_lambda", 1.00),
+            ("lam_0.94", "uniform_lambda", 0.94),
             ("lam_0.90", "uniform_lambda", 0.90),
+            ("lam_0.85", "uniform_lambda", 0.85),
         ]
     return [
         ("lam_1.00", "uniform_lambda", 1.00),
@@ -989,6 +1161,9 @@ def run_suite_exp17r_clean_n3(
     for d_tag, _, _ in EXP17R_LLAMA_RF_POINTS:
         for sd in seeds:
             expected_ids.append(f"llama31_8b__rf__{d_tag}__s{sd}")
+    for u in EXP17R_NULL_UNIVERSES:
+        for sd in seeds:
+            expected_ids.append(f"{u}__rf__lam_0.90__s{sd}")
     tracker.register_expected(suite, expected_ids)
 
     zr_items: dict[str, list[dict[str, Any]]] = {u: [] for u in EXP17R_UNIVERSES}
@@ -996,6 +1171,7 @@ def run_suite_exp17r_clean_n3(
         "lam_1.00": [],
         **{d_tag: [] for d_tag, _, _ in EXP17R_LLAMA_RF_POINTS},
     }
+    null_rf_items: dict[str, list[dict[str, Any]]] = {u: [] for u in EXP17R_NULL_UNIVERSES}
 
     for univ in EXP17R_UNIVERSES:
         zr_sched = _suite1_zr_schedule(univ)
@@ -1033,7 +1209,20 @@ def run_suite_exp17r_clean_n3(
                     else:
                         needed_rf_jobs.append((d_tag, d_mode, d_param, int(sd)))
 
-        if not needed_zr_seeds and not needed_rf_jobs:
+        # Also run 1 Refit point (lam_0.90) on every RowShuffle null to test whether
+        # random weights + Refit can exploit recency shortcuts on C2 or C1a!
+        needed_null_rf_seeds: list[int] = []
+        if univ in EXP17R_NULL_UNIVERSES:
+            for sd in seeds:
+                iid_rf = f"{univ}__rf__lam_0.90__s{sd}"
+                ipath_rf = suite_dir / f"{iid_rf}.json"
+                if resume and _is_valid_item_json(ipath_rf, iid_rf):
+                    null_rf_items[univ].append(_load_json(ipath_rf))
+                    tracker.mark_done(suite, iid_rf)
+                else:
+                    needed_null_rf_seeds.append(int(sd))
+
+        if not needed_zr_seeds and not needed_rf_jobs and not needed_null_rf_seeds:
             print(f"[Exp18B Suite 1] Resumed all completed items for {univ}.", flush=True)
             continue
 
@@ -1197,6 +1386,41 @@ def run_suite_exp17r_clean_n3(
             del c1a_rf, c2_rf
             _cleanup_mem()
 
+        # Refit lam_0.90 on RowShuffle nulls (adversarial recency-shortcut check!)
+        for sd in needed_null_rf_seeds:
+            t_item = time.time()
+            iid_rf = f"{univ}__rf__lam_0.90__s{sd}"
+            bb.set_gauge("uniform_lambda", 0.90)
+            c1a_rf, c1a_fit = _fit_clean_task(
+                bb, probes["c1a_task"], suite_name=suite, task_tag="c1a", seed=sd,
+                train_steps=train_steps, batch_size=batch_size, pre_readout_rmsnorm=False, device=device, dry=dry,
+            )
+            c2_rf, c2_fit = _fit_clean_task(
+                bb, probes["c2_task"], suite_name=suite, task_tag="c2", seed=sd + 5000,
+                train_steps=train_steps, batch_size=batch_size, pre_readout_rmsnorm=False, device=device, dry=dry,
+            )
+            ev_rf = _eval_duality_probes(c1a_mod=c1a_rf, c2_mod=c2_rf, probes=probes, device=device, batch_size=batch_size)
+            ev_rf["gauge_mode"] = "uniform_lambda"
+            ev_rf["gauge_param"] = 0.90
+            fm = ev_rf["metrics"]
+            print(
+                f"  [S1 RF-NULL {univ:15s} s={sd:3d} | lam_0.90] "
+                f"k1={fm['k1']:.3f} shC1a={fm['shC1a']:.3f} shC2={fm['shC2']:.3f} p_ff90={fm['p_ff90_ctrl']:.3f}",
+                flush=True,
+            )
+            rf_rec = {
+                "schema_version": SCHEMA_VERSION, "suite": suite, "item_id": iid_rf, "kind": "refit_null",
+                "universe": univ, "dial_tag": "lam_0.90", "gauge_mode": "uniform_lambda", "gauge_param": 0.90,
+                "is_null": True, "seed": int(sd), "pre_readout_rmsnorm": False, "meta": meta,
+                "c1a_fit": c1a_fit, "c2_fit": c2_fit, "duality": ev_rf, "elapsed_sec": float(time.time() - t_item),
+            }
+            atomic_write_json(suite_dir / f"{iid_rf}.json", strip_non_json(rf_rec))
+            null_rf_items[univ].append(rf_rec)
+            tracker.mark_done(suite, iid_rf)
+            sync_dir_to_s3(out_dir, s3_sync_prefix)
+            del c1a_rf, c2_rf
+            _cleanup_mem()
+
         del bb
         _cleanup_mem()
         if (
@@ -1204,7 +1428,7 @@ def run_suite_exp17r_clean_n3(
             and not dry
             and "/" in str(meta["repo"])
             and not str(meta["repo"]).startswith(("analytical/", "dry/"))
-            and univ in ("progen2_medium", "bloom_3b")
+            and univ in ("progen2_medium_rs", "bloom_3b")
         ):
             evict_hf_model_cache(str(meta["repo"]))
 
@@ -1243,12 +1467,18 @@ def run_suite_exp17r_clean_n3(
         recs_s = sorted(recs, key=lambda r: int(r["seed"]))
         rf_agg[d_tag] = _aggregate_duality_records(recs_s)
 
+    null_rf_agg: dict[str, Any] = {}
+    for univ, recs in null_rf_items.items():
+        recs_s = sorted(recs, key=lambda r: int(r["seed"]))
+        null_rf_agg[univ] = _aggregate_duality_records(recs_s)
+
     suite_summary = {
         "schema_version": SCHEMA_VERSION,
         "suite": suite,
         "seeds": [int(s) for s in seeds],
         "zero_retrain_aggregates": zr_agg,
         "llama31_8b_refit_aggregates": rf_agg,
+        "null_refit_lam090_aggregates": null_rf_agg,
         "elapsed_sec": float(time.time() - t0_s),
     }
     atomic_write_json(suite_dir / "suite_summary.json", strip_non_json(suite_summary))

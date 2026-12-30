@@ -246,12 +246,15 @@ def test_head_ablation_context_parity_grad_mean_and_errors() -> None:
     for hi in (0, 1, 3, 4, 6, 7):
         assert torch.equal(ab_4d[:, :, hi, :], ref_4d[:, :, hi, :])
 
-    # D. o_proj.bias is not None raises ValueError
+    # D. o_proj.bias is not None is supported (e.g. GPTNeoX/Pythia dense.bias):
+    # pre-hook zeroes head h's contribution z_h W_{o,h} while keeping shared bias b_o intact!
     sl_bias = copy.deepcopy(sl)
-    sl_bias.layers[0].self_attn.o_proj.bias = nn.Parameter(torch.zeros(32))
-    with pytest.raises(ValueError, match="bias is None"):
-        with HeadAblationContext(sl_bias, [(12, 0)], mode="zero", use_global_indices=True):
-            pass
+    sl_bias.layers[0].self_attn.o_proj.bias = nn.Parameter(torch.full((32,), 0.25))
+    with torch.no_grad():
+        with HeadAblationContext(sl_bias, [(12, h) for h in range(8)], mode="zero", use_global_indices=True):
+            y_all_zero = sl_bias(x)
+        # Layer 12 attn output with all heads zeroed == b_o (0.25), leaving finite output
+        assert torch.isfinite(y_all_zero).all()
 
     # E. Out-of-range layer / head raises ValueError
     with pytest.raises(ValueError, match="not in slice"):

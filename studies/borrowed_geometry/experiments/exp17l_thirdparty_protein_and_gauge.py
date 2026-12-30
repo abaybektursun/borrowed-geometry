@@ -386,6 +386,15 @@ class FrozenProGenAttnSlice(nn.Module):
     def to_canonical_attn_weights(self, l_ref: int = 64) -> list[CanonicalAttnWeights]:
         """Convert every ProGen2 layer directly into ``CanonicalAttnWeights`` for exact
         ``compute_phi_platonic_from_factors`` parity with every other model in the paper!
+
+        ProGen2 uses GPT-J interleaved partial RoPE ``(0,1), (2,3), ..., (rot-2, rot-1)``
+        and ``nn.LayerNorm`` with affine ``(gamma, beta)``. ``compute_p_prev_probe_layer``
+        expects NeoX half-split partial RoPE ``[even_rot, odd_rot, pass]`` and folded
+        ``LayerNorm`` mean-centering + bias shifts (``b_Q = W_Q @ beta``, ``b_K = W_K @ beta``).
+        Permuting head channels by the orthogonal basis permutation
+        ``perm = [0,2,...,rot-2, 1,3,...,rot-1, rot..hd-1]`` preserves ``W_Q^T W_K`` and
+        ``W_O W_V`` bit-for-bit while making ``_apply_rope_fp64`` mathematically identical
+        to ``_progen_apply_rotary`` (error < 1e-12 in fp64).
         """
         out: list[CanonicalAttnWeights] = []
         d = self.hidden_dim
@@ -393,26 +402,43 @@ class FrozenProGenAttnSlice(nn.Module):
         hd = self.head_dim
         rot = self.rotary_dim
 
-        # Exact GPT-J interleaved partial RoPE frequencies matching _progen_fixed_pos_emb
+        # Exact orthogonal permutation from GPT-J interleaved partial RoPE -> NeoX half-split
+        perm = torch.tensor(
+            list(range(0, rot, 2)) + list(range(1, rot, 2)) + list(range(rot, hd)),
+            dtype=torch.long,
+        )
+        m_rot = rot // 2
         omegas = torch.zeros(hd, dtype=torch.float64)
         if rot > 0:
             inv_freq = 1.0 / (10000.0 ** (torch.arange(0, rot, 2, dtype=torch.float64) / float(rot)))
-            omegas[:rot:2] = inv_freq
-            omegas[1:rot:2] = inv_freq
+            omegas[:m_rot] = inv_freq
+            omegas[m_rot:rot] = inv_freq
         lowfreq_mask = (omegas * float(l_ref)) < (math.pi / 2.0)
         lowfreq_cos_w = torch.cos((omegas * float(l_ref)).clamp(max=math.pi / 2.0))
 
         for blk in self.layers:
             gamma = blk.ln_1.weight.detach().double().cpu()
-            wq = blk.q_proj.weight.detach().double().cpu() * gamma[None, :]
-            wk = blk.k_proj.weight.detach().double().cpu() * gamma[None, :]
-            wv = blk.v_proj.weight.detach().double().cpu() * gamma[None, :]
-            wo = blk.out_proj.weight.detach().double().cpu()
+            beta_ln = blk.ln_1.bias.detach().double().cpu()
 
-            W_Q = wq.view(H, hd, d).contiguous()
-            W_K = wk.view(H, hd, d).contiguous()
-            W_V = wv.view(H, hd, d).contiguous()
-            W_O = wo.view(d, H, hd).permute(1, 0, 2).contiguous()  # [H, d, hd]
+            W_Q_raw = blk.q_proj.weight.detach().double().cpu().view(H, hd, d)
+            W_K_raw = blk.k_proj.weight.detach().double().cpu().view(H, hd, d)
+            W_V_raw = blk.v_proj.weight.detach().double().cpu().view(H, hd, d)
+            W_O_raw = blk.out_proj.weight.detach().double().cpu().view(d, H, hd).permute(1, 0, 2).contiguous()
+
+            # Exact LayerNorm bias folding matching lib/exp17a_physics.py
+            b_Q = torch.einsum("hjd,d->hj", W_Q_raw, beta_ln)[:, perm].contiguous()
+            b_K = torch.einsum("hjd,d->hj", W_K_raw, beta_ln)[:, perm].contiguous()
+
+            # Exact LayerNorm gamma + mean-centering projector P_c = I - (1/d) 1 1^T
+            def _fold_ln(W: Tensor) -> Tensor:
+                U = W * gamma.view(1, 1, d)
+                U = U - U.mean(dim=-1, keepdim=True)
+                return U[:, perm, :].contiguous()
+
+            W_Q = _fold_ln(W_Q_raw)
+            W_K = _fold_ln(W_K_raw)
+            W_V = _fold_ln(W_V_raw)
+            W_O = W_O_raw[:, :, perm].contiguous()  # [H, d, hd]
 
             out.append(
                 CanonicalAttnWeights(
@@ -430,8 +456,8 @@ class FrozenProGenAttnSlice(nn.Module):
                     W_Q_bar=W_Q,
                     W_K_bar=W_K,
                     W_O=W_O,
-                    b_Q=None,
-                    b_K=None,
+                    b_Q=b_Q,
+                    b_K=b_K,
                     norm_type="layernorm",
                     has_qk_norm=False,
                     qk_norm_mode="none",

@@ -132,6 +132,13 @@ MODEL_SPECS: dict[str, dict[str, Any]] = {
         "n_kv": 8,
         "probe_rel_path": "results/exp3_full/probes/mistral_english_probe.json",
     },
+    "pythia_410m": {
+        "repo_id": "EleutherAI/pythia-410m-deduped",
+        "slice": (4, 11),
+        "n_q": 16,
+        "n_kv": 16,
+        "probe_rel_path": None,
+    },
 }
 
 VALID_REGIMES: tuple[str, ...] = ("0mlp", "intact")
