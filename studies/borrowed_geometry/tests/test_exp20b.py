@@ -1,0 +1,310 @@
+"""Unit tests for Exp 20B — Track B Equal-Runtime SOTA Head-to-Head Tribunal."""
+from __future__ import annotations
+
+import copy
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+import pytest
+import torch
+
+from studies.borrowed_geometry.experiments.exp20b_track_b_sota_head_to_head import (
+    INPLACE_REGIMES,
+    _score_next_token_candidates_batched,
+    apply_exp20b_regime,
+    build_wt2_reference_cache,
+    compute_frozen_mchi,
+    compute_stratified_analysis,
+    eval_ruler_lite,
+    eval_wt2_diagnostic_suite,
+    fit_margin_shrinkage_ols,
+    main as exp20b_main,
+    make_dry_model,
+    run_mchi_v2_battery,
+)
+from studies.borrowed_geometry.lib.circuit_health import _score_next_token_candidates
+from studies.borrowed_geometry.run_exp20b_aws import main as aws_runner_main
+
+
+def _dummy_wt2_ids(tok, n_toks: int = 128) -> list[int]:
+    txt = (
+        "The transformer processes tokens sequentially using attention heads and projections. "
+        "Quantization compresses weights and caches across layers while preserving syntax. "
+    ) * 16
+    ids = tok.encode(txt, add_special_tokens=False)
+    return ids[:n_toks]
+
+
+def test_wt2_suite_exact_zero_on_identical_parent() -> None:
+    dev = torch.device("cpu")
+    model, tok = make_dry_model(dev, seed=20211)
+    wt2_ids = _dummy_wt2_ids(tok, n_toks=128)
+
+    ref_cache = build_wt2_reference_cache(model, wt2_ids, device=dev, chunk_len=32, n_chunks=3)
+    res = eval_wt2_diagnostic_suite(model, ref_cache, device=dev)
+
+    assert res["n_tokens"] == 3 * 31
+    assert res["token_kld"] == 0.0
+    assert res["token_kld_p95"] == 0.0
+    assert res["token_kld_max"] == 0.0
+    assert res["top1_flip_rate"] == 0.0
+    assert res["margin_slope_c"] == 1.0
+    assert res["margin_intercept_b"] == 0.0
+    assert res["margin_shrinkage_1_minus_c"] == 0.0
+    assert res["mean_margin_drop"] == 0.0
+    assert res["margin_r2"] == 1.0
+    assert res["ppl_ratio"] == pytest.approx(1.0, abs=1e-12)
+    assert res["delta_log_wt2_ppl"] == pytest.approx(0.0, abs=1e-12)
+
+
+def test_wt2_suite_positive_divergence_and_margin_shrinkage_on_perturbed() -> None:
+    dev = torch.device("cpu")
+    model, tok = make_dry_model(dev, seed=20212)
+    wt2_ids = _dummy_wt2_ids(tok, n_toks=160)
+    ref_cache = build_wt2_reference_cache(model, wt2_ids, device=dev, chunk_len=32, n_chunks=4)
+
+    # 1) Exact closed-form OLS verification
+    m_ref = np.linspace(0.5, 5.0, 200)
+    m_cand = 0.72 * m_ref + 0.15
+    ols = fit_margin_shrinkage_ols(m_ref, m_cand)
+    assert ols["margin_slope_c"] == pytest.approx(0.72, abs=1e-9)
+    assert ols["margin_intercept_b"] == pytest.approx(0.15, abs=1e-9)
+    assert ols["margin_shrinkage_1_minus_c"] == pytest.approx(0.28, abs=1e-9)
+    assert ols["margin_r2"] == pytest.approx(1.0, abs=1e-9)
+
+    # 2) Perturbed model (weight attenuation + realistic quant-scale noise -> logit shrinkage, flips, KLD>0)
+    pert_model = copy.deepcopy(model).eval()
+    g = torch.Generator().manual_seed(777)
+    with torch.no_grad():
+        pert_model.lm_head.weight.mul_(0.70)
+        pert_model.lm_head.weight.add_(0.006 * torch.randn(pert_model.lm_head.weight.shape, generator=g))
+
+    res_pert = eval_wt2_diagnostic_suite(pert_model, ref_cache, device=dev)
+    assert res_pert["token_kld"] > 1e-4
+    assert res_pert["top1_flip_rate"] > 0.0
+    assert res_pert["margin_slope_c"] < 1.0
+    assert res_pert["margin_shrinkage_1_minus_c"] > 0.0
+    assert res_pert["mean_margin_drop"] > 0.0
+
+    # 3) Realistic in-place compression regimes also trigger positive KLD & flip rate
+    for reg in ("w3a16_g128", "kivi_kv_q2", "shortgpt_25"):
+        with apply_exp20b_regime(model, reg):
+            res_reg = eval_wt2_diagnostic_suite(model, ref_cache, device=dev)
+        assert res_reg["token_kld"] > 0.0, f"{reg} had zero KLD"
+        assert res_reg["top1_flip_rate"] > 0.0, f"{reg} had zero flip rate"
+        assert res_reg["margin_slope_c"] < 1.0, f"{reg} did not attenuate margin slope c"
+
+
+def test_all_inplace_regimes_perturb_and_restore_exact_state() -> None:
+    dev = torch.device("cpu")
+    model, tok = make_dry_model(dev, seed=20213)
+    x_prefill = torch.randint(3, 250, (1, 16))
+    x_step = torch.randint(3, 250, (1, 1))
+    attn_mask = torch.ones_like(x_prefill)
+
+    with torch.no_grad():
+        base_out = model(input_ids=x_prefill, use_cache=True)
+        base_logits = base_out.logits.clone()
+        # Exercise both cached streaming decode (KIVI S=1 path) and full prefill
+        base_step_logits = model(
+            input_ids=x_step, past_key_values=base_out.past_key_values, use_cache=True
+        ).logits.clone()
+
+    for reg in INPLACE_REGIMES:
+        with apply_exp20b_regime(model, reg):
+            with torch.no_grad():
+                cur_out = model(input_ids=x_prefill, use_cache=True)
+                cur_logits = cur_out.logits.clone()
+                cur_step_logits = model(
+                    input_ids=x_step, past_key_values=cur_out.past_key_values, use_cache=True
+                ).logits.clone()
+            if reg != "bf16_intact":
+                assert float((cur_logits - base_logits).abs().max().item()) > 1e-6, f"{reg} had zero prefill effect!"
+                assert float((cur_step_logits - base_step_logits).abs().max().item()) > 1e-6, (
+                    f"{reg} had zero cached-decode effect!"
+                )
+
+        # Verify bit-for-bit exact restoration after exiting context manager
+        with torch.no_grad():
+            restored_out = model(input_ids=x_prefill, use_cache=True)
+            restored_logits = restored_out.logits.clone()
+            restored_step = model(
+                input_ids=x_step, past_key_values=restored_out.past_key_values, use_cache=True
+            ).logits.clone()
+        assert float((restored_logits - base_logits).abs().max().item()) == 0.0, f"{reg} leaked state on prefill!"
+        assert float((restored_step - base_step_logits).abs().max().item()) == 0.0, f"{reg} leaked state on decode!"
+
+    # Also verify held-out target architectures (Qwen3 w/ head_dim*nH != hidden_size, OLMo-2, SmolLM3)
+    from transformers import (
+        Olmo2Config, Olmo2ForCausalLM,
+        Qwen3Config, Qwen3ForCausalLM,
+        SmolLM3Config, SmolLM3ForCausalLM,
+    )
+
+    arch_models = [
+        Qwen3ForCausalLM(Qwen3Config(vocab_size=256, hidden_size=64, intermediate_size=128, num_hidden_layers=4, num_attention_heads=4, num_key_value_heads=2, head_dim=32, pad_token_id=0, bos_token_id=1, eos_token_id=2)).eval(),
+        Olmo2ForCausalLM(Olmo2Config(vocab_size=256, hidden_size=64, intermediate_size=128, num_hidden_layers=4, num_attention_heads=4, num_key_value_heads=2, pad_token_id=0, bos_token_id=1, eos_token_id=2)).eval(),
+        SmolLM3ForCausalLM(SmolLM3Config(vocab_size=256, hidden_size=64, intermediate_size=128, num_hidden_layers=4, num_attention_heads=4, num_key_value_heads=2, pad_token_id=0, bos_token_id=1, eos_token_id=2)).eval(),
+    ]
+    for am in arch_models:
+        with torch.no_grad():
+            b_lg = am(input_ids=x_prefill, attention_mask=attn_mask, use_cache=False).logits.clone()
+        for reg in ("kivi_kv_q2", "w4a4_blk32", "shortgpt_25", "attn_head_prune_15"):
+            with apply_exp20b_regime(am, reg):
+                with torch.no_grad():
+                    c_lg = am(input_ids=x_prefill, attention_mask=attn_mask, use_cache=False).logits.clone()
+                assert float((c_lg - b_lg).abs().max().item()) > 1e-6
+        with torch.no_grad():
+            r_lg = am(input_ids=x_prefill, attention_mask=attn_mask, use_cache=False).logits.clone()
+        assert float((r_lg - b_lg).abs().max().item()) == 0.0
+    _ = tok
+
+
+def test_frozen_mchi_v2_formula_and_batched_scoring_equivalence() -> None:
+    # 1) Verify exact equivalence to lib/circuit_health.py frozen weights (0.35, 0.35, 0.30) & sigmoid -0.5
+    p1 = {"mean_top1_acc": 0.92, "mean_signed_margin": 4.2}
+    p2 = {"mean_cand_acc": 0.78, "mean_cand_margin": 1.6}
+    p4 = {"final_state_cand_acc": 0.90, "greedy_rep4_loop_rate": 0.12}
+    expected = round(
+        100.0 * (
+            0.35 * (0.5 * 0.92 + 0.5 * (1.0 / (1.0 + math.exp(-0.5 * 4.2))))
+            + 0.35 * (0.5 * 0.78 + 0.5 * (1.0 / (1.0 + math.exp(-0.5 * 1.6))))
+            + 0.30 * (0.90 * (1.0 - 0.12))
+        ),
+        2,
+    )
+    assert compute_frozen_mchi(p1, p2, p4) == expected
+
+    # Overflow safety on extreme negative margins (e.g. collapsed W2/Q2 checkpoint)
+    extreme = compute_frozen_mchi(
+        {"mean_top1_acc": 0.0, "mean_signed_margin": -500.0},
+        {"mean_cand_acc": 0.0, "mean_cand_margin": -500.0},
+        {"final_state_cand_acc": 0.0, "greedy_rep4_loop_rate": 1.0},
+    )
+    assert 0.0 <= extreme <= 1.0
+
+    # 2) Verify batched left-padded next-token scoring matches single-item lib/circuit_health.py scoring
+    dev = torch.device("cpu")
+    model, tok = make_dry_model(dev, seed=20214)
+    prompts = [
+        ("alpha beta gamma", 20, [20, 21, 22, 23], 21),
+        ("short one", 25, [24, 25, 26, 27], 24),
+        ("a much longer synthetic prompt with several extra tokens here", 30, [29, 30, 31, 32], 29),
+        ("medium length test prompt", 35, [34, 35, 36, 37], 36),
+    ]
+    ref = _score_next_token_candidates(model, tok, prompts, device=dev)
+    batched = _score_next_token_candidates_batched(model, tok, prompts, device=dev, batch_size=2)
+    for k in ("top1_acc", "cand_acc", "cand_logit_margin", "mean_entropy", "prior_fallback_rate"):
+        assert batched[k] == pytest.approx(ref[k], abs=1e-5), f"Mismatch in {k}: {batched[k]} vs {ref[k]}"
+
+    # 3) Run full M-CHI-v2 battery on dry model
+    mchi_out = run_mchi_v2_battery(
+        model, tok, device=dev, audit_seed=101, lags=(8, 16), n_seqs_per_lag=2, n_items_per_probe=4, n_rollouts_p4=4, batch_size=2
+    )
+    assert 0.0 <= mchi_out["mchi_v2_100"] <= 100.0
+    assert mchi_out["n_rollouts_p4"] == 4
+
+
+def test_ruler_lite_reference_free_and_stratified_analysis() -> None:
+    dev = torch.device("cpu")
+    model, tok = make_dry_model(dev, seed=20215)
+    r_out = eval_ruler_lite(model, tok, device=dev, seed=42, dry=True)
+    assert 0.0 <= r_out["ruler_lite_score_100"] <= 100.0
+    assert r_out["n_mk_niah"] == 4
+    assert r_out["n_vt"] == 4
+    assert r_out["elapsed_sec"] >= 0.0
+
+    # Synthetic multi-architecture records exercising all 4 required strata + silent cliffs
+    synth_records = []
+    for mk_i, (mk, base_down, base_mchi, base_ruler, base_ppl) in enumerate([
+        ("qwen3_4b_inst", 0.80, 78.0, 85.0, 7.5),
+        ("olmo2_7b_inst", 0.72, 72.0, 76.0, 8.2),
+        ("smollm3_3b", 0.66, 67.0, 70.0, 9.4),
+    ]):
+        # BF16 parent
+        synth_records.append({
+            "model_key": mk, "regime": "bf16_intact",
+            "mchi_v2": base_mchi, "ruler_lite_score_100": base_ruler,
+            "wt2_ppl": base_ppl, "log_wt2_ppl": math.log(base_ppl), "ppl_ratio": 1.0,
+            "delta_log_wt2_ppl": 0.0, "token_kld": 0.0, "top1_flip_rate": 0.0,
+            "margin_shrinkage_1_minus_c": 0.0, "mean_margin_drop": 0.0,
+            "delta_mchi_v2_drop": 0.0, "delta_ruler_lite_drop": 0.0,
+            "heldout_downstream_mean": base_down, "delta_downstream_drop_pp": 0.0,
+            "mchi_v2_elapsed_sec": 25.0, "wt2_suite_elapsed_sec": 3.0,
+            "ruler_lite_elapsed_sec": 18.0, "heldout_elapsed_sec": 45.0,
+        })
+        # Perturbed checkpoints: mild, silent-cliff (PPL<=1.25x, Down>=10pp), loud-cliff
+        cases = [
+            ("bnb_int8", 0.5, 1.01, 0.8, 0.005, 0.02, 0.01, 0.02, 1.0),
+            ("bnb_nf4", 2.5, 1.04, 3.0, 0.03, 0.07, 0.04, 0.08, 3.5),
+            ("kivi_kv_q2", 16.0, 1.08, 15.0, 0.05, 0.09, 0.06, 0.12, 18.0),  # silent cliff!
+            ("shortgpt_25", 28.0, 1.65, 29.0, 0.45, 0.38, 0.35, 0.80, 32.0),  # loud cliff!
+        ]
+        for reg, d_down, ppl_r, d_mchi, kld, flip, one_mc, dm, d_rul in cases:
+            ppl = base_ppl * ppl_r
+            synth_records.append({
+                "model_key": mk, "regime": reg,
+                "mchi_v2": base_mchi - d_mchi, "ruler_lite_score_100": base_ruler - d_rul,
+                "wt2_ppl": ppl, "log_wt2_ppl": math.log(ppl), "ppl_ratio": ppl_r,
+                "delta_log_wt2_ppl": math.log(ppl_r), "token_kld": kld, "top1_flip_rate": flip,
+                "margin_shrinkage_1_minus_c": one_mc, "mean_margin_drop": dm,
+                "delta_mchi_v2_drop": d_mchi, "delta_ruler_lite_drop": d_rul,
+                "heldout_downstream_mean": base_down - d_down / 100.0,
+                "delta_downstream_drop_pp": d_down,
+                "mchi_v2_elapsed_sec": 26.0, "wt2_suite_elapsed_sec": 3.2,
+                "ruler_lite_elapsed_sec": 19.0, "heldout_elapsed_sec": 46.0,
+            })
+
+    st = compute_stratified_analysis(synth_records)
+    assert st["n_valid_checkpoints"] == 15
+    assert st["n_perturbed_checkpoints"] == 12
+    assert st["n_cliff_zone"] == 6
+    assert len(st["silent_cliff_cases"]) == 3  # 1 silent cliff per architecture
+    assert st["reference_available"]["all_perturbed"]["diagnostics"]["mchi_v2"]["spearman_rho"] > 0.95
+    assert st["reference_available"]["all_perturbed"]["diagnostics"]["mchi_v2"]["auroc_cliff_10pp"] == 1.0
+    assert "near_baseline_silent_zone" in st["reference_available"]
+    assert "ppl_blind_silent_zone_le_1p25x" in st["reference_available"]
+    assert "cliff_zone_ge_10pp" in st["reference_available"]
+    rf = st["reference_free_cross_model"]
+    assert set(rf["unavailable_baselines"]) == {"b2_token_kld", "b3_top1_flip", "b4_margin_shrinkage_1mc"}
+    assert set(rf["all_checkpoints_pooled"]["diagnostics"].keys()) == {"mchi_v2", "b5_ruler_lite", "b1_neg_log_wt2_ppl"}
+    assert len(st["per_model_breakdown"]) == 3
+
+
+def test_exp20b_dry_cli_and_aws_runner_end_to_end(tmp_path: Path) -> None:
+    # 1) Direct CLI dry execution
+    out_cli = tmp_path / "exp20b_cli_dry"
+    rc = exp20b_main(["--out-dir", str(out_cli), "--device", "cpu", "--dtype", "float32", "--dry"])
+    assert rc == 0
+    assert (out_cli / "summary.json").exists()
+    assert (out_cli / "summary.md").exists()
+    assert (out_cli / "stability_5seed.json").exists()
+
+    summ = json.loads((out_cli / "summary.json").read_text())
+    assert summ["experiment"] == "exp20b_track_b_sota_head_to_head"
+    assert summ["mchi_v2_frozen_config"]["weights"] == [0.35, 0.35, 0.30]
+    assert summ["mchi_v2_frozen_config"]["margin_sigmoid_scale"] == -0.5
+    assert len(summ["records"]) == 10  # 2 dry held-out models x 5 dry regimes
+
+    # Verify exact 0.0 reference divergence on both BF16 parents
+    bf16_recs = [r for r in summ["records"] if r["regime"] == "bf16_intact"]
+    assert len(bf16_recs) == 2
+    for r in bf16_recs:
+        assert r["token_kld"] == 0.0
+        assert r["top1_flip_rate"] == 0.0
+        assert r["margin_slope_c"] == 1.0
+        assert r["margin_intercept_b"] == 0.0
+        assert r["margin_shrinkage_1_minus_c"] == 0.0
+
+    # Verify --resume reloads cleanly without duplicating or crashing
+    rc_res = exp20b_main(["--out-dir", str(out_cli), "--device", "cpu", "--dtype", "float32", "--resume", "--skip-stability", "--dry"])
+    assert rc_res == 0
+
+    # 2) AWS runner wrapper dry execution
+    out_aws = tmp_path / "exp20b_aws_dry"
+    rc_aws = aws_runner_main(["--out", str(out_aws), "--skip-stability", "--dry"])
+    assert rc_aws == 0
+    assert (out_aws / "summary.json").exists()
+    assert (out_aws / "summary.md").exists()
