@@ -425,7 +425,7 @@ def _load_real_eval_corpora(tokenizer: Any, *, dry: bool) -> dict[str, Any]:
 
     from datasets import load_dataset
 
-    wt2_ds = load_dataset("wikitext", "wikitext-2-raw-v1", split="validation")
+    wt2_ds = load_dataset("Salesforce/wikitext", "wikitext-2-raw-v1", split="validation")
     wt2_texts = [r["text"].strip() for r in wt2_ds if len(r["text"].strip()) > 120]
     joined_wt2 = "\n\n".join(wt2_texts[:200])
     wt2_ids = tokenizer.encode(joined_wt2, add_special_tokens=False)
