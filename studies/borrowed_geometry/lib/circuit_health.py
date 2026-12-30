@@ -405,8 +405,18 @@ def _probe_multihop_pointer_chasing(
                 edges.append((rem[j], rem[j + 1]))
             rng.shuffle(edges)
             lines = [f"{a} -> {b}" for a, b in edges]
-            # Provide 1-shot structural anchor matching exact hop count so base & instruct both parse cleanly
-            p = "Follow the chain:\n" + "\n".join(lines) + f"\nStart at {chain[0]} and take {k_hop} step{'s' if k_hop > 1 else ''}: "
+            # 1-shot anchor with exact hop count; NO trailing space because vocab_pool tokens carry leading space!
+            demo_toks = rng.sample([t for t in vocab_pool if t not in toks], min(k_hop + 1, max(0, len(vocab_pool) - len(toks))))
+            if len(demo_toks) == k_hop + 1:
+                dw = [tokenizer.decode([t], skip_special_tokens=True).strip() for t in demo_toks]
+                d_edges = [f"{dw[j]} -> {dw[j + 1]}" for j in range(k_hop)]
+                demo_blk = (
+                    "Follow the chain:\n" + "\n".join(d_edges)
+                    + f"\nStart at {dw[0]} and take {k_hop} step{'s' if k_hop > 1 else ''}: {dw[-1]}\n\n"
+                )
+            else:
+                demo_blk = ""
+            p = demo_blk + "Follow the chain:\n" + "\n".join(lines) + f"\nStart at {chain[0]} and take {k_hop} step{'s' if k_hop > 1 else ''}:"
             target_tid = chain_tids[-1]
             cand_tids = list(dict.fromkeys([t for t in toks[1:]]))[:12]
             if target_tid not in cand_tids:
@@ -543,23 +553,33 @@ def _probe_trace_termination_integrity(
         s_other = float(top2_v[1].item()) if int(top2_i[0].item()) == stop_tid else float(top2_v[0].item())
         stop_margins.append(s_logit - s_other)
 
-        # Short greedy rollout on first 8 items to detect Rep-4 degeneration loops!
+        # Short greedy rollout INSIDE the trace (starting from first op) to catch non-termination & Rep-4 loops!
         if i < min(8, int(n_items)):
-            gen_ids = list(ids_s)
+            start_cur = int(parts[0])
+            prefix_rollout = "\n".join(shots) + f"\nTrace: {start_cur}"
+            gen_ids = tokenizer.encode(prefix_rollout, add_special_tokens=True)
             cur_inp = torch.tensor([gen_ids], dtype=torch.long, device=device)
             new_toks: list[int] = []
-            for _ in range(24):
+            hit_stop = False
+            for _ in range(32):
                 lg = model(input_ids=cur_inp, use_cache=False).logits[0, -1, :]
                 nxt = int(torch.argmax(lg).item())
                 new_toks.append(nxt)
-                if nxt == getattr(tokenizer, "eos_token_id", -1):
+                if nxt == stop_tid or nxt == getattr(tokenizer, "eos_token_id", -1):
+                    hit_stop = True
+                    break
+                dec_piece = tokenizer.decode([nxt], skip_special_tokens=False)
+                if "\n" in dec_piece or "END" in dec_piece:
+                    hit_stop = True
                     break
                 cur_inp = torch.cat([cur_inp, torch.tensor([[nxt]], dtype=torch.long, device=device)], dim=1)
             if len(new_toks) >= 4:
                 ngrams = [tuple(new_toks[j : j + 4]) for j in range(len(new_toks) - 3)]
-                rep4_rates.append(1.0 - len(set(ngrams)) / float(len(ngrams)))
+                r4 = 1.0 - len(set(ngrams)) / float(len(ngrams))
+                # Penalize failure to terminate within 32 tokens (classic W4A4/Q2-KV runaway)
+                rep4_rates.append(float(max(r4, 0.0 if hit_stop else 0.5)))
             else:
-                rep4_rates.append(0.0)
+                rep4_rates.append(0.0 if hit_stop else 0.5)
 
     state_res = _score_next_token_candidates(model, tokenizer, state_prompts, device=device)
     return {

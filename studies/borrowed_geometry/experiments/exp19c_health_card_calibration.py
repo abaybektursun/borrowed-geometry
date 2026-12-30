@@ -133,6 +133,15 @@ def apply_compression_regime(
     saved_weights: list[tuple[nn.Parameter, Tensor]] = []
     handles: list[Any] = []
 
+    # Keep backup weights on GPU VRAM when >=22 GB is free (L40S 48 GB) to avoid 32 GB CPU OOM on 8B models!
+    backup_on_cuda = False
+    if torch.cuda.is_available() and next(model.parameters()).is_cuda:
+        free_b, _ = torch.cuda.mem_get_info(next(model.parameters()).device)
+        backup_on_cuda = free_b >= 22 * (1024 ** 3)
+
+    def _backup(param: nn.Parameter) -> None:
+        saved_weights.append((param, param.detach().clone() if backup_on_cuda else param.detach().cpu().clone()))
+
     try:
         if regime in ("w8a16_g128", "w4a16_g128", "w3a16_g128", "w3a16_g64", "w2a16_g128"):
             bits = int(regime[1])
@@ -141,7 +150,7 @@ def apply_compression_regime(
                 for layer in layers:
                     for mod in layer.modules():
                         if isinstance(mod, nn.Linear):
-                            saved_weights.append((mod.weight, mod.weight.detach().cpu().clone()))
+                            _backup(mod.weight)
                             mod.weight.copy_(_fake_quant_group(mod.weight, bits=bits, group_size=gs))
 
         elif regime in ("w4a4_blk16", "w4a4_blk32", "w4a3_blk32"):
@@ -152,7 +161,7 @@ def apply_compression_regime(
                 for layer in layers:
                     for mod in layer.modules():
                         if isinstance(mod, nn.Linear):
-                            saved_weights.append((mod.weight, mod.weight.detach().cpu().clone()))
+                            _backup(mod.weight)
                             mod.weight.copy_(_fake_quant_group(mod.weight, bits=wbits, group_size=128))
 
                             def _make_pre(b: int, bs: int):
@@ -186,14 +195,15 @@ def apply_compression_regime(
                 mid_cands = list(range(max(1, n_L // 4), max(2, n_L - 2)))
                 drop_set = set(mid_cands[:n_drop])
 
-            def _zero_sub_out(_m: nn.Module, _inp: Any, out: Any) -> Any:
-                if isinstance(out, tuple):
-                    return (torch.zeros_like(out[0]), *out[1:])
-                return torch.zeros_like(out)
-
-            for li in sorted(drop_set):
-                handles.append(layers[li].self_attn.register_forward_hook(_zero_sub_out))
-                handles.append(layers[li].mlp.register_forward_hook(_zero_sub_out))
+            # Physically zero o_proj & down_proj of dropped layers so BOTH forward pass and Stage-0 see layer drop!
+            with torch.no_grad():
+                for li in sorted(drop_set):
+                    for proj in (layers[li].self_attn.o_proj, layers[li].mlp.down_proj):
+                        _backup(proj.weight)
+                        proj.weight.zero_()
+                        if proj.bias is not None:
+                            _backup(proj.bias)
+                            proj.bias.zero_()
 
         elif regime.startswith("mlp_prune_"):
             frac = float(regime.split("_")[2]) / 100.0
@@ -201,11 +211,14 @@ def apply_compression_regime(
             mid_cands = list(range(max(1, n_L // 3), max(2, n_L - 2)))
             drop_set = set(mid_cands[:n_drop])
 
-            def _zero_mlp(_m: nn.Module, _inp: Any, out: Any) -> Any:
-                return torch.zeros_like(out) if isinstance(out, Tensor) else (torch.zeros_like(out[0]), *out[1:])
-
-            for li in sorted(drop_set):
-                handles.append(layers[li].mlp.register_forward_hook(_zero_mlp))
+            with torch.no_grad():
+                for li in sorted(drop_set):
+                    proj = layers[li].mlp.down_proj
+                    _backup(proj.weight)
+                    proj.weight.zero_()
+                    if proj.bias is not None:
+                        _backup(proj.bias)
+                        proj.bias.zero_()
 
         elif regime.startswith("attn_head_prune_"):
             frac = float(regime.split("_")[3]) / 100.0
@@ -217,20 +230,13 @@ def apply_compression_regime(
             by_l: dict[int, list[int]] = {}
             for l, h in drop_heads:
                 by_l.setdefault(l, []).append(h)
-            for li, hs in by_l.items():
-                m_cpu = torch.ones(n_H, dtype=torch.float32)
-                for h in hs:
-                    m_cpu[h] = 0.0
-
-                def _make_hp(mc: Tensor, nh: int):
-                    def _pre(_m: nn.Module, args: tuple[Any, ...]) -> tuple[Any, ...]:
-                        x = args[0]
-                        B, T, D = x.shape
-                        hd = D // nh
-                        return ((x.float().view(B, T, nh, hd) * mc.to(x.device).view(1, 1, nh, 1)).view(B, T, D).to(x.dtype), *args[1:])
-                    return _pre
-
-                handles.append(layers[li].self_attn.o_proj.register_forward_pre_hook(_make_hp(m_cpu, n_H)))
+            with torch.no_grad():
+                for li, hs in by_l.items():
+                    proj = layers[li].self_attn.o_proj
+                    _backup(proj.weight)
+                    hd = int(proj.weight.shape[1]) // n_H
+                    for h in hs:
+                        proj.weight[:, h * hd : (h + 1) * hd].zero_()
         else:
             raise ValueError(f"Unknown compression regime: {regime}")
 
@@ -373,7 +379,7 @@ def eval_heldout_gsm8k_slice(
         ids = tokenizer.encode(prompt, add_special_tokens=True)
         inp = torch.tensor([ids], dtype=torch.long, device=device)
         gen = model.generate(inp, max_new_tokens=160, do_sample=False, pad_token_id=tokenizer.eos_token_id or 0)
-        txt = tokenizer.decode(gen[0, len(ids) :], skip_special_tokens=True)
+        txt = tokenizer.decode(gen[0, len(ids) :], skip_special_tokens=True).split("\nQuestion:")[0]
         m = re.search(r"####\s*(-?\d[\d,\.]*)", txt)
         if m:
             pred = m.group(1).replace(",", "").strip().rstrip(".")
