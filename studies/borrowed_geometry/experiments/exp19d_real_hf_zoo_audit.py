@@ -63,6 +63,22 @@ REAL_ZOO_SPECS: list[dict[str, Any]] = [
     {"id": "hermes3_llama31_8b_bf16", "family": "llama31_8b", "repo_id": "NousResearch/Hermes-3-Llama-3.1-8B", "quant": "bf16", "stage": "hermes_sft"},
     {"id": "deepseek_r1_distill_llama8b_bf16", "family": "llama31_8b", "repo_id": "deepseek-ai/DeepSeek-R1-Distill-Llama-8B", "quant": "bf16", "stage": "r1_distill"},
     {"id": "deepseek_r1_distill_llama8b_nf4", "family": "llama31_8b", "repo_id": "deepseek-ai/DeepSeek-R1-Distill-Llama-8B", "quant": "bnb_nf4", "stage": "r1_distill_nf4"},
+    # Qwen-2.5-14B Scale Lineage + Real Fused Quantization Kernels (48GB L40S native!)
+    {"id": "qwen25_14b_inst_bf16", "family": "qwen25_14b", "repo_id": "Qwen/Qwen2.5-14B-Instruct", "quant": "bf16", "stage": "instruct"},
+    {"id": "qwen25_14b_inst_int8", "family": "qwen25_14b", "repo_id": "Qwen/Qwen2.5-14B-Instruct", "quant": "bnb_int8", "stage": "quant_int8"},
+    {"id": "qwen25_14b_inst_nf4", "family": "qwen25_14b", "repo_id": "Qwen/Qwen2.5-14B-Instruct", "quant": "bnb_nf4", "stage": "quant_nf4"},
+    {"id": "qwen25_14b_inst_fp4", "family": "qwen25_14b", "repo_id": "Qwen/Qwen2.5-14B-Instruct", "quant": "bnb_fp4", "stage": "quant_fp4"},
+    {"id": "deepseek_r1_distill_qwen14b_bf16", "family": "qwen25_14b", "repo_id": "deepseek-ai/DeepSeek-R1-Distill-Qwen-14B", "quant": "bf16", "stage": "r1_distill"},
+    {"id": "deepseek_r1_distill_qwen14b_nf4", "family": "qwen25_14b", "repo_id": "deepseek-ai/DeepSeek-R1-Distill-Qwen-14B", "quant": "bnb_nf4", "stage": "r1_distill_nf4"},
+    # Mistral-7B-v0.3 & Gemma-2-9B Real Fused Quantization Kernels
+    {"id": "mistral7b_inst_bf16", "family": "mistral_gemma_bnb", "repo_id": "unsloth/mistral-7b-instruct-v0.3", "quant": "bf16", "stage": "instruct"},
+    {"id": "mistral7b_inst_int8", "family": "mistral_gemma_bnb", "repo_id": "unsloth/mistral-7b-instruct-v0.3", "quant": "bnb_int8", "stage": "quant_int8"},
+    {"id": "mistral7b_inst_nf4", "family": "mistral_gemma_bnb", "repo_id": "unsloth/mistral-7b-instruct-v0.3", "quant": "bnb_nf4", "stage": "quant_nf4"},
+    {"id": "mistral7b_inst_fp4", "family": "mistral_gemma_bnb", "repo_id": "unsloth/mistral-7b-instruct-v0.3", "quant": "bnb_fp4", "stage": "quant_fp4"},
+    {"id": "gemma2_9b_it_bf16", "family": "mistral_gemma_bnb", "repo_id": "unsloth/gemma-2-9b-it", "quant": "bf16", "stage": "instruct"},
+    {"id": "gemma2_9b_it_int8", "family": "mistral_gemma_bnb", "repo_id": "unsloth/gemma-2-9b-it", "quant": "bnb_int8", "stage": "quant_int8"},
+    {"id": "gemma2_9b_it_nf4", "family": "mistral_gemma_bnb", "repo_id": "unsloth/gemma-2-9b-it", "quant": "bnb_nf4", "stage": "quant_nf4"},
+    {"id": "gemma2_9b_it_fp4", "family": "mistral_gemma_bnb", "repo_id": "unsloth/gemma-2-9b-it", "quant": "bnb_fp4", "stage": "quant_fp4"},
 ]
 
 
@@ -76,7 +92,7 @@ def _load_real_model(repo_id: str, quant: str, device: torch.device, compute_dty
     from transformers import AutoModelForCausalLM
 
     if quant == "bf16":
-        return AutoModelForCausalLM.from_pretrained(repo_id, dtype=compute_dtype, device_map=None).to(device).eval()
+        return AutoModelForCausalLM.from_pretrained(repo_id, dtype=compute_dtype, low_cpu_mem_usage=True, device_map={"": device}).eval()
 
     from transformers import BitsAndBytesConfig
 
