@@ -72,16 +72,16 @@ from studies.borrowed_geometry.lib.tasks import InContextLinearRegressionTask, T
 
 KS1B_MODELS: dict[str, dict[str, Any]] = {
     "llama31_8b_inst": {
-        "repo_id": "meta-llama/Llama-3.1-8B-Instruct",
-        "fallback_repo_id": "meta-llama/Llama-3.1-8B",
+        "repo_id": "NousResearch/Meta-Llama-3.1-8B-Instruct",
+        "fallback_repo_id": "NousResearch/Meta-Llama-3.1-8B",
     },
     "qwen25_7b_inst": {
         "repo_id": "Qwen/Qwen2.5-7B-Instruct",
         "fallback_repo_id": "Qwen/Qwen2.5-7B",
     },
     "gemma2_9b_it": {
-        "repo_id": "google/gemma-2-9b-it",
-        "fallback_repo_id": "google/gemma-2-9b",
+        "repo_id": "unsloth/gemma-2-9b-it",
+        "fallback_repo_id": "unsloth/gemma-2-9b",
     },
 }
 
