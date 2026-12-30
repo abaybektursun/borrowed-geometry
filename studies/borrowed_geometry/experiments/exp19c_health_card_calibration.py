@@ -73,6 +73,18 @@ MODEL_FAMILIES: dict[str, dict[str, str]] = {
         "repo_id": "unsloth/gemma-2-9b-it",
         "base_repo_id": "unsloth/gemma-2-9b",
     },
+    "llama32_3b_inst": {
+        "repo_id": "unsloth/Llama-3.2-3B-Instruct",
+        "base_repo_id": "unsloth/Llama-3.2-3B",
+    },
+    "smollm2_1p7b_inst": {
+        "repo_id": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+        "base_repo_id": "HuggingFaceTB/SmolLM2-1.7B",
+    },
+    "qwen25_1p5b_inst": {
+        "repo_id": "Qwen/Qwen2.5-1.5B-Instruct",
+        "base_repo_id": "Qwen/Qwen2.5-1.5B",
+    },
 }
 
 

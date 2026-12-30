@@ -1,0 +1,97 @@
+{
+  "schema_version": "exp17.v1",
+  "part": "confirm",
+  "records": [
+    {
+      "id": "qwen25_7b_inst_bf16",
+      "repo_id": "Qwen/Qwen2.5-7B-Instruct",
+      "quant": "bf16",
+      "n_gsm": 256,
+      "n_arc": 255,
+      "n_passkey": 64,
+      "passkey_2k_acc": 1.0,
+      "gsm8k_acc": 0.73046875,
+      "arc_acc": 0.9176470588235294,
+      "downstream_mean": 0.8827052696078431,
+      "elapsed_sec": 1296.72
+    },
+    {
+      "id": "qwen25_7b_inst_nf4",
+      "repo_id": "Qwen/Qwen2.5-7B-Instruct",
+      "quant": "bnb_nf4",
+      "n_gsm": 256,
+      "n_arc": 255,
+      "n_passkey": 64,
+      "passkey_2k_acc": 1.0,
+      "gsm8k_acc": 0.70703125,
+      "arc_acc": 0.9098039215686274,
+      "downstream_mean": 0.8722783905228758,
+      "elapsed_sec": 1611.62
+    },
+    {
+      "id": "qwen25_7b_inst_fp4",
+      "repo_id": "Qwen/Qwen2.5-7B-Instruct",
+      "quant": "bnb_fp4",
+      "n_gsm": 256,
+      "n_arc": 255,
+      "n_passkey": 64,
+      "passkey_2k_acc": 1.0,
+      "gsm8k_acc": 0.66796875,
+      "arc_acc": 0.8941176470588236,
+      "downstream_mean": 0.8540287990196078,
+      "elapsed_sec": 1579.11
+    },
+    {
+      "id": "deepseek_r1_qwen7b_bf16",
+      "repo_id": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+      "quant": "bf16",
+      "n_gsm": 256,
+      "n_arc": 255,
+      "n_passkey": 64,
+      "passkey_2k_acc": 1.0,
+      "gsm8k_acc": 0.75390625,
+      "arc_acc": 0.6549019607843137,
+      "downstream_mean": 0.8029360702614379,
+      "elapsed_sec": 1305.79
+    },
+    {
+      "id": "deepseek_r1_qwen7b_nf4",
+      "repo_id": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+      "quant": "bnb_nf4",
+      "n_gsm": 256,
+      "n_arc": 255,
+      "n_passkey": 64,
+      "passkey_2k_acc": 1.0,
+      "gsm8k_acc": 0.75390625,
+      "arc_acc": 0.6235294117647059,
+      "downstream_mean": 0.7924785539215686,
+      "elapsed_sec": 1610.4
+    },
+    {
+      "id": "llama31_8b_inst_bf16",
+      "repo_id": "NousResearch/Meta-Llama-3.1-8B-Instruct",
+      "quant": "bf16",
+      "n_gsm": 256,
+      "n_arc": 255,
+      "n_passkey": 64,
+      "passkey_2k_acc": 1.0,
+      "gsm8k_acc": 0.6796875,
+      "arc_acc": 0.8235294117647058,
+      "downstream_mean": 0.8344056372549019,
+      "elapsed_sec": 1462.78
+    },
+    {
+      "id": "llama31_8b_inst_nf4",
+      "repo_id": "NousResearch/Meta-Llama-3.1-8B-Instruct",
+      "quant": "bnb_nf4",
+      "n_gsm": 256,
+      "n_arc": 255,
+      "n_passkey": 64,
+      "passkey_2k_acc": 1.0,
+      "gsm8k_acc": 0.6640625,
+      "arc_acc": 0.8196078431372549,
+      "downstream_mean": 0.8278901143790849,
+      "elapsed_sec": 1805.62
+    }
+  ]
+}

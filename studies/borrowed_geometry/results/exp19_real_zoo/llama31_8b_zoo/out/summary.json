@@ -1,0 +1,727 @@
+{
+  "schema_version": "exp17.v1",
+  "experiment": "exp19d_real_hf_zoo_audit",
+  "dry": false,
+  "n_models": 8,
+  "records": [
+    {
+      "id": "llama31_8b_base_bf16",
+      "family": "llama31_8b",
+      "repo_id": "NousResearch/Meta-Llama-3.1-8B",
+      "quant": "bf16",
+      "stage": "base",
+      "stage0_diff_vs_base": null,
+      "circuit_health_index": 55.38,
+      "margin_chi": 69.86,
+      "stage1": {
+        "stage": "stage1_live_operator_battery",
+        "audit_seed": 20261230,
+        "circuit_health_index_100": 55.38,
+        "induction_lag_margin": {
+          "mean_top1_acc": 1.0,
+          "mean_signed_margin": 7.717931270599365,
+          "long_to_short_acc_ratio": 1.0,
+          "by_lag": {
+            "16": {
+              "top1_acc": 1.0,
+              "signed_logit_margin": 5.010416825612386,
+              "mean_nll": 0.12118749817212422
+            },
+            "64": {
+              "top1_acc": 1.0,
+              "signed_logit_margin": 6.838541507720947,
+              "mean_nll": 0.023280534893274307
+            },
+            "256": {
+              "top1_acc": 1.0,
+              "signed_logit_margin": 9.069697380065918,
+              "mean_nll": 0.003512605520275732
+            },
+            "512": {
+              "top1_acc": 1.0,
+              "signed_logit_margin": 9.953069368998209,
+              "mean_nll": 0.0018511097005102783
+            }
+          }
+        },
+        "multihop_pointer_chasing": {
+          "mean_cand_acc": 0.4166666666666667,
+          "mean_cand_margin": 0.10503472222222221,
+          "by_hop": {
+            "1hop": {
+              "top1_acc": 0.8333333333333334,
+              "cand_acc": 0.8333333333333334,
+              "cand_logit_margin": 1.7317708333333333,
+              "mean_entropy": 2.1802405938506126
+            },
+            "2hop": {
+              "top1_acc": 0.20833333333333334,
+              "cand_acc": 0.20833333333333334,
+              "cand_logit_margin": -0.8984375,
+              "mean_entropy": 3.402478257815043
+            },
+            "3hop": {
+              "top1_acc": 0.20833333333333334,
+              "cand_acc": 0.20833333333333334,
+              "cand_logit_margin": -0.5182291666666666,
+              "mean_entropy": 4.046442776918411
+            }
+          }
+        },
+        "icl_rule_override": {
+          "top1_acc": 0.16666666666666666,
+          "cand_acc": 0.16666666666666666,
+          "cand_logit_margin": -0.6848958333333334,
+          "mean_entropy": 4.736389954884847,
+          "prior_fallback_rate": 0.0
+        },
+        "trace_termination_integrity": {
+          "final_state_top1_acc": 0.6666666666666666,
+          "final_state_cand_acc": 0.7083333333333334,
+          "final_state_margin": 1.4088541666666667,
+          "stop_token_logit_margin": 0.5677083333333334,
+          "greedy_rep4_loop_rate": 0.10813492063492063
+        },
+        "elapsed_sec": 16.5
+      },
+      "wikitext2_ppl": 7.281898731358242,
+      "log_wikitext2_ppl": 1.9853916429493526,
+      "heldout_passkey_2k_acc": 1.0,
+      "heldout_gsm8k_acc": 0.4375,
+      "heldout_arc_acc": 0.84375,
+      "heldout_downstream_mean": 0.7604166666666666,
+      "elapsed_sec": 379.5
+    },
+    {
+      "id": "llama31_8b_inst_bf16",
+      "family": "llama31_8b",
+      "repo_id": "NousResearch/Meta-Llama-3.1-8B-Instruct",
+      "quant": "bf16",
+      "stage": "instruct",
+      "stage0_diff_vs_base": {
+        "mean_rel_qk_drift_vs_base": 0.02728986063971587,
+        "mean_rel_ov_drift_vs_base": 0.05138447554721955,
+        "top10_copy_head_ov_drift": 0.04828744125099327,
+        "bulk_head_ov_drift": 0.05172709756263721
+      },
+      "circuit_health_index": 73.15,
+      "margin_chi": 78.33,
+      "stage1": {
+        "stage": "stage1_live_operator_battery",
+        "audit_seed": 20261230,
+        "circuit_health_index_100": 73.15,
+        "induction_lag_margin": {
+          "mean_top1_acc": 0.9995822807153065,
+          "mean_signed_margin": 6.646736522515615,
+          "long_to_short_acc_ratio": 0.9996732274691263,
+          "by_lag": {
+            "16": {
+              "top1_acc": 1.0,
+              "signed_logit_margin": 4.184151808420817,
+              "mean_nll": 0.45110268394152325
+            },
+            "64": {
+              "top1_acc": 0.9986558953921,
+              "signed_logit_margin": 6.258148352305095,
+              "mean_nll": 0.11397520204385121
+            },
+            "256": {
+              "top1_acc": 1.0,
+              "signed_logit_margin": 7.83646035194397,
+              "mean_nll": 0.01939918768281738
+            },
+            "512": {
+              "top1_acc": 0.9996732274691263,
+              "signed_logit_margin": 8.308185577392578,
+              "mean_nll": 0.010428881893555323
+            }
+          }
+        },
+        "multihop_pointer_chasing": {
+          "mean_cand_acc": 0.4583333333333333,
+          "mean_cand_margin": 0.8758680555555554,
+          "by_hop": {
+            "1hop": {
+              "top1_acc": 0.9583333333333334,
+              "cand_acc": 0.9583333333333334,
+              "cand_logit_margin": 4.450520833333333,
+              "mean_entropy": 1.3482560502986114
+            },
+            "2hop": {
+              "top1_acc": 0.3333333333333333,
+              "cand_acc": 0.3333333333333333,
+              "cand_logit_margin": -0.5989583333333334,
+              "mean_entropy": 2.5467452704906464
+            },
+            "3hop": {
+              "top1_acc": 0.08333333333333333,
+              "cand_acc": 0.08333333333333333,
+              "cand_logit_margin": -1.2239583333333333,
+              "mean_entropy": 2.9267292519410453
+            }
+          }
+        },
+        "icl_rule_override": {
+          "top1_acc": 0.7083333333333334,
+          "cand_acc": 0.625,
+          "cand_logit_margin": 0.671875,
+          "mean_entropy": 4.277355998754501,
+          "prior_fallback_rate": 0.041666666666666664
+        },
+        "trace_termination_integrity": {
+          "final_state_top1_acc": 0.9166666666666666,
+          "final_state_cand_acc": 0.9166666666666666,
+          "final_state_margin": 5.424479166666667,
+          "stop_token_logit_margin": 0.9869791666666666,
+          "greedy_rep4_loop_rate": 0.08035714285714285
+        },
+        "elapsed_sec": 10.56
+      },
+      "wikitext2_ppl": 8.41088953432373,
+      "log_wikitext2_ppl": 2.12952723941691,
+      "heldout_passkey_2k_acc": 1.0,
+      "heldout_gsm8k_acc": 0.59375,
+      "heldout_arc_acc": 0.8125,
+      "heldout_downstream_mean": 0.8020833333333334,
+      "elapsed_sec": 358.8
+    },
+    {
+      "id": "llama31_8b_inst_int8",
+      "family": "llama31_8b",
+      "repo_id": "NousResearch/Meta-Llama-3.1-8B-Instruct",
+      "quant": "bnb_int8",
+      "stage": "quant_int8",
+      "stage0_diff_vs_base": null,
+      "circuit_health_index": 76.73,
+      "margin_chi": 80.25,
+      "stage1": {
+        "stage": "stage1_live_operator_battery",
+        "audit_seed": 20261230,
+        "circuit_health_index_100": 76.73,
+        "induction_lag_margin": {
+          "mean_top1_acc": 0.9999183068672816,
+          "mean_signed_margin": 6.612350205580394,
+          "long_to_short_acc_ratio": 0.9996732274691263,
+          "by_lag": {
+            "16": {
+              "top1_acc": 1.0,
+              "signed_logit_margin": 4.1510419845581055,
+              "mean_nll": 0.4699124296506246
+            },
+            "64": {
+              "top1_acc": 1.0,
+              "signed_logit_margin": 6.232106685638428,
+              "mean_nll": 0.11674898117780685
+            },
+            "256": {
+              "top1_acc": 1.0,
+              "signed_logit_margin": 7.782239357630412,
+              "mean_nll": 0.019933658962448437
+            },
+            "512": {
+              "top1_acc": 0.9996732274691263,
+              "signed_logit_margin": 8.284012794494629,
+              "mean_nll": 0.00998679866703848
+            }
+          }
+        },
+        "multihop_pointer_chasing": {
+          "mean_cand_acc": 0.4444444444444445,
+          "mean_cand_margin": 0.8532986111111112,
+          "by_hop": {
+            "1hop": {
+              "top1_acc": 0.9583333333333334,
+              "cand_acc": 0.9583333333333334,
+              "cand_logit_margin": 4.572916666666667,
+              "mean_entropy": 1.3883610696842272
+            },
+            "2hop": {
+              "top1_acc": 0.3333333333333333,
+              "cand_acc": 0.3333333333333333,
+              "cand_logit_margin": -0.6458333333333334,
+              "mean_entropy": 2.565179174145063
+            },
+            "3hop": {
+              "top1_acc": 0.041666666666666664,
+              "cand_acc": 0.041666666666666664,
+              "cand_logit_margin": -1.3671875,
+              "mean_entropy": 2.927157163619995
+            }
+          }
+        },
+        "icl_rule_override": {
+          "top1_acc": 0.7083333333333334,
+          "cand_acc": 0.7083333333333334,
+          "cand_logit_margin": 0.7526041666666666,
+          "mean_entropy": 4.238811478018761,
+          "prior_fallback_rate": 0.0
+        },
+        "trace_termination_integrity": {
+          "final_state_top1_acc": 0.9166666666666666,
+          "final_state_cand_acc": 0.9166666666666666,
+          "final_state_margin": 5.731770833333333,
+          "stop_token_logit_margin": 1.2057291666666667,
+          "greedy_rep4_loop_rate": 0.0
+        },
+        "elapsed_sec": 75.03
+      },
+      "wikitext2_ppl": 8.502888547208201,
+      "log_wikitext2_ppl": 2.140405934850764,
+      "heldout_passkey_2k_acc": 1.0,
+      "heldout_gsm8k_acc": 0.625,
+      "heldout_arc_acc": 0.84375,
+      "heldout_downstream_mean": 0.8229166666666666,
+      "elapsed_sec": 669.2
+    },
+    {
+      "id": "llama31_8b_inst_nf4",
+      "family": "llama31_8b",
+      "repo_id": "NousResearch/Meta-Llama-3.1-8B-Instruct",
+      "quant": "bnb_nf4",
+      "stage": "quant_nf4",
+      "stage0_diff_vs_base": null,
+      "circuit_health_index": 67.83,
+      "margin_chi": 79.07,
+      "stage1": {
+        "stage": "stage1_live_operator_battery",
+        "audit_seed": 20261230,
+        "circuit_health_index_100": 67.83,
+        "induction_lag_margin": {
+          "mean_top1_acc": 0.9984302173058192,
+          "mean_signed_margin": 6.731109042962392,
+          "long_to_short_acc_ratio": 1.00565927172771,
+          "by_lag": {
+            "16": {
+              "top1_acc": 0.9940476417541504,
+              "signed_logit_margin": 4.2719496091206866,
+              "mean_nll": 0.46156715353329975
+            },
+            "64": {
+              "top1_acc": 1.0,
+              "signed_logit_margin": 6.2197159131368,
+              "mean_nll": 0.11174378047386806
+            },
+            "256": {
+              "top1_acc": 1.0,
+              "signed_logit_margin": 7.913713852564494,
+              "mean_nll": 0.01772813421363632
+            },
+            "512": {
+              "top1_acc": 0.9996732274691263,
+              "signed_logit_margin": 8.519056797027588,
+              "mean_nll": 0.009703359566628933
+            }
+          }
+        },
+        "multihop_pointer_chasing": {
+          "mean_cand_acc": 0.47222222222222227,
+          "mean_cand_margin": 0.7586805555555557,
+          "by_hop": {
+            "1hop": {
+              "top1_acc": 1.0,
+              "cand_acc": 1.0,
+              "cand_logit_margin": 4.078125,
+              "mean_entropy": 1.653913617754976
+            },
+            "2hop": {
+              "top1_acc": 0.2916666666666667,
+              "cand_acc": 0.2916666666666667,
+              "cand_logit_margin": -0.71875,
+              "mean_entropy": 3.090351308385531
+            },
+            "3hop": {
+              "top1_acc": 0.125,
+              "cand_acc": 0.125,
+              "cand_logit_margin": -1.0833333333333333,
+              "mean_entropy": 3.3164618213971457
+            }
+          }
+        },
+        "icl_rule_override": {
+          "top1_acc": 0.375,
+          "cand_acc": 0.375,
+          "cand_logit_margin": -0.4010416666666667,
+          "mean_entropy": 4.636303375164668,
+          "prior_fallback_rate": 0.041666666666666664
+        },
+        "trace_termination_integrity": {
+          "final_state_top1_acc": 0.9166666666666666,
+          "final_state_cand_acc": 0.9166666666666666,
+          "final_state_margin": 5.463541666666667,
+          "stop_token_logit_margin": 1.2838541666666667,
+          "greedy_rep4_loop_rate": 0.05357142857142856
+        },
+        "elapsed_sec": 18.13
+      },
+      "wikitext2_ppl": 8.739604587475872,
+      "log_wikitext2_ppl": 2.167864946936441,
+      "heldout_passkey_2k_acc": 1.0,
+      "heldout_gsm8k_acc": 0.625,
+      "heldout_arc_acc": 0.796875,
+      "heldout_downstream_mean": 0.8072916666666666,
+      "elapsed_sec": 254.8
+    },
+    {
+      "id": "llama31_8b_inst_fp4",
+      "family": "llama31_8b",
+      "repo_id": "NousResearch/Meta-Llama-3.1-8B-Instruct",
+      "quant": "bnb_fp4",
+      "stage": "quant_fp4",
+      "stage0_diff_vs_base": null,
+      "circuit_health_index": 66.66,
+      "margin_chi": 76.33,
+      "stage1": {
+        "stage": "stage1_live_operator_battery",
+        "audit_seed": 20261230,
+        "circuit_health_index_100": 66.66,
+        "induction_lag_margin": {
+          "mean_top1_acc": 0.9948636690775554,
+          "mean_signed_margin": 6.17906113465627,
+          "long_to_short_acc_ratio": 1.018181788757157,
+          "by_lag": {
+            "16": {
+              "top1_acc": 0.9821428855260214,
+              "signed_logit_margin": 3.6722471714019775,
+              "mean_nll": 0.6469146807988485
+            },
+            "64": {
+              "top1_acc": 0.9973117907842001,
+              "signed_logit_margin": 5.735634803771973,
+              "mean_nll": 0.16705173750718436
+            },
+            "256": {
+              "top1_acc": 1.0,
+              "signed_logit_margin": 7.3680384159088135,
+              "mean_nll": 0.03192095241198937
+            },
+            "512": {
+              "top1_acc": 1.0,
+              "signed_logit_margin": 7.940324147542317,
+              "mean_nll": 0.01632978767156601
+            }
+          }
+        },
+        "multihop_pointer_chasing": {
+          "mean_cand_acc": 0.4444444444444444,
+          "mean_cand_margin": 0.6197916666666667,
+          "by_hop": {
+            "1hop": {
+              "top1_acc": 0.875,
+              "cand_acc": 0.875,
+              "cand_logit_margin": 3.9973958333333335,
+              "mean_entropy": 1.8807728576163452
+            },
+            "2hop": {
+              "top1_acc": 0.25,
+              "cand_acc": 0.25,
+              "cand_logit_margin": -0.7682291666666666,
+              "mean_entropy": 3.1417893320322037
+            },
+            "3hop": {
+              "top1_acc": 0.125,
+              "cand_acc": 0.20833333333333334,
+              "cand_logit_margin": -1.3697916666666667,
+              "mean_entropy": 3.169039328893026
+            }
+          }
+        },
+        "icl_rule_override": {
+          "top1_acc": 0.4166666666666667,
+          "cand_acc": 0.4166666666666667,
+          "cand_logit_margin": -0.24739583333333334,
+          "mean_entropy": 4.377983570098877,
+          "prior_fallback_rate": 0.0
+        },
+        "trace_termination_integrity": {
+          "final_state_top1_acc": 0.9166666666666666,
+          "final_state_cand_acc": 0.9166666666666666,
+          "final_state_margin": 5.619791666666667,
+          "stop_token_logit_margin": 0.546875,
+          "greedy_rep4_loop_rate": 0.11607142857142856
+        },
+        "elapsed_sec": 15.67
+      },
+      "wikitext2_ppl": 9.130881231385448,
+      "log_wikitext2_ppl": 2.211662210363698,
+      "heldout_passkey_2k_acc": 1.0,
+      "heldout_gsm8k_acc": 0.5,
+      "heldout_arc_acc": 0.84375,
+      "heldout_downstream_mean": 0.78125,
+      "elapsed_sec": 250.6
+    },
+    {
+      "id": "hermes3_llama31_8b_bf16",
+      "family": "llama31_8b",
+      "repo_id": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "quant": "bf16",
+      "stage": "hermes_sft",
+      "stage0_diff_vs_base": {
+        "mean_rel_qk_drift_vs_base": 0.014358389435307175,
+        "mean_rel_ov_drift_vs_base": 0.02983956239610296,
+        "top10_copy_head_ov_drift": 0.028715664378381797,
+        "bulk_head_ov_drift": 0.02996389818548209
+      },
+      "circuit_health_index": 61.67,
+      "margin_chi": 73.11,
+      "stage1": {
+        "stage": "stage1_live_operator_battery",
+        "audit_seed": 20261230,
+        "circuit_health_index_100": 61.67,
+        "induction_lag_margin": {
+          "mean_top1_acc": 0.9999183068672816,
+          "mean_signed_margin": 7.81881817181905,
+          "long_to_short_acc_ratio": 0.9996732274691263,
+          "by_lag": {
+            "16": {
+              "top1_acc": 1.0,
+              "signed_logit_margin": 5.375744342803955,
+              "mean_nll": 0.10592557738224666
+            },
+            "64": {
+              "top1_acc": 1.0,
+              "signed_logit_margin": 7.2725551923116045,
+              "mean_nll": 0.026775869851311047
+            },
+            "256": {
+              "top1_acc": 1.0,
+              "signed_logit_margin": 8.909223397572836,
+              "mean_nll": 0.006503576451602082
+            },
+            "512": {
+              "top1_acc": 0.9996732274691263,
+              "signed_logit_margin": 9.717749754587809,
+              "mean_nll": 0.0033827280276454985
+            }
+          }
+        },
+        "multihop_pointer_chasing": {
+          "mean_cand_acc": 0.40277777777777785,
+          "mean_cand_margin": 0.3385416666666667,
+          "by_hop": {
+            "1hop": {
+              "top1_acc": 0.875,
+              "cand_acc": 0.875,
+              "cand_logit_margin": 4.015625,
+              "mean_entropy": 0.8523166322459778
+            },
+            "2hop": {
+              "top1_acc": 0.2916666666666667,
+              "cand_acc": 0.2916666666666667,
+              "cand_logit_margin": -1.5625,
+              "mean_entropy": 1.583987298111121
+            },
+            "3hop": {
+              "top1_acc": 0.041666666666666664,
+              "cand_acc": 0.041666666666666664,
+              "cand_logit_margin": -1.4375,
+              "mean_entropy": 2.074023976922035
+            }
+          }
+        },
+        "icl_rule_override": {
+          "top1_acc": 0.2916666666666667,
+          "cand_acc": 0.3333333333333333,
+          "cand_logit_margin": -1.1744791666666667,
+          "mean_entropy": 3.483539789915085,
+          "prior_fallback_rate": 0.0
+        },
+        "trace_termination_integrity": {
+          "final_state_top1_acc": 0.8333333333333334,
+          "final_state_cand_acc": 0.8333333333333334,
+          "final_state_margin": 2.7994791666666665,
+          "stop_token_logit_margin": 0.328125,
+          "greedy_rep4_loop_rate": 0.1232142857142857
+        },
+        "elapsed_sec": 11.59
+      },
+      "wikitext2_ppl": 9.159259168583693,
+      "log_wikitext2_ppl": 2.2147652986231616,
+      "heldout_passkey_2k_acc": 1.0,
+      "heldout_gsm8k_acc": 0.5625,
+      "heldout_arc_acc": 0.796875,
+      "heldout_downstream_mean": 0.7864583333333334,
+      "elapsed_sec": 390.6
+    },
+    {
+      "id": "deepseek_r1_distill_llama8b_bf16",
+      "family": "llama31_8b",
+      "repo_id": "deepseek-ai/DeepSeek-R1-Distill-Llama-8B",
+      "quant": "bf16",
+      "stage": "r1_distill",
+      "stage0_diff_vs_base": {
+        "mean_rel_qk_drift_vs_base": 0.09540213575395504,
+        "mean_rel_ov_drift_vs_base": 0.39604316348770807,
+        "top10_copy_head_ov_drift": 0.38399278654443947,
+        "bulk_head_ov_drift": 0.39737628544889403
+      },
+      "circuit_health_index": 77.52,
+      "margin_chi": 77.48,
+      "stage1": {
+        "stage": "stage1_live_operator_battery",
+        "audit_seed": 20261230,
+        "circuit_health_index_100": 77.52,
+        "induction_lag_margin": {
+          "mean_top1_acc": 0.9991728191574414,
+          "mean_signed_margin": 8.197264432907104,
+          "long_to_short_acc_ratio": 0.9990196327368418,
+          "by_lag": {
+            "16": {
+              "top1_acc": 1.0,
+              "signed_logit_margin": 5.4073662757873535,
+              "mean_nll": 0.10138265788555145
+            },
+            "64": {
+              "top1_acc": 0.9986558953921,
+              "signed_logit_margin": 7.798260847727458,
+              "mean_nll": 0.019774048278729122
+            },
+            "256": {
+              "top1_acc": 0.999015748500824,
+              "signed_logit_margin": 9.499938488006592,
+              "mean_nll": 0.005992279853671789
+            },
+            "512": {
+              "top1_acc": 0.9990196327368418,
+              "signed_logit_margin": 10.083492120107016,
+              "mean_nll": 0.006373189971782267
+            }
+          }
+        },
+        "multihop_pointer_chasing": {
+          "mean_cand_acc": 0.36111111111111116,
+          "mean_cand_margin": 0.23046874999999986,
+          "by_hop": {
+            "1hop": {
+              "top1_acc": 0.9583333333333334,
+              "cand_acc": 0.9583333333333334,
+              "cand_logit_margin": 5.015625,
+              "mean_entropy": 0.8662143448988596
+            },
+            "2hop": {
+              "top1_acc": 0.125,
+              "cand_acc": 0.125,
+              "cand_logit_margin": -1.7994791666666667,
+              "mean_entropy": 1.7921855250994365
+            },
+            "3hop": {
+              "top1_acc": 0.0,
+              "cand_acc": 0.0,
+              "cand_logit_margin": -2.5247395833333335,
+              "mean_entropy": 2.2395818481842675
+            }
+          }
+        },
+        "icl_rule_override": {
+          "top1_acc": 0.7916666666666666,
+          "cand_acc": 0.8333333333333334,
+          "cand_logit_margin": 2.1302083333333335,
+          "mean_entropy": 3.0850054478893676,
+          "prior_fallback_rate": 0.041666666666666664
+        },
+        "trace_termination_integrity": {
+          "final_state_top1_acc": 0.9166666666666666,
+          "final_state_cand_acc": 0.9583333333333334,
+          "final_state_margin": 5.815104166666667,
+          "stop_token_logit_margin": 1.3072916666666667,
+          "greedy_rep4_loop_rate": 0.05357142857142856
+        },
+        "elapsed_sec": 10.88
+      },
+      "wikitext2_ppl": 15.35065635295141,
+      "log_wikitext2_ppl": 2.7311582322689887,
+      "heldout_passkey_2k_acc": 1.0,
+      "heldout_gsm8k_acc": 0.53125,
+      "heldout_arc_acc": 0.6875,
+      "heldout_downstream_mean": 0.7395833333333334,
+      "elapsed_sec": 472.1
+    },
+    {
+      "id": "deepseek_r1_distill_llama8b_nf4",
+      "family": "llama31_8b",
+      "repo_id": "deepseek-ai/DeepSeek-R1-Distill-Llama-8B",
+      "quant": "bnb_nf4",
+      "stage": "r1_distill_nf4",
+      "stage0_diff_vs_base": null,
+      "circuit_health_index": 80.98,
+      "margin_chi": 77.38,
+      "stage1": {
+        "stage": "stage1_live_operator_battery",
+        "audit_seed": 20261230,
+        "circuit_health_index_100": 80.98,
+        "induction_lag_margin": {
+          "mean_top1_acc": 0.9966061015923817,
+          "mean_signed_margin": 7.771200259526571,
+          "long_to_short_acc_ratio": 1.0117174367230226,
+          "by_lag": {
+            "16": {
+              "top1_acc": 0.9880952835083008,
+              "signed_logit_margin": 4.912574450174968,
+              "mean_nll": 0.14456513275702795
+            },
+            "64": {
+              "top1_acc": 0.9986558953921,
+              "signed_logit_margin": 7.375503857930501,
+              "mean_nll": 0.023414645344018936
+            },
+            "256": {
+              "top1_acc": 1.0,
+              "signed_logit_margin": 9.132935523986816,
+              "mean_nll": 0.0035524353152140975
+            },
+            "512": {
+              "top1_acc": 0.9996732274691263,
+              "signed_logit_margin": 9.663787206013998,
+              "mean_nll": 0.00426426463915656
+            }
+          }
+        },
+        "multihop_pointer_chasing": {
+          "mean_cand_acc": 0.4166666666666667,
+          "mean_cand_margin": 0.330295138888889,
+          "by_hop": {
+            "1hop": {
+              "top1_acc": 0.9583333333333334,
+              "cand_acc": 0.9583333333333334,
+              "cand_logit_margin": 5.928385416666667,
+              "mean_entropy": 0.7383628999814391
+            },
+            "2hop": {
+              "top1_acc": 0.16666666666666666,
+              "cand_acc": 0.16666666666666666,
+              "cand_logit_margin": -2.3020833333333335,
+              "mean_entropy": 1.720364287495613
+            },
+            "3hop": {
+              "top1_acc": 0.125,
+              "cand_acc": 0.125,
+              "cand_logit_margin": -2.6354166666666665,
+              "mean_entropy": 2.1609605004390082
+            }
+          }
+        },
+        "icl_rule_override": {
+          "top1_acc": 0.625,
+          "cand_acc": 0.9583333333333334,
+          "cand_logit_margin": 2.5052083333333335,
+          "mean_entropy": 3.5648769785960517,
+          "prior_fallback_rate": 0.0
+        },
+        "trace_termination_integrity": {
+          "final_state_top1_acc": 0.9166666666666666,
+          "final_state_cand_acc": 0.9166666666666666,
+          "final_state_margin": 5.904947916666667,
+          "stop_token_logit_margin": 1.296875,
+          "greedy_rep4_loop_rate": 0.05357142857142856
+        },
+        "elapsed_sec": 18.78
+      },
+      "wikitext2_ppl": 16.412849164116654,
+      "log_wikitext2_ppl": 2.798064513682386,
+      "heldout_passkey_2k_acc": 1.0,
+      "heldout_gsm8k_acc": 0.46875,
+      "heldout_arc_acc": 0.703125,
+      "heldout_downstream_mean": 0.7239583333333334,
+      "elapsed_sec": 326.0
+    }
+  ]
+}

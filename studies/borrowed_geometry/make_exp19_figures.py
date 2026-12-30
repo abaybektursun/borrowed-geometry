@@ -144,8 +144,8 @@ def make_fig1() -> None:
 
     ax.axhline(0.05, color=PAL["crimson"], linestyle="--", linewidth=1.1, label="Pre-registered Pass Margin (+0.05)")
     ax.axhline(0.0, color="#334155", linewidth=0.7)
-    ax.annotate("0/18 Pass\n(R² ≤ 0.15)", (6 - w / 2, 0.10), xytext=(-36, 18), textcoords="offset points",
-                fontsize=7.3, color=PAL["slate"], fontweight="bold",
+    ax.annotate("0/18 Pass\n(R² ≤ 0.15)", (6 - w / 2, 0.10), xytext=(-10, 26), textcoords="offset points",
+                fontsize=7.3, color=PAL["slate"], fontweight="bold", ha="center",
                 arrowprops=dict(arrowstyle="->", color=PAL["slate"], lw=0.7))
     ax.set_xticks(x)
     ax.set_xticklabels([g[0] for g in groups], fontsize=7.8)

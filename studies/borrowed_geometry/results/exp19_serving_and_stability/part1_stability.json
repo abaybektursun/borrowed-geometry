@@ -1,0 +1,470 @@
+{
+  "schema_version": "exp17.v1",
+  "part": "stability",
+  "records": {
+    "qwen25_7b_inst_bf16": {
+      "id": "qwen25_7b_inst_bf16",
+      "repo_id": "Qwen/Qwen2.5-7B-Instruct",
+      "quant": "bf16",
+      "seeds": [
+        101,
+        202,
+        303,
+        404,
+        505
+      ],
+      "per_seed": [
+        {
+          "audit_seed": 101,
+          "chi": 58.67,
+          "mchi": 69.48,
+          "p1_margin": 4.187812929352125,
+          "p2_margin": 1.112847222222222,
+          "p4_acc": 0.875,
+          "rep4": 0.37662337662337664,
+          "elapsed_sec": 62.23
+        },
+        {
+          "audit_seed": 202,
+          "chi": 67.68,
+          "mchi": 75.34,
+          "p1_margin": 4.259525299072266,
+          "p2_margin": 2.621527777777778,
+          "p4_acc": 0.9166666666666666,
+          "rep4": 0.3000478927203065,
+          "elapsed_sec": 12.32
+        },
+        {
+          "audit_seed": 303,
+          "chi": 61.75,
+          "mchi": 70.42,
+          "p1_margin": 3.9090983994926014,
+          "p2_margin": 1.691840277777778,
+          "p4_acc": 0.8333333333333334,
+          "rep4": 0.26686507936507936,
+          "elapsed_sec": 11.26
+        },
+        {
+          "audit_seed": 404,
+          "chi": 60.56,
+          "mchi": 69.65,
+          "p1_margin": 3.3661359672745066,
+          "p2_margin": 1.9266493055555554,
+          "p4_acc": 0.9583333333333334,
+          "rep4": 0.34414340448823205,
+          "elapsed_sec": 11.86
+        },
+        {
+          "audit_seed": 505,
+          "chi": 63.21,
+          "mchi": 71.24,
+          "p1_margin": 3.735874267295003,
+          "p2_margin": 1.657118055555556,
+          "p4_acc": 0.9166666666666666,
+          "rep4": 0.33035714285714285,
+          "elapsed_sec": 12.0
+        }
+      ],
+      "mchi_mean": 71.226,
+      "mchi_sd": 2.403493291024545,
+      "chi_mean": 62.374,
+      "chi_sd": 3.400445559040758
+    },
+    "qwen25_7b_inst_nf4": {
+      "id": "qwen25_7b_inst_nf4",
+      "repo_id": "Qwen/Qwen2.5-7B-Instruct",
+      "quant": "bnb_nf4",
+      "seeds": [
+        101,
+        202,
+        303,
+        404,
+        505
+      ],
+      "per_seed": [
+        {
+          "audit_seed": 101,
+          "chi": 60.04,
+          "mchi": 64.48,
+          "p1_margin": 2.891935830314954,
+          "p2_margin": 0.412326388888889,
+          "p4_acc": 0.8333333333333334,
+          "rep4": 0.36084054834054835,
+          "elapsed_sec": 18.83
+        },
+        {
+          "audit_seed": 202,
+          "chi": 67.61,
+          "mchi": 71.29,
+          "p1_margin": 2.7050440373520055,
+          "p2_margin": 1.966145833333333,
+          "p4_acc": 0.875,
+          "rep4": 0.24493705528188287,
+          "elapsed_sec": 18.27
+        },
+        {
+          "audit_seed": 303,
+          "chi": 59.26,
+          "mchi": 67.71,
+          "p1_margin": 2.9841468992332616,
+          "p2_margin": 1.2743055555555556,
+          "p4_acc": 0.875,
+          "rep4": 0.2888431013431013,
+          "elapsed_sec": 19.59
+        },
+        {
+          "audit_seed": 404,
+          "chi": 53.91,
+          "mchi": 59.47,
+          "p1_margin": 2.376315792401632,
+          "p2_margin": 0.41514756944444436,
+          "p4_acc": 0.9166666666666666,
+          "rep4": 0.416564039408867,
+          "elapsed_sec": 20.11
+        },
+        {
+          "audit_seed": 505,
+          "chi": 60.49,
+          "mchi": 66.62,
+          "p1_margin": 2.6348194529612856,
+          "p2_margin": 0.9375000000000001,
+          "p4_acc": 0.9583333333333334,
+          "rep4": 0.354371921182266,
+          "elapsed_sec": 18.94
+        }
+      ],
+      "mchi_mean": 65.91400000000002,
+      "mchi_sd": 4.364828748072485,
+      "chi_mean": 60.262,
+      "chi_sd": 4.8848306009523
+    },
+    "deepseek_r1_qwen7b_bf16": {
+      "id": "deepseek_r1_qwen7b_bf16",
+      "repo_id": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+      "quant": "bf16",
+      "seeds": [
+        101,
+        202,
+        303,
+        404,
+        505
+      ],
+      "per_seed": [
+        {
+          "audit_seed": 101,
+          "chi": 67.81,
+          "mchi": 72.82,
+          "p1_margin": 5.5943013827006025,
+          "p2_margin": -0.8068576388888888,
+          "p4_acc": 0.875,
+          "rep4": 0.0976190476190476,
+          "elapsed_sec": 9.91
+        },
+        {
+          "audit_seed": 202,
+          "chi": 71.14,
+          "mchi": 74.46,
+          "p1_margin": 5.692606071631114,
+          "p2_margin": -0.05881076388888884,
+          "p4_acc": 0.9583333333333334,
+          "rep4": 0.18973214285714285,
+          "elapsed_sec": 10.01
+        },
+        {
+          "audit_seed": 303,
+          "chi": 67.81,
+          "mchi": 74.5,
+          "p1_margin": 5.582073012987772,
+          "p2_margin": -0.02126736111111116,
+          "p4_acc": 0.875,
+          "rep4": 0.0982142857142857,
+          "elapsed_sec": 10.36
+        },
+        {
+          "audit_seed": 404,
+          "chi": 68.37,
+          "mchi": 73.76,
+          "p1_margin": 5.621881445248921,
+          "p2_margin": -0.4794125027126738,
+          "p4_acc": 0.9166666666666666,
+          "rep4": 0.08869047619047618,
+          "elapsed_sec": 10.33
+        },
+        {
+          "audit_seed": 505,
+          "chi": 74.52,
+          "mchi": 78.84,
+          "p1_margin": 5.541773915290832,
+          "p2_margin": -0.009331597222222173,
+          "p4_acc": 1.0,
+          "rep4": 0.06547619047619047,
+          "elapsed_sec": 9.96
+        }
+      ],
+      "mchi_mean": 74.876,
+      "mchi_sd": 2.3184218770534435,
+      "chi_mean": 69.92999999999999,
+      "chi_sd": 2.9135287882566017
+    },
+    "deepseek_r1_qwen7b_nf4": {
+      "id": "deepseek_r1_qwen7b_nf4",
+      "repo_id": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+      "quant": "bnb_nf4",
+      "seeds": [
+        101,
+        202,
+        303,
+        404,
+        505
+      ],
+      "per_seed": [
+        {
+          "audit_seed": 101,
+          "chi": 63.82,
+          "mchi": 70.86,
+          "p1_margin": 5.274853467941283,
+          "p2_margin": -1.3767361111111107,
+          "p4_acc": 0.875,
+          "rep4": 0.10119047619047618,
+          "elapsed_sec": 15.94
+        },
+        {
+          "audit_seed": 202,
+          "chi": 72.79,
+          "mchi": 76.47,
+          "p1_margin": 5.364242712656657,
+          "p2_margin": -0.49245876736111116,
+          "p4_acc": 1.0,
+          "rep4": 0.12499999999999999,
+          "elapsed_sec": 17.06
+        },
+        {
+          "audit_seed": 303,
+          "chi": 65.96,
+          "mchi": 70.44,
+          "p1_margin": 5.296360234419504,
+          "p2_margin": -0.7213541666666666,
+          "p4_acc": 0.8333333333333334,
+          "rep4": 0.08928571428571427,
+          "elapsed_sec": 16.04
+        },
+        {
+          "audit_seed": 404,
+          "chi": 67.13,
+          "mchi": 71.1,
+          "p1_margin": 5.288361569245656,
+          "p2_margin": -0.8215467664930557,
+          "p4_acc": 0.875,
+          "rep4": 0.12723214285714285,
+          "elapsed_sec": 16.65
+        },
+        {
+          "audit_seed": 505,
+          "chi": 66.38,
+          "mchi": 72.09,
+          "p1_margin": 5.215943535168965,
+          "p2_margin": -0.5985243055555557,
+          "p4_acc": 1.0,
+          "rep4": 0.20840627917833798,
+          "elapsed_sec": 16.56
+        }
+      ],
+      "mchi_mean": 72.19200000000001,
+      "mchi_sd": 2.4671785504904187,
+      "chi_mean": 67.216,
+      "chi_sd": 3.3498552207520884
+    },
+    "llama31_8b_inst_bf16": {
+      "id": "llama31_8b_inst_bf16",
+      "repo_id": "NousResearch/Meta-Llama-3.1-8B-Instruct",
+      "quant": "bf16",
+      "seeds": [
+        101,
+        202,
+        303,
+        404,
+        505
+      ],
+      "per_seed": [
+        {
+          "audit_seed": 101,
+          "chi": 78.78,
+          "mchi": 75.7,
+          "p1_margin": 6.665460765361786,
+          "p2_margin": 0.704861111111111,
+          "p4_acc": 0.875,
+          "rep4": 0.20535714285714285,
+          "elapsed_sec": 11.97
+        },
+        {
+          "audit_seed": 202,
+          "chi": 79.57,
+          "mchi": 80.49,
+          "p1_margin": 6.7142299612363185,
+          "p2_margin": 0.9288194444444443,
+          "p4_acc": 1.0,
+          "rep4": 0.12103174603174603,
+          "elapsed_sec": 12.77
+        },
+        {
+          "audit_seed": 303,
+          "chi": 79.05,
+          "mchi": 79.89,
+          "p1_margin": 6.709519763787588,
+          "p2_margin": 0.681423611111111,
+          "p4_acc": 1.0,
+          "rep4": 0.0982142857142857,
+          "elapsed_sec": 11.99
+        },
+        {
+          "audit_seed": 404,
+          "chi": 75.42,
+          "mchi": 80.34,
+          "p1_margin": 6.7225863337516785,
+          "p2_margin": 0.9292534722222223,
+          "p4_acc": 1.0,
+          "rep4": 0.13392857142857142,
+          "elapsed_sec": 12.72
+        },
+        {
+          "audit_seed": 505,
+          "chi": 79.41,
+          "mchi": 81.04,
+          "p1_margin": 6.708288550376892,
+          "p2_margin": 0.4470486111111112,
+          "p4_acc": 1.0,
+          "rep4": 0.04464285714285714,
+          "elapsed_sec": 12.09
+        }
+      ],
+      "mchi_mean": 79.49199999999999,
+      "mchi_sd": 2.159229029074961,
+      "chi_mean": 78.446,
+      "chi_sd": 1.719427230213594
+    },
+    "llama31_8b_inst_nf4": {
+      "id": "llama31_8b_inst_nf4",
+      "repo_id": "NousResearch/Meta-Llama-3.1-8B-Instruct",
+      "quant": "bnb_nf4",
+      "seeds": [
+        101,
+        202,
+        303,
+        404,
+        505
+      ],
+      "per_seed": [
+        {
+          "audit_seed": 101,
+          "chi": 71.02,
+          "mchi": 73.67,
+          "p1_margin": 6.759569048881531,
+          "p2_margin": 0.4340277777777777,
+          "p4_acc": 0.8333333333333334,
+          "rep4": 0.20535714285714285,
+          "elapsed_sec": 19.57
+        },
+        {
+          "audit_seed": 202,
+          "chi": 74.54,
+          "mchi": 79.25,
+          "p1_margin": 6.805439750353495,
+          "p2_margin": 0.7291666666666665,
+          "p4_acc": 1.0,
+          "rep4": 0.14087301587301587,
+          "elapsed_sec": 20.08
+        },
+        {
+          "audit_seed": 303,
+          "chi": 72.92,
+          "mchi": 80.07,
+          "p1_margin": 6.792279382546743,
+          "p2_margin": 0.4557291666666667,
+          "p4_acc": 1.0,
+          "rep4": 0.05357142857142856,
+          "elapsed_sec": 19.47
+        },
+        {
+          "audit_seed": 404,
+          "chi": 68.3,
+          "mchi": 78.57,
+          "p1_margin": 6.7800009449323015,
+          "p2_margin": 0.5815972222222222,
+          "p4_acc": 0.9583333333333334,
+          "rep4": 0.13392857142857142,
+          "elapsed_sec": 20.0
+        },
+        {
+          "audit_seed": 505,
+          "chi": 67.41,
+          "mchi": 80.07,
+          "p1_margin": 6.774100343386332,
+          "p2_margin": 0.22092013888888892,
+          "p4_acc": 1.0,
+          "rep4": 0.05357142857142856,
+          "elapsed_sec": 18.81
+        }
+      ],
+      "mchi_mean": 78.326,
+      "mchi_sd": 2.677439074937091,
+      "chi_mean": 70.83800000000001,
+      "chi_sd": 3.011033045318504
+    }
+  },
+  "paired_gates": {
+    "qwen25_7b_inst": {
+      "delta_mchi_per_seed": [
+        -5.0,
+        -4.05,
+        -2.71,
+        -10.18,
+        -4.62
+      ],
+      "delta_mchi_mean": -5.312,
+      "delta_mchi_sd": 2.8564260886639463,
+      "gates_per_seed": [
+        "YELLOW",
+        "YELLOW",
+        "GREEN",
+        "RED",
+        "YELLOW"
+      ]
+    },
+    "deepseek_r1_qwen7b": {
+      "delta_mchi_per_seed": [
+        -1.96,
+        2.01,
+        -4.06,
+        -2.66,
+        -6.75
+      ],
+      "delta_mchi_mean": -2.684,
+      "delta_mchi_sd": 3.2009420488350013,
+      "gates_per_seed": [
+        "GREEN",
+        "GREEN",
+        "YELLOW",
+        "GREEN",
+        "YELLOW"
+      ]
+    },
+    "llama31_8b_inst": {
+      "delta_mchi_per_seed": [
+        -2.03,
+        -1.24,
+        0.18,
+        -1.77,
+        -0.97
+      ],
+      "delta_mchi_mean": -1.1660000000000053,
+      "delta_mchi_sd": 0.8612374817667873,
+      "gates_per_seed": [
+        "GREEN",
+        "GREEN",
+        "GREEN",
+        "GREEN",
+        "GREEN"
+      ]
+    }
+  }
+}
