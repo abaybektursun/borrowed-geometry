@@ -651,13 +651,13 @@ def run_ks1b_intact_7b_census(
             repo_used = spec["repo_id"]
             try:
                 model = AutoModelForCausalLM.from_pretrained(
-                    repo_used, torch_dtype=compute_dtype, attn_implementation="eager", device_map=None
+                    repo_used, dtype=compute_dtype, attn_implementation="eager", device_map=None
                 ).to(device).eval()
             except Exception as e:
                 print(f"  [KS-1B] Failed loading {repo_used} ({e}); falling back to {spec['fallback_repo_id']}", flush=True)
                 repo_used = spec["fallback_repo_id"]
                 model = AutoModelForCausalLM.from_pretrained(
-                    repo_used, torch_dtype=compute_dtype, attn_implementation="eager", device_map=None
+                    repo_used, dtype=compute_dtype, attn_implementation="eager", device_map=None
                 ).to(device).eval()
             vocab_size = int(model.config.vocab_size)
             bos_id = int(getattr(model.config, "bos_token_id", 1) or 1)
@@ -839,7 +839,7 @@ def main(argv: list[str] | None = None) -> int:
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     device = _resolve_device(args.device)
-    compute_dtype = torch.float32 if args.dry else _resolve_dtype(args.dtype, device)
+    compute_dtype = _resolve_dtype(args.dtype, device, args.dry)
     parts = [p.strip().lower() for p in args.parts.split(",") if p.strip()]
     seeds = [42, 101] if args.dry else [int(x) for x in args.seeds.split(",") if x.strip()]
     models = [m.strip() for m in args.models.split(",") if m.strip()]
