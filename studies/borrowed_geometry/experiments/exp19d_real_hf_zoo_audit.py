@@ -123,17 +123,25 @@ def run_real_zoo_audit(
     for sp in specs:
         t0 = time.time()
         sid, fam, repo_id, quant = sp["id"], sp["family"], sp["repo_id"], sp["quant"]
-        if dry:
-            from transformers import LlamaConfig, LlamaForCausalLM
-            from studies.borrowed_geometry.tests.test_circuit_health import _DummyWordTokenizer
-            cfg = LlamaConfig(vocab_size=256, hidden_size=64, intermediate_size=128, num_hidden_layers=4, num_attention_heads=4, num_key_value_heads=2)
-            torch.manual_seed(19401)
-            model = LlamaForCausalLM(cfg).to(device=device, dtype=torch.float32).eval()
-            tok = _DummyWordTokenizer(vocab_size=256)
-        else:
-            from transformers import AutoTokenizer
-            tok = AutoTokenizer.from_pretrained(repo_id)
-            model = _load_real_model(repo_id, quant, device=device, compute_dtype=compute_dtype)
+        try:
+            if dry:
+                from transformers import LlamaConfig, LlamaForCausalLM
+                from studies.borrowed_geometry.tests.test_circuit_health import _DummyWordTokenizer
+                cfg = LlamaConfig(vocab_size=256, hidden_size=64, intermediate_size=128, num_hidden_layers=4, num_attention_heads=4, num_key_value_heads=2)
+                torch.manual_seed(19401)
+                model = LlamaForCausalLM(cfg).to(device=device, dtype=torch.float32).eval()
+                tok = _DummyWordTokenizer(vocab_size=256)
+            else:
+                from transformers import AutoTokenizer
+                tok = AutoTokenizer.from_pretrained(repo_id)
+                model = _load_real_model(repo_id, quant, device=device, compute_dtype=compute_dtype)
+        except Exception as exc:
+            print(f"  [Zoo | {sid:32s}] LOAD_ERROR: {type(exc).__name__}: {exc}", flush=True)
+            records.append({**sp, "error": f"{type(exc).__name__}: {exc}"})
+            atomic_write_json(out_dir / f"zoo_{sid}.json", strip_non_json(records[-1]))
+            sync_dir_to_s3(out_dir, s3_sync_prefix)
+            _cleanup()
+            continue
 
         corpora = _load_real_eval_corpora(tok, dry=dry)
         # Stage-0 static audit (only when weights are standard float/bf16; quantized BnB kernels pack weights!)

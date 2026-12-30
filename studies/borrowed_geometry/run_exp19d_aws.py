@@ -43,6 +43,10 @@ def _ensure_deps() -> None:
         tf_ver = (0, 0)
     if tf_ver < (5, 27):
         subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--upgrade", "transformers>=5.27"], check=False)
+    # Ensure python3.12-dev headers exist for Triton/bitsandbytes C extension builds
+    if not Path("/usr/include/python3.12/Python.h").exists():
+        subprocess.run(["sudo", "apt-get", "update", "-qq"], check=False, stderr=subprocess.DEVNULL)
+        subprocess.run(["sudo", "apt-get", "install", "-y", "-qq", "python3.12-dev"], check=False, stderr=subprocess.DEVNULL)
     for mod, pkg in (("scipy", "scipy"), ("datasets", "datasets"), ("safetensors", "safetensors"), ("bitsandbytes", "bitsandbytes"), ("accelerate", "accelerate")):
         try:
             __import__(mod)
