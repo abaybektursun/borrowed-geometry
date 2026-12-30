@@ -1383,6 +1383,12 @@ class FrozenHFSlice(nn.Module):
                 elif qname.endswith(".bias") or leaf == "bias":
                     # Covers all linear biases AND conv1d.bias.
                     param.data.zero_()
+                elif "gemma" in type(getattr(self.layers, "_modules", {})).__name__.lower() or any(
+                    "gemma" in type(m).__name__.lower() and any(p is param for p in m.parameters(recurse=False))
+                    for m in self.layers.modules()
+                ):
+                    # Gemma*RMSNorm uses (1.0 + weight), so zero init gives unit gain (not 2.0).
+                    param.data.zero_()
                 else:
                     param.data.fill_(1.0)
             for bname, buf in self.layers.named_buffers():

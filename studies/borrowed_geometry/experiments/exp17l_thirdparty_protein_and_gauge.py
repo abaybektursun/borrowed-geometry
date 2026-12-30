@@ -414,7 +414,7 @@ class FrozenProGenAttnSlice(nn.Module):
             omegas[:m_rot] = inv_freq
             omegas[m_rot:rot] = inv_freq
         lowfreq_mask = (omegas * float(l_ref)) < (math.pi / 2.0)
-        lowfreq_cos_w = torch.cos((omegas * float(l_ref)).clamp(max=math.pi / 2.0))
+        lowfreq_cos_w = torch.sinc((omegas * float(l_ref)) / math.pi).clamp_min(0.0)
 
         for blk in self.layers:
             gamma = blk.ln_1.weight.detach().double().cpu()
@@ -764,18 +764,15 @@ def fit_spectral_whitened_orth_gauge(
     spec_ratio = (sy / sy[0].clamp_min(1e-12)) / (sx / sx[0].clamp_min(1e-12)).clamp_min(1e-12)
     spectral_anisotropy_ratio = float(spec_ratio.max().item() / max(float(spec_ratio.min().item()), 1e-12))
 
-    # Matched-spectrum Haar random orthogonal controls: exact same (Vx, a_best, Vy) + Wiener-optimal d_rand >= 0,
-    # with Q* replaced by Haar random Q_rand in O(r)!
-    Za_best = Tx * a_best[None, :]
+    # Matched-spectrum Haar random orthogonal controls: exact same (Vx, a_best, d_diag, Vy) — FIXED spectrum!
+    # Replaces Q* with Haar random Q_rand in O(r) WITHOUT refitting d_r to zero on uncorrelated noise.
     rand_draws: list[dict[str, Any]] = []
     for di in range(int(n_rand_draws)):
         gen = torch.Generator(device="cpu").manual_seed(int(seed) + 173 * di)
         G = torch.randn((r, r), generator=gen, dtype=torch.float64)
         U_r, _, Vh_r = torch.linalg.svd(G, full_matrices=False)
         Q_rand = U_r @ Vh_r
-        Z_r = Za_best @ Q_rand
-        d_r = ((Z_r * Ty).sum(dim=0) / Z_r.pow(2).sum(dim=0).clamp_min(1e-30)).clamp_min(0.0)
-        W_T_r = (Vx * a_best[None, :]) @ Q_rand @ (d_r[:, None] * Vy.T)
+        W_T_r = (Vx * a_best[None, :]) @ Q_rand @ (d_diag[:, None] * Vy.T)
         b_r = mu_y - mu_x @ W_T_r
         pred_r = X @ W_T_r + b_r
         r2_r = float(1.0 - float((Y - pred_r).pow(2).sum().item()) / max(sst, 1e-12))

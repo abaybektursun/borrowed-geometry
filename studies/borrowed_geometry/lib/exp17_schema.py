@@ -284,7 +284,7 @@ def atomic_write_json(path: str | Path, payload: dict[str, Any]) -> Path:
     fd, tmp_name = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".tmp", dir=str(target.parent))
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(payload, f, indent=2, sort_keys=False)
+            json.dump(payload, f, indent=2, sort_keys=False, allow_nan=False)
             f.write("\n")
             f.flush()
             os.fsync(f.fileno())
@@ -299,11 +299,11 @@ def atomic_write_json(path: str | Path, payload: dict[str, Any]) -> Path:
 
 
 def sample_true_derangement_perms(n_items: int, n_perm: int, seed: int) -> np.ndarray:
-    """Sample ``n_perm`` guaranteed fixed-point-free derangements of ``0..n_items-1``.
+    """Sample ``n_perm`` uniform guaranteed fixed-point-free derangements of ``0..n_items-1``.
 
-    Uses Sattolo's algorithm (every draw is a single n-cycle, hence strictly
-    fixed-point-free in O(n) time without rejection loops) for ``n_items >= 2``.
-    Returns an ``int64`` array of shape ``(n_perm, n_items)``.
+    Uses exact uniform rejection sampling (Fisher-Yates until zero fixed points;
+    acceptance rate -> 1/e ~ 36.8%) for ``n_items >= 4``, and Sattolo for ``n_items <= 3``
+    (where every derangement is a single cycle). Returns ``int64`` array ``(n_perm, n_items)``.
     """
     if n_items < 2:
         raise ValueError(f"Derangement requires n_items >= 2, got {n_items}")
@@ -313,10 +313,16 @@ def sample_true_derangement_perms(n_items: int, n_perm: int, seed: int) -> np.nd
     ident = np.arange(n_items, dtype=np.int64)
     out = np.empty((n_perm, n_items), dtype=np.int64)
     for p in range(n_perm):
-        arr = ident.copy()
-        for i in range(n_items - 1, 0, -1):
-            j = int(rng.integers(0, i))  # strictly < i -> Sattolo single cycle
-            arr[i], arr[j] = arr[j], arr[i]
+        if n_items <= 3:
+            arr = ident.copy()
+            for i in range(n_items - 1, 0, -1):
+                j = int(rng.integers(0, i))
+                arr[i], arr[j] = arr[j], arr[i]
+        else:
+            while True:
+                arr = rng.permutation(n_items).astype(np.int64)
+                if not np.any(arr == ident):
+                    break
         if np.any(arr == ident):
             raise RuntimeError("Internal bug: generated permutation has a fixed point")
         out[p] = arr
@@ -358,44 +364,63 @@ def compute_bounded_stitch_metrics(
     ia = float(intact_src_mse)
     ib = float(intact_dst_mse)
 
+    all_inputs_valid = all(math.isfinite(x) and x >= 0.0 for x in (st, b1, b2, ia, ib))
+
     r2_task = 1.0 - st / mz
     r2_src = 1.0 - ia / mz
     r2_dst = 1.0 - ib / mz
 
     denom_dst = mz - ib
-    skill_vs_dst: float | None = (mz - st) / denom_dst if denom_dst >= 0.05 * mz else None
-    parent_viable = (r2_dst >= min_parent_r2)
+    skill_vs_dst: float | None = (mz - st) / denom_dst if (all_inputs_valid and denom_dst >= 0.05 * mz) else None
+    parent_viable = bool(all_inputs_valid and (r2_src >= min_parent_r2) and (r2_dst >= min_parent_r2))
 
     pm = np.asarray(perm_metrics, dtype=np.float64)
     n_perm = int(pm.size)
     if n_perm < 1:
         raise ValueError("perm_metrics must contain at least 1 draw")
 
-    perm_mean = float(np.mean(pm))
-    perm_std = float(np.std(pm, ddof=1)) if n_perm > 1 else 0.0
-    q75, q25 = np.percentile(pm, [75.0, 25.0])
-    perm_iqr = float(q75 - q25)
-    perm_min = float(np.min(pm))
-    # Exact conservative empirical p-value for lower-is-better MSE
-    perm_p = float((1 + int(np.sum(pm <= st))) / (n_perm + 1))
+    pm_all_finite = bool(np.all(np.isfinite(pm)))
+    perm_mean = float(np.mean(pm)) if pm_all_finite else float("nan")
+    perm_std = float(np.std(pm, ddof=1)) if (pm_all_finite and n_perm > 1) else 0.0
+    if pm_all_finite:
+        q75, q25 = np.percentile(pm, [75.0, 25.0])
+        perm_iqr = float(q75 - q25)
+        perm_min = float(np.min(pm))
+        perm_p = float((1 + int(np.sum(pm <= st))) / (n_perm + 1)) if math.isfinite(st) else 1.0
+    else:
+        perm_iqr = float("nan")
+        perm_min = float("nan")
+        perm_p = 1.0
 
-    if perm_std < 1e-6:
+    if not all_inputs_valid or not pm_all_finite:
         perm_z: float | None = None
         perm_t: float | None = None
+        status = "invalid_numeric"
+    elif not math.isfinite(perm_std) or perm_std < 1e-6:
+        perm_z = None
+        perm_t = None
         status = "degenerate_null"
     else:
         perm_z = float((perm_mean - st) / perm_std)
         perm_t = float((perm_mean - st) / (perm_std * math.sqrt(1.0 + 1.0 / n_perm)))
         status = "ok" if parent_viable else "non_viable_parent"
 
-    double_necessity_margin = float(min(b1, b2) - st)
-    gain_over_byp1 = float(b1 - st)
-    gain_over_byp2 = float(b2 - st)
-    gain_over_step0 = float(float(step0_mse) - st) if step0_mse is not None else None
+    double_necessity_margin = float(min(b1, b2) - st) if all_inputs_valid else float("nan")
+    gain_over_byp1 = float(b1 - st) if all_inputs_valid else float("nan")
+    gain_over_byp2 = float(b2 - st) if all_inputs_valid else float("nan")
+    gain_over_step0 = (
+        float(float(step0_mse) - st)
+        if (step0_mse is not None and math.isfinite(float(step0_mse)) and math.isfinite(st))
+        else None
+    )
 
     airtight_pass = bool(
-        status == "ok"
+        all_inputs_valid
+        and pm_all_finite
+        and status == "ok"
+        and math.isfinite(double_necessity_margin)
         and double_necessity_margin >= float(bypass_margin)
+        and math.isfinite(r2_task)
         and r2_task >= float(min_r2_task)
         and perm_p < float(alpha_perm)
         and st < perm_min

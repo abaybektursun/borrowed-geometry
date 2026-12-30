@@ -918,7 +918,7 @@ def _aggregate_duality_records(records: Sequence[dict[str, Any]]) -> dict[str, A
             [r["d16_fit"]["val_selected_test_max_len"] for r in records]
         )
     out["duality"] = {
-        mk: _summarize_scalar_list([r["duality"]["metrics"][mk] for r in records])
+        mk: _summarize_scalar_list([r["duality"]["metrics"].get(mk, float("nan")) for r in records])
         for mk in DUALITY_METRIC_KEYS
     }
     return out
@@ -1440,7 +1440,9 @@ def run_suite_exp17r_clean_n3(
         per_dial: dict[str, Any] = {}
         for d_tag, _, _ in sched:
             per_dial[d_tag] = {
-                mk: _summarize_scalar_list([r["zero_retrain"][d_tag]["metrics"][mk] for r in recs])
+                mk: _summarize_scalar_list(
+                    [r["zero_retrain"][d_tag]["metrics"].get(mk, float("nan")) for r in recs]
+                )
                 for mk in DUALITY_METRIC_KEYS
             }
         zr_agg[univ] = {

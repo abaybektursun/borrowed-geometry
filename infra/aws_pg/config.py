@@ -125,4 +125,5 @@ SHIPPED = ["infra", "configs", "scripts", "studies/lineage/cross-lineage/results
            "studies/borrowed_geometry/run_exp18b_aws.py",
            "studies/borrowed_geometry/run_exp18c_aws.py",
            "studies/borrowed_geometry/run_exp18d_aws.py",
+    "studies/borrowed_geometry/run_exp19a_aws.py",
            "studies/borrowed_geometry/run_plate15_preds_aws.py"]

@@ -584,11 +584,13 @@ def analyze_jacobian_physics(jac: Tensor, jac_rls: Tensor | None = None, *, min_
     neg_frac = float((v_vals < -0.01 * max(rms_all, 1e-6)).float().mean().item())
     pos_frac = float((v_vals > 0.01 * max(rms_all, 1e-6)).float().mean().item())
 
-    # Lag RMS curve w(dt) = RMS(J_{t, t-dt}) for dt = 1..min(32, N-min_t)
-    max_lag = min(32, N - min_t)
+    # Lag RMS curve w(dt) = RMS(J_{t, t-dt}) on fixed post-window t in [max(min_t, max_lag), N)
+    # Eliminates 1/t survivorship bias that caused Static RLS (lambda=1.0) to report fake decay (~0.974).
+    max_lag = min(32, max(1, N - min_t - 1))
+    t_start = min(N - 1, max(min_t, max_lag))
     lag_rms: list[float] = []
     for lag in range(1, max_lag + 1):
-        vals_l = [jac[:, t, t - lag] for t in range(max(min_t, lag), N)]
+        vals_l = [jac[:, t, t - lag] for t in range(t_start, N) if t - lag >= 0]
         cat = torch.cat(vals_l, dim=0)
         lag_rms.append(float(torch.sqrt((cat ** 2).mean()).item()))
 
@@ -670,15 +672,22 @@ def compute_shock_metrics(
     }
 
     if jac_shock is not None:
-        # Flush ratio: RMS sensitivity of late post-shock predictions (t >= t0) to STALE pre-shock
-        # labels (s < shock) vs FRESH post-shock labels (shock <= s < t)
+        # Flush ratio: equal-weight per-t RMS sensitivity of late post-shock predictions (t >= t0)
+        # to STALE pre-shock labels (s < shock) vs FRESH post-shock labels (shock <= s < t)
         offset = min(8, max(1, (N - shock_step) // 2))
         t0 = min(N - 1, shock_step + offset)
-        pre_vals = jac_shock[:, t0:N, :shock_step]
-        post_list = [jac_shock[:, t, shock_step:t] for t in range(t0, N) if t > shock_step]
-        post_cat = torch.cat(post_list, dim=1) if post_list else torch.zeros(1)
-        rms_pre = float(torch.sqrt((pre_vals ** 2).mean()).item()) if pre_vals.numel() > 0 else 0.0
-        rms_post = float(torch.sqrt((post_cat ** 2).mean()).item()) if post_cat.numel() > 0 else 0.0
+        pre_per_t = [
+            float(torch.sqrt((jac_shock[:, t, :shock_step] ** 2).mean()).item())
+            for t in range(t0, N)
+            if shock_step > 0
+        ]
+        post_per_t = [
+            float(torch.sqrt((jac_shock[:, t, shock_step:t] ** 2).mean()).item())
+            for t in range(t0, N)
+            if t > shock_step
+        ]
+        rms_pre = float(np.mean(pre_per_t)) if pre_per_t else 0.0
+        rms_post = float(np.mean(post_per_t)) if post_per_t else 0.0
         out["shock_jac_rms_stale_pre"] = rms_pre
         out["shock_jac_rms_fresh_post"] = rms_post
         out["shock_flush_ratio_stale_over_fresh"] = float(rms_pre / max(rms_post, 1e-8))

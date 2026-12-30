@@ -32,6 +32,7 @@ battery PLUS native closed-loop robotics (quad2d + arm2link, 64 shock episodes):
 from __future__ import annotations
 
 import argparse
+import copy
 import gc
 import json
 import math
@@ -344,12 +345,15 @@ class FrozenHybridSlice(nn.Module):
         self.hidden_size = self.hidden_dim
         self.d_model = self.hidden_dim
 
-        # Extract exact slice layers & rotary_emb onto target device/dtype
-        self.layers = nn.ModuleList([base.layers[i] for i in range(self.start, self.end + 1)])
-        self.rotary_emb = getattr(base, "rotary_emb", None)
+        # Extract exact slice layers & rotary_emb onto target device/dtype (deep-copied; keep rotary_emb strictly fp32!)
+        self.layers = nn.ModuleList([copy.deepcopy(base.layers[i]) for i in range(self.start, self.end + 1)])
+        raw_rot = getattr(base, "rotary_emb", None)
+        self.rotary_emb = copy.deepcopy(raw_rot) if raw_rot is not None else None
         self.use_mem_rope = bool(getattr(full_model.config, "use_mem_rope", True))
 
-        self.to(device=device, dtype=compute_dtype)
+        self.layers.to(device=device, dtype=compute_dtype)
+        if self.rotary_emb is not None:
+            self.rotary_emb.to(device=device, dtype=torch.float32)
         self.eval()
         for p in self.parameters():
             p.requires_grad_(False)
@@ -362,6 +366,9 @@ class FrozenHybridSlice(nn.Module):
                 self._lti_stats[local_i] = _calibrate_mixer_lti_stats(
                     mixer, self.hidden_dim, device=device, dtype=compute_dtype, seed=17901 + local_i * 13
                 )
+
+    def train(self, mode: bool = True) -> "FrozenHybridSlice":
+        return super().train(False)
 
     def _get_layer_mamba_mixer(self, layer: nn.Module) -> nn.Module | None:
         if self.family == "falcon_h1":

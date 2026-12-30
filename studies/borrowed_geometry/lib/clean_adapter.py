@@ -169,10 +169,10 @@ class HeadAblationContext:
                 else:
                     if self.mean_vectors is None:
                         raise ValueError("mode='mean' requires mean_vectors dict")
-                    key = g_li if (self.use_global_indices and g_li in self.mean_vectors) else loc
+                    key = g_li if self.use_global_indices else loc
                     if key not in self.mean_vectors:
                         raise KeyError(
-                            f"Missing mean_vectors entry for layer global={g_li}/local={loc}"
+                            f"Missing mean_vectors entry for layer global={g_li}/local={loc} (use_global={self.use_global_indices})"
                         )
                     mv = self.mean_vectors[key].detach().to(dtype=torch.float32)
                     if tuple(mv.shape) != (n_h, hd):
@@ -228,9 +228,11 @@ def compute_corpus_head_means(
     device: torch.device | str,
     *,
     use_global_indices: bool = True,
+    skip_bos: bool = True,
 ) -> dict[int, Tensor]:
     """Cache per-head pre-``o_proj`` mean activations ``[n_heads, head_dim]`` (fp32 CPU)
     strictly from an independent corpus (e.g., English passages, 0 task bits).
+    Excludes position-0 BOS attention sinks by default (``skip_bos=True``).
     """
     dev = torch.device(device)
     layers, g_indices = _resolve_slice_layers_and_o_proj(backbone)
@@ -247,6 +249,8 @@ def compute_corpus_head_means(
         def _make_cap(k: int, nh: int, head_d: int):
             def _pre(_mod: nn.Module, args: tuple[Any, ...]) -> None:
                 x = args[0].detach().float()
+                if skip_bos and x.shape[1] > 1:
+                    x = x[:, 1:, :]
                 B, T, _ = x.shape
                 xr = x.reshape(B * T, nh, head_d)
                 sums[k] += xr.sum(dim=0, dtype=torch.float64).cpu()
@@ -449,11 +453,12 @@ def fit_adapter_clean(
             eval_batch_size=eff_bs,
             log_every=max(1, min(eff_steps, 50)),
             loss_kind=loss_kind,
+            skip_final_eval=True,
         )
 
         if ablation_ctx_factory is not None:
             with ablation_ctx_factory(model):
-                train_res = train_transfer(model, task, cfg, device=dev, verbose=False)
+                train_res = train_transfer(model, task, cfg, device=dev, verbose=False, eval_task=eval_t)
                 val_map = _eval_clean(
                     model,
                     eval_t,
@@ -464,7 +469,7 @@ def fit_adapter_clean(
                     eval_tag=val_tag,
                 )
         else:
-            train_res = train_transfer(model, task, cfg, device=dev, verbose=False)
+            train_res = train_transfer(model, task, cfg, device=dev, verbose=False, eval_task=eval_t)
             val_map = _eval_clean(
                 model,
                 eval_t,

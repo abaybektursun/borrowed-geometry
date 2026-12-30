@@ -994,6 +994,8 @@ def extract_canonical_attn_layer(
 
     # 2. Pre-attention norm folding (RMSNorm gamma, or LayerNorm gamma + mean-centering P_c + bias folding)
     gamma = norm.weight.detach().cpu().to(torch.float64).reshape(d_model)
+    if "gemma" in type(norm).__name__.lower():
+        gamma = gamma + 1.0
     _check_finite(gamma, f"layer_{layer_idx}_norm_gamma")
     norm_bias = getattr(norm, "bias", None)
     if norm_type == "layernorm" and norm_bias is not None:
@@ -1023,6 +1025,10 @@ def extract_canonical_attn_layer(
     if has_qk_norm:
         gq = q_norm.weight.detach().cpu().to(torch.float64).reshape(-1)
         gk = k_norm.weight.detach().cpu().to(torch.float64).reshape(-1)
+        if "gemma" in type(q_norm).__name__.lower():
+            gq = gq + 1.0
+        if "gemma" in type(k_norm).__name__.lower():
+            gk = gk + 1.0
         if gq.numel() == head_dim and gk.numel() == head_dim:
             # Per-head RMSNorm (Qwen3Moe)
             qk_norm_mode = "per_head"

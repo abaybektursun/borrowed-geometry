@@ -235,6 +235,41 @@ def _extract_donor_mid_states(
     return torch.cat(outs, dim=0)
 
 
+def _second_half_mask(mask: Tensor) -> Tensor:
+    """Keep strictly the second half of masked target positions per episode (matching ``_batch_task_error``)."""
+    m_bool = mask.bool()
+    out = torch.zeros_like(m_bool)
+    for bi in range(int(m_bool.shape[0])):
+        idx = torch.nonzero(m_bool[bi], as_tuple=False).squeeze(-1)
+        if idx.numel() > 0:
+            half = max(1, int(idx.numel()) // 2)
+            out[bi, idx[-half:]] = True
+    return out
+
+
+def _sample_unified_stitch_batches(
+    task: Any,
+    *,
+    task_id: str,
+    tag: str,
+    length: int,
+    n_tot: int,
+    batch_size: int,
+) -> list[TaskBatch]:
+    """Sample the exact unified ``exp17a_stitch`` batches so ``O(d)``, ``O(r)``, ``Ridge``,
+    ``byp1``, ``byp2``, ``byp2_supervised``, and ``byp_lag1`` evaluate on ONE shared test tensor.
+    """
+    batches: list[TaskBatch] = []
+    for bi in range(max(1, math.ceil(int(n_tot) / int(batch_size)))):
+        bs = min(int(batch_size), int(n_tot) - bi * int(batch_size))
+        if bs <= 0:
+            break
+        batches.append(
+            task.sample(bs, int(length), seed=derive_seed(f"exp17a_stitch::{task_id}::{tag}::{int(length)}::{bi}"))
+        )
+    return batches
+
+
 def compute_byp2_supervised_probe_mse(
     src_model: LinearTransferModel,
     split_local: int,
@@ -247,17 +282,27 @@ def compute_byp2_supervised_probe_mse(
     l_cal: int,
     l_test: int,
     device: torch.device,
+    test_batches: Sequence[TaskBatch] | None = None,
 ) -> dict[str, float]:
     """Direct supervised linear probe ``s_mid -> y`` with 80/20 CV alpha on ``L_cal=16``,
-    evaluated strictly on held-out ``L_test=64`` (Smith et al. ICML 2025 proof).
+    evaluated strictly on second-half masked positions of held-out ``L_test=64``
+    (matching ``_batch_task_error`` and using the unified stitch test tensor when provided).
     """
     b_cal = task.sample(int(n_cal), int(l_cal), seed=int(cal_seed))
-    b_tst = task.sample(int(n_test), int(l_test), seed=int(test_seed))
+    if test_batches is not None:
+        b_tst = TaskBatch(
+            inputs=torch.cat([b.inputs for b in test_batches], dim=0),
+            targets=torch.cat([b.targets for b in test_batches], dim=0),
+            mask=torch.cat([b.mask for b in test_batches], dim=0),
+            length=int(l_test),
+        )
+    else:
+        b_tst = task.sample(int(n_test), int(l_test), seed=int(test_seed))
 
     S_cal = _extract_donor_mid_states(src_model, split_local, b_cal, device).double()
     S_tst = _extract_donor_mid_states(src_model, split_local, b_tst, device).double()
-    Y_cal, M_cal = b_cal.targets.double(), b_cal.mask.bool()
-    Y_tst, M_tst = b_tst.targets.double(), b_tst.mask.bool()
+    Y_cal, M_cal = b_cal.targets.double(), _second_half_mask(b_cal.mask)
+    Y_tst, M_tst = b_tst.targets.double(), _second_half_mask(b_tst.mask)
 
     n_tr_ep = max(2, int(0.8 * int(n_cal)))
     X_tr, y_tr = S_cal[:n_tr_ep][M_cal[:n_tr_ep]], Y_cal[:n_tr_ep][M_cal[:n_tr_ep]]
@@ -290,10 +335,11 @@ def compute_byp2_supervised_probe_mse(
     W_all = torch.linalg.solve(A_all, X_ac.T @ y_ac)
     b_all = mu_ya - mu_xa @ W_all
     test_mse = float((X_te @ W_all + b_all - y_te).pow(2).mean().item())
-    y_var = float((y_te - y_te.mean(dim=0)).pow(2).mean().item())
+    mse_zero = float(y_te.pow(2).mean().item())
     return {
         "byp2_supervised_mse": test_mse,
-        "byp2_supervised_r2": float(1.0 - test_mse / max(y_var, 1e-12)),
+        "byp2_supervised_r2": float(1.0 - test_mse / max(mse_zero, 1e-12)),
+        "byp2_supervised_mse_zero": mse_zero,
         "cv_alpha": float(best_alpha),
         "cv_val_mse": float(best_va_mse),
     }
@@ -308,17 +354,28 @@ def compute_byp_lag1_mse(
     n_test: int,
     l_cal: int,
     l_test: int,
+    test_batches: Sequence[TaskBatch] | None = None,
 ) -> dict[str, float]:
-    """Direct lag-1 linear baseline ``[x_t, x_{t-1}] -> y_t`` fit on ``L_cal=16``, evaluated on ``L_test=64``."""
+    """Direct lag-1 linear baseline ``[x_t, x_{t-1}] -> y_t`` fit on ``L_cal=16``,
+    evaluated strictly on second-half masked positions of held-out ``L_test=64``.
+    """
     b_cal = task.sample(int(n_cal), int(l_cal), seed=int(cal_seed))
-    b_tst = task.sample(int(n_test), int(l_test), seed=int(test_seed))
+    if test_batches is not None:
+        b_tst = TaskBatch(
+            inputs=torch.cat([b.inputs for b in test_batches], dim=0),
+            targets=torch.cat([b.targets for b in test_batches], dim=0),
+            mask=torch.cat([b.mask for b in test_batches], dim=0),
+            length=int(l_test),
+        )
+    else:
+        b_tst = task.sample(int(n_test), int(l_test), seed=int(test_seed))
 
     def _feat(b: TaskBatch) -> tuple[Tensor, Tensor]:
         x = b.inputs.double()  # [N, T, d_in]
         x_prev = torch.zeros_like(x)
         x_prev[:, 1:, :] = x[:, :-1, :]
         feats = torch.cat([x, x_prev], dim=-1)
-        m = b.mask.bool()
+        m = _second_half_mask(b.mask)
         return feats[m], b.targets.double()[m]
 
     X_cal, y_cal = _feat(b_cal)
@@ -421,18 +478,16 @@ def evaluate_rank_r_and_cross_task(
     nla, nlb = len(model_a.backbone.layers), len(model_b.backbone.layers)
 
     def _collect(ma: LinearTransferModel, mb: LinearTransferModel, t_obj: Any, tid: str, tag: str, length: int, n_tot: int):
-        za_m, zb_m, batches = [], [], []
-        for bi in range(max(1, math.ceil(n_tot / batch_size))):
-            bs = min(batch_size, n_tot - bi * batch_size)
-            if bs <= 0:
-                break
-            b = t_obj.sample(bs, length, seed=derive_seed(f"exp18c_sub::{tid}::{tag}::{length}::{bi}"))
+        za_m, zb_m = [], []
+        batches = _sample_unified_stitch_batches(
+            t_obj, task_id=tid, tag=tag, length=length, n_tot=n_tot, batch_size=batch_size
+        )
+        for b in batches:
             b_dev = TaskBatch(b.inputs.to(dev), b.targets.to(dev), b.mask.to(dev), b.length)
             ca = _run_model_capture_layer_steps(ma, b_dev, {split_a})
             cb = _run_model_capture_layer_steps(mb, b_dev, {split_b})
             za_m.append(ca[split_a].cpu())
             zb_m.append(cb[split_b].cpu())
-            batches.append(b)
         return torch.cat(za_m, 0), torch.cat(zb_m, 0), batches
 
     Za_cal, Zb_cal, _ = _collect(model_a, model_b, task, task_id, "cal", cal_length, n_cal)
@@ -709,16 +764,23 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"  [{nm}] split={sp}", flush=True)
     atomic_write_json(out_dir / "splits.json", strip_non_json(splits))
 
-    # Compute lag-1 linear bypass baseline ONCE per task
+    # Precompute unified test batches & lag-1 linear bypass baseline ONCE per task (P0-05 unified tensor!)
+    eval_bs = 4 if args.dry else int(args.batch_size)
+    unified_test_batches: dict[str, list[TaskBatch]] = {}
     lag1_by_task: dict[str, dict[str, float]] = {}
     for tk in task_names:
+        tid = getattr(tasks_map[tk], "name", tk)
+        unified_test_batches[tk] = _sample_unified_stitch_batches(
+            tasks_map[tk], task_id=tid, tag="test", length=l_test, n_tot=n_test, batch_size=eval_bs
+        )
         lag1_by_task[tk] = compute_byp_lag1_mse(
             tasks_map[tk],
             cal_seed=18301 if tk == "c1a" else 18311,
             test_seed=18321 if tk == "c1a" else 18331,
             n_cal=n_cal, n_test=n_test, l_cal=l_cal, l_test=l_test,
+            test_batches=unified_test_batches[tk],
         )
-        print(f"[Exp18C-v2] byp_lag1 ({tk}): mse={lag1_by_task[tk]['byp_lag1_mse']:.4f} R2={lag1_by_task[tk]['byp_lag1_r2']:+.3f}", flush=True)
+        print(f"[Exp18C-v2] byp_lag1 ({tk}, unified 2nd-half): mse={lag1_by_task[tk]['byp_lag1_mse']:.4f} R2={lag1_by_task[tk]['byp_lag1_r2']:+.3f}", flush=True)
 
     # 2. Fit clean deterministic adapters per (node, task, seed) via fit_adapter_clean
     adapters: dict[tuple[str, str, int], LinearTransferModel] = {}
@@ -779,6 +841,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 cal_seed=int(sd) * 1000 + (701 if tk == "c1a" else 733),
                 test_seed=int(sd) * 1000 + (907 if tk == "c1a" else 941),
                 n_cal=n_cal, n_test=n_test, l_cal=l_cal, l_test=l_test, device=device,
+                test_batches=unified_test_batches[tk],
             )
         return sup_byp2_cache[key]
 
@@ -803,8 +866,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         r2_p = float(ab_p["r2_task"])
         r2_r = float(ab_r["r2_task"])
 
-        # Best rank-r O(r) result
-        best_r_key = min(sub_dir.keys(), key=lambda k: float(sub_dir[k]["stitched_mse"]))
+        # Pre-registered fixed O(r) primary rank (no test-set min leakage! P0-05)
+        fixed_r_key = "O_r64" if "O_r64" in sub_dir else sorted(sub_dir.keys())[-1]
+        best_r_key = fixed_r_key
         best_r_mse = float(sub_dir[best_r_key]["stitched_mse"])
         best_r_r2 = float(sub_dir[best_r_key]["r2_task"])
 
@@ -1061,11 +1125,14 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     zsw_rate_od = float(zsw_pass_od / max(zsw_viable, 1))
     zsw_rate_or = float(zsw_pass_or / max(zsw_viable, 1))
-    verdict = (
-        "PASS_OD"
-        if (zsw_viable > 0 and zsw_rate_od >= 0.80 and null_od_fp == 0)
-        else ("PASS_OR" if (zsw_viable > 0 and zsw_rate_or >= 0.80 and null_or_fp == 0) else ("PARTIAL" if max(zsw_rate_od, zsw_rate_or) >= 0.50 else "KILL"))
-    )
+    if len(null_recs) == 0:
+        verdict = "INCOMPLETE_NO_NULLS"
+    else:
+        verdict = (
+            "PASS_OD"
+            if (zsw_viable > 0 and zsw_rate_od >= 0.80 and null_od_fp == 0)
+            else ("PASS_OR" if (zsw_viable > 0 and zsw_rate_or >= 0.80 and null_or_fp == 0) else ("PARTIAL" if max(zsw_rate_od, zsw_rate_or) >= 0.50 else "KILL"))
+        )
 
     summary = {
         "schema_version": SCHEMA_VERSION,
