@@ -1,3 +1,7 @@
+> **Historical V5.2 Baseline — Superseded by Two-Paper V6 Manuscripts (With Specific Retractions):** This file is preserved verbatim as the frozen V5.2 baseline (`b18ec15c0`). The V6 draft manuscripts split and extend this program into two independent papers (and explicitly **retract** Regularity 1's 4-layer-compounding explanation for legacy `Pythia-160M` `1.64×`, as well as retiring the "Energy-vs.-Curvature" and "lexical-first" framings):
+> - **Paper A (Post-Training Geometry, Curvature & Causal Transplants):** [`PAPER_A_POSTTRAINING_GEOMETRY_AND_TRANSPLANTS.md`](PAPER_A_POSTTRAINING_GEOMETRY_AND_TRANSPLANTS.md)
+> - **Paper B (Neuron-Ablation Measurement Validity & Protocol):** [`PAPER_B_NEURON_ABLATION_MEASUREMENT_VALIDITY.md`](PAPER_B_NEURON_ABLATION_MEASUREMENT_VALIDITY.md)
+
 # Three Structural Regularities of Neuron Evolution Across Pretraining and Post-Training
 
 **Unified Scientific Synthesis — V5.2 Multi-Architecture, Full-Lifecycle Study**  

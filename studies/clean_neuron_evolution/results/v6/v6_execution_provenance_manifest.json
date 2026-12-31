@@ -1,0 +1,638 @@
+{
+  "manifest_version": "v6_execution_provenance_v2",
+  "generated_utc": "2026-12-31T08:50:15.269894+00:00",
+  "complete": true,
+  "missing_artifacts": [],
+  "unexpected_nonfinite_artifacts": [],
+  "repository_git_state": {
+    "git_head_commit": "9225e566c50245c3ac86164475c1094f83115193",
+    "git_branch": "main",
+    "git_dirty": true,
+    "n_dirty_paths": 197
+  },
+  "nonfinite_policy_note": "All V6 JSONs and Exp3 .npz arrays are audited recursively for NaN/Inf. In v6_exp2_olmo2_replication_and_capability.json, the 14 NaNs on K=1 unfiltered__zone1__vs__unfiltered__rotated_zone1_global_z1match.one_draw_t_test (stage1a & stage1b) are mathematically expected (df = K - 1 = 0) and explicitly documented.",
+  "v6_scripts": {
+    "studies/clean_neuron_evolution/v6_physics/v6_common.py": {
+      "exists": true,
+      "bytes": 32693,
+      "sha256": "b1df5eef4972302e78276b587932610d6fae3393efe490b0ed9549dd890638ad",
+      "git_blob_sha": "17f73483289e2161ab762be15d86aa1b84b9b229"
+    },
+    "studies/clean_neuron_evolution/v6_physics/v6_exp1_e3_dose_and_controls.py": {
+      "exists": true,
+      "bytes": 243793,
+      "sha256": "7edb2a77f72fc539744be59bd94d77d6834a6e242fddcffcad8927573a2a9b9d",
+      "git_blob_sha": "fcb99756bda43e2753e20c3c19636134d866c759"
+    },
+    "studies/clean_neuron_evolution/v6_physics/v6_exp2_olmo2_replication_and_capability.py": {
+      "exists": true,
+      "bytes": 279117,
+      "sha256": "cdefc11629949b8460ccf0702fae220b23f869bb2803eb9da336f2097e34af4b",
+      "git_blob_sha": "bc4d5979b034fc7bf90da4101d40e885c2fa2149"
+    },
+    "studies/clean_neuron_evolution/v6_physics/v6_exp3_directional_curvature_and_fisher.py": {
+      "exists": true,
+      "bytes": 284883,
+      "sha256": "f6291e9a8d26e713caaa0185dfc19f1e0f66e2f0b8449780a6fda013966722a7",
+      "git_blob_sha": "08c4d5bc64c4f2b7387bd7356fca00b8aa04df72"
+    },
+    "studies/clean_neuron_evolution/v6_physics/v6_exp4_e1_intervention_identification.py": {
+      "exists": true,
+      "bytes": 278904,
+      "sha256": "34b6adf9470755cf8c0b4eb159fa4806cc688a49320c2dae42b7da14fa8dc230",
+      "git_blob_sha": "54076a90d9fa679e877e96189306999070f2339c"
+    },
+    "studies/clean_neuron_evolution/v6_physics/audit_exp2_stage2a_parser.py": {
+      "exists": true,
+      "bytes": 9007,
+      "sha256": "29a1b3030898c774ee0cf7cccc11e2bea86424239d14b1c70d8ce1f62dd39efa",
+      "git_blob_sha": "ad117393a510bbae08723bc30b79b92e59991fc2"
+    },
+    "studies/clean_neuron_evolution/v6_physics/plot_paper_a.py": {
+      "exists": true,
+      "bytes": 56675,
+      "sha256": "6d85779fc246c40690741cf0c1c510f10c4575c5289dbe4607e32bc005880e91",
+      "git_blob_sha": "2cad6a176f5f55c18a8848a4bb89f358f9aa3b29"
+    },
+    "studies/clean_neuron_evolution/v6_physics/plot_paper_b.py": {
+      "exists": true,
+      "bytes": 68449,
+      "sha256": "09fd3b20fa748665d36f022be7d3777492839e3ef1da84fdb1050819822da816",
+      "git_blob_sha": "8acea0c78a12960ee0e6f76aa2532eaf34f59a26"
+    },
+    "studies/clean_neuron_evolution/v6_physics/build_v6_provenance_manifest.py": {
+      "exists": true,
+      "bytes": 18691,
+      "sha256": "7dacc887868f4eba268a86e2272647e3976d66694df471ce76b39bdff1e998c2",
+      "git_blob_sha": "58ad3d3daeaf987144721dfed27667813221aa42"
+    }
+  },
+  "v6_manuscripts_and_figures": {
+    "studies/clean_neuron_evolution/PAPER_A_POSTTRAINING_GEOMETRY_AND_TRANSPLANTS.md": {
+      "exists": true,
+      "bytes": 83801,
+      "sha256": "a89e8b4f835abe500dfeb913b73dfd61321ea90e48f0c6636f666fc748981b8d"
+    },
+    "studies/clean_neuron_evolution/PAPER_B_NEURON_ABLATION_MEASUREMENT_VALIDITY.md": {
+      "exists": true,
+      "bytes": 77452,
+      "sha256": "1554e809182094d15fba0bb9af09e7d643d497e7f3bb0592b65dd81a286d8ec3"
+    },
+    "studies/clean_neuron_evolution/V5_LAWS_OF_NEURON_EVOLUTION.md": {
+      "exists": true,
+      "bytes": 89323,
+      "sha256": "993d54ff5a1dbd509f55e594674a66a8a56da4492a62a69b0aaa60c401127e3a"
+    },
+    "studies/clean_neuron_evolution/tests/test_v6_papers_parity.py": {
+      "exists": true,
+      "bytes": 104980,
+      "sha256": "e59df3e78da9b816bd56ec5247df205e6cf87ee27705c64916371e627ffd9c60"
+    },
+    "studies/clean_neuron_evolution/figures/paper_a_fig1.png": {
+      "exists": true,
+      "bytes": 784714,
+      "sha256": "d0c804075d906aa8859e2cd3925c5f590388b6b67e3b84c33292a74495286142"
+    },
+    "studies/clean_neuron_evolution/figures/paper_a_fig1.pdf": {
+      "exists": true,
+      "bytes": 60363,
+      "sha256": "217681e368357d6c0ff3553297b782cd4d0835fcedb3b6fb4e76664372d4e297"
+    },
+    "studies/clean_neuron_evolution/figures/paper_a_fig2.png": {
+      "exists": true,
+      "bytes": 530083,
+      "sha256": "ea3163da75a72b624c8e530d4e2e27313ef9a631c2e9431e4e510a29a7de1001"
+    },
+    "studies/clean_neuron_evolution/figures/paper_a_fig2.pdf": {
+      "exists": true,
+      "bytes": 55756,
+      "sha256": "68b9f96c5acaa214fe4430d8d973ce3168445154986a9c09d6c4cebb9426054d"
+    },
+    "studies/clean_neuron_evolution/figures/paper_a_fig3.png": {
+      "exists": true,
+      "bytes": 654617,
+      "sha256": "8e85bc11a937dff41144de6cb010c22a84af1b7f9299f41fa62c5cc0aa55eca6"
+    },
+    "studies/clean_neuron_evolution/figures/paper_a_fig3.pdf": {
+      "exists": true,
+      "bytes": 48708,
+      "sha256": "48e83f56e98d0aaec8b37c452f6ae8ae567485182e4804858d0cc0bf31ba324f"
+    },
+    "studies/clean_neuron_evolution/figures/paper_a_fig4.png": {
+      "exists": true,
+      "bytes": 636741,
+      "sha256": "ddf7a9d844848c40d8cec3165c6aa1a51c9e1701b128d02b059c1b3c1a85574b"
+    },
+    "studies/clean_neuron_evolution/figures/paper_a_fig4.pdf": {
+      "exists": true,
+      "bytes": 50509,
+      "sha256": "89d8df788cb5114ebc31fa90242ac362ce24221bf8b81054808fb0101c221dde"
+    },
+    "studies/clean_neuron_evolution/figures/paper_b_fig1.png": {
+      "exists": true,
+      "bytes": 695887,
+      "sha256": "3ec6f7d7d915c650a92f9aeec7a60a9e8752ccda87fc00c2f44da58297c8e9c8"
+    },
+    "studies/clean_neuron_evolution/figures/paper_b_fig1.pdf": {
+      "exists": true,
+      "bytes": 71928,
+      "sha256": "750839bbe00366239a22f2f355ea648e74764ab4eaf514e88961de2d17db973b"
+    },
+    "studies/clean_neuron_evolution/figures/paper_b_fig2.png": {
+      "exists": true,
+      "bytes": 692079,
+      "sha256": "600d24b5fa338ed65a5fa52e55209f651c1253ada759f4a7a50e96795cb3bf91"
+    },
+    "studies/clean_neuron_evolution/figures/paper_b_fig2.pdf": {
+      "exists": true,
+      "bytes": 54865,
+      "sha256": "19fbbc3591adaf63413c254e596adad505a393f1bdf8ea928e8f38c50ef08226"
+    },
+    "studies/clean_neuron_evolution/figures/paper_b_fig3.png": {
+      "exists": true,
+      "bytes": 580890,
+      "sha256": "b9ae642b188239f12bdacf52eb31a9ab14b16d08d0124df3e11a2dbfe8c14a37"
+    },
+    "studies/clean_neuron_evolution/figures/paper_b_fig3.pdf": {
+      "exists": true,
+      "bytes": 58589,
+      "sha256": "230fb4c9a0755f99ed9101a47229c160baa0cd5abaa03ace22c35fc266c332ad"
+    },
+    "studies/clean_neuron_evolution/figures/paper_b_fig4.png": {
+      "exists": true,
+      "bytes": 592245,
+      "sha256": "f7a069a2e8e9296cb2f0274ad214cbc5a1fea458d66b8e3112b7cc5bf7b09ca0"
+    },
+    "studies/clean_neuron_evolution/figures/paper_b_fig4.pdf": {
+      "exists": true,
+      "bytes": 49004,
+      "sha256": "57193c43959f542f788874499734e1df7aadc5b941776581d883d3ed036e7ad0"
+    }
+  },
+  "v6_result_artifacts": {
+    "v6_exp1_e3_dose_and_controls.json": {
+      "status": "present",
+      "path": "studies/clean_neuron_evolution/results/v6/v6_exp1_e3_dose_and_controls.json",
+      "bytes": 3952562,
+      "sha256": "3044507499b5b045892872d1367d1a58ada26b6ed5a713d33e953f1266c5a87e",
+      "nonfinite_audit": {
+        "total_nonfinite_count": 0,
+        "expected_nonfinite_count": 0,
+        "unexpected_nonfinite_count": 0,
+        "audit_passed": true,
+        "expected_nonfinite_rationale": null,
+        "expected_nonfinite_paths": [],
+        "unexpected_nonfinite_items": []
+      }
+    },
+    "v6_exp2_olmo2_replication_and_capability.json": {
+      "status": "present",
+      "path": "studies/clean_neuron_evolution/results/v6/v6_exp2_olmo2_replication_and_capability.json",
+      "bytes": 12595955,
+      "sha256": "7dbf67ecf7ede14fef4981bbbc8dfaf116ed4aae3607e3f636dd7586ff9e214c",
+      "nonfinite_audit": {
+        "total_nonfinite_count": 14,
+        "expected_nonfinite_count": 14,
+        "unexpected_nonfinite_count": 0,
+        "audit_passed": true,
+        "expected_nonfinite_rationale": "K=1 unfiltered__zone1__vs__unfiltered__rotated_zone1_global_z1match.one_draw_t_test has df = K - 1 = 0 in stage1a and stage1b, producing 14 mathematically expected NaNs.",
+        "expected_nonfinite_paths": [
+          "stages.stage1a.paired_comparisons.unfiltered__zone1__vs__unfiltered__rotated_zone1_global_z1match.one_draw_t_test.t_stat_raw",
+          "stages.stage1a.paired_comparisons.unfiltered__zone1__vs__unfiltered__rotated_zone1_global_z1match.one_draw_t_test.t_crit_raw_05",
+          "stages.stage1a.paired_comparisons.unfiltered__zone1__vs__unfiltered__rotated_zone1_global_z1match.one_draw_t_test.t_stat_studentized",
+          "stages.stage1a.paired_comparisons.unfiltered__zone1__vs__unfiltered__rotated_zone1_global_z1match.one_draw_t_test.t_crit_studentized_05",
+          "stages.stage1a.paired_comparisons.unfiltered__zone1__vs__unfiltered__rotated_zone1_global_z1match.one_draw_t_test.p_val_two_sided",
+          "stages.stage1a.paired_comparisons.unfiltered__zone1__vs__unfiltered__rotated_zone1_global_z1match.one_draw_t_test.one_draw_ci95_pp[0]",
+          "stages.stage1a.paired_comparisons.unfiltered__zone1__vs__unfiltered__rotated_zone1_global_z1match.one_draw_t_test.one_draw_ci95_pp[1]",
+          "stages.stage1b.paired_comparisons.unfiltered__zone1__vs__unfiltered__rotated_zone1_global_z1match.one_draw_t_test.t_stat_raw",
+          "stages.stage1b.paired_comparisons.unfiltered__zone1__vs__unfiltered__rotated_zone1_global_z1match.one_draw_t_test.t_crit_raw_05",
+          "stages.stage1b.paired_comparisons.unfiltered__zone1__vs__unfiltered__rotated_zone1_global_z1match.one_draw_t_test.t_stat_studentized",
+          "stages.stage1b.paired_comparisons.unfiltered__zone1__vs__unfiltered__rotated_zone1_global_z1match.one_draw_t_test.t_crit_studentized_05",
+          "stages.stage1b.paired_comparisons.unfiltered__zone1__vs__unfiltered__rotated_zone1_global_z1match.one_draw_t_test.p_val_two_sided",
+          "stages.stage1b.paired_comparisons.unfiltered__zone1__vs__unfiltered__rotated_zone1_global_z1match.one_draw_t_test.one_draw_ci95_pp[0]",
+          "stages.stage1b.paired_comparisons.unfiltered__zone1__vs__unfiltered__rotated_zone1_global_z1match.one_draw_t_test.one_draw_ci95_pp[1]"
+        ],
+        "unexpected_nonfinite_items": []
+      }
+    },
+    "v6_exp2_stage2a_format_audit.json": {
+      "status": "present",
+      "path": "studies/clean_neuron_evolution/results/v6/v6_exp2_stage2a_format_audit.json",
+      "bytes": 22186,
+      "sha256": "0de191749e63e6d298d35f08a42fb3634febf4cf0df6088999eb9bc0f2b423b4",
+      "nonfinite_audit": {
+        "total_nonfinite_count": 0,
+        "expected_nonfinite_count": 0,
+        "unexpected_nonfinite_count": 0,
+        "audit_passed": true,
+        "expected_nonfinite_rationale": null,
+        "expected_nonfinite_paths": [],
+        "unexpected_nonfinite_items": []
+      }
+    },
+    "v6_exp3_directional_curvature_and_fisher.json": {
+      "status": "present",
+      "path": "studies/clean_neuron_evolution/results/v6/v6_exp3_directional_curvature_and_fisher.json",
+      "bytes": 29638036,
+      "sha256": "9af658b3c2fb1946baff8ab8e9c9d7b3938f315196f3f3e3ee0d59f786ac5720",
+      "nonfinite_audit": {
+        "total_nonfinite_count": 0,
+        "expected_nonfinite_count": 0,
+        "unexpected_nonfinite_count": 0,
+        "audit_passed": true,
+        "expected_nonfinite_rationale": null,
+        "expected_nonfinite_paths": [],
+        "unexpected_nonfinite_items": []
+      }
+    },
+    "v6_exp3_neuron_fisher_arrays.npz": {
+      "status": "present",
+      "path": "studies/clean_neuron_evolution/results/v6/v6_exp3_neuron_fisher_arrays.npz",
+      "bytes": 95315291,
+      "sha256": "3c59a77e7af0f5d28130209ae7fef2488882fdfa13739ace7c792519e5ae0328",
+      "nonfinite_audit": {
+        "n_arrays": 1344,
+        "total_elements": 14794752,
+        "unexpected_nonfinite_count": 0,
+        "expected_nonfinite_count": 0,
+        "nonfinite_arrays": [],
+        "audit_passed": true
+      }
+    },
+    "v6_exp4_e1_intervention_identification.json": {
+      "status": "present",
+      "path": "studies/clean_neuron_evolution/results/v6/v6_exp4_e1_intervention_identification.json",
+      "bytes": 52844785,
+      "sha256": "41ef248b7dffb6cb5d4e0ecbbf1dcc009eacd7da783db3476951d4e0bc4d2cba",
+      "nonfinite_audit": {
+        "total_nonfinite_count": 0,
+        "expected_nonfinite_count": 0,
+        "unexpected_nonfinite_count": 0,
+        "audit_passed": true,
+        "expected_nonfinite_rationale": null,
+        "expected_nonfinite_paths": [],
+        "unexpected_nonfinite_items": []
+      }
+    }
+  },
+  "gpu_hardware_metadata": {
+    "v6_exp1_e3_dose_and_controls.json": {
+      "top_level_provenance": {
+        "backend": {
+          "torch_version": "2.16.0+cu132",
+          "transformers_version": "5.27.1",
+          "cuda_version": "13.2",
+          "allow_tf32_matmul": false,
+          "allow_tf32_cudnn": false,
+          "allow_fp16_reduced_precision_reduction": false,
+          "allow_bf16_reduced_precision_reduction": false,
+          "float32_matmul_precision": "highest",
+          "device_name": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition"
+        },
+        "git": {
+          "git_commit": null,
+          "git_dirty": null
+        },
+        "script_path": "/workspace/interp_research/studies/clean_neuron_evolution/v6_physics/v6_exp1_e3_dose_and_controls.py"
+      }
+    },
+    "v6_exp2_olmo2_replication_and_capability.json": {
+      "top_level_provenance": {
+        "git_commit": null,
+        "git_dirty": null,
+        "torch_version": "2.16.0+cu132",
+        "transformers_version": "5.27.1",
+        "cuda_version": "13.2",
+        "allow_tf32_matmul": false,
+        "allow_tf32_cudnn": false,
+        "allow_fp16_reduced_precision_reduction": false,
+        "allow_bf16_reduced_precision_reduction": false,
+        "float32_matmul_precision": "highest",
+        "device_name": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+        "checkpoints": {
+          "base": {
+            "repo_id": "allenai/OLMo-2-1124-7B",
+            "revision": "7df9a82518afdecae4e8c026b27adccc8c1f0032",
+            "native_dtype": "float32"
+          },
+          "sft": {
+            "repo_id": "allenai/OLMo-2-1124-7B-SFT",
+            "revision": "1de02c0175118a9de5854aec80a1f970e701e928",
+            "native_dtype": "bfloat16"
+          },
+          "dpo": {
+            "repo_id": "allenai/OLMo-2-1124-7B-DPO",
+            "revision": "e34ea60adff2e575f4fe7569eaffd1b28509b6fd",
+            "native_dtype": "bfloat16"
+          },
+          "instruct": {
+            "repo_id": "allenai/OLMo-2-1124-7B-Instruct",
+            "revision": "470b1fba1ae01581f270116362ee4aa1b97f4c84",
+            "native_dtype": "bfloat16"
+          }
+        },
+        "special_tokens": {
+          "eos_token_ids": [
+            100257,
+            100265
+          ],
+          "pad_token_id": 100277,
+          "tokenizer_eos_token_id": 100257,
+          "resolved_endoftext_id": 100257,
+          "resolved_im_end_id": 100265,
+          "vocab_size": 100278
+        },
+        "tokenizer_identity_verification": {
+          "reference_tokenizer": "instruct",
+          "verified_tokenizers": [
+            "base",
+            "dpo",
+            "instruct",
+            "sft"
+          ],
+          "n_prompts_verified": 8,
+          "probe_token_ids_sha256": "47cf9a214cad97039fbd52c43f46670f763d7bbb33ca46c47e02a89dd7dfa1b4"
+        }
+      }
+    },
+    "v6_exp3_directional_curvature_and_fisher.json": {
+      "top_level_provenance": {
+        "torch_version": "2.16.0",
+        "transformers_version": "5.27.1",
+        "cuda_version": null,
+        "allow_tf32_matmul": false,
+        "allow_tf32_cudnn": false,
+        "allow_fp16_reduced_precision_reduction": false,
+        "allow_bf16_reduced_precision_reduction": false,
+        "float32_matmul_precision": "highest",
+        "device_name": "cpu",
+        "git_commit": "441836c8a6e74fe0d0f45657c1d473907d629b32",
+        "git_dirty": true,
+        "numpy_version": "2.5.5",
+        "python_version": "3.12.12"
+      },
+      "lineage_gpu_provenance": {
+        "olmo2": {
+          "source_file": "studies/clean_neuron_evolution/results/v6/v6_exp3_directional_curvature_and_fisher_olmo2.json",
+          "sha256": "65ed97619f24584e8191f77507842222cd4b53bfe23b5c87f494788715f29087",
+          "provenance": {
+            "torch_version": "2.16.0+cu132",
+            "transformers_version": "5.27.1",
+            "cuda_version": "13.2",
+            "allow_tf32_matmul": false,
+            "allow_tf32_cudnn": false,
+            "allow_fp16_reduced_precision_reduction": false,
+            "allow_bf16_reduced_precision_reduction": false,
+            "float32_matmul_precision": "highest",
+            "device_name": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+            "git_commit": null,
+            "git_dirty": null,
+            "numpy_version": "2.1.2",
+            "python_version": "3.11.10"
+          }
+        },
+        "olmo3": {
+          "source_file": "studies/clean_neuron_evolution/results/v6/v6_exp3_directional_curvature_and_fisher_olmo3.json",
+          "sha256": "701e77caec89f557e22e60e703b2a5685f64d085978752215dadd133f8a9633e",
+          "provenance": {
+            "torch_version": "2.16.0+cu132",
+            "transformers_version": "5.27.1",
+            "cuda_version": "13.2",
+            "allow_tf32_matmul": false,
+            "allow_tf32_cudnn": false,
+            "allow_fp16_reduced_precision_reduction": false,
+            "allow_bf16_reduced_precision_reduction": false,
+            "float32_matmul_precision": "highest",
+            "device_name": "NVIDIA A100-SXM4-80GB",
+            "git_commit": null,
+            "git_dirty": null,
+            "numpy_version": "2.1.2",
+            "python_version": "3.11.10"
+          }
+        }
+      }
+    },
+    "v6_exp4_e1_intervention_identification.json": {
+      "exp4_gpu_by_checkpoint": {
+        "olmo3": {
+          "stage1-step0": {
+            "device_name": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+            "torch_version": "2.16.0+cu132",
+            "allow_tf32_matmul": false,
+            "hf_commit": "f129a5d178fd784d802a521d6f388c6df6988fd6"
+          },
+          "stage1-step4000": {
+            "device_name": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+            "torch_version": "2.16.0+cu132",
+            "allow_tf32_matmul": false,
+            "hf_commit": "d3c4c15315dbef67d8d8e207a743cf5d7a43aa77"
+          },
+          "stage1-step28000": {
+            "device_name": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+            "torch_version": "2.16.0+cu132",
+            "allow_tf32_matmul": false,
+            "hf_commit": "6be742c232498c808d5f126eeadc78b373d4f07a"
+          },
+          "stage1-step1413814": {
+            "device_name": "NVIDIA A100-SXM4-80GB",
+            "torch_version": "2.16.0+cu132",
+            "allow_tf32_matmul": false,
+            "hf_commit": "373bad25002f1624757a73235c5ca844c6375c25"
+          }
+        },
+        "pythia6.9b": {
+          "step0": {
+            "device_name": "NVIDIA A100-SXM4-80GB",
+            "torch_version": "2.16.0+cu132",
+            "allow_tf32_matmul": false,
+            "hf_commit": "fec06ebc54bc85e7fb035085e5cf7778cd2c2b3a"
+          },
+          "step512": {
+            "device_name": "NVIDIA A100-SXM4-80GB",
+            "torch_version": "2.16.0+cu132",
+            "allow_tf32_matmul": false,
+            "hf_commit": "f416976e0448b96f5c2e197a1595ed0c9b74a3da"
+          },
+          "step2000": {
+            "device_name": "NVIDIA A100-SXM4-80GB",
+            "torch_version": "2.16.0+cu132",
+            "allow_tf32_matmul": false,
+            "hf_commit": "4f4977f6177dad1adb3a06a115c86e3b9ef57be7"
+          },
+          "step143000": {
+            "device_name": "NVIDIA A100-SXM4-80GB",
+            "torch_version": "2.16.0+cu132",
+            "allow_tf32_matmul": false,
+            "hf_commit": "21bfa02e806e253fe453702c29c81d9f83617255"
+          }
+        },
+        "pythia160m_bridge": {
+          "step512": {
+            "device_name": "NVIDIA A100-SXM4-80GB",
+            "torch_version": "2.16.0+cu132",
+            "allow_tf32_matmul": false,
+            "hf_commit": "700e8c2b860f97ff8fc55b237e75e92ada629553"
+          },
+          "step143000": {
+            "device_name": "NVIDIA A100-SXM4-80GB",
+            "torch_version": "2.16.0+cu132",
+            "allow_tf32_matmul": false,
+            "hf_commit": "b56d9bee36300031aeea723b73c4d62ac7fa71a2"
+          }
+        },
+        "olmoe_bridge": {
+          "step1220000-tokens5117B": {
+            "device_name": "NVIDIA A100-SXM4-80GB",
+            "torch_version": "2.16.0+cu132",
+            "allow_tf32_matmul": false,
+            "hf_commit": "811a27549703ad99a2f7303da68cc720c242b456"
+          }
+        }
+      }
+    }
+  },
+  "dependency_fingerprints": {
+    "v6_exp1_e3_dose_and_controls.json": {
+      "run_fingerprint": "ce9a3f36d19b910a",
+      "run_fingerprint_full": "ce9a3f36d19b910a79e4f04c2d99f9837d80aecb1a478f473d86f1de30187434",
+      "fingerprint_details": {
+        "run_fingerprint": "ce9a3f36d19b910a",
+        "run_fingerprint_full": "ce9a3f36d19b910a79e4f04c2d99f9837d80aecb1a478f473d86f1de30187434",
+        "file_hashes": {
+          "mlp_adapter.py::ec3205d5": "ec3205d56d0cd56d6fc40d56e1c5806dda027405fbab060f117e9382839f87cd",
+          "schema.py::89de9964": "89de9964249b6947294b91009a420bd6e3e0e23fd8eede4ad868a9c1005326ea",
+          "stats.py::91b71566": "91b715660f88edc3bbd70096c20469cae3ddc9033e16fd08e5f034424a0c9fbb",
+          "v5_2_e3_clean_cot_rollouts.json::56148252": "561482527ddcc79b5c456f052ff14f917fbb553a05754de0b643f1f11066ab1a",
+          "v5_2_e3_shard_calib_e218f38df8d54656.json::27c36e1b": "27c36e1b934acbef6f0ea674def39e1c6488eccc137263abe34dffe7b161f29d",
+          "v5_2_e3_shard_calib_tensors_e218f38df8d54656.pt::b0611b5a": "b0611b5a3174e664a693be5615ef2f0fc731d414ffb720e7dee934f069c4006e",
+          "v5_2_e3_shard_dev_e218f38df8d54656.json::d8995671": "d8995671d632bbdfcfab2ad5a0d5cb9acb6165faa385c6d3c28b930e94d6754b",
+          "v5_2_e3_causal_transplants_clean.py::6c057228": "6c057228e01115a9e16ceeb0764136ebe57f687ca92ebda277925dd19fd089a2",
+          "v6_common.py::b1df5eef": "b1df5eef4972302e78276b587932610d6fae3393efe490b0ed9549dd890638ad",
+          "v6_exp1_e3_dose_and_controls.py::7edb2a77": "7edb2a77f72fc539744be59bd94d77d6834a6e242fddcffcad8927573a2a9b9d"
+        },
+        "extra_hashes": {
+          "backend_flags": "f90486e82f1982ed6257893647026ef435752ba48a3e276fd13b886a5b1e3744",
+          "dev_problem_ids": "e00768a2f57c040fb50eb1797b49ea78e28efb2429aff93163f460021de99bda",
+          "test_problem_ids": "b1a9d84f327dd939c7cecbe0d3699201180c6d5190b82a38953c2c4aeede4f67",
+          "torch_version": "2.16.0+cu132",
+          "transformers_version": "5.27.1"
+        }
+      }
+    },
+    "v6_exp2_olmo2_replication_and_capability.json": {
+      "stages": {
+        "stage0": {
+          "run_fingerprint": "521c46ee05463a99",
+          "run_fingerprint_full": "521c46ee05463a99ab08855717af7592fe649521f5d1501bc281b96b3fd45fe4"
+        },
+        "stage1a": {
+          "run_fingerprint": "c8a60af75d98c2a6",
+          "run_fingerprint_full": "c8a60af75d98c2a6b2d11a69312511a3b76d2d59d93314fbe633dd3117570f34"
+        },
+        "stage1b": {
+          "run_fingerprint": "b9274780557b217d",
+          "run_fingerprint_full": "b9274780557b217df016ac21e68b3ed8edd2228a5fcfcb7f2a430d9a3b3a3e0f"
+        },
+        "stage1c": {
+          "run_fingerprint": "370ab270ba478ecf",
+          "run_fingerprint_full": "370ab270ba478ecf16f38475fe693b12ab2152c6fcb1dec70e708d2075c36436"
+        },
+        "stage2a": {
+          "run_fingerprint": "193c5660c198ca6b",
+          "run_fingerprint_full": "193c5660c198ca6b3c065b75df00c20b78e2b7b1a74dfd41f078e7197fc63cb5"
+        },
+        "stage2b": {
+          "run_fingerprint": "efcc9be81d3f1e05",
+          "run_fingerprint_full": "efcc9be81d3f1e0593b01d6528810934abf41bbf48d96af7e12e3ebf712a1ca7"
+        }
+      }
+    },
+    "v6_exp3_directional_curvature_and_fisher.json": {
+      "stages_by_lineage": {
+        "stage0_summary": {
+          "olmo3": "3156fed8eac7774c",
+          "olmo2": "933b0b63e6abf929"
+        },
+        "stage1_directional_curvature": {
+          "olmo3": "610295435d210200",
+          "olmo2": "b4f7375692ffa141"
+        },
+        "stage2_diagonal_fisher": {
+          "olmo3": "c9d1056fe1951703",
+          "olmo2": "3b90cc9e8297115e"
+        },
+        "stage3_spectral_and_subspace": {
+          "olmo3": "1d7aa0f8b3a789b0",
+          "olmo2": "4c8fbbfd9940a4e8"
+        }
+      }
+    },
+    "v6_exp4_e1_intervention_identification.json": {
+      "exp4_modules_by_checkpoint": {
+        "olmo3": {
+          "stage1-step0": {
+            "run_fingerprint": "b2aac11e92d9ec56",
+            "run_fingerprint_full": "b2aac11e92d9ec56980d626a8b5636d5e5bd9baa07c648ca522e6b1d149855ef",
+            "entry_script_sha256": "0bbd8a8d8971d1af0de5ec933e16fd545050aba31a568c7929c12970519b8e01"
+          },
+          "stage1-step4000": {
+            "run_fingerprint": "7afc2f7b486f4af3",
+            "run_fingerprint_full": "7afc2f7b486f4af3373e3e1d102b1e166ab966c7a9fc2a6a39c0613967f3aa28",
+            "entry_script_sha256": "0bbd8a8d8971d1af0de5ec933e16fd545050aba31a568c7929c12970519b8e01"
+          },
+          "stage1-step28000": {
+            "run_fingerprint": "52b7fb215d3ddcd9",
+            "run_fingerprint_full": "52b7fb215d3ddcd9076304257ae6a03d47f149bf199b636793b9fe8e1c8eed15",
+            "entry_script_sha256": "0bbd8a8d8971d1af0de5ec933e16fd545050aba31a568c7929c12970519b8e01"
+          },
+          "stage1-step1413814": {
+            "run_fingerprint": "4ac8350eb48e37b1",
+            "run_fingerprint_full": "4ac8350eb48e37b1887b3118d7a5d8b9e85301f249e32152cffda7d064b9dc02",
+            "entry_script_sha256": "0bbd8a8d8971d1af0de5ec933e16fd545050aba31a568c7929c12970519b8e01"
+          }
+        },
+        "pythia6.9b": {
+          "step0": {
+            "run_fingerprint": "8ded531e4ca267cf",
+            "run_fingerprint_full": "8ded531e4ca267cf98702ed4dafcb561f321b16b4eb05b01cb41405ada13525b",
+            "entry_script_sha256": "0bbd8a8d8971d1af0de5ec933e16fd545050aba31a568c7929c12970519b8e01"
+          },
+          "step512": {
+            "run_fingerprint": "aaeb4053e41d5e6d",
+            "run_fingerprint_full": "aaeb4053e41d5e6d8b4ec29c74e00753a53f93ac935f6db0f61205c53eafae75",
+            "entry_script_sha256": "0bbd8a8d8971d1af0de5ec933e16fd545050aba31a568c7929c12970519b8e01"
+          },
+          "step2000": {
+            "run_fingerprint": "3cd1e9d27e6f4900",
+            "run_fingerprint_full": "3cd1e9d27e6f490071b9d001ebd47e44eba95aa869ab6501f1ca4061f75dd27c",
+            "entry_script_sha256": "0bbd8a8d8971d1af0de5ec933e16fd545050aba31a568c7929c12970519b8e01"
+          },
+          "step143000": {
+            "run_fingerprint": "7fc08b836a748643",
+            "run_fingerprint_full": "7fc08b836a748643171832bb9622ffb6b04aefaec4876e4513541c13026167dd",
+            "entry_script_sha256": "0bbd8a8d8971d1af0de5ec933e16fd545050aba31a568c7929c12970519b8e01"
+          }
+        },
+        "pythia160m_bridge": {
+          "step512": {
+            "run_fingerprint": "d80127f80a81ae6f",
+            "run_fingerprint_full": "d80127f80a81ae6f651346eaeb992e466cfe61b68420fd772de55715655cd3f7",
+            "entry_script_sha256": "0bbd8a8d8971d1af0de5ec933e16fd545050aba31a568c7929c12970519b8e01"
+          },
+          "step143000": {
+            "run_fingerprint": "9652d463de95543a",
+            "run_fingerprint_full": "9652d463de95543af9cdf389bdc1b6c2fa079cdbf1235a08274b1ab570aecfd1",
+            "entry_script_sha256": "0bbd8a8d8971d1af0de5ec933e16fd545050aba31a568c7929c12970519b8e01"
+          }
+        },
+        "olmoe_bridge": {
+          "step1220000-tokens5117B": {
+            "run_fingerprint": "b53c8f3b68265267",
+            "run_fingerprint_full": "b53c8f3b6826526704d47fb2ecf43a851414dbfc57180d175cab4fc021cf6941",
+            "entry_script_sha256": "34b6adf9470755cf8c0b4eb159fa4806cc688a49320c2dae42b7da14fa8dc230"
+          }
+        }
+      }
+    }
+  }
+}
