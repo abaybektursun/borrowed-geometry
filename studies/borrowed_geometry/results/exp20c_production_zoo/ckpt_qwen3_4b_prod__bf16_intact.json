@@ -119,8 +119,8 @@
   "margin_slope_c": 1.0,
   "margin_intercept_b": 0.0,
   "margin_shrinkage_1_minus_c": 0.0,
-  "mean_margin_ref": 2.8279224253913893,
-  "mean_margin_cand": 2.8279224253913893,
+  "mean_margin_ref": 2.910660932192729,
+  "mean_margin_cand": 2.910660932192729,
   "mean_margin_drop": 0.0,
   "margin_r2": 1.0,
   "wt2_suite_elapsed_sec": 2.8,
@@ -171,5 +171,12 @@
   "delta_multikey_3k_drop_pp": 0.0,
   "mchi_v2_gate": "GREEN",
   "mchi_sym_gate": "GREEN",
-  "mchi_det_gate": "GREEN"
+  "mchi_det_gate": "GREEN",
+  "unsigned_legacy_margin_shrinkage_1_minus_c": 0.0,
+  "unsigned_legacy_margin_slope_c": 1.0,
+  "unsigned_legacy_margin_intercept_b": 0.0,
+  "unsigned_legacy_margin_r2": 1.0,
+  "unsigned_legacy_mean_margin_cand": 2.8279224253913893,
+  "unsigned_legacy_mean_margin_drop": 0.0,
+  "pairwise_top2_flip_rate": 0.0
 }

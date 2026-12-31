@@ -51,7 +51,7 @@
   "delta_log_wt2_ppl": 2.285482410348792,
   "token_kld": 2.3229521703740086,
   "top1_flip_rate": 0.5629892367906066,
-  "margin_shrinkage_1_minus_c": 0.8001871548330517,
+  "margin_shrinkage_1_minus_c": 0.3780956857549538,
   "wt2_suite_elapsed_sec": 2.55,
   "mchi_v2": 69.32,
   "mchi_sym": 63.99,
@@ -158,5 +158,11 @@
   "delta_downstream_3task_pp": -26.82,
   "delta_mchi_v2": -9.15,
   "delta_mchi_sym": -7.09,
-  "delta_mchi_det": -8.22
+  "delta_mchi_det": -8.22,
+  "unsigned_legacy_margin_shrinkage_1_minus_c": 0.8001871548330517,
+  "unsigned_legacy_margin_slope_c": 0.1998128451669483,
+  "margin_slope_c": 0.6219043142450462,
+  "margin_intercept_b": 0.24115924423025703,
+  "margin_r2": 0.11268043229752389,
+  "pairwise_top2_flip_rate": 0.2993550018970532
 }

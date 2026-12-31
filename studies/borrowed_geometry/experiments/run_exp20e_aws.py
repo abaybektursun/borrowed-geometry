@@ -165,6 +165,7 @@ def main(argv: list[str] | None = None) -> int:
         default=True,
         help="Prune HF repo cache during Stage 1 45-checkpoint zoo rescore (default: True)",
     )
+    p.add_argument("--rescore-parent-repos", default=None, help="Optional CSV of parent repos to filter Stage 1 rescore.")
     p.add_argument("--skip-rescore", action="store_true")
     p.add_argument("--skip-part-a", action="store_true")
     p.add_argument("--skip-part-b-lora", action="store_true")
@@ -228,6 +229,9 @@ def main(argv: list[str] | None = None) -> int:
     # -----------------------------------------------------------------------
     # Stage 1: Cold-Metal Signed Wu B4 Rescore across all 263 saved checkpoints
     # -----------------------------------------------------------------------
+    # Disable hf_xet chunk-cache accumulation so ~/.cache/huggingface/xet never fills root volume
+    os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+
     rescore_dir = out_dir / "stage1_signed_wu_b4_rescore"
     if not args.skip_rescore:
         t_s1 = time.time()
@@ -237,6 +241,8 @@ def main(argv: list[str] | None = None) -> int:
             *resume_args,
             *dev_args,
         ]
+        if args.rescore_parent_repos:
+            rescore_cli.extend(["--parent-repos", str(args.rescore_parent_repos)])
         if s3_pfx:
             rescore_cli.extend(["--s3-sync-prefix", f"{s3_pfx.rstrip('/')}/stage1_signed_wu_b4_rescore"])
         print(f"\n[run_exp20e_aws | Stage 1] Running exp20e_rescore_signed_wu_b4: {rescore_cli}", flush=True)

@@ -140,5 +140,11 @@
   "delta_downstream_3task_pp": 0.0,
   "delta_mchi_v2": 0.0,
   "delta_mchi_sym": 0.0,
-  "delta_mchi_det": 0.0
+  "delta_mchi_det": 0.0,
+  "unsigned_legacy_margin_shrinkage_1_minus_c": 0.0,
+  "unsigned_legacy_margin_slope_c": 1.0,
+  "margin_slope_c": 1.0,
+  "margin_intercept_b": 0.0,
+  "margin_r2": 1.0,
+  "pairwise_top2_flip_rate": 0.0
 }

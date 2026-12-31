@@ -9,11 +9,11 @@ Generates two 300-DPI Swiss-archival figures directly from raw audited JSONs on 
        A2: Raw Downstream Mean vs -ln(WT2-PPL) (rho = +0.671 all / -0.263 Real HF),
            visually demonstrating cross-tokenizer Qwen3 vs Llama-3.1 inversion.
      - Panel B (2x2 Stratified Forest Plot, 95% Bootstrap CIs, 10,000 resamples):
-       Head-to-head across M-CHI-det, Two-Axis (det + KLD), WT2-PPL, Token-KLD
+       Head-to-head across M-CHI-det, Two-Axis n=1 (det/10 + ln KLD), WT2-PPL, Token-KLD
        (Nikolic '26), Top-1 Flip, Wu Margin (1-c) ('26), and RULER-lite on:
          B1: All Perturbed (n=104) + No-KV-Sim sensitivity overlay (n=80)
          B2: Cliff Severity >=10pp (n=43) + No-KV-Sim sensitivity overlay (n=34)
-         B3: Layer-Pruned Models (Exp 20C-2, n=48, 0 KV-Sim)
+         B3: Layer-Pruned Models (8 Archs, n=94 unique, 0 KV-Sim)
          B4: Reference-Free Cross-Model (n=113) with N/A — Parent Required markers.
 
   2. `fig2_production_zoo_and_det_ablation.png`
@@ -124,13 +124,13 @@ ARCH_GROUP_STYLE = {
 }
 
 METRIC_ORDER = [
-    ("mchi_det",   "M-CHI-det (Ours)",        OI["blue"]),
-    ("two_axis",   "Two-Axis (det + KLD)",    OI["teal"]),
-    ("wu_margin",  "Wu Margin (1−c) ('26)",   OI["sky"]),
-    ("top1_flip",  "Top-1 Flip Rate",         OI["purple"]),
-    ("token_kld",  "Token-KLD (Nikolić '26)", OI["amber"]),
-    ("wt2_ppl",    "WT2-PPL",                 OI["vermillion"]),
-    ("ruler_lite", "RULER-lite (eq.-time)",   OI["slate"]),
+    ("mchi_det",   "M-CHI-det (Ours)",              OI["blue"]),
+    ("two_axis",   "Two-Axis n=1 (det/10 + ln KLD)", OI["teal"]),
+    ("wu_margin",  "Wu Margin (1−c) ('26)",         OI["sky"]),
+    ("top1_flip",  "Top-1 Flip Rate",               OI["purple"]),
+    ("token_kld",  "Token-KLD (Nikolić '26)",       OI["amber"]),
+    ("wt2_ppl",    "WT2-PPL",                       OI["vermillion"]),
+    ("ruler_lite", "RULER-lite (eq.-time)",         OI["slate"]),
 ]
 
 
@@ -192,10 +192,11 @@ def arch_group_label(rec: dict[str, Any]) -> str:
     raise ValueError(f"Unmapped model_key: {mk}")
 
 
-def zscore(v: np.ndarray) -> np.ndarray:
-    arr = np.asarray(v, dtype=np.float64)
-    sd = float(np.std(arr, ddof=0))
-    return (arr - float(np.mean(arr))) / sd if sd > 1e-12 else np.zeros_like(arr)
+def pointwise_two_axis_drop(det_drop: np.ndarray, token_kld: np.ndarray) -> np.ndarray:
+    """Strictly pointwise (n=1, zero cohort statistics, zero fitted parameters) Two-Axis damage score."""
+    det_arr = np.asarray(det_drop, dtype=np.float64)
+    kld_arr = np.asarray(token_kld, dtype=np.float64)
+    return (det_arr / 10.0) + np.log(1.0 + np.maximum(kld_arr, 0.0) / 0.10)
 
 
 def batch_spearman(mat_x: np.ndarray, mat_y: np.ndarray) -> np.ndarray:
@@ -249,7 +250,10 @@ def paired_boot_delta_rho(
     valid = ~(np.isnan(ra) | np.isnan(rb))
     diffs = ra[valid] - rb[valid]
     lo, hi = np.percentile(diffs, [2.5, 97.5])
-    p_two = float(2.0 * min(np.mean(diffs <= 0.0), np.mean(diffs >= 0.0)))
+    n_eff = float(len(diffs))
+    p_le = (1.0 + float(np.sum(diffs <= 0.0))) / (n_eff + 1.0)
+    p_ge = (1.0 + float(np.sum(diffs >= 0.0))) / (n_eff + 1.0)
+    p_two = float(min(1.0, 2.0 * min(p_le, p_ge)))
     return obs, float(lo), float(hi), p_two
 
 
@@ -309,12 +313,21 @@ def load_all_datasets() -> dict[str, Any]:
     zoo_silent = [r for r in zoo_pert if float(r["ppl_ratio"]) <= 1.25]
     assert len(zoo_pert) == 40 and len(zoo_hf) == 22 and len(zoo_silent) == 30
 
+    prune_dirs = [
+        RES_ROOT / "exp20c_circuit_pruning",
+        RES_ROOT / "exp20c_circuit_pruning" / "colab_t4_3arch_pruning_w31",
+        RES_ROOT / "exp20c_circuit_pruning" / "colab_t4_smollm3_w32",
+    ]
     prn_all = [
         json.loads(Path(fp).read_text())
-        for fp in sorted(glob.glob(str(RES_ROOT / "exp20c_circuit_pruning" / "ckpt_*.json")))
+        for pdir in prune_dirs
+        for fp in sorted(glob.glob(str(pdir / "ckpt_*.json")))
     ]
-    prn_48 = [r for r in prn_all if int(r.get("prune_pct", 0)) > 0]
-    assert len(prn_48) == 48, f"Expected 48 pruned checkpoints, got {len(prn_48)}"
+    prn_94 = [
+        r for r in prn_all
+        if int(r.get("prune_pct", 0)) > 0 and r.get("deduplicated_from") is None
+    ]
+    assert len(prn_94) == 94, f"Expected 94 unique pruned checkpoints across 8 archs, got {len(prn_94)}"
 
     stab = json.loads((RES_ROOT / "exp20c_production_zoo" / "stability_5seed.json").read_text())
 
@@ -323,7 +336,7 @@ def load_all_datasets() -> dict[str, Any]:
         "zoo_pert": zoo_pert,
         "zoo_hf": zoo_hf,
         "zoo_silent": zoo_silent,
-        "prn_48": prn_48,
+        "prn_94": prn_94,
         "stab": stab,
     }
 
@@ -333,7 +346,7 @@ def load_all_datasets() -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 def build_figure_1(data: dict[str, Any]) -> None:
     uniq = data["uniq_113"]
-    prn_48 = data["prn_48"]
+    prn_94 = data["prn_94"]
 
     pert_104 = [r for r in uniq if r.get("regime") != "bf16_intact"]
     nokv_80 = [r for r in pert_104 if not str(r.get("regime", "")).startswith("kivi_kv")]
@@ -370,7 +383,7 @@ def build_figure_1(data: dict[str, Any]) -> None:
         v_kld = np.array([float(r["token_kld"]) for r in rows])
         vecs = {
             "mchi_det": v_det,
-            "two_axis": zscore(v_det) + zscore(v_kld),
+            "two_axis": pointwise_two_axis_drop(v_det, v_kld),
             "wu_margin": np.array([float(r["margin_shrinkage_1_minus_c"]) for r in rows]),
             "top1_flip": np.array([float(r["top1_flip_rate"]) for r in rows]),
             "token_kld": v_kld,
@@ -385,7 +398,7 @@ def build_figure_1(data: dict[str, Any]) -> None:
         v_kld = np.array([float(r["token_kld"]) for r in rows])
         vecs = {
             "mchi_det": v_det,
-            "two_axis": zscore(v_det) + zscore(v_kld),
+            "two_axis": pointwise_two_axis_drop(v_det, v_kld),
             "wu_margin": np.array([float(r["margin_shrinkage_1_minus_c"]) for r in rows]),
             "top1_flip": np.array([float(r["top1_flip_rate"]) for r in rows]),
             "token_kld": v_kld,
@@ -413,7 +426,7 @@ def build_figure_1(data: dict[str, Any]) -> None:
     b1_nokv = eval_stratum_perturbed(nokv_80)
     b2_cliff = eval_stratum_perturbed(cliff_43)
     b2_nokv = eval_stratum_perturbed(cliff_nokv_34)
-    b3_prn = eval_stratum_pruned(prn_48)
+    b3_prn = eval_stratum_pruned(prn_94)
     b4_rf = eval_stratum_reffree(uniq)
 
     for sname, res in [
@@ -421,7 +434,7 @@ def build_figure_1(data: dict[str, Any]) -> None:
         ("B1 No-KV (n=80)", b1_nokv),
         ("B2 Cliff (n=43)", b2_cliff),
         ("B2 Cliff No-KV (n=34)", b2_nokv),
-        ("B3 Layer-Pruned (n=48)", b3_prn),
+        ("B3 Layer-Pruned (8 Archs, n=94 unique)", b3_prn),
         ("B4 Ref-Free (n=113)", b4_rf),
     ]:
         print(f"[Fig 1B] {sname}: " + ", ".join(
@@ -431,10 +444,10 @@ def build_figure_1(data: dict[str, Any]) -> None:
         ))
 
     # --- Build Figure 1 Canvas ---
-    fig = plt.figure(figsize=(15.6, 6.85), facecolor="#FFFFFF")
+    fig = plt.figure(figsize=(15.8, 6.85), facecolor="#FFFFFF")
     outer = gridspec.GridSpec(
-        1, 2, figure=fig, width_ratios=[1.10, 1.00], wspace=0.23,
-        left=0.048, right=0.985, top=0.875, bottom=0.185,
+        1, 2, figure=fig, width_ratios=[1.07, 1.00], wspace=0.285,
+        left=0.046, right=0.986, top=0.875, bottom=0.185,
     )
 
     gs_a = gridspec.GridSpecFromSubplotSpec(1, 2, subplot_spec=outer[0], wspace=0.08)
@@ -640,10 +653,10 @@ def build_figure_1(data: dict[str, Any]) -> None:
     # --- Panel B: 2x2 Stratified Head-to-Head Forest / Horizontal Bar Chart ---
     gs_b = gridspec.GridSpecFromSubplotSpec(2, 2, subplot_spec=outer[1], hspace=0.34, wspace=0.14)
     panel_b_specs = [
-        (0, 0, "B1. All Perturbed (n = 104)",                b1_all,   b1_nokv),
-        (0, 1, "B2. Cliff Severity ≥10pp (n = 43)",          b2_cliff, b2_nokv),
-        (1, 0, "B3. Layer-Pruned (Exp 20C-2, n=48, 0 KV)",   b3_prn,   None),
-        (1, 1, "B4. Reference-Free Cross-Model (n = 113)",   b4_rf,    None),
+        (0, 0, "B1. All Perturbed (n = 104)",               b1_all,   b1_nokv),
+        (0, 1, "B2. Cliff Severity ≥10pp (n = 43)",         b2_cliff, b2_nokv),
+        (1, 0, "B3. Layer-Pruned (8 Archs, n=94 unique)",   b3_prn,   None),
+        (1, 1, "B4. Reference-Free Cross-Model (n = 113)",  b4_rf,    None),
     ]
 
     y_pos = np.arange(len(METRIC_ORDER))[::-1]
@@ -725,12 +738,12 @@ def build_figure_1(data: dict[str, Any]) -> None:
 
     # --- Super Panel Headers (Cleanly Separated with Zero Overlap!) ---
     fig.text(
-        0.048, 0.950,
+        0.046, 0.950,
         "A. Reference-Free Cross-Model Triage (n = 113, 8 Archs, 22 Real HF)",
         fontsize=10.5, fontweight="bold", color=OI["navy"],
     )
     fig.text(
-        0.562, 0.950,
+        0.566, 0.950,
         "B. Stratified Head-to-Head vs. 2024–2026 SOTA (95% CIs)",
         fontsize=10.5, fontweight="bold", color=OI["navy"],
     )
@@ -760,7 +773,7 @@ def build_figure_1(data: dict[str, Any]) -> None:
 
     b_handles = [
         mpatches.Patch(facecolor=OI["blue"], edgecolor="#0F172A", lw=0.7, label="M-CHI-det (Ours, ref-free)"),
-        mpatches.Patch(facecolor=OI["teal"], label="Two-Axis (det + KLD)"),
+        mpatches.Patch(facecolor=OI["teal"], label="Two-Axis n=1 (det/10 + ln KLD)"),
         mlines.Line2D([], [], color="#0F172A", lw=1.1, marker="|", markersize=6, label="95% Bootstrap CI (10k)"),
         mlines.Line2D([], [], color="none", marker="D", markersize=5.6,
                       markerfacecolor="#FFFFFF", markeredgecolor="#0F172A", markeredgewidth=1.1,
@@ -1121,16 +1134,19 @@ def build_figure_2(data: dict[str, Any]) -> None:
                 zorder=7,
             )
 
+    def _fmt_boot_p(p: float) -> str:
+        st = "***" if p < 0.001 else ("**" if p < 0.01 else ("*" if p < 0.05 else ""))
+        return (f"{p:.4f}" if p < 0.001 else f"{p:.3f}") + st
+
     for gi, (g_lbl, g_res) in enumerate(groups):
         p_sym_det = g_res["det_vs_sym"][3]
         p_v2_det = g_res["det_vs_v2"][3]
-        stars = "**" if p_sym_det < 0.01 else ("*" if p_sym_det < 0.05 else "")
         y_br = 0.89 if gi == 0 else 1.05
         x1, x2 = x_grp[gi] + offsets[1], x_grp[gi] + offsets[2]
         ax_b2.plot([x1, x1, x2, x2], [y_br - 0.028, y_br, y_br, y_br - 0.028], color=OI["blue"], lw=1.15, zorder=6)
         ax_b2.text(
             0.5 * (x1 + x2), y_br + 0.018,
-            f"sym→det: p = {p_sym_det:.3f}{stars}\n(v2→det: p = {p_v2_det:.3f}*)",
+            f"sym→det: p = {_fmt_boot_p(p_sym_det)}\n(v2→det: p = {_fmt_boot_p(p_v2_det)})",
             ha="center", va="bottom", fontsize=7.0, fontweight="bold", color=OI["blue"],
             bbox=dict(boxstyle="round,pad=0.13", facecolor="#FFFFFF", edgecolor="none", alpha=0.88),
             zorder=8,

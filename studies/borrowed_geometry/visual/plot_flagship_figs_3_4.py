@@ -2,9 +2,9 @@
 """Publication-grade Flagship Figures 3 & 4 for Unified Track B Paper (8-Architecture Layer Pruning).
 
 Generates two 300-DPI Swiss-archival figures directly from ALL 8 architectures
-(8 Pass-0 anatomy JSONs + 104 evaluated checkpoints: 8 intact + 96 pruned) on disk,
-with ZERO hardcoded numbers and matching the exact Okabe-Ito visual house style
-of `plot_flagship_figs_1_2.py`:
+(8 Pass-0 anatomy JSONs + 102 unique evaluated checkpoints: 8 intact + 94 unique pruned
+across 96 method-budget cells) on disk, with ZERO hardcoded numbers and matching the
+exact Okabe-Ito visual house style of `plot_flagship_figs_1_2.py`:
 
   1. `fig3_layer_anatomy_dissociation_8arch.png` (15.6 x 6.95 in, 300 DPI)
      - Panel A (A1 + A2): Layer-Wise Anatomy Dissociation Across All 8 Architectures
@@ -17,8 +17,8 @@ of `plot_flagship_figs_1_2.py`:
              and exact L-2 cut counts.
          A2: Per-architecture Pass-0 rank correlations rho(KLD, Delta M-CHI-det) and
              rho(BI, Delta M-CHI-det) across all 8 architectures (5/8 negative KLD rho).
-     - Panel B (B1 + B2): Predictability Inversion Across All 96 Pruned Checkpoints
-       (8 Architectures x 6 Methods x {15%, 25%}):
+     - Panel B (B1 + B2): Predictability Inversion Across 94 Unique Pruned Checkpoints
+       (8 Architectures x 6 Methods x {15%, 25%}, deduplicating identical masks):
          B1: Held-Out Down4 Mean vs. M-CHI-det (strongly positive overall AND at
              fixed 15% and fixed 25%).
          B2: Held-Out Down4 Mean vs. -ln(WT2-PPL) (inverted at fixed 15% alongside
@@ -196,6 +196,7 @@ def load_8arch_pruning_data() -> dict[str, Any]:
         rec0["_color"] = col
         rec0["_down4_pct"] = 100.0 * float(rec0["heldout_downstream_mean"])
         rec0["_gsm_arc_pct"] = 50.0 * (float(rec0["heldout_gsm8k_acc"]) + float(rec0["heldout_arc_acc"]))
+        rec0["_needles_pct"] = 50.0 * (float(rec0["heldout_passkey_2k_acc"]) + float(rec0["heldout_multikey_3k_acc"]))
         rec0["_neg_log_ppl"] = -math.log(float(rec0["wt2_ppl"]))
         rec0["_neg_kld"] = -float(rec0["token_kld"])
         rec0["_neg_wu"] = -float(rec0["margin_shrinkage_1_minus_c"])
@@ -210,6 +211,7 @@ def load_8arch_pruning_data() -> dict[str, Any]:
                 rec["_color"] = col
                 rec["_down4_pct"] = 100.0 * float(rec["heldout_downstream_mean"])
                 rec["_gsm_arc_pct"] = 50.0 * (float(rec["heldout_gsm8k_acc"]) + float(rec["heldout_arc_acc"]))
+                rec["_needles_pct"] = 50.0 * (float(rec["heldout_passkey_2k_acc"]) + float(rec["heldout_multikey_3k_acc"]))
                 rec["_neg_log_ppl"] = -math.log(float(rec["wt2_ppl"]))
                 rec["_neg_kld"] = -float(rec["token_kld"])
                 rec["_neg_wu"] = -float(rec["margin_shrinkage_1_minus_c"])
@@ -217,9 +219,11 @@ def load_8arch_pruning_data() -> dict[str, Any]:
 
     n_archs = len(MODEL_SPECS)
     assert len(anatomy) == 8 and n_archs == 8, f"Expected 8 architectures, got {len(anatomy)}"
-    assert len(ckpts) == 104, f"Expected 104 total checkpoints, got {len(ckpts)}"
+    assert len(ckpts) == 104, f"Expected 104 total checkpoint cells, got {len(ckpts)}"
     pruned = [r for r in ckpts if int(r["prune_pct"]) > 0]
-    assert len(pruned) == 96, f"Expected 96 pruned checkpoints, got {len(pruned)}"
+    assert len(pruned) == 96, f"Expected 96 pruned checkpoint cells, got {len(pruned)}"
+    pruned_uniq = [r for r in pruned if not r.get("deduplicated_from")]
+    assert len(pruned_uniq) == 94, f"Expected 94 unique pruned checkpoints, got {len(pruned_uniq)}"
 
     by_key = {(r["model_key"], int(r["prune_pct"]), str(r["method"])): r for r in ckpts}
     return {
@@ -227,6 +231,7 @@ def load_8arch_pruning_data() -> dict[str, Any]:
         "anatomy": anatomy,
         "ckpts": ckpts,
         "pruned": pruned,
+        "pruned_uniq": pruned_uniq,
         "by_key": by_key,
     }
 
@@ -263,7 +268,7 @@ def paired_wilcoxon_stats(
 def build_figure_3(data: dict[str, Any]) -> None:
     n_archs = data["n_archs"]
     anatomy = data["anatomy"]
-    pruned = data["pruned"]
+    pruned_uniq = data["pruned_uniq"]
     by_key = data["by_key"]
 
     # --- Compute Panel A1: Normalized Depth Profile (Percentile Rank 0..100%) ---
@@ -351,9 +356,9 @@ def build_figure_3(data: dict[str, Any]) -> None:
         f"Prunes L-2 @25%: KLD={kld_grd_pen}/{n_archs}, M-CHI-det={mchi_grd_pen}/{n_archs}"
     )
 
-    # --- Compute Panel B: Predictability Inversion across all 96 pruned checkpoints ---
-    p15 = [r for r in pruned if int(r["prune_pct"]) == 15]
-    p25 = [r for r in pruned if int(r["prune_pct"]) == 25]
+    # --- Compute Panel B: Predictability Inversion across all unique pruned checkpoints ---
+    p15 = [r for r in pruned_uniq if int(r["prune_pct"]) == 15]
+    p25 = [r for r in pruned_uniq if int(r["prune_pct"]) == 25]
 
     def corr_pair(rows: list[dict[str, Any]], xkey: str) -> tuple[float, float]:
         x = np.array([float(r[xkey]) for r in rows])
@@ -361,11 +366,11 @@ def build_figure_3(data: dict[str, Any]) -> None:
         res = spearmanr(x, y)
         return float(res.statistic), float(res.pvalue)
 
-    r_det_all, p_det_all = corr_pair(pruned, "mchi_det")
+    r_det_all, p_det_all = corr_pair(pruned_uniq, "mchi_det")
     r_det_15, p_det_15 = corr_pair(p15, "mchi_det")
     r_det_25, p_det_25 = corr_pair(p25, "mchi_det")
 
-    r_ppl_all, p_ppl_all = corr_pair(pruned, "_neg_log_ppl")
+    r_ppl_all, p_ppl_all = corr_pair(pruned_uniq, "_neg_log_ppl")
     r_ppl_15, p_ppl_15 = corr_pair(p15, "_neg_log_ppl")
     r_ppl_25, p_ppl_25 = corr_pair(p25, "_neg_log_ppl")
 
@@ -374,14 +379,14 @@ def build_figure_3(data: dict[str, Any]) -> None:
 
     per_arch_det = [
         float(spearmanr(
-            [float(r["mchi_det"]) for r in pruned if r["model_key"] == mk],
-            [float(r["_down4_pct"]) for r in pruned if r["model_key"] == mk],
+            [float(r["mchi_det"]) for r in pruned_uniq if r["model_key"] == mk],
+            [float(r["_down4_pct"]) for r in pruned_uniq if r["model_key"] == mk],
         ).statistic)
         for mk, _, _, _, _ in MODEL_SPECS
     ]
 
     print(
-        f"[Fig 3B] M-CHI-det vs Down4 (n={len(pruned)}): all={r_det_all:+.3f} (p={p_det_all:.2e}), "
+        f"[Fig 3B] M-CHI-det vs Down4 (n={len(pruned_uniq)} unique): all={r_det_all:+.3f} (p={p_det_all:.2e}), "
         f"15%(n={len(p15)})={r_det_15:+.3f} (p={p_det_15:.2e}), 25%(n={len(p25)})={r_det_25:+.3f} (p={p_det_25:.2e}), "
         f"per-arch=[{min(per_arch_det):+.2f}, {max(per_arch_det):+.2f}]"
     )
@@ -555,7 +560,7 @@ def build_figure_3(data: dict[str, Any]) -> None:
 
     def plot_pruned_scatter(ax: plt.Axes, xkey: str) -> None:
         for pct, marker, sz, lw in [(15, "o", 40, 0.65), (25, "D", 42, 0.85)]:
-            rows = [r for r in pruned if int(r["prune_pct"]) == pct]
+            rows = [r for r in pruned_uniq if int(r["prune_pct"]) == pct]
             xs = [float(r[xkey]) for r in rows]
             ys = [float(r["_down4_pct"]) for r in rows]
             cs = [r["_color"] for r in rows]
@@ -566,7 +571,7 @@ def build_figure_3(data: dict[str, Any]) -> None:
             )
 
         for pct, ls, col_line in [(15, "--", "#334155"), (25, "-", "#0F172A")]:
-            rows = [r for r in pruned if int(r["prune_pct"]) == pct]
+            rows = [r for r in pruned_uniq if int(r["prune_pct"]) == pct]
             xv = np.array([float(r[xkey]) for r in rows])
             yv = np.array([float(r["_down4_pct"]) for r in rows])
             coef = np.polyfit(xv, yv, 1)
@@ -585,11 +590,11 @@ def build_figure_3(data: dict[str, Any]) -> None:
 
     ax_b1.text(
         0.028, 0.972,
-        f"All Pruned (n = {len(pruned)}): ρ = {fmt_signed(r_det_all)}{p_sig_tag(p_det_all)}\n"
-        f"Fixed 15% (n = {len(p15)}):  ρ = {fmt_signed(r_det_15)}{p_sig_tag(p_det_15)}\n"
-        f"Fixed 25% (n = {len(p25)}):  ρ = {fmt_signed(r_det_25)}{p_sig_tag(p_det_25)}\n"
+        f"Unique Pruned (n = {len(pruned_uniq)}): ρ = {fmt_signed(r_det_all)}{p_sig_tag(p_det_all)}\n"
+        f"Fixed 15% (n = {len(p15)}):     ρ = {fmt_signed(r_det_15)}{p_sig_tag(p_det_15)}\n"
+        f"Fixed 25% (n = {len(p25)}):     ρ = {fmt_signed(r_det_25)}{p_sig_tag(p_det_25)}\n"
         f"{n_archs}/{n_archs} archs: ρ ∈ [{fmt_signed(min(per_arch_det), 2)}, {fmt_signed(max(per_arch_det), 2)}]",
-        transform=ax_b1.transAxes, ha="left", va="top", fontsize=6.65, fontweight="bold", color=OI["navy"],
+        transform=ax_b1.transAxes, ha="left", va="top", fontsize=6.60, fontweight="bold", color=OI["navy"],
         bbox=dict(boxstyle="round,pad=0.25", facecolor="#F0F9FF", edgecolor=OI["blue"], lw=1.05, alpha=0.97),
         zorder=8,
     )
@@ -643,11 +648,11 @@ def build_figure_3(data: dict[str, Any]) -> None:
 
     ax_b2.text(
         0.025, 0.972,
-        f"All Pruned (n = {len(pruned)}): ρ = {fmt_signed(r_ppl_all)}{p_sig_tag(p_ppl_all)}\n"
-        f"Fixed 15% (n = {len(p15)}):  ρ = {fmt_signed(r_ppl_15)}{p_stars(p_ppl_15)} (INVERTED!)\n"
-        f"Fixed 25% (n = {len(p25)}):  ρ = {fmt_signed(r_ppl_25)}{p_sig_tag(p_ppl_25)}\n"
+        f"Unique Pruned (n = {len(pruned_uniq)}): ρ = {fmt_signed(r_ppl_all)}{p_sig_tag(p_ppl_all)}\n"
+        f"Fixed 15% (n = {len(p15)}):     ρ = {fmt_signed(r_ppl_15)}{p_stars(p_ppl_15)} (INVERTED!)\n"
+        f"Fixed 25% (n = {len(p25)}):     ρ = {fmt_signed(r_ppl_25)}{p_sig_tag(p_ppl_25)}\n"
         f"15% −KLD {fmt_signed(r_kld_15)}{p_stars(p_kld_15)}, −Wu(1−c) {fmt_signed(r_wu_15)}{p_stars(p_wu_15)}",
-        transform=ax_b2.transAxes, ha="left", va="top", fontsize=6.35, fontweight="bold", color=OI["navy"],
+        transform=ax_b2.transAxes, ha="left", va="top", fontsize=6.30, fontweight="bold", color=OI["navy"],
         bbox=dict(boxstyle="round,pad=0.23", facecolor="#FFF7ED", edgecolor=OI["vermillion"], lw=1.05, alpha=0.97),
         zorder=8,
     )
@@ -688,7 +693,7 @@ def build_figure_3(data: dict[str, Any]) -> None:
     )
     fig.text(
         0.542, 0.948,
-        f"B. Predictability Inversion Across All {len(pruned)} Pruned Checkpoints ({n_archs} Archs × 6 Methods)",
+        f"B. Predictability Inversion Across {len(pruned_uniq)} Unique Pruned Checkpoints ({n_archs} Archs × 6 Methods)",
         fontsize=10.1, fontweight="bold", color=OI["navy"],
     )
 
@@ -714,10 +719,10 @@ def build_figure_3(data: dict[str, Any]) -> None:
     budget_handles = [
         mlines.Line2D([], [], color="none", marker="o", markersize=5.8,
                       markerfacecolor="#94A3B8", markeredgecolor="#334155", markeredgewidth=0.6,
-                      label=f"15% Pruned (n={len(p15)}, dashed fit)"),
+                      label=f"15% Unique (n={len(p15)}, dashed fit)"),
         mlines.Line2D([], [], color="none", marker="D", markersize=5.6,
                       markerfacecolor="#94A3B8", markeredgecolor="#0F172A", markeredgewidth=0.9,
-                      label=f"25% Pruned (n={len(p25)}, solid fit)"),
+                      label=f"25% Unique (n={len(p25)}, solid fit)"),
     ]
     fig.legend(
         handles=arch_handles, loc="lower right", bbox_to_anchor=(0.985, 0.052),
@@ -766,6 +771,7 @@ def build_figure_4(data: dict[str, Any]) -> None:
     # Exact paired Wilcoxon tests computed directly from disk across all 8 architectures
     fn_d4 = lambda r: float(r["_down4_pct"])
     fn_ga = lambda r: float(r["_gsm_arc_pct"])
+    fn_ndl = lambda r: float(r["_needles_pct"])
     fn_mk = lambda r: 100.0 * float(r["heldout_multikey_3k_acc"])
 
     w15_d4_kldg = paired_wilcoxon_stats(by_key, 15, "mchi_det_greedy", "wt2_kld_greedy", fn_d4)
@@ -783,8 +789,12 @@ def build_figure_4(data: dict[str, Any]) -> None:
     w25_two  = paired_wilcoxon_stats(by_key, 25, "mchi_det_greedy", "two_axis_greedy", fn_d4)
     w25_sgpt = paired_wilcoxon_stats(by_key, 25, "mchi_det_greedy", "shortgpt_bi", fn_d4)
 
-    w25_ga_two  = paired_wilcoxon_stats(by_key, 25, "mchi_det_greedy", "two_axis_greedy", fn_ga)
-    w25_ga_kloo = paired_wilcoxon_stats(by_key, 25, "mchi_det_greedy", "wt2_kld_loo", fn_ga)
+    w25_ga_two   = paired_wilcoxon_stats(by_key, 25, "mchi_det_greedy", "two_axis_greedy", fn_ga)
+    w25_ga_kldg  = paired_wilcoxon_stats(by_key, 25, "mchi_det_greedy", "wt2_kld_greedy", fn_ga)
+    w25_ga_kloo  = paired_wilcoxon_stats(by_key, 25, "mchi_det_greedy", "wt2_kld_loo", fn_ga)
+    w25_ndl_sgpt = paired_wilcoxon_stats(by_key, 25, "mchi_det_greedy", "shortgpt_bi", fn_ndl)
+    w25_ndl_kldg = paired_wilcoxon_stats(by_key, 25, "mchi_det_greedy", "wt2_kld_greedy", fn_ndl)
+    w25_ndl_kloo = paired_wilcoxon_stats(by_key, 25, "mchi_det_greedy", "wt2_kld_loo", fn_ndl)
 
     print(f"[Fig 4A] 15% Down4 exact Wilcoxon ({n_archs} Archs, M-CHI-det Greedy vs KLD):")
     for cname, st in [("WT2-KLD Greedy", w15_d4_kldg), ("WT2-KLD LOO", w15_d4_kloo)]:
@@ -805,12 +815,16 @@ def build_figure_4(data: dict[str, Any]) -> None:
         lppls = np.array([math.log(float(r["wt2_ppl"])) for r in rows])
         ppls = np.array([float(r["wt2_ppl"]) for r in rows])
         d4s = np.array([float(r["_down4_pct"]) for r in rows])
+        gas = np.array([float(r["_gsm_arc_pct"]) for r in rows])
+        ndls = np.array([float(r["_needles_pct"]) for r in rows])
         return {
             "ppl_geom": float(math.exp(np.mean(lppls))),
             "ppl_arith": float(np.mean(ppls)),
             "ppl_max": float(np.max(ppls)),
             "down4": float(np.mean(d4s)),
             "down4_se": float(np.std(d4s, ddof=1) / math.sqrt(len(d4s))),
+            "gsm_arc": float(np.mean(gas)),
+            "needles": float(np.mean(ndls)),
         }
 
     pt_intact = pareto_point(0, "intact")
@@ -969,11 +983,9 @@ def build_figure_4(data: dict[str, Any]) -> None:
     ax_a1.text(
         0.010, 0.972,
         f"15% Leaders ({n_archs} Archs, 0-data M-CHI-det Greedy #1):\n"
-        f"  • #1 GSM8K {m15['mchi_det_greedy'][0]:.1f}%, #1 GSM+ARC {m15['mchi_det_greedy'][2]:.1f}%, "
-        f"#1 MK-3K {m15['mchi_det_greedy'][4]:.1f}% ({mk15_100_cnt}/{n_archs}!)\n"
-        f"  • Two-Axis ({m15['two_axis_greedy'][5]:.1f}% Down4): lower gPPL "
-        f"({pts_15['two_axis_greedy']['ppl_geom']:.1f} vs {pts_15['mchi_det_greedy']['ppl_geom']:.1f})",
-        transform=ax_a1.transAxes, ha="left", va="top", fontsize=6.1, fontweight="bold", color=OI["navy"],
+        f"  • Non-Needle G+A {m15['mchi_det_greedy'][2]:.1f}% ({w15_ga_kldg['mean_diff']:+.1f}/{w15_ga_kloo['mean_diff']:+.1f}pp vs KLD-G*/LOO**)\n"
+        f"  • Needles (PK+MK) {pts_15['mchi_det_greedy']['needles']:.1f}% (MK-3K 100% on {mk15_100_cnt}/{n_archs}!) | Two-Axis gPPL {pts_15['two_axis_greedy']['ppl_geom']:.1f}",
+        transform=ax_a1.transAxes, ha="left", va="top", fontsize=6.05, fontweight="bold", color=OI["navy"],
         bbox=dict(boxstyle="round,pad=0.20", facecolor="#F0F9FF", edgecolor=OI["blue"], lw=0.88, alpha=0.97),
         zorder=9,
     )
@@ -997,19 +1009,29 @@ def build_figure_4(data: dict[str, Any]) -> None:
         f"  • vs ShortGPT / M-CHI-LOO:\n"
         f"    {w25_sgpt['mean_diff']:+.1f} / {w25_mloo['mean_diff']:+.1f}pp "
         f"({w25_sgpt['wins']}/{n_archs} wins, p={w25_sgpt['p']:.4f}{p_stars(w25_sgpt['p'])})",
-        transform=ax_a2.transAxes, ha="left", va="top", fontsize=6.15, fontweight="bold", color=OI["navy"],
+        transform=ax_a2.transAxes, ha="left", va="top", fontsize=6.10, fontweight="bold", color=OI["navy"],
         bbox=dict(boxstyle="round,pad=0.20", facecolor="#F0F9FF", edgecolor=OI["blue"], lw=0.95, alpha=0.97),
         zorder=9,
     )
     ax_a2.annotate(
-        f"Non-Needle #1: {m25['mchi_det_greedy'][2]:.1f}%\n"
-        f"(vs {m25['two_axis_greedy'][2]:.1f}% Two-Axis:\n"
-        f"{w25_ga_two['mean_diff']:+.1f}pp, {w25_ga_two['wins']}/{n_archs} p={w25_ga_two['p']:.4f}{p_stars(w25_ga_two['p'])})",
+        f"#1 Non-Needle G+A: {m25['mchi_det_greedy'][2]:.1f}%\n"
+        f"(KLD core drop: {m25['wt2_kld_greedy'][2]:.1f}%/{m25['wt2_kld_loo'][2]:.1f}%;\n"
+        f"Two-Axis {m25['two_axis_greedy'][2]:.1f}%, p={w25_ga_two['p']:.4f}{p_stars(w25_ga_two['p'])})",
         xy=(x_centers[2] + offsets[5], m25["mchi_det_greedy"][2] + 9.5),
-        xytext=(x_centers[2] - 0.02, 57.5),
-        ha="center", va="center", fontsize=6.0, fontweight="bold", color=OI["navy"],
-        bbox=dict(boxstyle="round,pad=0.16", facecolor="#FFFFFF", edgecolor="#0F172A", lw=0.8, alpha=0.96),
+        xytext=(x_centers[2] - 0.02, 58.0),
+        ha="center", va="center", fontsize=5.85, fontweight="bold", color=OI["navy"],
+        bbox=dict(boxstyle="round,pad=0.15", facecolor="#FFFFFF", edgecolor="#0F172A", lw=0.8, alpha=0.96),
         arrowprops=dict(arrowstyle="-|>", color="#0F172A", lw=0.85),
+        zorder=9,
+    )
+    # Crisp Retrieval (Passkey-2K + MultiKey-3K) callout cleanly in empty y=103..125 band over PK2K/MK3K
+    ax_a2.text(
+        0.5 * (x_centers[3] + x_centers[4]), 124.0,
+        f"#1 Needles (PK+MK): {pts_25['mchi_det_greedy']['needles']:.1f}%\n"
+        f"{w25_ndl_sgpt['mean_diff']:+.1f}pp vs ShortGPT ({pts_25['shortgpt_bi']['needles']:.1f}%, p={w25_ndl_sgpt['p']:.3f}{p_stars(w25_ndl_sgpt['p'])})\n"
+        f"{w25_ndl_kldg['mean_diff']:+.1f}/{w25_ndl_kloo['mean_diff']:+.1f}pp vs KLD-G*/LOO**",
+        ha="center", va="top", fontsize=5.90, fontweight="bold", color="#065F46",
+        bbox=dict(boxstyle="round,pad=0.16", facecolor="#ECFDF5", edgecolor=OI["teal"], lw=0.82, alpha=0.97),
         zorder=9,
     )
     ax_a2.text(
@@ -1033,9 +1055,9 @@ def build_figure_4(data: dict[str, Any]) -> None:
     )
     ax_b.add_patch(trap_box)
     ax_b.text(
-        18.4, 31.2,
-        "Low-PPL / Lobotomized-Circuit Trap\n(WT2-KLD cuts middle circuit core)",
-        ha="center", va="bottom", fontsize=6.55, fontweight="bold", color="#9A3412",
+        18.4, 31.0,
+        f"Low-PPL / Lobotomized-Circuit Trap\n(WT2-KLD 25% G+A {pts_25['wt2_kld_loo']['gsm_arc']:.1f}–{pts_25['wt2_kld_greedy']['gsm_arc']:.1f}%)",
+        ha="center", va="bottom", fontsize=6.35, fontweight="bold", color="#9A3412",
         bbox=dict(boxstyle="round,pad=0.14", facecolor="#FFFFFF", edgecolor="#FDBA74", lw=0.65, alpha=0.94),
         zorder=7,
     )
@@ -1147,8 +1169,8 @@ def build_figure_4(data: dict[str, Any]) -> None:
         (
             "mchi_det_greedy", 25,
             f"M-CHI-det Greedy 25% (0-data!)\n#1 Down4: {pts_25['mchi_det_greedy']['down4']:.1f}% (gPPL {pts_25['mchi_det_greedy']['ppl_geom']:.1f})\n"
-            f"({sgpt_arith_ratio:.2f}× lower arith PPL: {pts_25['mchi_det_greedy']['ppl_arith']:.1f} vs {pts_25['shortgpt_bi']['ppl_arith']:.1f})",
-            (58.0, 63.2), "left", "#EFF6FF", OI["blue"], OI["blue"], -0.14,
+            f"G+A {pts_25['mchi_det_greedy']['gsm_arc']:.1f}% | Ndl {pts_25['mchi_det_greedy']['needles']:.1f}% ({w25_ndl_sgpt['mean_diff']:+.1f}pp vs SGPT)",
+            (57.0, 63.6), "left", "#EFF6FF", OI["blue"], OI["blue"], -0.14,
         ),
         (
             "two_axis_greedy", 25,
@@ -1177,8 +1199,8 @@ def build_figure_4(data: dict[str, Any]) -> None:
         ),
         (
             "shortgpt_bi", 25,
-            f"ShortGPT BI 25%\n{pts_25['shortgpt_bi']['down4']:.1f}%, gPPL {pts_25['shortgpt_bi']['ppl_geom']:.1f}\n"
-            f"(arith {pts_25['shortgpt_bi']['ppl_arith']:.1f}, max {pts_25['shortgpt_bi']['ppl_max']:.0f}!)",
+            f"ShortGPT BI 25%\n{pts_25['shortgpt_bi']['down4']:.1f}%, gPPL {pts_25['shortgpt_bi']['ppl_geom']:.1f} (max {pts_25['shortgpt_bi']['ppl_max']:.0f}!)\n"
+            f"G+A {pts_25['shortgpt_bi']['gsm_arc']:.1f}% | Ndl {pts_25['shortgpt_bi']['needles']:.1f}%",
             (116.0, 52.8), "center", "#FEF2F2", OI["crimson"], OI["crimson"], 0.12,
         ),
     ]
@@ -1205,13 +1227,13 @@ def build_figure_4(data: dict[str, Any]) -> None:
     ax_b.set_yticks([30, 40, 50, 60, 70, 80, 90])
     ax_b.set_xlabel(f"WT2-PPL ({n_archs}-Arch Geometric Mean, log scale)", fontsize=8.7, fontweight="bold", labelpad=6)
     ax_b.set_ylabel(f"Held-Out Down4 Mean (%, {n_archs}-Arch Mean)", fontsize=8.7, fontweight="bold")
-    ax_b.set_title("B1. Fluency (WT2-PPL) vs. Circuit Accuracy (15% → 25%)", loc="left", fontsize=8.9, color=OI["navy"], pad=6)
+    ax_b.set_title("B. Fluency (WT2-PPL) vs. Circuit Accuracy (15% → 25%)", loc="left", fontsize=8.9, color=OI["navy"], pad=6)
 
     # --- Super Panel Headers ---
     fig.text(
         0.048, 0.948,
-        f"A. {n_archs}-Architecture Pruning Head-to-Head by Benchmark (15% & 25% Budgets, {n_ckpts} Checkpoints)",
-        fontsize=10.3, fontweight="bold", color=OI["navy"],
+        f"A. {n_archs}-Architecture Pruning Head-to-Head by Benchmark (15% & 25% Budgets, {len(data['pruned_uniq'])} Unique Pruned + {n_archs} Intact)",
+        fontsize=10.1, fontweight="bold", color=OI["navy"],
     )
     fig.text(
         0.592, 0.948,
