@@ -6,6 +6,8 @@ from __future__ import annotations
 import copy
 import json
 import math
+import sys
+import types
 from pathlib import Path
 from unittest.mock import patch
 
@@ -26,9 +28,12 @@ from studies.borrowed_geometry.experiments.exp20d_pruning_ablations_and_repair i
     DEFAULT_EXISTING_PRUNING_DIR,
     DEFAULT_HEAL_METHODS,
     HARVESTED_EXP20C_25PCT_MASKS,
+    HEAL_DATA_SEED,
     LORA_TARGET_MODULES,
     LoRALinear,
     WeightSnapshot,
+    build_gsm8k_train_chunks,
+    build_heal_train_chunks,
     build_wt2_train_chunks,
     discover_existing_exp20c_artifacts,
     inject_lora_adapters,
@@ -416,3 +421,171 @@ def test_exp20d_dry_run_end_to_end_resume_and_harvested_masks(tmp_path: Path) ->
             if art["masks_25"]:
                 for m in ("shortgpt_bi", "wt2_kld_greedy", "mchi_det_greedy"):
                     assert art["masks_25"][m] == HARVESTED_EXP20C_25PCT_MASKS[mk][m]
+
+
+# ---------------------------------------------------------------------------
+# (e) `--heal-mix gsm8k_wt2`: Exact 50/50 Interleaving, Monotonic Loss, Zero Drift & JSON
+# ---------------------------------------------------------------------------
+
+def test_gsm8k_wt2_heal_mix_50_50_interleaving_monotonic_zero_drift_and_cli_json(
+    tmp_path: Path,
+) -> None:
+    """Verify `--heal-mix gsm8k_wt2` builds an exact 50/50 stream, trains monotonically with 0 NaNs, restores 0.0 drift, and logs heal_mix."""
+    dev = torch.device("cpu")
+    model, tok = make_dry_pruning_model(dev, num_layers=8, seed=20419)
+    digit_token_ids = set(range(3, 13))  # _DryWordTokenizer reserves IDs 3..12 for digits "0".."9"
+
+    # 1. Verify default `wt2` mix is 100% bit-for-bit identical to `build_wt2_train_chunks`
+    wt2_ref = build_wt2_train_chunks(tok, seq_len=32, n_chunks_needed=12, seed=HEAL_DATA_SEED, dry=True)
+    wt2_mix, wt2_meta = build_heal_train_chunks(
+        tok, heal_mix="wt2", seq_len=32, n_chunks_needed=12, seed=HEAL_DATA_SEED, dry=True
+    )
+    assert wt2_mix == wt2_ref
+    assert wt2_meta["heal_mix"] == "wt2"
+    assert wt2_meta["gsm8k_chunk_fraction"] == 0.0
+    assert wt2_meta["wt2_chunk_fraction"] == 1.0
+
+    # 2. Verify `gsm8k_wt2` produces an exact 50/50 alternating chunk stream in dry mode
+    gsm_pool = build_gsm8k_train_chunks(tok, seq_len=32, n_chunks_needed=6, seed=HEAL_DATA_SEED, dry=True)
+    wt2_pool = build_wt2_train_chunks(tok, seq_len=32, n_chunks_needed=6, seed=HEAL_DATA_SEED, dry=True)
+    mix_chunks, mix_meta = build_heal_train_chunks(
+        tok, heal_mix="gsm8k_wt2", seq_len=32, n_chunks_needed=12, seed=HEAL_DATA_SEED, dry=True
+    )
+
+    assert mix_meta["heal_mix"] == "gsm8k_wt2"
+    assert mix_meta["interleave_pattern"] == "alternating_gsm8k_wt2_50_50"
+    assert mix_meta["gsm8k_chunk_fraction"] == 0.5
+    assert mix_meta["wt2_chunk_fraction"] == 0.5
+    assert mix_meta["n_gsm8k_stream_chunks"] == mix_meta["n_wt2_stream_chunks"]
+    assert len(mix_chunks) >= 12 and len(mix_chunks) % 2 == 0
+    assert all(len(c) == 32 for c in mix_chunks)
+
+    for pair_idx in range(len(mix_chunks) // 2):
+        even_c = mix_chunks[2 * pair_idx]
+        odd_c = mix_chunks[2 * pair_idx + 1]
+        assert even_c == gsm_pool[pair_idx % len(gsm_pool)]
+        assert odd_c == wt2_pool[pair_idx % len(wt2_pool)]
+        assert set(even_c) & digit_token_ids, "Even chunk must come from GSM8K math stream"
+        assert not (set(odd_c) & digit_token_ids), "Odd chunk must come from WT2 prose stream"
+
+    # 3. Verify non-dry loader strictly requests `train` splits of `openai/gsm8k` and `Salesforce/wikitext`
+    load_calls: list[tuple[str, str, str]] = []
+
+    def _fake_load_dataset(path: str, name: str, split: str):
+        load_calls.append((path, name, split))
+        if path == "openai/gsm8k":
+            assert name == "main" and split == "train"
+            return [
+                {
+                    "question": f"Store has {i % 9 + 1} crates with 2 apples each. Total apples?",
+                    "answer": f"Multiply {i % 9 + 1} * 2 = {(i % 9 + 1) * 2} apples. #### {(i % 9 + 1) * 2}",
+                }
+                for i in range(40)
+            ]
+        if path == "Salesforce/wikitext":
+            assert name == "wikitext-2-raw-v1" and split == "train"
+            return [
+                {
+                    "text": (
+                        "Natural language prose describes historical architectures and neural "
+                        "networks operating across deep residual streams without numeric digits."
+                    )
+                }
+                for _ in range(40)
+            ]
+        raise AssertionError(f"Unexpected dataset request: {(path, name, split)}")
+
+    fake_datasets_mod = types.ModuleType("datasets")
+    fake_datasets_mod.load_dataset = _fake_load_dataset  # type: ignore[attr-defined]
+    with patch.dict(sys.modules, {"datasets": fake_datasets_mod}):
+        real_mix, real_meta = build_heal_train_chunks(
+            tok, heal_mix="gsm8k_wt2", seq_len=32, n_chunks_needed=8, seed=HEAL_DATA_SEED, dry=False
+        )
+
+    assert ("openai/gsm8k", "main", "train") in load_calls
+    assert ("Salesforce/wikitext", "wikitext-2-raw-v1", "train") in load_calls
+    assert all(sp == "train" for _, _, sp in load_calls)
+    assert real_meta["dataset"] == "50% openai/gsm8k:main:train + 50% Salesforce/wikitext:wikitext-2-raw-v1:train"
+    assert len(real_mix) >= 8 and len(real_mix) % 2 == 0
+    for pair_idx in range(len(real_mix) // 2):
+        assert set(real_mix[2 * pair_idx]) & digit_token_ids
+        assert not (set(real_mix[2 * pair_idx + 1]) & digit_token_ids)
+
+    # 4. Verify fp16 base + fp32 LoRA monotonic training (0 NaNs) & exact 0.0 weight drift restore on 50/50 pair
+    model_fp16 = model.to(dtype=torch.float16).eval()
+    full_orig_state = {k: v.detach().cpu().clone() for k, v in model_fp16.state_dict().items()}
+    paired_50_50 = [mix_chunks[0], mix_chunks[1]] * 4
+
+    with WeightSnapshot(model_fp16, target_modules=LORA_TARGET_MODULES) as snap:
+        stats = run_lora_recovery_healing(
+            model_fp16,
+            pruned_layers=[2, 5],
+            train_chunks=paired_50_50,
+            device=dev,
+            steps=8,
+            grad_accum=2,
+            batch_size=1,
+            lr=3e-3,
+            weight_decay=0.0,
+            grad_clip=1.0,
+            lora_r=16,
+            lora_alpha=32.0,
+            init_seed=20420,
+            heal_mix="gsm8k_wt2",
+        )
+        assert stats["heal_mix"] == "gsm8k_wt2"
+        assert stats["n_nan_steps"] == 0
+        assert stats["n_skipped_steps"] == 0
+        assert stats["train_tokens"] == 8 * 2 * 1 * 31
+        lc = stats["loss_curve"]
+        assert len(lc) == 8 and all(math.isfinite(v) for v in lc)
+        for i in range(len(lc) - 1):
+            assert lc[i + 1] < lc[i], f"50/50 GSM8K+WT2 loss did not decrease monotonically: {lc}"
+        assert lc[-1] < lc[0] - 0.3
+        assert not any(isinstance(m, LoRALinear) for m in model_fp16.modules())
+        assert snap.max_abs_diff(model_fp16) > 1e-4
+
+        restore_drift = snap.restore(model_fp16)
+        assert restore_drift == 0.0
+        assert snap.max_abs_diff(model_fp16) == 0.0
+
+    for name, cur_tensor in model_fp16.state_dict().items():
+        assert float((cur_tensor.detach().cpu() - full_orig_state[name]).abs().max().item()) == 0.0
+
+    # 5. End-to-end CLI `--dry-run --skip-part-a --heal-mix gsm8k_wt2` JSON & Markdown verification
+    out_dir = tmp_path / "exp20d_gsm8k_wt2_dry"
+    rc = exp20d_main(
+        [
+            "--out-dir", str(out_dir),
+            "--skip-part-a",
+            "--heal-methods", "shortgpt_bi,mchi_det_greedy",
+            "--heal-mix", "gsm8k_wt2",
+            "--device", "cpu",
+            "--dtype", "float32",
+            "--dry-run",
+        ]
+    )
+    assert rc == 0
+
+    for hm in ("shortgpt_bi", "mchi_det_greedy"):
+        hp = out_dir / f"ckpt_healed_dry_pruning_8l__{hm}_p25.json"
+        assert hp.exists()
+        hd = json.loads(hp.read_text())
+        assert hd["heal_mix"] == "gsm8k_wt2"
+        assert hd["training"]["heal_mix"] == "gsm8k_wt2"
+        assert hd["training"]["n_nan_steps"] == 0
+        assert hd["training"]["restore_max_abs_drift"] == 0.0
+        assert hd["training"]["gsm8k_chunk_fraction"] == 0.5
+        assert hd["training"]["wt2_chunk_fraction"] == 0.5
+        assert hd["training"]["train_tokens"] == 6 * 2 * 1 * 31
+        assert "gsm8k" in hd["training"]["dataset"]
+
+    summ = json.loads((out_dir / "summary.json").read_text())
+    assert summ["heal_mix"] == "gsm8k_wt2"
+    assert summ["heal_config"]["heal_mix"] == "gsm8k_wt2"
+    assert len(summ["healed_records"]) == 2
+    assert all(r["heal_mix"] == "gsm8k_wt2" for r in summ["healed_records"])
+
+    md = (out_dir / "summary.md").read_text()
+    assert "heal_mix=gsm8k_wt2" in md
+    assert "50% GSM8K" in md

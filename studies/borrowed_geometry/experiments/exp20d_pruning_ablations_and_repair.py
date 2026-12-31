@@ -19,9 +19,11 @@ Directly preempts the two sharpest Area-Chair counterattacks on Exp 20C-2:
     `mchi_det_greedy_prot_l2` from Part A), injects dependency-free pure-PyTorch `LoRALinear`
     adapters (`r=16, alpha=32`, fp32 adapters on frozen fp16/bf16 base weights) on active
     `q/k/v/o/gate/up/down_proj` layers, runs next-token causal-LM healing strictly on the
-    disjoint WikiText-2 `train` split (200 steps, seq_len=512, grad_accum=4, bs=1 -> ~410k
-    tokens; zero benchmark data), merges LoRA weights, unwraps, and re-evaluates the exact
-    held-out suite (GSM8K=128, ARC=128, Passkey-2K=32, MultiKey-3K=32, WT2-PPL, Token-KLD,
+    disjoint `train` split selected by `--heal-mix` (`wt2`: 100% WikiText-2 `train`; or
+    `gsm8k_wt2`: exact 50/50 alternating chunks of `openai/gsm8k` `train` + WikiText-2
+    `train`, 100% disjoint from `test`/`validation`; 200 steps, seq_len=512, grad_accum=4,
+    bs=1 -> ~409k tokens), merges LoRA weights, unwraps, and re-evaluates the exact held-out
+    suite (GSM8K=128, ARC=128, Passkey-2K=32, MultiKey-3K=32, WT2-PPL, Token-KLD,
     M-CHI-v2/sym/det). Restores bit-for-bit exact (`0.0` drift) intact weights between methods.
 """
 from __future__ import annotations
@@ -125,6 +127,7 @@ DEFAULT_EXISTING_PRUNING_DIR: Path = (
 
 HEAL_DATA_SEED: int = 20260702
 HEAL_INIT_SEED: int = 20260703
+HEAL_MIX_CHOICES: tuple[str, ...] = ("wt2", "gsm8k_wt2")
 
 # Verified harvested 25%-pruning layer masks from Exp 20C-2 (AWS L40S + Colab T4 W31 & W32).
 # Used strictly as a fallback if `--existing-pruning-dir` or `--masks-json` does not have a model.
@@ -684,6 +687,178 @@ def build_wt2_train_chunks(
     return chunks
 
 
+def heal_dataset_label(heal_mix: str, *, dry: bool = False) -> str:
+    """Return canonical dataset provenance string for a given `--heal-mix`."""
+    if heal_mix not in HEAL_MIX_CHOICES:
+        raise ValueError(f"Unsupported heal_mix={heal_mix!r}; expected one of {HEAL_MIX_CHOICES}")
+    if dry:
+        return (
+            "dry_synthetic_gsm8k_wt2_50_50_train"
+            if heal_mix == "gsm8k_wt2"
+            else "dry_synthetic_train"
+        )
+    if heal_mix == "gsm8k_wt2":
+        return "50% openai/gsm8k:main:train + 50% Salesforce/wikitext:wikitext-2-raw-v1:train"
+    return "Salesforce/wikitext:wikitext-2-raw-v1:train"
+
+
+def build_gsm8k_train_chunks(
+    tokenizer: Any,
+    *,
+    seq_len: int = 512,
+    n_chunks_needed: int = 400,
+    seed: int = HEAL_DATA_SEED,
+    dry: bool = False,
+) -> list[list[int]]:
+    """Build deterministic shuffled `seq_len`-token chunks strictly from GSM8K `train` split.
+
+    Loads strictly HuggingFace `openai/gsm8k` (`main`, `train` split — 7,473 examples, 100%
+    disjoint from held-out `test` split), formatted as `"Question: {question}\\nAnswer: {answer}\\n"`.
+    """
+    seq_len = int(seq_len)
+    n_need = max(1, int(n_chunks_needed))
+    rng = random.Random(int(seed))
+
+    if dry:
+        base_math = [
+            "Question: A shop sells 4 bags with 3 apples each. How many apples in total?\n"
+            "Answer: Multiply 4 * 3 = 12 apples altogether. #### 1 2\n",
+            "Question: Maya read 9 pages on Monday and 6 pages on Tuesday. How many pages total?\n"
+            "Answer: Add 9 + 6 = 15 pages altogether. #### 1 5\n",
+            "Question: Liam had 8 marbles and gave 5 marbles to a friend. How many remain?\n"
+            "Answer: Subtract 8 - 5 = 3 marbles remaining. #### 3\n",
+            "Question: Split 7 plus 2 cookies equally among 3 friends. How many cookies each?\n"
+            "Answer: First 7 + 2 = 9 then 9 / 3 = 3 cookies each. #### 3\n",
+        ]
+        stream: list[int] = []
+        target_toks = max(n_need * seq_len, 4 * seq_len)
+        idx = 0
+        while len(stream) < target_toks:
+            s = base_math[idx % len(base_math)]
+            stream.extend(tokenizer.encode(s, add_special_tokens=False))
+            idx += 1
+        chunks = [stream[i : i + seq_len] for i in range(0, len(stream) - seq_len + 1, seq_len)]
+        rng.shuffle(chunks)
+        return chunks
+
+    from datasets import load_dataset
+
+    ds = load_dataset("openai/gsm8k", "main", split="train")
+    texts: list[str] = []
+    for r in ds:
+        q = str(r.get("question", "")).strip()
+        a = str(r.get("answer", "")).strip()
+        if q and a:
+            texts.append(f"Question: {q}\nAnswer: {a}\n")
+    if not texts:
+        raise ValueError("GSM8K train split produced 0 valid examples")
+
+    # Shuffle examples deterministically before packing so adjacent examples are well-mixed
+    rng.shuffle(texts)
+
+    stream_ids: list[int] = []
+    eos_id = getattr(tokenizer, "eos_token_id", None)
+    sep_ids = [int(eos_id)] if isinstance(eos_id, int) else []
+
+    batch_size_str = 256
+    for i0 in range(0, len(texts), batch_size_str):
+        batch = texts[i0 : i0 + batch_size_str]
+        for txt in batch:
+            ids = tokenizer.encode(txt, add_special_tokens=False)
+            if ids:
+                stream_ids.extend(ids)
+                if sep_ids:
+                    stream_ids.extend(sep_ids)
+
+    n_full = len(stream_ids) // seq_len
+    if n_full == 0:
+        raise ValueError("GSM8K train split produced 0 full chunks")
+    chunks = [stream_ids[i * seq_len : (i + 1) * seq_len] for i in range(n_full)]
+    rng.shuffle(chunks)
+    return chunks
+
+
+def build_heal_train_chunks(
+    tokenizer: Any,
+    *,
+    heal_mix: str = "wt2",
+    seq_len: int = 512,
+    n_chunks_needed: int = 800,
+    seed: int = HEAL_DATA_SEED,
+    dry: bool = False,
+) -> tuple[list[list[int]], dict[str, Any]]:
+    """Build deterministic healing chunks according to `heal_mix` (`wt2` or `gsm8k_wt2`).
+
+    - `wt2`: 100% WikiText-2 `train` split (bit-for-bit identical to `build_wt2_train_chunks`).
+    - `gsm8k_wt2`: Exact 50/50 alternating chunks `[gsm8k_0, wt2_0, gsm8k_1, wt2_1, ...]`
+      from `openai/gsm8k` (`main`, `train`) and `Salesforce/wikitext` (`wikitext-2-raw-v1`,
+      `train`), preserving the exact same step and token budget as `wt2`.
+    """
+    if heal_mix not in HEAL_MIX_CHOICES:
+        raise ValueError(f"Unsupported heal_mix={heal_mix!r}; expected one of {HEAL_MIX_CHOICES}")
+
+    seq_len = int(seq_len)
+    n_need = max(1, int(n_chunks_needed))
+
+    if heal_mix == "wt2":
+        wt2_chunks = build_wt2_train_chunks(
+            tokenizer,
+            seq_len=seq_len,
+            n_chunks_needed=n_need,
+            seed=seed,
+            dry=dry,
+        )
+        meta: dict[str, Any] = {
+            "heal_mix": "wt2",
+            "dataset": heal_dataset_label("wt2", dry=dry),
+            "interleave_pattern": "wt2_only",
+            "n_total_chunks": len(wt2_chunks),
+            "n_gsm8k_pool_chunks": 0,
+            "n_wt2_pool_chunks": len(wt2_chunks),
+            "n_gsm8k_stream_chunks": 0,
+            "n_wt2_stream_chunks": len(wt2_chunks),
+            "gsm8k_chunk_fraction": 0.0,
+            "wt2_chunk_fraction": 1.0,
+        }
+        return wt2_chunks, meta
+
+    n_half = max(1, (n_need + 1) // 2)
+    gsm8k_chunks = build_gsm8k_train_chunks(
+        tokenizer,
+        seq_len=seq_len,
+        n_chunks_needed=n_half,
+        seed=seed,
+        dry=dry,
+    )
+    wt2_chunks = build_wt2_train_chunks(
+        tokenizer,
+        seq_len=seq_len,
+        n_chunks_needed=n_half,
+        seed=seed,
+        dry=dry,
+    )
+
+    n_pairs = max(n_half, min(len(gsm8k_chunks), len(wt2_chunks)))
+    interleaved: list[list[int]] = []
+    for i in range(n_pairs):
+        interleaved.append(gsm8k_chunks[i % len(gsm8k_chunks)])
+        interleaved.append(wt2_chunks[i % len(wt2_chunks)])
+
+    meta = {
+        "heal_mix": "gsm8k_wt2",
+        "dataset": heal_dataset_label("gsm8k_wt2", dry=dry),
+        "interleave_pattern": "alternating_gsm8k_wt2_50_50",
+        "n_total_chunks": len(interleaved),
+        "n_gsm8k_pool_chunks": len(gsm8k_chunks),
+        "n_wt2_pool_chunks": len(wt2_chunks),
+        "n_gsm8k_stream_chunks": n_pairs,
+        "n_wt2_stream_chunks": n_pairs,
+        "gsm8k_chunk_fraction": 0.5,
+        "wt2_chunk_fraction": 0.5,
+    }
+    return interleaved, meta
+
+
 # ---------------------------------------------------------------------------
 # Part B — Lightweight Post-Pruning LoRA Recovery Healing Loop
 # ---------------------------------------------------------------------------
@@ -705,6 +880,7 @@ def run_lora_recovery_healing(
     target_modules: Sequence[str] = LORA_TARGET_MODULES,
     init_seed: int = HEAL_INIT_SEED,
     grad_checkpointing: bool = False,
+    heal_mix: str = "wt2",
 ) -> dict[str, Any]:
     """Heal a 25%-pruned model with pure-PyTorch fp32 LoRA, merge into base weights, and unwrap.
 
@@ -713,6 +889,8 @@ def run_lora_recovery_healing(
     `_evaluate_pruned_checkpoint(...)` and then call `WeightSnapshot.restore(model)` for exact
     `0.0` drift restoration before the next method.
     """
+    if heal_mix not in HEAL_MIX_CHOICES:
+        raise ValueError(f"Unsupported heal_mix={heal_mix!r}; expected one of {HEAL_MIX_CHOICES}")
     t0 = time.time()
     pruned_sorted = sorted(set(int(i) for i in pruned_layers))
     if not train_chunks:
@@ -882,6 +1060,7 @@ def run_lora_recovery_healing(
         _cleanup()
 
     return {
+        "heal_mix": str(heal_mix),
         "lora_r": int(lora_r),
         "lora_alpha": float(lora_alpha),
         "target_modules": list(target_modules),
@@ -1182,15 +1361,21 @@ def build_exp20d_summary_tables(
 
 def render_exp20d_markdown(summary: Mapping[str, Any]) -> str:
     tables = summary["tables"]
+    heal_mix = str(summary.get("heal_mix", summary.get("heal_config", {}).get("heal_mix", "wt2")))
+    mix_desc = (
+        "50% GSM8K `train` + 50% WikiText-2 `train` alternating chunks"
+        if heal_mix == "gsm8k_wt2"
+        else "WikiText-2 `train` split only"
+    )
     lines = [
         "# Exp 20D — Pruning Ablations (`sleb_bi_greedy` & `mchi_det_greedy_prot_l2`) + Post-Pruning LoRA Healing",
         f"- Part A Models: `{summary['part_a_models']}` | Part B Heal Models: `{summary['heal_models']}` | Dry: `{summary['dry']}`",
         f"- Eval counts: `GSM8K={summary['eval_counts']['n_gsm']}`, `ARC={summary['eval_counts']['n_arc']}`, "
         f"`Passkey-2K={summary['eval_counts']['n_pk']}`, `MultiKey-3K={summary['eval_counts']['n_mk_pk']}`",
-        f"- Healing config: `r={summary['heal_config']['lora_r']}`, `alpha={summary['heal_config']['lora_alpha']}`, "
+        f"- Healing config: `heal_mix={heal_mix}`, `r={summary['heal_config']['lora_r']}`, `alpha={summary['heal_config']['lora_alpha']}`, "
         f"`steps={summary['heal_config']['steps']}`, `seq_len={summary['heal_config']['seq_len']}`, "
         f"`grad_accum={summary['heal_config']['grad_accum']}`, `bs={summary['heal_config']['batch_size']}`, "
-        f"`lr={summary['heal_config']['lr']}` (WikiText-2 `train` split only)",
+        f"`lr={summary['heal_config']['lr']}` ({mix_desc})",
         "",
     ]
 
@@ -1215,7 +1400,7 @@ def render_exp20d_markdown(summary: Mapping[str, Any]) -> str:
     pb = tables.get("part_b_healed_25pct", {})
     if pb:
         lines += [
-            "## Part B — 25%-Pruned Post-Pruning LoRA Recovery Healing (Before → After, Mean Across Models)",
+            f"## Part B — 25%-Pruned Post-Pruning LoRA Recovery Healing (`heal_mix={heal_mix}`, Before → After, Mean Across Models)",
             "| Method | N | Before Down | After Down | ΔDown | Before GSM | After GSM | Before PPL | After PPL | Before M-CHI-det | After M-CHI-det |",
             "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
         ]
@@ -1301,7 +1486,10 @@ def run_exp20d(
     s3_sync_prefix: str | None,
     resume: bool,
     dry: bool,
+    heal_mix: str = "wt2",
 ) -> dict[str, Any]:
+    if heal_mix not in HEAL_MIX_CHOICES:
+        raise ValueError(f"Unsupported heal_mix={heal_mix!r}; expected one of {HEAL_MIX_CHOICES}")
     out_dir.mkdir(parents=True, exist_ok=True)
 
     # Effective dry-run sizing
@@ -1596,16 +1784,18 @@ def run_exp20d(
         if run_b_here:
             t_data = time.time()
             n_chunks_needed = heal_steps_eff * heal_grad_accum_eff * heal_batch_size_eff
-            train_chunks = build_wt2_train_chunks(
+            train_chunks, heal_data_meta = build_heal_train_chunks(
                 tok,
+                heal_mix=heal_mix,
                 seq_len=heal_seq_len_eff,
                 n_chunks_needed=n_chunks_needed,
                 seed=HEAL_DATA_SEED,
                 dry=dry,
             )
             print(
-                f"  [PartB Data] Loaded {len(train_chunks)} WT2-train chunks x {heal_seq_len_eff} toks "
-                f"(need {n_chunks_needed} chunks = {n_chunks_needed * (heal_seq_len_eff - 1):,} pred toks, {time.time() - t_data:.1f}s)",
+                f"  [PartB Data | heal_mix={heal_mix}] Loaded {len(train_chunks)} chunks x {heal_seq_len_eff} toks "
+                f"(gsm8k={heal_data_meta['n_gsm8k_stream_chunks']}, wt2={heal_data_meta['n_wt2_stream_chunks']}; "
+                f"need {n_chunks_needed} chunks = {n_chunks_needed * (heal_seq_len_eff - 1):,} pred toks, {time.time() - t_data:.1f}s)",
                 flush=True,
             )
 
@@ -1741,6 +1931,7 @@ def run_exp20d(
                                 target_modules=LORA_TARGET_MODULES,
                                 init_seed=HEAL_INIT_SEED,
                                 grad_checkpointing=grad_checkpointing,
+                                heal_mix=heal_mix,
                             )
                             # Re-evaluate the exact held-out suite on the merged, unwrapped healed model
                             after_rec = _evaluate_pruned_checkpoint(
@@ -1771,11 +1962,11 @@ def run_exp20d(
                             f"Weight restoration drift detected after {mkey}/{hm}: {restore_drift}"
                         )
                         train_stats["restore_max_abs_drift"] = float(restore_drift)
-                        train_stats["dataset"] = (
-                            "dry_synthetic_train"
-                            if dry
-                            else "Salesforce/wikitext:wikitext-2-raw-v1:train"
-                        )
+                        train_stats["heal_mix"] = str(heal_mix)
+                        train_stats["dataset"] = str(heal_data_meta["dataset"])
+                        train_stats["interleave_pattern"] = str(heal_data_meta["interleave_pattern"])
+                        train_stats["gsm8k_chunk_fraction"] = float(heal_data_meta["gsm8k_chunk_fraction"])
+                        train_stats["wt2_chunk_fraction"] = float(heal_data_meta["wt2_chunk_fraction"])
                         h_deltas = compute_healing_deltas(before_rec, after_rec, intact_rec)
 
                         hrec = {
@@ -1785,6 +1976,7 @@ def run_exp20d(
                             "arch_family": arch_family,
                             "n_layers": int(n_L),
                             "method": hm,
+                            "heal_mix": str(heal_mix),
                             "prune_pct": 25,
                             "n_pruned_layers": len(pruned_sorted),
                             "pruned_layers_ordered": ordered_layers,
@@ -1845,6 +2037,7 @@ def run_exp20d(
             "n_layers": int(n_L),
             "k_15": int(k_15),
             "k_25": int(k_25),
+            "heal_mix": str(heal_mix),
             "intact_ref": _compact_metrics_view(intact_rec),
             "part_a_selection": part_a_selection,
             "part_a_checkpoints": part_a_checkpoints,
@@ -1871,6 +2064,7 @@ def run_exp20d(
         "schema_version": SCHEMA_VERSION,
         "experiment": "exp20d_pruning_ablations_and_repair",
         "dry": bool(dry),
+        "heal_mix": str(heal_mix),
         "part_a_models": list(part_a_list),
         "heal_models": list(heal_list),
         "part_a_methods": list(PART_A_METHODS),
@@ -1889,6 +2083,8 @@ def run_exp20d(
             "n_mk_pk": n_mk_pk_eff,
         },
         "heal_config": {
+            "heal_mix": str(heal_mix),
+            "dataset": heal_dataset_label(heal_mix, dry=dry),
             "lora_r": int(lora_r),
             "lora_alpha": float(lora_alpha),
             "target_modules": list(LORA_TARGET_MODULES),
@@ -1934,6 +2130,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--skip-part-a", action="store_true")
     ap.add_argument("--skip-part-b", action="store_true")
     ap.add_argument("--eval-before-healing", action="store_true")
+    ap.add_argument(
+        "--heal-mix",
+        type=str,
+        choices=list(HEAL_MIX_CHOICES),
+        default="wt2",
+        help="Healing training mixture: 'wt2' (100% WikiText-2 train) or 'gsm8k_wt2' (exact 50/50 interleaved GSM8K-train + WikiText-2-train).",
+    )
     ap.add_argument("--heal-steps", type=int, default=200)
     ap.add_argument("--heal-seq-len", type=int, default=512)
     ap.add_argument("--heal-grad-accum", type=int, default=4)
@@ -1989,6 +2192,7 @@ def main(argv: list[str] | None = None) -> int:
         s3_sync_prefix=args.s3_sync_prefix,
         resume=bool(args.resume),
         dry=bool(args.dry),
+        heal_mix=str(args.heal_mix),
     )
     return 0
 
