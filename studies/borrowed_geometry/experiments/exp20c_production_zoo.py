@@ -1463,6 +1463,7 @@ def _evaluate_zoo_checkpoint(
         "mean_margin_cand": float(wt2_out["mean_margin_cand"]),
         "mean_margin_drop": float(wt2_out["mean_margin_drop"]),
         "margin_r2": float(wt2_out["margin_r2"]),
+        "pairwise_top2_flip_rate": float(wt2_out["pairwise_top2_flip_rate"]),
         "wt2_suite_elapsed_sec": float(wt2_out["elapsed_sec"]),
         # Baseline B5: Equal-Runtime RULER-lite
         "ruler_lite_score_100": float(ruler_out["ruler_lite_score_100"]),

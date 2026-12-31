@@ -1406,9 +1406,20 @@ def run_mchi_v2_battery(
 # ---------------------------------------------------------------------------
 
 def fit_margin_shrinkage_ols(m_ref: np.ndarray, m_cand: np.ndarray) -> dict[str, float]:
-    """Exact fp64 OLS fit m_cand ~ c * m_ref + b (Wu et al. 2608.06564)."""
-    xr = np.asarray(m_ref, dtype=np.float64).reshape(-1)
-    xc = np.asarray(m_cand, dtype=np.float64).reshape(-1)
+    """Exact signed fp64 OLS fit m_cand = c * m_ref + b (Wu, Dhiman & Koshiyama, arXiv:2608.06564 §2.1 & §3).
+
+    Filters strictly to finite items with non-zero full-precision margin (`m_ref > 0.0`),
+    allows negative slope `c < 0` (`1 - c > 1.0`) when top-2 token order inverts, and reports
+    `pairwise_top2_flip_rate = mean(m_cand < 0)` on the filtered reference-margin items.
+    """
+    raw_r = np.asarray(m_ref, dtype=np.float64).reshape(-1)
+    raw_c = np.asarray(m_cand, dtype=np.float64).reshape(-1)
+    if raw_r.shape != raw_c.shape:
+        raise ValueError(f"m_ref and m_cand shape mismatch: {raw_r.shape} vs {raw_c.shape}")
+
+    mask = np.isfinite(raw_r) & np.isfinite(raw_c) & (raw_r > 0.0)
+    xr = raw_r[mask]
+    xc = raw_c[mask]
     if xr.size == 0:
         return {
             "margin_slope_c": 1.0,
@@ -1418,7 +1429,10 @@ def fit_margin_shrinkage_ols(m_ref: np.ndarray, m_cand: np.ndarray) -> dict[str,
             "mean_margin_cand": 0.0,
             "mean_margin_drop": 0.0,
             "margin_r2": 1.0,
+            "pairwise_top2_flip_rate": 0.0,
         }
+
+    pairwise_flip_rate = float(np.mean(xc < 0.0))
     mean_r = float(np.mean(xr))
     mean_c = float(np.mean(xc))
     dr = xr - mean_r
@@ -1447,6 +1461,7 @@ def fit_margin_shrinkage_ols(m_ref: np.ndarray, m_cand: np.ndarray) -> dict[str,
         "mean_margin_cand": float(mean_c),
         "mean_margin_drop": float(mean_r - mean_c),
         "margin_r2": float(r2),
+        "pairwise_top2_flip_rate": float(pairwise_flip_rate),
     }
 
 
@@ -1550,14 +1565,16 @@ def eval_wt2_diagnostic_suite(
             kl_chunk = (ref_p * (ref_lp - cand_lp)).sum(dim=-1).clamp_min(0.0)
         kl_vals.append(kl_chunk.detach().cpu().numpy().astype(np.float64))
 
-        # B3 & B4: Top-1 flip rate & top1-minus-top2 decision margins
+        # B3 & B4: Top-1 flip rate & signed fixed-pair reference top1-minus-top2 decision margins (Wu et al. 2608.06564)
         ref_top2_v, ref_top2_i = torch.topk(ref_f, k=2, dim=-1)
-        cand_top2_v, cand_top2_i = torch.topk(cand_f, k=2, dim=-1)
+        _, cand_top2_i = torch.topk(cand_f, k=2, dim=-1)
         flips = (cand_top2_i[:, 0] != ref_top2_i[:, 0]).sum().item()
         flip_count += int(flips)
 
         m_ref = (ref_top2_v[:, 0] - ref_top2_v[:, 1]).detach().cpu().numpy().astype(np.float64)
-        m_cand = (cand_top2_v[:, 0] - cand_top2_v[:, 1]).detach().cpu().numpy().astype(np.float64)
+        c1 = cand_f.gather(-1, ref_top2_i[:, 0:1]).squeeze(-1)
+        c2 = cand_f.gather(-1, ref_top2_i[:, 1:2]).squeeze(-1)
+        m_cand = (c1 - c2).detach().cpu().numpy().astype(np.float64)
         m_ref_parts.append(m_ref)
         m_cand_parts.append(m_cand)
 
@@ -2453,6 +2470,7 @@ def _evaluate_single_checkpoint(
         "mean_margin_cand": float(wt2_out["mean_margin_cand"]),
         "mean_margin_drop": float(wt2_out["mean_margin_drop"]),
         "margin_r2": float(wt2_out["margin_r2"]),
+        "pairwise_top2_flip_rate": float(wt2_out["pairwise_top2_flip_rate"]),
         "wt2_suite_elapsed_sec": float(wt2_out["elapsed_sec"]),
         # Baseline B5: Equal-Runtime RULER-lite
         "ruler_lite_score_100": float(ruler_out["ruler_lite_score_100"]),

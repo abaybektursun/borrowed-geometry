@@ -1260,7 +1260,11 @@ def _evaluate_pruned_checkpoint(
         "delta_log_wt2_ppl": float(wt2_out["delta_log_wt2_ppl"]),
         "token_kld": float(wt2_out["token_kld"]),
         "top1_flip_rate": float(wt2_out["top1_flip_rate"]),
+        "margin_slope_c": float(wt2_out["margin_slope_c"]),
         "margin_shrinkage_1_minus_c": float(wt2_out["margin_shrinkage_1_minus_c"]),
+        "margin_intercept_b": float(wt2_out["margin_intercept_b"]),
+        "margin_r2": float(wt2_out["margin_r2"]),
+        "pairwise_top2_flip_rate": float(wt2_out["pairwise_top2_flip_rate"]),
         "wt2_suite_elapsed_sec": float(wt2_out["elapsed_sec"]),
         # Full M-CHI-v2 / M-CHI-sym / M-CHI-det
         "mchi_v2": float(mchi_scores["mchi_v2"]),

@@ -1,30 +1,39 @@
 #!/usr/bin/env python3
-"""Exp 20D — Matched-Search Iterative BI, Penultimate-Protected Zero-Data M-CHI-det, and Post-Pruning LoRA Recovery Healing.
+"""Exp 20D — Matched-Search Iterative BI (`iter_bi_greedy`), True SLEB (`sleb_ppl_greedy`),
+Tail/Penultimate Depth Baselines (`reverse_last_k`, `reverse_penult_k`), Penultimate-Protected
+Zero-Data `mchi_det_greedy_prot_l2`, and Post-Pruning LoRA / Lu Partial-FT Recovery Healing.
 
-Directly preempts the two sharpest Area-Chair counterattacks on Exp 20C-2:
+Directly addresses the core pruning & post-pruning recovery baselines:
 
-  Part A — Matched-Search & Penultimate-Protected Pruning Ablations (15% & 25% budgets):
-    1. `sleb_bi_greedy`: Iterative greedy ShortGPT Block Influence. At each step `t = 1..k`,
-       recomputes `BI(l) = 1 - mean cos(h_in^l, h_out^l)` across all remaining candidate layers
-       `l in {1..L-2} \\ pruned` on the exact same WikiText-2 calibration batches as Exp 20C-2,
-       pruning the lowest current `BI` layer. Tests whether `mchi_det_greedy` only beat
-       one-shot `shortgpt_bi` due to greedy search vs one-shot ranking.
+  Part A — Matched-Search, Perplexity-Greedy & Tail Pruning Ablations (15% & 25% budgets):
+    1. `iter_bi_greedy` (legacy alias `sleb_bi_greedy`): Iterative greedy cosine Block Influence.
+       At each step `t = 1..k`, recomputes `BI(l) = 1 - mean cos(h_in^l, h_out^l)` across all
+       remaining candidate layers `l in {1..L-2} \\ pruned` on WikiText-2 calibration batches,
+       pruning the lowest current `BI` layer. Distinct from Song et al. ICML 2024 `SLEB`
+       (`sleb_ppl_greedy`), which minimizes end-to-end teacher-forced calibration NLL/perplexity.
     2. `mchi_det_greedy_prot_l2`: 100% zero-data `mchi_det_greedy` restricted to candidate
        pool `{1..L-3}` (protecting `L0`, penultimate `L-2`, and `L-1`; zero calibration text,
-       zero KLD). Directly tests the mechanistic Pass-0 prediction that protecting `L-2`
-       eliminates `mchi_det_greedy`'s perplexity penalty while preserving `#1` circuit accuracy.
+       zero KLD).
+    3. `sleb_ppl_greedy` (Song et al. ICML 2024, `arXiv:2402.09025`, Algorithm 1 + official
+       `jiwonsong-dev/SLEB/sleb.py`): Iterative greedy NLL/perplexity selection over interior
+       candidates `{1..L-2}` (`early_barrier=1, latter_barrier=1`), picking `argmin_j NLL` in
+       `float32` on the exact same WikiText-2 calibration chunks as `wt2_kld_greedy`, while
+       logging step-0 endpoint NLL (`j=0` and `j=L-1`).
+    4. `reverse_last_k` (Lu et al. ICLR 2026, `arXiv:2411.15558`, `--pr_method tail`): Drops
+       the final `k` layers `{L-k, ..., L-1}` including `L-1` (0.0s heuristic).
+    5. `reverse_penult_k` (Gromov et al. ICLR 2025, `arXiv:2403.17887` §2.2): Drops
+       `{L-1-k, ..., L-2}` while preserving final layer `L-1` (0.0s heuristic).
 
-  Part B — Post-Pruning Lightweight LoRA Recovery Healing (Su et al., 2610.30552 check):
-    Takes the 25%-pruned masks (`shortgpt_bi`, `wt2_kld_greedy`, `mchi_det_greedy`, plus
-    `mchi_det_greedy_prot_l2` from Part A), injects dependency-free pure-PyTorch `LoRALinear`
-    adapters (`r=16, alpha=32`, fp32 adapters on frozen fp16/bf16 base weights) on active
-    `q/k/v/o/gate/up/down_proj` layers, runs next-token causal-LM healing strictly on the
-    disjoint `train` split selected by `--heal-mix` (`wt2`: 100% WikiText-2 `train`; or
-    `gsm8k_wt2`: exact 50/50 alternating chunks of `openai/gsm8k` `train` + WikiText-2
-    `train`, 100% disjoint from `test`/`validation`; 200 steps, seq_len=512, grad_accum=4,
-    bs=1 -> ~409k tokens), merges LoRA weights, unwraps, and re-evaluates the exact held-out
-    suite (GSM8K=128, ARC=128, Passkey-2K=32, MultiKey-3K=32, WT2-PPL, Token-KLD,
-    M-CHI-v2/sym/det). Restores bit-for-bit exact (`0.0` drift) intact weights between methods.
+  Part B — Post-Pruning Recovery Healing (`--heal-mode lora` or `--heal-mode lu_partial_last3`):
+    - `lora` (default): Pure-PyTorch `LoRALinear` adapters (`r=16, alpha=32`, fp32 adapters on
+      frozen fp16/bf16 base weights) across active `q/k/v/o/gate/up/down_proj` layers (`lr=2e-4`),
+      merged and unwrapped before held-out evaluation.
+    - `lu_partial_last3` (Lu et al. ICLR 2026, `arXiv:2411.15558` `partial_fine-tuning.py`):
+      Freezes all parameters except the last 3 active (non-pruned) transformer blocks, final norm,
+      and `lm_head` (with untied `lm_head.weight` safeguard when `tie_word_embeddings=True` so
+      `embed_tokens` is never corrupted), trained with AdamW + fp32 master weights (`lr=1e-5`,
+      `max_grad_norm=1.0`).
+    Both modes restore bit-for-bit exact (`0.0` drift) intact weights between methods.
 """
 from __future__ import annotations
 
@@ -57,6 +66,7 @@ from studies.borrowed_geometry.experiments.exp20b_track_b_sota_head_to_head impo
     HELDOUT_MODELS,
     _cleanup,
     _load_exp20b_corpora,
+    _select_wt2_chunks,
     build_wt2_reference_cache,
 )
 from studies.borrowed_geometry.experiments.exp20c_circuit_pruning import (
@@ -99,10 +109,31 @@ DEFAULT_HEAL_MODELS: tuple[str, ...] = (
     "smollm3_3b",
 )
 
-PART_A_METHODS: tuple[str, ...] = (
-    "sleb_bi_greedy",
+LEGACY_METHOD_ALIASES: dict[str, str] = {
+    "sleb_bi_greedy": "iter_bi_greedy",
+}
+
+
+def canonicalize_pruning_method(method: str) -> str:
+    """Normalize legacy pruning method aliases (e.g. `sleb_bi_greedy` -> `iter_bi_greedy`)."""
+    m = str(method).strip()
+    return LEGACY_METHOD_ALIASES.get(m, m)
+
+
+ALL_PART_A_METHODS: tuple[str, ...] = (
+    "iter_bi_greedy",
+    "mchi_det_greedy_prot_l2",
+    "sleb_ppl_greedy",
+    "reverse_last_k",
+    "reverse_penult_k",
+)
+
+DEFAULT_PART_A_METHODS: tuple[str, ...] = (
+    "iter_bi_greedy",
     "mchi_det_greedy_prot_l2",
 )
+
+PART_A_METHODS: tuple[str, ...] = DEFAULT_PART_A_METHODS
 
 DEFAULT_HEAL_METHODS: tuple[str, ...] = (
     "shortgpt_bi",
@@ -110,6 +141,9 @@ DEFAULT_HEAL_METHODS: tuple[str, ...] = (
     "mchi_det_greedy",
     "mchi_det_greedy_prot_l2",
 )
+
+HEAL_MODE_CHOICES: tuple[str, ...] = ("lora", "lu_partial_last3")
+DEFAULT_PARTIAL_FT_LR: float = 1e-5
 
 LORA_TARGET_MODULES: tuple[str, ...] = (
     "q_proj",
@@ -184,7 +218,9 @@ HARVESTED_EXP20C_25PCT_MASKS: dict[str, dict[str, list[int]]] = {
 
 
 # ---------------------------------------------------------------------------
-# Part A — Two New Selectors: `sleb_bi_greedy` & `mchi_det_greedy_prot_l2`
+# Part A — Layer-Pruning Selectors:
+#   `iter_bi_greedy`, `sleb_ppl_greedy`, `reverse_last_k`, `reverse_penult_k`,
+#   and `mchi_det_greedy_prot_l2`
 # ---------------------------------------------------------------------------
 
 def _jaccard(a: Sequence[int], b: Sequence[int]) -> float:
@@ -194,7 +230,7 @@ def _jaccard(a: Sequence[int], b: Sequence[int]) -> float:
     return float(len(sa & sb) / max(1, len(sa | sb)))
 
 
-def select_sleb_bi_greedy(
+def select_iter_bi_greedy(
     model: nn.Module,
     tokenizer: Any,
     *,
@@ -206,13 +242,17 @@ def select_sleb_bi_greedy(
     prebuilt_mchi_inputs: Mapping[str, Any] | None = None,
     base_mchi_det: float | None = None,
 ) -> dict[str, Any]:
-    """Iterative greedy ShortGPT Block Influence (`sleb_bi_greedy`).
+    """Iterative greedy cosine ShortGPT Block Influence (`iter_bi_greedy`; legacy alias `sleb_bi_greedy`).
 
-    At each step `t = 1..k_25`, recomputes `BI(l) = 1 - mean cos(h_in^l, h_out^l)`
-    across all remaining candidate layers `l in {1..L-2} \\ chosen` under the active
-    pruned network (`bypass_layers_ctx(model, chosen)`) on the exact same WikiText-2
-    calibration texts used by `exp20c_circuit_pruning.py`, and prunes the remaining
-    layer with lowest current BI (tie-breaking deterministically by ascending layer index).
+    At each step `t = 1..k_25`, recomputes cosine Block Influence `BI(l) = 1 - mean cos(h_in^l, h_out^l)`
+    across all remaining candidate layers `l in {1..L-2} \\ chosen` under the active pruned network
+    (`bypass_layers_ctx(model, chosen)`) on the exact same WikiText-2 calibration texts used by
+    `exp20c_circuit_pruning.py`, and prunes the remaining layer with lowest current BI
+    (tie-breaking deterministically by ascending layer index).
+
+    Note: This selector uses local hidden-state cosine similarity (`BI`), NOT end-to-end
+    calibration perplexity/NLL. For Song et al. (ICML 2024, `arXiv:2402.09025`) true `SLEB`
+    perplexity-greedy selection, use `select_sleb_ppl_greedy`.
     """
     t0 = time.time()
     n_L = len(_get_decoder_layers(model))
@@ -265,12 +305,15 @@ def select_sleb_bi_greedy(
 
     elapsed = round(time.time() - t0, 2)
     return {
-        "method": "sleb_bi_greedy",
+        "method": "iter_bi_greedy",
+        "legacy_method_alias": "sleb_bi_greedy",
         "n_layers": int(n_L),
         "candidate_layers": candidates,
         "order_k25": list(chosen),
         "layers_15": list(chosen[:k15]),
         "layers_25": list(chosen[:k25]),
+        "pruned_15": sorted(int(x) for x in chosen[:k15]),
+        "pruned_25": sorted(int(x) for x in chosen[:k25]),
         "oneshot_bi_order_k25": oneshot_order,
         "differs_from_oneshot_15": set(chosen[:k15]) != set(oneshot_order[:k15]),
         "differs_from_oneshot_25": set(chosen[:k25]) != set(oneshot_order[:k25]),
@@ -279,6 +322,251 @@ def select_sleb_bi_greedy(
         "jaccard_vs_oneshot_25": round(_jaccard(chosen[:k25], oneshot_order[:k25]), 4),
         "selection_elapsed_sec": elapsed,
         "greedy_trace": trace,
+    }
+
+
+# Backward-compatible function alias so legacy imports (`select_sleb_bi_greedy`) never break
+select_sleb_bi_greedy = select_iter_bi_greedy
+
+
+@torch.no_grad()
+def _eval_sleb_calibration_nll(
+    model: nn.Module,
+    batches: Sequence[Tensor],
+    device: torch.device,
+) -> float:
+    """Evaluate exact mean teacher-forced next-token cross-entropy NLL in float32."""
+    nll_sum = 0.0
+    tok_cnt = 0
+    for inp in batches:
+        inp_d = inp if inp.device == device else inp.to(device, non_blocking=True)
+        logits = model(input_ids=inp_d, use_cache=False).logits
+        shift_logits = logits[:, :-1, :].float()
+        targets = inp_d[:, 1:].contiguous()
+        loss_sum = F.cross_entropy(
+            shift_logits.reshape(-1, shift_logits.shape[-1]),
+            targets.reshape(-1),
+            reduction="sum",
+        )
+        nll_sum += float(loss_sum.item())
+        tok_cnt += int(targets.numel())
+        del logits, shift_logits
+    return float(nll_sum / max(tok_cnt, 1))
+
+
+@torch.no_grad()
+def select_sleb_ppl_greedy(
+    model: nn.Module,
+    tokenizer: Any,
+    wt2_texts: Sequence[str],
+    device: torch.device,
+    k_15: int | None = None,
+    k_25: int | None = None,
+    *,
+    wt2_token_ids: Sequence[int] | None = None,
+    chunk_len: int | None = None,
+    n_chunks: int | None = None,
+    batch_size: int = 2,
+    dry: bool = False,
+) -> dict[str, Any]:
+    """True `SLEB` (`sleb_ppl_greedy`, Song et al. ICML 2024 `arXiv:2402.09025`, Algorithm 1).
+
+    Matches official `jiwonsong-dev/SLEB/sleb.py` (`early_barrier=1, latter_barrier=1`):
+      - Tokenizes calibration chunks on the exact same WikiText-2 calibration set used by
+        `wt2_kld_greedy` / `iter_bi_greedy`.
+      - At each greedy step `t = 1..k_25`, under `bypass_layers_ctx(model, chosen)`, evaluates
+        mean teacher-forced next-token cross-entropy NLL in `float32` for every remaining
+        interior block `j in {1, ..., L-2} \\ chosen`, picks `argmin_j NLL` (deterministic
+        ascending layer tie-break), and appends `j` to `chosen`.
+      - Also logs step-0 NLL of endpoints `j=0` and `j=L-1` in `step0_endpoint_nll` to verify
+        on metal whether either endpoint ever achieves minimum NLL.
+    """
+    t0 = time.time()
+    n_L = len(_get_decoder_layers(model))
+    if n_L < 3:
+        raise ValueError(f"SLEB requires L >= 3 layers for interior pool 1..L-2, got L={n_L}")
+    default_k15, default_k25 = compute_prune_counts(n_L)
+    k15 = default_k15 if k_15 is None else int(k_15)
+    k25 = default_k25 if k_25 is None else int(k_25)
+    candidates = list(range(1, n_L - 1))
+    k15 = min(k15, len(candidates))
+    k25 = min(k25, len(candidates))
+
+    if wt2_token_ids is not None:
+        token_stream = list(wt2_token_ids)
+    else:
+        joined = "\n\n".join(str(t) for t in list(wt2_texts)[:240] if str(t).strip())
+        token_stream = list(tokenizer.encode(joined, add_special_tokens=False))
+
+    eff_chunk_len = int(chunk_len) if chunk_len is not None else (32 if dry else 512)
+    eff_n_chunks = int(n_chunks) if n_chunks is not None else (2 if dry else 4)
+    chunks = _select_wt2_chunks(token_stream, chunk_len=eff_chunk_len, n_chunks=eff_n_chunks)
+    if not chunks and len(token_stream) >= 2:
+        chunks = [list(token_stream)]
+    if not chunks:
+        raise ValueError("Calibration token stream is too short (<2 tokens) for SLEB NLL evaluation")
+
+    min_len = min(len(c) for c in chunks)
+    if min_len < 2:
+        raise ValueError(f"Calibration chunk length {min_len} < 2 tokens")
+    chunks = [c[:min_len] for c in chunks]
+
+    bs = max(1, int(batch_size))
+    batches: list[Tensor] = [
+        torch.tensor(chunks[i0 : i0 + bs], dtype=torch.long, device=device)
+        for i0 in range(0, len(chunks), bs)
+    ]
+    cal_tokens = sum(int(b[:, 1:].numel()) for b in batches)
+
+    intact_nll = _eval_sleb_calibration_nll(model, batches, device)
+    intact_ppl = float(math.exp(min(intact_nll, 20.0)))
+
+    chosen: list[int] = []
+    trace: list[dict[str, Any]] = []
+    step0_endpoint_nll: dict[str, Any] = {}
+
+    for step in range(1, k25 + 1):
+        t_st = time.time()
+        rem = [j for j in candidates if j not in chosen]
+        cand_nlls: dict[int, float] = {}
+
+        with bypass_layers_ctx(model, sorted(chosen)):
+            if step == 1:
+                with bypass_layers_ctx(model, [0]):
+                    nll_0 = _eval_sleb_calibration_nll(model, batches, device)
+                with bypass_layers_ctx(model, [n_L - 1]):
+                    nll_last = _eval_sleb_calibration_nll(model, batches, device)
+            for j in rem:
+                with bypass_layers_ctx(model, [j]):
+                    cand_nlls[j] = _eval_sleb_calibration_nll(model, batches, device)
+
+        best_j = min(rem, key=lambda j: (float(cand_nlls[j]), int(j)))
+        best_nll = float(cand_nlls[best_j])
+        best_ppl = float(math.exp(min(best_nll, 20.0)))
+
+        if step == 1:
+            step0_endpoint_nll = {
+                "layer_0_nll": float(nll_0),
+                "layer_0_ppl": float(math.exp(min(nll_0, 20.0))),
+                "layer_last_idx": int(n_L - 1),
+                "layer_last_nll": float(nll_last),
+                "layer_last_ppl": float(math.exp(min(nll_last, 20.0))),
+                "min_interior_layer": int(best_j),
+                "min_interior_nll": float(best_nll),
+                "min_interior_ppl": float(best_ppl),
+                "neither_endpoint_is_global_min": bool(nll_0 > best_nll and nll_last > best_nll),
+            }
+
+        chosen.append(int(best_j))
+        trace.append({
+            "step": int(step),
+            "chosen_layer": int(best_j),
+            "chosen_nll": float(best_nll),
+            "chosen_ppl": float(best_ppl),
+            "pruned_set": list(chosen),
+            "remaining_nll_scores": {str(j): float(cand_nlls[j]) for j in rem},
+            "step_elapsed_sec": round(time.time() - t_st, 3),
+        })
+
+    del batches
+    elapsed = round(time.time() - t0, 2)
+    return {
+        "method": "sleb_ppl_greedy",
+        "n_layers": int(n_L),
+        "early_barrier": 1,
+        "latter_barrier": 1,
+        "candidate_layers": candidates,
+        "n_calibration_chunks": len(chunks),
+        "n_calibration_tokens": int(cal_tokens),
+        "intact_nll": float(intact_nll),
+        "intact_ppl": float(intact_ppl),
+        "step0_endpoint_nll": step0_endpoint_nll,
+        "order_k25": list(chosen),
+        "layers_15": list(chosen[:k15]),
+        "layers_25": list(chosen[:k25]),
+        "pruned_15": sorted(int(x) for x in chosen[:k15]),
+        "pruned_25": sorted(int(x) for x in chosen[:k25]),
+        "selection_elapsed_sec": elapsed,
+        "greedy_trace": trace,
+    }
+
+
+def select_reverse_last_k(
+    num_layers: int,
+    k_15: int | None = None,
+    k_25: int | None = None,
+) -> dict[str, Any]:
+    """Lu et al. (ICLR 2026, `arXiv:2411.15558`, `--pr_method tail`) tail pruning heuristic.
+
+    Drops the final `k` transformer blocks **including `L - 1`**:
+      - `pruned_15 = list(range(L - k_15, L))`
+      - `pruned_25 = list(range(L - k_25, L))`
+    Matches `yaolu-zjut/Navigation-LLM-layer-pruning/prune_llm.py:260` verbatim (0.0s heuristic).
+    """
+    n_L = int(num_layers)
+    if n_L < 2:
+        raise ValueError(f"select_reverse_last_k requires num_layers >= 2, got {n_L}")
+    default_k15, default_k25 = compute_prune_counts(n_L)
+    k15 = default_k15 if k_15 is None else int(k_15)
+    k25 = default_k25 if k_25 is None else int(k_25)
+    k15 = max(0, min(k15, n_L - 1))
+    k25 = max(k15, min(k25, n_L - 1))
+
+    pruned_15 = list(range(n_L - k15, n_L))
+    pruned_25 = list(range(n_L - k25, n_L))
+    order_k25 = list(range(n_L - 1, n_L - 1 - k25, -1))
+    return {
+        "method": "reverse_last_k",
+        "n_layers": int(n_L),
+        "protected_layers": [0],
+        "candidate_layers": list(range(1, n_L)),
+        "order_k25": order_k25,
+        "layers_15": list(pruned_15),
+        "layers_25": list(pruned_25),
+        "pruned_15": list(pruned_15),
+        "pruned_25": list(pruned_25),
+        "selection_elapsed_sec": 0.0,
+        "greedy_trace": None,
+    }
+
+
+def select_reverse_penult_k(
+    num_layers: int,
+    k_15: int | None = None,
+    k_25: int | None = None,
+) -> dict[str, Any]:
+    """Gromov et al. (ICLR 2025, `arXiv:2403.17887` §2.2) penultimate-anchored reverse block drop.
+
+    Drops `{L - 1 - k, ..., L - 2}` while **preserving final layer `L - 1`** (matching the
+    interior `{1..L-2}` candidate pool):
+      - `pruned_15 = list(range(L - 1 - k_15, L - 1))`
+      - `pruned_25 = list(range(L - 1 - k_25, L - 1))`
+    """
+    n_L = int(num_layers)
+    if n_L < 3:
+        raise ValueError(f"select_reverse_penult_k requires num_layers >= 3, got {n_L}")
+    default_k15, default_k25 = compute_prune_counts(n_L)
+    k15 = default_k15 if k_15 is None else int(k_15)
+    k25 = default_k25 if k_25 is None else int(k_25)
+    max_interior = n_L - 2
+    k15 = max(0, min(k15, max_interior))
+    k25 = max(k15, min(k25, max_interior))
+
+    pruned_15 = list(range(n_L - 1 - k15, n_L - 1))
+    pruned_25 = list(range(n_L - 1 - k25, n_L - 1))
+    order_k25 = list(range(n_L - 2, n_L - 2 - k25, -1))
+    return {
+        "method": "reverse_penult_k",
+        "n_layers": int(n_L),
+        "protected_layers": [0, n_L - 1],
+        "candidate_layers": list(range(1, n_L - 1)),
+        "order_k25": order_k25,
+        "layers_15": list(pruned_15),
+        "layers_25": list(pruned_25),
+        "pruned_15": list(pruned_15),
+        "pruned_25": list(pruned_25),
+        "selection_elapsed_sec": 0.0,
+        "greedy_trace": None,
     }
 
 
@@ -366,6 +654,8 @@ def select_mchi_det_greedy_prot_l2(
         "order_k25": list(chosen),
         "layers_15": list(chosen[:k15]),
         "layers_25": list(chosen[:k25]),
+        "pruned_15": sorted(int(x) for x in chosen[:k15]),
+        "pruned_25": sorted(int(x) for x in chosen[:k25]),
         "intact_fast_mchi_det": base_out,
         "unique_mchi_evals": len(mchi_cache),
         "selection_elapsed_sec": round(time.time() - t0, 2),
@@ -1060,12 +1350,14 @@ def run_lora_recovery_healing(
         _cleanup()
 
     return {
+        "heal_mode": "lora",
         "heal_mix": str(heal_mix),
         "lora_r": int(lora_r),
         "lora_alpha": float(lora_alpha),
         "target_modules": list(target_modules),
         "n_lora_modules": int(n_lora_modules),
         "n_lora_params": int(n_lora_params),
+        "n_trainable_params": int(n_lora_params),
         "steps": int(steps),
         "grad_accum": int(grad_accum),
         "batch_size": int(batch_size),
@@ -1092,14 +1384,586 @@ def run_lora_recovery_healing(
 
 
 # ---------------------------------------------------------------------------
-# Existing Exp 20C-2 Artifact Loader & Mask Resolution
+# Lu et al. Partial Fine-Tuning (`--heal-mode lu_partial_last3`, arXiv:2411.15558)
 # ---------------------------------------------------------------------------
+
+def _get_final_norm_module(model: nn.Module) -> nn.Module:
+    """Locate the final normalization module across Llama/Qwen2.5/Qwen3/OLMo2/Falcon3/SmolLM3/GPT."""
+    base = getattr(model, "model", None)
+    if base is not None:
+        for attr in ("norm", "final_layernorm", "ln_f"):
+            cand = getattr(base, attr, None)
+            if isinstance(cand, nn.Module):
+                return cand
+    tr = getattr(model, "transformer", None)
+    if tr is not None:
+        for attr in ("ln_f", "norm_f", "norm"):
+            cand = getattr(tr, attr, None)
+            if isinstance(cand, nn.Module):
+                return cand
+    for attr in ("norm", "final_layernorm", "ln_f"):
+        cand = getattr(model, attr, None)
+        if isinstance(cand, nn.Module):
+            return cand
+    raise AttributeError(f"Cannot locate final normalization module on {type(model).__name__}")
+
+
+def _get_lm_head_module(model: nn.Module) -> nn.Module:
+    """Locate the output LM head projection module across HF causal LM architectures."""
+    cand = getattr(model, "lm_head", None)
+    if isinstance(cand, nn.Module):
+        return cand
+    if hasattr(model, "get_output_embeddings"):
+        out_emb = model.get_output_embeddings()
+        if isinstance(out_emb, nn.Module):
+            return out_emb
+    raise AttributeError(f"Cannot locate lm_head / output embeddings on {type(model).__name__}")
+
+
+def _is_lm_head_weight_tied(model: nn.Module) -> bool:
+    """Detect whether `lm_head.weight` is tied to `embed_tokens.weight` by config or pointer."""
+    if bool(getattr(getattr(model, "config", None), "tie_word_embeddings", False)):
+        return True
+    embed_mod = model.get_input_embeddings() if hasattr(model, "get_input_embeddings") else None
+    lm_head = _get_lm_head_module(model)
+    if (
+        embed_mod is not None
+        and hasattr(embed_mod, "weight")
+        and hasattr(lm_head, "weight")
+        and isinstance(embed_mod.weight, Tensor)
+        and isinstance(lm_head.weight, Tensor)
+    ):
+        return (lm_head.weight is embed_mod.weight) or (
+            lm_head.weight.data_ptr() == embed_mod.weight.data_ptr()
+        )
+    return False
+
+
+class PartialFTWeightSnapshot:
+    """Exact (`0.0` drift) backup/restore for `--heal-mode lu_partial_last3`.
+
+    Backs up ALL parameters of the target decoder blocks (e.g. union of `last3` active blocks),
+    final norm (`model.model.norm`), `model.lm_head`, and `embed_tokens` (including preserving
+    and restoring exact tied `nn.Parameter` identity when `tie_word_embeddings=True`).
+    Automatically spills per-group `.pt` files to disk above `ram_threshold_bytes`.
+    """
+
+    def __init__(
+        self,
+        model: nn.Module,
+        *,
+        layer_indices: Sequence[int] | None = None,
+        ram_threshold_bytes: int = 128 * 1024 * 1024,
+    ) -> None:
+        layers = _get_decoder_layers(model)
+        for lyr in layers:
+            if isinstance(lyr, _BypassLayer):
+                raise RuntimeError("PartialFTWeightSnapshot must be created outside bypass_layers_ctx")
+
+        n_L = len(layers)
+        if layer_indices is None:
+            self.layer_indices = list(range(n_L))
+        else:
+            self.layer_indices = sorted(set(int(i) for i in layer_indices))
+
+        self.was_tied: bool = _is_lm_head_weight_tied(model)
+        embed_mod = model.get_input_embeddings() if hasattr(model, "get_input_embeddings") else None
+        self._orig_embed_param: nn.Parameter | None = (
+            embed_mod.weight
+            if (embed_mod is not None and isinstance(getattr(embed_mod, "weight", None), nn.Parameter))
+            else None
+        )
+
+        final_norm = _get_final_norm_module(model)
+        lm_head = _get_lm_head_module(model)
+
+        groups: list[tuple[str, nn.Module]] = [
+            (f"layer_{li:03d}", layers[li]) for li in self.layer_indices
+        ]
+        groups.append(("final_norm", final_norm))
+        groups.append(("lm_head", lm_head))
+        if embed_mod is not None:
+            groups.append(("embed_tokens", embed_mod))
+
+        total_b = 0
+        for _gkey, gmod in groups:
+            for _pname, p in gmod.named_parameters(recurse=True):
+                total_b += int(p.numel() * p.element_size())
+
+        self.total_bytes: int = int(total_b)
+        self.n_tensors: int = 0
+        self._tmpdir: tempfile.TemporaryDirectory[str] | None = None
+        self._mem_backup: dict[str, dict[str, Tensor]] = {}
+        self._disk_files: dict[str, Path] = {}
+        self.mode: str = "disk" if total_b > int(ram_threshold_bytes) else "memory"
+
+        if self.mode == "disk":
+            self._tmpdir = tempfile.TemporaryDirectory(prefix="exp20d_pft_snap_")
+            tmp_path = Path(self._tmpdir.name)
+            for gkey, gmod in groups:
+                st = {pname: p.detach().cpu().clone() for pname, p in gmod.named_parameters(recurse=True)}
+                if not st:
+                    continue
+                fpath = tmp_path / f"{gkey}.pt"
+                torch.save(st, fpath)
+                self._disk_files[gkey] = fpath
+                self.n_tensors += len(st)
+                del st
+        else:
+            for gkey, gmod in groups:
+                st = {pname: p.detach().cpu().clone() for pname, p in gmod.named_parameters(recurse=True)}
+                if not st:
+                    continue
+                self._mem_backup[gkey] = st
+                self.n_tensors += len(st)
+
+    def _load_group(self, gkey: str) -> dict[str, Tensor]:
+        if self.mode == "memory":
+            return self._mem_backup.get(gkey, {})
+        fpath = self._disk_files.get(gkey)
+        if fpath is None:
+            return {}
+        return torch.load(fpath, map_location="cpu", weights_only=True)
+
+    @torch.no_grad()
+    def embed_max_abs_diff(self, model: nn.Module) -> float:
+        """Verify input `embed_tokens` suffered `0.0` drift during partial fine-tuning."""
+        embed_mod = model.get_input_embeddings() if hasattr(model, "get_input_embeddings") else None
+        if embed_mod is None:
+            return 0.0
+        saved = self._load_group("embed_tokens")
+        if not saved:
+            return 0.0
+        pmap = dict(embed_mod.named_parameters(recurse=True))
+        max_d = 0.0
+        for pname, sw in saved.items():
+            diff = float((pmap[pname].detach().cpu() - sw).abs().max().item())
+            if diff > max_d:
+                max_d = diff
+        return float(max_d)
+
+    @torch.no_grad()
+    def max_abs_diff(self, model: nn.Module) -> float:
+        """Compute max absolute diff across backed-up blocks + final_norm + lm_head vs snapshot."""
+        layers = _get_decoder_layers(model)
+        final_norm = _get_final_norm_module(model)
+        lm_head = _get_lm_head_module(model)
+        groups: list[tuple[str, nn.Module]] = [
+            (f"layer_{li:03d}", layers[li])
+            for li in self.layer_indices
+            if not isinstance(layers[li], _BypassLayer)
+        ]
+        groups.extend([("final_norm", final_norm), ("lm_head", lm_head)])
+        max_d = 0.0
+        for gkey, gmod in groups:
+            saved = self._load_group(gkey)
+            if not saved:
+                continue
+            pmap = dict(gmod.named_parameters(recurse=True))
+            for pname, sw in saved.items():
+                diff = float((pmap[pname].detach().cpu() - sw).abs().max().item())
+                if diff > max_d:
+                    max_d = diff
+            if self.mode == "disk":
+                del saved
+        return float(max_d)
+
+    @torch.no_grad()
+    def restore(self, model: nn.Module) -> float:
+        """Restore exact original weights (including tied `lm_head.weight`) and return max drift."""
+        layers = _get_decoder_layers(model)
+        for lyr in layers:
+            if isinstance(lyr, _BypassLayer):
+                raise RuntimeError("PartialFTWeightSnapshot.restore must be called outside bypass_layers_ctx")
+
+        embed_mod = model.get_input_embeddings() if hasattr(model, "get_input_embeddings") else None
+        final_norm = _get_final_norm_module(model)
+        lm_head = _get_lm_head_module(model)
+
+        max_drift = 0.0
+
+        # 1. Restore embed_tokens first and re-bind tied lm_head.weight parameter if originally tied
+        if embed_mod is not None:
+            saved_emb = self._load_group("embed_tokens")
+            if saved_emb:
+                pmap_e = dict(embed_mod.named_parameters(recurse=True))
+                for pname, sw in saved_emb.items():
+                    p = pmap_e[pname]
+                    p.data.copy_(sw.to(device=p.device, dtype=p.dtype))
+                    diff = float((p.detach().cpu() - sw).abs().max().item())
+                    if diff > max_drift:
+                        max_drift = diff
+                if self.mode == "disk":
+                    del saved_emb
+
+        if self.was_tied and self._orig_embed_param is not None and hasattr(lm_head, "weight"):
+            lm_head.weight = self._orig_embed_param
+
+        # 2. Restore target decoder blocks, final_norm, and lm_head
+        groups: list[tuple[str, nn.Module]] = [
+            (f"layer_{li:03d}", layers[li]) for li in self.layer_indices
+        ]
+        groups.extend([("final_norm", final_norm), ("lm_head", lm_head)])
+
+        for gkey, gmod in groups:
+            saved = self._load_group(gkey)
+            if not saved:
+                continue
+            pmap = dict(gmod.named_parameters(recurse=True))
+            for pname, sw in saved.items():
+                p = pmap[pname]
+                p.data.copy_(sw.to(device=p.device, dtype=p.dtype))
+                diff = float((p.detach().cpu() - sw).abs().max().item())
+                if diff > max_drift:
+                    max_drift = diff
+            if self.mode == "disk":
+                del saved
+
+        for p in model.parameters():
+            p.requires_grad_(False)
+
+        return float(max_drift)
+
+    def cleanup(self) -> None:
+        self._mem_backup.clear()
+        self._disk_files.clear()
+        self._orig_embed_param = None
+        if self._tmpdir is not None:
+            self._tmpdir.cleanup()
+            self._tmpdir = None
+
+    def __enter__(self) -> "PartialFTWeightSnapshot":
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        self.cleanup()
+
+
+def run_lu_partial_ft_healing(
+    model: nn.Module,
+    *,
+    pruned_layers: Sequence[int],
+    train_chunks: Sequence[Sequence[int]],
+    device: torch.device,
+    steps: int = 200,
+    grad_accum: int = 4,
+    batch_size: int = 1,
+    lr: float = DEFAULT_PARTIAL_FT_LR,
+    weight_decay: float = 0.0,
+    grad_clip: float = 1.0,
+    grad_checkpointing: bool = False,
+    heal_mix: str = "wt2",
+) -> dict[str, Any]:
+    """Lu et al. (ICLR 2026, `arXiv:2411.15558` `partial_fine-tuning.py:138-156`) partial fine-tuning.
+
+    - Identifies remaining active (non-pruned) decoder blocks `active_indices` and selects
+      `last3 = active_indices[-3:]`.
+    - Weight-tying safeguard: if `tie_word_embeddings` is True or `lm_head.weight` shares storage
+      with `get_input_embeddings().weight`, unties `lm_head.weight = nn.Parameter(lm_head.weight.detach().clone())`
+      before training so `embed_tokens` is NEVER mutated.
+    - Freezes all other parameters, unfreezes `last3` blocks + final norm + `lm_head`, and trains
+      with `AdamW` over fp32 master weights (`lr=1e-5`, `max_grad_norm=1.0`), safely handling
+      L40S `bfloat16`, CUDA `float16`, CPU `float16`, and CPU `float32` without GradScaler crashes.
+    """
+    if heal_mix not in HEAL_MIX_CHOICES:
+        raise ValueError(f"Unsupported heal_mix={heal_mix!r}; expected one of {HEAL_MIX_CHOICES}")
+    t0 = time.time()
+    pruned_sorted = sorted(set(int(i) for i in pruned_layers))
+    pruned_set = set(pruned_sorted)
+    if not train_chunks:
+        raise ValueError("train_chunks must be non-empty")
+
+    layers = _get_decoder_layers(model)
+    n_L = len(layers)
+    active_indices = [i for i in range(n_L) if i not in pruned_set]
+    if not active_indices:
+        raise ValueError("Cannot run partial fine-tuning when all decoder layers are pruned")
+    last3 = active_indices[-3:]
+
+    steps = max(1, int(steps))
+    grad_accum = max(1, int(grad_accum))
+    batch_size = max(1, int(batch_size))
+    seq_len = len(train_chunks[0])
+    warmup_steps = min(10, steps // 10) if steps >= 20 else 0
+
+    base_dtype = next(model.parameters()).dtype
+    use_cuda_fp16_scaler = (device.type == "cuda") and (base_dtype == torch.float16)
+    scaler = torch.amp.GradScaler("cuda", init_scale=1024.0, enabled=use_cuda_fp16_scaler)
+
+    prev_use_cache = getattr(model.config, "use_cache", True) if hasattr(model, "config") else True
+    gc_enabled = False
+
+    embed_mod = model.get_input_embeddings() if hasattr(model, "get_input_embeddings") else None
+    final_norm = _get_final_norm_module(model)
+    lm_head = _get_lm_head_module(model)
+    was_tied = _is_lm_head_weight_tied(model)
+    embed_before_cpu = (
+        embed_mod.weight.detach().cpu().clone()
+        if (embed_mod is not None and isinstance(getattr(embed_mod, "weight", None), Tensor))
+        else None
+    )
+
+    loss_curve: list[float] = []
+    grad_norms: list[float] = []
+    n_nan_steps = 0
+    n_skipped_steps = 0
+    train_tokens = 0
+    n_trainable_params = 0
+    uses_fp32_master = False
+
+    try:
+        # Crucial weight-tying safeguard: detach-clone lm_head.weight so embed_tokens is never mutated!
+        if was_tied and hasattr(lm_head, "weight") and isinstance(lm_head.weight, nn.Parameter):
+            lm_head.weight = nn.Parameter(lm_head.weight.detach().clone())
+
+        with bypass_layers_ctx(model, pruned_sorted):
+            for p in model.parameters():
+                p.requires_grad_(False)
+
+            trainable_modules: list[nn.Module] = [layers[li] for li in last3] + [final_norm, lm_head]
+            model_params: list[nn.Parameter] = []
+            seen_ids: set[int] = set()
+            for tmod in trainable_modules:
+                if isinstance(tmod, _BypassLayer):
+                    raise RuntimeError("Active last3 layer cannot be a _BypassLayer")
+                for p in tmod.parameters():
+                    if id(p) not in seen_ids:
+                        seen_ids.add(id(p))
+                        p.requires_grad_(True)
+                        model_params.append(p)
+
+            if embed_mod is not None and hasattr(embed_mod, "weight") and isinstance(embed_mod.weight, Tensor):
+                if embed_mod.weight.requires_grad:
+                    raise RuntimeError("embed_tokens.weight must remain frozen under lu_partial_last3")
+                if hasattr(lm_head, "weight") and lm_head.weight.data_ptr() == embed_mod.weight.data_ptr():
+                    raise RuntimeError("lm_head.weight remained tied to embed_tokens.weight")
+
+            n_trainable_params = int(sum(p.numel() for p in model_params))
+            if n_trainable_params == 0:
+                raise RuntimeError("No trainable parameters found for lu_partial_last3")
+
+            # Build fp32 master parameters when base weights are bf16/fp16 so small lr=1e-5 AdamW steps
+            # never underflow in low-precision mantissas and CUDA GradScaler unscales fp32 cleanly!
+            master_pairs: list[tuple[nn.Parameter, nn.Parameter]] = []
+            master_params: list[nn.Parameter] = []
+            for p in model_params:
+                if p.dtype == torch.float32:
+                    master_pairs.append((p, p))
+                    master_params.append(p)
+                else:
+                    uses_fp32_master = True
+                    mp = nn.Parameter(p.detach().float().clone())
+                    master_pairs.append((p, mp))
+                    master_params.append(mp)
+
+            if hasattr(model, "config"):
+                model.config.use_cache = False
+
+            if grad_checkpointing and hasattr(model, "gradient_checkpointing_enable"):
+                model.gradient_checkpointing_enable(
+                    gradient_checkpointing_kwargs={"use_reentrant": False}
+                )
+                if hasattr(model, "enable_input_require_grads"):
+                    model.enable_input_require_grads()
+                gc_enabled = True
+
+            model.train()
+            optimizer = torch.optim.AdamW(
+                master_params,
+                lr=float(lr),
+                weight_decay=float(weight_decay),
+            )
+
+            def _lr_multiplier(step_idx: int) -> float:
+                if warmup_steps > 0 and step_idx < warmup_steps:
+                    return float(step_idx + 1) / float(warmup_steps)
+                denom = max(1, steps - warmup_steps)
+                prog = min(1.0, max(0.0, float(step_idx - warmup_steps) / float(denom)))
+                return 0.1 + 0.9 * 0.5 * (1.0 + math.cos(math.pi * prog))
+
+            n_avail = len(train_chunks)
+            chunk_cursor = 0
+
+            for step_idx in range(steps):
+                cur_lr = float(lr) * _lr_multiplier(step_idx)
+                for pg in optimizer.param_groups:
+                    pg["lr"] = cur_lr
+
+                optimizer.zero_grad(set_to_none=True)
+                for p, _mp in master_pairs:
+                    p.grad = None
+
+                step_loss_sum = 0.0
+                micro_ok = True
+
+                for _micro in range(grad_accum):
+                    batch_seqs = [
+                        train_chunks[(chunk_cursor + bi) % n_avail]
+                        for bi in range(batch_size)
+                    ]
+                    chunk_cursor += batch_size
+
+                    inp = torch.tensor(batch_seqs, dtype=torch.long, device=device)
+                    targets = inp[:, 1:].contiguous()
+                    train_tokens += int(targets.numel())
+
+                    logits = model(input_ids=inp, use_cache=False).logits
+                    shift_logits = logits[:, :-1, :].float()
+                    loss = F.cross_entropy(
+                        shift_logits.reshape(-1, shift_logits.shape[-1]),
+                        targets.reshape(-1),
+                    )
+                    del logits, shift_logits
+
+                    loss_val = float(loss.detach().item())
+                    if not math.isfinite(loss_val):
+                        micro_ok = False
+                        n_nan_steps += 1
+                        break
+
+                    step_loss_sum += loss_val
+                    scaled_loss = scaler.scale(loss / float(grad_accum))
+                    scaled_loss.backward()
+                    del loss, scaled_loss
+
+                if not micro_ok:
+                    optimizer.zero_grad(set_to_none=True)
+                    for p, _mp in master_pairs:
+                        p.grad = None
+                    n_skipped_steps += 1
+                    continue
+
+                # Sync accumulated model gradients to fp32 master parameters
+                for p, mp in master_pairs:
+                    if p is not mp:
+                        mp.grad = None if p.grad is None else p.grad.detach().float()
+                        p.grad = None
+
+                if use_cuda_fp16_scaler:
+                    scaler.unscale_(optimizer)
+
+                grads_finite = True
+                for mp in master_params:
+                    if mp.grad is not None and not bool(torch.isfinite(mp.grad).all().item()):
+                        grads_finite = False
+                        break
+
+                if not grads_finite:
+                    n_nan_steps += 1
+                    n_skipped_steps += 1
+                    if use_cuda_fp16_scaler:
+                        scaler.step(optimizer)
+                        scaler.update()
+                    optimizer.zero_grad(set_to_none=True)
+                    continue
+
+                gn = float(torch.nn.utils.clip_grad_norm_(master_params, float(grad_clip)).item())
+                grad_norms.append(gn)
+                if use_cuda_fp16_scaler:
+                    scaler.step(optimizer)
+                    scaler.update()
+                else:
+                    optimizer.step()
+
+                if uses_fp32_master:
+                    with torch.no_grad():
+                        for p, mp in master_pairs:
+                            if p is not mp:
+                                p.data.copy_(mp.data.to(dtype=p.dtype))
+
+                loss_curve.append(round(step_loss_sum / float(grad_accum), 5))
+
+            train_elapsed = round(time.time() - t0, 2)
+            del optimizer, master_params, master_pairs, model_params
+    finally:
+        if gc_enabled:
+            if hasattr(model, "disable_input_require_grads"):
+                model.disable_input_require_grads()
+            if hasattr(model, "gradient_checkpointing_disable"):
+                model.gradient_checkpointing_disable()
+        if hasattr(model, "config"):
+            model.config.use_cache = prev_use_cache
+        for p in model.parameters():
+            p.requires_grad_(False)
+        model.eval()
+        _cleanup()
+
+    embed_drift_during_train = 0.0
+    if embed_before_cpu is not None and embed_mod is not None:
+        embed_drift_during_train = float(
+            (embed_mod.weight.detach().cpu() - embed_before_cpu).abs().max().item()
+        )
+        del embed_before_cpu
+    if embed_drift_during_train != 0.0:
+        raise AssertionError(
+            f"embed_tokens.weight drifted during lu_partial_last3 training: {embed_drift_during_train}"
+        )
+
+    return {
+        "heal_mode": "lu_partial_last3",
+        "heal_mix": str(heal_mix),
+        "active_layer_indices": list(active_indices),
+        "trained_last3_layers": list(last3),
+        "was_weight_tied": bool(was_tied),
+        "fp32_master_weights": bool(uses_fp32_master or base_dtype == torch.float32),
+        "embed_tokens_drift_during_train": float(embed_drift_during_train),
+        "n_trainable_params": int(n_trainable_params),
+        "steps": int(steps),
+        "grad_accum": int(grad_accum),
+        "batch_size": int(batch_size),
+        "seq_len": int(seq_len),
+        "lr": float(lr),
+        "weight_decay": float(weight_decay),
+        "grad_clip": float(grad_clip),
+        "warmup_steps": int(warmup_steps),
+        "grad_checkpointing": bool(grad_checkpointing),
+        "cuda_fp16_grad_scaler": bool(use_cuda_fp16_scaler),
+        "train_tokens": int(train_tokens),
+        "initial_loss": float(loss_curve[0]) if loss_curve else float("nan"),
+        "final_loss": float(loss_curve[-1]) if loss_curve else float("nan"),
+        "min_loss": float(min(loss_curve)) if loss_curve else float("nan"),
+        "loss_drop": round(float(loss_curve[0] - loss_curve[-1]), 5) if len(loss_curve) >= 2 else 0.0,
+        "loss_curve": loss_curve,
+        "n_nan_steps": int(n_nan_steps),
+        "n_skipped_steps": int(n_skipped_steps),
+        "grad_norm_mean": round(float(np.mean(grad_norms)), 4) if grad_norms else 0.0,
+        "grad_norm_max": round(float(np.max(grad_norms)), 4) if grad_norms else 0.0,
+        "train_elapsed_sec": float(train_elapsed),
+        "merge_elapsed_sec": 0.0,
+    }
+
+
+def _healed_ckpt_filename(model_key: str, method: str, heal_mode: str = "lora") -> str:
+    """Return non-colliding Part B healed checkpoint filename for `lora` vs `lu_partial_last3`."""
+    if str(heal_mode) == "lora":
+        return f"ckpt_healed_{model_key}__{method}_p25.json"
+    return f"ckpt_partb_{model_key}__{method}_25pct_healed_{heal_mode}.json"
+
+
+# ---------------------------------------------------------------------------
+# Existing Exp 20C-2 / 20D Artifact Loader & Mask Resolution
+# ---------------------------------------------------------------------------
+
+def _register_method_with_aliases(target_dict: dict[Any, Any], method: str, value: Any, pct: int | None = None) -> None:
+    """Store under both canonical (`iter_bi_greedy`) and legacy (`sleb_bi_greedy`) method keys."""
+    canon = canonicalize_pruning_method(method)
+    names = {str(method), canon}
+    if canon == "iter_bi_greedy":
+        names.add("sleb_bi_greedy")
+    for nm in names:
+        k = nm if pct is None else (nm, int(pct))
+        if k not in target_dict:
+            target_dict[k] = value
+
 
 def discover_existing_exp20c_artifacts(
     existing_dir: Path | None,
     model_key: str,
 ) -> dict[str, Any]:
-    """Recursively locate harvested `ckpt_{model}__*.json` and `model_{model}.json` artifacts."""
+    """Recursively locate harvested `ckpt_{model}__*.json`, `ckpt_parta_{model}__*.json`,
+    `part_a_selection_{model}.json`, and `model_{model}.json` artifacts (supporting legacy
+    `sleb_bi_greedy` -> `iter_bi_greedy` aliasing).
+    """
     out: dict[str, Any] = {
         "intact_ckpt": None,
         "ckpts_by_method_pct": {},
@@ -1116,31 +1980,47 @@ def discover_existing_exp20c_artifacts(
         except Exception:
             continue
         out["model_json_path"] = str(p)
-        for m, sdata in d.get("selections", {}).items():
+        sels = d.get("selections", {})
+        if not sels and isinstance(d.get("part_a_selection"), Mapping):
+            sels = d["part_a_selection"].get("selections", {})
+        for m, sdata in sels.items():
             if isinstance(sdata, Mapping) and "layers_25" in sdata:
-                out["masks_25"][str(m)] = [int(x) for x in sdata["layers_25"]]
-        for ck in d.get("checkpoints", []):
-            meth = str(ck.get("method", ""))
-            pct = int(ck.get("prune_pct", -1))
-            if meth == "intact" and pct == 0:
-                out["intact_ckpt"] = ck
-            else:
-                out["ckpts_by_method_pct"][(meth, pct)] = ck
+                _register_method_with_aliases(out["masks_25"], str(m), [int(x) for x in sdata["layers_25"]])
+        for ck_list_key in ("checkpoints", "part_a_checkpoints"):
+            for ck in d.get(ck_list_key, []):
+                meth = str(ck.get("method", ""))
+                pct = int(ck.get("prune_pct", -1))
+                if meth == "intact" and pct == 0:
+                    out["intact_ckpt"] = ck
+                else:
+                    _register_method_with_aliases(out["ckpts_by_method_pct"], meth, ck, pct=pct)
 
-    # Also pick up standalone ckpt_*.json files if model_*.json wasn't written yet
-    for p in sorted(existing_dir.rglob(f"ckpt_{model_key}__*.json")):
+    for p in sorted(existing_dir.rglob(f"part_a_selection_{model_key}.json")):
         try:
-            ck = json.loads(p.read_text())
+            sd = json.loads(p.read_text())
         except Exception:
             continue
-        meth = str(ck.get("method", ""))
-        pct = int(ck.get("prune_pct", -1))
-        if meth == "intact" and pct == 0 and out["intact_ckpt"] is None:
-            out["intact_ckpt"] = ck
-        elif (meth, pct) not in out["ckpts_by_method_pct"]:
-            out["ckpts_by_method_pct"][(meth, pct)] = ck
-        if pct == 25 and meth not in out["masks_25"] and "pruned_layers_ordered" in ck:
-            out["masks_25"][meth] = [int(x) for x in ck["pruned_layers_ordered"]]
+        for m, sdata in sd.get("selections", {}).items():
+            if isinstance(sdata, Mapping) and "layers_25" in sdata:
+                _register_method_with_aliases(out["masks_25"], str(m), [int(x) for x in sdata["layers_25"]])
+
+    # Also pick up standalone ckpt_*.json and ckpt_parta_*.json files
+    for pat in (f"ckpt_{model_key}__*.json", f"ckpt_parta_{model_key}__*.json"):
+        for p in sorted(existing_dir.rglob(pat)):
+            try:
+                ck = json.loads(p.read_text())
+            except Exception:
+                continue
+            meth = str(ck.get("method", ""))
+            pct = int(ck.get("prune_pct", -1))
+            if meth == "intact" and pct == 0 and out["intact_ckpt"] is None:
+                out["intact_ckpt"] = ck
+            elif pct in PRUNE_PCTS:
+                _register_method_with_aliases(out["ckpts_by_method_pct"], meth, ck, pct=pct)
+            if pct == 25 and "pruned_layers_ordered" in ck:
+                _register_method_with_aliases(
+                    out["masks_25"], meth, [int(x) for x in ck["pruned_layers_ordered"]]
+                )
 
     return out
 
@@ -1159,23 +2039,45 @@ def _compute_fallback_mask_25(
     n_L = len(_get_decoder_layers(model))
     k_15, k_25 = compute_prune_counts(n_L)
     candidates = list(range(1, n_L - 1))
+    canon = canonicalize_pruning_method(method)
 
-    if method == "shortgpt_bi":
+    if canon == "shortgpt_bi":
         bi = compute_shortgpt_bi_scores(model, tokenizer, wt2_texts, device=device)
         return sorted(candidates, key=lambda l: (float(bi[l]), int(l)))[:k_25]
 
-    if method == "sleb_bi_greedy":
-        sel = select_sleb_bi_greedy(model, tokenizer, wt2_texts=wt2_texts, device=device, k_15=k_15, k_25=k_25)
+    if canon == "iter_bi_greedy":
+        sel = select_iter_bi_greedy(
+            model, tokenizer, wt2_texts=wt2_texts, device=device, k_15=k_15, k_25=k_25
+        )
         return list(sel["layers_25"])
 
-    if method == "mchi_det_greedy_prot_l2":
+    if canon == "sleb_ppl_greedy":
+        sel = select_sleb_ppl_greedy(
+            model,
+            tokenizer,
+            wt2_texts,
+            device,
+            k_15=k_15,
+            k_25=k_25,
+            wt2_token_ids=wt2_ids,
+            dry=dry,
+        )
+        return list(sel["layers_25"])
+
+    if canon == "reverse_last_k":
+        return list(select_reverse_last_k(n_L, k_15=k_15, k_25=k_25)["layers_25"])
+
+    if canon == "reverse_penult_k":
+        return list(select_reverse_penult_k(n_L, k_15=k_15, k_25=k_25)["layers_25"])
+
+    if canon == "mchi_det_greedy_prot_l2":
         prebuilt = build_fast_mchi_det_inputs(tokenizer, seed=SELECTION_PROBE_SEED, dry=dry)
         sel = select_mchi_det_greedy_prot_l2(
             model, tokenizer, prebuilt_mchi_inputs=prebuilt, device=device, k_15=k_15, k_25=k_25
         )
         return list(sel["layers_25"])
 
-    if method == "mchi_det_greedy":
+    if canon == "mchi_det_greedy":
         prebuilt = build_fast_mchi_det_inputs(tokenizer, seed=SELECTION_PROBE_SEED, dry=dry)
         base_m = float(fast_mchi_det_score(model, tokenizer, prebuilt, device)["mchi_det"])
         chosen: list[int] = []
@@ -1194,7 +2096,7 @@ def _compute_fallback_mask_25(
             chosen.append(int(best_i))
         return chosen
 
-    if method == "wt2_kld_greedy":
+    if canon == "wt2_kld_greedy":
         fast_ref = build_fast_wt2_ref_cache(
             model, wt2_ids, device=device, chunk_len=32 if dry else 512, n_chunks=2 if dry else 4, batch_size=2
         )
@@ -1313,18 +2215,28 @@ def build_exp20d_summary_tables(
 
     part_a_table: dict[str, Any] = {}
     combined_a = list(part_a_records) + list(existing_ref_records)
-    part_a_display_methods = (
+    preferred_order = [
         "shortgpt_bi",
-        "sleb_bi_greedy",
+        "iter_bi_greedy",
+        "sleb_ppl_greedy",
+        "reverse_last_k",
+        "reverse_penult_k",
         "wt2_kld_greedy",
         "mchi_det_greedy",
         "mchi_det_greedy_prot_l2",
         "two_axis_greedy",
-    )
+    ]
+    seen_a_methods = [canonicalize_pruning_method(str(r.get("method", ""))) for r in combined_a if r.get("method")]
+    part_a_display_methods = list(dict.fromkeys(preferred_order + seen_a_methods))
     for pct in PRUNE_PCTS:
         pct_tbl: dict[str, Any] = {}
         for m in part_a_display_methods:
-            m_rows = [r for r in combined_a if r.get("method") == m and int(r.get("prune_pct", -1)) == pct]
+            m_rows = [
+                r
+                for r in combined_a
+                if canonicalize_pruning_method(str(r.get("method", ""))) == m
+                and int(r.get("prune_pct", -1)) == pct
+            ]
             if m_rows:
                 pct_tbl[m] = _agg_ckpt_rows(m_rows)
         part_a_table[f"{pct}pct"] = pct_tbl
@@ -1361,21 +2273,27 @@ def build_exp20d_summary_tables(
 
 def render_exp20d_markdown(summary: Mapping[str, Any]) -> str:
     tables = summary["tables"]
-    heal_mix = str(summary.get("heal_mix", summary.get("heal_config", {}).get("heal_mix", "wt2")))
+    heal_cfg = summary.get("heal_config", {})
+    heal_mix = str(summary.get("heal_mix", heal_cfg.get("heal_mix", "wt2")))
+    heal_mode = str(summary.get("heal_mode", heal_cfg.get("heal_mode", "lora")))
     mix_desc = (
         "50% GSM8K `train` + 50% WikiText-2 `train` alternating chunks"
         if heal_mix == "gsm8k_wt2"
         else "WikiText-2 `train` split only"
     )
+    mode_cfg_s = (
+        f"`heal_mode=lu_partial_last3`, `lr={heal_cfg.get('lr', DEFAULT_PARTIAL_FT_LR)}`"
+        if heal_mode == "lu_partial_last3"
+        else f"`heal_mode=lora`, `r={heal_cfg.get('lora_r', 16)}`, `alpha={heal_cfg.get('lora_alpha', 32.0)}`, `lr={heal_cfg.get('lr', 2e-4)}`"
+    )
     lines = [
-        "# Exp 20D — Pruning Ablations (`sleb_bi_greedy` & `mchi_det_greedy_prot_l2`) + Post-Pruning LoRA Healing",
-        f"- Part A Models: `{summary['part_a_models']}` | Part B Heal Models: `{summary['heal_models']}` | Dry: `{summary['dry']}`",
+        "# Exp 20D — Pruning Baselines (`iter_bi_greedy`, `sleb_ppl_greedy`, `reverse_last_k`, `reverse_penult_k`, `mchi_det_greedy_prot_l2`) + Post-Pruning Healing",
+        f"- Part A Models: `{summary['part_a_models']}` (`methods={summary.get('part_a_methods', [])}`) | Part B Heal Models: `{summary['heal_models']}` | Dry: `{summary['dry']}`",
         f"- Eval counts: `GSM8K={summary['eval_counts']['n_gsm']}`, `ARC={summary['eval_counts']['n_arc']}`, "
         f"`Passkey-2K={summary['eval_counts']['n_pk']}`, `MultiKey-3K={summary['eval_counts']['n_mk_pk']}`",
-        f"- Healing config: `heal_mix={heal_mix}`, `r={summary['heal_config']['lora_r']}`, `alpha={summary['heal_config']['lora_alpha']}`, "
-        f"`steps={summary['heal_config']['steps']}`, `seq_len={summary['heal_config']['seq_len']}`, "
-        f"`grad_accum={summary['heal_config']['grad_accum']}`, `bs={summary['heal_config']['batch_size']}`, "
-        f"`lr={summary['heal_config']['lr']}` ({mix_desc})",
+        f"- Healing config: {mode_cfg_s}, `heal_mix={heal_mix}`, "
+        f"`steps={heal_cfg['steps']}`, `seq_len={heal_cfg['seq_len']}`, "
+        f"`grad_accum={heal_cfg['grad_accum']}`, `bs={heal_cfg['batch_size']}` ({mix_desc})",
         "",
     ]
 
@@ -1400,7 +2318,7 @@ def render_exp20d_markdown(summary: Mapping[str, Any]) -> str:
     pb = tables.get("part_b_healed_25pct", {})
     if pb:
         lines += [
-            f"## Part B — 25%-Pruned Post-Pruning LoRA Recovery Healing (`heal_mix={heal_mix}`, Before → After, Mean Across Models)",
+            f"## Part B — 25%-Pruned Post-Pruning Recovery Healing (`heal_mode={heal_mode}`, `heal_mix={heal_mix}`, Before → After, Mean Across Models)",
             "| Method | N | Before Down | After Down | ΔDown | Before GSM | After GSM | Before PPL | After PPL | Before M-CHI-det | After M-CHI-det |",
             "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
         ]
@@ -1433,7 +2351,7 @@ def render_exp20d_markdown(summary: Mapping[str, Any]) -> str:
 
     if summary["healed_records"]:
         lines += [
-            "## Per-Model Part B Healing Breakdown (25% Pruned, Before → After)",
+            f"## Per-Model Part B Healing Breakdown (25% Pruned, `heal_mode={heal_mode}`, Before → After)",
             "| Model | Method | Layers | Before→After Down | ΔDown | Before→After GSM | Before→After PPL | Loss (Start→End) | NaN Steps | Restore Drift |",
             "|---|---|---|---|---:|---|---|---|---:|---:|",
         ]
@@ -1457,6 +2375,120 @@ def render_exp20d_markdown(summary: Mapping[str, Any]) -> str:
 # ---------------------------------------------------------------------------
 # Main Orchestrator
 # ---------------------------------------------------------------------------
+
+def _load_local_part_a_cache(
+    out_dir: Path,
+    model_key: str,
+) -> tuple[dict[str, Any], dict[tuple[str, int], dict[str, Any]]]:
+    """Load any already-saved `part_a_selection_{model}.json` and `ckpt_parta_{model}__*.json` from `out_dir`."""
+    sel_doc: dict[str, Any] = {}
+    ckpts_by_mp: dict[tuple[str, int], dict[str, Any]] = {}
+
+    sel_path = out_dir / f"part_a_selection_{model_key}.json"
+    if sel_path.exists():
+        try:
+            raw_sel = json.loads(sel_path.read_text())
+            if isinstance(raw_sel, Mapping):
+                sel_doc = dict(raw_sel)
+                norm_sels: dict[str, Any] = {}
+                for mk_s, sdata in dict(sel_doc.get("selections", {})).items():
+                    _register_method_with_aliases(norm_sels, str(mk_s), sdata)
+                sel_doc["selections"] = norm_sels
+        except Exception:
+            sel_doc = {}
+
+    for p in sorted(out_dir.glob(f"ckpt_parta_{model_key}__*.json")):
+        try:
+            ck = json.loads(p.read_text())
+        except Exception:
+            continue
+        meth = str(ck.get("method", ""))
+        pct = int(ck.get("prune_pct", -1))
+        if pct in PRUNE_PCTS:
+            _register_method_with_aliases(ckpts_by_mp, meth, ck, pct=pct)
+
+    return sel_doc, ckpts_by_mp
+
+
+def _run_single_part_a_selector(
+    method: str,
+    *,
+    model: nn.Module,
+    tok: Any,
+    corpora: Mapping[str, Any],
+    device: torch.device,
+    n_L: int,
+    k_15: int,
+    k_25: int,
+    dry: bool,
+    shared_state: dict[str, Any],
+) -> dict[str, Any]:
+    """Execute one requested Part A selector, building shared fast caches lazily only when needed."""
+    canon = canonicalize_pruning_method(method)
+    if canon == "reverse_last_k":
+        return select_reverse_last_k(n_L, k_15=k_15, k_25=k_25)
+    if canon == "reverse_penult_k":
+        return select_reverse_penult_k(n_L, k_15=k_15, k_25=k_25)
+    if canon == "sleb_ppl_greedy":
+        return select_sleb_ppl_greedy(
+            model,
+            tok,
+            corpora["wt2_texts"],
+            device,
+            k_15=k_15,
+            k_25=k_25,
+            wt2_token_ids=corpora["wt2_ids"],
+            dry=dry,
+        )
+    if canon == "iter_bi_greedy":
+        if "fast_ref_cache" not in shared_state:
+            shared_state["fast_ref_cache"] = build_fast_wt2_ref_cache(
+                model,
+                corpora["wt2_ids"],
+                device=device,
+                chunk_len=32 if dry else 512,
+                n_chunks=2 if dry else 4,
+                batch_size=2,
+            )
+        if "prebuilt_mchi" not in shared_state:
+            shared_state["prebuilt_mchi"] = build_fast_mchi_det_inputs(
+                tok, seed=SELECTION_PROBE_SEED, dry=dry
+            )
+            shared_state["base_mchi_out"] = fast_mchi_det_score(
+                model, tok, shared_state["prebuilt_mchi"], device
+            )
+        return select_iter_bi_greedy(
+            model,
+            tok,
+            wt2_texts=corpora["wt2_texts"],
+            device=device,
+            k_15=k_15,
+            k_25=k_25,
+            fast_ref_cache=shared_state["fast_ref_cache"],
+            prebuilt_mchi_inputs=shared_state["prebuilt_mchi"],
+            base_mchi_det=float(shared_state["base_mchi_out"]["mchi_det"]),
+        )
+    if canon == "mchi_det_greedy_prot_l2":
+        if "prebuilt_mchi" not in shared_state:
+            shared_state["prebuilt_mchi"] = build_fast_mchi_det_inputs(
+                tok, seed=SELECTION_PROBE_SEED, dry=dry
+            )
+            shared_state["base_mchi_out"] = fast_mchi_det_score(
+                model, tok, shared_state["prebuilt_mchi"], device
+            )
+        return select_mchi_det_greedy_prot_l2(
+            model,
+            tok,
+            prebuilt_mchi_inputs=shared_state["prebuilt_mchi"],
+            device=device,
+            k_15=k_15,
+            k_25=k_25,
+            base_mchi_out=shared_state["base_mchi_out"],
+        )
+    raise ValueError(
+        f"Unsupported Part A method {method!r} (canonical={canon!r}); expected one of {ALL_PART_A_METHODS}"
+    )
+
 
 def run_exp20d(
     out_dir: Path,
@@ -1487,15 +2519,34 @@ def run_exp20d(
     resume: bool,
     dry: bool,
     heal_mix: str = "wt2",
+    part_a_methods: Sequence[str] = DEFAULT_PART_A_METHODS,
+    heal_mode: str = "lora",
+    partial_ft_lr: float = DEFAULT_PARTIAL_FT_LR,
 ) -> dict[str, Any]:
     if heal_mix not in HEAL_MIX_CHOICES:
         raise ValueError(f"Unsupported heal_mix={heal_mix!r}; expected one of {HEAL_MIX_CHOICES}")
+    if heal_mode not in HEAL_MODE_CHOICES:
+        raise ValueError(f"Unsupported heal_mode={heal_mode!r}; expected one of {HEAL_MODE_CHOICES}")
+
+    part_a_methods_eff = list(
+        dict.fromkeys(canonicalize_pruning_method(m) for m in part_a_methods if str(m).strip())
+    )
+    for pm in part_a_methods_eff:
+        if pm not in ALL_PART_A_METHODS:
+            raise ValueError(
+                f"Unknown Part A method {pm!r}; expected subset of {ALL_PART_A_METHODS}"
+            )
+    heal_methods_eff = list(
+        dict.fromkeys(canonicalize_pruning_method(m) for m in heal_methods if str(m).strip())
+    )
+    effective_lr = float(partial_ft_lr) if heal_mode == "lu_partial_last3" else float(heal_lr)
+
     out_dir.mkdir(parents=True, exist_ok=True)
 
     # Effective dry-run sizing
     if dry:
-        part_a_list = [] if skip_part_a else ["dry_pruning_8l"]
-        heal_list = [] if skip_part_b else ["dry_pruning_8l"]
+        part_a_list = [] if (skip_part_a or not part_a_methods_eff) else ["dry_pruning_8l"]
+        heal_list = [] if (skip_part_b or not heal_methods_eff) else ["dry_pruning_8l"]
         n_gsm_eff = min(4, int(n_gsm))
         n_arc_eff = min(4, int(n_arc))
         n_pk_eff = min(2, int(n_pk))
@@ -1505,8 +2556,8 @@ def run_exp20d(
         heal_grad_accum_eff = min(2, int(heal_grad_accum))
         heal_batch_size_eff = 1
     else:
-        part_a_list = [] if skip_part_a else list(part_a_models)
-        heal_list = [] if skip_part_b else list(heal_models)
+        part_a_list = [] if (skip_part_a or not part_a_methods_eff) else list(part_a_models)
+        heal_list = [] if (skip_part_b or not heal_methods_eff) else list(heal_models)
         n_gsm_eff = int(n_gsm)
         n_arc_eff = int(n_arc)
         n_pk_eff = int(n_pk)
@@ -1522,7 +2573,10 @@ def run_exp20d(
         raw_m = json.loads(masks_json.read_text())
         for mk, md in raw_m.items():
             if isinstance(md, Mapping):
-                explicit_masks[str(mk)] = {str(k): [int(x) for x in v] for k, v in md.items()}
+                m_dict: dict[str, list[int]] = {}
+                for k, v in md.items():
+                    _register_method_with_aliases(m_dict, str(k), [int(x) for x in v])
+                explicit_masks[str(mk)] = m_dict
 
     per_model_results: dict[str, Any] = {}
     all_part_a_records: list[dict[str, Any]] = []
@@ -1532,7 +2586,10 @@ def run_exp20d(
     for m_idx, mkey in enumerate(all_models):
         run_a_here = (mkey in part_a_list) and (not skip_part_a)
         run_b_here = (mkey in heal_list) and (not skip_part_b)
-        model_json_path = out_dir / f"model_{mkey}.json"
+        model_json_name = (
+            f"model_{mkey}.json" if heal_mode == "lora" else f"model_{mkey}__{heal_mode}.json"
+        )
+        model_json_path = out_dir / model_json_name
 
         existing = discover_existing_exp20c_artifacts(existing_pruning_dir, mkey)
         if run_a_here:
@@ -1541,13 +2598,59 @@ def run_exp20d(
                     if (ref_m, pct) in existing["ckpts_by_method_pct"]:
                         all_existing_ref_records.append(existing["ckpts_by_method_pct"][(ref_m, pct)])
 
-        if resume and model_json_path.exists():
-            mdata = json.loads(model_json_path.read_text())
-            per_model_results[mkey] = mdata
-            all_part_a_records.extend(mdata.get("part_a_checkpoints", []))
-            all_healed_records.extend(mdata.get("healed_checkpoints", []))
-            print(f"\n[RESUME] Loaded completed Exp 20D model artifact {model_json_path.name}", flush=True)
-            continue
+        # Only fast-skip loading the model under --resume when ALL requested Part A & Part B ckpts exist!
+        if resume:
+            need_a_ok = True
+            if run_a_here:
+                for meth in part_a_methods_eff:
+                    for pct in PRUNE_PCTS:
+                        cand_paths = [out_dir / f"ckpt_parta_{mkey}__{meth}_{pct}pct.json"]
+                        if meth == "iter_bi_greedy":
+                            cand_paths.append(
+                                out_dir / f"ckpt_parta_{mkey}__sleb_bi_greedy_{pct}pct.json"
+                            )
+                        if not any(cp.exists() for cp in cand_paths):
+                            need_a_ok = False
+                            break
+                    if not need_a_ok:
+                        break
+            need_b_ok = True
+            if run_b_here:
+                for hm in heal_methods_eff:
+                    hp = out_dir / _healed_ckpt_filename(mkey, hm, heal_mode)
+                    if not hp.exists() and hm == "iter_bi_greedy":
+                        hp = out_dir / _healed_ckpt_filename(mkey, "sleb_bi_greedy", heal_mode)
+                    if not hp.exists():
+                        need_b_ok = False
+                        break
+
+            if need_a_ok and need_b_ok and model_json_path.exists():
+                mdata = json.loads(model_json_path.read_text())
+                per_model_results[mkey] = mdata
+                if run_a_here:
+                    _, local_ckpts = _load_local_part_a_cache(out_dir, mkey)
+                    loaded_a: list[dict[str, Any]] = []
+                    for pct in PRUNE_PCTS:
+                        for meth in part_a_methods_eff:
+                            if (meth, pct) in local_ckpts:
+                                r_copy = copy.deepcopy(local_ckpts[(meth, pct)])
+                                r_copy["method"] = meth
+                                loaded_a.append(r_copy)
+                    all_part_a_records.extend(loaded_a or mdata.get("part_a_checkpoints", []))
+                if run_b_here:
+                    loaded_b: list[dict[str, Any]] = []
+                    for hm in heal_methods_eff:
+                        hp = out_dir / _healed_ckpt_filename(mkey, hm, heal_mode)
+                        if not hp.exists() and hm == "iter_bi_greedy":
+                            hp = out_dir / _healed_ckpt_filename(mkey, "sleb_bi_greedy", heal_mode)
+                        if hp.exists():
+                            loaded_b.append(json.loads(hp.read_text()))
+                    all_healed_records.extend(loaded_b or mdata.get("healed_checkpoints", []))
+                print(
+                    f"\n[RESUME] Loaded completed Exp 20D model artifact {model_json_path.name}",
+                    flush=True,
+                )
+                continue
 
         t0_model = time.time()
         if dry:
@@ -1574,7 +2677,8 @@ def run_exp20d(
         k_15, k_25 = compute_prune_counts(n_L)
         print(
             f"\n================ [Exp 20D] Model: {mkey} ({repo_id}) | L={n_L} -> k_15={k_15}, k_25={k_25} "
-            f"| PartA={run_a_here} PartB={run_b_here} dtype={compute_dtype} ================",
+            f"| PartA={run_a_here} ({part_a_methods_eff if run_a_here else []}) "
+            f"| PartB={run_b_here} (mode={heal_mode}) dtype={compute_dtype} ================",
             flush=True,
         )
 
@@ -1592,11 +2696,11 @@ def run_exp20d(
             flush=True,
         )
 
-        # Resolve intact reference record (reuse harvested T4 intact if available, else evaluate live)
+        # Resolve intact reference record (reuse harvested T4/AWS intact if available, else evaluate live)
         intact_rec: dict[str, Any] | None = existing.get("intact_ckpt")
         if intact_rec is None:
             intact_ckpt_path = out_dir / f"ckpt_parta_{mkey}__intact_0pct.json"
-            if resume and intact_ckpt_path.exists():
+            if intact_ckpt_path.exists():
                 intact_rec = json.loads(intact_ckpt_path.read_text())
             else:
                 intact_rec = _evaluate_pruned_checkpoint(
@@ -1632,101 +2736,108 @@ def run_exp20d(
                 flush=True,
             )
 
-        # -------------------------------------------------------------------
-        # Part A — `sleb_bi_greedy` + `mchi_det_greedy_prot_l2`
-        # -------------------------------------------------------------------
-        part_a_selection: dict[str, Any] = {}
+        # Always preload any already-saved Part A selections/checkpoints in `out_dir` so Part B can reuse them!
+        part_a_selection, part_a_by_method_pct = _load_local_part_a_cache(out_dir, mkey)
         part_a_checkpoints: list[dict[str, Any]] = []
-        part_a_by_method_pct: dict[tuple[str, int], dict[str, Any]] = {}
 
+        # -------------------------------------------------------------------
+        # Part A — Requested Pruning Selectors (`--part-a-methods`)
+        # -------------------------------------------------------------------
         if run_a_here:
             sel_path = out_dir / f"part_a_selection_{mkey}.json"
-            if resume and sel_path.exists():
-                part_a_selection = json.loads(sel_path.read_text())
-                print(f"  [RESUME] Loaded {sel_path.name}", flush=True)
-            else:
-                fast_ref_cache = build_fast_wt2_ref_cache(
-                    model,
-                    corpora["wt2_ids"],
-                    device=device,
-                    chunk_len=32 if dry else 512,
-                    n_chunks=2 if dry else 4,
-                    batch_size=2,
-                )
-                prebuilt_mchi = build_fast_mchi_det_inputs(tok, seed=SELECTION_PROBE_SEED, dry=dry)
-                base_mchi_out = fast_mchi_det_score(model, tok, prebuilt_mchi, device)
+            if not resume:
+                part_a_selection = {}
+            sels_map: dict[str, Any] = dict(part_a_selection.get("selections", {}))
+            missing_a_methods = [m for m in part_a_methods_eff if m not in sels_map]
 
-                sel_sleb = select_sleb_bi_greedy(
-                    model,
-                    tok,
-                    wt2_texts=corpora["wt2_texts"],
-                    device=device,
-                    k_15=k_15,
-                    k_25=k_25,
-                    fast_ref_cache=fast_ref_cache,
-                    prebuilt_mchi_inputs=prebuilt_mchi,
-                    base_mchi_det=float(base_mchi_out["mchi_det"]),
-                )
-                # Release fast WT2 cache BEFORE zero-data `mchi_det_greedy_prot_l2`
-                release_fast_wt2_ref_cache(fast_ref_cache)
+            if missing_a_methods:
+                shared_sel_state: dict[str, Any] = {}
+                try:
+                    for meth in missing_a_methods:
+                        sel_res = _run_single_part_a_selector(
+                            meth,
+                            model=model,
+                            tok=tok,
+                            corpora=corpora,
+                            device=device,
+                            n_L=n_L,
+                            k_15=k_15,
+                            k_25=k_25,
+                            dry=dry,
+                            shared_state=shared_sel_state,
+                        )
+                        _register_method_with_aliases(sels_map, meth, sel_res)
+                finally:
+                    if "fast_ref_cache" in shared_sel_state:
+                        release_fast_wt2_ref_cache(shared_sel_state["fast_ref_cache"])
+                    shared_sel_state.clear()
+                    _cleanup()
 
-                sel_prot = select_mchi_det_greedy_prot_l2(
-                    model,
-                    tok,
-                    prebuilt_mchi_inputs=prebuilt_mchi,
-                    device=device,
-                    k_15=k_15,
-                    k_25=k_25,
-                    base_mchi_out=base_mchi_out,
-                )
-                del prebuilt_mchi
-                _cleanup()
-
+                # Persist canonical method keys cleanly in `part_a_selection_{mkey}.json`
+                clean_sels = {
+                    k: v
+                    for k, v in sels_map.items()
+                    if not (k == "sleb_bi_greedy" and "iter_bi_greedy" in sels_map)
+                }
                 part_a_selection = {
                     "model_key": mkey,
                     "n_layers": int(n_L),
                     "k_15": int(k_15),
                     "k_25": int(k_25),
                     "selection_seed": SELECTION_PROBE_SEED,
-                    "selections": {
-                        "sleb_bi_greedy": sel_sleb,
-                        "mchi_det_greedy_prot_l2": sel_prot,
-                    },
+                    "selections": clean_sels,
                 }
                 atomic_write_json(sel_path, strip_non_json(part_a_selection))
                 sync_dir_to_s3(out_dir, s3_sync_prefix)
+                # Keep in-memory alias map for downstream lookup
+                part_a_selection["selections"] = sels_map
+            else:
+                print(f"  [RESUME] Loaded all requested Part A selections from {sel_path.name}", flush=True)
 
-            for meth in PART_A_METHODS:
+            for meth in part_a_methods_eff:
                 sm = part_a_selection["selections"][meth]
-                extra = (
-                    f" | differs_vs_oneshot={sm['differs_from_oneshot_25']} (J25={sm['jaccard_vs_oneshot_25']})"
-                    if meth == "sleb_bi_greedy"
-                    else f" | protected={sm['protected_layers']}"
-                )
+                if meth == "iter_bi_greedy":
+                    extra = f" | differs_vs_oneshot={sm['differs_from_oneshot_25']} (J25={sm['jaccard_vs_oneshot_25']})"
+                elif meth == "sleb_ppl_greedy":
+                    ep = sm.get("step0_endpoint_nll", {})
+                    extra = (
+                        f" | step0_L0_nll={ep.get('layer_0_nll', 0.0):.3f} "
+                        f"L{n_L-1}_nll={ep.get('layer_last_nll', 0.0):.3f} "
+                        f"neither_endpoint_min={ep.get('neither_endpoint_is_global_min')}"
+                    )
+                else:
+                    extra = f" | protected={sm.get('protected_layers', [])}"
                 print(
                     f"    [PartA Select | {meth:24s}] 15%={sm['layers_15']} | 25%={sm['layers_25']} "
                     f"({sm['selection_elapsed_sec']}s){extra}",
                     flush=True,
                 )
 
-            # Seed deduplication map with exact-set matches from existing Exp 20C-2 ckpts ONLY within same run
             evaluated_part_a_by_set: dict[frozenset[int], tuple[str, dict[str, Any]]] = {}
 
             for pct in PRUNE_PCTS:
                 key_l = f"layers_{pct}"
-                for meth in PART_A_METHODS:
+                for meth in part_a_methods_eff:
                     sm = part_a_selection["selections"][meth]
                     ordered_layers = [int(x) for x in sm[key_l]]
                     layer_fset = frozenset(ordered_layers)
                     ckpt_path = out_dir / f"ckpt_parta_{mkey}__{meth}_{pct}pct.json"
+                    legacy_ckpt_path = (
+                        out_dir / f"ckpt_parta_{mkey}__sleb_bi_greedy_{pct}pct.json"
+                        if meth == "iter_bi_greedy"
+                        else None
+                    )
 
-                    if resume and ckpt_path.exists():
-                        rec = json.loads(ckpt_path.read_text())
+                    if resume and (ckpt_path.exists() or (legacy_ckpt_path is not None and legacy_ckpt_path.exists())):
+                        load_p = ckpt_path if ckpt_path.exists() else legacy_ckpt_path
+                        assert load_p is not None
+                        rec = json.loads(load_p.read_text())
+                        rec["method"] = meth
                         if layer_fset not in evaluated_part_a_by_set:
                             evaluated_part_a_by_set[layer_fset] = (f"{meth}@{pct}%", rec)
                         part_a_checkpoints.append(rec)
-                        part_a_by_method_pct[(meth, pct)] = rec
-                        print(f"  [RESUME] Loaded {ckpt_path.name}", flush=True)
+                        _register_method_with_aliases(part_a_by_method_pct, meth, rec, pct=pct)
+                        print(f"  [RESUME] Loaded {load_p.name}", flush=True)
                         continue
 
                     if layer_fset in evaluated_part_a_by_set:
@@ -1764,7 +2875,7 @@ def run_exp20d(
                         evaluated_part_a_by_set[layer_fset] = (f"{meth}@{pct}%", rec)
 
                     part_a_checkpoints.append(rec)
-                    part_a_by_method_pct[(meth, pct)] = rec
+                    _register_method_with_aliases(part_a_by_method_pct, meth, rec, pct=pct)
                     atomic_write_json(ckpt_path, strip_non_json(rec))
                     print(
                         f"  [PartA | {mkey:15s} | {pct:2d}% | {meth:24s}] "
@@ -1778,7 +2889,7 @@ def run_exp20d(
             sync_dir_to_s3(out_dir, s3_sync_prefix)
 
         # -------------------------------------------------------------------
-        # Part B — Post-Pruning Lightweight LoRA Recovery Healing (25% Pruned)
+        # Part B — Post-Pruning Recovery Healing (25% Pruned: `lora` or `lu_partial_last3`)
         # -------------------------------------------------------------------
         healed_checkpoints: list[dict[str, Any]] = []
         if run_b_here:
@@ -1793,7 +2904,7 @@ def run_exp20d(
                 dry=dry,
             )
             print(
-                f"  [PartB Data | heal_mix={heal_mix}] Loaded {len(train_chunks)} chunks x {heal_seq_len_eff} toks "
+                f"  [PartB Data | mode={heal_mode} heal_mix={heal_mix}] Loaded {len(train_chunks)} chunks x {heal_seq_len_eff} toks "
                 f"(gsm8k={heal_data_meta['n_gsm8k_stream_chunks']}, wt2={heal_data_meta['n_wt2_stream_chunks']}; "
                 f"need {n_chunks_needed} chunks = {n_chunks_needed * (heal_seq_len_eff - 1):,} pred toks, {time.time() - t_data:.1f}s)",
                 flush=True,
@@ -1801,7 +2912,7 @@ def run_exp20d(
 
             # Resolve all 25% masks for this model cleanly before taking WeightSnapshot
             resolved_masks: dict[str, tuple[list[int], str]] = {}
-            for hm in heal_methods:
+            for hm in heal_methods_eff:
                 if mkey in explicit_masks and hm in explicit_masks[mkey]:
                     resolved_masks[hm] = (list(explicit_masks[mkey][hm]), "masks_json")
                 elif hm in part_a_selection.get("selections", {}):
@@ -1828,27 +2939,48 @@ def run_exp20d(
                     )
                     resolved_masks[hm] = (comp_mask, "computed_on_the_fly")
 
-            # Backup exact intact weights ONCE before the healing loop
-            with WeightSnapshot(model, target_modules=LORA_TARGET_MODULES) as snapshot:
+            # Choose exact snapshot strategy for `lora` vs `lu_partial_last3`
+            if heal_mode == "lu_partial_last3":
+                union_last3 = sorted({
+                    li
+                    for ord_l, _src in resolved_masks.values()
+                    for li in [i for i in range(n_L) if i not in set(ord_l)][-3:]
+                })
+                snap_ctx: Any = PartialFTWeightSnapshot(model, layer_indices=union_last3)
+            else:
+                snap_ctx = WeightSnapshot(model, target_modules=LORA_TARGET_MODULES)
+
+            with snap_ctx as snapshot:
                 print(
-                    f"  [PartB Snapshot] Backed up {snapshot.n_tensors} Linear weights "
-                    f"({snapshot.total_bytes / (1024**2):.1f} MiB, mode={snapshot.mode})",
+                    f"  [PartB Snapshot | mode={heal_mode}] Backed up {snapshot.n_tensors} tensors "
+                    f"({snapshot.total_bytes / (1024**2):.1f} MiB, storage={snapshot.mode})",
                     flush=True,
                 )
                 healed_by_set: dict[frozenset[int], tuple[str, dict[str, Any]]] = {}
 
-                for hm in heal_methods:
-                    ckpt_heal_path = out_dir / f"ckpt_healed_{mkey}__{hm}_p25.json"
+                for hm in heal_methods_eff:
+                    ckpt_heal_path = out_dir / _healed_ckpt_filename(mkey, hm, heal_mode)
+                    legacy_heal_path = (
+                        out_dir / _healed_ckpt_filename(mkey, "sleb_bi_greedy", heal_mode)
+                        if hm == "iter_bi_greedy"
+                        else None
+                    )
                     ordered_layers, mask_source = resolved_masks[hm]
                     pruned_sorted = sorted(set(int(x) for x in ordered_layers))
                     layer_fset = frozenset(pruned_sorted)
 
-                    if resume and ckpt_heal_path.exists():
-                        hrec = json.loads(ckpt_heal_path.read_text())
+                    if resume and (
+                        ckpt_heal_path.exists()
+                        or (legacy_heal_path is not None and legacy_heal_path.exists())
+                    ):
+                        load_hp = ckpt_heal_path if ckpt_heal_path.exists() else legacy_heal_path
+                        assert load_hp is not None
+                        hrec = json.loads(load_hp.read_text())
+                        hrec["method"] = hm
                         if layer_fset not in healed_by_set:
                             healed_by_set[layer_fset] = (f"{hm}@25%", hrec)
                         healed_checkpoints.append(hrec)
-                        print(f"  [RESUME] Loaded {ckpt_heal_path.name}", flush=True)
+                        print(f"  [RESUME] Loaded {load_hp.name}", flush=True)
                         continue
 
                     # Resolve pre-healing `before` baseline metrics
@@ -1888,7 +3020,7 @@ def run_exp20d(
                         )
                         before_source = "live_eval"
 
-                    # Exact layer-set deduplication across Part B methods (e.g., SmolLM3 prot_l2 == mchi_det_greedy)
+                    # Exact layer-set deduplication across Part B methods within the same heal_mode
                     if layer_fset in healed_by_set:
                         src_label, src_hrec = healed_by_set[layer_fset]
                         hrec = copy.deepcopy(src_hrec)
@@ -1903,7 +3035,7 @@ def run_exp20d(
                         hrec["heal_delta_downstream_pp"] = hrec["healing_deltas"]["delta_downstream_pp"]
                         hrec["heal_delta_gsm8k_pp"] = hrec["healing_deltas"]["delta_gsm8k_pp"]
                         print(
-                            f"  [PartB | {mkey:15s} | 25% | {hm:24s}] DEDUP<-{src_label} | "
+                            f"  [PartB | {mkey:15s} | 25% | {hm:24s} | {heal_mode}] DEDUP<-{src_label} | "
                             f"Down={100*before_rec['heldout_downstream_mean']:4.1f}%->{100*hrec['after']['heldout_downstream_mean']:4.1f}% "
                             f"({hrec['healing_deltas']['delta_downstream_pp']:+5.1f}pp) "
                             f"PPL={before_rec['wt2_ppl']:5.1f}->{hrec['after']['wt2_ppl']:5.1f}",
@@ -1911,29 +3043,48 @@ def run_exp20d(
                         )
                     else:
                         print(
-                            f"  [PartB Heal Start | {mkey:15s} | {hm:24s}] layers={pruned_sorted} (src={mask_source})",
+                            f"  [PartB Heal Start | {mkey:15s} | {hm:24s} | mode={heal_mode}] "
+                            f"layers={pruned_sorted} (src={mask_source})",
                             flush=True,
                         )
                         try:
-                            train_stats = run_lora_recovery_healing(
-                                model,
-                                pruned_layers=pruned_sorted,
-                                train_chunks=train_chunks,
-                                device=device,
-                                steps=heal_steps_eff,
-                                grad_accum=heal_grad_accum_eff,
-                                batch_size=heal_batch_size_eff,
-                                lr=heal_lr,
-                                weight_decay=0.0,
-                                grad_clip=1.0,
-                                lora_r=lora_r,
-                                lora_alpha=lora_alpha,
-                                target_modules=LORA_TARGET_MODULES,
-                                init_seed=HEAL_INIT_SEED,
-                                grad_checkpointing=grad_checkpointing,
-                                heal_mix=heal_mix,
-                            )
-                            # Re-evaluate the exact held-out suite on the merged, unwrapped healed model
+                            if heal_mode == "lu_partial_last3":
+                                train_stats = run_lu_partial_ft_healing(
+                                    model,
+                                    pruned_layers=pruned_sorted,
+                                    train_chunks=train_chunks,
+                                    device=device,
+                                    steps=heal_steps_eff,
+                                    grad_accum=heal_grad_accum_eff,
+                                    batch_size=heal_batch_size_eff,
+                                    lr=effective_lr,
+                                    weight_decay=0.0,
+                                    grad_clip=1.0,
+                                    grad_checkpointing=grad_checkpointing,
+                                    heal_mix=heal_mix,
+                                )
+                                after_method_tag = f"{hm}__healed_lu_partial_last3"
+                            else:
+                                train_stats = run_lora_recovery_healing(
+                                    model,
+                                    pruned_layers=pruned_sorted,
+                                    train_chunks=train_chunks,
+                                    device=device,
+                                    steps=heal_steps_eff,
+                                    grad_accum=heal_grad_accum_eff,
+                                    batch_size=heal_batch_size_eff,
+                                    lr=effective_lr,
+                                    weight_decay=0.0,
+                                    grad_clip=1.0,
+                                    lora_r=lora_r,
+                                    lora_alpha=lora_alpha,
+                                    target_modules=LORA_TARGET_MODULES,
+                                    init_seed=HEAL_INIT_SEED,
+                                    grad_checkpointing=grad_checkpointing,
+                                    heal_mix=heal_mix,
+                                )
+                                after_method_tag = f"{hm}__healed"
+
                             after_rec = _evaluate_pruned_checkpoint(
                                 model,
                                 tok,
@@ -1941,7 +3092,7 @@ def run_exp20d(
                                 repo_id=repo_id,
                                 arch_family=arch_family,
                                 n_layers=n_L,
-                                method=f"{hm}__healed",
+                                method=after_method_tag,
                                 prune_pct=25,
                                 pruned_layers_ordered=ordered_layers,
                                 ref_cache=ref_cache,
@@ -1959,9 +3110,10 @@ def run_exp20d(
                             _cleanup()
 
                         assert restore_drift == 0.0, (
-                            f"Weight restoration drift detected after {mkey}/{hm}: {restore_drift}"
+                            f"Weight restoration drift detected after {mkey}/{hm} ({heal_mode}): {restore_drift}"
                         )
                         train_stats["restore_max_abs_drift"] = float(restore_drift)
+                        train_stats["heal_mode"] = str(heal_mode)
                         train_stats["heal_mix"] = str(heal_mix)
                         train_stats["dataset"] = str(heal_data_meta["dataset"])
                         train_stats["interleave_pattern"] = str(heal_data_meta["interleave_pattern"])
@@ -1976,6 +3128,7 @@ def run_exp20d(
                             "arch_family": arch_family,
                             "n_layers": int(n_L),
                             "method": hm,
+                            "heal_mode": str(heal_mode),
                             "heal_mix": str(heal_mix),
                             "prune_pct": 25,
                             "n_pruned_layers": len(pruned_sorted),
@@ -2011,7 +3164,7 @@ def run_exp20d(
                         }
                         healed_by_set[layer_fset] = (f"{hm}@25%", hrec)
                         print(
-                            f"  [PartB Done | {mkey:15s} | {hm:24s}] "
+                            f"  [PartB Done | {mkey:15s} | {hm:24s} | mode={heal_mode}] "
                             f"Loss={train_stats['initial_loss']:.3f}->{train_stats['final_loss']:.3f} "
                             f"(nan={train_stats['n_nan_steps']}, {train_stats['train_elapsed_sec']:.0f}s) | "
                             f"GSM={100*before_rec['heldout_gsm8k_acc']:4.1f}%->{100*after_rec['heldout_gsm8k_acc']:4.1f}% "
@@ -2029,6 +3182,14 @@ def run_exp20d(
                     atomic_write_json(ckpt_heal_path, strip_non_json(hrec))
                     sync_dir_to_s3(out_dir, s3_sync_prefix)
 
+        clean_sel_view = dict(part_a_selection)
+        if isinstance(clean_sel_view.get("selections"), Mapping):
+            clean_sel_view["selections"] = {
+                k: v
+                for k, v in clean_sel_view["selections"].items()
+                if not (k == "sleb_bi_greedy" and "iter_bi_greedy" in clean_sel_view["selections"])
+            }
+
         model_data: dict[str, Any] = {
             "schema_version": SCHEMA_VERSION,
             "model_key": mkey,
@@ -2037,9 +3198,10 @@ def run_exp20d(
             "n_layers": int(n_L),
             "k_15": int(k_15),
             "k_25": int(k_25),
+            "heal_mode": str(heal_mode),
             "heal_mix": str(heal_mix),
             "intact_ref": _compact_metrics_view(intact_rec),
-            "part_a_selection": part_a_selection,
+            "part_a_selection": clean_sel_view,
             "part_a_checkpoints": part_a_checkpoints,
             "healed_checkpoints": healed_checkpoints,
             "model_elapsed_sec": round(time.time() - t0_model, 2),
@@ -2064,11 +3226,12 @@ def run_exp20d(
         "schema_version": SCHEMA_VERSION,
         "experiment": "exp20d_pruning_ablations_and_repair",
         "dry": bool(dry),
+        "heal_mode": str(heal_mode),
         "heal_mix": str(heal_mix),
         "part_a_models": list(part_a_list),
         "heal_models": list(heal_list),
-        "part_a_methods": list(PART_A_METHODS),
-        "heal_methods": list(heal_methods),
+        "part_a_methods": list(part_a_methods_eff),
+        "heal_methods": list(heal_methods_eff),
         "prune_pcts": list(PRUNE_PCTS),
         "seeds": {
             "selection_probe_seed": SELECTION_PROBE_SEED,
@@ -2083,6 +3246,7 @@ def run_exp20d(
             "n_mk_pk": n_mk_pk_eff,
         },
         "heal_config": {
+            "heal_mode": str(heal_mode),
             "heal_mix": str(heal_mix),
             "dataset": heal_dataset_label(heal_mix, dry=dry),
             "lora_r": int(lora_r),
@@ -2092,7 +3256,9 @@ def run_exp20d(
             "seq_len": heal_seq_len_eff,
             "grad_accum": heal_grad_accum_eff,
             "batch_size": heal_batch_size_eff,
-            "lr": float(heal_lr),
+            "lr": float(effective_lr),
+            "heal_lr": float(heal_lr),
+            "partial_ft_lr": float(partial_ft_lr),
             "weight_decay": 0.0,
             "grad_clip": 1.0,
             "grad_checkpointing": bool(grad_checkpointing),
@@ -2103,10 +3269,19 @@ def run_exp20d(
         "part_a_records": all_part_a_records,
         "healed_records": all_healed_records,
     }
-    atomic_write_json(out_dir / "summary.json", strip_non_json(summary))
-    (out_dir / "summary.md").write_text(render_exp20d_markdown(summary))
+    md_out = render_exp20d_markdown(summary)
+    if heal_mode == "lora":
+        atomic_write_json(out_dir / "summary.json", strip_non_json(summary))
+        (out_dir / "summary.md").write_text(md_out)
+    else:
+        atomic_write_json(out_dir / f"summary_{heal_mode}.json", strip_non_json(summary))
+        (out_dir / f"summary_{heal_mode}.md").write_text(md_out)
+        if not (out_dir / "summary.json").exists():
+            atomic_write_json(out_dir / "summary.json", strip_non_json(summary))
+            (out_dir / "summary.md").write_text(md_out)
+
     sync_dir_to_s3(out_dir, s3_sync_prefix)
-    print(f"\n[Exp 20D DONE] Saved summary.json & summary.md to {out_dir}", flush=True)
+    print(f"\n[Exp 20D DONE | mode={heal_mode}] Saved summary artifacts to {out_dir}", flush=True)
     return summary
 
 
@@ -2117,14 +3292,43 @@ def _parse_csv_models(raw: str) -> list[str]:
     return [m.strip() for m in cleaned.split(",") if m.strip()]
 
 
+def _parse_part_a_methods(raw: str) -> list[str]:
+    cleaned = raw.strip()
+    if not cleaned or cleaned.lower() == "none":
+        return []
+    if cleaned.lower() == "all":
+        return list(ALL_PART_A_METHODS)
+    return [canonicalize_pruning_method(m) for m in cleaned.split(",") if m.strip()]
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(
-        description="Exp 20D — Iterative BI (`sleb_bi_greedy`), Penultimate-Protected Zero-Data `mchi_det_greedy_prot_l2`, and Post-Pruning LoRA Recovery Healing"
+        description=(
+            "Exp 20D — Iterative BI (`iter_bi_greedy`), True SLEB (`sleb_ppl_greedy`), "
+            "Reverse-Last-k / Reverse-Penult-k, Penultimate-Protected `mchi_det_greedy_prot_l2`, "
+            "and Post-Pruning LoRA / Lu Partial-FT Recovery Healing"
+        )
     )
     ap.add_argument("--out-dir", type=Path, required=True)
     ap.add_argument("--models", type=str, default=",".join(DEFAULT_PART_A_MODELS))
+    ap.add_argument(
+        "--part-a-methods",
+        type=str,
+        default=",".join(DEFAULT_PART_A_METHODS),
+        help=(
+            f"Comma-separated Part A pruning selectors from {ALL_PART_A_METHODS} "
+            "(or 'all' for all 5 methods; legacy 'sleb_bi_greedy' maps to 'iter_bi_greedy')."
+        ),
+    )
     ap.add_argument("--heal-models", type=str, default=",".join(DEFAULT_HEAL_MODELS))
     ap.add_argument("--heal-methods", type=str, default=",".join(DEFAULT_HEAL_METHODS))
+    ap.add_argument(
+        "--heal-mode",
+        type=str,
+        choices=list(HEAL_MODE_CHOICES),
+        default="lora",
+        help="Post-pruning healing mode: 'lora' (default) or 'lu_partial_last3' (Lu et al. arXiv:2411.15558 last-3 active blocks + norm + lm_head).",
+    )
     ap.add_argument("--existing-pruning-dir", type=Path, default=DEFAULT_EXISTING_PRUNING_DIR)
     ap.add_argument("--masks-json", type=Path, default=None)
     ap.add_argument("--skip-part-a", action="store_true")
@@ -2142,6 +3346,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--heal-grad-accum", type=int, default=4)
     ap.add_argument("--heal-batch-size", type=int, default=1)
     ap.add_argument("--heal-lr", type=float, default=2e-4)
+    ap.add_argument("--partial-ft-lr", type=float, default=DEFAULT_PARTIAL_FT_LR)
     ap.add_argument("--lora-r", type=int, default=16)
     ap.add_argument("--lora-alpha", type=float, default=32.0)
     ap.add_argument("--grad-checkpointing", action="store_true")
@@ -2162,8 +3367,9 @@ def main(argv: list[str] | None = None) -> int:
     device = _resolve_device(args.device)
     compute_dtype = _resolve_dtype(args.dtype, device, bool(args.dry))
     part_a_models = _parse_csv_models(args.models)
+    part_a_methods = _parse_part_a_methods(args.part_a_methods)
     heal_models = _parse_csv_models(args.heal_models)
-    heal_methods = _parse_csv_models(args.heal_methods)
+    heal_methods = [canonicalize_pruning_method(m) for m in _parse_csv_models(args.heal_methods)]
 
     run_exp20d(
         args.out_dir,
@@ -2193,6 +3399,9 @@ def main(argv: list[str] | None = None) -> int:
         resume=bool(args.resume),
         dry=bool(args.dry),
         heal_mix=str(args.heal_mix),
+        part_a_methods=part_a_methods,
+        heal_mode=str(args.heal_mode),
+        partial_ft_lr=float(args.partial_ft_lr),
     )
     return 0
 

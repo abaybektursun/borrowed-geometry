@@ -25,23 +25,31 @@ from studies.borrowed_geometry.experiments.exp20c_circuit_pruning import (
     make_dry_pruning_model,
 )
 from studies.borrowed_geometry.experiments.exp20d_pruning_ablations_and_repair import (
+    ALL_PART_A_METHODS,
     DEFAULT_EXISTING_PRUNING_DIR,
     DEFAULT_HEAL_METHODS,
     HARVESTED_EXP20C_25PCT_MASKS,
     HEAL_DATA_SEED,
     LORA_TARGET_MODULES,
     LoRALinear,
+    PartialFTWeightSnapshot,
     WeightSnapshot,
     build_gsm8k_train_chunks,
     build_heal_train_chunks,
     build_wt2_train_chunks,
+    canonicalize_pruning_method,
     discover_existing_exp20c_artifacts,
     inject_lora_adapters,
     main as exp20d_main,
     merge_and_unwrap_lora,
     run_lora_recovery_healing,
+    run_lu_partial_ft_healing,
+    select_iter_bi_greedy,
     select_mchi_det_greedy_prot_l2,
+    select_reverse_last_k,
+    select_reverse_penult_k,
     select_sleb_bi_greedy,
+    select_sleb_ppl_greedy,
 )
 
 
@@ -333,13 +341,17 @@ def test_exp20d_dry_run_end_to_end_resume_and_harvested_masks(tmp_path: Path) ->
     assert (out_dir / "model_dry_pruning_8l.json").exists()
     assert (out_dir / "part_a_selection_dry_pruning_8l.json").exists()
 
-    # Part A checkpoints (2 methods x {15%, 25%})
-    for meth in ("sleb_bi_greedy", "mchi_det_greedy_prot_l2"):
+    # Part A checkpoints (2 default methods x {15%, 25%}; canonical iter_bi_greedy)
+    assert select_sleb_bi_greedy is select_iter_bi_greedy
+    assert canonicalize_pruning_method("sleb_bi_greedy") == "iter_bi_greedy"
+    for meth in ("iter_bi_greedy", "mchi_det_greedy_prot_l2"):
         for pct in (15, 25):
             p = out_dir / f"ckpt_parta_dry_pruning_8l__{meth}_{pct}pct.json"
             assert p.exists(), f"Missing Part A checkpoint {p.name}"
             ck = json.loads(p.read_text())
             assert ck["prune_pct"] == pct
+            assert "pairwise_top2_flip_rate" in ck
+            assert "margin_slope_c" in ck
             if meth == "mchi_det_greedy_prot_l2":
                 assert {0, 6, 7}.isdisjoint(ck["pruned_layers_sorted"])
             else:
@@ -378,7 +390,7 @@ def test_exp20d_dry_run_end_to_end_resume_and_harvested_masks(tmp_path: Path) ->
     assert len(summ["healed_records"]) == 4
 
     md = (out_dir / "summary.md").read_text()
-    assert "sleb_bi_greedy" in md
+    assert "iter_bi_greedy" in md
     assert "mchi_det_greedy_prot_l2" in md
     assert "Part B" in md
 
@@ -589,3 +601,263 @@ def test_gsm8k_wt2_heal_mix_50_50_interleaving_monotonic_zero_drift_and_cli_json
     md = (out_dir / "summary.md").read_text()
     assert "heal_mix=gsm8k_wt2" in md
     assert "50% GSM8K" in md
+
+
+# ---------------------------------------------------------------------------
+# (f) True `SLEB` (`sleb_ppl_greedy`), `reverse_last_k`, `reverse_penult_k`, & Legacy `sleb_bi_greedy` Alias
+# ---------------------------------------------------------------------------
+
+def test_sleb_ppl_greedy_reverse_last_k_reverse_penult_k_and_legacy_alias(tmp_path: Path) -> None:
+    """Verify Song et al. ICML 2024 `sleb_ppl_greedy`, Lu `reverse_last_k`, Gromov `reverse_penult_k`, and legacy JSON aliasing."""
+    # 1. Exact analytical layer sets for Lu `reverse_last_k` vs Gromov `reverse_penult_k`
+    rev_last_32 = select_reverse_last_k(32, k_15=5, k_25=8)
+    assert rev_last_32["method"] == "reverse_last_k"
+    assert rev_last_32["selection_elapsed_sec"] == 0.0
+    assert rev_last_32["pruned_15"] == [27, 28, 29, 30, 31]  # includes L-1 = 31!
+    assert rev_last_32["pruned_25"] == [24, 25, 26, 27, 28, 29, 30, 31]
+    assert 31 in rev_last_32["pruned_15"] and 31 in rev_last_32["pruned_25"]
+
+    rev_pen_32 = select_reverse_penult_k(32, k_15=5, k_25=8)
+    assert rev_pen_32["method"] == "reverse_penult_k"
+    assert rev_pen_32["selection_elapsed_sec"] == 0.0
+    assert rev_pen_32["pruned_15"] == [26, 27, 28, 29, 30]  # preserves L-1 = 31!
+    assert rev_pen_32["pruned_25"] == [23, 24, 25, 26, 27, 28, 29, 30]
+    assert 31 not in rev_pen_32["pruned_15"] and 31 not in rev_pen_32["pruned_25"]
+    assert 0 not in rev_pen_32["pruned_25"]
+
+    # 2. Unmocked `select_sleb_ppl_greedy`: interior candidate pool {1..L-2}, step-0 endpoint NLL logged,
+    #    float32 teacher-forced NLL minimization, sorted pruned_15/pruned_25 + ordered layers_15/layers_25.
+    dev = torch.device("cpu")
+    model, tok = make_dry_pruning_model(dev, num_layers=8, seed=20431)
+    wt2_texts = _dummy_wt2_texts()
+
+    sleb_out = select_sleb_ppl_greedy(model, tok, wt2_texts, dev, k_15=1, k_25=3, dry=True)
+    assert sleb_out["method"] == "sleb_ppl_greedy"
+    assert sleb_out["early_barrier"] == 1 and sleb_out["latter_barrier"] == 1
+    assert sleb_out["candidate_layers"] == [1, 2, 3, 4, 5, 6]
+    assert len(sleb_out["order_k25"]) == 3
+    assert len(set(sleb_out["order_k25"])) == 3
+    assert {0, 7}.isdisjoint(sleb_out["order_k25"])
+    assert sleb_out["pruned_15"] == sorted(sleb_out["order_k25"][:1])
+    assert sleb_out["pruned_25"] == sorted(sleb_out["order_k25"][:3])
+
+    ep = sleb_out["step0_endpoint_nll"]
+    assert ep["layer_last_idx"] == 7
+    assert math.isfinite(ep["layer_0_nll"]) and math.isfinite(ep["layer_last_nll"])
+    assert ep["min_interior_layer"] == sleb_out["order_k25"][0]
+    assert isinstance(ep["neither_endpoint_is_global_min"], bool)
+
+    # Verify step-1 winner equals argmin_j NLL across remaining_nll_scores[1..6]
+    tr0 = sleb_out["greedy_trace"][0]
+    rem0 = {int(k): float(v) for k, v in tr0["remaining_nll_scores"].items()}
+    assert set(rem0.keys()) == {1, 2, 3, 4, 5, 6}
+    assert tr0["chosen_layer"] == min(rem0, key=lambda j: (rem0[j], j))
+
+    # Controlled iterative NLL state-shift check: bypassing step-1 winner L3 flips L5 vs L2 at step 2
+    # while endpoints L0 & L7 have artificially tiny NLL (0.01) that MUST be ignored due to barriers!
+    def _state_nll(m: nn.Module, _batches, _dev) -> float:
+        byp = _active_bypassed_layers(m)
+        if byp in (frozenset({0}), frozenset({7})):
+            return 0.01  # tempting endpoints — barriers MUST prevent selecting 0 or 7!
+        if len(byp) == 0:
+            return 2.0
+        if len(byp) == 1:
+            only = next(iter(byp))
+            return {1: 3.5, 2: 2.4, 3: 2.1, 4: 3.2, 5: 2.9, 6: 3.8}[only]
+        if 3 in byp:
+            other = next(iter(byp - {3}))
+            return {1: 3.9, 2: 3.4, 4: 3.6, 5: 2.2, 6: 4.1}[other]
+        return 5.0
+
+    with patch(
+        "studies.borrowed_geometry.experiments.exp20d_pruning_ablations_and_repair._eval_sleb_calibration_nll",
+        side_effect=_state_nll,
+    ):
+        sleb_ctrl = select_sleb_ppl_greedy(model, tok, wt2_texts, dev, k_15=1, k_25=2, dry=True)
+
+    assert sleb_ctrl["order_k25"] == [3, 5]  # one-shot NLL would have picked [3, 2]!
+    assert sleb_ctrl["pruned_25"] == [3, 5]
+    assert sleb_ctrl["step0_endpoint_nll"]["layer_0_nll"] == pytest.approx(0.01)
+    assert sleb_ctrl["step0_endpoint_nll"]["layer_last_nll"] == pytest.approx(0.01)
+    assert sleb_ctrl["step0_endpoint_nll"]["neither_endpoint_is_global_min"] is False
+
+    # 3. Verify `--part-a-methods sleb_ppl_greedy,reverse_last_k,reverse_penult_k` runs ONLY the 3 new selectors
+    #    and legacy `sleb_bi_greedy` saved JSONs are recognized under `iter_bi_greedy`!
+    legacy_dir = tmp_path / "legacy_pruning"
+    legacy_dir.mkdir()
+    (legacy_dir / "part_a_selection_dry_pruning_8l.json").write_text(
+        json.dumps({"selections": {"sleb_bi_greedy": {"layers_15": [2], "layers_25": [2, 4]}}})
+    )
+    art = discover_existing_exp20c_artifacts(legacy_dir, "dry_pruning_8l")
+    assert art["masks_25"]["iter_bi_greedy"] == [2, 4]
+    assert art["masks_25"]["sleb_bi_greedy"] == [2, 4]
+
+    out_new_a = tmp_path / "exp20d_new_part_a"
+    rc = exp20d_main(
+        [
+            "--out-dir", str(out_new_a),
+            "--part-a-methods", "sleb_ppl_greedy,reverse_last_k,reverse_penult_k",
+            "--skip-part-b",
+            "--device", "cpu",
+            "--dtype", "float32",
+            "--dry-run",
+        ]
+    )
+    assert rc == 0
+    for meth in ("sleb_ppl_greedy", "reverse_last_k", "reverse_penult_k"):
+        for pct in (15, 25):
+            assert (out_new_a / f"ckpt_parta_dry_pruning_8l__{meth}_{pct}pct.json").exists()
+    assert not (out_new_a / "ckpt_parta_dry_pruning_8l__iter_bi_greedy_25pct.json").exists()
+    assert len(ALL_PART_A_METHODS) == 5
+
+
+# ---------------------------------------------------------------------------
+# (g) Lu et al. Partial Fine-Tuning (`--heal-mode lu_partial_last3`) + Weight-Tying Safeguard
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("tie_weights", [False, True])
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float16])
+def test_lu_partial_last3_tied_and_untied_fp16_fp32_zero_drift_restore_and_cli(
+    tie_weights: bool,
+    dtype: torch.dtype,
+    tmp_path: Path,
+) -> None:
+    """Verify `--heal-mode lu_partial_last3` freezes non-last3 & embed_tokens, unties lm_head safely, descends without GradScaler crash on CPU fp16, and restores 0.0 drift."""
+    from transformers import LlamaConfig, LlamaForCausalLM
+
+    dev = torch.device("cpu")
+    cfg = LlamaConfig(
+        vocab_size=256,
+        hidden_size=64,
+        intermediate_size=128,
+        num_hidden_layers=8,
+        num_attention_heads=4,
+        num_key_value_heads=2,
+        pad_token_id=0,
+        bos_token_id=1,
+        eos_token_id=2,
+        tie_word_embeddings=tie_weights,
+    )
+    torch.manual_seed(20441)
+    model = LlamaForCausalLM(cfg).to(device=dev, dtype=dtype).eval()
+
+    if tie_weights:
+        assert model.lm_head.weight is model.get_input_embeddings().weight
+        assert model.lm_head.weight.data_ptr() == model.get_input_embeddings().weight.data_ptr()
+    orig_embed_ptr = model.get_input_embeddings().weight.data_ptr()
+
+    full_orig_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+    eval_inp = torch.tensor([[1, 8, 15, 23, 31, 47, 56, 68, 79, 84]], dtype=torch.long)
+    with torch.no_grad():
+        intact_logits_before = model(input_ids=eval_inp, use_cache=False).logits.clone()
+
+    fixed_seq = [1, 14, 22, 35, 41, 52, 64, 73, 81, 95, 102, 117, 128, 139, 145, 151,
+                 162, 173, 184, 195, 201, 212, 223, 234, 240, 245, 250, 19, 27, 39, 48, 59]
+    train_chunks = [fixed_seq] * 4
+
+    # Prune tail layers [6, 7] (`reverse_last_k` on L=8, k_25=2) -> active=[0..5], last3=[3, 4, 5]!
+    pruned_layers = [6, 7]
+    expected_last3 = [3, 4, 5]
+    frozen_active_layers = [0, 1, 2]
+
+    with PartialFTWeightSnapshot(model, layer_indices=expected_last3) as snap:
+        assert snap.was_tied is tie_weights
+        stats = run_lu_partial_ft_healing(
+            model,
+            pruned_layers=pruned_layers,
+            train_chunks=train_chunks,
+            device=dev,
+            steps=6,
+            grad_accum=1,
+            batch_size=1,
+            lr=2e-3,
+            weight_decay=0.0,
+            grad_clip=1.0,
+            grad_checkpointing=True,
+        )
+
+        assert stats["heal_mode"] == "lu_partial_last3"
+        assert stats["trained_last3_layers"] == expected_last3
+        assert stats["was_weight_tied"] is tie_weights
+        assert stats["embed_tokens_drift_during_train"] == 0.0
+        assert stats["n_nan_steps"] == 0
+        assert stats["n_skipped_steps"] == 0
+        lc = stats["loss_curve"]
+        assert len(lc) == 6 and lc[-1] < lc[0]
+
+        # Crucial checks BEFORE restore:
+        # 1) embed_tokens.weight suffered strictly 0.0 drift even when tie_word_embeddings=True!
+        assert snap.embed_max_abs_diff(model) == 0.0
+        assert float(
+            (model.get_input_embeddings().weight.detach().cpu() - full_orig_state["model.embed_tokens.weight"]).abs().max().item()
+        ) == 0.0
+        # 2) Frozen upstream layers 0, 1, 2 suffered strictly 0.0 drift!
+        for fli in frozen_active_layers:
+            for pname, p in model.model.layers[fli].named_parameters():
+                orig_t = full_orig_state[f"model.layers.{fli}.{pname}"]
+                assert float((p.detach().cpu() - orig_t).abs().max().item()) == 0.0
+        # 3) Active last3 + norm + lm_head genuinely updated!
+        assert snap.max_abs_diff(model) > 1e-4
+
+        # Restore and verify strictly 0.0 drift + exact re-tying of lm_head.weight!
+        drift = snap.restore(model)
+        assert drift == 0.0
+        assert snap.max_abs_diff(model) == 0.0
+
+    if tie_weights:
+        assert model.lm_head.weight is model.get_input_embeddings().weight
+        assert model.lm_head.weight.data_ptr() == orig_embed_ptr
+
+    for name, cur_tensor in model.state_dict().items():
+        orig_tensor = full_orig_state[name]
+        assert cur_tensor.dtype == orig_tensor.dtype
+        assert float((cur_tensor.detach().cpu() - orig_tensor).abs().max().item()) == 0.0, (
+            f"Non-zero drift after lu_partial_last3 restore on {name}"
+        )
+
+    with torch.no_grad():
+        intact_logits_after = model(input_ids=eval_inp, use_cache=False).logits
+    assert float((intact_logits_after - intact_logits_before).abs().max().item()) == 0.0
+
+    # End-to-end CLI verification (run once on tie_weights=True, fp32): non-colliding filenames vs lora!
+    if tie_weights and dtype == torch.float32:
+        shared_out = tmp_path / "exp20d_shared_lora_and_pft"
+        rc_lora = exp20d_main(
+            [
+                "--out-dir", str(shared_out),
+                "--skip-part-a",
+                "--heal-mode", "lora",
+                "--heal-methods", "reverse_last_k,sleb_ppl_greedy",
+                "--device", "cpu",
+                "--dtype", "float32",
+                "--dry-run",
+            ]
+        )
+        assert rc_lora == 0
+        lora_p = shared_out / "ckpt_healed_dry_pruning_8l__reverse_last_k_p25.json"
+        assert lora_p.exists()
+
+        rc_pft = exp20d_main(
+            [
+                "--out-dir", str(shared_out),
+                "--skip-part-a",
+                "--heal-mode", "lu_partial_last3",
+                "--partial-ft-lr", "1e-5",
+                "--heal-methods", "reverse_last_k,sleb_ppl_greedy",
+                "--device", "cpu",
+                "--dtype", "float32",
+                "--dry-run",
+            ]
+        )
+        assert rc_pft == 0
+        pft_p = shared_out / "ckpt_partb_dry_pruning_8l__reverse_last_k_25pct_healed_lu_partial_last3.json"
+        assert pft_p.exists()
+        assert lora_p.exists()  # LoRA checkpoint NOT overwritten!
+        assert (shared_out / "summary.json").exists()
+        assert (shared_out / "summary_lu_partial_last3.json").exists()
+
+        pft_doc = json.loads(pft_p.read_text())
+        assert pft_doc["heal_mode"] == "lu_partial_last3"
+        assert pft_doc["training"]["heal_mode"] == "lu_partial_last3"
+        assert pft_doc["training"]["restore_max_abs_drift"] == 0.0
+        assert pft_doc["training"]["trained_last3_layers"] == [3, 4, 5]

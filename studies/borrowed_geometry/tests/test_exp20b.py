@@ -58,8 +58,74 @@ def test_wt2_suite_exact_zero_on_identical_parent() -> None:
     assert res["margin_shrinkage_1_minus_c"] == 0.0
     assert res["mean_margin_drop"] == 0.0
     assert res["margin_r2"] == 1.0
+    assert res["pairwise_top2_flip_rate"] == 0.0
     assert res["ppl_ratio"] == pytest.approx(1.0, abs=1e-12)
     assert res["delta_log_wt2_ppl"] == pytest.approx(0.0, abs=1e-12)
+
+
+def test_signed_wu_b4_negative_slope_under_top2_swap_and_zero_margin_filter() -> None:
+    """Verify exact signed Wu, Dhiman & Koshiyama (arXiv:2608.06564 §2.1 & §3) decision-margin shrinkage.
+
+    Catches the legacy unsigned candidate-margin bug: when a degraded candidate swaps the
+    reference top-1 and top-2 logits (`c1 - c2 = -m_ref < 0`), unsigned `cand_top1 - cand_top2`
+    falsely reported `+m_ref` (`c = +1.0`, `1 - c = 0.0`), whereas exact signed fixed-pair Wu B4
+    yields `margin_slope_c < 0.0`, `margin_shrinkage_1_minus_c > 1.0`, and `pairwise_top2_flip_rate == 1.0`.
+    """
+    # 1) Direct fp64 OLS check: zero/non-positive reference margins & non-finite entries filtered out (§2.1),
+    #    and negative slope c < 0 -> shrinkage 1 - c > 1.0 preserved without clamping.
+    m_ref_pos = np.linspace(0.25, 4.5, 120, dtype=np.float64)
+    m_cand_inv = -0.65 * m_ref_pos - 0.12
+    # Prepend m_ref == 0.0 and NaN items with adversarial candidate values that MUST be excluded by mask
+    m_ref_with_zeros = np.concatenate([[0.0, 0.0, -1e-9, float("nan")], m_ref_pos])
+    m_cand_with_outliers = np.concatenate([[999.0, -999.0, 500.0, 1.0], m_cand_inv])
+
+    ols_inv = fit_margin_shrinkage_ols(m_ref_with_zeros, m_cand_with_outliers)
+    assert ols_inv["margin_slope_c"] == pytest.approx(-0.65, abs=1e-12)
+    assert ols_inv["margin_slope_c"] < 0.0
+    assert ols_inv["margin_shrinkage_1_minus_c"] == pytest.approx(1.65, abs=1e-12)
+    assert ols_inv["margin_shrinkage_1_minus_c"] > 1.0
+    assert ols_inv["margin_intercept_b"] == pytest.approx(-0.12, abs=1e-12)
+    assert ols_inv["margin_r2"] == pytest.approx(1.0, abs=1e-12)
+    assert ols_inv["pairwise_top2_flip_rate"] == pytest.approx(1.0, abs=1e-12)
+
+    # 2) Full end-to-end `eval_wt2_diagnostic_suite` test with a candidate wrapper that swaps ONLY
+    #    each position's reference top-1 and top-2 logits (the exact failure mode of unsigned B4!).
+    dev = torch.device("cpu")
+    parent_model, tok = make_dry_model(dev, seed=20219)
+    wt2_ids = _dummy_wt2_ids(tok, n_toks=128)
+    ref_cache = build_wt2_reference_cache(parent_model, wt2_ids, device=dev, chunk_len=32, n_chunks=3)
+
+    class _Top2SwapCandidate(torch.nn.Module):
+        def __init__(self, base: torch.nn.Module, scale: float = 0.80) -> None:
+            super().__init__()
+            self.base = base
+            self.scale = float(scale)
+
+        def forward(self, input_ids: torch.Tensor, use_cache: bool = False):
+            out = self.base(input_ids=input_ids, use_cache=use_cache)
+            lg = out.logits.clone()
+            top2_v, top2_i = torch.topk(lg, k=2, dim=-1)
+            # Swap top-1 and top-2 with attenuation `scale`:
+            # new_c1 = mean - 0.5*scale*m_ref, new_c2 = mean + 0.5*scale*m_ref -> m_cand = -scale * m_ref!
+            mid = 0.5 * (top2_v[..., 0] + top2_v[..., 1])
+            half_m = 0.5 * self.scale * (top2_v[..., 0] - top2_v[..., 1])
+            lg.scatter_(-1, top2_i[..., 0:1], (mid - half_m).unsqueeze(-1))
+            lg.scatter_(-1, top2_i[..., 1:2], (mid + half_m).unsqueeze(-1))
+            out.logits = lg
+            return out
+
+    swap_cand = _Top2SwapCandidate(parent_model, scale=0.80).eval()
+    res_swap = eval_wt2_diagnostic_suite(swap_cand, ref_cache, device=dev)
+
+    assert res_swap["top1_flip_rate"] == pytest.approx(1.0, abs=1e-9)
+    assert res_swap["pairwise_top2_flip_rate"] == pytest.approx(1.0, abs=1e-9)
+    assert res_swap["margin_slope_c"] == pytest.approx(-0.80, abs=1e-5)
+    assert res_swap["margin_slope_c"] < 0.0
+    assert res_swap["margin_shrinkage_1_minus_c"] == pytest.approx(1.80, abs=1e-5)
+    assert res_swap["margin_shrinkage_1_minus_c"] > 1.0
+    assert res_swap["margin_intercept_b"] == pytest.approx(0.0, abs=1e-5)
+    assert res_swap["margin_r2"] == pytest.approx(1.0, abs=1e-5)
+    assert res_swap["mean_margin_cand"] < 0.0
 
 
 def test_wt2_suite_positive_divergence_and_margin_shrinkage_on_perturbed() -> None:
