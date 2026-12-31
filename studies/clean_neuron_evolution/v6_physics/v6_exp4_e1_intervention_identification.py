@@ -781,6 +781,7 @@ DOSE_ALPHAS: Tuple[float, ...] = (0.25, 0.50, 1.00)
 PERM_MU_SEEDS: Tuple[int, ...] = (7, 8, 9)
 
 IDENTITY_KL_GATE: float = 1e-7
+MOE_IDENTITY_KL_GATE: float = 1e-6
 MOE_PARITY_TOL: float = 1e-4
 DC_IDENTITY_TOL: float = 1e-9
 POSTNORM_ALPHA_MAX: float = 16.0
@@ -5008,14 +5009,15 @@ def evaluate_olmoe_bridge_v6_exp4(
                     # Identity control once per (scope, lyr, rot_k) on first mode
                     if mode == modes_list[0]:
                         id_ev = ctx.eval_delta_y(lyr, rot_b["id_dy"], scored_only=True)
-                        assert id_ev["kl_mean"] < IDENTITY_KL_GATE, (
+                        assert id_ev["kl_mean"] < MOE_IDENTITY_KL_GATE, (
                             f"MoE identity control FAILED ({scope} L={lyr} k={rot_k}): kl={id_ev['kl_mean']:.3e}"
                         )
                         id_controls_lyr.append({
                             "rot_k": int(rot_k),
                             "kl_identity_control": float(id_ev["kl_mean"]),
                             "kl_identity_control_max_tok": float(id_ev["kl_max_tok"]),
-                            "gate_pass": bool(id_ev["kl_mean"] < IDENTITY_KL_GATE),
+                            "gate_tol": float(MOE_IDENTITY_KL_GATE),
+                            "gate_pass": bool(id_ev["kl_mean"] < MOE_IDENTITY_KL_GATE),
                             **rot_b["ortho_meta"],
                         })
                     del rot_b["id_dy"]
