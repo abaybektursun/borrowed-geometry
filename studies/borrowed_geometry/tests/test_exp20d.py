@@ -1,0 +1,418 @@
+"""Unit tests for Exp 20D — Iterative BI (`sleb_bi_greedy`), Penultimate-Protected Zero-Data
+`mchi_det_greedy_prot_l2`, and Post-Pruning Pure-PyTorch LoRA Recovery Healing.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import math
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+from studies.borrowed_geometry.experiments.exp20c_circuit_pruning import (
+    _BypassLayer,
+    _get_decoder_layers,
+    build_fast_mchi_det_inputs,
+    bypass_layers_ctx,
+    compute_shortgpt_bi_scores,
+    make_dry_pruning_model,
+)
+from studies.borrowed_geometry.experiments.exp20d_pruning_ablations_and_repair import (
+    DEFAULT_EXISTING_PRUNING_DIR,
+    DEFAULT_HEAL_METHODS,
+    HARVESTED_EXP20C_25PCT_MASKS,
+    LORA_TARGET_MODULES,
+    LoRALinear,
+    WeightSnapshot,
+    build_wt2_train_chunks,
+    discover_existing_exp20c_artifacts,
+    inject_lora_adapters,
+    main as exp20d_main,
+    merge_and_unwrap_lora,
+    run_lora_recovery_healing,
+    select_mchi_det_greedy_prot_l2,
+    select_sleb_bi_greedy,
+)
+
+
+def _dummy_wt2_texts() -> list[str]:
+    base = (
+        "The transformer residual stream routes signals across attention heads and feed-forward layers. "
+        "Removing an upstream layer shifts hidden states entering every downstream block in the stack. "
+    ) * 12
+    return [base[:320]] * 6
+
+
+def _active_bypassed_layers(model: nn.Module) -> frozenset[int]:
+    layers = _get_decoder_layers(model)
+    return frozenset(i for i, lyr in enumerate(layers) if isinstance(lyr, _BypassLayer))
+
+
+# ---------------------------------------------------------------------------
+# (a) Iterative Greedy BI (`sleb_bi_greedy`) vs One-Shot BI
+# ---------------------------------------------------------------------------
+
+def test_sleb_bi_greedy_recomputes_iteratively_and_differs_from_oneshot() -> None:
+    """Verify `sleb_bi_greedy` recomputes BI under active pruning and diverges when removal shifts downstream BI."""
+    dev = torch.device("cpu")
+    model, tok = make_dry_pruning_model(dev, num_layers=8, seed=20411)
+    wt2_texts = _dummy_wt2_texts()
+
+    # 1. Real unmocked synthetic Llama(L=8, d=64): verify iterative recomputation shifts downstream BI
+    oneshot_bi = compute_shortgpt_bi_scores(model, tok, wt2_texts, device=dev)
+    res_real = select_sleb_bi_greedy(
+        model,
+        tok,
+        wt2_texts=wt2_texts,
+        device=dev,
+        k_15=1,
+        k_25=3,
+    )
+
+    assert res_real["candidate_layers"] == [1, 2, 3, 4, 5, 6]
+    assert len(res_real["order_k25"]) == 3
+    assert len(set(res_real["order_k25"])) == 3
+    assert 0 not in res_real["order_k25"] and 7 not in res_real["order_k25"]
+
+    # Step 1 MUST match one-shot Pass 0 lowest BI exactly
+    expected_step1 = min(range(1, 7), key=lambda l: (oneshot_bi[l], l))
+    assert res_real["order_k25"][0] == expected_step1
+    assert res_real["oneshot_bi_order_k25"][0] == expected_step1
+
+    # Verify step 2 actually recomputed BI under bypass_layers_ctx([step1]) -> downstream BI shifts!
+    tr = res_real["greedy_trace"]
+    assert len(tr) == 3
+    bi_step1 = tr[0]["remaining_bi_scores"]
+    bi_step2 = tr[1]["remaining_bi_scores"]
+    assert str(expected_step1) not in bi_step2
+    downstream_layers = [l for l in range(expected_step1 + 1, 7)]
+    if downstream_layers:
+        max_downstream_shift = max(abs(bi_step2[str(l)] - bi_step1[str(l)]) for l in downstream_layers)
+        assert max_downstream_shift > 1e-6, "Downstream BI did not change after bypassing step-1 layer!"
+
+    # 2. Controlled representation-shift scenario: removing step-1 layer L2 flips L3 vs L4 downstream BI
+    #    Pass 0 (pruned={}):  L2=0.05 (min), L4=0.10 (2nd), L3=0.40 -> one-shot picks [2, 4]
+    #    Step 2 (pruned={2}): L3 drops to 0.08 while L4 jumps to 0.55 -> sleb_bi_greedy picks [2, 3]!
+    calls: list[frozenset[int]] = []
+
+    def _state_dependent_bi(m: nn.Module, _tok, _texts, device) -> list[float]:
+        byp = _active_bypassed_layers(m)
+        calls.append(byp)
+        if not byp:
+            return [0.99, 0.30, 0.05, 0.40, 0.10, 0.50, 0.60, 0.99]
+        if byp == frozenset({2}):
+            return [0.99, 0.30, 0.00, 0.08, 0.55, 0.50, 0.60, 0.99]
+        return [0.99, 0.30, 0.00, 0.00, 0.55, 0.50, 0.60, 0.99]
+
+    with patch(
+        "studies.borrowed_geometry.experiments.exp20d_pruning_ablations_and_repair.compute_shortgpt_bi_scores",
+        side_effect=_state_dependent_bi,
+    ):
+        res_shift = select_sleb_bi_greedy(model, tok, wt2_texts=wt2_texts, device=dev, k_15=1, k_25=2)
+
+    assert calls == [frozenset(), frozenset({2})]
+    assert res_shift["oneshot_bi_order_k25"] == [2, 4]
+    assert res_shift["order_k25"] == [2, 3]
+    assert res_shift["layers_25"] == [2, 3]
+    assert res_shift["differs_from_oneshot_25"] is True
+    assert res_shift["differs_from_oneshot_order"] is True
+    assert res_shift["jaccard_vs_oneshot_25"] == pytest.approx(1.0 / 3.0, abs=1e-4)
+
+
+# ---------------------------------------------------------------------------
+# (b) Penultimate-Protected Zero-Data `mchi_det_greedy_prot_l2`
+# ---------------------------------------------------------------------------
+
+def test_mchi_det_greedy_prot_l2_never_selects_0_l2_or_l1() -> None:
+    """Verify `mchi_det_greedy_prot_l2` strictly protects {0, L-2, L-1} even under adversarial temptation."""
+    dev = torch.device("cpu")
+    model, tok = make_dry_pruning_model(dev, num_layers=8, seed=20412)
+    prebuilt = build_fast_mchi_det_inputs(tok, seed=20260701, dry=True)
+
+    # 1. Natural run: standard k_15=1, k_25=2 + exhaustive k_25=5 (all legal candidates 1..L-3)
+    sel_a = select_mchi_det_greedy_prot_l2(model, tok, prebuilt_mchi_inputs=prebuilt, device=dev)
+    sel_b = select_mchi_det_greedy_prot_l2(model, tok, prebuilt_mchi_inputs=prebuilt, device=dev)
+    assert sel_a["order_k25"] == sel_b["order_k25"]  # bit-for-bit deterministic
+    assert sel_a["protected_layers"] == [0, 6, 7]
+    assert sel_a["candidate_layers"] == [1, 2, 3, 4, 5]
+    assert len(sel_a["layers_15"]) == 1
+    assert len(sel_a["layers_25"]) == 2
+    assert {0, 6, 7}.isdisjoint(sel_a["order_k25"])
+
+    sel_all = select_mchi_det_greedy_prot_l2(
+        model, tok, prebuilt_mchi_inputs=prebuilt, device=dev, k_15=2, k_25=5
+    )
+    assert set(sel_all["order_k25"]) == {1, 2, 3, 4, 5}
+    assert {0, 6, 7}.isdisjoint(sel_all["order_k25"])
+
+    # 2. Adversarial temptation test: make L-2 (layer 6) look artificially optimal (0 drop)
+    #    while every legal layer 1..5 has a large positive drop. Protected selector MUST NEVER touch 0, 6, or 7!
+    queried_sets: list[frozenset[int]] = []
+
+    def _adversarial_mchi(m: nn.Module, _tok, _pre, _dev) -> dict[str, float]:
+        byp = _active_bypassed_layers(m)
+        queried_sets.append(byp)
+        # If 0, 6, or 7 were ever queried, give huge reward (score=99.0); legal layers incur large drops
+        if byp & {0, 6, 7}:
+            score = 99.0
+        else:
+            drop_map = {1: 20.0, 2: 5.0, 3: 15.0, 4: 8.0, 5: 30.0}
+            score = 80.0 - sum(drop_map.get(i, 0.0) for i in byp)
+        return {
+            "mchi_det": float(score),
+            "c1_sym": score / 100.0,
+            "c2_sym": score / 100.0,
+            "c4_det": score / 100.0,
+            "c1_acc": 0.8,
+            "c1_margin": 1.0,
+            "c2_acc": 0.8,
+            "c2_margin": 1.0,
+            "c4_acc": 0.8,
+            "c4_margin": 1.0,
+        }
+
+    with patch(
+        "studies.borrowed_geometry.experiments.exp20d_pruning_ablations_and_repair.fast_mchi_det_score",
+        side_effect=_adversarial_mchi,
+    ):
+        sel_adv = select_mchi_det_greedy_prot_l2(model, tok, prebuilt_mchi_inputs=prebuilt, device=dev)
+
+    # Protected layers {0, 6, 7} must NEVER even be queried, let alone chosen!
+    assert all(q.isdisjoint({0, 6, 7}) for q in queried_sets)
+    assert sel_adv["order_k25"] == [2, 4]
+    assert {0, 6, 7}.isdisjoint(sel_adv["order_k25"])
+
+
+# ---------------------------------------------------------------------------
+# (c) Pure-PyTorch `LoRALinear` (fp16 Base / fp32 Adapters), Merge & Exact `0.0` Restore
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("snapshot_mode", ["memory", "disk"])
+def test_lora_fp16_base_fp32_adapters_monotonic_loss_merge_and_zero_drift_restore(
+    snapshot_mode: str,
+) -> None:
+    """Verify fp16 base + fp32 LoRA healing descends monotonically with 0 NaNs, merges cleanly, and restores exact 0.0 drift."""
+    dev = torch.device("cpu")
+    model, tok = make_dry_pruning_model(dev, num_layers=8, seed=20413)
+    # Cast entire base model to float16 (mirroring Colab T4!)
+    model = model.to(dtype=torch.float16).eval()
+
+    # Full pre-healing ground-truth state dict & intact logits
+    full_orig_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+    eval_inp = torch.tensor([[1, 5, 12, 19, 25, 31, 42, 55, 63, 77, 88, 99]], dtype=torch.long)
+    with torch.no_grad():
+        intact_logits_before = model(input_ids=eval_inp, use_cache=False).logits.clone()
+
+    # Verify standalone LoRALinear dtype & merge equivalence in float16 base / float32 adapters
+    lin_fp16 = nn.Linear(32, 48, bias=True, dtype=torch.float16)
+    lora_unit = LoRALinear(lin_fp16, r=8, alpha=16.0)
+    assert lora_unit.base.weight.dtype == torch.float16
+    assert lora_unit.base.weight.requires_grad is False
+    assert lora_unit.lora_A.dtype == torch.float32 and lora_unit.lora_A.requires_grad is True
+    assert lora_unit.lora_B.dtype == torch.float32 and lora_unit.lora_B.requires_grad is True
+    # Zero-init B => exact identity at init
+    x_unit = torch.randn(2, 5, 32, dtype=torch.float16)
+    with torch.no_grad():
+        assert torch.equal(lora_unit(x_unit), lin_fp16(x_unit))
+    # Set non-zero B and verify unmerged vs merged output matches closely in fp16
+    with torch.no_grad():
+        lora_unit.lora_B.normal_(0.0, 0.05)
+        y_unmerged = lora_unit(x_unit).clone()
+        merged_lin = lora_unit.merge_into_base()
+        y_merged = merged_lin(x_unit)
+    assert merged_lin is lin_fp16
+    assert merged_lin.weight.dtype == torch.float16
+    assert float((y_unmerged - y_merged).abs().max().item()) < 5e-3
+
+    # Build a single fixed repeating token sequence so every optimizer step trains on the exact same batch
+    # -> guarantees strictly monotonic causal-LM loss descent on CPU float16 base + float32 LoRA!
+    fixed_seq = [1, 18, 22, 35, 41, 52, 64, 73, 81, 95, 102, 117, 128, 139, 145, 151,
+                 162, 173, 184, 195, 201, 212, 223, 234, 240, 245, 250, 19, 27, 39, 48, 59]
+    train_chunks = [fixed_seq] * 4
+    pruned_layers = [2, 5]
+
+    # Measure unhealed pruned loss on fixed_seq
+    inp_train = torch.tensor([fixed_seq], dtype=torch.long)
+    with bypass_layers_ctx(model, pruned_layers), torch.no_grad():
+        logits_unhealed = model(input_ids=inp_train, use_cache=False).logits
+        loss_unhealed = float(
+            F.cross_entropy(logits_unhealed[:, :-1, :].float().reshape(-1, 256), inp_train[:, 1:].reshape(-1)).item()
+        )
+
+    ram_thresh = 10**9 if snapshot_mode == "memory" else 0
+    with WeightSnapshot(model, target_modules=LORA_TARGET_MODULES, ram_threshold_bytes=ram_thresh) as snap:
+        assert snap.mode == snapshot_mode
+        assert snap.n_tensors == 8 * 7  # 8 layers x 7 target linear projections
+
+        stats = run_lora_recovery_healing(
+            model,
+            pruned_layers=pruned_layers,
+            train_chunks=train_chunks,
+            device=dev,
+            steps=8,
+            grad_accum=1,
+            batch_size=1,
+            lr=3e-3,
+            weight_decay=0.0,
+            grad_clip=1.0,
+            lora_r=16,
+            lora_alpha=32.0,
+            init_seed=20414,
+        )
+
+        # Verify zero NaNs / skipped steps and strictly monotonic causal-LM loss decrease!
+        assert stats["n_nan_steps"] == 0
+        assert stats["n_skipped_steps"] == 0
+        assert stats["n_lora_modules"] == 6 * 7  # 2 bypassed layers skipped -> 6 active layers x 7 linears
+        lc = stats["loss_curve"]
+        assert len(lc) == 8
+        assert all(math.isfinite(v) for v in lc)
+        for i in range(len(lc) - 1):
+            assert lc[i + 1] < lc[i], f"Loss did not decrease monotonically at step {i}: {lc}"
+        assert lc[-1] < lc[0] - 0.5
+
+        # Verify model is completely unwrapped (no LoRALinear, no _BypassLayer) and weights changed via merge!
+        assert not any(isinstance(m, LoRALinear) for m in model.modules())
+        assert not any(isinstance(lyr, _BypassLayer) for lyr in _get_decoder_layers(model))
+        assert snap.max_abs_diff(model) > 1e-4
+
+        # Verify merged pruned model has strictly lower loss than unhealed pruned model
+        with bypass_layers_ctx(model, pruned_layers), torch.no_grad():
+            logits_healed = model(input_ids=inp_train, use_cache=False).logits
+            loss_healed = float(
+                F.cross_entropy(logits_healed[:, :-1, :].float().reshape(-1, 256), inp_train[:, 1:].reshape(-1)).item()
+            )
+        assert loss_healed < loss_unhealed - 0.5
+
+        # Restore intact weights and assert EXACT 0.0 drift across the ENTIRE model!
+        restore_drift = snap.restore(model)
+        assert restore_drift == 0.0
+        assert snap.max_abs_diff(model) == 0.0
+
+    for name, cur_tensor in model.state_dict().items():
+        orig_tensor = full_orig_state[name]
+        assert cur_tensor.dtype == orig_tensor.dtype, f"Dtype drift on {name}"
+        diff = float((cur_tensor.detach().cpu() - orig_tensor).abs().max().item())
+        assert diff == 0.0, f"Non-zero restoration drift on {name}: {diff}"
+
+    with torch.no_grad():
+        intact_logits_after = model(input_ids=eval_inp, use_cache=False).logits
+    assert float((intact_logits_after - intact_logits_before).abs().max().item()) == 0.0
+
+
+# ---------------------------------------------------------------------------
+# (d) End-to-End `--dry-run` Smoke Test + `--resume` + Harvested Mask Verification
+# ---------------------------------------------------------------------------
+
+def test_exp20d_dry_run_end_to_end_resume_and_harvested_masks(tmp_path: Path) -> None:
+    """Verify full Exp 20D CLI `--dry-run` (Part A + Part B), `--resume`, and harvested mask discovery."""
+    out_dir = tmp_path / "exp20d_dry_run"
+    rc = exp20d_main(
+        [
+            "--out-dir", str(out_dir),
+            "--device", "cpu",
+            "--dtype", "float32",
+            "--dry-run",
+        ]
+    )
+    assert rc == 0
+
+    # Top-level summary & markdown
+    assert (out_dir / "summary.json").exists()
+    assert (out_dir / "summary.md").exists()
+    assert (out_dir / "model_dry_pruning_8l.json").exists()
+    assert (out_dir / "part_a_selection_dry_pruning_8l.json").exists()
+
+    # Part A checkpoints (2 methods x {15%, 25%})
+    for meth in ("sleb_bi_greedy", "mchi_det_greedy_prot_l2"):
+        for pct in (15, 25):
+            p = out_dir / f"ckpt_parta_dry_pruning_8l__{meth}_{pct}pct.json"
+            assert p.exists(), f"Missing Part A checkpoint {p.name}"
+            ck = json.loads(p.read_text())
+            assert ck["prune_pct"] == pct
+            if meth == "mchi_det_greedy_prot_l2":
+                assert {0, 6, 7}.isdisjoint(ck["pruned_layers_sorted"])
+            else:
+                assert {0, 7}.isdisjoint(ck["pruned_layers_sorted"])
+
+    # Part B healed checkpoints (`ckpt_healed_{model}__{method}_p25.json`)
+    for hm in DEFAULT_HEAL_METHODS:
+        hp = out_dir / f"ckpt_healed_dry_pruning_8l__{hm}_p25.json"
+        assert hp.exists(), f"Missing Part B healed checkpoint {hp.name}"
+        hd = json.loads(hp.read_text())
+        assert hd["method"] == hm
+        assert hd["prune_pct"] == 25
+        assert hd["n_pruned_layers"] == 2
+        assert "before" in hd and "after" in hd and "healing_deltas" in hd and "training" in hd
+        assert hd["training"]["n_nan_steps"] == 0
+        assert hd["training"]["restore_max_abs_drift"] == 0.0
+        for req_delta in (
+            "delta_gsm8k_pp",
+            "delta_arc_pp",
+            "delta_passkey_2k_pp",
+            "delta_multikey_3k_pp",
+            "delta_downstream_pp",
+            "delta_wt2_ppl",
+            "delta_token_kld",
+            "delta_mchi_det",
+        ):
+            assert req_delta in hd["healing_deltas"]
+            assert math.isfinite(float(hd["healing_deltas"][req_delta]))
+
+    summ = json.loads((out_dir / "summary.json").read_text())
+    assert summ["experiment"] == "exp20d_pruning_ablations_and_repair"
+    assert summ["dry"] is True
+    assert summ["seeds"]["selection_probe_seed"] == 20260701
+    assert summ["seeds"]["final_mchi_eval_seed"] == 20261230
+    assert len(summ["part_a_records"]) == 4
+    assert len(summ["healed_records"]) == 4
+
+    md = (out_dir / "summary.md").read_text()
+    assert "sleb_bi_greedy" in md
+    assert "mchi_det_greedy_prot_l2" in md
+    assert "Part B" in md
+
+    # Verify `--resume` succeeds cleanly on completed directory
+    rc_resume = exp20d_main(
+        [
+            "--out-dir", str(out_dir),
+            "--device", "cpu",
+            "--dtype", "float32",
+            "--resume",
+            "--dry-run",
+        ]
+    )
+    assert rc_resume == 0
+
+    # Verify explicit `--masks-json` loading path
+    masks_file = tmp_path / "custom_masks.json"
+    masks_file.write_text(json.dumps({"dry_pruning_8l": {"shortgpt_bi": [1, 4]}}))
+    out_custom = tmp_path / "exp20d_custom_masks"
+    rc_custom = exp20d_main(
+        [
+            "--out-dir", str(out_custom),
+            "--skip-part-a",
+            "--heal-methods", "shortgpt_bi",
+            "--masks-json", str(masks_file),
+            "--device", "cpu",
+            "--dtype", "float32",
+            "--dry-run",
+        ]
+    )
+    assert rc_custom == 0
+    custom_hd = json.loads((out_custom / "ckpt_healed_dry_pruning_8l__shortgpt_bi_p25.json").read_text())
+    assert custom_hd["pruned_layers_ordered"] == [1, 4]
+    assert custom_hd["mask_source"] == "masks_json"
+
+    # Verify harvested Exp 20C-2 artifact auto-discovery matches embedded registry on this checkout
+    if DEFAULT_EXISTING_PRUNING_DIR.exists():
+        for mk in ("llama32_3b_inst", "falcon3_3b_inst", "qwen25_3b_inst", "smollm3_3b"):
+            art = discover_existing_exp20c_artifacts(DEFAULT_EXISTING_PRUNING_DIR, mk)
+            if art["masks_25"]:
+                for m in ("shortgpt_bi", "wt2_kld_greedy", "mchi_det_greedy"):
+                    assert art["masks_25"][m] == HARVESTED_EXP20C_25PCT_MASKS[mk][m]
