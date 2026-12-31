@@ -1,0 +1,160 @@
+{
+  "schema_version": "exp17.v1",
+  "anchor_model_key": "llama32_3b_inst",
+  "n_items_per_probe": 64,
+  "n_rollouts_p4": 32,
+  "records": {
+    "bf16_intact": {
+      "model_key": "llama32_3b_inst",
+      "mode": "bf16_intact",
+      "seeds": [
+        101,
+        202,
+        303,
+        404,
+        505
+      ],
+      "per_seed": [
+        {
+          "audit_seed": 101,
+          "mchi_v2": 73.44,
+          "chi_v2": 68.85,
+          "p1_margin": 6.076160025596619,
+          "p2_margin": -0.3444620768229167,
+          "p4_acc": 0.890625,
+          "rep4": 0.11537698412698413,
+          "elapsed_sec": 63.46
+        },
+        {
+          "audit_seed": 202,
+          "mchi_v2": 70.1,
+          "chi_v2": 69.77,
+          "p1_margin": 6.023440301418304,
+          "p2_margin": -0.6694539388020834,
+          "p4_acc": 0.84375,
+          "rep4": 0.1423611111111111,
+          "elapsed_sec": 63.29
+        },
+        {
+          "audit_seed": 303,
+          "mchi_v2": 73.34,
+          "chi_v2": 69.49,
+          "p1_margin": 6.162174272537231,
+          "p2_margin": -0.22694905598958334,
+          "p4_acc": 0.921875,
+          "rep4": 0.14737103174603172,
+          "elapsed_sec": 62.44
+        },
+        {
+          "audit_seed": 404,
+          "mchi_v2": 72.67,
+          "chi_v2": 68.95,
+          "p1_margin": 6.024611592292786,
+          "p2_margin": -0.3485921223958333,
+          "p4_acc": 0.96875,
+          "rep4": 0.20882936507936506,
+          "elapsed_sec": 62.56
+        },
+        {
+          "audit_seed": 505,
+          "mchi_v2": 73.86,
+          "chi_v2": 71.11,
+          "p1_margin": 6.034816074371338,
+          "p2_margin": -0.5193684895833334,
+          "p4_acc": 0.953125,
+          "rep4": 0.12301587301587301,
+          "elapsed_sec": 58.93
+        }
+      ],
+      "mchi_v2_mean": 72.682,
+      "mchi_v2_sd": 1.5051644428433748,
+      "passes_sd_lt_1_0": false,
+      "mean_elapsed_sec": 62.136
+    },
+    "bnb_nf4": {
+      "model_key": "llama32_3b_inst",
+      "mode": "bnb_nf4",
+      "seeds": [
+        101,
+        202,
+        303,
+        404,
+        505
+      ],
+      "per_seed": [
+        {
+          "audit_seed": 101,
+          "mchi_v2": 74.77,
+          "chi_v2": 71.55,
+          "p1_margin": 5.98359785079956,
+          "p2_margin": -0.4573567708333333,
+          "p4_acc": 0.921875,
+          "rep4": 0.09871031746031744,
+          "elapsed_sec": 160.72
+        },
+        {
+          "audit_seed": 202,
+          "mchi_v2": 71.15,
+          "chi_v2": 72.34,
+          "p1_margin": 5.94274537563324,
+          "p2_margin": -0.806640625,
+          "p4_acc": 0.90625,
+          "rep4": 0.14280753968253967,
+          "elapsed_sec": 164.16
+        },
+        {
+          "audit_seed": 303,
+          "mchi_v2": 73.22,
+          "chi_v2": 71.16,
+          "p1_margin": 6.094483041763306,
+          "p2_margin": -0.4427083333333333,
+          "p4_acc": 0.953125,
+          "rep4": 0.1501984126984127,
+          "elapsed_sec": 163.68
+        },
+        {
+          "audit_seed": 404,
+          "mchi_v2": 73.62,
+          "chi_v2": 72.82,
+          "p1_margin": 5.980765056610108,
+          "p2_margin": -0.5071614583333334,
+          "p4_acc": 0.953125,
+          "rep4": 0.15240575396825395,
+          "elapsed_sec": 163.29
+        },
+        {
+          "audit_seed": 505,
+          "mchi_v2": 74.66,
+          "chi_v2": 72.86,
+          "p1_margin": 5.947756958007813,
+          "p2_margin": -0.4966634114583333,
+          "p4_acc": 0.96875,
+          "rep4": 0.10584554334554333,
+          "elapsed_sec": 148.05
+        }
+      ],
+      "mchi_v2_mean": 73.484,
+      "mchi_v2_sd": 1.4639433049131338,
+      "passes_sd_lt_1_0": false,
+      "mean_elapsed_sec": 159.98000000000002
+    }
+  },
+  "paired_delta_mchi_v2_per_seed": [
+    1.33,
+    1.05,
+    -0.12,
+    0.95,
+    0.8
+  ],
+  "paired_delta_mchi_v2_mean": 0.802000000000001,
+  "paired_delta_mchi_v2_sd": 0.550517937945716,
+  "gates_per_seed": [
+    "GREEN",
+    "GREEN",
+    "GREEN",
+    "GREEN",
+    "GREEN"
+  ],
+  "gate_agreement_frac": 1.0,
+  "both_arms_sd_lt_1_0": false
+}
