@@ -110,8 +110,38 @@ HELDOUT_MODELS: dict[str, dict[str, Any]] = {
         "arch_family": "granite_scaled",
         "max_pos": 131072,
     },
+    "granite32_2b_inst": {
+        "repo_id": "ibm-granite/granite-3.2-2b-instruct",
+        "fp8_repo_id": None,
+        "arch_family": "granite_scaled",
+        "max_pos": 131072,
+    },
     "llama32_3b_inst": {
         "repo_id": "unsloth/Llama-3.2-3B-Instruct",
+        "fp8_repo_id": None,
+        "arch_family": "llama3_gqa",
+        "max_pos": 131072,
+    },
+    "falcon3_3b_inst": {
+        "repo_id": "tiiuae/Falcon3-3B-Instruct",
+        "fp8_repo_id": None,
+        "arch_family": "falcon3_gqa",
+        "max_pos": 32768,
+    },
+    "qwen25_3b_inst": {
+        "repo_id": "Qwen/Qwen2.5-3B-Instruct",
+        "fp8_repo_id": None,
+        "arch_family": "qwen25_gqa",
+        "max_pos": 32768,
+    },
+    "qwen3_1p7b": {
+        "repo_id": "Qwen/Qwen3-1.7B",
+        "fp8_repo_id": None,
+        "arch_family": "qwen3_qk_norm",
+        "max_pos": 40960,
+    },
+    "llama31_8b_inst": {
+        "repo_id": "unsloth/Meta-Llama-3.1-8B-Instruct",
         "fp8_repo_id": None,
         "arch_family": "llama3_gqa",
         "max_pos": 131072,
@@ -2259,17 +2289,33 @@ def run_exp20b_tribunal(
                 print(f"  [RESUME] Loaded {ckpt_path.name}", flush=True)
                 continue
 
-            with apply_exp20b_regime(model, reg, shortgpt_order=shortgpt_order):
-                rec = _evaluate_single_checkpoint(
-                    model, tok,
-                    model_key=mkey, repo_id=repo_id, arch_family=arch_family, regime=reg,
-                    ref_cache=ref_cache, corpora=corpora, parent_rec=parent_rec,
-                    device=device, n_pk=n_pk_eff, dry=dry,
-                )
+            try:
+                with apply_exp20b_regime(model, reg, shortgpt_order=shortgpt_order):
+                    rec = _evaluate_single_checkpoint(
+                        model, tok,
+                        model_key=mkey, repo_id=repo_id, arch_family=arch_family, regime=reg,
+                        ref_cache=ref_cache, corpora=corpora, parent_rec=parent_rec,
+                        device=device, n_pk=n_pk_eff, dry=dry,
+                    )
+                clean_rec = strip_non_json(rec)
+            except Exception as exc:
+                err_rec = {
+                    "model_key": mkey,
+                    "repo_id": repo_id,
+                    "arch_family": arch_family,
+                    "regime": reg,
+                    "error": f"{type(exc).__name__}: {exc}",
+                }
+                all_records.append(err_rec)
+                atomic_write_json(ckpt_path, strip_non_json(err_rec))
+                sync_dir_to_s3(out_dir, s3_sync_prefix)
+                print(f"  [{mkey:14s} | {reg:18s}] EVAL_ERROR: {type(exc).__name__}: {exc}", flush=True)
+                _cleanup()
+                continue
             if reg == "bf16_intact":
                 parent_rec = rec
             all_records.append(rec)
-            atomic_write_json(ckpt_path, strip_non_json(rec))
+            atomic_write_json(ckpt_path, clean_rec)
             sync_dir_to_s3(out_dir, s3_sync_prefix)
             print(
                 f"  [{mkey:14s} | {reg:18s}] M-CHI2={rec['mchi_v2']:5.1f} (Δ={-rec['delta_mchi_v2_drop']:+5.1f} {rec['mchi_v2_gate']:6s}) | "
@@ -2310,21 +2356,38 @@ def run_exp20b_tribunal(
                     _cleanup()
                     continue
 
-                rec = _evaluate_single_checkpoint(
-                    qmodel, tok,
-                    model_key=mkey,
-                    repo_id=str(mspec["fp8_repo_id"]) if reg == "hf_fp8_official" else repo_id,
-                    arch_family=arch_family,
-                    regime=reg,
-                    ref_cache=ref_cache,
-                    corpora=corpora,
-                    parent_rec=parent_rec,
-                    device=device,
-                    n_pk=n_pk_eff,
-                    dry=dry,
-                )
+                try:
+                    rec = _evaluate_single_checkpoint(
+                        qmodel, tok,
+                        model_key=mkey,
+                        repo_id=str(mspec["fp8_repo_id"]) if reg == "hf_fp8_official" else repo_id,
+                        arch_family=arch_family,
+                        regime=reg,
+                        ref_cache=ref_cache,
+                        corpora=corpora,
+                        parent_rec=parent_rec,
+                        device=device,
+                        n_pk=n_pk_eff,
+                        dry=dry,
+                    )
+                    clean_rec = strip_non_json(rec)
+                except Exception as exc:
+                    err_rec = {
+                        "model_key": mkey,
+                        "repo_id": str(mspec["fp8_repo_id"]) if reg == "hf_fp8_official" else repo_id,
+                        "arch_family": arch_family,
+                        "regime": reg,
+                        "error": f"{type(exc).__name__}: {exc}",
+                    }
+                    all_records.append(err_rec)
+                    atomic_write_json(ckpt_path, strip_non_json(err_rec))
+                    sync_dir_to_s3(out_dir, s3_sync_prefix)
+                    print(f"  [{mkey:14s} | {reg:18s}] EVAL_ERROR: {type(exc).__name__}: {exc}", flush=True)
+                    del qmodel
+                    _cleanup()
+                    continue
                 all_records.append(rec)
-                atomic_write_json(ckpt_path, strip_non_json(rec))
+                atomic_write_json(ckpt_path, clean_rec)
                 sync_dir_to_s3(out_dir, s3_sync_prefix)
                 print(
                     f"  [{mkey:14s} | {reg:18s}] M-CHI2={rec['mchi_v2']:5.1f} (Δ={-rec['delta_mchi_v2_drop']:+5.1f} {rec['mchi_v2_gate']:6s}) | "
