@@ -156,6 +156,9 @@ INPLACE_REGIMES: tuple[str, ...] = (
     "kivi_kv_q4",
     "kivi_kv_q3",
     "kivi_kv_q2",
+    "kivi_resid128_q4",
+    "kivi_resid128_q3",
+    "kivi_resid128_q2",
     "w4a4_blk32",
     "w3a16_g128",
     "shortgpt_15",
@@ -428,6 +431,230 @@ def _kivi_quant_key_per_channel(
     return out.to(orig_dtype)
 
 
+def _kivi_resid_quant_key_per_channel(
+    k: Tensor,
+    bits: int,
+    *,
+    group_size: int = 64,
+    residual_len: int = 128,
+    valid_mask: Tensor | None = None,
+    state: dict[str, Any] | None = None,
+) -> Tensor:
+    """Faithful Liu et al. (ICML 2024) KIVI per-channel Key quantization with FP16/BF16 residual buffer.
+
+    - Prefill / full forward pass (`S >= 4`): quantizes ONLY the prefix of length
+      `n_q = max(0, ((n_valid - residual_len) // group_size) * group_size)` per-channel along `S`
+      in groups of `group_size`, keeping the trailing `n_valid - n_q` tokens (at least
+      `min(n_valid, residual_len)` tokens) untouched in full FP16/BF16 precision. Resets streaming
+      decode buffer state in `state`.
+    - Streaming autoregressive decode (`S < 4`, e.g. `S == 1` with `use_cache=True`): keeps newly
+      decoded K tokens in exact full FP16/BF16 precision (identity pass-through) while accumulating
+      per-channel `[buf_min, buf_max]` over `n_decode <= residual_len` steps — NEVER clamping to
+      stale prefill bounds. Once `n_decode > residual_len`, quantizes using the freshly accumulated
+      decode-buffer `[decode_kmin, decode_kmax]` (refreshed every `residual_len` decode tokens).
+    """
+    if k.ndim != 3:
+        return k
+
+    orig_dtype = k.dtype
+    bsz, seq_len, dim = k.shape
+    gs = int(group_size)
+    resid = int(residual_len)
+    qmax = float((1 << int(bits)) - 1)
+
+    if seq_len < 4:
+        if state is None:
+            return k
+        if state.get("bsz") != bsz or state.get("dim") != dim:
+            state["bsz"] = bsz
+            state["dim"] = dim
+            state["n_decode"] = 0
+            state["buf_cnt"] = 0
+            state["buf_min"] = None
+            state["buf_max"] = None
+            state["decode_kmin"] = None
+            state["decode_kmax"] = None
+
+        kf = k.float()
+        cur_min = kf.amin(dim=1, keepdim=True)
+        cur_max = kf.amax(dim=1, keepdim=True)
+        prev_cnt = int(state.get("buf_cnt", 0))
+        if prev_cnt == 0 or state.get("buf_min") is None or state.get("buf_max") is None:
+            buf_min = cur_min
+            buf_max = cur_max
+        else:
+            buf_min = torch.minimum(state["buf_min"].to(device=kf.device, dtype=torch.float32), cur_min)
+            buf_max = torch.maximum(state["buf_max"].to(device=kf.device, dtype=torch.float32), cur_max)
+
+        buf_cnt = prev_cnt + seq_len
+        n_decode = int(state.get("n_decode", 0)) + seq_len
+        state["n_decode"] = n_decode
+
+        if n_decode <= resid:
+            if buf_cnt >= resid:
+                state["decode_kmin"] = buf_min.detach()
+                state["decode_kmax"] = buf_max.detach()
+                state["buf_min"] = None
+                state["buf_max"] = None
+                state["buf_cnt"] = 0
+            else:
+                state["buf_min"] = buf_min.detach()
+                state["buf_max"] = buf_max.detach()
+                state["buf_cnt"] = buf_cnt
+            return k
+
+        # n_decode > resid: quantize with freshly accumulated decode-buffer bounds (never prefill bounds)
+        if (
+            state.get("decode_kmin") is None
+            or state.get("decode_kmax") is None
+            or buf_cnt >= resid
+        ):
+            state["decode_kmin"] = buf_min.detach()
+            state["decode_kmax"] = buf_max.detach()
+            state["buf_min"] = None
+            state["buf_max"] = None
+            state["buf_cnt"] = 0
+        else:
+            state["buf_min"] = buf_min.detach()
+            state["buf_max"] = buf_max.detach()
+            state["buf_cnt"] = buf_cnt
+
+        kmin = state["decode_kmin"].to(device=kf.device, dtype=torch.float32)
+        kmax = state["decode_kmax"].to(device=kf.device, dtype=torch.float32)
+        scale = (kmax - kmin).clamp_min(1e-8) / qmax
+        q = torch.clamp(torch.round((kf - kmin) / scale), 0.0, qmax) * scale + kmin
+        return q.to(orig_dtype)
+
+    if state is not None:
+        state["bsz"] = bsz
+        state["dim"] = dim
+        state["n_decode"] = 0
+        state["buf_cnt"] = 0
+        state["buf_min"] = None
+        state["buf_max"] = None
+        state["decode_kmin"] = None
+        state["decode_kmax"] = None
+
+    if seq_len < resid + gs:
+        return k
+
+    use_mask = (
+        valid_mask is not None
+        and valid_mask.ndim == 2
+        and valid_mask.shape[0] == bsz
+        and valid_mask.shape[1] == seq_len
+    )
+    vm = valid_mask.to(device=k.device, dtype=torch.bool) if use_mask else None
+
+    if vm is None or bool(vm.all().item()):
+        n_q = max(0, ((seq_len - resid) // gs) * gs)
+        if n_q <= 0:
+            return k
+        out = k.clone()
+        prefix = k[:, :n_q, :].float().reshape(bsz, n_q // gs, gs, dim)
+        kmin = prefix.amin(dim=2, keepdim=True)
+        kmax = prefix.amax(dim=2, keepdim=True)
+        scale = (kmax - kmin).clamp_min(1e-8) / qmax
+        q_prefix = torch.clamp(torch.round((prefix - kmin) / scale), 0.0, qmax) * scale + kmin
+        out[:, :n_q, :] = q_prefix.reshape(bsz, n_q, dim).to(orig_dtype)
+        return out
+
+    out_masked: Tensor | None = None
+    for bi in range(bsz):
+        valid_idx = vm[bi].nonzero(as_tuple=False).squeeze(-1)
+        n_valid = int(valid_idx.numel())
+        n_q_i = max(0, ((n_valid - resid) // gs) * gs)
+        if n_q_i <= 0:
+            continue
+        if out_masked is None:
+            out_masked = k.clone()
+        q_idx = valid_idx[:n_q_i]
+        blk = k[bi, q_idx, :].float().reshape(n_q_i // gs, gs, dim)
+        kmin = blk.amin(dim=1, keepdim=True)
+        kmax = blk.amax(dim=1, keepdim=True)
+        scale = (kmax - kmin).clamp_min(1e-8) / qmax
+        q_blk = torch.clamp(torch.round((blk - kmin) / scale), 0.0, qmax) * scale + kmin
+        out_masked[bi, q_idx, :] = q_blk.reshape(n_q_i, dim).to(orig_dtype)
+    return k if out_masked is None else out_masked
+
+
+def _kivi_resid_quant_value_per_token(
+    v: Tensor,
+    bits: int,
+    *,
+    group_size: int = 64,
+    residual_len: int = 128,
+    valid_mask: Tensor | None = None,
+    state: dict[str, Any] | None = None,
+) -> Tensor:
+    """Faithful Liu et al. (ICML 2024) KIVI per-token Value quantization with FP16/BF16 residual buffer.
+
+    - Prefill / full forward pass (`S >= 4`): quantizes ONLY the prefix of length
+      `n_q = max(0, ((n_valid - residual_len) // group_size) * group_size)` per-token along the
+      channel dimension `D` in groups of `group_size`, keeping the trailing `n_valid - n_q` tokens
+      untouched in full FP16/BF16 precision. Resets streaming decode counter in `state`.
+    - Streaming autoregressive decode (`S < 4`, e.g. `S == 1` with `use_cache=True`): keeps newly
+      decoded V tokens in exact full FP16/BF16 precision while `n_decode <= residual_len`, and
+      quantizes per-token along `D` once `n_decode > residual_len`.
+    """
+    if v.ndim != 3:
+        return v
+
+    bsz, seq_len, dim = v.shape
+    gs = int(group_size)
+    resid = int(residual_len)
+
+    if seq_len < 4:
+        if state is None:
+            return v
+        if state.get("bsz") != bsz or state.get("dim") != dim:
+            state["bsz"] = bsz
+            state["dim"] = dim
+            state["n_decode"] = 0
+        n_decode = int(state.get("n_decode", 0)) + seq_len
+        state["n_decode"] = n_decode
+        if n_decode <= resid:
+            return v
+        return _kivi_quant_asym_last_dim(v, bits=bits, group_size=gs)
+
+    if state is not None:
+        state["bsz"] = bsz
+        state["dim"] = dim
+        state["n_decode"] = 0
+
+    if seq_len < resid + gs:
+        return v
+
+    use_mask = (
+        valid_mask is not None
+        and valid_mask.ndim == 2
+        and valid_mask.shape[0] == bsz
+        and valid_mask.shape[1] == seq_len
+    )
+    vm = valid_mask.to(device=v.device, dtype=torch.bool) if use_mask else None
+
+    if vm is None or bool(vm.all().item()):
+        n_q = max(0, ((seq_len - resid) // gs) * gs)
+        if n_q <= 0:
+            return v
+        out = v.clone()
+        out[:, :n_q, :] = _kivi_quant_asym_last_dim(v[:, :n_q, :], bits=bits, group_size=gs)
+        return out
+
+    out_masked: Tensor | None = None
+    for bi in range(bsz):
+        valid_idx = vm[bi].nonzero(as_tuple=False).squeeze(-1)
+        n_valid = int(valid_idx.numel())
+        n_q_i = max(0, ((n_valid - resid) // gs) * gs)
+        if n_q_i <= 0:
+            continue
+        if out_masked is None:
+            out_masked = v.clone()
+        q_idx = valid_idx[:n_q_i]
+        out_masked[bi, q_idx, :] = _kivi_quant_asym_last_dim(v[bi, q_idx, :], bits=bits, group_size=gs)
+    return v if out_masked is None else out_masked
+
+
 @contextlib.contextmanager
 def apply_exp20b_regime(
     model: nn.Module,
@@ -489,6 +716,44 @@ def apply_exp20b_regime(
                 attn = layer.self_attn
                 handles.append(attn.k_proj.register_forward_hook(_make_k_hook(bits)))
                 handles.append(attn.v_proj.register_forward_hook(_make_v_hook(bits)))
+
+        elif regime in ("kivi_resid128_q4", "kivi_resid128_q3", "kivi_resid128_q2"):
+            bits = int(regime[-1])
+
+            def _make_k_resid_hook(b: int):
+                layer_state: dict[str, Any] = {}
+
+                def _hook(_m: nn.Module, _inp: Any, out: Tensor) -> Tensor:
+                    return _kivi_resid_quant_key_per_channel(
+                        out,
+                        bits=b,
+                        group_size=64,
+                        residual_len=128,
+                        valid_mask=_ACTIVE_KIVI_MASK,
+                        state=layer_state,
+                    )
+
+                return _hook
+
+            def _make_v_resid_hook(b: int):
+                layer_state: dict[str, Any] = {}
+
+                def _hook(_m: nn.Module, _inp: Any, out: Tensor) -> Tensor:
+                    return _kivi_resid_quant_value_per_token(
+                        out,
+                        bits=b,
+                        group_size=64,
+                        residual_len=128,
+                        valid_mask=_ACTIVE_KIVI_MASK,
+                        state=layer_state,
+                    )
+
+                return _hook
+
+            for layer in layers:
+                attn = layer.self_attn
+                handles.append(attn.k_proj.register_forward_hook(_make_k_resid_hook(bits)))
+                handles.append(attn.v_proj.register_forward_hook(_make_v_resid_hook(bits)))
 
         elif regime == "w3a16_g128":
             with torch.no_grad():

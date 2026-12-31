@@ -11,7 +11,10 @@ import pytest
 import torch
 
 from studies.borrowed_geometry.experiments.exp20b_track_b_sota_head_to_head import (
+    DEFAULT_REGIMES,
     INPLACE_REGIMES,
+    _kivi_resid_quant_key_per_channel,
+    _kivi_resid_quant_value_per_token,
     _score_next_token_candidates_batched,
     apply_exp20b_regime,
     build_wt2_reference_cache,
@@ -120,7 +123,13 @@ def test_all_inplace_regimes_perturb_and_restore_exact_state() -> None:
                 cur_step_logits = model(
                     input_ids=x_step, past_key_values=cur_out.past_key_values, use_cache=True
                 ).logits.clone()
-            if reg != "bf16_intact":
+            if reg == "bf16_intact" or reg.startswith("kivi_resid128_"):
+                # Short prefill (S=16 < 192) & first decode step stay in FP16/BF16 residual buffer
+                assert float((cur_logits - base_logits).abs().max().item()) == 0.0, f"{reg} perturbed short prefill!"
+                assert float((cur_step_logits - base_step_logits).abs().max().item()) == 0.0, (
+                    f"{reg} perturbed residual-buffer decode!"
+                )
+            else:
                 assert float((cur_logits - base_logits).abs().max().item()) > 1e-6, f"{reg} had zero prefill effect!"
                 assert float((cur_step_logits - base_step_logits).abs().max().item()) > 1e-6, (
                     f"{reg} had zero cached-decode effect!"
@@ -160,6 +169,143 @@ def test_all_inplace_regimes_perturb_and_restore_exact_state() -> None:
             r_lg = am(input_ids=x_prefill, attention_mask=attn_mask, use_cache=False).logits.clone()
         assert float((r_lg - b_lg).abs().max().item()) == 0.0
     _ = tok
+
+
+def test_kivi_resid128_faithful_residual_buffer_and_restoration() -> None:
+    """Verify Liu et al. (ICML 2024) KIVI R=128, G=64 residual-buffer regimes."""
+    resid_regimes = ("kivi_resid128_q4", "kivi_resid128_q3", "kivi_resid128_q2")
+    for reg in resid_regimes:
+        assert reg in INPLACE_REGIMES
+        assert reg not in DEFAULT_REGIMES
+
+    # 1) Direct kernel verification: prefix ((S - 128) // 64) * 64 quantized, trailing >=128 exact,
+    #    left-padded mask respected, and S==1 decode steps 1..128 exact without stale prefill clamping.
+    g = torch.Generator().manual_seed(202407)
+    for bits in (4, 3, 2):
+        # Short prefills (S < 192) -> n_q = 0 (exact identity)
+        for s_short in (16, 128, 191):
+            x_short = torch.randn((2, s_short, 64), generator=g)
+            k_state: dict = {}
+            v_state: dict = {}
+            assert torch.equal(
+                _kivi_resid_quant_key_per_channel(x_short, bits=bits, state=k_state), x_short
+            )
+            assert torch.equal(
+                _kivi_resid_quant_value_per_token(x_short, bits=bits, state=v_state), x_short
+            )
+
+        # Long prefills (S >= 192) -> ONLY prefix n_q = ((S - 128) // 64) * 64 quantized
+        for s_long in (192, 200, 256, 512):
+            n_q = ((s_long - 128) // 64) * 64
+            x_long = torch.randn((2, s_long, 64), generator=g)
+            k_state = {}
+            v_state = {}
+            k_out = _kivi_resid_quant_key_per_channel(x_long, bits=bits, state=k_state)
+            v_out = _kivi_resid_quant_value_per_token(x_long, bits=bits, state=v_state)
+
+            assert float((k_out[:, :n_q, :] - x_long[:, :n_q, :]).abs().max().item()) > 1e-3
+            assert float((v_out[:, :n_q, :] - x_long[:, :n_q, :]).abs().max().item()) > 1e-3
+            assert torch.equal(k_out[:, n_q:, :], x_long[:, n_q:, :])
+            assert torch.equal(v_out[:, n_q:, :], x_long[:, n_q:, :])
+
+        # Left-padded mask: row 0 has 156 valid (<192 -> untouched), row 1 has 236 valid (n_q=64 -> [20:84] quantized)
+        x_pad = torch.randn((2, 256, 64), generator=g)
+        vm = torch.zeros((2, 256), dtype=torch.long)
+        vm[0, 100:] = 1
+        vm[1, 20:] = 1
+        k_pad = _kivi_resid_quant_key_per_channel(x_pad, bits=bits, valid_mask=vm, state={})
+        v_pad = _kivi_resid_quant_value_per_token(x_pad, bits=bits, valid_mask=vm, state={})
+        assert torch.equal(k_pad[0], x_pad[0])
+        assert torch.equal(v_pad[0], x_pad[0])
+        assert torch.equal(k_pad[1, :20, :], x_pad[1, :20, :])
+        assert torch.equal(v_pad[1, :20, :], x_pad[1, :20, :])
+        assert float((k_pad[1, 20:84, :] - x_pad[1, 20:84, :]).abs().max().item()) > 1e-3
+        assert float((v_pad[1, 20:84, :] - x_pad[1, 20:84, :]).abs().max().item()) > 1e-3
+        assert torch.equal(k_pad[1, 84:, :], x_pad[1, 84:, :])
+        assert torch.equal(v_pad[1, 84:, :], x_pad[1, 84:, :])
+
+        # Streaming S==1 decode: adversarial distribution shift from prefill [-0.1, 0.1] to decode [10.0, 20.0]
+        # Steps 1..128 stay bit-for-bit exact FP16/BF16 (zero stale-bound clamping!);
+        # Step 129 quantizes using fresh decode-buffer bounds [10.0, 20.0], NOT stale prefill [-0.1, 0.1]!
+        k_state = {}
+        v_state = {}
+        prefill_tiny = torch.empty((1, 256, 64)).uniform_(-0.1, 0.1, generator=g)
+        _ = _kivi_resid_quant_key_per_channel(prefill_tiny, bits=bits, state=k_state)
+        _ = _kivi_resid_quant_value_per_token(prefill_tiny, bits=bits, state=v_state)
+
+        for step in range(1, 129):
+            tok_hi = torch.empty((1, 1, 64)).uniform_(10.0, 20.0, generator=g)
+            assert torch.equal(
+                _kivi_resid_quant_key_per_channel(tok_hi, bits=bits, state=k_state), tok_hi
+            ), f"K decode step {step} was perturbed inside R=128 residual buffer"
+            assert torch.equal(
+                _kivi_resid_quant_value_per_token(tok_hi, bits=bits, state=v_state), tok_hi
+            ), f"V decode step {step} was perturbed inside R=128 residual buffer"
+
+        tok_129 = torch.empty((1, 1, 64)).uniform_(12.0, 18.0, generator=g)
+        k_129 = _kivi_resid_quant_key_per_channel(tok_129, bits=bits, state=k_state)
+        v_129 = _kivi_resid_quant_value_per_token(tok_129, bits=bits, state=v_state)
+        # Must stay in the decode distribution [10, 20], NOT clamped to stale prefill max 0.1!
+        assert float(k_129.min().item()) > 9.5
+        assert float(k_129.max().item()) < 20.5
+        assert float((k_129 - tok_129).abs().max().item()) > 1e-4
+        assert float((v_129 - tok_129).abs().max().item()) > 1e-4
+
+        # Subsequent prefill resets decode counter so step 1 is exact again
+        _ = _kivi_resid_quant_key_per_channel(prefill_tiny, bits=bits, state=k_state)
+        _ = _kivi_resid_quant_value_per_token(prefill_tiny, bits=bits, state=v_state)
+        assert torch.equal(_kivi_resid_quant_key_per_channel(tok_129, bits=bits, state=k_state), tok_129)
+        assert torch.equal(_kivi_resid_quant_value_per_token(tok_129, bits=bits, state=v_state), tok_129)
+
+    # 2) End-to-end model check on long prefill (S=200 -> n_q=64) + S==1 cached decode + exact restoration
+    dev = torch.device("cpu")
+    model, _ = make_dry_model(dev, seed=20249)
+    base_layers = list(model.model.layers)
+    orig_params = {name: p.detach().clone() for name, p in model.named_parameters()}
+
+    x_long = torch.randint(3, 250, (1, 200))
+    x_step = torch.randint(3, 250, (1, 1))
+    with torch.no_grad():
+        base_out = model(input_ids=x_long, use_cache=True)
+        base_prefill_lg = base_out.logits.clone()
+        base_step_lg = model(
+            input_ids=x_step, past_key_values=base_out.past_key_values, use_cache=True
+        ).logits.clone()
+
+        # Record intact layer-0 k_proj / v_proj outputs on S==1 decode step (feeding identical hidden state)
+        h_probe = torch.randn((1, 1, model.config.hidden_size), generator=g)
+        intact_k0_step = base_layers[0].self_attn.k_proj(h_probe).clone()
+        intact_v0_step = base_layers[0].self_attn.v_proj(h_probe).clone()
+
+    for reg in resid_regimes:
+        with apply_exp20b_regime(model, reg):
+            with torch.no_grad():
+                cur_out = model(input_ids=x_long, use_cache=True)
+                cur_prefill_lg = cur_out.logits.clone()
+                # Prefix 0..63 is quantized on S=200 -> prefill logits MUST differ
+                assert float((cur_prefill_lg - base_prefill_lg).abs().max().item()) > 1e-6, (
+                    f"{reg} had zero effect on S=200 prefill!"
+                )
+                # First S==1 decode call on k_proj / v_proj MUST be bit-for-bit identical (zero clamping!)
+                step_k0 = base_layers[0].self_attn.k_proj(h_probe)
+                step_v0 = base_layers[0].self_attn.v_proj(h_probe)
+                assert torch.equal(step_k0, intact_k0_step), f"{reg} clamped S==1 decode K inside residual buffer!"
+                assert torch.equal(step_v0, intact_v0_step), f"{reg} quantized S==1 decode V inside residual buffer!"
+
+        # Exact hook & parameter restoration after context exit
+        for layer in base_layers:
+            assert len(layer.self_attn.k_proj._forward_hooks) == 0, f"{reg} leaked k_proj forward hook!"
+            assert len(layer.self_attn.v_proj._forward_hooks) == 0, f"{reg} leaked v_proj forward hook!"
+        for name, p in model.named_parameters():
+            assert torch.equal(p, orig_params[name]), f"{reg} mutated parameter {name}!"
+
+        with torch.no_grad():
+            rest_out = model(input_ids=x_long, use_cache=True)
+            rest_step_lg = model(
+                input_ids=x_step, past_key_values=rest_out.past_key_values, use_cache=True
+            ).logits.clone()
+        assert float((rest_out.logits - base_prefill_lg).abs().max().item()) == 0.0
+        assert float((rest_step_lg - base_step_lg).abs().max().item()) == 0.0
 
 
 def test_frozen_mchi_v2_formula_and_batched_scoring_equivalence() -> None:
