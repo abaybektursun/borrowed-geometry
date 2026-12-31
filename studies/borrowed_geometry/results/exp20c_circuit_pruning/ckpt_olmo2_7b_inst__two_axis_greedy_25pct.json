@@ -1,0 +1,162 @@
+{
+  "model_key": "olmo2_7b_inst",
+  "repo_id": "allenai/OLMo-2-1124-7B-Instruct",
+  "arch_family": "olmo2_postnorm_qknorm",
+  "n_layers": 32,
+  "method": "two_axis_greedy",
+  "prune_pct": 25,
+  "n_pruned_layers": 8,
+  "pruned_layers_ordered": [
+    14,
+    26,
+    25,
+    13,
+    27,
+    2,
+    15,
+    7
+  ],
+  "pruned_layers_sorted": [
+    2,
+    7,
+    13,
+    14,
+    15,
+    25,
+    26,
+    27
+  ],
+  "deduplicated_from": null,
+  "selection_elapsed_sec": 231.46,
+  "n_gsm8k": 128,
+  "n_arc": 128,
+  "n_passkey_2k": 32,
+  "n_multikey_3k": 32,
+  "heldout_gsm8k_acc": 0.0234375,
+  "heldout_arc_acc": 0.265625,
+  "heldout_passkey_2k_acc": 1.0,
+  "heldout_multikey_3k_acc": 0.78125,
+  "heldout_multikey_3k_by_slot": {
+    "slot_0": 0.5,
+    "slot_1": 0.75,
+    "slot_2": 0.875,
+    "slot_3": 1.0
+  },
+  "heldout_downstream_mean": 0.517578125,
+  "heldout_downstream_mean_3task": 0.4296875,
+  "heldout_elapsed_sec": 58.77,
+  "wt2_ppl": 23.044874108830417,
+  "log_wt2_ppl": 3.137443363316605,
+  "ppl_ratio": 2.11596575612985,
+  "delta_log_wt2_ppl": 0.7495113305616283,
+  "token_kld": 1.3794543068599239,
+  "top1_flip_rate": 0.47578277886497067,
+  "margin_shrinkage_1_minus_c": 0.544509559478487,
+  "wt2_suite_elapsed_sec": 2.17,
+  "mchi_v2": 43.13,
+  "mchi_sym": 44.32,
+  "mchi_det": 46.85,
+  "c1_sym": 0.6792310061701343,
+  "c2_sym": 0.25187454843714485,
+  "c4_det": 0.4742461685265173,
+  "c4_sym": 0.3984258057066258,
+  "mchi_v2_elapsed_sec": 8.9,
+  "mchi_v2_detail": {
+    "stage": "mchi_v2_frozen_battery",
+    "audit_seed": 20261230,
+    "lags": [
+      16,
+      64,
+      256,
+      512,
+      2048
+    ],
+    "n_seqs_per_lag": 8,
+    "n_items_per_probe": 64,
+    "n_rollouts_p4": 32,
+    "chi_v2_100": 36.35,
+    "mchi_v2_100": 43.13,
+    "induction_lag_margin": {
+      "mean_top1_acc": 0.7738001137971878,
+      "mean_signed_margin": 2.051645028591156,
+      "long_to_short_acc_ratio": 0.3038681538535422,
+      "by_lag": {
+        "16": {
+          "top1_acc": 0.8750000596046448,
+          "signed_logit_margin": 2.454389452934265,
+          "mean_nll": 0.9547918736934662
+        },
+        "64": {
+          "top1_acc": 0.909274160861969,
+          "signed_logit_margin": 3.570663571357727,
+          "mean_nll": 0.646288275718689
+        },
+        "256": {
+          "top1_acc": 0.9296259582042694,
+          "signed_logit_margin": 3.937151551246643,
+          "mean_nll": 0.4871514067053795
+        },
+        "512": {
+          "top1_acc": 0.889215737581253,
+          "signed_logit_margin": 2.8971545100212097,
+          "mean_nll": 0.7790327966213226
+        },
+        "2048": {
+          "top1_acc": 0.2658846527338028,
+          "signed_logit_margin": -2.601133942604065,
+          "mean_nll": 5.69006222486496
+        }
+      }
+    },
+    "multihop_pointer_chasing": {
+      "mean_cand_acc": 0.17708333333333334,
+      "mean_cand_margin": -4.339825948079427,
+      "by_hop": {
+        "1hop": {
+          "top1_acc": 0.09375,
+          "cand_acc": 0.296875,
+          "cand_logit_margin": -2.20550537109375,
+          "mean_entropy": 2.7991797626018524
+        },
+        "2hop": {
+          "top1_acc": 0.0625,
+          "cand_acc": 0.140625,
+          "cand_logit_margin": -5.138526916503906,
+          "mean_entropy": 2.6638717871392146
+        },
+        "3hop": {
+          "top1_acc": 0.0625,
+          "cand_acc": 0.09375,
+          "cand_logit_margin": -5.675445556640625,
+          "mean_entropy": 2.794601789675653
+        }
+      }
+    },
+    "icl_rule_override": {
+      "top1_acc": 0.03125,
+      "cand_acc": 0.109375,
+      "cand_logit_margin": -4.077236175537109,
+      "mean_entropy": 2.9283616095781326,
+      "prior_fallback_rate": 0.21875
+    },
+    "trace_termination_integrity": {
+      "final_state_top1_acc": 0.453125,
+      "final_state_cand_acc": 0.46875,
+      "final_state_margin": -0.4864501953125,
+      "stop_token_logit_margin": 0.76708984375,
+      "greedy_rep4_loop_rate": 0.15987554112554112,
+      "n_rollouts": 32
+    },
+    "elapsed_sec": 8.9
+  },
+  "total_eval_elapsed_sec": 69.84,
+  "delta_gsm8k_pp": -70.31,
+  "delta_arc_pp": -52.34,
+  "delta_passkey_2k_pp": 0.0,
+  "delta_multikey_3k_pp": -21.88,
+  "delta_downstream_pp": -36.13,
+  "delta_downstream_3task_pp": -40.89,
+  "delta_mchi_v2": -28.22,
+  "delta_mchi_sym": -24.4,
+  "delta_mchi_det": -23.09
+}
