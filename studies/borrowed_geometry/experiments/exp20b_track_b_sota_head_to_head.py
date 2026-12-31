@@ -348,14 +348,17 @@ def _kivi_quant_key_per_channel(
     valid_mask: Tensor | None = None,
     state: dict[str, Tensor] | None = None,
 ) -> Tensor:
-    """KIVI-style asymmetric per-channel Key quantization along sequence dim S (Liu et al. ICML 2024).
+    """Fixed-scale streaming per-channel Key quantization along sequence dim S (KIVI-style without FP16 residual buffer).
 
     - Prefill / full forward pass (`S >= 4`): partitions tokens along S into groups of `group_size`,
       computing asymmetric per-channel `[k_min, k_max]` across each token group (excluding padded
       positions when `valid_mask` is supplied), and caches the final group's per-channel bounds in
       `state` for subsequent streaming `S == 1` autoregressive decode steps.
-    - Streaming decode (`S < 4`): quantizes newly appended K tokens using cached per-channel bounds
-      from prefill when batch shape matches, falling back to asymmetric per-group along D otherwise.
+    - Streaming decode (`S < 4`): clamps newly appended K tokens to the cached prefill per-channel
+      bounds when batch shape matches (unlike Liu et al. ICML 2024's full-precision residual buffer
+      `R=128`, which defers quantization until `R` new tokens accumulate). Note this fixed-scale
+      streaming decode selectively stresses autoregressive CoT (`use_cache=True`) relative to full-
+      sequence teacher-forced passes (`use_cache=False`).
     """
     orig_dtype = k.dtype
     if k.ndim != 3:

@@ -313,7 +313,8 @@ def compute_mchi_suite_from_v2_output(mchi_v2_out: Mapping[str, Any]) -> dict[st
         c4_margin=float(p4["final_state_margin"]),
     )
     rep4 = float(p4["greedy_rep4_loop_rate"])
-    c4_sym = max(0.0, det["c4_det"] * (1.0 - rep4))
+    c4_eff = max(0.0, float(det["c4_acc"]) * (1.0 - rep4))
+    c4_sym = 0.5 * c4_eff + 0.5 * phi_sym(float(det["c4_margin"]))
     mchi_sym = 100.0 * (det["c1_sym"] + det["c2_sym"] + c4_sym) / 3.0
     return {
         "mchi_v2": float(mchi_v2),
