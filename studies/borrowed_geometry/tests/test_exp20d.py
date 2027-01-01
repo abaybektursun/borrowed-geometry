@@ -30,10 +30,13 @@ from studies.borrowed_geometry.experiments.exp20d_pruning_ablations_and_repair i
     DEFAULT_HEAL_METHODS,
     HARVESTED_EXP20C_25PCT_MASKS,
     HEAL_DATA_SEED,
+    HEAL_MIX_CHOICES,
     LORA_TARGET_MODULES,
     LoRALinear,
     PartialFTWeightSnapshot,
     WeightSnapshot,
+    _format_gsm8k_clean_example,
+    build_gsm8k_clean_train_chunks,
     build_gsm8k_train_chunks,
     build_heal_train_chunks,
     build_wt2_train_chunks,
@@ -861,3 +864,156 @@ def test_lu_partial_last3_tied_and_untied_fp16_fp32_zero_drift_restore_and_cli(
         assert pft_doc["training"]["heal_mode"] == "lu_partial_last3"
         assert pft_doc["training"]["restore_max_abs_drift"] == 0.0
         assert pft_doc["training"]["trained_last3_layers"] == [3, 4, 5]
+
+
+# ---------------------------------------------------------------------------
+# (h) Prompt-Masked, Format-Neutral `--heal-mix gsm8k_clean_wt2`
+# ---------------------------------------------------------------------------
+
+def test_gsm8k_clean_wt2_prompt_masking_zero_prompt_grad_and_no_answer_cue(
+    tmp_path: Path,
+) -> None:
+    """Verify `gsm8k_clean_wt2` never emits `'Answer:'`, masks prompt tokens with `-100` (0.0 prompt grad),
+    and runs cleanly through both LoRA and Lu partial-FT healing with 0.0 restore drift.
+    """
+    dev = torch.device("cpu")
+    model, tok = make_dry_pruning_model(dev, num_layers=8, seed=20455)
+
+    assert "gsm8k_clean_wt2" in HEAL_MIX_CHOICES
+
+    # 1. Verify format-neutral template strictly excludes "Answer:"
+    p_txt, t_txt = _format_gsm8k_clean_example("What is 2 + 3?", "2 + 3 = 5. #### 5")
+    assert "Answer:" not in p_txt
+    assert p_txt.startswith("Math Problem:\n")
+    assert "Step-by-step Solution:\n" in p_txt
+    assert t_txt == "2 + 3 = 5. #### 5\n"
+
+    # 2. Verify dry `gsm8k_clean_wt2` returns (input_ids, labels) with masked prompts (-100) on even chunks
+    #    and unmasked next-token labels (labels == input_ids) on odd WT2 chunks
+    clean_mix, meta = build_heal_train_chunks(
+        tok, heal_mix="gsm8k_clean_wt2", seq_len=32, n_chunks_needed=8, seed=HEAL_DATA_SEED, dry=True
+    )
+    assert meta["heal_mix"] == "gsm8k_clean_wt2"
+    assert meta["prompt_masked"] is True
+    assert meta["gsm8k_chunk_fraction"] == 0.5
+    assert meta["wt2_chunk_fraction"] == 0.5
+    assert len(clean_mix) >= 8 and len(clean_mix) % 2 == 0
+
+    for pair_idx in range(len(clean_mix) // 2):
+        g_ids, g_lbl = clean_mix[2 * pair_idx]
+        w_ids, w_lbl = clean_mix[2 * pair_idx + 1]
+        assert len(g_ids) == 32 and len(g_lbl) == 32
+        assert len(w_ids) == 32 and len(w_lbl) == 32
+        # GSM8K clean chunks MUST have both masked prompt tokens (-100) and supervised solution tokens
+        assert any(lb == -100 for lb in g_lbl), "Expected masked prompt tokens (-100) in gsm8k_clean chunk"
+        assert any(lb != -100 for lb in g_lbl[1:]), "Expected supervised solution tokens in gsm8k_clean chunk"
+        for tok_id, lb in zip(g_ids, g_lbl):
+            assert lb == -100 or lb == tok_id
+        # WT2 chunks MUST have standard unmasked labels == input_ids
+        assert w_lbl == w_ids
+
+    # 3. Direct gradient verification: prompt tokens with label=-100 contribute STRICTLY 0.0 gradient!
+    g_ids0, g_lbl0 = clean_mix[0]
+    inp = torch.tensor([g_ids0], dtype=torch.long)
+    lbl = torch.tensor([g_lbl0], dtype=torch.long)
+    targets = lbl[:, 1:].contiguous()
+    logits = model(input_ids=inp, use_cache=False).logits
+    shift_logits = logits[:, :-1, :].float().detach().requires_grad_(True)
+    loss = F.cross_entropy(
+        shift_logits.reshape(-1, shift_logits.shape[-1]),
+        targets.reshape(-1),
+        ignore_index=-100,
+    )
+    loss.backward()
+    assert shift_logits.grad is not None
+    masked_pos = targets[0] == -100
+    unmasked_pos = targets[0] != -100
+    assert bool(masked_pos.any().item()) and bool(unmasked_pos.any().item())
+    assert float(shift_logits.grad[0, masked_pos, :].abs().max().item()) == 0.0
+    assert float(shift_logits.grad[0, unmasked_pos, :].abs().max().item()) > 0.0
+
+    # 4. Verify non-dry loader mocks `openai/gsm8k:main:train` with zero "Answer:" strings
+    seen_prompts: list[str] = []
+    orig_encode = tok.encode
+
+    def _spy_encode(text: str, *args, **kwargs):
+        seen_prompts.append(text)
+        return orig_encode(text, *args, **kwargs)
+
+    def _fake_load(path: str, name: str, split: str):
+        if path == "openai/gsm8k":
+            assert name == "main" and split == "train"
+            return [
+                {"question": f"Box has {i + 2} pens.", "answer": f"Total is {i + 2}. #### {i + 2}"}
+                for i in range(30)
+            ]
+        if path == "Salesforce/wikitext":
+            assert name == "wikitext-2-raw-v1" and split == "train"
+            return [{"text": "Historical prose without numeric digits across deep layers. " * 6} for _ in range(30)]
+        raise AssertionError(f"Unexpected dataset {(path, name, split)}")
+
+    fake_ds_mod = types.ModuleType("datasets")
+    fake_ds_mod.load_dataset = _fake_load  # type: ignore[attr-defined]
+    with patch.dict(sys.modules, {"datasets": fake_ds_mod}), patch.object(tok, "encode", side_effect=_spy_encode):
+        real_clean, real_meta = build_heal_train_chunks(
+            tok, heal_mix="gsm8k_clean_wt2", seq_len=32, n_chunks_needed=6, seed=HEAL_DATA_SEED, dry=False
+        )
+    assert real_meta["prompt_masked"] is True
+    assert all("Answer:" not in s for s in seen_prompts)
+    assert len(real_clean) >= 6
+
+    # 5. Verify both LoRA and Lu partial-FT healing run monotonically with 0 NaNs & 0.0 restore drift
+    paired = [clean_mix[0], clean_mix[1]] * 4
+    with WeightSnapshot(model, target_modules=LORA_TARGET_MODULES) as snap:
+        st_lora = run_lora_recovery_healing(
+            model,
+            pruned_layers=[2, 5],
+            train_chunks=paired,
+            device=dev,
+            steps=6,
+            grad_accum=2,
+            batch_size=1,
+            lr=3e-3,
+            heal_mix="gsm8k_clean_wt2",
+        )
+        assert st_lora["heal_mix"] == "gsm8k_clean_wt2"
+        assert st_lora["n_nan_steps"] == 0
+        assert st_lora["loss_curve"][-1] < st_lora["loss_curve"][0]
+        assert snap.restore(model) == 0.0
+
+    with PartialFTWeightSnapshot(model, layer_indices=[4, 6, 7]) as psnap:
+        st_pft = run_lu_partial_ft_healing(
+            model,
+            pruned_layers=[2, 5],
+            train_chunks=paired,
+            device=dev,
+            steps=5,
+            grad_accum=2,
+            batch_size=1,
+            lr=2e-3,
+            heal_mix="gsm8k_clean_wt2",
+        )
+        assert st_pft["heal_mix"] == "gsm8k_clean_wt2"
+        assert st_pft["n_nan_steps"] == 0
+        assert st_pft["loss_curve"][-1] < st_pft["loss_curve"][0]
+        assert psnap.restore(model) == 0.0
+
+    # 6. CLI dry-run smoke test with `--heal-mix gsm8k_clean_wt2 --disjoint-haystack`
+    out_clean = tmp_path / "exp20d_gsm8k_clean_dry"
+    rc = exp20d_main(
+        [
+            "--out-dir", str(out_clean),
+            "--skip-part-a",
+            "--heal-methods", "mchi_det_greedy",
+            "--heal-mix", "gsm8k_clean_wt2",
+            "--disjoint-haystack",
+            "--device", "cpu",
+            "--dtype", "float32",
+            "--dry-run",
+        ]
+    )
+    assert rc == 0
+    hd = json.loads((out_clean / "ckpt_healed_dry_pruning_8l__mchi_det_greedy_p25.json").read_text())
+    assert hd["heal_mix"] == "gsm8k_clean_wt2"
+    assert hd["training"]["prompt_masked"] is True
+    assert hd["training"]["restore_max_abs_drift"] == 0.0

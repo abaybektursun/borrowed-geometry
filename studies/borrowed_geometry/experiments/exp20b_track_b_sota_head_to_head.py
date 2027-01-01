@@ -1810,8 +1810,15 @@ def _load_exp20b_corpora(
     n_gsm: int,
     n_arc: int,
     dry: bool,
+    disjoint_haystack: bool = False,
 ) -> dict[str, Any]:
-    """Load real WikiText-2 validation text, GSM8K test items, and ARC-Challenge items."""
+    """Load real WikiText-2 validation text, GSM8K test items, and ARC-Challenge items.
+
+    When `disjoint_haystack=True`, strictly slices `haystack_texts = wt2_texts[240:]`
+    (asserting `len(wt2_texts) > 240` in non-dry mode and zero exact paragraph overlap with
+    `wt2_texts[:240]`). Defaults to `False` to preserve legacy Exp 20B/20C/20D rescore
+    reproducibility.
+    """
     if dry:
         txt = (
             "The transformer architecture computes contextual token representations through "
@@ -1830,6 +1837,26 @@ def _load_exp20b_corpora(
             ("Plants absorb?", ["Lead", "Iron", "Sunlight", "Sand"], 2),
             ("Ice is solid?", ["Air", "Rock", "Fire", "Water"], 3),
         ][: max(2, int(n_arc))]
+        if disjoint_haystack:
+            wt2_eval_paras = [
+                f"Validation prose segment {i}: " + txt[:340] for i in range(6)
+            ]
+            hay_base = (
+                "Historical chronicles document maritime trade routes across coastal harbors "
+                "and astronomical navigation instruments built during early voyages. "
+            ) * 160
+            haystack_paras = [
+                f"Heldout haystack segment {i}: " + hay_base[:340] for i in range(6)
+            ]
+            return {
+                "wt2_texts": wt2_eval_paras,
+                "wt2_ids": tokenizer.encode("\n\n".join(wt2_eval_paras), add_special_tokens=False),
+                "haystack": "\n\n".join(haystack_paras) + "\n\n" + hay_base,
+                "haystack_texts": haystack_paras,
+                "disjoint_haystack": True,
+                "gsm8k": gsm,
+                "arc": arc,
+            }
         return {
             "wt2_texts": [txt[:400]] * 6,
             "wt2_ids": toks,
@@ -1842,10 +1869,21 @@ def _load_exp20b_corpora(
 
     wt2_ds = load_dataset("Salesforce/wikitext", "wikitext-2-raw-v1", split="validation")
     wt2_texts = [r["text"].strip() for r in wt2_ds if isinstance(r.get("text"), str) and len(r["text"].strip()) > 120]
-    joined_wt2 = "\n\n".join(wt2_texts[:240])
+    wt2_eval_texts = wt2_texts[:240]
+    joined_wt2 = "\n\n".join(wt2_eval_texts)
     wt2_ids = tokenizer.encode(joined_wt2, add_special_tokens=False)
-    # Use a disjoint tail portion of WikiText-2 prose for the held-out Passkey haystack!
-    haystack_texts = wt2_texts[40:] if len(wt2_texts) > 80 else wt2_texts
+    if disjoint_haystack:
+        assert len(wt2_texts) > 240, (
+            f"disjoint_haystack=True requires len(wt2_texts) > 240, got {len(wt2_texts)}"
+        )
+        eval_set = set(wt2_eval_texts)
+        haystack_texts = [t for t in wt2_texts[240:] if t not in eval_set]
+        assert len(haystack_texts) > 0, (
+            "disjoint_haystack=True produced 0 non-overlapping haystack paragraphs after wt2_texts[240:]"
+        )
+    else:
+        # Legacy slice preserved when disjoint_haystack=False for exact rescore reproducibility
+        haystack_texts = wt2_texts[40:] if len(wt2_texts) > 80 else wt2_texts
     haystack = "\n\n".join(haystack_texts)
 
     gsm_ds = load_dataset("openai/gsm8k", "main", split="test")
@@ -1872,6 +1910,8 @@ def _load_exp20b_corpora(
         "wt2_texts": wt2_texts,
         "wt2_ids": wt2_ids,
         "haystack": haystack,
+        "haystack_texts": haystack_texts,
+        "disjoint_haystack": bool(disjoint_haystack),
         "gsm8k": gsm_items,
         "arc": arc_items,
     }

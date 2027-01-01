@@ -161,7 +161,7 @@ DEFAULT_EXISTING_PRUNING_DIR: Path = (
 
 HEAL_DATA_SEED: int = 20260702
 HEAL_INIT_SEED: int = 20260703
-HEAL_MIX_CHOICES: tuple[str, ...] = ("wt2", "gsm8k_wt2")
+HEAL_MIX_CHOICES: tuple[str, ...] = ("wt2", "gsm8k_wt2", "gsm8k_clean_wt2")
 
 # Verified harvested 25%-pruning layer masks from Exp 20C-2 (AWS L40S + Colab T4 W31 & W32).
 # Used strictly as a fallback if `--existing-pruning-dir` or `--masks-json` does not have a model.
@@ -982,10 +982,15 @@ def heal_dataset_label(heal_mix: str, *, dry: bool = False) -> str:
     if heal_mix not in HEAL_MIX_CHOICES:
         raise ValueError(f"Unsupported heal_mix={heal_mix!r}; expected one of {HEAL_MIX_CHOICES}")
     if dry:
+        if heal_mix == "gsm8k_clean_wt2":
+            return "dry_synthetic_gsm8k_clean_wt2_50_50_train"
+        if heal_mix == "gsm8k_wt2":
+            return "dry_synthetic_gsm8k_wt2_50_50_train"
+        return "dry_synthetic_train"
+    if heal_mix == "gsm8k_clean_wt2":
         return (
-            "dry_synthetic_gsm8k_wt2_50_50_train"
-            if heal_mix == "gsm8k_wt2"
-            else "dry_synthetic_train"
+            "50% openai/gsm8k:main:train (format-neutral, prompt-masked) "
+            "+ 50% Salesforce/wikitext:wikitext-2-raw-v1:train"
         )
     if heal_mix == "gsm8k_wt2":
         return "50% openai/gsm8k:main:train + 50% Salesforce/wikitext:wikitext-2-raw-v1:train"
@@ -1068,6 +1073,124 @@ def build_gsm8k_train_chunks(
     return chunks
 
 
+def _format_gsm8k_clean_example(question: str, answer: str) -> tuple[str, str]:
+    """Format a GSM8K training item with format-neutral delimiters that NEVER contain `'Answer:'`."""
+    q = str(question).strip()
+    a = str(answer).strip()
+    prompt_prefix = f"Math Problem:\n{q}\nStep-by-step Solution:\n"
+    target_completion = f"{a}\n"
+    if "Answer:" in prompt_prefix:
+        raise ValueError("Format-neutral GSM8K prompt prefix must never contain 'Answer:'")
+    return prompt_prefix, target_completion
+
+
+def build_gsm8k_clean_train_chunks(
+    tokenizer: Any,
+    *,
+    seq_len: int = 512,
+    n_chunks_needed: int = 400,
+    seed: int = HEAL_DATA_SEED,
+    dry: bool = False,
+) -> list[tuple[list[int], list[int]]]:
+    """Build deterministic shuffled `(input_ids, labels)` chunks from GSM8K `train` split.
+
+    Uses format-neutral delimiters (`Math Problem:\\n{q}\\nStep-by-step Solution:\\n` + `{a}\\n` + EOS)
+    with ZERO `'Answer:'` cues and masks EVERY prompt token with `labels = -100` so cross-entropy
+    is computed strictly on solution tokens.
+    """
+    seq_len = int(seq_len)
+    n_need = max(1, int(n_chunks_needed))
+    rng = random.Random(int(seed))
+    eos_id = getattr(tokenizer, "eos_token_id", None)
+    eos_ids = [int(eos_id)] if isinstance(eos_id, int) else []
+
+    if dry:
+        base_pairs = [
+            ("Shop sells 4 bags of 3 apples.", "4 * 3 = 12 apples. #### 1 2"),
+            ("Maya read 9 pages then 6 pages.", "9 + 6 = 15 pages. #### 1 5"),
+            ("Liam had 8 marbles gave 5 away.", "8 - 5 = 3 marbles. #### 3"),
+            ("Split 7 plus 2 cookies for 3 kids.", "7 + 2 = 9 then 9 / 3 = 3. #### 3"),
+        ]
+        stream_ids: list[int] = []
+        stream_labels: list[int] = []
+        target_toks = max(n_need * seq_len, 4 * seq_len)
+        idx = 0
+        while len(stream_ids) < target_toks:
+            q, a = base_pairs[idx % len(base_pairs)]
+            p_txt, t_txt = _format_gsm8k_clean_example(q, a)
+            p_ids = tokenizer.encode(p_txt, add_special_tokens=False)
+            t_ids = tokenizer.encode(t_txt, add_special_tokens=False) + eos_ids
+            stream_ids.extend(p_ids)
+            stream_ids.extend(t_ids)
+            stream_labels.extend([-100] * len(p_ids))
+            stream_labels.extend(t_ids)
+            idx += 1
+        chunks: list[tuple[list[int], list[int]]] = []
+        for i in range(0, len(stream_ids) - seq_len + 1, seq_len):
+            c_ids = stream_ids[i : i + seq_len]
+            c_lbl = stream_labels[i : i + seq_len]
+            if any(lb != -100 for lb in c_lbl[1:]):
+                chunks.append((c_ids, c_lbl))
+        if not chunks:
+            raise ValueError("Dry GSM8K clean train builder produced 0 supervised chunks")
+        rng.shuffle(chunks)
+        return chunks
+
+    from datasets import load_dataset
+
+    ds = load_dataset("openai/gsm8k", "main", split="train")
+    examples: list[tuple[str, str]] = []
+    for r in ds:
+        q = str(r.get("question", "")).strip()
+        a = str(r.get("answer", "")).strip()
+        if q and a and "Answer:" not in q:
+            examples.append(_format_gsm8k_clean_example(q, a))
+    if not examples:
+        raise ValueError("GSM8K clean train split produced 0 valid examples")
+
+    rng.shuffle(examples)
+
+    stream_ids = []
+    stream_labels = []
+    for p_txt, t_txt in examples:
+        p_ids = tokenizer.encode(p_txt, add_special_tokens=False)
+        t_ids = tokenizer.encode(t_txt, add_special_tokens=False) + eos_ids
+        if p_ids and t_ids:
+            stream_ids.extend(p_ids)
+            stream_ids.extend(t_ids)
+            stream_labels.extend([-100] * len(p_ids))
+            stream_labels.extend(t_ids)
+
+    n_full = len(stream_ids) // seq_len
+    chunks = []
+    for i in range(n_full):
+        c_ids = stream_ids[i * seq_len : (i + 1) * seq_len]
+        c_lbl = stream_labels[i * seq_len : (i + 1) * seq_len]
+        if any(lb != -100 for lb in c_lbl[1:]):
+            chunks.append((c_ids, c_lbl))
+    if not chunks:
+        raise ValueError("GSM8K clean train split produced 0 supervised full chunks")
+    rng.shuffle(chunks)
+    return chunks
+
+
+def _unpack_train_chunk(chunk: Any) -> tuple[list[int], list[int]]:
+    """Normalize either a plain `input_ids` sequence or an explicit `(input_ids, labels)` pair."""
+    if (
+        isinstance(chunk, (tuple, list))
+        and len(chunk) == 2
+        and isinstance(chunk[0], (list, tuple))
+        and isinstance(chunk[1], (list, tuple))
+    ):
+        ids = [int(x) for x in chunk[0]]
+        lbls = [int(x) for x in chunk[1]]
+        if len(ids) != len(lbls):
+            raise ValueError(f"Mismatched input_ids/labels length: {len(ids)} vs {len(lbls)}")
+        return ids, lbls
+    ids = [int(x) for x in chunk]
+    return ids, list(ids)
+
+
 def build_heal_train_chunks(
     tokenizer: Any,
     *,
@@ -1076,13 +1199,16 @@ def build_heal_train_chunks(
     n_chunks_needed: int = 800,
     seed: int = HEAL_DATA_SEED,
     dry: bool = False,
-) -> tuple[list[list[int]], dict[str, Any]]:
-    """Build deterministic healing chunks according to `heal_mix` (`wt2` or `gsm8k_wt2`).
+) -> tuple[list[Any], dict[str, Any]]:
+    """Build deterministic healing chunks according to `heal_mix` (`wt2`, `gsm8k_wt2`, or `gsm8k_clean_wt2`).
 
     - `wt2`: 100% WikiText-2 `train` split (bit-for-bit identical to `build_wt2_train_chunks`).
     - `gsm8k_wt2`: Exact 50/50 alternating chunks `[gsm8k_0, wt2_0, gsm8k_1, wt2_1, ...]`
       from `openai/gsm8k` (`main`, `train`) and `Salesforce/wikitext` (`wikitext-2-raw-v1`,
-      `train`), preserving the exact same step and token budget as `wt2`.
+      `train`), preserving legacy W35-W40 reproducibility.
+    - `gsm8k_clean_wt2`: Exact 50/50 alternating `(input_ids, labels)` pairs where GSM8K examples
+      use format-neutral delimiters (no `'Answer:'` cue) with prompt tokens masked (`labels = -100`)
+      and WikiText-2 chunks use standard next-token labels (`labels = input_ids`).
     """
     if heal_mix not in HEAL_MIX_CHOICES:
         raise ValueError(f"Unsupported heal_mix={heal_mix!r}; expected one of {HEAL_MIX_CHOICES}")
@@ -1102,6 +1228,7 @@ def build_heal_train_chunks(
             "heal_mix": "wt2",
             "dataset": heal_dataset_label("wt2", dry=dry),
             "interleave_pattern": "wt2_only",
+            "prompt_masked": False,
             "n_total_chunks": len(wt2_chunks),
             "n_gsm8k_pool_chunks": 0,
             "n_wt2_pool_chunks": len(wt2_chunks),
@@ -1113,14 +1240,45 @@ def build_heal_train_chunks(
         return wt2_chunks, meta
 
     n_half = max(1, (n_need + 1) // 2)
-    gsm8k_chunks = build_gsm8k_train_chunks(
+    wt2_chunks = build_wt2_train_chunks(
         tokenizer,
         seq_len=seq_len,
         n_chunks_needed=n_half,
         seed=seed,
         dry=dry,
     )
-    wt2_chunks = build_wt2_train_chunks(
+
+    if heal_mix == "gsm8k_clean_wt2":
+        gsm8k_clean_chunks = build_gsm8k_clean_train_chunks(
+            tokenizer,
+            seq_len=seq_len,
+            n_chunks_needed=n_half,
+            seed=seed,
+            dry=dry,
+        )
+        n_pairs = max(n_half, min(len(gsm8k_clean_chunks), len(wt2_chunks)))
+        interleaved_pairs: list[tuple[list[int], list[int]]] = []
+        for i in range(n_pairs):
+            interleaved_pairs.append(gsm8k_clean_chunks[i % len(gsm8k_clean_chunks)])
+            w_ids = wt2_chunks[i % len(wt2_chunks)]
+            interleaved_pairs.append((w_ids, list(w_ids)))
+
+        meta = {
+            "heal_mix": "gsm8k_clean_wt2",
+            "dataset": heal_dataset_label("gsm8k_clean_wt2", dry=dry),
+            "interleave_pattern": "alternating_gsm8k_clean_masked_wt2_50_50",
+            "prompt_masked": True,
+            "n_total_chunks": len(interleaved_pairs),
+            "n_gsm8k_pool_chunks": len(gsm8k_clean_chunks),
+            "n_wt2_pool_chunks": len(wt2_chunks),
+            "n_gsm8k_stream_chunks": n_pairs,
+            "n_wt2_stream_chunks": n_pairs,
+            "gsm8k_chunk_fraction": 0.5,
+            "wt2_chunk_fraction": 0.5,
+        }
+        return interleaved_pairs, meta
+
+    gsm8k_chunks = build_gsm8k_train_chunks(
         tokenizer,
         seq_len=seq_len,
         n_chunks_needed=n_half,
@@ -1138,6 +1296,7 @@ def build_heal_train_chunks(
         "heal_mix": "gsm8k_wt2",
         "dataset": heal_dataset_label("gsm8k_wt2", dry=dry),
         "interleave_pattern": "alternating_gsm8k_wt2_50_50",
+        "prompt_masked": False,
         "n_total_chunks": len(interleaved),
         "n_gsm8k_pool_chunks": len(gsm8k_chunks),
         "n_wt2_pool_chunks": len(wt2_chunks),
@@ -1189,7 +1348,7 @@ def run_lora_recovery_healing(
     steps = max(1, int(steps))
     grad_accum = max(1, int(grad_accum))
     batch_size = max(1, int(batch_size))
-    seq_len = len(train_chunks[0])
+    seq_len = len(_unpack_train_chunk(train_chunks[0])[0])
 
     # Determine base compute dtype for optional CUDA fp16 dynamic GradScaler
     base_dtype = next(model.parameters()).dtype
@@ -1260,24 +1419,30 @@ def run_lora_recovery_healing(
 
                 optimizer.zero_grad(set_to_none=True)
                 step_loss_sum = 0.0
+                n_valid_micro = 0
                 micro_ok = True
 
                 for _micro in range(grad_accum):
-                    batch_seqs = [
-                        train_chunks[(chunk_cursor + bi) % n_avail]
+                    batch_pairs = [
+                        _unpack_train_chunk(train_chunks[(chunk_cursor + bi) % n_avail])
                         for bi in range(batch_size)
                     ]
                     chunk_cursor += batch_size
 
-                    inp = torch.tensor(batch_seqs, dtype=torch.long, device=device)
-                    targets = inp[:, 1:].contiguous()
-                    train_tokens += int(targets.numel())
+                    inp = torch.tensor([p[0] for p in batch_pairs], dtype=torch.long, device=device)
+                    lbl = torch.tensor([p[1] for p in batch_pairs], dtype=torch.long, device=device)
+                    targets = lbl[:, 1:].contiguous()
+                    valid_toks = int((targets != -100).sum().item())
+                    if valid_toks == 0:
+                        continue
+                    train_tokens += valid_toks
 
                     logits = model(input_ids=inp, use_cache=False).logits
                     shift_logits = logits[:, :-1, :].float()
                     loss = F.cross_entropy(
                         shift_logits.reshape(-1, shift_logits.shape[-1]),
                         targets.reshape(-1),
+                        ignore_index=-100,
                     )
                     del logits, shift_logits
 
@@ -1288,11 +1453,12 @@ def run_lora_recovery_healing(
                         break
 
                     step_loss_sum += loss_val
+                    n_valid_micro += 1
                     scaled_loss = scaler.scale(loss / float(grad_accum))
                     scaled_loss.backward()
                     del loss, scaled_loss
 
-                if not micro_ok:
+                if not micro_ok or n_valid_micro == 0:
                     optimizer.zero_grad(set_to_none=True)
                     n_skipped_steps += 1
                     continue
@@ -1325,7 +1491,7 @@ def run_lora_recovery_healing(
                 else:
                     optimizer.step()
 
-                loss_curve.append(round(step_loss_sum / float(grad_accum), 5))
+                loss_curve.append(round(step_loss_sum / float(max(1, n_valid_micro)), 5))
 
             train_elapsed = round(time.time() - t0, 2)
 
@@ -1683,7 +1849,7 @@ def run_lu_partial_ft_healing(
     steps = max(1, int(steps))
     grad_accum = max(1, int(grad_accum))
     batch_size = max(1, int(batch_size))
-    seq_len = len(train_chunks[0])
+    seq_len = len(_unpack_train_chunk(train_chunks[0])[0])
     warmup_steps = min(10, steps // 10) if steps >= 20 else 0
 
     base_dtype = next(model.parameters()).dtype
@@ -1794,24 +1960,30 @@ def run_lu_partial_ft_healing(
                     p.grad = None
 
                 step_loss_sum = 0.0
+                n_valid_micro = 0
                 micro_ok = True
 
                 for _micro in range(grad_accum):
-                    batch_seqs = [
-                        train_chunks[(chunk_cursor + bi) % n_avail]
+                    batch_pairs = [
+                        _unpack_train_chunk(train_chunks[(chunk_cursor + bi) % n_avail])
                         for bi in range(batch_size)
                     ]
                     chunk_cursor += batch_size
 
-                    inp = torch.tensor(batch_seqs, dtype=torch.long, device=device)
-                    targets = inp[:, 1:].contiguous()
-                    train_tokens += int(targets.numel())
+                    inp = torch.tensor([p[0] for p in batch_pairs], dtype=torch.long, device=device)
+                    lbl = torch.tensor([p[1] for p in batch_pairs], dtype=torch.long, device=device)
+                    targets = lbl[:, 1:].contiguous()
+                    valid_toks = int((targets != -100).sum().item())
+                    if valid_toks == 0:
+                        continue
+                    train_tokens += valid_toks
 
                     logits = model(input_ids=inp, use_cache=False).logits
                     shift_logits = logits[:, :-1, :].float()
                     loss = F.cross_entropy(
                         shift_logits.reshape(-1, shift_logits.shape[-1]),
                         targets.reshape(-1),
+                        ignore_index=-100,
                     )
                     del logits, shift_logits
 
@@ -1822,11 +1994,12 @@ def run_lu_partial_ft_healing(
                         break
 
                     step_loss_sum += loss_val
+                    n_valid_micro += 1
                     scaled_loss = scaler.scale(loss / float(grad_accum))
                     scaled_loss.backward()
                     del loss, scaled_loss
 
-                if not micro_ok:
+                if not micro_ok or n_valid_micro == 0:
                     optimizer.zero_grad(set_to_none=True)
                     for p, _mp in master_pairs:
                         p.grad = None
@@ -1871,7 +2044,7 @@ def run_lu_partial_ft_healing(
                             if p is not mp:
                                 p.data.copy_(mp.data.to(dtype=p.dtype))
 
-                loss_curve.append(round(step_loss_sum / float(grad_accum), 5))
+                loss_curve.append(round(step_loss_sum / float(max(1, n_valid_micro)), 5))
 
             train_elapsed = round(time.time() - t0, 2)
             del optimizer, master_params, master_pairs, model_params
@@ -2277,9 +2450,13 @@ def render_exp20d_markdown(summary: Mapping[str, Any]) -> str:
     heal_mix = str(summary.get("heal_mix", heal_cfg.get("heal_mix", "wt2")))
     heal_mode = str(summary.get("heal_mode", heal_cfg.get("heal_mode", "lora")))
     mix_desc = (
-        "50% GSM8K `train` + 50% WikiText-2 `train` alternating chunks"
-        if heal_mix == "gsm8k_wt2"
-        else "WikiText-2 `train` split only"
+        "50% GSM8K `train` (format-neutral, prompt-masked) + 50% WikiText-2 `train` alternating chunks"
+        if heal_mix == "gsm8k_clean_wt2"
+        else (
+            "50% GSM8K `train` + 50% WikiText-2 `train` alternating chunks"
+            if heal_mix == "gsm8k_wt2"
+            else "WikiText-2 `train` split only"
+        )
     )
     mode_cfg_s = (
         f"`heal_mode=lu_partial_last3`, `lr={heal_cfg.get('lr', DEFAULT_PARTIAL_FT_LR)}`"
@@ -2522,6 +2699,7 @@ def run_exp20d(
     part_a_methods: Sequence[str] = DEFAULT_PART_A_METHODS,
     heal_mode: str = "lora",
     partial_ft_lr: float = DEFAULT_PARTIAL_FT_LR,
+    disjoint_haystack: bool = False,
 ) -> dict[str, Any]:
     if heal_mix not in HEAL_MIX_CHOICES:
         raise ValueError(f"Unsupported heal_mix={heal_mix!r}; expected one of {HEAL_MIX_CHOICES}")
@@ -2683,7 +2861,13 @@ def run_exp20d(
         )
 
         # 1. Shared corpora + full 16-chunk WT2 reference cache
-        corpora = _load_exp20b_corpora(tok, n_gsm=n_gsm_eff, n_arc=n_arc_eff, dry=dry)
+        corpora = _load_exp20b_corpora(
+            tok,
+            n_gsm=n_gsm_eff,
+            n_arc=n_arc_eff,
+            dry=dry,
+            disjoint_haystack=bool(disjoint_haystack),
+        )
         ref_cache = build_wt2_reference_cache(
             model,
             corpora["wt2_ids"],
@@ -3117,6 +3301,7 @@ def run_exp20d(
                         train_stats["heal_mix"] = str(heal_mix)
                         train_stats["dataset"] = str(heal_data_meta["dataset"])
                         train_stats["interleave_pattern"] = str(heal_data_meta["interleave_pattern"])
+                        train_stats["prompt_masked"] = bool(heal_data_meta.get("prompt_masked", False))
                         train_stats["gsm8k_chunk_fraction"] = float(heal_data_meta["gsm8k_chunk_fraction"])
                         train_stats["wt2_chunk_fraction"] = float(heal_data_meta["wt2_chunk_fraction"])
                         h_deltas = compute_healing_deltas(before_rec, after_rec, intact_rec)
@@ -3339,7 +3524,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         type=str,
         choices=list(HEAL_MIX_CHOICES),
         default="wt2",
-        help="Healing training mixture: 'wt2' (100% WikiText-2 train) or 'gsm8k_wt2' (exact 50/50 interleaved GSM8K-train + WikiText-2-train).",
+        help=(
+            "Healing training mixture: 'wt2' (100% WikiText-2 train), "
+            "'gsm8k_wt2' (legacy 50/50 GSM8K+WT2), or "
+            "'gsm8k_clean_wt2' (format-neutral, prompt-masked 50/50 GSM8K+WT2)."
+        ),
+    )
+    ap.add_argument(
+        "--disjoint-haystack",
+        action="store_true",
+        help="Use strictly disjoint wt2_texts[240:] Passkey haystack (zero overlap with wt2_texts[:240]).",
     )
     ap.add_argument("--heal-steps", type=int, default=200)
     ap.add_argument("--heal-seq-len", type=int, default=512)
@@ -3402,6 +3596,7 @@ def main(argv: list[str] | None = None) -> int:
         part_a_methods=part_a_methods,
         heal_mode=str(args.heal_mode),
         partial_ft_lr=float(args.partial_ft_lr),
+        disjoint_haystack=bool(args.disjoint_haystack),
     )
     return 0
 
