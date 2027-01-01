@@ -608,7 +608,15 @@ def fit_platos_key_procrustes_gauge(
 
     # Step 2: Orthogonal Procrustes via SVD of Xc^T @ Yc (exact zero-padded active block)
     M = Xc.T @ Yc  # [D_src, D_tgt]
-    U, sigmas, Vh = torch.linalg.svd(M, full_matrices=False)  # U:[D_src, r], Vh:[r, D_tgt]
+    # On consumer/Ada GPUs (1/64 fp64 throughput), multi-core CPU LAPACK fp64 SVD is ~3-5x faster for d >= 2048
+    # with identical fp64 precision (~1e-15).
+    if M.device.type == "cuda" and min(int(M.shape[0]), int(M.shape[1])) >= 2048:
+        U_c, sigmas_c, Vh_c = torch.linalg.svd(M.cpu(), full_matrices=False)
+        U = U_c.to(device=M.device)
+        sigmas = sigmas_c.to(device=M.device)
+        Vh = Vh_c.to(device=M.device)
+    else:
+        U, sigmas, Vh = torch.linalg.svd(M, full_matrices=False)  # U:[D_src, r], Vh:[r, D_tgt]
     R = U @ Vh  # [D_src, D_tgt], partial isometry (exact O(D) when D_src == D_tgt)
 
     # Step 3: Exact closed-form uniform scalar minimizing ||Yc - s * (Xc @ R)||_F^2

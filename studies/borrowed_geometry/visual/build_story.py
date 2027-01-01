@@ -1261,21 +1261,21 @@ moe18 = dict(
         nec=[
             dict(name="Baseline (L12–35 stripped, intact ALU)", acc=E17G2["k24_baseline"]["regime_summary"]["arith_with_carry"],
                  ppl=E17G2["k24_baseline"]["wt2_ppl"], kind="blue"),
-            dict(name="Kill 16 ALU experts (0.26%)", acc=E17G2["lobotomy_arith_excess"]["16"]["regime_summary"]["arith_with_carry"],
+            dict(name="Kill 64 ALU experts (1.04%, 16/L × 4)", acc=E17G2["lobotomy_arith_excess"]["16"]["regime_summary"]["arith_with_carry"],
                  ppl=E17G2["lobotomy_arith_excess"]["16"]["wt2_ppl"], kind="red"),
-            dict(name="Kill 16 WT2 language experts", acc=E17G2["lobotomy_wt2_ctrl"]["16"]["regime_summary"]["arith_with_carry"],
+            dict(name="Kill 64 WT2 language experts (16/L × 4)", acc=E17G2["lobotomy_wt2_ctrl"]["16"]["regime_summary"]["arith_with_carry"],
                  ppl=E17G2["lobotomy_wt2_ctrl"]["16"]["wt2_ppl"], kind="ink"),
-            dict(name="Kill 16 Random experts (3-seed)", acc=E17G2["lobotomy_random_ctrl"]["16"]["regime_summary_mean"]["arith_with_carry"],
+            dict(name="Kill 64 Random experts (3-seed)", acc=E17G2["lobotomy_random_ctrl"]["16"]["regime_summary_mean"]["arith_with_carry"],
                  ppl=E17G2["lobotomy_random_ctrl"]["16"]["wt2_ppl_mean"], kind="ctrl"),
         ],
         suff=[
             dict(name="Stripped Cavity (0 ALU experts)", acc=E17G3["k0_zero_alu_baseline"]["regime_summary"]["arith_with_carry"],
                  ppl=E17G3["k0_zero_alu_baseline"]["wt2_ppl"], kind="ctrl"),
-            dict(name="Restore 16 ALU experts (0.26%)", acc=E17G3["restore_arith_excess"]["16"]["regime_summary"]["arith_with_carry"],
+            dict(name="Restore 64 ALU experts (1.04%, 16/L × 4)", acc=E17G3["restore_arith_excess"]["16"]["regime_summary"]["arith_with_carry"],
                  ppl=E17G3["restore_arith_excess"]["16"]["wt2_ppl"], kind="blue"),
-            dict(name="Restore 16 WT2 language experts", acc=E17G3["restore_wt2_ctrl"]["16"]["regime_summary"]["arith_with_carry"],
+            dict(name="Restore 64 WT2 language experts (16/L × 4)", acc=E17G3["restore_wt2_ctrl"]["16"]["regime_summary"]["arith_with_carry"],
                  ppl=E17G3["restore_wt2_ctrl"]["16"]["wt2_ppl"], kind="ink"),
-            dict(name="Restore 16 Random experts (3-seed)", acc=E17G3["restore_random_ctrl"]["16"]["regime_summary_mean"]["arith_with_carry"],
+            dict(name="Restore 64 Random experts (3-seed)", acc=E17G3["restore_random_ctrl"]["16"]["regime_summary_mean"]["arith_with_carry"],
                  ppl=E17G3["restore_random_ctrl"]["16"]["wt2_ppl_mean"], kind="ctrl"),
             dict(name="Restore All 512 ALU-layer experts", acc=E17G3["k_all_full_alu_upper"]["regime_summary"]["arith_with_carry"],
                  ppl=E17G3["k_all_full_alu_upper"]["wt2_ppl"], kind="forest"),
@@ -3481,10 +3481,10 @@ function plate18b(){
   E('rect',{x:px0,y:y-7,width:Math.max(2,XP(r.ppl)-px0),height:14,fill:r.ppl>21.5?C.red:C.ctrl,opacity:.8},s);
   E('text',{x:XP(r.ppl)+7,y:y+4,class:'m',text:r.ppl.toFixed(1)},s);
  });
- $('#r18b').textContent='Orthogonal 2×2 Surgery on 16 / 6,144 experts (0.26%, 151 MB): ALU experts control addition (99% ↔ 25%, 0% → 97%) without touching WikiText-2 perplexity; language experts control perplexity without touching addition.';
+ $('#r18b').textContent='Orthogonal 2×2 Surgery on 64 / 6,144 experts (1.04%, 16/layer × 4 layers, 604 MB): ALU experts control addition (99% ↔ 25%, 0% → 97%) without touching WikiText-2 perplexity; language experts control perplexity without touching addition.';
 }
 tabs($('#c18a'),'anatomy view',[['carve','Carving Curve K=0..40'],['lens','48-Layer Trivia Ignition'],['engram','Engram Shell Bypass']],()=>P18.a,v=>{P18.a=v;plate18a()});
-tabs($('#c18b'),'0.26% alu surgery',[['nec','Necessity: Kill 16 (24 MoE layers removed)'],['suff','Sufficiency: Restore 16 on Stripped']],()=>P18.b,v=>{P18.b=v;plate18b()});
+tabs($('#c18b'),'1.04% alu surgery',[['nec','Necessity: Kill 64 (16/L × 4, K24 cavity)'],['suff','Sufficiency: Restore 64 on Stripped']],()=>P18.b,v=>{P18.b=v;plate18b()});
 plate18a();plate18b();
 
 /* ---------- XIX: The Modular Computer ---------- */
@@ -3775,8 +3775,8 @@ HTML = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
        "Pure attention solves smooth physics; a sparse gate cuts billiards error 29%. One frozen 288 MB slice runs three worlds (linear baselines win ECG and PDE).",
        '<div id="p17a"></div><div class="read" id="r17a"></div>'
        '<div class="ctl" id="c17b" style="margin-top:26px"></div><div id="p17b"></div><div class="read" id="r17b"></div>')}
-{plate("XVIII", "Anatomy of a 30B MoE: Outer Shells &amp; 0.26% ALU",
-       "Trivia survives deleting 32 middle MoE layers; STEM multiple choice does not. Just 16 of 6,144 experts (0.26%) run multi-digit addition.",
+{plate("XVIII", "Anatomy of a 30B MoE: Outer Shells &amp; 1.04% ALU",
+       "Trivia survives deleting 32 middle MoE layers; STEM multiple choice does not. 64 of 6,144 experts (1.04%, 16/layer across L36–39) drive multi-digit addition.",
        '<div class="ctl" id="c18a"></div><div id="p18a"></div><div class="read" id="r18a"></div>'
        '<div class="ctl" id="c18b" style="margin-top:26px"></div><div id="p18b"></div><div class="read" id="r18b"></div>')}
 {plate("XIX", "The Modular Computer: 3-Cartridge O(1) Hot-Swap",

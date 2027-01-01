@@ -92,6 +92,7 @@ class AssociativeRecallTask:
         self.direct_readout = direct_readout
         self.input_dim = num_bits + (2 if direct_readout else 3)
         self.output_dim = num_bits
+        self.loss_kind = "bce"
 
     def position_blocks(self, length: int) -> list[list[int]]:
         """Contiguous token blocks whose internal +1 offsets stay fixed under RandPos."""
@@ -193,6 +194,7 @@ class MultiHopRecallTask:
         self.num_bits = num_bits
         self.input_dim = num_bits + 3
         self.output_dim = num_bits
+        self.loss_kind = "bce"
 
     def position_blocks(self, length: int) -> list[list[int]]:
         """Contiguous token blocks keeping hop-1 (A,B), hop-2 (B,V), and query tail +1 intact."""

@@ -1,0 +1,160 @@
+{
+  "schema_version": "exp17.v1",
+  "anchor_model_key": "qwen3_4b_inst",
+  "n_items_per_probe": 64,
+  "n_rollouts_p4": 32,
+  "records": {
+    "bf16_intact": {
+      "model_key": "qwen3_4b_inst",
+      "mode": "bf16_intact",
+      "seeds": [
+        101,
+        202,
+        303,
+        404,
+        505
+      ],
+      "per_seed": [
+        {
+          "audit_seed": 101,
+          "mchi_v2": 83.66,
+          "chi_v2": 72.51,
+          "p1_margin": 12.320176768302918,
+          "p2_margin": 3.21044921875,
+          "p4_acc": 0.953125,
+          "rep4": 0.16974891656223892,
+          "elapsed_sec": 7.76
+        },
+        {
+          "audit_seed": 202,
+          "mchi_v2": 85.34,
+          "chi_v2": 77.37,
+          "p1_margin": 12.376587533950806,
+          "p2_margin": 3.2967122395833335,
+          "p4_acc": 0.953125,
+          "rep4": 0.13950892857142855,
+          "elapsed_sec": 7.76
+        },
+        {
+          "audit_seed": 303,
+          "mchi_v2": 83.52,
+          "chi_v2": 74.31,
+          "p1_margin": 12.465730214118958,
+          "p2_margin": 3.4222005208333335,
+          "p4_acc": 0.921875,
+          "rep4": 0.16610076047963043,
+          "elapsed_sec": 7.35
+        },
+        {
+          "audit_seed": 404,
+          "mchi_v2": 83.45,
+          "chi_v2": 73.85,
+          "p1_margin": 12.579081392288208,
+          "p2_margin": 3.5325520833333335,
+          "p4_acc": 0.921875,
+          "rep4": 0.15517113095238094,
+          "elapsed_sec": 7.81
+        },
+        {
+          "audit_seed": 505,
+          "mchi_v2": 85.13,
+          "chi_v2": 76.7,
+          "p1_margin": 12.384075903892517,
+          "p2_margin": 2.5304361979166665,
+          "p4_acc": 0.953125,
+          "rep4": 0.07762896825396824,
+          "elapsed_sec": 7.22
+        }
+      ],
+      "mchi_v2_mean": 84.22,
+      "mchi_v2_sd": 0.9326038816131965,
+      "passes_sd_lt_1_0": true,
+      "mean_elapsed_sec": 7.58
+    },
+    "bnb_nf4": {
+      "model_key": "qwen3_4b_inst",
+      "mode": "bnb_nf4",
+      "seeds": [
+        101,
+        202,
+        303,
+        404,
+        505
+      ],
+      "per_seed": [
+        {
+          "audit_seed": 101,
+          "mchi_v2": 81.8,
+          "chi_v2": 69.13,
+          "p1_margin": 11.44390881061554,
+          "p2_margin": 2.4715169270833335,
+          "p4_acc": 0.953125,
+          "rep4": 0.17869751319586846,
+          "elapsed_sec": 10.59
+        },
+        {
+          "audit_seed": 202,
+          "mchi_v2": 83.07,
+          "chi_v2": 72.77,
+          "p1_margin": 11.416197967529296,
+          "p2_margin": 2.2662760416666665,
+          "p4_acc": 0.953125,
+          "rep4": 0.14417989417989419,
+          "elapsed_sec": 10.56
+        },
+        {
+          "audit_seed": 303,
+          "mchi_v2": 80.3,
+          "chi_v2": 67.38,
+          "p1_margin": 11.335220551490783,
+          "p2_margin": 2.2520345052083335,
+          "p4_acc": 0.921875,
+          "rep4": 0.19154601633316803,
+          "elapsed_sec": 9.45
+        },
+        {
+          "audit_seed": 404,
+          "mchi_v2": 82.11,
+          "chi_v2": 67.53,
+          "p1_margin": 11.598334145545959,
+          "p2_margin": 2.5348307291666665,
+          "p4_acc": 0.90625,
+          "rep4": 0.13984120132533445,
+          "elapsed_sec": 10.62
+        },
+        {
+          "audit_seed": 505,
+          "mchi_v2": 81.64,
+          "chi_v2": 69.19,
+          "p1_margin": 11.398248529434204,
+          "p2_margin": 1.8707682291666667,
+          "p4_acc": 0.953125,
+          "rep4": 0.15769432773109243,
+          "elapsed_sec": 10.48
+        }
+      ],
+      "mchi_v2_mean": 81.784,
+      "mchi_v2_sd": 0.9979128218436707,
+      "passes_sd_lt_1_0": true,
+      "mean_elapsed_sec": 10.34
+    }
+  },
+  "paired_delta_mchi_v2_per_seed": [
+    -1.86,
+    -2.27,
+    -3.22,
+    -1.34,
+    -3.49
+  ],
+  "paired_delta_mchi_v2_mean": -2.4360000000000013,
+  "paired_delta_mchi_v2_sd": 0.9063829212865798,
+  "gates_per_seed": [
+    "GREEN",
+    "GREEN",
+    "YELLOW",
+    "GREEN",
+    "YELLOW"
+  ],
+  "gate_agreement_frac": 0.6,
+  "both_arms_sd_lt_1_0": true
+}

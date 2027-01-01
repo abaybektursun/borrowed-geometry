@@ -1,0 +1,150 @@
+{
+  "model_key": "falcon3_3b_inst",
+  "repo_id": "tiiuae/Falcon3-3B-Instruct",
+  "arch_family": "falcon3_gqa",
+  "n_layers": 22,
+  "method": "intact",
+  "prune_pct": 0,
+  "n_pruned_layers": 0,
+  "pruned_layers_ordered": [],
+  "pruned_layers_sorted": [],
+  "deduplicated_from": null,
+  "selection_elapsed_sec": 0.0,
+  "n_gsm8k": 128,
+  "n_arc": 128,
+  "n_passkey_2k": 32,
+  "n_multikey_3k": 32,
+  "heldout_gsm8k_acc": 0.6328125,
+  "heldout_arc_acc": 0.7265625,
+  "heldout_passkey_2k_acc": 1.0,
+  "heldout_multikey_3k_acc": 1.0,
+  "heldout_multikey_3k_by_slot": {
+    "slot_0": 1.0,
+    "slot_1": 1.0,
+    "slot_2": 1.0,
+    "slot_3": 1.0
+  },
+  "heldout_downstream_mean": 0.83984375,
+  "heldout_downstream_mean_3task": 0.7864583333333334,
+  "heldout_elapsed_sec": 120.34,
+  "wt2_ppl": 11.604573916305204,
+  "log_wt2_ppl": 2.4513993235250275,
+  "ppl_ratio": 1.0,
+  "delta_log_wt2_ppl": 0.0,
+  "token_kld": 0.0,
+  "top1_flip_rate": 0.0,
+  "margin_shrinkage_1_minus_c": 0.0,
+  "wt2_suite_elapsed_sec": 6.71,
+  "mchi_v2": 68.43,
+  "mchi_sym": 63.22,
+  "mchi_det": 68.7,
+  "c1_sym": 0.8060522290015756,
+  "c2_sym": 0.4572863466202385,
+  "c4_det": 0.7975853368399912,
+  "c4_sym": 0.6332387012029845,
+  "mchi_v2_elapsed_sec": 47.41,
+  "mchi_v2_detail": {
+    "stage": "mchi_v2_frozen_battery",
+    "audit_seed": 20261230,
+    "lags": [
+      16,
+      64,
+      256,
+      512,
+      2048
+    ],
+    "n_seqs_per_lag": 8,
+    "n_items_per_probe": 64,
+    "n_rollouts_p4": 32,
+    "chi_v2_100": 64.73,
+    "mchi_v2_100": 68.43,
+    "induction_lag_margin": {
+      "mean_top1_acc": 0.9237113147974014,
+      "mean_signed_margin": 4.755706709623337,
+      "long_to_short_acc_ratio": 1.1342957471483857,
+      "by_lag": {
+        "16": {
+          "top1_acc": 0.8125000596046448,
+          "signed_logit_margin": 1.5442941784858704,
+          "mean_nll": 1.9033195972442627
+        },
+        "64": {
+          "top1_acc": 0.9374999701976776,
+          "signed_logit_margin": 4.403950214385986,
+          "mean_nll": 0.5617915689945221
+        },
+        "256": {
+          "top1_acc": 0.9699803292751312,
+          "signed_logit_margin": 6.5288379192352295,
+          "mean_nll": 0.2809795178472996
+        },
+        "512": {
+          "top1_acc": 0.9769608527421951,
+          "signed_logit_margin": 7.411358952522278,
+          "mean_nll": 0.20190099626779556
+        },
+        "2048": {
+          "top1_acc": 0.9216153621673584,
+          "signed_logit_margin": 3.89009228348732,
+          "mean_nll": 0.5045890249311924
+        }
+      }
+    },
+    "multihop_pointer_chasing": {
+      "mean_cand_acc": 0.4427083333333333,
+      "mean_cand_margin": -0.6759694417317709,
+      "by_hop": {
+        "1hop": {
+          "top1_acc": 0.765625,
+          "cand_acc": 0.796875,
+          "cand_logit_margin": 5.10894775390625,
+          "mean_entropy": 0.5376543900729303
+        },
+        "2hop": {
+          "top1_acc": 0.328125,
+          "cand_acc": 0.328125,
+          "cand_logit_margin": -3.1027374267578125,
+          "mean_entropy": 1.2909963949932717
+        },
+        "3hop": {
+          "top1_acc": 0.203125,
+          "cand_acc": 0.203125,
+          "cand_logit_margin": -4.03411865234375,
+          "mean_entropy": 1.283921841881238
+        }
+      }
+    },
+    "icl_rule_override": {
+      "top1_acc": 0.484375,
+      "cand_acc": 0.515625,
+      "cand_logit_margin": 0.0843505859375,
+      "mean_entropy": 3.290631290525198,
+      "prior_fallback_rate": 0.109375
+    },
+    "trace_termination_integrity": {
+      "final_state_top1_acc": 0.890625,
+      "final_state_cand_acc": 0.890625,
+      "final_state_margin": 5.2142333984375,
+      "stop_token_logit_margin": 2.4996337890625,
+      "greedy_rep4_loop_rate": 0.2060552370334979,
+      "n_rollouts": 32
+    },
+    "elapsed_sec": 47.41
+  },
+  "total_eval_elapsed_sec": 174.47,
+  "delta_gsm8k_pp": 0.0,
+  "delta_arc_pp": 0.0,
+  "delta_passkey_2k_pp": 0.0,
+  "delta_multikey_3k_pp": 0.0,
+  "delta_downstream_pp": 0.0,
+  "delta_downstream_3task_pp": 0.0,
+  "delta_mchi_v2": 0.0,
+  "delta_mchi_sym": 0.0,
+  "delta_mchi_det": 0.0,
+  "unsigned_legacy_margin_shrinkage_1_minus_c": 0.0,
+  "unsigned_legacy_margin_slope_c": 1.0,
+  "margin_slope_c": 1.0,
+  "margin_intercept_b": 0.0,
+  "margin_r2": 1.0,
+  "pairwise_top2_flip_rate": 0.0
+}

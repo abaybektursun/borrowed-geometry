@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import json
 import math
+import statistics
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -1507,7 +1508,7 @@ def _compute_metrics_from_rollout(
     t_shock: Tensor,
     settle_thresh: float = 0.15,
     settle_hold: int = 5,
-) -> dict[str, float]:
+) -> dict[str, float | int]:
     err = rollout["err"]            # [B, T]
     u = rollout["u"]                # [B, T, M]
     u_oracle = rollout["u_oracle"]  # [B, T, M]
@@ -1524,9 +1525,11 @@ def _compute_metrics_from_rollout(
 
     peaks: list[float] = []
     settle_list: list[float] = []
+    per_ep_post_rmse: list[float] = []
     for b in range(B):
         ts = int(t_shock[b].item())
         post_e = err[b, ts:]
+        per_ep_post_rmse.append(float(torch.sqrt((post_e ** 2).mean()).item()))
         peaks.append(float(post_e.max().item()))
         if bool(crashed[b].item()):
             settle_list.append(float(T - ts))
@@ -1544,15 +1547,23 @@ def _compute_metrics_from_rollout(
     post_alive = post_mask & alive
     if post_alive.any():
         torque_mse_post = float(((u[post_alive] - u_oracle[post_alive]) ** 2).mean().item())
+        post_shock_rmse_alive = float(torch.sqrt((err[post_alive] ** 2).mean()).item())
     else:
         torque_mse_post = float(((u[post_mask] - u_oracle[post_mask]) ** 2).mean().item())
+        post_shock_rmse_alive = post_rmse
+
+    median_post_rmse = float(statistics.median(per_ep_post_rmse)) if per_ep_post_rmse else post_rmse
+    n_crashed = int(crashed.sum().item())
 
     return {
         "pre_shock_rmse": pre_rmse,
         "post_shock_rmse": post_rmse,
+        "post_shock_rmse_alive": post_shock_rmse_alive,
+        "median_post_rmse": median_post_rmse,
         "peak_overshoot": float(sum(peaks) / max(1, B)),
         "settling_steps": float(sum(settle_list) / max(1, B)),
         "crash_rate": float(crashed.float().mean().item()),
+        "n_crashed": n_crashed,
         "torque_mse_post": torque_mse_post,
     }
 
@@ -1562,7 +1573,7 @@ def evaluate_closed_loop_controller(
     env: CLArm2LinkEnv | CLQuad2DEnv,
     n_episodes: int = 64,
     seed: int = 9901,
-) -> dict[str, float]:
+) -> dict[str, float | int]:
     """Evaluate a closed-loop controller over ``n_episodes`` randomized shock episodes."""
     ep = env.sample_episodes(n_episodes, seed=seed)
     rollout = _run_closed_loop_batch(controller, env, ep)

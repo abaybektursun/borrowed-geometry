@@ -601,6 +601,15 @@ def _resolve_text_model_classes(
     skel_cfg = _remap_text_config_for_layers(text_cfg, [0])
     if attn_impl is not None:
         skel_cfg._attn_implementation = attn_impl
+    # Pre-import torch._dynamo / transformers.generation outside torch.device("meta"):
+    # transformers >=5.27 triggers @torch.compiler.disable during lazy model imports,
+    # whose populate_builtin_to_tensor_fn_map() calls Tensor.item() and crashes if
+    # imported for the first time inside a meta-device context on torch 2.6.
+    try:
+        import torch._dynamo  # noqa: F401
+        from transformers.generation import GenerationMixin  # noqa: F401
+    except Exception:
+        pass
     with torch.device("meta"):
         skel = AutoModel.from_config(skel_cfg)
 
@@ -821,6 +830,18 @@ def _load_single_layer(
             [sub_sd.pop(f"mlp.experts.{e}.down_proj.weight") for e in range(n_exp)],
             dim=0,
         )
+    # Strip legacy non-parameter buffers removed in transformers v5.x (e.g. GPTNeoX/Pythia causal mask & inv_freq)
+    # while preserving strict=True for all real weights/biases.
+    _LEGACY_IGNORABLE_BUFFERS = frozenset({
+        "attention.bias",
+        "attention.masked_bias",
+        "attention.rotary_emb.inv_freq",
+        "self_attn.rotary_emb.inv_freq",
+    })
+    expected_state_keys = set(layer.state_dict().keys())
+    for k_drop in list(sub_sd.keys()):
+        if k_drop in _LEGACY_IGNORABLE_BUFFERS and k_drop not in expected_state_keys:
+            sub_sd.pop(k_drop)
     layer.load_state_dict(sub_sd, strict=True, assign=True)
     # Materialize non-persistent weightless-RMSNorm dummy buffers (e.g., FalconMambaWeightlessRMSNorm).
     for mod in layer.modules():
@@ -1361,6 +1382,12 @@ class FrozenHFSlice(nn.Module):
                     param.data.copy_(w.to(device=param.device, dtype=param.dtype))
                 elif qname.endswith(".bias") or leaf == "bias":
                     # Covers all linear biases AND conv1d.bias.
+                    param.data.zero_()
+                elif "gemma" in type(getattr(self.layers, "_modules", {})).__name__.lower() or any(
+                    "gemma" in type(m).__name__.lower() and any(p is param for p in m.parameters(recurse=False))
+                    for m in self.layers.modules()
+                ):
+                    # Gemma*RMSNorm uses (1.0 + weight), so zero init gives unit gain (not 2.0).
                     param.data.zero_()
                 else:
                     param.data.fill_(1.0)

@@ -264,9 +264,13 @@ class LinearTransferModel(nn.Module):
             adapter_dim = self.hidden_dim
 
         if init_seed is not None:
-            torch.manual_seed(init_seed)
-        self.input_enc = nn.Linear(input_dim, adapter_dim)
-        self.decoder = nn.Linear(adapter_dim, output_dim)
+            with torch.random.fork_rng(devices=[]):
+                torch.manual_seed(init_seed)
+                self.input_enc = nn.Linear(input_dim, adapter_dim)
+                self.decoder = nn.Linear(adapter_dim, output_dim)
+        else:
+            self.input_enc = nn.Linear(input_dim, adapter_dim)
+            self.decoder = nn.Linear(adapter_dim, output_dim)
 
     def trainable_state_dict(self) -> dict[str, Tensor]:
         return {k: v.detach().cpu() for k, v in self.named_parameters() if v.requires_grad}
@@ -653,6 +657,7 @@ class TrainConfig:
     finite_train_size: int | None = None  # if set, sample a fixed pool of N sequences (low-data mode)
     loss_kind: str = "bce"
     save_checkpoint_path: str | None = None
+    skip_final_eval: bool = False
     grad_accum_steps: int = 1
 
 
@@ -968,7 +973,7 @@ def train_transfer(
                 )
 
         is_final = step == cfg.total_steps - 1
-        if (step + 1) % cfg.eval_every == 0 or is_final:
+        if (step + 1) % cfg.eval_every == 0 or (is_final and not cfg.skip_final_eval):
             want_details = (is_mse or is_ce_groups) and is_final
             eval_res = evaluate_lengths(
                 model=model,

@@ -1,0 +1,246 @@
+{
+  "schema_version": "exp17.v1",
+  "anchor_family": "qwen3_8b_full",
+  "n_items_per_probe": 64,
+  "n_rollouts_p4": 32,
+  "records": {
+    "bf16_intact": {
+      "family_key": "qwen3_8b_full",
+      "mode": "bf16_intact",
+      "seeds": [
+        101,
+        202,
+        303,
+        404,
+        505
+      ],
+      "per_seed": [
+        {
+          "audit_seed": 101,
+          "mchi_v2": 83.75,
+          "mchi_sym": 77.97,
+          "mchi_det": 79.92,
+          "chi_v2": 82.61,
+          "p1_margin": 12.182474207878112,
+          "p2_margin": 2.7701822916666665,
+          "p4_acc": 0.921875,
+          "p4_margin": 7.15234375,
+          "rep4": 0.12723214285714285,
+          "elapsed_sec": 45.92
+        },
+        {
+          "audit_seed": 202,
+          "mchi_v2": 82.57,
+          "mchi_sym": 77.59,
+          "mchi_det": 80.41,
+          "chi_v2": 84.3,
+          "p1_margin": 12.16258807182312,
+          "p2_margin": 2.2799479166666665,
+          "p4_acc": 0.953125,
+          "p4_margin": 7.400390625,
+          "rep4": 0.17779017857142856,
+          "elapsed_sec": 46.24
+        },
+        {
+          "audit_seed": 303,
+          "mchi_v2": 80.6,
+          "mchi_sym": 76.0,
+          "mchi_det": 77.98,
+          "chi_v2": 80.68,
+          "p1_margin": 12.344292759895325,
+          "p2_margin": 1.8232421875,
+          "p4_acc": 0.921875,
+          "p4_margin": 7.478515625,
+          "rep4": 0.1294642857142857,
+          "elapsed_sec": 43.4
+        },
+        {
+          "audit_seed": 404,
+          "mchi_v2": 81.19,
+          "mchi_sym": 76.44,
+          "mchi_det": 78.89,
+          "chi_v2": 81.21,
+          "p1_margin": 12.197643733024597,
+          "p2_margin": 2.0406901041666665,
+          "p4_acc": 0.9375,
+          "p4_margin": 7.4453125,
+          "rep4": 0.15714285714285714,
+          "elapsed_sec": 43.32
+        },
+        {
+          "audit_seed": 505,
+          "mchi_v2": 83.42,
+          "mchi_sym": 78.01,
+          "mchi_det": 80.37,
+          "chi_v2": 83.17,
+          "p1_margin": 12.17068362236023,
+          "p2_margin": 2.2779947916666665,
+          "p4_acc": 0.96875,
+          "p4_margin": 7.6728515625,
+          "rep4": 0.14620535714285712,
+          "elapsed_sec": 41.77
+        }
+      ],
+      "mean_elapsed_sec": 44.13,
+      "mchi_v2_mean": 82.30600000000001,
+      "mchi_v2_sd": 1.3740196505145064,
+      "mchi_v2_passes_sd_lt_1_0": false,
+      "mchi_sym_mean": 77.202,
+      "mchi_sym_sd": 0.9244836396605421,
+      "mchi_sym_passes_sd_lt_1_0": true,
+      "mchi_det_mean": 79.514,
+      "mchi_det_sd": 1.0539117610122763,
+      "mchi_det_passes_sd_lt_1_0": false
+    },
+    "bnb_nf4": {
+      "family_key": "qwen3_8b_full",
+      "mode": "bnb_nf4",
+      "seeds": [
+        101,
+        202,
+        303,
+        404,
+        505
+      ],
+      "per_seed": [
+        {
+          "audit_seed": 101,
+          "mchi_v2": 82.59,
+          "mchi_sym": 77.57,
+          "mchi_det": 80.16,
+          "chi_v2": 80.74,
+          "p1_margin": 12.707945895195007,
+          "p2_margin": 2.677734375,
+          "p4_acc": 0.9375,
+          "p4_margin": 7.642578125,
+          "rep4": 0.16592261904761904,
+          "elapsed_sec": 54.46
+        },
+        {
+          "audit_seed": 202,
+          "mchi_v2": 81.6,
+          "mchi_sym": 77.16,
+          "mchi_det": 80.1,
+          "chi_v2": 81.9,
+          "p1_margin": 12.732481956481934,
+          "p2_margin": 2.2587890625,
+          "p4_acc": 0.953125,
+          "p4_margin": 7.923828125,
+          "rep4": 0.18526785714285715,
+          "elapsed_sec": 54.24
+        },
+        {
+          "audit_seed": 303,
+          "mchi_v2": 79.55,
+          "mchi_sym": 75.68,
+          "mchi_det": 78.39,
+          "chi_v2": 79.0,
+          "p1_margin": 12.92164044380188,
+          "p2_margin": 1.8912760416666667,
+          "p4_acc": 0.921875,
+          "p4_margin": 7.642578125,
+          "rep4": 0.17656249999999998,
+          "elapsed_sec": 54.36
+        },
+        {
+          "audit_seed": 404,
+          "mchi_v2": 81.57,
+          "mchi_sym": 77.17,
+          "mchi_det": 79.54,
+          "chi_v2": 82.76,
+          "p1_margin": 12.871082735061645,
+          "p2_margin": 1.9046223958333333,
+          "p4_acc": 0.9375,
+          "p4_margin": 7.712890625,
+          "rep4": 0.1517857142857143,
+          "elapsed_sec": 51.07
+        },
+        {
+          "audit_seed": 505,
+          "mchi_v2": 81.64,
+          "mchi_sym": 77.33,
+          "mchi_det": 80.59,
+          "chi_v2": 81.17,
+          "p1_margin": 12.702892804145813,
+          "p2_margin": 2.2913411458333335,
+          "p4_acc": 0.96875,
+          "p4_margin": 8.1904296875,
+          "rep4": 0.20200892857142855,
+          "elapsed_sec": 54.36
+        }
+      ],
+      "mean_elapsed_sec": 53.698,
+      "mchi_v2_mean": 81.39,
+      "mchi_v2_sd": 1.1140691181430367,
+      "mchi_v2_passes_sd_lt_1_0": false,
+      "mchi_sym_mean": 76.982,
+      "mchi_sym_sd": 0.7465051908727716,
+      "mchi_sym_passes_sd_lt_1_0": true,
+      "mchi_det_mean": 79.756,
+      "mchi_det_sd": 0.8499588225320087,
+      "mchi_det_passes_sd_lt_1_0": true
+    }
+  },
+  "paired_summary": {
+    "mchi_v2": {
+      "paired_delta_per_seed": [
+        -1.16,
+        -0.97,
+        -1.05,
+        0.38,
+        -1.78
+      ],
+      "paired_delta_mean": -0.9159999999999997,
+      "paired_delta_sd": 0.791599646285922,
+      "gates_per_seed": [
+        "GREEN",
+        "GREEN",
+        "GREEN",
+        "GREEN",
+        "GREEN"
+      ],
+      "gate_agreement_frac": 1.0,
+      "both_arms_sd_lt_1_0": false
+    },
+    "mchi_sym": {
+      "paired_delta_per_seed": [
+        -0.4,
+        -0.43,
+        -0.32,
+        0.73,
+        -0.68
+      ],
+      "paired_delta_mean": -0.2200000000000017,
+      "paired_delta_sd": 0.5478594710324942,
+      "gates_per_seed": [
+        "GREEN",
+        "GREEN",
+        "GREEN",
+        "GREEN",
+        "GREEN"
+      ],
+      "gate_agreement_frac": 1.0,
+      "both_arms_sd_lt_1_0": true
+    },
+    "mchi_det": {
+      "paired_delta_per_seed": [
+        0.24,
+        -0.31,
+        0.41,
+        0.65,
+        0.22
+      ],
+      "paired_delta_mean": 0.24199999999999874,
+      "paired_delta_sd": 0.35351096164051476,
+      "gates_per_seed": [
+        "GREEN",
+        "GREEN",
+        "GREEN",
+        "GREEN",
+        "GREEN"
+      ],
+      "gate_agreement_frac": 1.0,
+      "both_arms_sd_lt_1_0": false
+    }
+  }
+}
