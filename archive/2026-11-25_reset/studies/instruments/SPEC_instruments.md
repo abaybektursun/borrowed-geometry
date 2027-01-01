@@ -287,7 +287,7 @@ For a pole P with 50 banked top contexts at T_15 and the clusterer's partition C
 
 ### 5.6 Money and timing
 
-E0: about 600 sets + 60 controls ≈ 660 requests × 3,000 input tokens and 190 output tokens → about $2.6 at Batch prices (input $1, output $5 per million). E3's reader stage: about 900 driver sets + 60 controls → about $3.5. Both on **key 2** (`ANTHROPIC_API_KEY_2`, Console org "Mandy's Individual Org", $195.96 remaining per the register, the 2026-10-16 grant expiring **2026-11-04**; `infra/operations/credits/ANTHROPIC_KEYS.md`), loaded only inside the command (`set -a; . ~/.config/interp_research/keys.env; set +a; ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY_2" ...`). E0 is submitted in the first session, before any GPU, because the key's expiry hour is unknown and the worst case is 2026-11-04 00:00 UTC (18:00 CST today). If the key lapses, key 1 (`fuelos`, $189.40, expires 2026-11-15 UTC) pays, and the register records which key paid. The whole spec's API cost is under $10; no other API spend is planned, and the credit's remainder is outside this spec's scope.
+E0: about 600 sets + 60 controls ≈ 660 requests × 3,000 input tokens and 190 output tokens → about $2.6 at Batch prices (input $1, output $5 per million). E3's reader stage: about 900 driver sets + 60 controls → about $3.5. Both on **key 2** (`ANTHROPIC_API_KEY_2`), loaded only inside the command. The whole spec's API cost is under $10; no other API spend is planned.
 
 ---
 

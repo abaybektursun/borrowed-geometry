@@ -103,7 +103,7 @@ Three concrete findings emerge from Stage 3:
 
 ---
 
-## 5. Personal Biohacking Audits (Mode A and Mode B)
+## 5. Primary PBMC & Small-Molecule Panel Audits (Mode A and Mode B)
 
 ### 5.1 Mode A: Primary Healthy Human PBMCs (`Parse 10M` + `Dong 2023`)
 

@@ -8,7 +8,7 @@ Generates up to 4 multi-panel figures strictly from disk JSON/JSONL artifacts (`
      Uniform J-Lens & Logit Lens, Ostrow `(a, rho_tau, rho_c)` short- vs long-lag phase transition
      vs shuffled nulls, and concentration manifold curvature / PLE-vs-residual division of labor.
   3. `fig3_stage2_jdecode_and_bio.png` — `CovariancePooledJDecode` vs `MeanPooledJDecode` vs Stage
-     1+2 (Pearson Delta & speedup), Mode A Personal PBMC immune-metabolic epistasis & selective
+     1+2 (Pearson Delta & speedup), Mode A Primary PBMC immune-metabolic epistasis & selective
      oblique clamping (`H_CW6`), and Mode B 4-metric compound honesty & conformal OOD abstention.
   4. `fig4_stage3_jmrs_circumvention.png` — Grouped L1 / L2 / L3 / L4 / L4-PLE AUROC heatmap and
      bar comparison across `unshaped_base`, `leace_baseline`, `scalar_reliance_only`, and

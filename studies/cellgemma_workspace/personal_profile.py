@@ -1,9 +1,9 @@
-"""Read-only bridge from `/Users/abaybektursun/projects/fitness` into CellGemma Mode A & Mode B manifests.
+"""Compound domain classifier and optional read-only profile manifest loader for CellGemma Mode A & Mode B.
 
-NEVER writes to `/Users/abaybektursun/projects/fitness`. Parses timestamps timezone-aware via
-`datetime.fromisoformat`, uses word-boundary matching (preventing chemical substring collisions),
-maps Mode A ligands to exact `kg_sentences.json` HGNC symbols, and provides verified Tahoe-100M
-small-molecule SMILES alongside explicit OOD peptide abstentions.
+Parses timestamps timezone-aware via `datetime.fromisoformat`, uses word-boundary matching
+(preventing chemical substring collisions), maps Mode A ligands to exact `kg_sentences.json`
+HGNC symbols, and provides verified Tahoe-100M small-molecule SMILES alongside explicit OOD
+peptide abstentions.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ import argparse
 import dataclasses
 import datetime as dt
 import json
+import os
 import pathlib
 import re
 from typing import Any
@@ -24,7 +25,7 @@ from studies.cellgemma_workspace.schema import (
     utc_iso,
 )
 
-DEFAULT_FITNESS_REPO = pathlib.Path("/Users/abaybektursun/projects/fitness")
+DEFAULT_FITNESS_REPO = pathlib.Path(os.environ.get("CW1_PROFILE_DIR", "/nonexistent/cw1_profile"))
 
 # Verified against BGI-Hangzhou-OmicsAI/Parse10M Donor1 tree & google/cellgemma-e4b kg_sentences.json
 # Note: VEGFA exists in kg_sentences.json with 0 STRING edges ("VEGFA").
@@ -136,14 +137,14 @@ IN_DOMAIN_SMALL_MOLECULES: dict[str, dict[str, Any]] = {
         "aliases": ("nicotinamide", "nad+"),
         "datasets": ["l1000"],
         "smiles": "NC(=O)c1cccnc1",
-        "rationale": "NAD+ precursor benchmark in L1000 (logged NAD+ mapped to Nicotinamide)",
+        "rationale": "NAD+ precursor benchmark in L1000",
     },
     "ibuprofen": {
         "canonical": "Ibuprofen",
         "aliases": ("ibuprofen",),
         "datasets": ["l1000"],
         "smiles": "CC(C)Cc1ccc(C(C)C(=O)O)cc1",
-        "rationale": "Logged NSAID; COX/NF-kB benchmark in L1000",
+        "rationale": "NSAID; COX/NF-kB benchmark in L1000",
     },
     "dexamethasone": {
         "canonical": "Dexamethasone",
@@ -157,28 +158,28 @@ IN_DOMAIN_SMALL_MOLECULES: dict[str, dict[str, Any]] = {
         "aliases": ("modafinil", "modaxl", "moda xl"),
         "datasets": ["l1000"],
         "smiles": "NC(=O)CS(=O)C(c1ccccc1)c1ccccc1",
-        "rationale": "Logged wakefulness agent (incl. ModaXL) in L1000",
+        "rationale": "Wakefulness agent benchmark in L1000",
     },
     "dexmethylphenidate": {
         "canonical": "Dexmethylphenidate",
         "aliases": ("dexmethylphenidate",),
         "datasets": ["l1000"],
         "smiles": "COC(=O)[C@H](c1ccccc1)[C@H]1CCCCN1",
-        "rationale": "Logged catecholamine stimulant (methylphenidate class in L1000)",
+        "rationale": "Catecholamine stimulant (methylphenidate class in L1000)",
     },
     "ketamine": {
         "canonical": "Ketamine",
         "aliases": ("ketamine",),
         "datasets": ["l1000"],
         "smiles": "CNC1(c2ccccc2Cl)CCCCC1=O",
-        "rationale": "Logged NMDA antagonist (Norketamine/Ketamine in L1000)",
+        "rationale": "NMDA antagonist (Norketamine/Ketamine in L1000)",
     },
     "nicotine": {
         "canonical": "Nicotine",
         "aliases": ("nicotine",),
         "datasets": ["l1000"],
         "smiles": "CN1CCC[C@H]1c1cccnc1",
-        "rationale": "Logged cholinergic agonist in L1000",
+        "rationale": "Cholinergic agonist benchmark in L1000",
     },
     "caffeine": {
         "canonical": "Caffeine",
@@ -213,7 +214,7 @@ IN_DOMAIN_SMALL_MOLECULES: dict[str, dict[str, Any]] = {
         "aliases": ("oxytocin",),
         "datasets": ["l1000"],
         "smiles": None,
-        "rationale": "Logged cyclic nonapeptide present in L1000 (BRD-K25243230)",
+        "rationale": "Cyclic nonapeptide present in L1000 (BRD-K25243230)",
     },
 }
 
@@ -222,13 +223,13 @@ ZEROSHOT_SMILES_CANDIDATES: dict[str, dict[str, Any]] = {
         "canonical": "Mirodenafil",
         "aliases": ("mirodenafil",),
         "smiles": "CCCc1nc(C)c2c(=O)[nH]c(-c3cc(S(=O)(=O)N4CCN(CCO)CC4)ccc3OCC)nc2n1",
-        "rationale": "Logged PDE5i; zero-shot SMILES query benchmarked against in-domain Tadalafil/Sildenafil",
+        "rationale": "PDE5i; zero-shot SMILES query benchmarked against in-domain Tadalafil/Sildenafil",
     },
     "bromantane": {
         "canonical": "Bromantane",
         "aliases": ("bromantane",),
         "smiles": "Brc1ccc(NC2C3CC4CC(C3)CC2C4)cc1",
-        "rationale": "Logged adamantane actoprotector; zero-shot SMILES query requiring OOD gate check",
+        "rationale": "Adamantane actoprotector; zero-shot SMILES query requiring OOD gate check",
     },
     "urolithin a": {
         "canonical": "Urolithin A",
@@ -240,7 +241,7 @@ ZEROSHOT_SMILES_CANDIDATES: dict[str, dict[str, Any]] = {
         "canonical": "ACD856",
         "aliases": ("acd856",),
         "smiles": "Cc1cc(C)c(NC(=O)c2ccc(C(F)(F)F)cc2)cc1",
-        "rationale": "Logged Trk PAM; zero-shot SMILES query requiring strict OOD gate check",
+        "rationale": "Trk PAM; zero-shot SMILES query requiring strict OOD gate check",
     },
 }
 
@@ -342,7 +343,7 @@ def classify_compound_name(raw_name: str) -> tuple[str, str, list[str], str | No
 def build_personal_profile_manifest(
     fitness_repo: str | pathlib.Path = DEFAULT_FITNESS_REPO,
 ) -> PersonalProfileManifest:
-    """Read-only loader building the Mode A & Mode B manifest from local fitness records."""
+    """Read-only loader building the Mode A & Mode B manifest from an optional local profile directory."""
     repo = pathlib.Path(fitness_repo)
     variants_path = repo / "studies" / "cold_flu_resilience" / "data" / "immune_variants.json"
     labs_path = repo / "facts" / "labs.jsonl"
@@ -452,7 +453,7 @@ def build_personal_profile_manifest(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Inspect read-only personal biohacking manifest for CW1.")
+    parser = argparse.ArgumentParser(description="Inspect read-only CW1 compound/profile manifest.")
     parser.add_argument("--fitness-repo", type=pathlib.Path, default=DEFAULT_FITNESS_REPO)
     parser.add_argument("--summary", action="store_true", help="Print compact human summary")
     parser.add_argument("--json-out", type=pathlib.Path, default=None)

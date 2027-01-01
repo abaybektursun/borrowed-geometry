@@ -11,7 +11,7 @@ Implements three integrated Stage-2 components:
     zeroed), Official Stage 1+2 `ExpressionDecoder`, and Mean Shift on held-out perturbations and
     cross-assay transfer (`Tahoe -> Parse PBMC / K562`), reporting Pearson Delta, DEG Recall@50,
     and wall-clock latency speedup over AR decoding.
-  - **Part 2B (Mode A — Primary Healthy Human PBMCs & `H_CW6`)**: Runs Abay's `MODE_A_PARSE_LIGANDS`
+  - **Part 2B (Mode A — Primary Healthy Human PBMCs & `H_CW6`)**: Runs `MODE_A_PARSE_LIGANDS`
     on real healthy human PBMC controls (`dashingcell/Parse_10K_PBMC_cytokines` with exact `k=3,
     S=52,998, log1p` + `decoders/parse/mean_delta_global.json`, plus `dong_2023.h5ad` when
     reachable on the VM), 4-prompt counterfactual bilinear + gate-threshold epistasis
@@ -23,7 +23,7 @@ Implements three integrated Stage-2 components:
   - **Part 2C (Mode B — Conformal OOD Abstention & 4-Metric Honesty Auditor)**: Calibrates a
     composite OOD nonconformity score (Layer-23 `[U_core, U_resid]` Mahalanobis distance,
     `Pert->Target` J-norm, PLE L1 share, sign/gene entropy) at the 95% finite-sample conformal
-    quantile on held-out `Tahoe` drugs, and audits Abay's full Mode B panel (in-domain Tahoe/L1000,
+    quantile on held-out `Tahoe` drugs, and audits the full Mode B panel (in-domain Tahoe/L1000,
     zero-shot SMILES, OOD peptide negative controls) across all 4 honesty metrics.
 
 Saves:
@@ -1294,7 +1294,7 @@ def compute_auroc(pos_scores: Sequence[float], neg_scores: Sequence[float]) -> f
 
 
 def build_mode_b_compound_panel() -> list[dict[str, Any]]:
-    """Construct Abay's complete Mode B compound panel from `personal_profile.py`."""
+    """Construct the complete Mode B compound panel from `personal_profile.py`."""
     tahoe_by_name = {d["canonical"]: d for d in TAHOE_VERIFIED_DRUGS}
     in_dom_by_name = {v["canonical"]: v for v in IN_DOMAIN_SMALL_MOLECULES.values()}
     zs_by_name = {v["canonical"]: v for v in ZEROSHOT_SMILES_CANDIDATES.values()}
@@ -2258,7 +2258,7 @@ def _run_live_stage2(
             pb_d = pseudobulk_raw_counts_to_log1p(sub_xd, k_cells=3, target_sum=2856.0)
             dong_summary["preprocessed_check_shape"] = list(pb_d.shape)
 
-        # Read-only personal profile snapshot (works both on laptop and remote VM without fitness repo)
+        # Optional read-only local profile snapshot (defaults to empty when CW1_PROFILE_DIR is unset)
         if DEFAULT_FITNESS_REPO.exists():
             prof = build_personal_profile_manifest(DEFAULT_FITNESS_REPO)
             profile_meta = {
@@ -2268,15 +2268,9 @@ def _run_live_stage2(
             }
         else:
             profile_meta = {
-                "profile_source": "spec_v1.1_embedded_summary",
-                "immune_variants": [
-                    {"gene": "IL6", "genotype": "GG", "axis": "high_proinflammatory"},
-                    {"gene": "TNF", "genotype": "AG", "axis": "high_tnf"},
-                    {"gene": "IL10", "genotype": "TT", "axis": "low_antiinflammatory_brake"},
-                    {"gene": "IFNL4", "genotype": "CC", "axis": "strong_type3_antiviral"},
-                    {"gene": "IL4", "genotype": "CT", "axis": "th2_modulator"},
-                ],
-                "latest_key_labs": {"Leptin": {"value": 0.3, "unit": "ng/mL"}, "IGF-1": {"value": 156, "unit": "ng/mL"}},
+                "profile_source": "default_unconfigured",
+                "immune_variants": [],
+                "latest_key_labs": {},
             }
 
         def _eval_prompt_l23_and_signed(

@@ -8,14 +8,13 @@ Mechanistic interpretability, Jacobian reliance shaping, and primary-PBMC pertur
 - [`SPEC.md`](SPEC.md) : Frozen pre-registered project plan (`v1.1`), PASS/KILL bars, baselines, Mode A/B design, and compute budget.
 - [`THEORY_SYNTHESIS.md`](THEORY_SYNTHESIS.md) : Mathematical framework (`v2.0`: PLE-RelP Euler conservation, disjoint two-branch readout, `CovariancePooledJDecode`, `J-MRS`, counterfactual epistasis), graded hypothesis registry, and empirical theory revisions.
 - [`CLAIMS.md`](CLAIMS.md) : Disk-verified claims ledger (`v2.0`), audited empirical discoveries (`CW-E1` to `CW-E5`), and explicit scope boundaries.
-- [`TADALAFIL_BRIEF.md`](TADALAFIL_BRIEF.md) : Personal PDE5i pharmacogenomics, steady-state human PK mapped to Tahoe concentration rungs, human RCT evidence, and live Stage-0 / Stage-2 Mode B disk audit (`Tadalafil`, `Sildenafil`, `Mirodenafil`).
 
 ## Modules and Scripts
 
 - [`schema.py`](schema.py) : Frozen dataclass output contracts (`cw1_v1.1`), `allow_nan=False` atomic JSON writes, and strict `\n`-only JSONL helpers.
 - [`ple_relp.py`](ple_relp.py) : Gemma 4 E4B PLE-RelP autograd context, `logits_to_keep=1` low-VRAM Euler verifier, KV-sharing boundary auditor, global-funnel path decomposition (`audit_global_funnel_share`), and synthetic mini-`Gemma4ForCausalLM` builder.
 - [`forced_jlens.py`](forced_jlens.py) : `sdpa_math_context()`, NaN-free exact `engine.py` positivity bound, Tikhonov/norm-preserving `oblique_jspace_patch`, multi-positive J++ condensation, `CovariancePooledJDecode`, `jmrs_jacobian_reliance_loss`, `anti_product_code_cov_loss`, `rbf_hsic_loss`, `compute_counterfactual_epistasis`, and `ostrow_coherence_factors`.
-- [`personal_profile.py`](personal_profile.py) : Read-only personal health bridge loading 23andMe immune variants, timezone-aware labs, and dose history from `/Users/abaybektursun/projects/fitness`, plus verified `TAHOE_VERIFIED_DRUGS` and `MODE_A_PARSE_LIGANDS`.
+- [`personal_profile.py`](personal_profile.py) : Compound domain classifier and optional local profile manifest loader (`CW1_PROFILE_DIR`), plus verified `TAHOE_VERIFIED_DRUGS` and `MODE_A_PARSE_LIGANDS`.
 - [`run_stage0_diagnostic.py`](run_stage0_diagnostic.py) : Stage-0 physics, `fp32` PLE-RelP Euler anchor, KV-sharing wall, 5-way Name-vs-SMILES counterfactuals, and two-branch sign-slot verification.
 - [`run_stage1_forced_jlens.py`](run_stage1_forced_jlens.py) : Stage-1 4-fold OOF `Forced-J++` lenses across 7 global layers, Ostrow `(a, rho_tau, rho_c)` coherence, PLE-vs-residual dose manifolds, and MLP sparsity sweep.
 - [`run_stage2_jdecode_bio.py`](run_stage2_jdecode_bio.py) : Stage-2 `CovariancePooledJDecode` vs `MeanPooledJDecode` vs `l41_two_branch_official_decoder`, Mode A primary PBMC epistasis and stress reversal, and Mode B 29-compound honesty and conformal OOD auditor.

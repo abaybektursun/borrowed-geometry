@@ -317,13 +317,27 @@ def test_personal_profile_aliases_boundaries_prompt_format_and_deg_parser(tmp_pa
     with pytest.raises(ValueError):
         atomic_write_json(tmp_path / "bad.json", {"x": float("nan")})
 
-    if DEFAULT_FITNESS_REPO.exists():
-        manifest = build_personal_profile_manifest(DEFAULT_FITNESS_REPO)
-        assert len(manifest.immune_variants) >= 5
-        assert "Leptin" in manifest.latest_key_labs and "Total T" in manifest.latest_key_labs
-        assert manifest.mode_a_parse_ligands["IL-6"] == "IL6"
-        moda = next(c for c in manifest.mode_b_in_domain_compounds if c.name == "Modafinil")
-        assert moda.n_logged_doses >= 20
+    synth_repo = tmp_path / "synth_profile"
+    (synth_repo / "studies" / "cold_flu_resilience" / "data").mkdir(parents=True)
+    (synth_repo / "facts").mkdir(parents=True)
+    (synth_repo / "studies" / "cold_flu_resilience" / "data" / "immune_variants.json").write_text(
+        json.dumps({"variants": [{"rsid": "rs0000001", "gene": "IL6", "axis": "test", "genotype": "CC", "read": "ref"}]}),
+        encoding="utf-8",
+    )
+    (synth_repo / "facts" / "labs.jsonl").write_text(
+        json.dumps({"marker": "Leptin", "value": 5.0, "at": "2026-01-01T00:00:00Z", "source": "synth"}) + "\n",
+        encoding="utf-8",
+    )
+    (synth_repo / "facts" / "doses.jsonl").write_text(
+        json.dumps({"compound": "Modafinil", "at": "2026-01-01T00:00:00Z"}) + "\n",
+        encoding="utf-8",
+    )
+    manifest = build_personal_profile_manifest(synth_repo)
+    assert len(manifest.immune_variants) == 1
+    assert "Leptin" in manifest.latest_key_labs
+    assert manifest.mode_a_parse_ligands["IL-6"] == "IL6"
+    moda = next(c for c in manifest.mode_b_in_domain_compounds if c.name == "Modafinil")
+    assert moda.n_logged_doses == 1
 
 
 def test_stage0_dryrun_synthetic_cli_and_full_report(tmp_path: pathlib.Path) -> None:
