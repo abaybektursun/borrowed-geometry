@@ -1,4 +1,5 @@
-"""Unified fp32 MLP adapter for OLMo-3, OLMo-2, OLMo-1 (SwiGLU) and Pythia/GPT-NeoX (biased GELU).
+"""Unified fp32 MLP adapter for OLMo-3, OLMo-2, OLMo-1, Qwen2/2.5, Llama-3 (SwiGLU)
+and Pythia/GPT-NeoX (biased GELU).
 
 All weight extractions, LayerNorm/RMSNorm folds, IO captures, Gate-0 parity checks,
 and marked-token-only ablations run strictly in fp32 (or fp64 for orthogonal basis
@@ -185,24 +186,29 @@ def make_random_rotation_basis(
     return np.ascontiguousarray(q, dtype=np.float64)
 
 
+SupportedModelFamily = Union[ModelFamily, Literal["olmo1", "qwen2", "llama"]]
+_SWIGLU_FAMILIES = ("olmo3", "olmo2", "olmo1", "qwen2", "llama")
+_PRE_LN_POST_ATTN_FAMILIES = ("gpt_neox", "olmo1", "qwen2", "llama")
+
+
 class MLPAdapter:
-    """Unified fp32 MLP adapter for OLMo-3, OLMo-2, OLMo-1 (SwiGLU), and GPT-NeoX/Pythia (biased GELU)."""
+    """Unified fp32 MLP adapter for OLMo-1/2/3, Qwen2/2.5, Llama-3 (SwiGLU), and GPT-NeoX/Pythia (biased GELU)."""
 
     def __init__(
         self,
         model: nn.Module,
-        model_family: Union[ModelFamily, Literal["olmo1"]],
+        model_family: SupportedModelFamily,
         layers: Sequence[nn.Module],
         gelu_approx: Literal["none", "tanh"] = "none",
     ) -> None:
         self.model = model
-        self.model_family: Union[ModelFamily, Literal["olmo1"]] = model_family
+        self.model_family: SupportedModelFamily = model_family
         self.layers = list(layers)
         self.n_layers = len(self.layers)
         if self.n_layers == 0:
             raise ValueError("Model has zero decoder layers")
 
-        if model_family in ("olmo3", "olmo2", "olmo1"):
+        if model_family in _SWIGLU_FAMILIES:
             self.arch: ArchKind = "swiglu"
             self.gelu_approx: Literal["none", "tanh"] = "none"
             self._validate_swiglu_layers()
@@ -221,6 +227,11 @@ class MLPAdapter:
 
     def _validate_swiglu_layers(self) -> None:
         for i, layer in enumerate(self.layers):
+            if self.model_family in ("qwen2", "llama"):
+                if not hasattr(layer, "post_attention_layernorm"):
+                    raise AttributeError(
+                        f"Layer {i} ({self.model_family}) missing .post_attention_layernorm"
+                    )
             if not hasattr(layer, "mlp"):
                 raise AttributeError(f"Layer {i} missing .mlp")
             mlp = layer.mlp
@@ -244,7 +255,7 @@ class MLPAdapter:
 
     @classmethod
     def from_model(cls, model: nn.Module) -> "MLPAdapter":
-        """Auto-detect model architecture (olmo3, olmo2, olmo1, gpt_neox) and construct adapter."""
+        """Auto-detect model architecture (olmo3, olmo2, olmo1, qwen2, llama, gpt_neox) and construct adapter."""
         config = getattr(model, "config", None)
         model_type = str(getattr(config, "model_type", "")).lower() if config is not None else ""
 
@@ -253,6 +264,11 @@ class MLPAdapter:
             layers = list(tower.layers)
             family = _detect_olmo_family(layers, model_type)
             return cls(model=model, model_family=family, layers=layers)
+
+        if model_type in ("qwen2", "llama"):
+            tower = getattr(model, "model", model)
+            layers = list(tower.layers)
+            return cls(model=model, model_family=model_type, layers=layers)  # type: ignore[arg-type]
 
         if model_type == "gpt_neox":
             tower = getattr(model, "gpt_neox", model)
@@ -282,7 +298,7 @@ class MLPAdapter:
     def _pre_mlp_norm(self, layer: int) -> Optional[nn.Module]:
         """Return the pre-MLP norm module if one exists (None for post-norm OLMo-2/3)."""
         layer_mod = self.layers[layer]
-        if self.model_family in ("gpt_neox", "olmo1"):
+        if self.model_family in _PRE_LN_POST_ATTN_FAMILIES:
             return getattr(layer_mod, "post_attention_layernorm", None)
         return getattr(layer_mod, "pre_feedforward_layernorm", None)
 
@@ -564,14 +580,30 @@ class MLPAdapter:
                 u = torch.matmul(h_in, weights["W_u"].t())
                 a_recomp = F.silu(g) * u
 
+            if not (
+                torch.isfinite(h_in).all()
+                and torch.isfinite(a_model).all()
+                and torch.isfinite(a_recomp).all()
+            ):
+                raise AssertionError(
+                    f"Gate-0 parity check FAILED: non-finite values at layer {l} "
+                    f"(h_in_finite={bool(torch.isfinite(h_in).all().item())}, "
+                    f"a_model_finite={bool(torch.isfinite(a_model).all().item())}, "
+                    f"a_recomp_finite={bool(torch.isfinite(a_recomp).all().item())})"
+                )
+
             denom = float(a_model.abs().max().item()) + 1e-8
             rel_err = float((a_recomp - a_model).abs().max().item()) / denom
+            if not math.isfinite(rel_err):
+                raise AssertionError(
+                    f"Gate-0 parity check FAILED: non-finite rel_err={rel_err!r} at layer {l}"
+                )
             errors[f"layer_{l}"] = rel_err
             if rel_err > max_rel_err:
                 max_rel_err = rel_err
 
         errors["max_rel_err"] = max_rel_err
-        if max_rel_err > tol:
+        if (not math.isfinite(max_rel_err)) or (max_rel_err > tol):
             raise AssertionError(
                 f"Gate-0 parity check FAILED: max_rel_err={max_rel_err:.6e} > tol={tol:.6e} ({errors})"
             )

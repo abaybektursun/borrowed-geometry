@@ -1,11 +1,20 @@
 """Unit tests for studies/clean_neuron_evolution/lib/mlp_adapter.py.
 
-Uses tiny synthetic PyTorch nn.Module mocks for OLMo-3/OLMo-2 (SwiGLU, post-norm)
-and GPT-NeoX/Pythia (biased GELU, parallel residual, LayerNorm) with zero downloads.
+Uses tiny synthetic PyTorch nn.Module mocks (plus real tiny HF Qwen2/Llama configs
+when transformers is installed) for OLMo-3/OLMo-2 (SwiGLU, post-norm), OLMo-1,
+Qwen2/2.5 (Pre-LN RMSNorm, SwiGLU, GQA + QKV biases), Llama-3 (Pre-LN RMSNorm,
+SwiGLU, GQA), GPT-NeoX/Pythia (biased GELU, parallel residual, LayerNorm), and
+OLMoE MoE fail-loud check — all with zero network downloads and zero scipy dependency.
 """
 from __future__ import annotations
 
+import sys
+from pathlib import Path
 from types import SimpleNamespace
+
+_REPO_ROOT = str(Path(__file__).resolve().parents[3])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 import numpy as np
 import pytest
@@ -13,11 +22,30 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from studies.clean_neuron_evolution.lib.decomposition import eval_activation_fp32
+try:
+    from studies.clean_neuron_evolution.lib.decomposition import eval_activation_fp32
+except ModuleNotFoundError:
+    def eval_activation_fp32(weights, h_in: np.ndarray, gelu_approx: str = "none") -> np.ndarray:
+        """Pure-PyTorch fallback when scipy is not installed."""
+        h_t = torch.as_tensor(h_in, dtype=torch.float32)
+        if weights.arch == "gelu_bias":
+            w_t = torch.as_tensor(weights.w_in, dtype=torch.float32)
+            z = torch.matmul(h_t, w_t) + float(weights.b_in)
+            return F.gelu(z, approximate=gelu_approx).numpy().astype(np.float32)
+        w_g = torch.as_tensor(weights.w_g, dtype=torch.float32)
+        w_u = torch.as_tensor(weights.w_u, dtype=torch.float32)
+        return (F.silu(torch.matmul(h_t, w_g)) * torch.matmul(h_t, w_u)).numpy().astype(np.float32)
+
 from studies.clean_neuron_evolution.lib.mlp_adapter import (
     MLPAdapter,
     make_random_rotation_basis,
 )
+
+try:
+    from transformers import LlamaConfig, LlamaForCausalLM, Qwen2Config, Qwen2ForCausalLM
+    HAS_HF_QWEN_LLAMA = True
+except (ModuleNotFoundError, ImportError):
+    HAS_HF_QWEN_LLAMA = False
 
 
 # ---------------------------------------------------------------------------
@@ -251,6 +279,18 @@ def test_gate0_parity_fails_loudly_on_mismatch():
         adapter.gate0_parity_check(input_ids, layers=[0], tol=1e-6)
 
 
+@pytest.mark.parametrize("bad_val", [float("nan"), float("inf")])
+def test_gate0_parity_rejects_nan_and_inf(bad_val: float):
+    torch.manual_seed(22)
+    model = _MockPreLNSwiGLUModel(model_type="qwen2", qkv_bias=True).eval()
+    adapter = MLPAdapter.from_model(model)
+    input_ids = torch.randint(0, 32, (2, 6))
+    with torch.no_grad():
+        model.model.layers[0].mlp.gate_proj.weight[0, 0] = bad_val
+    with pytest.raises(AssertionError, match="Gate-0 parity check FAILED"):
+        adapter.gate0_parity_check(input_ids, layers=[0], tol=1e-2)
+
+
 @pytest.mark.parametrize("arch_kind", ["olmo3", "gpt_neox"])
 @pytest.mark.parametrize("mode", ["zero", "mean"])
 def test_ablate_marked_tokens_leaves_unmarked_positions_bit_exact(arch_kind: str, mode: str):
@@ -354,3 +394,208 @@ def test_make_random_rotation_basis_orthogonal_fp64():
     eye = np.eye(32, dtype=np.float64)
     assert np.max(np.abs(r1.T @ r1 - eye)) < 1e-13
     assert np.max(np.abs(r1 @ r1.T - eye)) < 1e-13
+
+
+# ---------------------------------------------------------------------------
+# Pre-LN SwiGLU Mocks for Qwen2 (QKV biases + GQA), Llama (GQA), OLMo-1 & OLMoE
+# ---------------------------------------------------------------------------
+class _HFStyleRMSNorm(nn.Module):
+    """Matches Qwen2RMSNorm / LlamaRMSNorm using `variance_epsilon` attribute."""
+
+    def __init__(self, d: int, variance_epsilon: float = 1e-6):
+        super().__init__()
+        self.weight = nn.Parameter(torch.ones(d))
+        self.variance_epsilon = variance_epsilon
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        inv_rms = torch.rsqrt(x.float().pow(2).mean(dim=-1, keepdim=True) + self.variance_epsilon)
+        return (x.float() * inv_rms).to(x.dtype) * self.weight
+
+
+class _GQACausalAttn(nn.Module):
+    """Minimal GQA causal attention supporting optional QKV biases (Qwen2 vs Llama)."""
+
+    def __init__(self, d_model: int, n_heads: int = 4, n_kv_heads: int = 2, qkv_bias: bool = False):
+        super().__init__()
+        self.n_heads = n_heads
+        self.n_kv_heads = n_kv_heads
+        self.head_dim = d_model // n_heads
+        self.q_proj = nn.Linear(d_model, n_heads * self.head_dim, bias=qkv_bias)
+        self.k_proj = nn.Linear(d_model, n_kv_heads * self.head_dim, bias=qkv_bias)
+        self.v_proj = nn.Linear(d_model, n_kv_heads * self.head_dim, bias=qkv_bias)
+        self.o_proj = nn.Linear(n_heads * self.head_dim, d_model, bias=False)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        b, t, d = x.shape
+        q = self.q_proj(x).view(b, t, self.n_heads, self.head_dim).transpose(1, 2)
+        k = self.k_proj(x).view(b, t, self.n_kv_heads, self.head_dim).transpose(1, 2)
+        v = self.v_proj(x).view(b, t, self.n_kv_heads, self.head_dim).transpose(1, 2)
+        rep = self.n_heads // self.n_kv_heads
+        k = k.repeat_interleave(rep, dim=1)
+        v = v.repeat_interleave(rep, dim=1)
+        scores = torch.matmul(q, k.transpose(-1, -2)) / (self.head_dim ** 0.5)
+        mask = torch.triu(torch.ones(t, t, device=x.device, dtype=torch.bool), diagonal=1)
+        scores = scores.masked_fill(mask, float("-inf"))
+        attn = torch.softmax(scores, dim=-1)
+        out = torch.matmul(attn, v).transpose(1, 2).contiguous().view(b, t, d)
+        return self.o_proj(out)
+
+
+class _PreLNSwiGLULayer(nn.Module):
+    def __init__(self, d_model: int, d_mlp: int, qkv_bias: bool = False):
+        super().__init__()
+        self.input_layernorm = _HFStyleRMSNorm(d_model, variance_epsilon=1e-6)
+        self.self_attn = _GQACausalAttn(d_model, n_heads=4, n_kv_heads=2, qkv_bias=qkv_bias)
+        self.post_attention_layernorm = _HFStyleRMSNorm(d_model, variance_epsilon=1e-6)
+        # Non-trivial learned gamma to rigorously verify _pre_mlp_norm folding!
+        with torch.no_grad():
+            self.post_attention_layernorm.weight.uniform_(0.3, 2.5)
+        self.mlp = _SwiGLUMLP(d_model, d_mlp)
+
+    def forward(self, h: torch.Tensor) -> torch.Tensor:
+        h = h + self.self_attn(self.input_layernorm(h))
+        h = h + self.mlp(self.post_attention_layernorm(h))
+        return h
+
+
+class _MockPreLNSwiGLUModel(nn.Module):
+    def __init__(
+        self,
+        model_type: str,
+        vocab_size: int = 32,
+        d_model: int = 16,
+        d_mlp: int = 24,
+        n_layers: int = 3,
+        qkv_bias: bool = False,
+    ):
+        super().__init__()
+        self.config = SimpleNamespace(
+            model_type=model_type,
+            hidden_size=d_model,
+            num_hidden_layers=n_layers,
+        )
+        self.model = nn.Module()
+        self.model.embed_tokens = nn.Embedding(vocab_size, d_model)
+        self.model.layers = nn.ModuleList(
+            [_PreLNSwiGLULayer(d_model, d_mlp, qkv_bias=qkv_bias) for _ in range(n_layers)]
+        )
+        self.model.norm = _HFStyleRMSNorm(d_model)
+        self.lm_head = nn.Linear(d_model, vocab_size, bias=False)
+
+    def forward(self, input_ids: torch.Tensor, attention_mask=None):
+        h = self.model.embed_tokens(input_ids)
+        for layer in self.model.layers:
+            h = layer(h)
+        return SimpleNamespace(logits=self.lm_head(self.model.norm(h)))
+
+
+class _MockOLMoEModel(nn.Module):
+    """Minimal MoE model mock verifying MLPAdapter fails loudly rather than misclassifying MoE."""
+
+    def __init__(self, d_model: int = 16, n_layers: int = 2):
+        super().__init__()
+        self.config = SimpleNamespace(model_type="olmoe", hidden_size=d_model, num_hidden_layers=n_layers)
+        self.model = nn.Module()
+        layers = []
+        for _ in range(n_layers):
+            lyr = nn.Module()
+            lyr.mlp = nn.Module()
+            lyr.mlp.gate = nn.Linear(d_model, 4, bias=False)
+            lyr.mlp.experts = nn.ModuleList([_SwiGLUMLP(d_model, 8) for _ in range(4)])
+            layers.append(lyr)
+        self.model.layers = nn.ModuleList(layers)
+
+
+@pytest.mark.parametrize("model_type,qkv_bias", [("qwen2", True), ("llama", False), ("olmo1", False)])
+@pytest.mark.parametrize("fold_pre_ln", [True, False])
+def test_qwen2_llama_olmo1_preln_adapter_and_pre_mlp_norm_folding(
+    model_type: str,
+    qkv_bias: bool,
+    fold_pre_ln: bool,
+):
+    torch.manual_seed(10)
+    model = _MockPreLNSwiGLUModel(model_type=model_type, qkv_bias=qkv_bias).eval()
+    adapter = MLPAdapter.from_model(model)
+
+    assert adapter.model_family == model_type
+    assert adapter.arch == "swiglu"
+    assert adapter.n_layers == 3
+    assert adapter.d_model == 16
+    assert adapter.d_mlp == 24
+    # CRITICAL Gate 0 check (Claude P1 #6): _pre_mlp_norm MUST resolve post_attention_layernorm!
+    for l in range(3):
+        assert adapter._pre_mlp_norm(l) is model.model.layers[l].post_attention_layernorm
+        assert adapter._post_mlp_norm(l) is None
+
+    input_ids = torch.randint(0, 32, (2, 7))
+    errs = adapter.gate0_parity_check(input_ids, layers=[0, 1, 2], fold_pre_ln=fold_pre_ln, tol=1e-5)
+    assert errs["max_rel_err"] < 1e-5
+
+    io = adapter.capture_mlp_io_fp32(input_ids, layers=[1], fold_pre_ln=fold_pre_ln)
+    w_folded = adapter.extract_neuron_weights_fp32(layer=1, neuron=4, fold_pre_ln=True)
+    w_unfolded = adapter.extract_neuron_weights_fp32(layer=1, neuron=4, fold_pre_ln=False)
+    gamma = model.model.layers[1].post_attention_layernorm.weight.detach().numpy()
+    # Non-trivial gamma proves folding actually occurred (not silently skipped!)
+    assert not np.allclose(w_folded.w_g, w_unfolded.w_g)
+    assert np.allclose(w_folded.w_g, w_unfolded.w_g * gamma, atol=1e-6)
+    assert np.allclose(w_folded.w_u, w_unfolded.w_u * gamma, atol=1e-6)
+
+    if fold_pre_ln:
+        # Unit-RMS check on captured h_in before RMSNorm
+        rms = torch.sqrt(io[1]["h_in"].pow(2).mean(dim=-1))
+        assert torch.max(torch.abs(rms - 1.0)).item() < 1e-3
+
+    w_n = w_folded if fold_pre_ln else w_unfolded
+    a_recomp = eval_activation_fp32(w_n, io[1]["h_in"].numpy())
+    a_true = io[1]["a"][..., 4].numpy()
+    assert np.max(np.abs(a_recomp - a_true)) < 1e-5
+
+
+@pytest.mark.skipif(not HAS_HF_QWEN_LLAMA, reason="transformers Qwen2/Llama classes unavailable")
+@pytest.mark.parametrize("family", ["qwen2", "llama"])
+def test_real_hf_tiny_qwen2_and_llama_adapter_and_folding(family: str):
+    torch.manual_seed(17)
+    if family == "qwen2":
+        cfg = Qwen2Config(
+            vocab_size=64,
+            hidden_size=32,
+            intermediate_size=48,
+            num_hidden_layers=2,
+            num_attention_heads=4,
+            num_key_value_heads=2,
+        )
+        model = Qwen2ForCausalLM(cfg).eval()
+    else:
+        cfg = LlamaConfig(
+            vocab_size=64,
+            hidden_size=32,
+            intermediate_size=48,
+            num_hidden_layers=2,
+            num_attention_heads=4,
+            num_key_value_heads=2,
+        )
+        model = LlamaForCausalLM(cfg).eval()
+
+    # Give post_attention_layernorm non-unit weights so folding is genuinely exercised
+    with torch.no_grad():
+        for lyr in model.model.layers:
+            lyr.post_attention_layernorm.weight.uniform_(0.4, 2.2)
+
+    adapter = MLPAdapter.from_model(model)
+    assert adapter.model_family == family
+    assert adapter.arch == "swiglu"
+    for l in range(2):
+        assert adapter._pre_mlp_norm(l) is model.model.layers[l].post_attention_layernorm
+        assert adapter._post_mlp_norm(l) is None
+
+    input_ids = torch.randint(0, 64, (2, 8))
+    errs_fold = adapter.gate0_parity_check(input_ids, layers=[0, 1], fold_pre_ln=True, tol=1e-5)
+    errs_raw = adapter.gate0_parity_check(input_ids, layers=[0, 1], fold_pre_ln=False, tol=1e-5)
+    assert errs_fold["max_rel_err"] < 1e-5
+    assert errs_raw["max_rel_err"] < 1e-5
+
+
+def test_olmoe_moe_rejected_loudly_by_dense_adapter():
+    moe = _MockOLMoEModel()
+    with pytest.raises(ValueError, match="Unable to auto-detect supported architecture"):
+        MLPAdapter.from_model(moe)
