@@ -1037,7 +1037,11 @@ def fit_linear_replacements(
         mean_diag = float(torch.diagonal(XtX).mean().item())
         lam_eff = float(ridge_lambda) * max(mean_diag, 1e-12)
         eye = torch.eye(d, dtype=torch.float64, device=device)
-        T_f64 = torch.linalg.solve(XtX + lam_eff * eye, XtY)
+        # Identity-centered residual Ridge (ReplaceMe arXiv:2505.02819: Y - X ~ X @ dT, T = I + dT):
+        # preserves exact identity skip connection (T u = u) on unseen/OOD subspaces where X u = 0,
+        # instead of shrinking unseen task subspaces toward zero!
+        dT_f64 = torch.linalg.solve(XtX + lam_eff * eye, XtY - XtX)
+        T_f64 = eye + dT_f64
 
         # Exact float64 R^2 = 1 - ||X T - Y||_F^2 / ||Y - mean(Y)||_F^2
         # ||X T - Y||_F^2 = tr(T^T XtX T) - 2 tr(T^T XtY) + ||Y||_F^2
@@ -1054,6 +1058,7 @@ def fit_linear_replacements(
         segment_transforms.append((list(seg), T_cast))
         segment_stats.append({
             "segment": list(seg),
+            "formulation": "identity_centered_residual_ridge",
             "n_layers_in_segment": len(seg),
             "n_tokens": int(n_toks),
             "ridge_lambda": float(ridge_lambda),
@@ -1062,8 +1067,9 @@ def fit_linear_replacements(
             "mse": float(mse),
             "baseline_var_mse": float(baseline_mse),
             "t_frobenius_norm": round(float(torch.linalg.norm(T_f64).item()), 4),
+            "dt_frobenius_norm": round(float(torch.linalg.norm(dT_f64).item()), 4),
         })
-        del XtX, XtY, y_sum, eye, T_f64
+        del XtX, XtY, y_sum, eye, T_f64, dT_f64
 
     r2_vals = [float(s["r2"]) for s in segment_stats]
     return {

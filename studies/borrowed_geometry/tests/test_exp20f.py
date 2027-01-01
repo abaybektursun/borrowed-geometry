@@ -271,6 +271,14 @@ def test_replaceme_linear_replacement_r2_on_synthetic_linear_and_zero_drift() ->
     finally:
         layers[3] = orig_l3
 
+    # 1b. Identity-centered residual Ridge preserves exact identity skip (T u = u) on unseen OOD directions
+    fit_id = fit_linear_replacements(
+        model, pruned_layers=[3], cal_chunks=cal_chunks[:1], ridge_lambda=1e-2, device=dev, batch_size=1
+    )
+    T_id = fit_id["segment_transforms"][0][1].float()
+    # With 32 tokens in d=64, there is an exact >=32-D nullspace where T_id must act as identity (||T||_F >= sqrt(32))
+    assert float(torch.linalg.norm(T_id).item()) > math.sqrt(32.0)
+
     # 2. Canonical contiguous selector + multi-segment replacement on intact Llama(L=8) with exact 0.0 drift!
     sel_rep = select_replaceme_contiguous_block(model, cal_chunks, k=2, device=dev, batch_size=2)
     assert len(sel_rep["pruned_layers"]) == 2
