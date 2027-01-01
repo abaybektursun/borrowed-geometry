@@ -1,0 +1,30 @@
+{
+  "job_id": "colab-exp20e-w40-400step-gsm8k-5x5-complete",
+  "utc_start": "2027-01-01T12:49:32Z",
+  "utc_end": "2027-01-01T17:42:44Z",
+  "exit_code": 0,
+  "setup_seconds": 0.0,
+  "job_seconds": 17590.97,
+  "timed_out": false,
+  "hung": false,
+  "smoke_only": false,
+  "shard": null,
+  "hardware": {
+    "utc": "2027-01-01T12:49:32Z",
+    "hostname": "8855d3f15e81",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "cpu_count": 2,
+    "ram_total_mb": 12975,
+    "disk_total_gb": 235.68,
+    "disk_free_gb": 235.58,
+    "gpus": [
+      {
+        "name": "Tesla T4",
+        "memory_total": "15360 MiB",
+        "driver_version": "580.82.07"
+      }
+    ]
+  },
+  "upload_errors": []
+}
