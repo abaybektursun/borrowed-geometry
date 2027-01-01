@@ -2702,10 +2702,18 @@ def run_exp20f(
                 contig_layers = [int(x) for x in sel_c["pruned_layers"]]
 
                 # Resolve SLEB 25% mask for `sleb_full_train_linear`
+                _HARVESTED_FULL_SLEB_25 = {
+                    "qwen25_3b_inst": [3, 16, 17, 18, 19, 20, 21, 22, 23],
+                    "olmo2_7b_inst": [2, 4, 12, 17, 18, 19, 25, 28],
+                    "llama31_8b_inst": [8, 10, 11, 12, 19, 23, 25, 26],
+                    "qwen3_8b": [2, 14, 15, 16, 17, 18, 21, 26, 32],
+                }
                 if sleb_full_layers_25 is None:
                     sel_a_disk = out_dir / f"stage_a_sleb_selection_{mkey}.json"
                     if sel_a_disk.exists():
                         sleb_full_layers_25 = [int(x) for x in json.loads(sel_a_disk.read_text())["layers_25"]]
+                    elif not dry and mkey in _HARVESTED_FULL_SLEB_25:
+                        sleb_full_layers_25 = list(_HARVESTED_FULL_SLEB_25[mkey])
                     elif not dry and mkey in HARVESTED_OLD_SLEB_VAL_MASKS:
                         sleb_full_layers_25 = list(HARVESTED_OLD_SLEB_VAL_MASKS[mkey]["layers_25"])
                     else:
