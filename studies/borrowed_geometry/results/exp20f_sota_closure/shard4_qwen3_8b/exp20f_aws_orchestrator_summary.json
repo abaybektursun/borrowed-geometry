@@ -1,0 +1,21 @@
+{
+  "schema_version": "exp17.v1",
+  "orchestrator": "run_exp20f_aws",
+  "dry": false,
+  "hf_hub_disable_xet": "1",
+  "instance_type": "g6e.xlarge",
+  "disk_gb": 250,
+  "stages": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "models": "qwen3_8b",
+  "sleb_n_chunks": 128,
+  "sleb_seq_len": 2048,
+  "sleb_batch_size": 4,
+  "heal_mix": "wt2",
+  "return_code": 0,
+  "total_elapsed_sec": 10155.11
+}

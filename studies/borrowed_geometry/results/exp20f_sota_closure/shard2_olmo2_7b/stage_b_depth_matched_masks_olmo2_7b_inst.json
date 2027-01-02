@@ -1,0 +1,260 @@
+{
+  "model_key": "olmo2_7b_inst",
+  "n_layers": 32,
+  "target_mean_depth_15": 0.754839,
+  "target_mean_depth_25": 0.681452,
+  "masks": {
+    "mchi_det_greedy": {
+      "layers_15": [
+        13,
+        24,
+        26,
+        25,
+        29
+      ],
+      "layers_25": [
+        13,
+        24,
+        26,
+        25,
+        29,
+        23,
+        27,
+        2
+      ],
+      "mean_depth_15": 0.754839,
+      "mean_depth_25": 0.681452,
+      "mask_source": "existing_pruning_dir"
+    },
+    "depth_matched_rand_s0": {
+      "layers_15": [
+        17,
+        20,
+        24,
+        26,
+        30
+      ],
+      "layers_25": [
+        7,
+        12,
+        20,
+        21,
+        22,
+        26,
+        28,
+        30
+      ],
+      "detail_15": {
+        "layers": [
+          17,
+          20,
+          24,
+          26,
+          30
+        ],
+        "n_layers": 32,
+        "k": 5,
+        "seed": 20260725,
+        "target_mean_depth": 0.754839,
+        "achieved_mean_depth": 0.754839,
+        "abs_depth_diff": 0.0,
+        "tol": 0.015,
+        "exact_tol_hit": true,
+        "trials_used": 19,
+        "middle_core_share_030_062": 0.2
+      },
+      "detail_25": {
+        "layers": [
+          7,
+          12,
+          20,
+          21,
+          22,
+          26,
+          28,
+          30
+        ],
+        "n_layers": 32,
+        "k": 8,
+        "seed": 20260735,
+        "target_mean_depth": 0.681452,
+        "achieved_mean_depth": 0.669355,
+        "abs_depth_diff": 0.012097,
+        "tol": 0.015,
+        "exact_tol_hit": true,
+        "trials_used": 88,
+        "middle_core_share_030_062": 0.125
+      }
+    },
+    "depth_matched_rand_s1": {
+      "layers_15": [
+        14,
+        21,
+        25,
+        28,
+        29
+      ],
+      "layers_25": [
+        8,
+        17,
+        19,
+        21,
+        24,
+        26,
+        28,
+        29
+      ],
+      "detail_15": {
+        "layers": [
+          14,
+          21,
+          25,
+          28,
+          29
+        ],
+        "n_layers": 32,
+        "k": 5,
+        "seed": 20260826,
+        "target_mean_depth": 0.754839,
+        "achieved_mean_depth": 0.754839,
+        "abs_depth_diff": 0.0,
+        "tol": 0.015,
+        "exact_tol_hit": true,
+        "trials_used": 171,
+        "middle_core_share_030_062": 0.2
+      },
+      "detail_25": {
+        "layers": [
+          8,
+          17,
+          19,
+          21,
+          24,
+          26,
+          28,
+          29
+        ],
+        "n_layers": 32,
+        "k": 8,
+        "seed": 20260836,
+        "target_mean_depth": 0.681452,
+        "achieved_mean_depth": 0.693548,
+        "abs_depth_diff": 0.012097,
+        "tol": 0.015,
+        "exact_tol_hit": true,
+        "trials_used": 26,
+        "middle_core_share_030_062": 0.25
+      }
+    },
+    "depth_matched_rand_s2": {
+      "layers_15": [
+        13,
+        20,
+        25,
+        29,
+        30
+      ],
+      "layers_25": [
+        7,
+        19,
+        20,
+        21,
+        23,
+        25,
+        26,
+        29
+      ],
+      "detail_15": {
+        "layers": [
+          13,
+          20,
+          25,
+          29,
+          30
+        ],
+        "n_layers": 32,
+        "k": 5,
+        "seed": 20260927,
+        "target_mean_depth": 0.754839,
+        "achieved_mean_depth": 0.754839,
+        "abs_depth_diff": 0.0,
+        "tol": 0.015,
+        "exact_tol_hit": true,
+        "trials_used": 77,
+        "middle_core_share_030_062": 0.2
+      },
+      "detail_25": {
+        "layers": [
+          7,
+          19,
+          20,
+          21,
+          23,
+          25,
+          26,
+          29
+        ],
+        "n_layers": 32,
+        "k": 8,
+        "seed": 20260937,
+        "target_mean_depth": 0.681452,
+        "achieved_mean_depth": 0.685484,
+        "abs_depth_diff": 0.004032,
+        "tol": 0.015,
+        "exact_tol_hit": true,
+        "trials_used": 2,
+        "middle_core_share_030_062": 0.125
+      }
+    },
+    "uniform_rand_s0": {
+      "layers_15": [
+        11,
+        17,
+        20,
+        24,
+        25
+      ],
+      "layers_25": [
+        2,
+        4,
+        11,
+        13,
+        15,
+        16,
+        22,
+        30
+      ],
+      "detail_15": {
+        "layers": [
+          11,
+          17,
+          20,
+          24,
+          25
+        ],
+        "n_layers": 32,
+        "k": 5,
+        "seed": 20260814,
+        "achieved_mean_depth": 0.625806,
+        "middle_core_share_030_062": 0.4
+      },
+      "detail_25": {
+        "layers": [
+          2,
+          4,
+          11,
+          13,
+          15,
+          16,
+          22,
+          30
+        ],
+        "n_layers": 32,
+        "k": 8,
+        "seed": 20260824,
+        "achieved_mean_depth": 0.455645,
+        "middle_core_share_030_062": 0.5
+      }
+    }
+  }
+}
