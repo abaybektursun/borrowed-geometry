@@ -1,28 +1,28 @@
 #!/usr/bin/env python3
 """Publication-grade Flagship Figure 6 for Unified Track B Paper
-(Exp 20F SOTA & Confound-Closure Kill-Tests + Colab W41/W42).
+(Exp 20F 8/8-Architecture SOTA & Confound-Closure Kill-Tests + Colab W41/W42/W44).
 
 Generates a 300-DPI Swiss-archival 4-panel (2x2) publication figure loading
 ONLY directly from the saved raw JSON files on disk (zero hardcoded magic
 arrays):
 
-  Panel A — 25% SOTA Head-to-Head (4 Archs, disjoint_haystack=True):
-    Side-by-side 4-arch Mean Down4 & pure non-needle G+A horizontal bars across:
-      1. M-CHI-det (Zero-Repair -> +200w LoRA)
-      2. M-CHI-det + Linear (T=I+ΔT, 0 FT) [from fixed stagec_idridge_4arch/]
-      3. Depth-Matched Rand (3-seed, ZR -> LoRA)
-      4. ReplaceMe Linear (T=I+ΔT, 0 FT)  [from fixed stagec_idridge_4arch/]
+  Panel A — 25% SOTA Head-to-Head (8/8 Archs, disjoint_haystack=True, T=I+ΔT):
+    Side-by-side 8-arch Mean Down4 & pure non-needle G+A horizontal bars across:
+      1. M-CHI-det Greedy (Zero-Repair -> +200w LoRA)
+      2. M-CHI-det + Linear (T=I+ΔT, 0 FT) [stagec_idridge_4arch + W43 + W44]
+      3. Depth-Matched Rand (8x3=24 seeds, ZR -> LoRA)
+      4. ReplaceMe Linear (T=I+ΔT, 0 FT)  [stagec_idridge_4arch + W43 + W44]
       5. GDPruner (NeurIPS '26, ZR -> LoRA)
-      6. Full-Cal SLEB 128x2048 Train (ZR -> LoRA, 81m vs 3.5m L40S)
+      6. Full-Cal SLEB 128x2048 Train (ZR -> LoRA, n=4 AWS, 81m vs 3.5m L40S)
     Annotated with exact geometric mean WT2-PPL (gPPL) to highlight the
     fluency-vs-circuit inversion.
 
-  Panel B — Depth-Matched Random Kill-Test (|ΔMeanDepth| <= 0.013, 12 Paired Seeds):
-    Paired slope/dumbbell comparison of mchi_det_greedy vs all 12 individual
-    depth-matched random seeds (s0, s1, s2 x 4 archs) across 15% ZR, 25% ZR,
-    and 25% Healed on both Down4 and G+A, with exact 2^12 sign-flip permutation
-    p-values, W-T-L records, and within-DM-Rand (Arch FE + Depth) correlation
-    callout box.
+  Panel B — Depth-Matched Random Kill-Test (8/8 Archs, 24 Paired Seeds):
+    Paired arch-mean slopes + faint individual 24-seed slopes comparing
+    mchi_det_greedy vs depth-matched random (s0, s1, s2 x 8 archs) across
+    15% ZR, 25% ZR, and 25% Healed on both Down4 and G+A, with exact 8-arch
+    Wilcoxon p_arch AND 24-seed Wilcoxon p_24, W-T-L records, and
+    within-DM-Rand (n=24, Arch FE + Depth) correlation callout box.
 
   Panel C — LongPPL (ICLR '25, Oracle Parent Judge, n=163) Head-to-Head:
     Grouped Spearman rho bars comparing M-CHI-det, TwoAxis_n1, LongPPL, and
@@ -30,10 +30,10 @@ arrays):
     Half-1 Parent-FE Cliff (n=25), Half-2 Pruned 15% (n=37), and
     Half-2 Pruned 25% (n=37), annotated with 5,000-iter paired bootstrap p_boot.
 
-  Panel D — Clean Prompt-Masked gsm8k_clean_wt2 (W42, n=4) & LoRA r=64 (W41, n=3):
-    Left: W42 gsm8k_clean_wt2 comparing M-CHI-det vs ShortGPT BI vs SLEB ('24)
-      across GSM8K, ARC-C (annotating Before->After +1.4..+3.7pp zero-collision
-      recovery!), and Down4 (4-0-0 vs SLEB).
+  Panel D — Clean Prompt-Masked gsm8k_clean_wt2 (W42+W44, n=5) & LoRA r=64 (W41, n=3):
+    Left: W42+W44 gsm8k_clean_wt2 comparing M-CHI-det vs ShortGPT BI vs SLEB ('24)
+      across GSM8K, ARC-C (annotating Before->After zero-collision recovery!),
+      and Down4 (5-0-0 vs SLEB).
     Right: W41 4x-rank LoRA r=64 vs matched r=16 on Down4 across M-CHI-det,
       WT2-KLD, and SLEB ('24) (3-0-0 vs SLEB).
 
@@ -68,6 +68,8 @@ RES_ROOT = STUDY_ROOT / "results"
 
 EXP20F_ROOT = RES_ROOT / "exp20f_sota_closure"
 STAGEC_IDRIDGE = EXP20F_ROOT / "stagec_idridge_4arch"
+W43_BCD_DIR = EXP20F_ROOT / "colab_w43_bcd_3b_3arch"
+W44_BCD_DIR = EXP20F_ROOT / "colab_w44_bcd_qwen3_4b"
 SHARD5_LONGPPL = EXP20F_ROOT / "shard5_longppl" / "stage_e_longppl" / "stage_e_longppl_ledger.json"
 
 EXP20C_ROOT = RES_ROOT / "exp20c_circuit_pruning"
@@ -75,6 +77,7 @@ EXP20D_ROOT = RES_ROOT / "exp20d_pruning_ablations_and_repair"
 EXP20E_3B4B = EXP20D_ROOT / "exp20e_baselines" / "shard2_3b4b"
 W41_DIR = EXP20D_ROOT / "colab_t4_w41_rank64_partial"
 W42_DIR = EXP20D_ROOT / "colab_t4_w42_gsm8k_clean_4arch"
+W44_GSM_DIR = EXP20D_ROOT / "colab_t4_w44_gsm8k_clean_qwen3_4b"
 
 OUT_PATHS = [
     STUDY_ROOT / "visual" / "fig6_exp20f_sota_and_confound_closure.png",
@@ -132,6 +135,7 @@ OI = {
     "slate_lt":   "#B4C0C7",  # Depth-Matched Random ZR tint
     "brick":      "#B91C1C",  # Full-Cal SLEB ('24)
     "brick_lt":   "#E89B9B",  # SLEB ZR / r=16 tint
+    "violet":     "#7C3AED",  # Qwen3-4B
     "navy":       "#0F172A",  # Deep ink
     "mid":        "#475569",  # Muted ink
     "crimson":    "#B91C1C",  # Alert accent
@@ -139,14 +143,24 @@ OI = {
 }
 
 EXP20F_ARCHS = [
-    # (model_key, shard_dir, pretty_label, color)
-    ("qwen25_3b_inst",  "shard1_qwen25_3b",  "Qwen2.5-3B",   OI["sky"]),
-    ("olmo2_7b_inst",   "shard2_olmo2_7b",   "OLMo-2-7B",    OI["teal"]),
-    ("llama31_8b_inst", "shard3_llama31_8b", "Llama-3.1-8B", OI["vermillion"]),
-    ("qwen3_8b",        "shard4_qwen3_8b",   "Qwen3-8B",     OI["blue"]),
+    # (model_key, stage_bd_dir, stage_c_dir, has_sleb, pretty_label, color)
+    ("qwen25_3b_inst",  EXP20F_ROOT / "shard1_qwen25_3b",  STAGEC_IDRIDGE, True,  "Qwen2.5-3B",   OI["sky"]),
+    ("olmo2_7b_inst",   EXP20F_ROOT / "shard2_olmo2_7b",   STAGEC_IDRIDGE, True,  "OLMo-2-7B",    OI["teal"]),
+    ("llama31_8b_inst", EXP20F_ROOT / "shard3_llama31_8b", STAGEC_IDRIDGE, True,  "Llama-3.1-8B", OI["vermillion"]),
+    ("qwen3_8b",        EXP20F_ROOT / "shard4_qwen3_8b",   STAGEC_IDRIDGE, True,  "Qwen3-8B",     OI["blue"]),
+    ("llama32_3b_inst", W43_BCD_DIR,                       W43_BCD_DIR,    False, "Llama-3.2-3B", OI["amber"]),
+    ("falcon3_3b_inst", W43_BCD_DIR,                       W43_BCD_DIR,    False, "Falcon3-3B",   OI["purple"]),
+    ("smollm3_3b",      W43_BCD_DIR,                       W43_BCD_DIR,    False, "SmolLM3-3B",   OI["slate"]),
+    ("qwen3_4b_inst",   W44_BCD_DIR,                       W44_BCD_DIR,    False, "Qwen3-4B",     OI["violet"]),
 ]
 
-W42_ARCHS = ["llama32_3b_inst", "falcon3_3b_inst", "qwen25_3b_inst", "smollm3_3b"]
+W42_W44_ARCHS = [
+    ("llama32_3b_inst", W42_DIR),
+    ("falcon3_3b_inst", W42_DIR),
+    ("qwen25_3b_inst",  W42_DIR),
+    ("smollm3_3b",      W42_DIR),
+    ("qwen3_4b_inst",   W44_GSM_DIR),
+]
 W41_ARCHS = ["llama32_3b_inst", "falcon3_3b_inst", "qwen25_3b_inst"]
 
 
@@ -175,11 +189,27 @@ def p_stars(p: float) -> str:
 
 
 def fmt_p_compact(p: float) -> str:
+    if p < 1e-4:
+        s = f"{p:.1e}".replace("e-0", "e-")
+        return s.replace(".0e", "e")
     if p < 0.001:
         return f"{p:.5f}".lstrip("0")
     if p < 0.01:
         return f"{p:.4f}".lstrip("0")
     return f"{p:.3f}".lstrip("0")
+
+
+def fmt_p_arch(p: float) -> str:
+    if p < 0.01:
+        return f"{p:.4f}"
+    if p < 0.05:
+        return f"{p:.4f}"
+    return f"{p:.3f}"
+
+
+def sig_tag(p: float) -> str:
+    st = p_stars(p)
+    return st if st else " n.s."
 
 
 def phi_sym(m: float) -> float:
@@ -320,7 +350,7 @@ def boot_paired_spearman_diff(
 # Dynamic Data Loading from Disk JSONs
 # ---------------------------------------------------------------------------
 def load_all_panel_data() -> dict[str, Any]:
-    # --- Panel A & Panel B: Exp 20F Shards 1-4 + FIXED Stage C (stagec_idridge_4arch) ---
+    # --- Panel A & Panel B: Complete 8/8-Arch Exp 20F (Shards 1-4 + stagec_idridge_4arch + W43 + W44) ---
     intact_20f = {}
     stage_a_25_zr, stage_a_25_hl = {}, {}
     stage_b_mchi = {}  # (mk, regime) -> dict
@@ -328,17 +358,19 @@ def load_all_panel_data() -> dict[str, Any]:
     stage_c_mchi_lin, stage_c_rep_lin = {}, {}
     stage_d_25_zr, stage_d_25_hl = {}, {}
     sleb_sel_secs = []
+    sleb_archs = []
 
-    for mk, sh, lbl, col in EXP20F_ARCHS:
-        sdir = EXP20F_ROOT / sh
+    for mk, sdir, cdir, has_sleb, lbl, col in EXP20F_ARCHS:
         intact_20f[mk] = extract_20f_metrics(load_json(sdir / f"ckpt_intact_{mk}_disjoint.json"))
 
-        ra_zr = load_json(sdir / f"ckpt_stage_a_{mk}__sleb_full_train_25pct.json")
-        sleb_sel_secs.append(float(ra_zr["selection_elapsed_sec"]))
-        stage_a_25_zr[mk] = extract_20f_metrics(ra_zr, healed=False)
-        stage_a_25_hl[mk] = extract_20f_metrics(
-            load_json(sdir / f"ckpt_stage_a_{mk}__sleb_full_train_25pct_healed.json"), healed=True
-        )
+        if has_sleb:
+            sleb_archs.append(mk)
+            ra_zr = load_json(sdir / f"ckpt_stage_a_{mk}__sleb_full_train_25pct.json")
+            sleb_sel_secs.append(float(ra_zr["selection_elapsed_sec"]))
+            stage_a_25_zr[mk] = extract_20f_metrics(ra_zr, healed=False)
+            stage_a_25_hl[mk] = extract_20f_metrics(
+                load_json(sdir / f"ckpt_stage_a_{mk}__sleb_full_train_25pct_healed.json"), healed=True
+            )
 
         # Stage B: 15% ZR, 25% ZR, 25% Healed
         for reg, suf, hl in [("15zr", "15pct", False), ("25zr", "25pct", False), ("25hl", "25pct_healed", True)]:
@@ -352,13 +384,13 @@ def load_all_panel_data() -> dict[str, Any]:
                 mr["mean_depth"] = float(rr["mean_depth"])
                 stage_b_dmr[(mk, reg, seed)] = mr
 
-        # FIXED Stage C (Identity-Centered Residual Ridge T = I + dT ONLY from stagec_idridge_4arch!)
-        rc_mchi = load_json(STAGEC_IDRIDGE / f"ckpt_stage_c_{mk}__mchi_det_greedy_linear_25pct.json")
-        rc_rep = load_json(STAGEC_IDRIDGE / f"ckpt_stage_c_{mk}__replaceme_contig_linear_25pct.json")
+        # FIXED Stage C (Identity-Centered Residual Ridge T = I + dT across all 8 archs!)
+        rc_mchi = load_json(cdir / f"ckpt_stage_c_{mk}__mchi_det_greedy_linear_25pct.json")
+        rc_rep = load_json(cdir / f"ckpt_stage_c_{mk}__replaceme_contig_linear_25pct.json")
         stage_c_mchi_lin[mk] = extract_20f_metrics(rc_mchi, healed=False)
         stage_c_rep_lin[mk] = extract_20f_metrics(rc_rep, healed=False)
 
-        # Stage D: GDPruner (NeurIPS '26)
+        # Stage D: GDPruner (NeurIPS '26) across all 8 archs
         stage_d_25_zr[mk] = extract_20f_metrics(
             load_json(sdir / f"ckpt_stage_d_{mk}__gdpruner_greedy_25pct.json"), healed=False
         )
@@ -509,10 +541,10 @@ def load_all_panel_data() -> dict[str, Any]:
         )),
     ]
 
-    # --- Panel D: W42 (gsm8k_clean_wt2, n=4) & W41 (r=64 vs matched r=16, n=3) ---
+    # --- Panel D: W42+W44 (gsm8k_clean_wt2, n=5) & W41 (r=64 vs matched r=16, n=3) ---
     w42 = {}
     for meth in ("mchi_det_greedy", "shortgpt_bi", "sleb_ppl_greedy"):
-        recs = [load_json(W42_DIR / f"ckpt_healed_{mk}__{meth}_p25.json") for mk in W42_ARCHS]
+        recs = [load_json(wdir / f"ckpt_healed_{mk}__{meth}_p25.json") for mk, wdir in W42_W44_ARCHS]
         w42[meth] = {
             "gsm_bef": [100.0 * float(r["before_gsm8k_acc"]) for r in recs],
             "gsm_aft": [100.0 * float(r["after_gsm8k_acc"]) for r in recs],
@@ -545,6 +577,7 @@ def load_all_panel_data() -> dict[str, Any]:
 
     return {
         "intact_20f": intact_20f,
+        "sleb_archs": sleb_archs,
         "stage_a_25_zr": stage_a_25_zr,
         "stage_a_25_hl": stage_a_25_hl,
         "stage_b_mchi": stage_b_mchi,
@@ -566,17 +599,20 @@ def load_all_panel_data() -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 def build_figure_6(data: dict[str, Any]) -> None:
     arch_keys = [mk for mk, *_ in EXP20F_ARCHS]
+    sleb_keys = list(data["sleb_archs"])
+    n_archs = len(arch_keys)
+    n_sleb = len(sleb_keys)
 
     # --- Compute Panel A summary rows dynamically ---
     intact_d4 = float(np.mean([data["intact_20f"][mk]["d4"] for mk in arch_keys]))
     intact_ga = float(np.mean([data["intact_20f"][mk]["ga"] for mk in arch_keys]))
     intact_gppl = geom_mean([data["intact_20f"][mk]["ppl"] for mk in arch_keys])
 
-    def agg_arch(d_map: dict[str, dict[str, float]]) -> dict[str, float]:
+    def agg_arch(d_map: dict[str, dict[str, float]], keys: Sequence[str] = arch_keys) -> dict[str, float]:
         return {
-            "d4": float(np.mean([d_map[mk]["d4"] for mk in arch_keys])),
-            "ga": float(np.mean([d_map[mk]["ga"] for mk in arch_keys])),
-            "gppl": geom_mean([d_map[mk]["ppl"] for mk in arch_keys]),
+            "d4": float(np.mean([d_map[mk]["d4"] for mk in keys])),
+            "ga": float(np.mean([d_map[mk]["ga"] for mk in keys])),
+            "gppl": geom_mean([d_map[mk]["ppl"] for mk in keys]),
         }
 
     def agg_dmr(reg: str) -> dict[str, float]:
@@ -587,16 +623,22 @@ def build_figure_6(data: dict[str, Any]) -> None:
             "gppl": geom_mean([r["ppl"] for r in recs]),
         }
 
-    mchi_25_zr = agg_arch({mk: data["stage_b_mchi"][(mk, "25zr")] for mk in arch_keys})
-    mchi_25_hl = agg_arch({mk: data["stage_b_mchi"][(mk, "25hl")] for mk in arch_keys})
+    mchi_25_zr_map = {mk: data["stage_b_mchi"][(mk, "25zr")] for mk in arch_keys}
+    mchi_25_hl_map = {mk: data["stage_b_mchi"][(mk, "25hl")] for mk in arch_keys}
+    mchi_25_zr = agg_arch(mchi_25_zr_map)
+    mchi_25_hl = agg_arch(mchi_25_hl_map)
+    mchi_4_hl = agg_arch(mchi_25_hl_map, keys=sleb_keys)
     mchi_lin = agg_arch(data["stage_c_mchi_lin"])
     dmr_25_zr = agg_dmr("25zr")
     dmr_25_hl = agg_dmr("25hl")
     rep_lin = agg_arch(data["stage_c_rep_lin"])
     gd_25_zr = agg_arch(data["stage_d_25_zr"])
     gd_25_hl = agg_arch(data["stage_d_25_hl"])
-    sleb_25_zr = agg_arch(data["stage_a_25_zr"])
-    sleb_25_hl = agg_arch(data["stage_a_25_hl"])
+    sleb_25_zr = agg_arch(data["stage_a_25_zr"], keys=sleb_keys)
+    sleb_25_hl = agg_arch(data["stage_a_25_hl"], keys=sleb_keys)
+
+    lin_beats_zr = sum(data["stage_c_mchi_lin"][mk]["d4"] > mchi_25_zr_map[mk]["d4"] for mk in arch_keys)
+    gd_beats_mchi = sum(data["stage_d_25_hl"][mk]["d4"] > mchi_25_hl_map[mk]["d4"] for mk in arch_keys)
 
     sleb_min = data["sleb_sel_min"]
     mchi_min = data["mchi_l40s_min"]
@@ -612,14 +654,14 @@ def build_figure_6(data: dict[str, Any]) -> None:
             "hero": True,
         },
         {
-            "label": "M-CHI-det + Linear\n(T=I+ΔT, 0 FT)",
+            "label": f"M-CHI-det + Linear\n(T=I+ΔT, 0 FT; {lin_beats_zr}/{n_archs} > ZR)",
             "kind": "linear",
             "lin": mchi_lin,
             "col": OI["teal"],
             "hero": True,
         },
         {
-            "label": "Depth-Matched Rand\n(3-seed, |ΔDepth|≤.013)",
+            "label": f"Depth-Matched Rand\n({n_archs}×3={3*n_archs} seeds, |Δd|≤.013)",
             "kind": "zr_lora",
             "zr": dmr_25_zr,
             "hl": dmr_25_hl,
@@ -635,7 +677,7 @@ def build_figure_6(data: dict[str, Any]) -> None:
             "hero": False,
         },
         {
-            "label": "GDPruner (NeurIPS '26)\n(Self-Rollout Tail-KL)",
+            "label": f"GDPruner (NeurIPS '26)\n(Tail-KL; {gd_beats_mchi}/{n_archs} vs MCHI)",
             "kind": "zr_lora",
             "zr": gd_25_zr,
             "hl": gd_25_hl,
@@ -644,7 +686,7 @@ def build_figure_6(data: dict[str, Any]) -> None:
             "hero": False,
         },
         {
-            "label": f"Full-Cal SLEB ('24)\n(128×2048 Train, {sleb_min:.0f}m)",
+            "label": f"Full-Cal SLEB ('24, n={n_sleb})\n(128×2048 AWS, {sleb_min:.0f}m)",
             "kind": "zr_lora",
             "zr": sleb_25_zr,
             "hl": sleb_25_hl,
@@ -654,12 +696,13 @@ def build_figure_6(data: dict[str, Any]) -> None:
         },
     ]
 
-    # --- Compute Panel B stats dynamically ---
+    # --- Compute Panel B stats dynamically (8 archs x 3 seeds = 24 paired seeds) ---
     all_ddepth = []
     pb_regimes = []
     for reg, rlbl in [("15zr", "15% ZR"), ("25zr", "25% ZR"), ("25hl", "25% Healed")]:
         m_d4, r_d4, m_ga, r_ga, m_by_arch, r_by_arch = [], [], [], [], {}, {}
-        for mk, _, _, col in EXP20F_ARCHS:
+        m_d4_arch, r_d4_arch, m_ga_arch, r_ga_arch = [], [], [], []
+        for mk, _, _, _, _, col in EXP20F_ARCHS:
             mm = data["stage_b_mchi"][(mk, reg)]
             m_by_arch[mk] = mm
             r_by_arch[mk] = []
@@ -669,83 +712,100 @@ def build_figure_6(data: dict[str, Any]) -> None:
                 all_ddepth.append(abs(mm["mean_depth"] - mr["mean_depth"]))
                 m_d4.append(mm["d4"]); r_d4.append(mr["d4"])
                 m_ga.append(mm["ga"]); r_ga.append(mr["ga"])
+            m_d4_arch.append(mm["d4"])
+            r_d4_arch.append(float(np.mean([mr["d4"] for mr in r_by_arch[mk]])))
+            m_ga_arch.append(mm["ga"])
+            r_ga_arch.append(float(np.mean([mr["ga"] for mr in r_by_arch[mk]])))
         dd4 = np.asarray(m_d4) - np.asarray(r_d4)
         dga = np.asarray(m_ga) - np.asarray(r_ga)
+        p_arch_d4 = float(sp_stats.wilcoxon(m_d4_arch, r_d4_arch).pvalue)
+        p_arch_ga = float(sp_stats.wilcoxon(m_ga_arch, r_ga_arch).pvalue)
+        p_24_d4 = float(sp_stats.wilcoxon(m_d4, r_d4).pvalue)
+        p_24_ga = float(sp_stats.wilcoxon(m_ga, r_ga).pvalue)
         pb_regimes.append({
             "reg": reg, "label": rlbl,
             "m_by_arch": m_by_arch, "r_by_arch": r_by_arch,
             "m_d4_mean": float(np.mean(m_d4)), "r_d4_mean": float(np.mean(r_d4)),
-            "d4_diff": float(np.mean(dd4)), "d4_wtl": wtl(m_d4, r_d4),
-            "d4_p": exact_sign_flip_perm_p(dd4),
+            "d4_diff": float(np.mean(dd4)),
+            "d4_wtl": wtl(m_d4, r_d4),
+            "d4_wtl_arch": wtl(m_d4_arch, r_d4_arch),
+            "d4_p_arch": p_arch_d4,
+            "d4_p_24": p_24_d4,
             "m_ga_mean": float(np.mean(m_ga)), "r_ga_mean": float(np.mean(r_ga)),
-            "ga_diff": float(np.mean(dga)), "ga_wtl": wtl(m_ga, r_ga),
-            "ga_p": exact_sign_flip_perm_p(dga),
+            "ga_diff": float(np.mean(dga)),
+            "ga_wtl": wtl(m_ga, r_ga),
+            "ga_wtl_arch": wtl(m_ga_arch, r_ga_arch),
+            "ga_p_arch": p_arch_ga,
+            "ga_p_24": p_24_ga,
         })
     max_ddepth = max(all_ddepth)
 
-    # Within-depth-matched-random (n=12 random seeds only) Arch FE + Depth partial rho
+    # Within-depth-matched-random (n=24 random seeds only) Arch FE + Depth partial rho
     dmr_fe_stats = {}
     for reg in ("25zr", "25hl"):
-        archs_12, depths_12, mchi_12, nlp_12, d4_12 = [], [], [], [], []
+        archs_24, depths_24, mchi_24, nlp_24, d4_24 = [], [], [], [], []
         for mk, *_ in EXP20F_ARCHS:
             for s in (0, 1, 2):
                 mr = data["stage_b_dmr"][(mk, reg, s)]
-                archs_12.append(mk)
-                depths_12.append(mr["mean_depth"])
-                mchi_12.append(mr["mchi"])
-                nlp_12.append(-math.log(mr["ppl"]))
-                d4_12.append(mr["d4"])
-        em = residualize_ols(mchi_12, archs_12, depths_12)
-        ep = residualize_ols(nlp_12, archs_12, depths_12)
-        ey = residualize_ols(d4_12, archs_12, depths_12)
+                archs_24.append(mk)
+                depths_24.append(mr["mean_depth"])
+                mchi_24.append(mr["mchi"])
+                nlp_24.append(-math.log(mr["ppl"]))
+                d4_24.append(mr["d4"])
+        em = residualize_ols(mchi_24, archs_24, depths_24)
+        ep = residualize_ols(nlp_24, archs_24, depths_24)
+        ey = residualize_ols(d4_24, archs_24, depths_24)
         rm, pm = safe_spearman(em, ey)
         rp, pp = safe_spearman(ep, ey)
         dmr_fe_stats[reg] = {"r_mchi": rm, "p_mchi": pm, "r_ppl": rp, "p_ppl": pp}
 
     # --- Print verified dynamic audit summary ---
-    print("=" * 84)
-    print("[Fig 6A] 25% SOTA Head-to-Head (4 Archs, disjoint_haystack=True):")
-    print(f"  Intact BF16: Down4={intact_d4:.1f}%, G+A={intact_ga:.1f}%, gPPL={intact_gppl:.2f}")
+    print("=" * 92)
+    print(f"[Fig 6A] 25% SOTA Head-to-Head ({n_archs}/{n_archs} Archs, disjoint_haystack=True, SLEB n={n_sleb} AWS):")
+    print(f"  Intact BF16 ({n_archs}/{n_archs}): Down4={intact_d4:.1f}%, G+A={intact_ga:.1f}%, gPPL={intact_gppl:.2f}")
     for row in panel_a_rows:
         nm = row["label"].replace("\n", " ")
         if row["kind"] == "zr_lora":
             z, h = row["zr"], row["hl"]
-            print(f"  {nm:44s} | D4 {z['d4']:4.1f}->{h['d4']:4.1f}% | G+A {z['ga']:4.1f}->{h['ga']:4.1f}% | gPPL {z['gppl']:4.1f}->{h['gppl']:4.1f}")
+            print(f"  {nm:50s} | D4 {z['d4']:4.1f}->{h['d4']:4.1f}% | G+A {z['ga']:4.1f}->{h['ga']:4.1f}% | gPPL {z['gppl']:4.1f}->{h['gppl']:4.1f}")
         else:
             l = row["lin"]
-            print(f"  {nm:44s} | D4 {l['d4']:4.1f}%     | G+A {l['ga']:4.1f}%     | gPPL {l['gppl']:4.1f}")
-    print(f"\n[Fig 6B] Depth-Matched Random Kill-Test (max|ΔDepth|={max_ddepth:.4f}, 12 Paired Seeds):")
+            print(f"  {nm:50s} | D4 {l['d4']:4.1f}%     | G+A {l['ga']:4.1f}%     | gPPL {l['gppl']:4.1f}")
+    print(f"  M-CHI+Linear > M-CHI ZR: {lin_beats_zr}/{n_archs} archs | GDPruner > M-CHI HL: {gd_beats_mchi}/{n_archs} archs")
+    print(f"\n[Fig 6B] Depth-Matched Random Kill-Test (max|ΔDepth|={max_ddepth:.4f}, {n_archs}/{n_archs} Archs, {3*n_archs} Paired Seeds):")
     for rg in pb_regimes:
         print(
-            f"  {rg['label']:10s} | D4: {rg['m_d4_mean']:4.1f} vs {rg['r_d4_mean']:4.1f} ({rg['d4_diff']:+5.1f}pp, {rg['d4_wtl']}, p={rg['d4_p']:.5f}) "
-            f"| G+A: {rg['m_ga_mean']:4.1f} vs {rg['r_ga_mean']:4.1f} ({rg['ga_diff']:+5.1f}pp, {rg['ga_wtl']}, p={rg['ga_p']:.5f})"
+            f"  {rg['label']:10s} | D4: {rg['m_d4_mean']:4.1f} vs {rg['r_d4_mean']:4.1f} ({rg['d4_diff']:+5.1f}pp, "
+            f"arch {rg['d4_wtl_arch'][0]}/{n_archs} p_arch={rg['d4_p_arch']:.4f}, 24s {rg['d4_wtl']} p_24={rg['d4_p_24']:.2e}) "
+            f"| G+A: {rg['m_ga_mean']:4.1f} vs {rg['r_ga_mean']:4.1f} ({rg['ga_diff']:+5.1f}pp, "
+            f"arch {rg['ga_wtl_arch'][0]}/{n_archs} p_arch={rg['ga_p_arch']:.4f}, 24s {rg['ga_wtl']} p_24={rg['ga_p_24']:.2e})"
         )
     for reg, st in dmr_fe_stats.items():
-        print(f"  Within-DMR FE+Depth ({reg}): M-CHI rho={st['r_mchi']:+.3f} (p={st['p_mchi']:.5f}) vs -lnPPL rho={st['r_ppl']:+.3f} (p={st['p_ppl']:.4f})")
+        print(f"  Within-DMR FE+Depth (n={3*n_archs}, {reg}): M-CHI rho={st['r_mchi']:+.3f} (p={st['p_mchi']:.2e}) vs -lnPPL rho={st['r_ppl']:+.3f} (p={st['p_ppl']:.4f})")
     print("\n[Fig 6C] Stage E LongPPL (n=163) Head-to-Head:")
     for lbl, st in data["panel_c"]:
         v = st["vals"]
         s2a = f", 2A={v['two_axis']:+.3f} (p_2a_lp={st['p_2a_vs_lp']:.4f})" if "two_axis" in v else ""
         print(f"  {lbl.replace(chr(10),' '):28s} | MCHI={v['mchi']:+.3f}{s2a}, LPPL={v['longppl']:+.3f} (p_m_lp={st['p_mchi_vs_lp']:.4f}), WT2={v['wt2']:+.3f} (p_m_wt2={st['p_mchi_vs_wt2']:.4f})")
-    print("\n[Fig 6D] W42 (gsm8k_clean_wt2, n=4) & W41 (r=64 vs r=16, n=3):")
+    print(f"\n[Fig 6D] W42+W44 (gsm8k_clean_wt2, n={len(W42_W44_ARCHS)}) & W41 (r=64 vs r=16, n={len(W41_ARCHS)}):")
     for meth in ("mchi_det_greedy", "shortgpt_bi", "sleb_ppl_greedy"):
         r = data["w42"][meth]
-        print(f"  W42 {meth:16s}: GSM={np.mean(r['gsm_aft']):4.1f}%, ARC={np.mean(r['arc_aft']):4.1f}% (ΔBef={np.mean(r['arc_aft'])-np.mean(r['arc_bef']):+.1f}pp), D4={np.mean(r['d4_aft']):4.1f}%")
+        print(f"  W42+W44 {meth:16s}: GSM={np.mean(r['gsm_aft']):4.1f}%, ARC={np.mean(r['arc_aft']):4.1f}% (ΔBef={np.mean(r['arc_aft'])-np.mean(r['arc_bef']):+.1f}pp), D4={np.mean(r['d4_aft']):4.1f}%")
     for meth in ("mchi_det_greedy", "wt2_kld_greedy", "sleb_ppl_greedy"):
         r = data["w41"][meth]
-        print(f"  W41 {meth:16s}: r=16 D4={np.mean(r['d4_16']):4.1f}% -> r=64 D4={np.mean(r['d4_64']):4.1f}%")
-    print("=" * 84)
+        print(f"  W41     {meth:16s}: r=16 D4={np.mean(r['d4_16']):4.1f}% -> r=64 D4={np.mean(r['d4_64']):4.1f}%")
+    print("=" * 92)
 
     # =======================================================================
     # Build 2x2 Publication Canvas
     # =======================================================================
-    fig = plt.figure(figsize=(18.6, 12.2), facecolor="#FFFFFF")
+    fig = plt.figure(figsize=(18.8, 12.6), facecolor="#FFFFFF")
     outer = gridspec.GridSpec(
         2, 2, figure=fig,
-        width_ratios=[1.14, 1.00],
-        height_ratios=[1.06, 0.96],
-        wspace=0.175, hspace=0.39,
-        left=0.108, right=0.986, top=0.898, bottom=0.068,
+        width_ratios=[1.15, 1.00],
+        height_ratios=[1.07, 0.95],
+        wspace=0.175, hspace=0.43,
+        left=0.116, right=0.986, top=0.896, bottom=0.066,
     )
 
     # -----------------------------------------------------------------------
@@ -851,26 +911,26 @@ def build_figure_6(data: dict[str, Any]) -> None:
 
     ax_a1.set_xlim(0, 114)
     ax_a1.set_xticks([0, 20, 40, 60, 80, 100])
-    ax_a1.set_xlabel("4-Arch Mean Down4 (%)", fontsize=8.3, fontweight="bold")
+    ax_a1.set_xlabel(f"{n_archs}-Arch Mean Down4 (%) [SLEB: n={n_sleb} AWS]", fontsize=8.1, fontweight="bold")
     ax_a1.set_title("A1. Down4 Accuracy & gPPL", loc="left", fontsize=8.6, color=OI["navy"], pad=5)
     ax_a1.set_ylim(-0.62, n_rows - 0.35)
 
-    ax_a2.set_xlim(0, 64)
+    ax_a2.set_xlim(0, 62)
     ax_a2.set_xticks([0, 15, 30, 45, 60])
-    ax_a2.set_xlabel("Pure Non-Needle G+A (%)", fontsize=8.3, fontweight="bold")
+    ax_a2.set_xlabel("Pure Non-Needle G+A (%)", fontsize=8.1, fontweight="bold")
     ax_a2.set_title("A2. Non-Needle (GSM8K+ARC)", loc="left", fontsize=8.6, color=OI["navy"], pad=5)
     ax_a2.tick_params(axis="y", labelleft=False)
 
-    # Compact fluency-vs-circuit callout cleanly in open bottom-right of A2 (x=31..63, y=0..1.7)
+    # Compact fluency-vs-circuit callout cleanly in open bottom-right of A2 (x=28..61, y=0..1.7)
     ax_a2.text(
-        0.985, 0.035,
+        0.985, 0.032,
         "Fluency–Circuit Inversion:\n"
-        f"SLEB/GDPR gPPL {sleb_25_hl['gppl']:.1f}/{gd_25_hl['gppl']:.1f}\n"
-        f"yet −{mchi_25_hl['ga'] - sleb_25_hl['ga']:.1f}/−{mchi_25_hl['ga'] - gd_25_hl['ga']:.1f}pp G+A!\n"
-        f"Cal: {sleb_min:.0f}m vs {mchi_min:.1f}m L40S",
+        f"GDPR ({n_archs}/{n_archs}): gPPL {gd_25_hl['gppl']:.1f}, −{mchi_25_hl['ga'] - gd_25_hl['ga']:.1f}pp G+A\n"
+        f"SLEB (n={n_sleb}): gPPL {sleb_25_hl['gppl']:.1f}, −{mchi_4_hl['ga'] - sleb_25_hl['ga']:.1f}pp* G+A\n"
+        f"Cal: {sleb_min:.0f}m vs {mchi_min:.1f}m L40S (*4-arch)",
         transform=ax_a2.transAxes, ha="right", va="bottom",
-        fontsize=6.05, fontweight="bold", color=OI["crimson"],
-        bbox=dict(boxstyle="round,pad=0.22", facecolor="#FEF2F2", edgecolor="#FCA5A5", lw=0.85, alpha=0.96),
+        fontsize=5.85, fontweight="bold", color=OI["crimson"],
+        bbox=dict(boxstyle="round,pad=0.20", facecolor="#FEF2F2", edgecolor="#FCA5A5", lw=0.85, alpha=0.96),
         zorder=8,
     )
 
@@ -881,84 +941,108 @@ def build_figure_6(data: dict[str, Any]) -> None:
         mpatches.Patch(facecolor=OI["teal"], edgecolor="#065F46", lw=0.8, label="Linear T=I+ΔT (0 FT)"),
     ]
     ax_a1.legend(
-        handles=a_leg, loc="upper left", bbox_to_anchor=(0.0, -0.145),
+        handles=a_leg, loc="upper left", bbox_to_anchor=(0.0, -0.148),
         ncol=3, columnspacing=1.0, handlelength=1.45, handletextpad=0.38,
         fontsize=6.85, frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1",
     )
 
     # -----------------------------------------------------------------------
-    # PANEL B: Depth-Matched Random Kill-Test (B1: Down4 | B2: G+A)
+    # PANEL B: Depth-Matched Random Kill-Test (8/8 Archs, 24 Paired Seeds)
     # -----------------------------------------------------------------------
-    gs_b = gridspec.GridSpecFromSubplotSpec(1, 2, subplot_spec=outer[0, 1], wspace=0.15)
+    gs_b = gridspec.GridSpecFromSubplotSpec(1, 2, subplot_spec=outer[0, 1], wspace=0.16)
     ax_b1 = fig.add_subplot(gs_b[0, 0])
     ax_b2 = fig.add_subplot(gs_b[0, 1])
 
-    seed_jitters = (-0.042, 0.0, 0.042)
+    seed_jitters = (-0.038, 0.0, 0.038)
     for ax_b, metric, ylabel, title_b, ylim_b, yticks_b in [
-        (ax_b1, "d4", "Down4 Mean (%)", "B1. Down4 (12 Paired Seeds)", (0, 105), [0, 20, 40, 60, 80]),
-        (ax_b2, "ga", "Non-Needle G+A (%)", "B2. Pure Non-Needle G+A", (0, 92), [0, 20, 40, 60, 80]),
+        (ax_b1, "d4", "Down4 Mean (%)", f"B1. Down4 ({3*n_archs} Paired Seeds)", (0, 114), [0, 20, 40, 60, 80]),
+        (ax_b2, "ga", "Non-Needle G+A (%)", "B2. Pure Non-Needle G+A", (0, 99), [0, 20, 40, 60, 80]),
     ]:
         xs_reg = np.arange(len(pb_regimes), dtype=float)
+        # Compute dynamic vertical stagger if adjacent regime mean pills are close in y
+        r_y_nudge = [0.0] * len(pb_regimes)
+        m_y_nudge = [0.0] * len(pb_regimes)
+        for ri in range(len(pb_regimes) - 1):
+            mmu_cur = pb_regimes[ri][f"m_{metric}_mean"]
+            rmu_nxt = pb_regimes[ri + 1][f"r_{metric}_mean"]
+            if abs(mmu_cur - rmu_nxt) < 4.5:
+                m_y_nudge[ri] += 2.2
+                r_y_nudge[ri + 1] -= 2.2
+
         for ri, rg in enumerate(pb_regimes):
-            x_rand = ri - 0.19
-            x_mchi = ri + 0.19
+            x_rand = ri - 0.155
+            x_mchi = ri + 0.155
             ax_b.axvspan(ri - 0.43, ri + 0.43, color="#F8FAFC" if ri % 2 == 0 else "#F0F9FF", alpha=0.55, zorder=0)
 
-            for mk, _, _, col in EXP20F_ARCHS:
+            for mk, _, _, _, _, col in EXP20F_ARCHS:
                 ym = rg["m_by_arch"][mk][metric]
-                for si, mr in enumerate(rg["r_by_arch"][mk]):
-                    yr = mr[metric]
+                yrs = [mr[metric] for mr in rg["r_by_arch"][mk]]
+                yr_mean = float(np.mean(yrs))
+                # Faint individual seed slopes + small open seed dots (24 paired seeds)
+                for si, yr in enumerate(yrs):
                     xr_j = x_rand + seed_jitters[si]
-                    ax_b.plot([xr_j, x_mchi], [yr, ym], color=col, lw=0.85, alpha=0.45, zorder=2)
+                    ax_b.plot([xr_j, x_mchi], [yr, ym], color=col, lw=0.45, alpha=0.18, zorder=1)
                     ax_b.scatter(
-                        xr_j, yr, s=25, facecolor="#FFFFFF", edgecolor=col,
-                        linewidths=1.25, marker="o", zorder=4,
+                        xr_j, yr, s=11, facecolor="#FFFFFF", edgecolor=col,
+                        linewidths=0.75, alpha=0.52, marker="o", zorder=3,
                     )
+                # Crisp 8-arch mean slope + arch-mean open circle -> solid M-CHI circle
+                ax_b.plot([x_rand, x_mchi], [yr_mean, ym], color=col, lw=1.05, alpha=0.72, zorder=2)
                 ax_b.scatter(
-                    x_mchi, ym, s=38, facecolor=col, edgecolor="#0F172A",
-                    linewidths=0.8, marker="o", zorder=5,
+                    x_rand, yr_mean, s=26, facecolor="#FFFFFF", edgecolor=col,
+                    linewidths=1.25, marker="o", zorder=4,
+                )
+                ax_b.scatter(
+                    x_mchi, ym, s=34, facecolor=col, edgecolor="#0F172A",
+                    linewidths=0.75, marker="o", zorder=5,
                 )
 
-            # Group mean bars & connecting bold mean arrow
+            # Group grand-mean bars & connecting bold arrow
             rmu = rg[f"r_{metric}_mean"]
             mmu = rg[f"m_{metric}_mean"]
-            ax_b.plot([x_rand - 0.075, x_rand + 0.075], [rmu, rmu], color=OI["navy"], lw=2.3, zorder=6)
-            ax_b.plot([x_mchi - 0.075, x_mchi + 0.075], [mmu, mmu], color=OI["blue"], lw=2.5, zorder=6)
+            ax_b.plot([x_rand - 0.062, x_rand + 0.062], [rmu, rmu], color=OI["navy"], lw=2.3, zorder=6)
+            ax_b.plot([x_mchi - 0.062, x_mchi + 0.062], [mmu, mmu], color=OI["blue"], lw=2.5, zorder=6)
             ax_b.annotate(
-                "", xy=(x_mchi - 0.025, mmu), xytext=(x_rand + 0.025, rmu),
-                arrowprops=dict(arrowstyle="-|>", color=OI["navy"], lw=1.35, alpha=0.85),
+                "", xy=(x_mchi - 0.022, mmu), xytext=(x_rand + 0.022, rmu),
+                arrowprops=dict(arrowstyle="-|>", color=OI["navy"], lw=1.35, alpha=0.88),
                 zorder=6,
             )
 
-            # Place mean labels cleanly in outer gutters with opaque pill (zero dot collision)
+            # Place mean labels cleanly in outer gutters with opaque pill (zero dot/pill collision)
             ax_b.text(
-                x_rand - 0.095, rmu,
-                f"{rmu:.1f}", ha="right", va="center", fontsize=6.25, fontweight="bold",
+                x_rand - 0.078, rmu + r_y_nudge[ri],
+                f"{rmu:.1f}", ha="right", va="center", fontsize=5.95, fontweight="bold",
                 color=OI["mid"],
-                bbox=dict(boxstyle="round,pad=0.07", facecolor="#FFFFFF", edgecolor="#CBD5E1", lw=0.4, alpha=0.92),
+                bbox=dict(boxstyle="round,pad=0.06", facecolor="#FFFFFF", edgecolor="#CBD5E1", lw=0.4, alpha=0.93),
                 zorder=7,
             )
             ax_b.text(
-                x_mchi + 0.095, mmu,
-                f"{mmu:.1f}", ha="left", va="center", fontsize=6.4, fontweight="bold",
+                x_mchi + 0.078, mmu + m_y_nudge[ri],
+                f"{mmu:.1f}", ha="left", va="center", fontsize=6.1, fontweight="bold",
                 color=OI["blue"],
-                bbox=dict(boxstyle="round,pad=0.07", facecolor="#FFFFFF", edgecolor="#93C5FD", lw=0.45, alpha=0.94),
+                bbox=dict(boxstyle="round,pad=0.06", facecolor="#FFFFFF", edgecolor="#93C5FD", lw=0.45, alpha=0.95),
                 zorder=7,
             )
 
-            # Top significance badge per regime
+            # Top significance badge per regime (both 8-arch p_arch AND 24-seed p_24!)
             diff = rg[f"{metric}_diff"]
             w, t, l = rg[f"{metric}_wtl"]
-            pval = rg[f"{metric}_p"]
-            is_sweep = (w == 12 and l == 0)
-            badge_y = ylim_b[1] - 2.0
-            badge_txt = f"{diff:+.1f}pp\n{w}-{t}-{l}\np={fmt_p_compact(pval)}{p_stars(pval)}"
+            wa, ta, la = rg[f"{metric}_wtl_arch"]
+            pa = rg[f"{metric}_p_arch"]
+            p24 = rg[f"{metric}_p_24"]
+            is_sweep = (wa == n_archs and la == 0)
+            badge_y = ylim_b[1] - 1.8
+            badge_txt = (
+                f"{diff:+.1f}pp ({w}-{t}-{l})\n"
+                f"p₈={fmt_p_arch(pa)}{p_stars(pa)}\n"
+                f"p₂₄={fmt_p_compact(p24)}{p_stars(p24)}"
+            )
             ax_b.text(
                 ri, badge_y, badge_txt,
-                ha="center", va="top", fontsize=6.1, fontweight="bold",
+                ha="center", va="top", fontsize=5.65, fontweight="bold",
                 color=OI["crimson"] if is_sweep else OI["blue"],
                 bbox=dict(
-                    boxstyle="round,pad=0.17",
+                    boxstyle="round,pad=0.16",
                     facecolor="#FEF2F2" if is_sweep else "#F0F9FF",
                     edgecolor=OI["crimson"] if is_sweep else OI["blue"],
                     lw=0.9 if is_sweep else 0.75, alpha=0.96,
@@ -968,39 +1052,39 @@ def build_figure_6(data: dict[str, Any]) -> None:
 
         ax_b.set_xticks(xs_reg)
         ax_b.set_xticklabels([rg["label"] for rg in pb_regimes], fontsize=7.8, fontweight="bold")
-        ax_b.set_xlim(-0.66, len(pb_regimes) - 0.34)
+        ax_b.set_xlim(-0.68, len(pb_regimes) - 0.32)
         ax_b.set_ylim(*ylim_b)
         ax_b.set_yticks(yticks_b)
         ax_b.set_ylabel(ylabel, fontsize=8.3, fontweight="bold")
         ax_b.set_title(title_b, loc="left", fontsize=8.55, color=OI["navy"], pad=5)
 
-    # Crisp Within-DM-Rand (Arch FE + Depth) callout box strictly in open upper-right of B2 (x>0.45, y=56..73)
+    # Crisp Within-DM-Rand (n=24, Arch FE + Depth) callout box strictly in open upper-right of B2
     fe_zr = dmr_fe_stats["25zr"]
     fe_hl = dmr_fe_stats["25hl"]
     fe_box = (
-        "Within DM-Rand (Arch FE+Depth, n=12):\n"
-        f"25% ZR: M-CHI ρ={fe_zr['r_mchi']:+.3f}{p_stars(fe_zr['p_mchi'])}, −lnPPL {fe_zr['r_ppl']:+.3f} n.s.\n"
-        f"25% Hl: M-CHI ρ={fe_hl['r_mchi']:+.3f}{p_stars(fe_hl['p_mchi'])}, −lnPPL {fe_hl['r_ppl']:+.3f} n.s."
+        f"Within DM-Rand (n={3*n_archs}, Arch FE+Depth):\n"
+        f"25% ZR: M-CHI ρ={fe_zr['r_mchi']:+.3f}{sig_tag(fe_zr['p_mchi'])}, −lnPPL {fe_zr['r_ppl']:+.3f}{sig_tag(fe_zr['p_ppl'])}\n"
+        f"25% Hl: M-CHI ρ={fe_hl['r_mchi']:+.3f}{sig_tag(fe_hl['p_mchi'])}, −lnPPL {fe_hl['r_ppl']:+.3f}{sig_tag(fe_hl['p_ppl'])}"
     )
     ax_b2.text(
-        0.982, 0.775, fe_box,
+        0.985, 0.742, fe_box,
         transform=ax_b2.transAxes, ha="right", va="top",
-        fontsize=5.65, fontweight="bold", color=OI["navy"],
-        bbox=dict(boxstyle="round,pad=0.20", facecolor="#FFFBEB", edgecolor=OI["amber"], lw=0.85, alpha=0.97),
+        fontsize=5.45, fontweight="bold", color=OI["navy"],
+        bbox=dict(boxstyle="round,pad=0.19", facecolor="#FFFBEB", edgecolor=OI["amber"], lw=0.85, alpha=0.97),
         zorder=9,
     )
 
-    # Compact architecture + open/solid legend aligned horizontally with Panel A legend (well above Panel D!)
+    # Compact 2-row architecture + open/solid legend below B1/B2 (well above Panel D!)
     b_handles = [
-        mlines.Line2D([], [], color="none", marker="o", ms=5.2, mfc="#FFFFFF", mec="#334155", mew=1.2, label="DM-Rand (s0–s2)"),
-        mlines.Line2D([], [], color="none", marker="o", ms=5.5, mfc="#475569", mec="#0F172A", mew=0.8, label="M-CHI-det"),
+        mlines.Line2D([], [], color="none", marker="o", ms=5.0, mfc="#FFFFFF", mec="#334155", mew=1.15, label="DM-Rand (μ+3s)"),
+        mlines.Line2D([], [], color="none", marker="o", ms=5.2, mfc="#475569", mec="#0F172A", mew=0.8, label="M-CHI-det"),
     ] + [
-        mlines.Line2D([], [], color="none", marker="o", ms=5.0, mfc=col, mec="#334155", mew=0.5, label=lbl)
-        for _, _, lbl, col in EXP20F_ARCHS
+        mlines.Line2D([], [], color="none", marker="o", ms=4.8, mfc=col, mec="#334155", mew=0.5, label=lbl)
+        for _, _, _, _, lbl, col in EXP20F_ARCHS
     ]
     ax_b1.legend(
-        handles=b_handles, loc="upper left", bbox_to_anchor=(0.0, -0.145),
-        ncol=6, columnspacing=0.65, handletextpad=0.20, fontsize=6.45,
+        handles=b_handles, loc="upper left", bbox_to_anchor=(-0.03, -0.140),
+        ncol=5, columnspacing=0.65, handletextpad=0.22, labelspacing=0.28, fontsize=6.25,
         frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1",
     )
 
@@ -1109,14 +1193,15 @@ def build_figure_6(data: dict[str, Any]) -> None:
     )
 
     # -----------------------------------------------------------------------
-    # PANEL D: W42 (gsm8k_clean_wt2, n=4) & W41 (LoRA r=64 vs r=16, n=3)
+    # PANEL D: W42+W44 (gsm8k_clean_wt2, n=5) & W41 (LoRA r=64 vs r=16, n=3)
     # -----------------------------------------------------------------------
     gs_d = gridspec.GridSpecFromSubplotSpec(1, 2, subplot_spec=outer[1, 1], width_ratios=[1.50, 1.04], wspace=0.14)
     ax_d1 = fig.add_subplot(gs_d[0, 0])
     ax_d2 = fig.add_subplot(gs_d[0, 1], sharey=ax_d1)
 
-    # --- D1: W42 Clean Prompt-Masked gsm8k_clean_wt2 (4 Archs) ---
+    # --- D1: W42+W44 Clean Prompt-Masked gsm8k_clean_wt2 (5 Archs) ---
     w42 = data["w42"]
+    n_w42 = len(W42_W44_ARCHS)
     d1_metrics = [("gsm_aft", "GSM8K"), ("arc_aft", "ARC-C\n(0-Collision)"), ("d4_aft", "Down4\nMean")]
     d1_meths = [
         ("mchi_det_greedy", "M-CHI-det", OI["blue"], "#0F172A", 1.05),
@@ -1136,26 +1221,26 @@ def build_figure_6(data: dict[str, Any]) -> None:
             tcol = OI["blue"] if mkey == "mchi_det_greedy" else (OI["crimson"] if mkey == "sleb_ppl_greedy" else "#581C87")
             ax_d1.text(
                 xi, v + 1.1, f"{v:.1f}", ha="center", va="bottom",
-                fontsize=6.5, fontweight="bold", color=tcol, zorder=6,
+                fontsize=6.4, fontweight="bold", color=tcol, zorder=6,
             )
             if mk_metric == "arc_aft":
                 d_arc = float(np.mean(w42[mkey]["arc_aft"]) - np.mean(w42[mkey]["arc_bef"]))
                 ax_d1.text(
                     xi, v - 3.6, f"{d_arc:+.1f}", ha="center", va="top",
-                    fontsize=5.85, fontweight="bold", color="#FFFFFF", zorder=7,
+                    fontsize=5.6, fontweight="bold", color="#FFFFFF", zorder=7,
                 )
 
     d_arcs = [float(np.mean(w42[m]["arc_aft"]) - np.mean(w42[m]["arc_bef"])) for m, *_ in d1_meths]
     ax_d1.text(
-        1.0, 56.2,
+        1.0, 61.5,
         f"Prompt-masked fix:\n+{min(d_arcs):.1f}..+{max(d_arcs):.1f}pp vs Before!",
-        ha="center", va="bottom", fontsize=6.05, fontweight="bold", color="#065F46",
+        ha="center", va="bottom", fontsize=5.95, fontweight="bold", color="#065F46",
         bbox=dict(boxstyle="round,pad=0.16", facecolor="#ECFDF5", edgecolor=OI["teal"], lw=0.75, alpha=0.96),
         zorder=8,
     )
     w_d4_42 = wtl(w42["mchi_det_greedy"]["d4_aft"], w42["sleb_ppl_greedy"]["d4_aft"])
     diff_d4_42 = float(np.mean(w42["mchi_det_greedy"]["d4_aft"]) - np.mean(w42["sleb_ppl_greedy"]["d4_aft"]))
-    y_br_d1 = 70.5
+    y_br_d1 = 73.0
     x1_d1 = xd1[2] + offs_d1[0]
     x2_d1 = xd1[2] + offs_d1[2]
     ax_d1.plot([x1_d1, x1_d1, x2_d1, x2_d1], [y_br_d1 - 2.0, y_br_d1, y_br_d1, y_br_d1 - 2.0], color=OI["blue"], lw=1.0, zorder=7)
@@ -1170,10 +1255,10 @@ def build_figure_6(data: dict[str, Any]) -> None:
     ax_d1.set_xticks(xd1)
     ax_d1.set_xticklabels([lbl for _, lbl in d1_metrics], fontsize=7.8, fontweight="bold")
     ax_d1.set_xlim(-0.52, 2.52)
-    ax_d1.set_ylim(0, 81)
+    ax_d1.set_ylim(0, 84)
     ax_d1.set_yticks([0, 20, 40, 60, 80])
     ax_d1.set_ylabel("Healed Accuracy (%)", fontsize=8.4, fontweight="bold")
-    ax_d1.set_title("D1. W42 Prompt-Masked Mix (n=4)", loc="left", fontsize=8.55, color=OI["navy"], pad=5)
+    ax_d1.set_title(f"D1. W42+W44 Prompt-Masked (n={n_w42})", loc="left", fontsize=8.5, color=OI["navy"], pad=5)
 
     d1_leg = [mpatches.Patch(facecolor=fc, edgecolor=ec, lw=lw, label=lbl) for _, lbl, fc, ec, lw in d1_meths]
     ax_d1.legend(
@@ -1219,7 +1304,7 @@ def build_figure_6(data: dict[str, Any]) -> None:
     w_d4_41 = wtl(w41["mchi_det_greedy"]["d4_64"], w41["sleb_ppl_greedy"]["d4_64"])
     diff_d4_41 = float(np.mean(w41["mchi_det_greedy"]["d4_64"]) - np.mean(w41["sleb_ppl_greedy"]["d4_64"]))
     sleb_rank_gain = float(np.mean(w41["sleb_ppl_greedy"]["d4_64"]) - np.mean(w41["sleb_ppl_greedy"]["d4_16"]))
-    y_br_d2 = 70.5
+    y_br_d2 = 73.0
     x1_d2 = xd2[0] + bw_d2 / 2.0 + 0.028
     x2_d2 = xd2[2] + bw_d2 / 2.0 + 0.028
     ax_d2.plot([x1_d2, x1_d2, x2_d2, x2_d2], [y_br_d2 - 2.0, y_br_d2, y_br_d2, y_br_d2 - 2.0], color=OI["blue"], lw=1.0, zorder=7)
@@ -1243,7 +1328,7 @@ def build_figure_6(data: dict[str, Any]) -> None:
     ax_d2.set_xticklabels([lbl for _, lbl, *_ in d2_meths], fontsize=7.6, fontweight="bold")
     ax_d2.set_xlim(-0.58, 2.58)
     ax_d2.tick_params(axis="y", labelleft=False)
-    ax_d2.set_title("D2. W41 LoRA r=64 Down4 (n=3)", loc="left", fontsize=8.55, color=OI["navy"], pad=5)
+    ax_d2.set_title("D2. W41 LoRA r=64 Down4 (n=3)", loc="left", fontsize=8.5, color=OI["navy"], pad=5)
 
     d2_leg = [
         mpatches.Patch(facecolor="#CBD5E1", edgecolor="#475569", hatch="///", lw=0.6, label="r=16 (WT2)"),
@@ -1271,23 +1356,23 @@ def build_figure_6(data: dict[str, Any]) -> None:
 
     fig.text(
         pos_a1.x0, 0.927,
-        "A. 25% SOTA Head-to-Head (4 Archs, Disjoint Haystack, Fixed T=I+ΔT Ridge)",
-        fontsize=9.6, fontweight="bold", color=OI["navy"],
+        f"A. 25% SOTA Head-to-Head ({n_archs}/{n_archs} Archs, Disjoint Haystack, T=I+ΔT Ridge)",
+        fontsize=9.5, fontweight="bold", color=OI["navy"],
     )
     fig.text(
         pos_b1.x0, 0.927,
-        f"B. Depth-Matched Random Kill-Test (|ΔMeanDepth| ≤ {max_ddepth:.3f}, 12 Paired Seeds)",
-        fontsize=9.6, fontweight="bold", color=OI["navy"],
+        f"B. Depth-Matched Random Kill-Test ({n_archs}/{n_archs} Archs, {3*n_archs} Paired Seeds, |Δd| ≤ {max_ddepth:.3f})",
+        fontsize=9.5, fontweight="bold", color=OI["navy"],
     )
     fig.text(
         pos_c.x0, pos_c.y1 + 0.033,
         "C. LongPPL (ICLR '25, Oracle Parent Judge, n = 163) Diagnostic Head-to-Head",
-        fontsize=9.6, fontweight="bold", color=OI["navy"],
+        fontsize=9.5, fontweight="bold", color=OI["navy"],
     )
     fig.text(
         pos_d1.x0, pos_c.y1 + 0.033,
-        "D. Prompt-Masked Healing (W42, n=4) & 4× LoRA Rank Scaling (W41, n=3)",
-        fontsize=9.6, fontweight="bold", color=OI["navy"],
+        f"D. Prompt-Masked Healing (W42+W44, n={n_w42}) & 4× LoRA Rank Scaling (W41, n={len(W41_ARCHS)})",
+        fontsize=9.5, fontweight="bold", color=OI["navy"],
     )
 
     # Save to both required locations at 300 DPI
